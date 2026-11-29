@@ -15,7 +15,7 @@ import mermaidScript from 'mermaid/dist/mermaid.min.js' with { type: 'text' };
 import type { SandboxRule } from '~/server/sandbox/rules';
 
 import { artifactSource } from './artifact-files';
-import { ArtifactContentDoc, ArtifactsDoc, ArtifactVersionDoc, readOwner } from './documents';
+import { ArtifactsDoc, ArtifactVersionDoc, readOwner } from './documents';
 
 const slug = (title: string) =>
   title
@@ -118,23 +118,14 @@ export const readArtifact = async (
 
   const key = `${id}@${chosen}`;
 
-  const content =
-    (await read.snapshot(ArtifactVersionDoc, conversation, key, context))?.content ??
-    (await read.snapshot(ArtifactContentDoc, conversation, context))?.content[key];
+  const content = (await read.snapshot(ArtifactVersionDoc, conversation, key, context))?.content;
 
   return content === undefined ? undefined : { kind: summary.kind, title: summary.title, content };
 };
 
 const forget = async (tx: Tx, conversation: ConversationId, id: string, versions: number[]) => {
-  const legacy = await tx.doc(ArtifactContentDoc, conversation);
-
-  for (const version of versions) {
-    const key = `${id}@${version}`;
-
-    await tx.retireDoc(ArtifactVersionDoc, conversation, key);
-
-    if (key in legacy.content) delete legacy.content[key];
-  }
+  for (const version of versions)
+    await tx.retireDoc(ArtifactVersionDoc, conversation, `${id}@${version}`);
 };
 
 export const removeArtifacts = async (tx: Tx, conversation: ConversationId, id?: string) => {

@@ -24,7 +24,7 @@ test('only the logins that can make images count, and an unreadable store counts
   });
 
   expect(await hasImageLogin(listing(login('codex-images')))).toBe(true);
-  expect(await hasImageLogin(listing(login('openai-codex')))).toBe(true);
+  expect(await hasImageLogin(listing(login('openai-codex')))).toBe(false);
   expect(await hasImageLogin(listing(login('openai')))).toBe(false);
   expect(await hasImageLogin(listing(login('anthropic')))).toBe(false);
   expect(await hasImageLogin(listing(login('codex-images', 'api_key')))).toBe(false);

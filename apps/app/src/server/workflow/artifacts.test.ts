@@ -13,7 +13,7 @@ import { createFixtureModels, openFixtureApplication } from '~/server/runtime/ap
 import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { artifactResponse, createArtifactTool } from './artifacts';
-import { ArtifactContentDoc, ArtifactsDoc, ArtifactVersionDoc, BoardDoc } from './documents';
+import { ArtifactVersionDoc, BoardDoc } from './documents';
 
 const cleanup: (() => Promise<void>)[] = [];
 
@@ -172,7 +172,7 @@ test('a conversation keeps any number of artifacts and every version of each', a
   expect(await (await app.conversations.artifact('PROJ-9', 'page-0', 1))?.text()).toBe('# Page 0');
 });
 
-test('deleting an artifact or its conversation deletes every version', async () => {
+test('deleting an artifact deletes every version', async () => {
   const app = await openApp();
 
   const ticket = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[
@@ -192,25 +192,4 @@ test('deleting an artifact or its conversation deletes every version', async () 
   expect(
     await app.harness.snapshot(ArtifactVersionDoc, ticket, 'research-report@2', BACKGROUND_CONTEXT),
   ).toBeUndefined();
-
-  const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[
-    'PROJ-9'
-  ];
-
-  if (!id) throw new Error('The ticket is missing.');
-
-  await app.harness.commit(async (tx) => {
-    (await tx.doc(ArtifactContentDoc, id)).content['kept@1'] = 'page';
-    (await tx.doc(ArtifactsDoc, id)).items = [
-      { id: 'kept', title: 'Kept', kind: 'html', versions: [1], updatedAt: '', bytes: 4 },
-    ];
-  }, BACKGROUND_CONTEXT);
-
-  expect(await (await app.conversations.artifact('PROJ-9', 'kept'))?.text()).toContain('page');
-  await app.chats.remove('PROJ-9');
-
-  expect(await app.harness.snapshot(ArtifactsDoc, id, BACKGROUND_CONTEXT)).toEqual({ items: [] });
-  expect(await app.harness.snapshot(ArtifactContentDoc, id, BACKGROUND_CONTEXT)).toEqual({
-    content: {},
-  });
 });

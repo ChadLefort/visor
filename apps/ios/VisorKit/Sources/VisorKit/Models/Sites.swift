@@ -229,7 +229,7 @@ public struct RecentSite: Codable, Sendable, Hashable, Identifiable {
     self.kind = kind
   }
 
-  // Saved beside the site's own fields, so a list saved before kinds still reads.
+  // Saved beside the site's own fields.
   enum CodingKeys: String, CodingKey { case kind }
 
   public init(from decoder: any Decoder) throws {

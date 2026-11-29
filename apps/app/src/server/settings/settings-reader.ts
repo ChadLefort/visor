@@ -18,7 +18,6 @@ import * as z from 'zod/mini';
 
 import type { OwnedStore } from '~/server/database/owned-store';
 import { settings } from '~/server/database/schema';
-import { writeFileAtomic } from '~/server/files/write-atomic';
 
 import {
   CONFIG_VERSION,
@@ -27,12 +26,11 @@ import {
   parseConfig,
   problemAt,
   readConfigFile,
-  writeConfigFile,
 } from './config-file';
 import { readLocalFile, writeLocalFile } from './local-file';
 import { CONFIG_FILE, LOCAL_FILE } from './machine-settings';
-import { portableSettings, splitSettings } from './scope';
-import { defaultSettings, readStoredSettings, retiredProjectsFolder } from './settings';
+import { splitSettings } from './scope';
+import { defaultSettings, readStoredSettings } from './settings';
 
 const logger = getLogger(['visor', 'backend', 'settings']);
 
@@ -50,7 +48,6 @@ export type Loaded = Values & {
   revision: number;
   file?: { text: string; stats?: Stats; contents: ConfigContents };
   problem?: ConfigFileError;
-  projectsFolder?: string;
 };
 
 const stampOf = async (root: string) => {
@@ -162,30 +159,6 @@ const lastGood = (
   };
 };
 
-const splitVersionOne = async (
-  { root, config, uid }: SettingsPlace,
-  text: string,
-  raw: Record<string, unknown>,
-) => {
-  const stored = readStoredSettings(raw);
-  const folder = retiredProjectsFolder(raw);
-
-  await writeFileAtomic(join(root, 'config.v1.json'), text);
-  await writeLocalFile(root, uid, splitSettings(stored).local);
-  await writeConfigFile(
-    config,
-    uid,
-    `${JSON.stringify(
-      {
-        version: CONFIG_VERSION,
-        settings: { ...portableSettings(stored), ...(folder ? { projectsFolder: folder } : {}) },
-      },
-      null,
-      2,
-    )}\n`,
-  );
-};
-
 const syncRow = ({ store }: SettingsPlace, values: Values) =>
   store.db.transaction((tx) => {
     const row = rowOf(store);
@@ -222,7 +195,7 @@ const report = (
   });
 };
 
-type Read = Omit<Loaded, 'stamp' | 'revision'> | 'split';
+type Read = Omit<Loaded, 'stamp' | 'revision'>;
 
 const asProblem = (error: unknown) =>
   error instanceof ConfigFileError
@@ -246,12 +219,6 @@ const readFiles = async (place: SettingsPlace, previous: Loaded | undefined): Pr
     const text = file?.text ?? '';
     const contents = parseConfig(text);
 
-    if (contents.version === 1) {
-      await splitVersionOne(place, text, contents.settings);
-
-      return 'split';
-    }
-
     if (!local) {
       local = splitSettings(defaultSettings()).local;
       await writeLocalFile(root, uid, local);
@@ -260,7 +227,6 @@ const readFiles = async (place: SettingsPlace, previous: Loaded | undefined): Pr
     return {
       ...valuesOf(contents, text, local),
       file: { text, stats: file?.file, contents },
-      projectsFolder: retiredProjectsFolder(contents.settings),
     };
   } catch (error) {
     const problem = asProblem(error);
@@ -280,8 +246,6 @@ export const createSettingsReader = (place: SettingsPlace) => {
     if (loaded?.stamp === stamp) return loaded;
 
     const read = await readFiles(place, loaded);
-
-    if (read === 'split') return load();
 
     loaded = { ...read, stamp, revision: syncRow(place, read) };
 

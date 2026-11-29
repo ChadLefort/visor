@@ -73,7 +73,7 @@ const offeredReplies = (messages: Message[]) => {
 
   const offer = parseOffer(call?.toolArguments);
 
-  // Calls from before the question was asked for list the replies instead.
+  // A call without a question lists the replies instead.
   return offer && (offer.question ?? `Suggested replies: ${offer.replies.join(' · ')}`);
 };
 

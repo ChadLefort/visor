@@ -33,11 +33,7 @@ export const LinkSyncSchema = z.object({ todos: z.boolean(), calendar: z.boolean
 export type LinkSync = z.infer<typeof LinkSyncSchema>;
 
 export const LinkViewSchema = z.discriminatedUnion('linked', [
-  z.object({
-    linked: z.literal(false),
-    /** Its group ended with an update to how instances link, so it has to be linked again. */
-    relink: z.optional(z.literal(true)),
-  }),
+  z.object({ linked: z.literal(false) }),
   z.object({
     linked: z.literal(true),
     self: z.string(),

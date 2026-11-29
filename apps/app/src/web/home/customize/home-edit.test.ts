@@ -50,13 +50,13 @@ const placed = (id: string) => {
 };
 
 test("the first edit of a layout saved without boxes writes every card's box", () => {
-  const saved: HomeCard[] = [...DEFAULT_HOME_CARDS, { id: 'clock', kind: 'clock', width: 3 }];
+  const saved: HomeCard[] = [...DEFAULT_HOME_CARDS, { id: 'clock', kind: 'clock' }];
 
   expect(boxes(sizeCard(saved, 'today', 'small'))).toEqual([
     'needs 0,0 4x6',
     'today 4,0 4x3',
     'todos 8,0 4x6',
-    'clock 0,6 12x3',
+    'clock 0,6 4x3',
   ]);
 });
 

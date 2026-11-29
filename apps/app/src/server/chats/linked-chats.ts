@@ -28,11 +28,8 @@ import type { RemoteChats } from './remote-chats';
 import type { StartChat, StartChatOn } from './start-chat-tool';
 import { clip } from './text';
 
-/**
- * The watcher of each chat run here for another instance, by its task id, or `true` from before the
- * id was kept.
- */
-export const LinkedReportsDoc = defineDoc<{ tracked: Record<string, true | string> }>({
+/** The watcher of each chat run here for another instance, by its task id. */
+export const LinkedReportsDoc = defineDoc<{ tracked: Record<string, string> }>({
   kind: 'durable.linked-reports',
   version: 1,
   ...LATEST_DOC_OPTIONS,

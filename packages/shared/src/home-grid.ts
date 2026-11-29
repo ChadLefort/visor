@@ -1,5 +1,5 @@
 // Kept separate from frame-layout so Home does not pull frame modules into its bundle.
-import { HOME_COLUMNS, HOME_GRID, type StoredHomeCard } from './home-cards';
+import { HOME_GRID, type StoredHomeCard } from './home-cards';
 
 type Size = { w: number; h: number };
 
@@ -104,9 +104,9 @@ export const findSpot = (cards: readonly HomeBox[], size: Size, from: Spot = { x
 export const inReadingOrder = <Card extends HomeBox>(cards: readonly Card[]) =>
   cards.toSorted((a, b) => a.y - b.y || a.x - b.x);
 
-// A card saved before the grid: its columns of three as four cells each, at its medium height.
+// A card without a box: a third of the grid wide, at its medium height.
 const packedSize = (card: StoredHomeCard): Size => ({
-  w: (card.width ?? 1) * (HOME_GRID.columns / HOME_COLUMNS),
+  w: HOME_GRID.columns / 3,
   h: homeCardPresets(card).medium.h,
 });
 

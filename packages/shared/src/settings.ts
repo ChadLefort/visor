@@ -145,7 +145,7 @@ export const SETTINGS = {
   /** How long a conversation's prompt stays cached between turns; unset keeps it an hour. */
   promptCache: { schema: z.optional(z.enum(PROMPT_CACHES)), restart: 'live' },
   gitCommitModel: { schema: z.optional(ModelReferenceSchema), restart: 'live' },
-  /** False on a fresh install until its owner finishes setup; profiles from before setup leave it unset. */
+  /** False on a fresh install until its owner finishes setup. */
   setupComplete: { schema: z.optional(z.boolean()), restart: 'live' },
   /** Set while the owner reruns setup from Settings, which keeps their choice about model work. */
   setupRerun: { schema: z.optional(z.boolean()), restart: 'live' },

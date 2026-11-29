@@ -18,7 +18,7 @@ export const codeFolders = (items: CodeItem[], projects: Project[]): CodeFolder[
     folders.set(path, { path, name: name ?? basename(path), detail, terminal: id });
   };
 
-  // Older worktrees have item-<id> folders, so they go by their branch.
+  // A worktree goes by its branch.
   for (const item of items) add(item.workspace, `Worktree for ${item.key}`, item.key, item.branch);
 
   for (const project of projects) add(project.path, 'Project', undefined, project.name);

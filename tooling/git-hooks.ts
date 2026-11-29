@@ -6,9 +6,6 @@ import { git } from './repo';
 
 const MARKER = 'Installed by tooling/git-hooks.ts';
 
-// Before the apps/ move the installer lived in src/build, and checkouts still carry its hook.
-const MARKERS = [MARKER, 'Installed by src/build/git-hooks.ts'];
-
 // A Git GUI may run hooks without the shell's PATH, so it falls back to where Bun installs itself.
 const gate = (before: string) => `#!/bin/sh
 # ${MARKER} on bun install.
@@ -60,7 +57,7 @@ export const installGitHooks = async (cwd: string) => {
       .text()
       .catch(() => undefined);
 
-    if (existing !== undefined && !MARKERS.some((marker) => existing.includes(marker))) {
+    if (existing !== undefined && !existing.includes(MARKER)) {
       results[name] = 'kept';
       continue;
     }

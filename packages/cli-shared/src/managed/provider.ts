@@ -44,15 +44,12 @@ export type ManagedProvider = {
   ) => Promise<Launch>;
 };
 
-/** The Docker label tying a container to its worktree. Named before Visor, kept so running stacks stay found. */
+/** The Docker label tying a container to its worktree. */
 export const WORKSPACE_LABEL = 'pi.workspace';
 
 export const PROXY_NAME = 'visor-managed-proxy';
 
-/**
- * The proxy's hostname on each stack network, which workspace containers forward port 80 to. It
- * keeps the proxy's name from before the rename, which running stacks' containers still use.
- */
+/** The proxy's hostname on each stack network, which workspace containers forward port 80 to. */
 export const PROXY_HOST = 'managed-proxy';
 
 export class ManagedError extends Error {

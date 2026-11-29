@@ -189,48 +189,6 @@ const createProxy = async (directory: string, run: ContainerRun) =>
     '--providers.file.watch=true',
   ]);
 
-// The proxy was named `managed-proxy` before Visor's containers were grouped, and that one still
-// holds port 80. Remove it when it's clearly Visor's, noting the stack networks it had joined so the
-// new proxy can join them and running stacks keep routing.
-const LEGACY_PROXY = 'managed-proxy';
-const LEGACY_DASHBOARD = 'traefik.localhost';
-
-const removeLegacyProxy = async (run: ContainerRun) => {
-  const { stdout } = await run('docker', [
-    'ps',
-    '--all',
-    '--filter',
-    `name=^/${LEGACY_PROXY}$`,
-    '--format',
-    '{{.Image}}\t{{.Label "traefik.http.routers.dashboard.rule"}}\t{{.Label "traefik.http.routers.dashboard.service"}}',
-  ]);
-
-  const [image = '', rule, service] = stdout.trim().split('\t');
-
-  if (
-    !image.startsWith('traefik:') ||
-    rule !== `Host(\`${LEGACY_DASHBOARD}\`)` ||
-    service !== 'api@internal'
-  )
-    return [];
-
-  const networks = await run('docker', [
-    'inspect',
-    '--format',
-    '{{json .NetworkSettings.Networks}}',
-    LEGACY_PROXY,
-  ]);
-
-  await run('docker', ['rm', '--force', LEGACY_PROXY]);
-
-  // Its own network, which nothing else joins; Docker refuses while anything still does.
-  await run('docker', ['network', 'rm', LEGACY_PROXY]).catch((error: unknown) => {
-    if (!(error instanceof ContainerFailure)) throw error;
-  });
-
-  return Object.keys(JSON.parse(networks.stdout)).filter((network) => network !== LEGACY_PROXY);
-};
-
 // Workspace containers reach the proxy by PROXY_HOST on their own stack network.
 const connectProxy = (network: string, run: ContainerRun) =>
   run('docker', ['network', 'connect', '--alias', PROXY_HOST, network, PROXY_NAME]);
@@ -252,7 +210,6 @@ const withProxyLock = async <T>(action: () => Promise<T>) => {
 export const ensureProxy = (run: ContainerRun = runContainer) =>
   withProxyLock(async () => {
     const directory = proxyDirectory();
-    const stacks = await removeLegacyProxy(run);
 
     const network = await run('docker', [
       'network',
@@ -279,8 +236,6 @@ export const ensureProxy = (run: ContainerRun = runContainer) =>
 
       await startProxy(run);
     }
-
-    for (const stack of stacks) await connectProxy(stack, run);
   });
 
 export const removeRoutes = async (workspace: string) => {
@@ -361,11 +316,7 @@ const rawData = (host: string) =>
   });
 
 const routesReady = async (desired: DesiredRoutes) => {
-  let response = await rawData(PROXY_DASHBOARD_HOST);
-
-  // Until a start replaces it, a proxy from before the rename answers at its old dashboard address,
-  // as when a restart checks routes first.
-  if (response?.status === 404) response = await rawData(LEGACY_DASHBOARD);
+  const response = await rawData(PROXY_DASHBOARD_HOST);
 
   if (response?.status !== 200) return false;
 

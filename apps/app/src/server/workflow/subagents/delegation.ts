@@ -250,11 +250,6 @@ const reportContent = (name: string, report: string, answered: boolean) =>
 const SubagentReporter = defineTask<ReporterInput, ReporterState, null>({
   name: 'durable.subagent-reporter',
   version: 2,
-  migrate: (input, checkpoint) => {
-    const { owner, assignment, name } = input as ReporterInput;
-
-    return { input: { owner, assignment, name }, checkpoint: checkpoint as ReporterState };
-  },
   initial: () => ({ phase: 'deliver' }),
   phases: {
     deliver: async (reporter, runtime, context) => {

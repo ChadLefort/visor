@@ -1,13 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { fileContext } from './code/file-context';
-import {
-  agentMentionNote,
-  messageSendNote,
-  readSendMessage,
-  sendEntry,
-  withSendNote,
-} from './send-notes';
+import { agentMentionNote, readSendMessage, sendEntry, withSendNote } from './send-notes';
 
 const started = {
   id: 'request-1-0',
@@ -39,34 +33,7 @@ test('the note of what Visor did goes after the message, and comes back off for 
     "Mac didn't start it on anthropic/claude-opus-5-5: anthropic/claude-opus-5-5 isn't signed in",
   );
   expect(text).toContain('@agent:7 is the subagent Reviewer (reviewer, result ready).');
-  expect(messageSendNote(text)).toEqual({
-    text: 'Run it',
-    ids: ['request-1-0', 'request-1-1'],
-    switched: { provider: 'anthropic', modelId: 'claude-opus-5-5', thinkingLevel: 'high' },
-  });
   expect(withSendNote('Run it', {})).toBe('Run it');
-  expect(messageSendNote('Pi did this as the message was sent:\nnot a note').ids).toEqual([]);
-});
-
-test('historical notes keep literal user text, optional thinking levels and hand-off order', () => {
-  const text = 'First paragraph.\n\nPi did this as the message was sent:\nquoted by the owner';
-
-  const stored = withSendNote(text, {
-    switched: { provider: 'fixture', modelId: 'model', thinkingLevel: 'off' },
-    handOffs: [failed, started],
-  });
-
-  expect(messageSendNote(stored)).toEqual({
-    text,
-    ids: [failed.id, started.id],
-    switched: { provider: 'fixture', modelId: 'model', thinkingLevel: 'off' },
-  });
-  expect(messageSendNote('Pi did this as the message was sent:\n- [switch] unknown prose')).toEqual(
-    {
-      text: '',
-      ids: [],
-    },
-  );
 });
 
 test('structured outcomes survive JSON persistence without depending on the rendered wording', () => {
@@ -75,7 +42,9 @@ test('structured outcomes survive JSON persistence without depending on the rend
     handOffs: [started, failed],
   };
 
-  const text = 'Keep this literal:\n\nPi did this as the message was sent:\n- [agent] my own prose';
+  const text =
+    'Keep this literal:\n\nVisor did this as the message was sent:\n- [agent] my own prose';
+
   const stored = JSON.stringify(sendEntry(text, note));
   const entry = JSON.parse(stored);
 
@@ -86,7 +55,8 @@ test('structured outcomes survive JSON persistence without depending on the rend
 });
 
 test('new sends without outcomes preserve note-like user text literally', () => {
-  const text = 'Keep this literal:\n\nPi did this as the message was sent:\n- [agent] quoted text';
+  const text =
+    'Keep this literal:\n\nVisor did this as the message was sent:\n- [agent] quoted text';
 
   for (const note of [undefined, {}, { switched: undefined }]) {
     const entry = sendEntry(text, note);
@@ -117,22 +87,6 @@ test("asides follow the message for the model, and the page keeps the owner's ow
     text,
     sendOutcome: { ids: [started.id] },
   });
-});
-
-test('legacy notes with attached files remain readable and malformed notes stay literal', () => {
-  const text = [
-    withSendNote('Read @app.ts', { handOffs: [started] }),
-    fileContext([{ path: 'app.ts', content: 'const x = 1;' }]),
-  ].join('\n\n');
-
-  expect(readSendMessage(text)).toEqual({
-    text: ['Read @app.ts', fileContext([{ path: 'app.ts', content: 'const x = 1;' }])].join('\n\n'),
-    sendOutcome: { ids: [started.id] },
-  });
-
-  const literal = 'Pi did this as the message was sent:\nnot a note';
-
-  expect(readSendMessage(literal)).toEqual({ text: literal });
 });
 
 test('delivery respects the same file and instance precedence as composer mentions', () => {
@@ -168,18 +122,6 @@ test("a chat's background goes to Visor after the note, and the page shows only 
     text: 'Why?',
     sendOutcome: { ids: [] },
   });
-});
-
-test('reads a note in the wording Visor writes now, and in the older Pi wording', () => {
-  for (const heading of [
-    'Visor did this as the message was sent:',
-    'Pi did this as the message was sent:',
-  ]) {
-    const note = messageSendNote(`My text\n\n${heading}\n- [PROJ-2] Started a chat on tower.`);
-
-    expect(note.text).toBe('My text');
-    expect(note.ids).toEqual(['PROJ-2']);
-  }
 });
 
 test('a workflow the message named reads as a line of the note, and the page keeps only the text', () => {
@@ -272,7 +214,6 @@ test('a subagent named beside a model mid-message tells the agent to delegate to
     '- [agent] @Reviewer is named with @anthropic/claude-opus-5-5:high: when you delegate to Reviewer, pass model "anthropic/claude-opus-5-5:high".',
   );
   expect(sent).toContain('when you delegate to Tester, pass model "anthropic/claude-opus-5-5:low"');
-  expect(messageSendNote(sent).ids).toEqual([]);
   expect(withSendNote('x', { pairs: [{ model: 'anthropic/claude-opus-5-5' }] })).toContain(
     '- [agent] A new subagent is named with @anthropic/claude-opus-5-5: when you start that subagent, pass model "anthropic/claude-opus-5-5".',
   );
@@ -322,7 +263,6 @@ test('a council the owner named says what Visor did, and the page reads the mess
   expect(text).toContain(
     "- [council] Visor showed the owner the lineup card for the co-review council. It starts only when the owner presses Start. Don't do the work yourself and don't call propose_council. End your turn.",
   );
-  expect(messageSendNote(text)).toEqual({ text: '@council:co-review all', ids: [] });
 
   for (const outcome of ['missing', 'busy', 'empty'] as const)
     expect(withSendNote('x', { council: { name: 'co-review', outcome } })).toContain(

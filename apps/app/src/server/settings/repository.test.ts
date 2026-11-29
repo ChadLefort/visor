@@ -85,16 +85,15 @@ it('keeps the Home cards this build knows, each id once, rather than refusing th
     readStoredSettings({
       ...defaultSettings(),
       homeCards: [
-        { id: 'clock', kind: 'clock', width: 3 },
+        { id: 'clock', kind: 'clock' },
         { id: 'radar', kind: 'radar' },
-        { id: 'needs', kind: 'needs', width: 4 },
         { id: 'clock', kind: 'todos' },
         { id: 'todos', kind: 'todos' },
         { id: 'atlas', kind: 'server', system: 'atlas1', x: 0, y: 6, w: 5, h: 4, title: 'Atlas' },
       ],
     }).homeCards,
   ).toEqual([
-    { id: 'clock', kind: 'clock', width: 3 },
+    { id: 'clock', kind: 'clock' },
     { id: 'todos', kind: 'todos' },
     { id: 'atlas', kind: 'server', system: 'atlas1', x: 0, y: 6, w: 5, h: 4, title: 'Atlas' },
   ]);

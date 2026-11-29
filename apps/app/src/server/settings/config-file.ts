@@ -74,7 +74,6 @@ export const parseSettingsJson = (text: string): unknown => {
 };
 
 export type ConfigContents = {
-  version?: number;
   settings: Record<string, unknown>;
   appearance?: unknown;
 };
@@ -92,23 +91,21 @@ export const parseConfig = (text: string): ConfigContents => {
 
   const { version, settings = {}, appearance } = value;
 
-  if (version !== undefined && version !== 1 && version !== CONFIG_VERSION)
+  if (version !== undefined && version !== CONFIG_VERSION)
     throw problemAt(text, ['version'], `Use version ${CONFIG_VERSION}.`);
 
   if (!isRecord(settings)) throw problemAt(text, ['settings'], '"settings" must be an object.');
 
-  if (version !== 1) {
-    const local = Object.keys(settings).find(isLocalSetting);
+  const local = Object.keys(settings).find(isLocalSetting);
 
-    if (local)
-      throw problemAt(
-        text,
-        ['settings', local],
-        `"${local}" belongs to this machine, so it goes in local.json, not here.`,
-      );
-  }
+  if (local)
+    throw problemAt(
+      text,
+      ['settings', local],
+      `"${local}" belongs to this machine, so it goes in local.json, not here.`,
+    );
 
-  return { ...(typeof version === 'number' ? { version } : {}), settings, appearance };
+  return { settings, appearance };
 };
 
 const FORMATTING = { insertSpaces: true, tabSize: 2, eol: '\n' };

@@ -64,22 +64,16 @@ const createMemoryAppearance = (): SettingsRepository['appearance'] => {
 
       return () => listeners.delete(changed);
     },
-    adopt: async () => true,
   };
 };
 
-/**
- * Settings held in memory for tests that don't need the profile's settings file. A
- * `projectsFolder` stands for one a profile saved before projects, until settings are saved.
- */
+/** Settings held in memory for tests that don't need the profile's settings file. */
 export const createMemorySettings = ({
   database: _database,
-  projectsFolder,
   ...initial
-}: SettingsValues & { database?: string; projectsFolder?: string }): SettingsRepository => {
+}: SettingsValues & { database?: string }): SettingsRepository => {
   const active = { revision: 1, settings: parseSettings(initial) };
   let saved = active;
-  let retired = projectsFolder;
   const listeners = new Set<(values: SettingsValues) => void>();
 
   const read = async () => ({
@@ -98,7 +92,6 @@ export const createMemorySettings = ({
         throw new RequestError('settings-conflict', 'Settings changed. Reload before saving.');
 
       saved = { revision: revision + 1, settings: parseSettings(settings) };
-      retired = undefined;
 
       for (const listener of listeners) listener(saved.settings);
 
@@ -106,7 +99,6 @@ export const createMemorySettings = ({
     },
     favorites: createMemoryFavorites(),
     chosenModels: createMemoryChosenModels(),
-    retiredProjectsFolder: async () => retired,
     watch: (changed) => {
       listeners.add(changed);
 

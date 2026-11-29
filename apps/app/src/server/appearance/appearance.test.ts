@@ -5,16 +5,10 @@ import { dirname, join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
-import { BUILT_IN_THEMES, DEFAULT_APPEARANCE, type Theme } from '@visor/shared/appearance/themes';
+import { BUILT_IN_THEMES, type Theme } from '@visor/shared/appearance/themes';
 
-import {
-  chooseTheme,
-  moveAppearanceToFile,
-  parseAppearanceInput,
-  readActiveTheme,
-} from '~/server/appearance/appearance';
+import { chooseTheme, parseAppearanceInput, readActiveTheme } from '~/server/appearance/appearance';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
-import { ownerDoc } from '~/server/database/owner-doc';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { createSettingsRepository } from '~/server/settings/repository';
@@ -167,33 +161,4 @@ test('watchers hear each saved change, and the active theme reads as concrete to
   stop();
   await chooseTheme(settings.appearance, 'one-dark');
   expect(changes).toBe(2);
-});
-
-const oldDoc = ownerDoc('durable.appearance', () => DEFAULT_APPEARANCE);
-
-test('an appearance from before config.json held it moves there once, and the old copy goes', async () => {
-  const { app, settings, config } = await openProfileApp();
-
-  await oldDoc.write(app.context, (doc) => {
-    doc.theme = 'custom-mine';
-    doc.custom = [mine];
-  });
-  await moveAppearanceToFile(app.context, settings.appearance);
-
-  expect((await config()).appearance).toEqual({ theme: 'custom-mine', custom: [mine] });
-  expect(
-    await app.context.harness().snapshot(oldDoc.Doc, app.context.root().id, app.context.context),
-  ).toBeUndefined();
-});
-
-test('a config.json that already has an appearance, like a stowed one, keeps it over the old copy', async () => {
-  const { app, settings } = await openProfileApp();
-
-  await settings.appearance.update(() => ({ theme: 'nord', custom: [] }));
-  await oldDoc.write(app.context, (doc) => {
-    doc.theme = 'github-light';
-  });
-  await moveAppearanceToFile(app.context, settings.appearance);
-
-  expect(await settings.appearance.read()).toEqual({ theme: 'nord', custom: [] });
 });

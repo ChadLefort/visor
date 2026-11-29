@@ -15,8 +15,6 @@ import { DEFAULT_JIRA_BOARD, type JiraBoard, jiraInProgressJql } from '@visor/sh
 import type { CreateTicket } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { BoardDoc } from '~/server/workflow/documents';
-
 import {
   createInProgressReader,
   createJiraWatcher,
@@ -24,7 +22,6 @@ import {
   JiraDoc,
   JiraReadFailure,
   jiraReadMessage,
-  moveJiraWatch,
   parseJiraIssues,
 } from './jira';
 import { NoTicketProject } from './ticket-projects';
@@ -316,38 +313,5 @@ describe('read-only Jira intake', () => {
     await eventually(async () => Boolean((await watch())?.error));
     expect((await watch())?.error).toBe(jiraReadMessage(new JiraReadFailure('other')));
     expect((await watch())?.baseline).toBe(false);
-  });
-
-  it('moves what an older profile kept on the board into its own document', async () => {
-    const harness = await Harness.open(
-      new MemoryStorage(),
-      { registry: createRegistry(), models: createModels() },
-      BACKGROUND_CONTEXT,
-    );
-
-    harnesses.push(harness);
-
-    const root = await harness.root(BACKGROUND_CONTEXT, {
-      init: async (tx, id) => {
-        const board = await tx.doc(BoardDoc, id);
-
-        board.jira = { baseline: true, seen: ['PROJ-1'], lastPoll: '2026-11-01T00:00:00.000Z' };
-        board.watcher = '7';
-      },
-    });
-
-    await root.commit((tx) => moveJiraWatch(tx, root.id), BACKGROUND_CONTEXT);
-
-    expect(await harness.snapshot(JiraDoc, root.id, BACKGROUND_CONTEXT)).toEqual({
-      baseline: true,
-      seen: ['PROJ-1'],
-      lastPoll: '2026-11-01T00:00:00.000Z',
-      task: '7',
-    });
-
-    const board = await harness.snapshot(BoardDoc, root.id, BACKGROUND_CONTEXT);
-
-    expect(board?.jira).toBeUndefined();
-    expect(board?.watcher).toBeUndefined();
   });
 });

@@ -172,9 +172,9 @@ export const openSettingsFiles = async (store: Pick<OwnedStore, 'db' | 'path' | 
 
   return {
     read: async () => {
-      const { revision, settings, projectsFolder } = await run(load);
+      const { revision, settings } = await run(load);
 
-      return { revision, settings: structuredClone(settings), projectsFolder };
+      return { revision, settings: structuredClone(settings) };
     },
     write: async (revision: number, values: SettingsValues) => {
       listeners.notify(await run(() => saveSettings(place, load, revision, values)));
@@ -187,19 +187,6 @@ export const openSettingsFiles = async (store: Pick<OwnedStore, 'db' | 'path' | 
           listeners.notify(await run(() => saveAppearance(place, load, change))).appearance,
         ),
       watch: listeners.appearance,
-      adopt: async (appearance: Appearance) => {
-        const current = await run(async () => {
-          const read = await load();
-
-          return read.file?.contents.appearance === undefined && !read.problem
-            ? saveAppearance(place, load, () => appearance)
-            : read;
-        });
-
-        listeners.notify(current);
-
-        return !current.problem;
-      },
     },
     status: async (): Promise<SettingsFile> => {
       const { problem } = await run(load);

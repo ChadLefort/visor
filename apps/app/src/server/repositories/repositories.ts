@@ -20,10 +20,7 @@ export const ownsRepository = (path: string) =>
     () => false,
   );
 
-export const folderRepositories = async (
-  folder: string,
-  { worktrees = false } = {},
-): Promise<FoundRepository[]> => {
+export const folderRepositories = async (folder: string): Promise<FoundRepository[]> => {
   const entries = await readdir(folder, { withFileTypes: true }).catch(
     () => /* An unreadable folder has no repositories to offer. */ [],
   );
@@ -34,9 +31,7 @@ export const folderRepositories = async (
       .map(async ({ name }) => {
         const path = join(folder, name);
 
-        const found = await (worktrees ? isRepository(path) : ownsRepository(path));
-
-        return found ? { path, name } : undefined;
+        return (await ownsRepository(path)) ? { path, name } : undefined;
       }),
   );
 

@@ -1,11 +1,5 @@
 import type { Context } from '@earendil-works/chord/context';
-import {
-  type ConversationId,
-  defineDoc,
-  defineTask,
-  type TaskRuntime,
-  type Tx,
-} from '@earendil-works/pi-durable';
+import { defineDoc, defineTask, type TaskRuntime } from '@earendil-works/pi-durable';
 import { JIRA_KEY, type JiraBoard, jiraInProgressJql } from '@visor/shared/jira-panel';
 import { record } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
@@ -14,7 +8,6 @@ import type { CreateTicket } from '@visor/shared/types';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { capture } from '~/server/processes/capture';
 import { abortTask } from '~/server/runtime/harness';
-import { BoardDoc } from '~/server/workflow/documents';
 
 import { rememberJiraSource } from './source-links';
 import { NoTicketProject } from './ticket-projects';
@@ -35,29 +28,6 @@ export const JiraDoc = defineDoc<JiraWatch>({
   ...LATEST_DOC_OPTIONS,
   initial: () => ({ baseline: false, seen: [] }),
 });
-
-const isWatch = (value: unknown): value is Omit<JiraWatch, 'task'> =>
-  typeof value === 'object' &&
-  value !== null &&
-  'baseline' in value &&
-  typeof value.baseline === 'boolean' &&
-  'seen' in value &&
-  Array.isArray(value.seen);
-
-export const moveJiraWatch = async (tx: Tx, root: ConversationId) => {
-  const board = await tx.doc(BoardDoc, root);
-
-  if (board.jira === undefined && board.watcher === undefined) return;
-
-  const watch = await tx.doc(JiraDoc, root);
-
-  if (isWatch(board.jira)) Object.assign(watch, board.jira);
-
-  if (board.watcher !== undefined) watch.task = board.watcher;
-
-  delete board.jira;
-  delete board.watcher;
-};
 
 /** The most issues one Jira read returns; a read that fills it may have missed some. */
 export const JIRA_PAGE_LIMIT = 100;

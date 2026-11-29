@@ -18,7 +18,6 @@ import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 
 import { createSettingsRepository, type SettingsRepository } from './repository';
-import { defaultSettings } from './settings';
 
 const cleanups: (() => Promise<void> | void)[] = [];
 
@@ -249,52 +248,6 @@ test('a config.json others can change, or a link to nothing, is a problem rather
   await symlink(join(f.root, 'gone.json'), f.path);
   expect((await repository.file()).problem).toBeDefined();
   expect(await repository.read()).toEqual(good);
-});
-
-test("a profile's settings file from before the split is backed up and split, once, losing nothing", async () => {
-  const f = await fixture();
-
-  const values = {
-    ...defaultSettings(),
-    port: 4391,
-    origin: 'http://127.0.0.1:4391',
-    instanceName: 'Desk',
-    botChatRetentionDays: 8,
-    jiraProjects: { PROJ: ['/fixture/development/proj'] },
-    projectsFolder: '/fixture/development',
-  };
-
-  const old = JSON.stringify({ version: 1, settings: values });
-
-  await writeFile(f.path, old, { mode: 0o600 });
-
-  const repository = await f.open();
-  const { projectsFolder, ...current } = values;
-
-  expect((await repository.read()).settings).toEqual(current);
-  expect(await repository.retiredProjectsFolder()).toBe(projectsFolder);
-  expect(await readFile(join(f.root, 'config.v1.json'), 'utf8')).toBe(old);
-  expect(await f.json('config.json')).toEqual({
-    version: 2,
-    settings: { botChatRetentionDays: 8, projectsFolder },
-  });
-  expect((await f.json('local.json')).settings).toMatchObject({
-    port: 4391,
-    instanceName: 'Desk',
-    jiraProjects: { PROJ: ['/fixture/development/proj'] },
-  });
-
-  const split = await f.contents();
-
-  expect((await (await f.open()).read()).settings).toEqual(current);
-  expect(await f.contents()).toBe(split);
-  expect(await readFile(join(f.root, 'config.v1.json'), 'utf8')).toBe(old);
-
-  const saved = await repository.read();
-
-  await repository.update({ revision: saved.revision, settings: saved.settings });
-  expect(await repository.retiredProjectsFolder()).toBeUndefined();
-  expect(await f.contents()).not.toContain('projectsFolder');
 });
 
 test('watchers hear appearance changes, and a settings save is not an appearance change', async () => {

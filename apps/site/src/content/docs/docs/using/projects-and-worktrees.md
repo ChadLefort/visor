@@ -25,10 +25,6 @@ Choose **Add a project**, then **Add repositories from a folder** to scan direct
 
 Each batch adds up to 200 projects; repeat for more. Visor does not watch that folder afterward, so repos cloned later must be added manually.
 
-### From a Projects folder
-
-Upgrading from the older **Projects folder** setting migrates every direct repo inside it, including worktrees and Jira-linked repos. Restricted paths are skipped, pausing any Jira key linked only to them until relinked in **Settings, Jira**. Visor then forgets the old setting so removed projects stay removed.
-
 ## Project appearance
 
 Open **Edit project** from a project's menu to set its display name, theme bar color, icon, and **Worktree folder**.

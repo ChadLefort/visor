@@ -1,12 +1,11 @@
 {
   "places": [
     {
-      "name": "a list saved before the grid flows as Home showed it",
+      "name": "unboxed cards flow in rows of three",
       "cards": [
         {
           "id": "clock",
-          "kind": "clock",
-          "width": 3
+          "kind": "clock"
         },
         {
           "id": "needs",
@@ -14,8 +13,7 @@
         },
         {
           "id": "today",
-          "kind": "today",
-          "width": 2
+          "kind": "today"
         },
         {
           "id": "weather",
@@ -23,8 +21,7 @@
         },
         {
           "id": "todos",
-          "kind": "todos",
-          "width": 2
+          "kind": "todos"
         }
       ],
       "placed": [
@@ -32,35 +29,35 @@
           "id": "clock",
           "x": 0,
           "y": 0,
-          "w": 12,
+          "w": 4,
           "h": 3
         },
         {
           "id": "needs",
-          "x": 0,
-          "y": 3,
+          "x": 4,
+          "y": 0,
           "w": 4,
           "h": 6
         },
         {
           "id": "today",
-          "x": 4,
-          "y": 3,
-          "w": 8,
+          "x": 8,
+          "y": 0,
+          "w": 4,
           "h": 6
         },
         {
           "id": "weather",
           "x": 0,
-          "y": 9,
+          "y": 6,
           "w": 4,
           "h": 3
         },
         {
           "id": "todos",
           "x": 4,
-          "y": 9,
-          "w": 8,
+          "y": 6,
+          "w": 4,
           "h": 6
         }
       ]
@@ -82,8 +79,7 @@
         },
         {
           "id": "todos",
-          "kind": "todos",
-          "width": 3
+          "kind": "todos"
         },
         {
           "id": "clock",
@@ -110,18 +106,18 @@
           "h": 6
         },
         {
+          "id": "todos",
+          "x": 0,
+          "y": 6,
+          "w": 4,
+          "h": 6
+        },
+        {
           "id": "clock",
           "x": 4,
           "y": 6,
           "w": 4,
           "h": 3
-        },
-        {
-          "id": "todos",
-          "x": 0,
-          "y": 9,
-          "w": 12,
-          "h": 6
         }
       ]
     },
@@ -222,8 +218,7 @@
       "cards": [
         {
           "id": "clock",
-          "kind": "clock",
-          "width": 3
+          "kind": "clock"
         },
         {
           "id": "needs",
@@ -231,8 +226,7 @@
         },
         {
           "id": "today",
-          "kind": "today",
-          "width": 2
+          "kind": "today"
         },
         {
           "id": "weather",
@@ -240,8 +234,7 @@
         },
         {
           "id": "todos",
-          "kind": "todos",
-          "width": 2
+          "kind": "todos"
         }
       ],
       "id": "clock",
@@ -249,37 +242,37 @@
       "placed": [
         {
           "id": "needs",
-          "x": 0,
-          "y": 3,
+          "x": 4,
+          "y": 0,
           "w": 4,
           "h": 6
         },
         {
           "id": "today",
-          "x": 4,
-          "y": 3,
-          "w": 8,
+          "x": 8,
+          "y": 0,
+          "w": 4,
           "h": 6
         },
         {
           "id": "weather",
           "x": 0,
-          "y": 9,
+          "y": 6,
           "w": 4,
           "h": 3
         },
         {
           "id": "todos",
           "x": 4,
-          "y": 9,
-          "w": 8,
+          "y": 6,
+          "w": 4,
           "h": 6
         },
         {
           "id": "clock",
-          "x": 0,
-          "y": 15,
-          "w": 12,
+          "x": 8,
+          "y": 6,
+          "w": 4,
           "h": 3
         }
       ]
@@ -301,8 +294,7 @@
         },
         {
           "id": "todos",
-          "kind": "todos",
-          "width": 3
+          "kind": "todos"
         },
         {
           "id": "clock",
@@ -339,9 +331,9 @@
         },
         {
           "id": "todos",
-          "x": 0,
-          "y": 9,
-          "w": 12,
+          "x": 4,
+          "y": 6,
+          "w": 4,
           "h": 6
         }
       ]
@@ -405,8 +397,7 @@
       "cards": [
         {
           "id": "clock",
-          "kind": "clock",
-          "width": 3
+          "kind": "clock"
         },
         {
           "id": "needs",
@@ -414,8 +405,7 @@
         },
         {
           "id": "today",
-          "kind": "today",
-          "width": 2
+          "kind": "today"
         },
         {
           "id": "weather",
@@ -423,8 +413,7 @@
         },
         {
           "id": "todos",
-          "kind": "todos",
-          "width": 2
+          "kind": "todos"
         }
       ],
       "id": "needs",
@@ -434,34 +423,34 @@
           "id": "clock",
           "x": 0,
           "y": 0,
-          "w": 12,
+          "w": 4,
           "h": 3
         },
         {
           "id": "today",
-          "x": 4,
-          "y": 3,
-          "w": 8,
+          "x": 8,
+          "y": 0,
+          "w": 4,
           "h": 6
         },
         {
           "id": "weather",
           "x": 0,
-          "y": 9,
+          "y": 6,
           "w": 4,
           "h": 3
         },
         {
           "id": "todos",
           "x": 4,
-          "y": 9,
-          "w": 8,
+          "y": 6,
+          "w": 4,
           "h": 6
         },
         {
           "id": "needs",
-          "x": 0,
-          "y": 12,
+          "x": 8,
+          "y": 6,
           "w": 4,
           "h": 6
         }

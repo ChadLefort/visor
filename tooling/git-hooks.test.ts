@@ -13,7 +13,7 @@ const repository = async () => {
   return root;
 };
 
-test('installs both hooks once, replaces the pre-move one, keeps a hand-written one, and skips a folder without git', async () => {
+test('installs both hooks once, replaces its own, keeps a hand-written one, and skips a folder without git', async () => {
   const root = await repository();
   const hook = join(root, '.git/hooks/pre-commit');
   const merge = join(root, '.git/hooks/pre-merge-commit');
@@ -28,7 +28,7 @@ test('installs both hooks once, replaces the pre-move one, keeps a hand-written 
     expect((await stat(hook)).mode & 0o111).toBeTruthy();
     expect((await stat(merge)).mode & 0o111).toBeTruthy();
 
-    await writeFile(hook, '#!/bin/sh\n# Installed by src/build/git-hooks.ts on bun install.\n');
+    await writeFile(hook, '#!/bin/sh\n# Installed by tooling/git-hooks.ts on bun install.\n');
     expect((await installGitHooks(root)) as object).toMatchObject({ 'pre-commit': 'installed' });
     expect(await Bun.file(hook).text()).toBe(HOOKS['pre-commit']);
 

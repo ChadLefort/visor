@@ -70,28 +70,6 @@ export const containerFiles = async (workspace: string) => {
 
 type Files = Awaited<ReturnType<typeof containerFiles>>;
 
-// Stacks from before the rename were `pi-` projects. Compose finds a stack's containers and volumes
-// by project, so one keeps its name while it has any, and takes the new name once it's gone.
-const currentProject = async (files: Files, run: ContainerRun) => {
-  if (!files.project.startsWith('pi-')) return files.project;
-
-  const label = `label=com.docker.compose.project=${files.project}`;
-
-  for (const args of [
-    ['ps', '--all', '--quiet', '--filter', label],
-    ['volume', 'ls', '--quiet', '--filter', label],
-  ])
-    if ((await run('docker', args)).stdout.trim()) return files.project;
-
-  const project = await projectName(files.workspace);
-  const saved: unknown = JSON.parse(await readFile(files.state, 'utf8'));
-
-  if (!writeJsonFile(files.state, { ...z.looseObject({}).parse(saved), project }))
-    throw new ManagedError('Could not save container workspace state.');
-
-  return project;
-};
-
 export const isContainer = async (workspace: string) =>
   exists((await containerFiles(workspace)).state);
 
@@ -434,8 +412,6 @@ const lockedCommand = async (
 
   try {
     const routing = await commandRouting(provider, workspace, command, host);
-
-    files.project = await currentProject(files, run);
 
     releaseProject = await lockProject(files.project);
 

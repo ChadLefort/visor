@@ -1,16 +1,7 @@
-import { defineDoc } from '@earendil-works/pi-durable';
-import {
-  type Appearance,
-  AppearanceSchema,
-  DEFAULT_APPEARANCE,
-  parseAppearance,
-  resolveTheme,
-} from '@visor/shared/appearance/themes';
+import { AppearanceSchema, resolveTheme } from '@visor/shared/appearance/themes';
 import { parseRequest } from '@visor/shared/responses';
 import { themeTokens } from '@visor/ui/themes/theme-tokens';
 
-import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
-import type { FeatureContext } from '~/server/runtime/feature-context';
 import type { SettingsRepository } from '~/server/settings/repository';
 
 type AppearanceStore = SettingsRepository['appearance'];
@@ -45,23 +36,4 @@ export const readActiveTheme = async (store: Pick<AppearanceStore, 'read'>) => {
   const theme = resolveTheme(await store.read());
 
   return { id: theme.id, name: theme.name, scheme: theme.scheme, tokens: themeTokens(theme) };
-};
-
-const RetiredAppearanceDoc = defineDoc<Appearance>({
-  kind: 'durable.appearance',
-  version: 1,
-  ...LATEST_DOC_OPTIONS,
-  initial: () => DEFAULT_APPEARANCE,
-});
-
-export const moveAppearanceToFile = async (
-  { harness, root, context }: FeatureContext,
-  store: AppearanceStore,
-) => {
-  const conversation = root();
-  const saved = await harness().snapshot(RetiredAppearanceDoc, conversation.id, context);
-
-  if (!saved || !(await store.adopt(parseAppearance(saved) ?? DEFAULT_APPEARANCE))) return;
-
-  await conversation.commit((tx) => tx.retireDoc(RetiredAppearanceDoc, conversation.id), context);
 };

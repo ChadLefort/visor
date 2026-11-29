@@ -25,7 +25,7 @@ const boardItem = (item: StoredItem): BoardItem => {
  * Every conversation on the board, archived or not, from its item alone. It reads no runs or
  * transcript, so it costs the same however much each conversation has done. It reads snapshots
  * rather than a commit, so an item the session already holds costs no draft copy and no turn on the
- * line writes wait on. Board entries from before the current item format are skipped.
+ * line writes wait on.
  */
 export const readBoardItems = async (harness: Harness, root: Conversation) => {
   const board = await harness.snapshot(BoardDoc, root.id, context);

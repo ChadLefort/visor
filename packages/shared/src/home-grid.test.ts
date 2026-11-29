@@ -21,23 +21,23 @@ const boxes = (cards: readonly PlacedHomeCard[]) =>
 const ids = (cards: readonly { id: string }[]) => cards.map((card) => card.id);
 
 describe('placing', () => {
-  test('a list saved before the grid flows as Home showed it, at its medium heights', () => {
+  test('cards without boxes flow in rows of three, at their medium heights', () => {
     const cards: StoredHomeCard[] = [
-      { id: 'clock', kind: 'clock', width: 3 },
+      { id: 'clock', kind: 'clock' },
       { id: 'needs', kind: 'needs' },
-      { id: 'today', kind: 'today', width: 2 },
+      { id: 'today', kind: 'today' },
       { id: 'weather', kind: 'weather' },
-      { id: 'todos', kind: 'todos', width: 2 },
+      { id: 'todos', kind: 'todos' },
     ];
 
     const placed = placeHomeCards(cards);
 
     expect(boxes(placed)).toEqual([
-      { id: 'clock', x: 0, y: 0, w: 12, h: 3 },
-      { id: 'needs', x: 0, y: 3, w: 4, h: 6 },
-      { id: 'today', x: 4, y: 3, w: 8, h: 6 },
-      { id: 'weather', x: 0, y: 9, w: 4, h: 3 },
-      { id: 'todos', x: 4, y: 9, w: 8, h: 6 },
+      { id: 'clock', x: 0, y: 0, w: 4, h: 3 },
+      { id: 'needs', x: 4, y: 0, w: 4, h: 6 },
+      { id: 'today', x: 8, y: 0, w: 4, h: 6 },
+      { id: 'weather', x: 0, y: 6, w: 4, h: 3 },
+      { id: 'todos', x: 4, y: 6, w: 4, h: 6 },
     ]);
     expect(ids(inReadingOrder(placed))).toEqual(ids(cards));
     expect(overlappingHomeCards(placed).size).toBe(0);
@@ -47,13 +47,13 @@ describe('placing', () => {
     const placed = placeHomeCards([
       { id: 'clock', kind: 'clock', x: 10, y: 2, w: 5, h: 3 },
       { id: 'needs', kind: 'needs', x: 0, y: 0, w: 4 },
-      { id: 'todos', kind: 'todos', width: 2 },
+      { id: 'todos', kind: 'todos' },
     ]);
 
     expect(boxes(placed)).toEqual([
       { id: 'clock', x: 7, y: 2, w: 5, h: 3 },
       { id: 'needs', x: 0, y: 0, w: 4, h: 6 },
-      { id: 'todos', x: 4, y: 5, w: 8, h: 6 },
+      { id: 'todos', x: 4, y: 5, w: 4, h: 6 },
     ]);
     expect(overlappingHomeCards(placed).size).toBe(0);
   });
@@ -242,7 +242,7 @@ describe('moving in reading order', () => {
       { id: 'needs', kind: 'needs' },
       { id: 'atlas', kind: 'server', system: 'atlas1', x: 8, y: 0, w: 4, h: 4 },
       { id: 'pbody', kind: 'server', system: 'pbody1', x: 2 },
-      { id: 'busy', kind: 'containers', width: 2 },
+      { id: 'busy', kind: 'containers' },
       { id: 'todos', kind: 'todos', x: 0, y: 30, w: 12, h: 4 },
     ];
 

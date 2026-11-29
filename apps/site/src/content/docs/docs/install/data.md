@@ -45,8 +45,6 @@ cd ~/dotfiles && stow visor
 - **Linked appearance.** In a [linked group](/docs/settings/instances/#link-instances), the `appearance` section (theme, custom themes, sidebar layout, message sides) syncs automatically with newest-wins resolution. Other sections travel via your dotfiles.
 - **Safe on errors.** If `config.json` or `local.json` has a syntax error, a misplaced machine-only key (like `port` in `config.json`), or vanishes briefly during stowing, Visor keeps the last valid settings, logs the file/line/column and won't overwrite the broken file.
 
-Upgrading from an older single-file `config.json` splits it automatically and preserves the original as `config.v1.json`.
-
 ## Outside the profile
 
 | Path                      | Contents                                                     |

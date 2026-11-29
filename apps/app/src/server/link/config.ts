@@ -78,7 +78,7 @@ const LinkConfigSchema = z.object({
   cas: z.array(AuthoritySchema).max(MAX_PINNED).optional().catch(undefined),
 });
 
-const parseLinkConfig = (value: unknown): LinkConfig | undefined => {
+export const parseLinkConfig = (value: unknown): LinkConfig | undefined => {
   const parsed = LinkConfigSchema.safeParse(value);
 
   if (!parsed.success) return undefined;
@@ -103,24 +103,6 @@ const parseLinkConfig = (value: unknown): LinkConfig | undefined => {
     }),
     ...(parsed.data.cas?.length ? { cas: parsed.data.cas } : {}),
   };
-};
-
-export const RELINK = { relink: true } as const;
-
-const RelinkSchema = z.object({ relink: z.literal(true) });
-
-/**
- * A row that reads as neither a link config nor `RELINK` is a pre-signing group or damaged data;
- * it can't be carried over, so it reads as `ended` for the caller to clear.
- */
-export const readLinkRow = (value: unknown) => {
-  if (value === undefined || value === null) return {};
-
-  if (RelinkSchema.safeParse(value).success) return { relink: true as const };
-
-  const config = parseLinkConfig(value);
-
-  return config ? { config } : { relink: true as const, ended: true as const };
 };
 
 export const savedConfig = (config: LinkConfig) => ({ ...config, group: config.group.signed });

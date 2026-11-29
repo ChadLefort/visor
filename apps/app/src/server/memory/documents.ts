@@ -19,7 +19,6 @@ export type StoredVerdict = { verdict: MemoryVerdict; reason?: string; at: strin
 export type MemoryState = {
   off?: true;
   disabled: string[];
-  projectChats?: true;
   verdicts: Record<string, Record<string, StoredVerdict>>;
   review: {
     settings?: MemoryReviewSettings;

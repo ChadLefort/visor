@@ -2,7 +2,6 @@ import { getFiletypeFromFileName } from '@pierre/diffs';
 import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
 import { isRecord, MAX_PARSE_LENGTH } from '@visor/shared/json-shape';
 import { readSuggestedReplies } from '@visor/shared/suggested-replies';
-import { ticketDescription } from '@visor/shared/ticket-description';
 import { mcpToolParts, TOOL_NAMES, toolDisplayInfo } from '@visor/shared/tool-catalog';
 import { type Message, stageNameOf, type TicketStage } from '@visor/shared/types';
 
@@ -397,32 +396,9 @@ export const conversationMessages = (messages: Message[]): Message[] => {
 };
 
 export const stageContext = (message: Message, stages: readonly TicketStage[] = []) => {
-  if (message.role !== 'user' || message.source !== 'workflow') return undefined;
-
   const { workflow } = message;
 
-  // Stored conversations from before workflow metadata still need their stage labels.
-  if (!workflow) {
-    const kickoff = /^You are working on (?:Jira ticket|the local task) (\S+): ([^\n]+)/.exec(
-      message.text,
-    );
-
-    const stage = [...message.text.matchAll(/^## Stage: ([a-z][a-z0-9-]*)$/gm)].at(-1)?.[1];
-
-    const description = message.text.match(
-      /### Description\n\n([\s\S]*?)\n\n(?:The work moves|This task has no repository|## Stage)/,
-    );
-
-    return {
-      stage:
-        stages.some((each) => each.id === stage) && stage
-          ? stageNameOf({ stages }, stage)
-          : 'workflow',
-      ticket: kickoff ? `${kickoff[1]}: ${kickoff[2]}` : 'Stage instructions',
-      description: description ? ticketDescription(description[1]).text : '',
-      raw: message.text,
-    };
-  }
+  if (message.role !== 'user' || message.source !== 'workflow' || !workflow) return undefined;
 
   const ticket = workflow.ticket;
 

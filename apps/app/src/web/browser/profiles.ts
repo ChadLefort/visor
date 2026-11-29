@@ -69,8 +69,8 @@ export type GoneConversations = {
 
 /**
  * Whether one answer says too many are gone to believe: more than five, or more than half of
- * three or more. A backend serving another profile, or an older database, knows none of this
- * device's conversations or projects, and would otherwise clear every sign-in at once. What's held
+ * three or more. A backend serving another profile knows none of this device's conversations or
+ * projects, and would otherwise clear every sign-in at once. What's held
  * back is kept and asked about again; a real removal of one or two still clears.
  */
 const tooMany = (gone: number, of: number) => gone > 5 || (of > 2 && gone > of / 2);

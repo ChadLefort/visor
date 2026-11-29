@@ -5,19 +5,11 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
-import {
-  AgentDoc,
-  configure,
-  type Extension,
-  type ToolRegistration,
-} from '@earendil-works/pi-durable';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createChatSearch } from '~/server/conversations/search';
-import { MemoryDoc } from '~/server/memory/documents';
 import { parseMemoryChange } from '~/server/memory/files';
-import { giveProjectChatsMemory } from '~/server/memory/startup';
 import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
@@ -251,49 +243,4 @@ test('a project keeps its own memory, which a switch turns off and a review flag
   await expect(app.memory.changeEntry({ id: '/elsewhere', text: 'x' })).rejects.toThrow(
     'Choose one of your memories.',
   );
-});
-
-test('a project chat from before projects had memory is given it once', async () => {
-  const { app, root } = await openMemoryApp(() => fauxAssistantMessage('Hello.'));
-  const chat = await app.chats.createChat({ content: 'Hi.', folder: root, mode: 'folder' }, OWNER);
-  const general = await app.chats.createChat({ content: 'Hi.', mode: 'folder' }, OWNER);
-
-  await settle(app, chat.key);
-  await settle(app, general.key);
-
-  const board = await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT);
-  const [id, other] = [board?.tickets[chat.key], board?.tickets[general.key]];
-
-  if (!id || !other) throw new Error('Missing chats.');
-
-  // As both were set up when the memory extension and its tool were the bot's alone.
-  const old = {
-    extensions: { remove: [{ name: 'durable.memory' } as Extension] },
-    tools: {
-      remove: [{ name: 'memory' } as ToolRegistration, { name: 'run_script' } as ToolRegistration],
-    },
-  };
-
-  await app.root.commit(async (tx) => {
-    await configure(tx, id, old);
-    await configure(tx, other, old);
-    delete (await tx.doc(MemoryDoc, app.root.id)).projectChats;
-  }, BACKGROUND_CONTEXT);
-
-  const work = { extensions: { remove: [] }, tools: { remove: [old.tools.remove[1]!] } };
-
-  const agent = (conversation: typeof id) =>
-    app.harness.snapshot(AgentDoc, conversation, BACKGROUND_CONTEXT);
-
-  await giveProjectChatsMemory(app.harness, app.root, work);
-
-  expect(await agent(id)).toMatchObject({
-    extensions: { remove: [] },
-    tools: { remove: ['run_script'] },
-  });
-  expect(await agent(other)).toMatchObject({ extensions: { remove: ['durable.memory'] } });
-
-  await app.root.commit((tx) => configure(tx, id, old), BACKGROUND_CONTEXT);
-  await giveProjectChatsMemory(app.harness, app.root, work);
-  expect(await agent(id)).toMatchObject({ extensions: { remove: ['durable.memory'] } });
 });

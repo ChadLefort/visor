@@ -6,7 +6,6 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AgentDoc, Harness, MemoryStorage } from '@earendil-works/pi-durable';
 
-import { ChatPrunerDoc } from '~/server/chats/prune';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import type { DiscordGateway } from '~/server/discord/gateway';
 import { JiraDoc } from '~/server/jira/jira';
@@ -135,82 +134,6 @@ test('turning Jira off stops the watcher a profile already has, and on starts it
   expect(await watcher(again)).toBeString();
   expect(await watcher(again)).not.toBe(first);
   await again.close();
-  await rm(root, { recursive: true, force: true });
-});
-
-test("an older profile's Jira watcher and chat pruner move off the board and keep running", async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-board-move-'));
-
-  const open = () =>
-    openFixtureApplication({
-      config: {
-        ...loadConfig(),
-        jiraEnabled: true,
-        jiraIntervalMs: 15000,
-        jiraProjects: { PROJ: [root] },
-        database: join(root, 'state.sqlite'),
-      },
-      modelOptions: createFixtureModels().options,
-      jiraReader: async () => [],
-    });
-
-  type App = Awaited<ReturnType<typeof open>>;
-
-  const read = async (app: App) => ({
-    jira: await app.harness.snapshot(JiraDoc, app.root.id, BACKGROUND_CONTEXT),
-    pruner: (await app.harness.snapshot(ChatPrunerDoc, app.root.id, BACKGROUND_CONTEXT))?.task,
-    board: await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT),
-  });
-
-  const live = async (app: App) =>
-    (await app.harness.inspect(BACKGROUND_CONTEXT)).tasks
-      .map(({ record }) => record)
-      .filter((record) => ['sdlc.jira-watch', 'durable.chat-prune'].includes(record.kind))
-      .map((record) => String(record.id))
-      .sort();
-
-  const first = await open();
-  const started = await read(first);
-  const watcher = started.jira?.task;
-  const pruner = started.pruner;
-
-  if (!watcher || !pruner) throw new Error('The profile has no watcher or pruner.');
-
-  const tasks = await live(first);
-
-  expect(tasks).toEqual([watcher, pruner].sort());
-
-  await first.root.commit(async (tx) => {
-    const board = await tx.doc(BoardDoc, first.root.id);
-    const jira = await tx.doc(JiraDoc, first.root.id);
-    const chatPruner = await tx.doc(ChatPrunerDoc, first.root.id);
-
-    board.jira = { baseline: true, seen: ['PROJ-1'], lastPoll: '2026-11-01T00:00:00.000Z' };
-    board.watcher = watcher;
-    board.pruner = pruner;
-    Object.assign(jira, { baseline: false, seen: [] });
-    delete jira.task;
-    delete jira.lastPoll;
-    delete jira.candidates;
-    delete chatPruner.task;
-  }, BACKGROUND_CONTEXT);
-  await first.close();
-
-  for (const _ of ['moved', 'opened again']) {
-    const app = await open();
-    const { jira, pruner: storedPruner, board } = await read(app);
-
-    expect(jira?.task).toBe(watcher);
-    expect(jira?.baseline).toBe(true);
-    expect(jira?.seen).toEqual(['PROJ-1']);
-    expect(storedPruner).toBe(pruner);
-    expect(board?.jira).toBeUndefined();
-    expect(board?.watcher).toBeUndefined();
-    expect(board?.pruner).toBeUndefined();
-    expect(await live(app)).toEqual(tasks);
-    await app.close();
-  }
-
   await rm(root, { recursive: true, force: true });
 });
 

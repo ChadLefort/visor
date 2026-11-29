@@ -7,11 +7,7 @@ import { memoPromise } from '~/server/cache/promises';
 import { imageLogin } from './login';
 import { accountIdOf, CLIENT_ID, requestTokens, SIGN_IN } from './tokens';
 
-const LEGACY_LOGIN = 'openai-codex';
 const NAME = 'ChatGPT images';
-
-/** The sign-ins that can make images, the newest first. Visor's regular OpenAI login can't. */
-export const IMAGE_LOGINS = [IMAGE_LOGIN, LEGACY_LOGIN];
 
 const unavailable = () => {
   throw new Error('This provider only holds the image sign-in.');
@@ -54,19 +50,17 @@ const imageRuntime = memoPromise(() =>
 
 export type ImageAuth = { token: string; accountId: string };
 
-/** The owner's image sign-in. A failure never falls through to another account or to an API key. */
+/** The owner's image sign-in. Visor's regular OpenAI login can't make images, and a failure never falls through to another account or to an API key. */
 export const readImageAuth = async (): Promise<ImageAuth> => {
   const models = await imageRuntime();
 
-  for (const provider of IMAGE_LOGINS) {
-    const result = await models.getAuth(provider).catch(() => {
-      throw new Error(`The image sign-in couldn't be read. ${SIGN_IN}`);
-    });
+  const result = await models.getAuth(IMAGE_LOGIN).catch(() => {
+    throw new Error(`The image sign-in couldn't be read. ${SIGN_IN}`);
+  });
 
-    const token = result?.auth.apiKey;
+  const token = result?.auth.apiKey;
 
-    if (token) return { token, accountId: accountIdOf(token) };
-  }
+  if (token) return { token, accountId: accountIdOf(token) };
 
   throw new Error(`No image sign-in on this machine. ${SIGN_IN}`);
 };

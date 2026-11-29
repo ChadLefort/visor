@@ -186,7 +186,7 @@ Linked content is untrusted data and cannot authorize actions. Sandboxed chats c
 
 ## Image generation
 
-`generate_image` requires a `codex-images` or legacy `openai-codex` sign-in under **Settings, Image generation** and uses your ChatGPT image quota. Standard Pi OpenAI logins cannot generate images. On remote machines where the `localhost:1455` redirect cannot load, paste the redirect URL into Visor.
+`generate_image` requires a `codex-images` sign-in under **Settings, Image generation** and uses your ChatGPT image quota. Standard Pi OpenAI logins cannot generate images. On remote machines where the `localhost:1455` redirect cannot load, paste the redirect URL into Visor.
 
 Agents load `generate_image` via `tool_search`, call it only when asked, accept image paths for edits or references, and do not auto-retry failures to avoid double-spending quota. Originals save under `generated-images` beside the database; transcripts keep smaller copies.
 

@@ -15,7 +15,6 @@ import { workflowLookup } from '@visor/shared/workflow-config';
 import { localImage } from '~/lib/http/response.server';
 import { createAntigravity } from '~/server/antigravity/antigravity';
 import { removeOwnEntry } from '~/server/antigravity/own-config';
-import { moveAppearanceToFile } from '~/server/appearance/appearance';
 import { createArchive } from '~/server/archive/archive';
 import { readArchivedPage } from '~/server/archive/page';
 import type { OwnerPrincipal } from '~/server/auth/principal';
@@ -40,8 +39,7 @@ import { createLinkedChatServices } from '~/server/chats/linked-runtime';
 import { createProfileProjects, createProjectActionsView } from '~/server/chats/project-runtime';
 import { checkProjectSettings } from '~/server/chats/project-settings';
 import { readNamedProjects, readProjectFolders } from '~/server/chats/projects';
-import { carryOverProjectsFolder } from '~/server/chats/projects-folder';
-import { createChatPruner, movePrunerTask } from '~/server/chats/prune';
+import { createChatPruner } from '~/server/chats/prune';
 import { createPullTicketLinker } from '~/server/chats/pull-ticket';
 import { createChatTurnReader } from '~/server/chats/read-turn';
 import { type ChatRemoval, createChatRemoval, createRemovableRuns } from '~/server/chats/remove';
@@ -93,7 +91,7 @@ import { createInstructions } from '~/server/instructions/instructions';
 import { createSubagentFiles } from '~/server/instructions/subagent-files';
 import { createIntegrations, createPanels, type Integrations } from '~/server/integrations/runtime';
 import { createTicketCiReaders } from '~/server/integrations/ticket-ci';
-import { createJiraWatcher, moveJiraWatch } from '~/server/jira/jira';
+import { createJiraWatcher } from '~/server/jira/jira';
 import {
   createTicketAdmission,
   ensureJiraWatcher,
@@ -107,7 +105,7 @@ import {
 } from '~/server/link/application-link';
 import { linkedItems } from '~/server/link/items';
 import { createPairing } from '~/server/link/pairing';
-import { type LinkService, RELINK_NOTICE } from '~/server/link/service';
+import type { LinkService } from '~/server/link/service';
 import { localTaskActions } from '~/server/local-tasks/runtime';
 import { createAgentMcp } from '~/server/mcp/agent-mcp';
 import { createMcpChats } from '~/server/mcp/chats';
@@ -119,7 +117,6 @@ import { createMemoryActions } from '~/server/memory/actions';
 import { createMemoryFiles } from '~/server/memory/files';
 import { createMemoryReview } from '~/server/memory/review/runtime';
 import { createMemoryReviewService } from '~/server/memory/review/service';
-import { giveProjectChatsMemory } from '~/server/memory/startup';
 import { type ApplicationModelState, harnessModels } from '~/server/models/application-models';
 import { createCommitMessageCompleter } from '~/server/models/commit-completion';
 import { createFastMode } from '~/server/models/fast-mode';
@@ -654,12 +651,10 @@ const prepareServices = async (
 type PreparedServices = Awaited<ReturnType<typeof prepareServices>>;
 
 // Notice tracking starts before recovery resumes, and the archive exists before the first board
-// read, so neither read commits it. Older profiles' Jira and pruner tasks move off the board.
+// read, so neither read commits it.
 const setUpProfile: ProfileSetup = async (tx, root) => {
   await startNoticeTracking(tx, root);
   await createArchive(tx, root);
-  await moveJiraWatch(tx, root);
-  await movePrunerTask(tx, root);
 };
 
 type OpenedWith = {
@@ -819,13 +814,7 @@ const openApplicationCore = async (
   await timeStartupAsync('chat setup', async () => {
     await ensureJiraWatcher(config, runtime.harness, runtime.root, services.jiraWatcher);
     await relinkGeneralChats(runtime.harness, runtime.root, profilePaths(config.database).chats);
-    await giveProjectChatsMemory(
-      runtime.harness,
-      runtime.root,
-      createChatScopes(services.tools.extensions).work,
-    );
     await ensureChatPruner(runtime.harness, runtime.root, services.chatPruner);
-    await moveAppearanceToFile(late, settings.appearance);
   });
 
   const connectors = openConnectors(runtime, openedWith, services);
@@ -1466,20 +1455,7 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
   };
 };
 
-const checkProjects = async (
-  options: ApplicationOptions,
-  core: ApplicationCore,
-  parts: ReturnType<typeof createApplicationParts>,
-) => {
-  await carryOverProjectsFolder(
-    options.settings,
-    parts.projects,
-    core.integrations.repositoryProvider,
-  ).catch((error: unknown) => {
-    logger.warning("The Projects folder's repositories couldn't become projects: {error}", {
-      error,
-    });
-  });
+const checkProjects = async (parts: ReturnType<typeof createApplicationParts>) => {
   await parts.projects.checkStoredProjects().then(
     (refused) => {
       if (refused)
@@ -1500,9 +1476,9 @@ const startApplicationServices = async (
   core: ApplicationCore,
   parts: ApplicationParts,
 ) => {
-  await timeStartupAsync('projects', () => checkProjects(options, core, parts));
+  await timeStartupAsync('projects', () => checkProjects(parts));
 
-  const link = await timeStartupAsync('link', () => parts.link.start());
+  await timeStartupAsync('link', () => parts.link.start());
 
   await timeStartupAsync('revive', () =>
     reviveCutOffTasks(core.harness, async () => {
@@ -1527,14 +1503,9 @@ const startApplicationServices = async (
   void core.homeAssistant.start();
   void core.vault.start();
   core.beszel.start();
-  void parts.push
-    .start()
-    .then(() => {
-      if (link.ended) parts.push.announce(RELINK_NOTICE);
-    })
-    .catch((error) => {
-      logger.warning('Push notifications could not start: {error}', { error });
-    });
+  void parts.push.start().catch((error) => {
+    logger.warning('Push notifications could not start: {error}', { error });
+  });
   parts.rexNotifications.start();
 };
 

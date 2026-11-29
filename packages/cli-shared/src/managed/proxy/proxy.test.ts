@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { afterEach, beforeEach, expect, it, mock } from 'bun:test';
 import { setImmediate } from 'node:timers';
 
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
@@ -12,8 +12,6 @@ const traefik = {
   status: 200,
   body: undefined as string | undefined,
   stale: false,
-  dashboard: 'proxy.visor.localhost',
-  asked: [] as string[],
 };
 
 let desiredProxyConfig: {
@@ -34,9 +32,7 @@ await mock.module('node:http', async () => {
     ...actualHttp,
     get: (options: { headers: { Host: string } }, respond: (response: unknown) => void) => {
       const routed = traefik.unrouted <= 0;
-      const known = options.headers.Host === traefik.dashboard;
-
-      traefik.asked.push(options.headers.Host);
+      const known = options.headers.Host === 'proxy.visor.localhost';
 
       const response = Object.assign(new Emitter(), {
         setEncoding: () => {},
@@ -241,58 +237,6 @@ it('publishes port 80 on every interface on Kiri, which cannot bind it to loopba
   expect(create[create.indexOf('--publish') + 1]).toBe('80:80');
 });
 
-describe('the proxy from before the rename', () => {
-  const legacy = (listing: string) => {
-    const run = mock<ContainerRun>(async (_command, args) => {
-      if (args[0] === 'ps' && args.includes('name=^/managed-proxy$'))
-        return { stdout: listing, exitCode: 0 };
-
-      if (args[0] === 'inspect')
-        return { stdout: '{"managed-proxy":{},"pi-proj-1_default":{}}', exitCode: 0 };
-
-      if (args[0] === 'network' && args[1] === 'rm')
-        throw new ContainerFailure('Container command failed.', 'network has active endpoints');
-
-      return { stdout: args[0] === 'ps' ? 'running' : '', exitCode: 0 };
-    });
-
-    return run;
-  };
-
-  const removed = (run: ReturnType<typeof legacy>) =>
-    run.mock.calls.some(([, args]) => args[0] === 'rm' && args.includes('managed-proxy'));
-
-  it('removes a Visor proxy and joins the running stacks it had joined', async () => {
-    const run = legacy('traefik:v3.7.15\tHost(`traefik.localhost`)\tapi@internal\n');
-
-    await ensureProxy(run);
-    expect(run).toHaveBeenCalledWith('docker', ['rm', '--force', 'managed-proxy']);
-    expect(run).toHaveBeenCalledWith('docker', ['network', 'rm', 'managed-proxy']);
-    expect(run).toHaveBeenLastCalledWith('docker', [
-      'network',
-      'connect',
-      '--alias',
-      'managed-proxy',
-      'pi-proj-1_default',
-      'visor-managed-proxy',
-    ]);
-    expect(run.mock.calls.filter(([, args]) => args[1] === 'connect')).toHaveLength(1);
-  });
-
-  it.each([
-    ['another image', 'nginx:1\tHost(`traefik.localhost`)\tapi@internal'],
-    ['other labels', 'traefik:v3.7.15\tHost(`proxy.localhost`)\tapi@internal'],
-    ['no labels', 'traefik:v3.7.15\t\t'],
-    ['no container', ''],
-  ])('leaves a managed-proxy with %s alone', async (_case, listing) => {
-    const run = legacy(listing);
-
-    await ensureProxy(run);
-    expect(removed(run)).toBe(false);
-    expect(run.mock.calls.some(([, args]) => args[0] === 'inspect')).toBe(false);
-  });
-});
-
 it('explains port 80 collisions without leaking Docker output', async () => {
   const run = mock<ContainerRun>(async (_command, args) => {
     if (args[0] === 'start')
@@ -407,26 +351,6 @@ it('restarts the proxy when its status API is unavailable', async () => {
     expect(run).toHaveBeenCalledWith('docker', ['restart', 'visor-managed-proxy']);
   } finally {
     traefik.status = 200;
-  }
-});
-
-it('checks routes at the new dashboard address, and at the old one on a proxy from before', async () => {
-  const run = mock<ContainerRun>(async () => ({ stdout: '', exitCode: 0 }));
-  const endpoints = [{ service: 'web', port: 3000, origin: 'http://test.localhost' }];
-
-  traefik.asked = [];
-  await awaitRoutes(endpoints, run);
-  expect(traefik.asked).toEqual(['proxy.visor.localhost']);
-
-  traefik.dashboard = 'traefik.localhost';
-  traefik.asked = [];
-
-  try {
-    await awaitRoutes(endpoints, run);
-    expect(traefik.asked).toEqual(['proxy.visor.localhost', 'traefik.localhost']);
-    expect(run).not.toHaveBeenCalled();
-  } finally {
-    traefik.dashboard = 'proxy.visor.localhost';
   }
 });
 

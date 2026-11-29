@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { createRegistry, Harness, LiveDoc, MemoryStorage } from '@earendil-works/pi-durable';
-import { sendEntry, withSendNote } from '@visor/shared/send-notes';
+import { sendEntry } from '@visor/shared/send-notes';
 
 import { WORKFLOW_ENTRY } from '~/server/workflow/documents';
 import { workflowContext } from '~/server/workflow/transitions';
@@ -96,7 +96,7 @@ it('reads persisted workflow metadata and leaves historical or invalid entries r
   }
 });
 
-it('projects stored send outcomes and historical English notes through the same wire shape', async () => {
+it('projects stored send outcomes through the wire shape', async () => {
   const harness = await Harness.open(
     new MemoryStorage(),
     { models: createModels(), registry: createRegistry() },
@@ -112,10 +112,6 @@ it('projects stored send outcomes and historical English notes through the same 
 
     await conversation.commit(async (tx) => {
       await tx.appendEntry(conversation.id, {
-        kind: 'fixture.legacy',
-        model: [{ role: 'user', content: withSendNote('Old input', { switched }), timestamp: 1 }],
-      });
-      await tx.appendEntry(conversation.id, {
         ...modern,
         model: [
           { role: 'user', content: 'Wording of the model projection can change', timestamp: 2 },
@@ -129,7 +125,6 @@ it('projects stored send outcomes and historical English notes through the same 
     );
 
     expect(messages.map(({ text, sendOutcome }) => ({ text, sendOutcome }))).toEqual([
-      { text: 'Old input', sendOutcome: { ids: [], switched } },
       { text: 'New input', sendOutcome: { ids: [], switched } },
     ]);
   } finally {

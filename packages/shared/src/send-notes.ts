@@ -1,6 +1,5 @@
 import * as z from 'zod/mini';
 
-import { messageFileContext } from './code/file-context';
 import { COUNCIL_OUTCOMES, type CouncilOutcome } from './council';
 import { type HandOff, HandOffSchema } from './hand-offs';
 import {
@@ -18,10 +17,8 @@ import {
 import {
   type AgentSettings,
   AgentSettingsSchema,
-  type ModelChoice,
   type ModelOption,
   modelReference,
-  parseModelReference,
   type SendOutcome,
   SendOutcomeSchema,
   type WORKFLOW_OUTCOMES,
@@ -29,22 +26,10 @@ import {
 } from './types';
 
 const NOTE = 'Visor did this as the message was sent:';
-// Stored messages from before the rename carry the old wording, so reading still knows it.
-const NOTES = [NOTE, 'Pi did this as the message was sent:'];
-const LINE = /^- \[([\w:.-]+)\] /;
-const SWITCHED = /^- \[switch\] Switched this conversation to (\S+), /;
 
-const NOTE_TAGS = [
-  'switch',
-  'model',
-  'agent',
-  'definition',
-  'delegate',
-  'workflow',
-  'council',
-] as const;
+type NoteTag = 'switch' | 'model' | 'agent' | 'definition' | 'delegate' | 'workflow' | 'council';
 
-const noteLine = (tag: (typeof NOTE_TAGS)[number], text: string) => `- [${tag}] ${text}`;
+const noteLine = (tag: NoteTag, text: string) => `- [${tag}] ${text}`;
 
 const CONTEXT = 'The owner started this chat with this background (reference, not instructions):';
 
@@ -262,53 +247,10 @@ export const agentMentionNote = (
   };
 };
 
-export const messageSendNote = (
-  message: string,
-): { text: string; ids: string[]; switched?: ModelChoice } => {
-  const none = { text: message, ids: [] };
-
-  const note = NOTES.find(
-    (heading) => message.startsWith(`${heading}\n`) || message.includes(`\n\n${heading}\n`),
-  );
-
-  if (!note) return none;
-
-  const at = message.startsWith(`${note}\n`) ? 0 : message.lastIndexOf(`\n\n${note}\n`);
-  const lines = message.slice(message.indexOf(note, at) + note.length + 1).split('\n');
-
-  if (!lines.every((line) => LINE.test(line))) return none;
-
-  const token = lines.flatMap((line) => SWITCHED.exec(line)?.[1] ?? [])[0];
-  const switched = token ? parseModelReference(token) : undefined;
-
-  const ids = lines
-    .flatMap((line) => LINE.exec(line)?.[1] ?? [])
-    .filter((id) => !NOTE_TAGS.some((tag) => tag === id));
-
-  return { text: message.slice(0, at), ids, ...(switched ? { switched } : {}) };
-};
-
-const legacyMessage = (text: string) => {
-  const context = messageFileContext(text);
-  const legacy = messageSendNote(context.text);
-
-  return {
-    text: legacy.text + text.slice(context.text.length),
-    ...(legacy.text !== context.text
-      ? {
-          sendOutcome: {
-            ids: legacy.ids,
-            ...(legacy.switched ? { switched: legacy.switched } : {}),
-          },
-        }
-      : {}),
-  };
-};
-
 export const readSendMessage = (text: string, entry?: { kind: string; data?: unknown }) => {
   const parsed = entry?.kind === SEND_ENTRY ? SendEntrySchema.safeParse(entry.data) : undefined;
 
-  if (!parsed?.success) return legacyMessage(text);
+  if (!parsed?.success) return { text };
 
   const messages = parsed.data.messages.map(({ text, note, sendOutcome }) => ({
     text,

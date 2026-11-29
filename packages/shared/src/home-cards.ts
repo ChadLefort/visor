@@ -15,13 +15,6 @@ export const HomeCardKindSchema = z.enum(HOME_CARD_KINDS);
 
 export type HomeCardKind = z.infer<typeof HomeCardKindSchema>;
 
-/** Legacy 3-column layout used to migrate pre-grid cards onto the 12-column grid. */
-export const HOME_COLUMNS = 3;
-
-export const HomeCardWidthSchema = z.union([z.literal(1), z.literal(2), z.literal(3)]);
-
-export type HomeCardWidth = z.infer<typeof HomeCardWidthSchema>;
-
 export const HOME_CARDS_MAX = 24;
 
 const CARD_ROWS = 12;
@@ -46,7 +39,6 @@ const span = (max: number) => z.int().check(z.minimum(1), z.maximum(max));
 export const HomeCardSchema = z.looseObject({
   id: z.string().check(z.regex(/^[\w-]{1,40}$/)),
   kind: HomeCardKindSchema,
-  width: z.optional(HomeCardWidthSchema),
   x: z.optional(cell(HOME_GRID.columns - 1)),
   y: z.optional(cell(HOME_GRID.rows - 1)),
   w: z.optional(span(HOME_GRID.columns)),

@@ -29,24 +29,7 @@ enum SavedSession {
     let cookie: SessionCookie
   }
 
-  static var saved: (server: Server, cookie: SessionCookie?)? {
-    if let old = beforeAppGroup() {
-      guard (try? keep(old.server, cookie: old.cookie)) != nil else { return old }
-
-      Keychain.delete(oldCookieAccount)
-      UserDefaults.standard.removeObject(forKey: AppPreferences.server)
-    }
-
-    // A sign-in from before plain HTTP was turned down off this iPhone signs in again over HTTPS, and
-    // the widgets and share extension, which read it too, stop sending its cookie in the clear.
-    guard let saved = AppGroup.session?.load(), saved.server.staysPrivate else {
-      forget()
-
-      return nil
-    }
-
-    return saved
-  }
+  static var saved: (server: Server, cookie: SessionCookie?)? { AppGroup.session?.load() }
 
   static func signIn(server: Server, username: String, password: String) async throws -> SavedSignIn {
     let probe = VisorClient(server: server, cookie: nil)
@@ -168,18 +151,5 @@ enum SavedSession {
     } catch {
       log.error("Failed to save trust_device cookie in Keychain: \(error.localizedDescription, privacy: .public)")
     }
-  }
-
-  // Builds before app-group storage kept the server in UserDefaults and the cookie in its own
-  // Keychain item; they migrate on the first launch that can write the app group.
-  private static let oldCookieAccount = "session"
-
-  private static func beforeAppGroup() -> (server: Server, cookie: SessionCookie?)? {
-    guard
-      let data = UserDefaults.standard.data(forKey: AppPreferences.server),
-      let server = try? JSONDecoder().decode(Server.self, from: data)
-    else { return nil }
-
-    return (server, Keychain.read(oldCookieAccount).flatMap { try? JSONDecoder().decode(SessionCookie.self, from: $0) })
   }
 }

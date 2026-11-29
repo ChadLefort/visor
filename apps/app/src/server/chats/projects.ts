@@ -127,20 +127,6 @@ export const parseEditProject = (input: unknown) =>
 
 const refused = (message: string) => new WorkflowControlError('invalid-request', message);
 
-const allowedPaths = async (paths: readonly string[], rules: FolderRules) => {
-  const refusal = await folderRefusals(rules);
-
-  const allowed = await Promise.all(
-    paths.map(async (path) => {
-      const real = await realpath(path).catch(() => undefined);
-
-      return real !== undefined && refusal(real) === undefined;
-    }),
-  );
-
-  return paths.filter((_, index) => allowed[index]);
-};
-
 // A folder may be scanned wherever it is, but only what could be added is offered.
 // A folder that is a repository itself comes first, so picking the repository there still offers it.
 const offeredRepositories = async (folder: string, rules: FolderRules) => {
@@ -313,13 +299,6 @@ export const createProjectActions = (
     );
 
     return { ok: true as const };
-  },
-  includeProjects: async (paths: readonly string[]) => {
-    const kept = await allowedPaths(paths, options.folderRules());
-
-    await include(options, kept);
-
-    return kept;
   },
   findRepositories: async ({ folder }: { folder: string }) =>
     offeredRepositories(folder, options.folderRules()),

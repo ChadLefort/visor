@@ -231,29 +231,3 @@ test('the last result shows only while nothing newer happened, and for 3 days', 
 
   expect((await viewOn(21)).last).toBeUndefined();
 });
-
-test("an older backup's size is measured once; a new one's comes from its record", async () => {
-  await using home = await temporaryHome();
-
-  const name = '20261101-080000';
-
-  const service = createBackupService({
-    home: home.path,
-    profile: join(home.path, '.config/visor'),
-    restart: countingRestart().restart,
-    build: () => undefined,
-  });
-
-  await put(join(backupsFolder(home.path), name, '.config/visor/a'), 'a');
-
-  const [first] = (await service.view()).backups;
-
-  await put(join(backupsFolder(home.path), name, '.config/visor/b'), 'b'.repeat(5000));
-  expect((await service.view()).backups[0]?.size).toBe(first?.size);
-
-  const made = await withBackup(home.path);
-
-  expect(
-    (await service.view()).backups.find((backup) => backup.name === made)?.size,
-  ).toBeGreaterThan(0);
-});

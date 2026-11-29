@@ -1,6 +1,6 @@
 import { stat } from 'node:fs/promises';
 
-import { type ConversationId, defineDoc, defineTask, type Tx } from '@earendil-works/pi-durable';
+import { type ConversationId, defineDoc, defineTask } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import { isMissing } from '@visor/shared/fs-errors';
 import type { SettingsValues } from '@visor/shared/settings';
@@ -155,16 +155,6 @@ export const ChatPrunerDoc = defineDoc<{ task?: string }>({
   ...LATEST_DOC_OPTIONS,
   initial: () => ({}),
 });
-
-/** Moves the pruner's task out of the board, where older profiles kept it. */
-export const movePrunerTask = async (tx: Tx, root: ConversationId) => {
-  const board = await tx.doc(BoardDoc, root);
-
-  if (board.pruner === undefined) return;
-
-  (await tx.doc(ChatPrunerDoc, root)).task = board.pruner;
-  delete board.pruner;
-};
 
 export const createChatPruner = (dependencies: ChatPruneDependencies) =>
   defineTask<Record<string, never>, { phase: 'prune'; at: number }, string>({

@@ -27,7 +27,6 @@ import {
   type LinkConfig,
   mergeShared,
   parseShared,
-  RELINK,
   savedConfig,
   type Shared,
 } from './config';
@@ -81,8 +80,6 @@ export type LinkState = {
   options: LinkOptions;
   now: () => number;
   config?: LinkConfig;
-  /** Its group ended with an update to how instances link, which Settings says until it links again. */
-  relink?: boolean;
   nonces: ReturnType<typeof createNonces>;
   rejected: Map<Field, number>;
   serial: ReturnType<typeof createSerial>;
@@ -153,7 +150,7 @@ export const parseExchange = (value: unknown) => {
 };
 
 export const save = async (state: LinkState) => {
-  const row = state.config ? savedConfig(state.config) : state.relink ? RELINK : undefined;
+  const row = state.config ? savedConfig(state.config) : undefined;
   const value = JSON.stringify(row) ?? '';
 
   if (value === state.saved) return;

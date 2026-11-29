@@ -22,7 +22,7 @@ import { createMemorySecretRows, type SecretRow } from '~/server/database/secret
 import { fakeInterval } from '~/server/interval.fixture';
 import { createAuthority } from '~/server/sharing/authority';
 
-import { type Field, parseShared, RELINK } from './config';
+import { type Field, parseShared } from './config';
 import { type LinkCaller, readGroup, sealGroup } from './group-document';
 import { receivedCall, sealedGroup, signedPost } from './link-state.fixture';
 import { BRIEF_CALL_MS } from './peer-call';
@@ -234,56 +234,6 @@ test('a group with a member that doesn’t read is refused whole', () => {
   expect(readGroup(group.signed)).toEqual(group);
   expect(readGroup({ ...group.signed, body: broken })).toBeUndefined();
   expect(signing(group.master).publicKey).toBe(tower?.key ?? '');
-});
-
-test('a group from before calls were signed ends at startup, with a note to link again until it is', async () => {
-  const legacy = {
-    self: 'https://visor-tower.example.com',
-    key: `pil_${'a'.repeat(43)}`,
-    group: {
-      master: 'https://visor-tower.example.com',
-      members: [
-        { url: 'https://visor-tower.example.com', name: 'Tower', keyHash: 'a'.repeat(64) },
-        { url: 'https://pi-macbook.example.com', name: 'MacBook', keyHash: 'b'.repeat(64) },
-      ],
-      at: 1,
-    },
-    shared: {},
-    invites: [],
-  };
-
-  const row = createMemorySecretRows({ link: legacy })('link');
-  let instances: LinkMember[] | undefined;
-
-  const start = async () => {
-    const service = createLinkService({
-      row,
-      fields: {},
-      own: async () => ({ name: 'Tower' }),
-      setInstances: async (members) => {
-        instances = members;
-      },
-    });
-
-    cleanups.push(service.close);
-
-    return { service, started: await service.start() };
-  };
-
-  const { service, started } = await start();
-
-  expect(started).toEqual({ ended: true });
-  expect(service.view()).toEqual({ linked: false, relink: true });
-  expect(instances).toEqual([]);
-  expect(await row.read()).toEqual(RELINK);
-
-  const again = await start();
-
-  expect(again.started).toEqual({ ended: false });
-  expect(again.service.view()).toEqual({ linked: false, relink: true });
-
-  await service.invite({ origin: 'https://visor-tower.example.com' });
-  expect(service.view()).toMatchObject({ linked: true });
 });
 
 const towerUrl = 'https://visor-tower.example.com';

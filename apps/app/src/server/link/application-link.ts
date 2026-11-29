@@ -194,12 +194,11 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
   return {
     ...link,
     start: async () => {
-      const started = await link.start();
+      await link.start();
+
       const view = link.view();
 
       announce(view.linked ? view.members.filter((member) => member.url !== view.self) : []);
-
-      return started;
     },
   };
 };

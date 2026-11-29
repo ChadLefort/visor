@@ -66,8 +66,6 @@ public struct HomeCard: Sendable, Hashable, Identifiable {
     return HomeBox(x: Int(x.rounded()), y: Int(y.rounded()), w: Int(w.rounded()), h: Int(h.rounded()))
   }
 
-  var width: Int { fields["width"]?.number.map { Int($0) }.map { min(max($0, 1), 3) } ?? 1 }
-
   func placed(_ box: HomeBox) -> HomeCard {
     var card = self
 
@@ -178,7 +176,7 @@ public enum HomeGrid {
     return zip(cards, boxes).map { card, boxed in
       if let boxed { return card.placed(boxed) }
 
-      let size = Size(w: card.width * (columns / 3), h: medium(card).h)
+      let size = Size(w: columns / 3, h: medium(card).h)
 
       if row.x + size.w > columns { row = (0, row.bottom, row.bottom) }
 

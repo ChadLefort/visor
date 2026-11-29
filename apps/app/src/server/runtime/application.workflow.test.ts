@@ -9,7 +9,6 @@ import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/provid
 import { AgentDoc, InboxDoc, MemoryStorage } from '@earendil-works/pi-durable';
 import { RenameChatSchema } from '@visor/shared/chats';
 import { parseRequest } from '@visor/shared/responses';
-import { withSendNote } from '@visor/shared/send-notes';
 import type { SettingsValues } from '@visor/shared/settings';
 import type { Ticket } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW, type NamedWorkflow } from '@visor/shared/workflow-config';
@@ -967,80 +966,6 @@ describe('messages sent while the agent works', () => {
 });
 
 describe('messages sent now', () => {
-  test.each([false, true])(
-    'normalizes each legacy send before combining (modern input: %s)',
-    async (includeModern) => {
-      const { app, chat, seen } = await busyChat('visor-combine-legacy-');
-      const id = await app.conversations.conversationId(chat.key);
-      const conversation = await app.harness.conversation(id, context);
-      const switched = { provider: 'fixture', modelId: 'fixture', thinkingLevel: 'off' as const };
-      const image = { type: 'image' as const, data: 'aGVsbG8=', mimeType: 'image/png' };
-
-      const handOff = {
-        id: 'legacy-first',
-        instance: { name: 'Fixture', url: 'https://fixture.test' },
-        status: 'failed' as const,
-        error: 'Unavailable.',
-      };
-
-      await conversation!.submit(
-        {
-          type: 'input',
-          content: withSendNote('First legacy input.', { switched, handOffs: [handOff] }),
-          whenBusy: 'steer',
-          requestId: 'legacy-first',
-        },
-        context,
-      );
-
-      const literal = 'My text\n\nPi did this as the message was sent:\n- [agent] quoted text';
-
-      if (includeModern) await app.conversations.message(chat.key, literal, 'steer', 'modern');
-
-      await conversation!.submit(
-        {
-          type: 'input',
-          content: [
-            {
-              type: 'text',
-              text: withSendNote('Second legacy input.', {
-                handOffs: [{ ...handOff, id: 'legacy-second' }],
-              }),
-            },
-            image,
-          ],
-          whenBusy: 'steer',
-          requestId: 'legacy-second',
-        },
-        context,
-      );
-
-      const pending = (await app.conversations.snapshot(chat.key)).pending;
-
-      expect(pending[0]?.sendOutcome).toEqual({ ids: ['legacy-first'], switched });
-      expect(pending.at(-1)?.sendOutcome).toEqual({ ids: ['legacy-second'] });
-
-      await app.conversations.sendAllNow(chat.key, pending.map((message) => message.id).reverse());
-      await settle(app, chat.key);
-
-      const combined = (await app.conversations.snapshot(chat.key)).messages.find(
-        (message) => message.role === 'user' && message.text.startsWith('First legacy input.'),
-      );
-
-      expect(combined).toMatchObject({
-        text: [
-          'First legacy input.',
-          ...(includeModern ? [literal] : []),
-          'Second legacy input.',
-        ].join('\n\n'),
-        sendOutcome: { ids: ['legacy-first', 'legacy-second'], switched },
-      });
-      expect(textOf(seen.messages.at(-1)!)).toContain('- [legacy-first]');
-      expect(textOf(seen.messages.at(-1)!)).toContain('- [legacy-second]');
-      expect(seen.messages.at(-1)?.content).toContainEqual(image);
-    },
-  );
-
   test('interrupts a running tool and delivers the selected message only once, with its image', async () => {
     const { app, chat, seen } = await busyChat('visor-interrupt-');
 

@@ -17,7 +17,7 @@ import {
   type Platform,
 } from '@visor/shared/profile-files.node';
 import { backupsFolder, currentStash } from '@visor/shared/profile-folders.node';
-import { stamp, stampedAt } from '@visor/shared/profile-layout';
+import { stamp } from '@visor/shared/profile-layout';
 
 import { backupParts, type BackupSources, entriesOf, piLeftOut, sizeOf } from './contents';
 import { readRecord, writeRecord } from './records';
@@ -106,17 +106,6 @@ export const createBackup = async (place: BackupPlace, made: BackupMade, build?:
   return { name, folder, piLeftOut: piLeftOut(place) };
 };
 
-// A backup the profile tool made before backups said who made them: its name has the rest.
-const recordFromName = (name: string): BackupRecord => {
-  const commit = name.slice(stamp(new Date(0)).length + 1);
-
-  return {
-    made: 'manual',
-    at: (stampedAt(name) ?? new Date(0)).toISOString(),
-    ...(commit ? { build: commit } : {}),
-  };
-};
-
 const PARTIAL = '.partial';
 
 export const removeUnfinished = async (home: string) => {
@@ -134,15 +123,11 @@ export const removeUnfinished = async (home: string) => {
 };
 
 export const readBackups = async (home: string) =>
-  (await backupNames(home)).map((name) => ({
-    name,
-    ...(readRecord(join(backupsFolder(home), name, 'backup.json'), BackupRecordSchema) ??
-      recordFromName(name)),
-  }));
+  (await backupNames(home)).flatMap((name) => {
+    const record = readRecord(join(backupsFolder(home), name, 'backup.json'), BackupRecordSchema);
 
-/** The bytes a backup holds; cloned files share space, so the disk spends less. */
-export const backupSize = async (home: string, name: string) =>
-  sizeOf(await backupFolder(home, name));
+    return record ? [{ name, ...record }] : [];
+  });
 
 export const deleteBackup = async (home: string, name: string) => {
   await rm(await backupFolder(home, name), { recursive: true });

@@ -1,5 +1,4 @@
 import type { Context } from '@earendil-works/chord/context';
-import type { JsonValue } from '@earendil-works/chord/json';
 import {
   type ConversationId,
   defineDoc,
@@ -22,13 +21,6 @@ import type { PlanningSources } from '~/server/planning/sources';
 
 type Board = {
   tickets: Record<string, ConversationId>;
-  /**
-   * Where older profiles kept the Jira watcher's state and task and the chat pruner's task. Opening
-   * the profile moves them to their own documents.
-   */
-  jira?: JsonValue;
-  watcher?: string;
-  pruner?: string;
 };
 
 export const BoardDoc = defineDoc<Board>({
@@ -227,14 +219,6 @@ export const ArtifactVersionDoc = defineDocFamily<{ content: string }, string>({
   checkpointWhen: () => true,
   fork: 'initial',
   initial: (content) => ({ content }),
-});
-
-/** Where every version used to live, together; older artifacts are still read from it. */
-export const ArtifactContentDoc = defineDoc<{ content: Record<string, string> }>({
-  kind: 'durable.artifact-content',
-  version: 1,
-  ...LATEST_DOC_OPTIONS,
-  initial: () => ({ content: {} }),
 });
 
 export const readOwner = async (read: DocumentReader, id: ConversationId, context: Context) =>

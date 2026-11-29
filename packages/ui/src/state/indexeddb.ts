@@ -1,7 +1,6 @@
 import { createStore, del, get, set } from 'idb-keyval';
 import type { StateStorage } from 'zustand/middleware';
 
-// The names it has always had, so what's already kept still reads.
 const store = createStore('visor-state', 'state');
 
 // Without IndexedDB, opening it throws rather than rejects.

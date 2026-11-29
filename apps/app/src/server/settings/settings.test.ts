@@ -10,12 +10,7 @@ import {
   workflowLookup,
 } from '@visor/shared/workflow-config';
 
-import {
-  defaultSettings,
-  parseSettings,
-  readStoredSettings,
-  retiredProjectsFolder,
-} from './settings';
+import { defaultSettings, parseSettings, readStoredSettings } from './settings';
 
 it('resolves relative agent environments before loading defaults or saved profiles', () => {
   const previous = process.env.PI_CODING_AGENT_DIR;
@@ -30,60 +25,6 @@ it('resolves relative agent environments before loading defaults or saved profil
     if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
     else process.env.PI_CODING_AGENT_DIR = previous;
   }
-});
-
-it('loads a profile saved with a Projects folder, which startup carries over to projects', () => {
-  const saved = { projectsFolder: '/Users/owner/development/', instanceName: 'Desk' };
-
-  expect(readStoredSettings(saved)).toEqual(parseSettings({ instanceName: 'Desk' }));
-  expect(retiredProjectsFolder(saved)).toBe('/Users/owner/development');
-  expect(retiredProjectsFolder({ projectsFolder: 'relative' })).toBeUndefined();
-  expect(retiredProjectsFolder({})).toBeUndefined();
-});
-
-it('loads a profile saved with short names, which rows no longer show', () => {
-  const saved = {
-    instanceName: 'Desk',
-    instanceShortName: 'DK',
-    instances: [{ name: 'Studio', url: 'https://studio.example.com', shortName: 'Ck' }],
-  };
-
-  expect(readStoredSettings(saved)).toEqual(
-    parseSettings({
-      instanceName: 'Desk',
-      instances: [{ name: 'Studio', url: 'https://studio.example.com' }],
-    }),
-  );
-});
-
-it('loads a profile saved with one worktree folder, whose projects keep theirs beside them', () => {
-  expect(readStoredSettings({ worktreeRoot: '/Users/owner/wt' })).toEqual(parseSettings({}));
-});
-
-it('loads the one project Jira tickets started in as the project of every key linked then', () => {
-  const board = (id: number, projectKeys: string[]) => ({
-    ...DEFAULT_JIRA_BOARD,
-    id,
-    name: `Board ${id}`,
-    projectKeys,
-  });
-
-  const saved = {
-    jiraWorkspace: '/Users/owner/site',
-    jiraBoard: board(1, ['TEST']),
-    jiraBoards: [board(2, ['TEST', 'OPS'])],
-  };
-
-  expect(readStoredSettings(saved).jiraProjects).toEqual({
-    TEST: ['/Users/owner/site'],
-    OPS: ['/Users/owner/site'],
-  });
-
-  // Links saved since then win, and the old choice goes either way.
-  const linked = readStoredSettings({ ...saved, jiraProjects: { TEST: ['/Users/owner/other'] } });
-
-  expect(linked.jiraProjects).toEqual({ TEST: ['/Users/owner/other'] });
-  expect(linked).not.toHaveProperty('jiraWorkspace');
 });
 
 it('loads equivalent loopback Chrome endpoints as canonical, saveable URLs', () => {
@@ -181,45 +122,9 @@ it('preserves network defaults for partial stored settings', () => {
   expect(() => parseSettings({ host: '0.0.0.0' })).toThrow('explicit public origin');
 });
 
-it('gives a board saved with status names only back to the default, and keeps one keyed by id', () => {
-  const named = {
-    name: 'TEST Sprint board',
-    projectKeys: ['TEST'],
-    statuses: ['To Do', 'In Progress'],
-    stages: { 'To Do': 'new', 'In Progress': 'building' },
-  };
-
-  expect(readStoredSettings({ jiraBoard: named }).jiraBoard).toEqual(DEFAULT_JIRA_BOARD);
-
-  const keyed = { ...DEFAULT_JIRA_BOARD, id: 1, name: 'TEST Sprint board' };
-
-  expect(readStoredSettings({ jiraBoard: keyed }).jiraBoard).toEqual(keyed);
-  expect(() => parseSettings({ jiraBoard: named })).toThrow('Invalid application setting');
-});
-
 it('follows the built-in board until one is saved, and a saved board wins', () => {
   expect(readStoredSettings({}).jiraBoard).toEqual(DEFAULT_JIRA_BOARD);
   expect(readStoredSettings({ jiraBoard: DELIVERY_BOARD }).jiraBoard).toEqual(DELIVERY_BOARD);
-});
-
-it('gives a workflow saved while its stages were fixed back to the default, and keeps the rest', () => {
-  const fixed = {
-    instructions: { research: 'Read it.' },
-    skippedStages: ['reproduce'],
-    validateCommands: ['bun test'],
-    jira: { moveStages: ['publish'], moveTo: [] },
-    pullRequests: { draft: true },
-  };
-
-  const read = readStoredSettings({ workflow: fixed, port: 5000 });
-
-  expect(read.workflow).toEqual(DEFAULT_WORKFLOW);
-  expect(read.port).toBe(5000);
-
-  const custom = { ...DEFAULT_WORKFLOW, pullRequests: { draft: true } };
-
-  expect(readStoredSettings({ workflow: custom }).workflow).toEqual(custom);
-  expect(() => parseSettings({ workflow: fixed })).toThrow();
 });
 
 it('reads a profile saved before there were several workflows as the default and the shipped ones', () => {
@@ -229,13 +134,4 @@ it('reads a profile saved before there were several workflows as the default and
   expect(read.jiraWorkflows).toBeUndefined();
   expect(workflowChoices(read).map((choice) => choice.id)).toEqual(['default', 'research-only']);
   expect(workflowLookup(read)('research-only').stages).toEqual(RESEARCH_ONLY_WORKFLOW.stages);
-});
-
-it('keeps a tool switched off under the name it has now', () => {
-  expect(
-    readStoredSettings({
-      ...defaultSettings(),
-      disabledTools: ['chrome_open', 'bash', 'screen_open', 'chrome_fill'],
-    }).disabledTools,
-  ).toEqual(['screen_open', 'bash', 'screen_type']);
 });

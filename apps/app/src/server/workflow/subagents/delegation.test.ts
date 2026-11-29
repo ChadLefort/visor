@@ -4,19 +4,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import {
   AgentDoc,
   configure,
   type ConversationId,
-  createRegistry,
-  defineTask,
-  Harness,
   LiveDoc,
   MemoryStorage,
 } from '@earendil-works/pi-durable';
-import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
 import { ConversationSnapshotSchema } from '@visor/shared/conversation';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod/mini';
@@ -30,9 +25,8 @@ import {
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
-import { BoardDoc, ItemDoc, ParentDoc, TodosDoc } from '../documents';
+import { BoardDoc, ItemDoc, TodosDoc } from '../documents';
 import { PRIMARY_ONLY } from '../primary-only';
-import { subagentTasks } from './delegation';
 import { AgentsDoc } from './documents';
 
 type Transcript = {
@@ -818,107 +812,6 @@ test.each([
     }
   },
 );
-
-test('a pending background assignment from the old ownership layout still reports after upgrade', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-legacy-agent-'));
-
-  const config = {
-    ...loadConfig({}),
-    jiraProjects: { PROJ: [root] },
-    database: join(root, 'state.sqlite'),
-  };
-
-  const legacy = await Harness.open(
-    await openNodeSqliteStorage(config.database),
-    { models: createModels(), registry: createRegistry() },
-    BACKGROUND_CONTEXT,
-  );
-
-  const board = await legacy.root(BACKGROUND_CONTEXT);
-
-  const anchor = defineTask<null, { phase: 'done' }, null>({
-    name: 'durable.subagent-anchor',
-    version: 1,
-    initial: () => ({ phase: 'done' }),
-    phases: {
-      done: (_task, runtime, context) =>
-        runtime.commit(
-          () => ({ status: 'terminal', outcome: { status: 'completed', result: null } }),
-          context,
-        ),
-    },
-    abort: (_task, runtime, context) =>
-      runtime.commit(() => ({ status: 'terminal', outcome: { status: 'aborted' } }), context),
-  });
-
-  const reporter = defineTask({ ...subagentTasks[0]!.definition, version: 1 });
-
-  await board.commit(async (tx) => {
-    const owner = (await tx.createConversation({ ownership: { kind: 'ownerless' } })).id;
-
-    const background = {
-      conversationId: owner,
-      ownership: { kind: 'conversation' },
-      background: true,
-    } as const;
-
-    const task = await tx.createTask(anchor, null, background);
-    const child = (await tx.createConversation({ ownership: { kind: 'task', taskId: task } })).id;
-
-    await configure(tx, owner, { model: { provider: 'fixture', modelId: 'fixture' } });
-    await configure(tx, child, { model: { provider: 'fixture', modelId: 'fixture' } });
-
-    const input = {
-      owner,
-      child,
-      assignment: 'Finish the pending review.',
-      name: 'Legacy reviewer',
-    };
-
-    const id = await tx.createTask(reporter, input, background);
-    const at = new Date().toISOString();
-
-    (await tx.doc(BoardDoc, board.id)).tickets['legacy-chat'] = owner;
-    (await tx.doc(ItemDoc, owner)).item = {
-      key: 'legacy-chat',
-      kind: 'chat',
-      source: 'local',
-      summary: 'Legacy chat',
-      description: '',
-      conversationId: owner,
-      owner: { id: 'owner', username: 'owner', name: 'Owner' },
-      mode: 'manual',
-      status: 'running',
-      stage: 'research',
-      results: [],
-      createdAt: at,
-      updatedAt: at,
-    };
-    (await tx.doc(ParentDoc, child)).owner = owner;
-    (await tx.doc(AgentsDoc, owner)).agents[String(id)] = {
-      id: String(id),
-      conversationId: child,
-      role: 'reviewer',
-      stage: 'research',
-      assignment: input.assignment,
-      status: 'running',
-      background: true,
-    };
-  }, BACKGROUND_CONTEXT);
-  await legacy.close(BACKGROUND_CONTEXT);
-
-  const { options } = createFixtureModels();
-  const app = await openFixtureApplication({ config, modelOptions: options });
-
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
-  await eventually(async () => (await reports(app, 'legacy-chat')).length === 1, {
-    message: 'Timed out waiting for the legacy background report.',
-  });
-  expect((await app.conversations.snapshot('legacy-chat')).agents?.[0]?.status).toBe('reported');
-});
 
 type Reply = ReturnType<typeof reply>;
 

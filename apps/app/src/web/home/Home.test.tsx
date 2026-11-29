@@ -309,9 +309,9 @@ it('shows a cached dashboard at once, with no skeleton', async () => {
 });
 
 const LAYOUT: HomeCard[] = [
-  { id: 'clock', kind: 'clock', width: 3 },
+  { id: 'clock', kind: 'clock' },
   { id: 'working', kind: 'working' },
-  { id: 'weather', kind: 'weather', width: 2 },
+  { id: 'weather', kind: 'weather' },
   { id: 'needs', kind: 'needs' },
 ];
 
@@ -322,13 +322,13 @@ const laidOut = () =>
   ]);
 
 const PLACED = [
-  ['Clock', '1 / 1 / span 3 / span 12'],
-  ['Working', '4 / 1 / span 6 / span 4'],
-  ['Weather', '4 / 5 / span 3 / span 8'],
-  ['Needs you', '10 / 1 / span 6 / span 4'],
+  ['Clock', '1 / 1 / span 3 / span 4'],
+  ['Working', '1 / 5 / span 6 / span 4'],
+  ['Weather', '1 / 9 / span 3 / span 4'],
+  ['Needs you', '7 / 1 / span 6 / span 4'],
 ];
 
-it('places the cards Customize Home saved before the grid as Home showed them, in reading order', async () => {
+it('places cards saved without boxes in reading order', async () => {
   const page = await open({ cards: LAYOUT, shown: 4, homeAssistant: true, working: true });
 
   expect(laidOut()).toEqual(PLACED);

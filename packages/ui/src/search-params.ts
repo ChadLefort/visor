@@ -14,7 +14,6 @@ const definedKeys = <T extends object>(search: T): T => {
 export const searchSchema = <S extends z.core.$ZodLooseShape>(shape: S) =>
   z.pipe(z.object(shape), z.transform(definedKeys));
 
-// Keep single-item values scalar for backwards-compatible URLs.
 export const listValue = (items: readonly string[]) =>
   items.length > 1 ? [...items] : items.at(0);
 

@@ -16,10 +16,5 @@ const readJson = (path: string): Promise<unknown> =>
 export const readMachineSettings = async (root: string): Promise<Record<string, unknown>> => {
   const local = await readJson(join(root, LOCAL_FILE));
 
-  if (isObject(local)) return isObject(local.settings) ? local.settings : {};
-
-  // Before the backend splits a v1 profile, machine settings still live in config.json.
-  const old = await readJson(join(root, CONFIG_FILE));
-
-  return isObject(old) && old.version === 1 && isObject(old.settings) ? old.settings : {};
+  return isObject(local) && isObject(local.settings) ? local.settings : {};
 };

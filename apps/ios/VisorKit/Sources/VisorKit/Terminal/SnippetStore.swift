@@ -33,8 +33,8 @@ public struct TerminalSnippet: Codable, Hashable, Identifiable, Sendable {
   }
 }
 
-/// The snippets kept on this iPhone, saved with the version of their format. A list an earlier build
-/// saved is brought up to date once; one this build can't read is set aside, never saved over.
+/// The snippets kept on this iPhone, saved with the version of their format. A list this build can't
+/// read is set aside, never saved over.
 public struct SnippetStore {
   static let version = 2
 
@@ -70,14 +70,8 @@ public struct SnippetStore {
   public func load() -> [TerminalSnippet] {
     guard let data = defaults.data(forKey: key) else { return Self.starters }
 
-    if let saved = try? JSONDecoder().decode(Saved.self, from: data) {
-      if saved.version == Self.version { return saved.snippets }
-    } else if let first = try? JSONDecoder().decode([FirstFormat].self, from: data) {
-      let snippets = upgrade(first.compactMap(\.snippet))
-
-      save(snippets)
-
-      return snippets
+    if let saved = try? JSONDecoder().decode(Saved.self, from: data), saved.version == Self.version {
+      return saved.snippets
     }
 
     defaults.set(data, forKey: unreadKey)
@@ -95,41 +89,5 @@ public struct SnippetStore {
   private struct Saved: Codable {
     let version: Int
     let snippets: [TerminalSnippet]
-  }
-
-  // The first format kept two flags beside the list: that the agents' snippets were added, and that
-  // they were added again for anyone a group the build didn't know had cost them.
-  private func upgrade(_ snippets: [TerminalSnippet]) -> [TerminalSnippet] {
-    let seeded = defaults.bool(forKey: "terminalSnippetGroups")
-    let restored = defaults.bool(forKey: "terminalAgentKeys")
-    let lacksAgents = !snippets.contains { $0.group == .agents }
-
-    defaults.removeObject(forKey: "terminalSnippetGroups")
-    defaults.removeObject(forKey: "terminalAgentKeys")
-
-    return !seeded || (!restored && lacksAgents) ? snippets + Self.agents : snippets
-  }
-}
-
-/// One snippet of the first format, a bare list: one saved before groups has none, a group this build
-/// doesn't know reads as the shell's, and one that can't be read at all is skipped.
-private struct FirstFormat: Decodable {
-  let snippet: TerminalSnippet?
-
-  private struct Entry: Decodable {
-    let id: UUID
-    let name: String
-    let text: String
-    let enter: Bool
-    let group: String?
-    let keys: String?
-  }
-
-  init(from decoder: any Decoder) {
-    snippet = (try? Entry(from: decoder)).map {
-      TerminalSnippet(
-        id: $0.id, name: $0.name, text: $0.text, enter: $0.enter,
-        group: $0.group.flatMap(TerminalSnippet.Group.init(rawValue:)) ?? .shell, keys: $0.keys)
-    }
   }
 }

@@ -34,11 +34,6 @@ const providerRow = (line: string, name: string) =>
 const focusedRow = (frame: string) =>
   frame.split('\n').find((line) => line.includes(`${icons.arrow} `)) ?? '';
 
-// The UI never calls itself by its old name.
-const neutral = (frame: string) => {
-  expect(frame).not.toMatch(/\bpid\b/);
-};
-
 describe('visor shell', () => {
   for (const width of [200, 120, 60]) {
     for (const direct of [false, true]) {
@@ -111,8 +106,6 @@ describe('visor shell', () => {
 
       expect(short).toContain(TERMINAL_WORDMARK);
       expect(short).toContain(MENU_HINT);
-
-      for (const frame of [rail, menu, pane, short]) neutral(frame);
     },
     TIMEOUT_MS,
   );
@@ -151,7 +144,6 @@ describe('visor shell', () => {
         expect(frame).toContain(label);
 
       expect(frame).toContain('visor#88');
-      neutral(frame);
     },
     TIMEOUT_MS,
   );
@@ -242,7 +234,6 @@ describe('visor shell', () => {
       expect(usage).not.toContain('Needs you');
       expect(afterRailKey).not.toMatch(railRow('AI usage', 'a'));
       expect(afterRailKey).not.toContain(MENU_HINT);
-      neutral(usage);
     },
     TIMEOUT_MS,
   );

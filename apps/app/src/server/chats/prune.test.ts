@@ -4,8 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { createModels } from '@earendil-works/pi-ai/models';
-import { createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durable';
+import { MemoryStorage } from '@earendil-works/pi-durable';
 import { configure, getConfig, type LogRecord } from '@logtape/logtape';
 import type { Message } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -19,7 +18,7 @@ import { createFixtureModels, openFixtureApplication } from '~/server/runtime/ap
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { BoardDoc, ItemDoc, type StoredItem } from '~/server/workflow/documents';
 
-import { ChatPrunerDoc, createChatPruner, movePrunerTask, pruneChats } from './prune';
+import { createChatPruner, pruneChats } from './prune';
 import type { ChatTurn } from './turn';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
@@ -446,33 +445,4 @@ test("the app's hourly pass closes a pruned chat's browser pane too", async () =
   await eventually(async () => (await app.dashboard()).chats?.length === 0);
   expect((await app.dashboard()).chats).toEqual([]);
   expect(stopped).toEqual([String(id)]);
-});
-
-test("an older profile's pruner task moves off the board once, and a later move changes nothing", async () => {
-  const harness = await Harness.open(
-    new MemoryStorage(),
-    { registry: createRegistry(), models: createModels() },
-    BACKGROUND_CONTEXT,
-  );
-
-  cleanup.push(() => harness.close(BACKGROUND_CONTEXT));
-
-  const root = await harness.root(BACKGROUND_CONTEXT, {
-    init: async (tx, id) => {
-      (await tx.doc(BoardDoc, id)).pruner = '42';
-    },
-  });
-
-  const move = () => root.commit((tx) => movePrunerTask(tx, root.id), BACKGROUND_CONTEXT);
-
-  await move();
-  expect(await harness.snapshot(ChatPrunerDoc, root.id, BACKGROUND_CONTEXT)).toEqual({
-    task: '42',
-  });
-  expect((await harness.snapshot(BoardDoc, root.id, BACKGROUND_CONTEXT))?.pruner).toBeUndefined();
-
-  await move();
-  expect(await harness.snapshot(ChatPrunerDoc, root.id, BACKGROUND_CONTEXT)).toEqual({
-    task: '42',
-  });
 });

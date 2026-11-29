@@ -310,8 +310,6 @@ export const SAVED_TOOL_NAMES = new Map<string, ToolName>([
   ['chrome_fill_login', 'screen_fill_login'],
 ]);
 
-export const currentToolName = (name: string): string => SAVED_TOOL_NAMES.get(name) ?? name;
-
 export const toolDisplayInfo = (name: string) => toolInfo(SAVED_TOOL_NAMES.get(name) ?? name);
 
 export const toolRegistration = <Name extends ToolName>(name: Name) => ({

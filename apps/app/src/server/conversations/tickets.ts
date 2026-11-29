@@ -216,7 +216,6 @@ export const readTicketStates = async (tx: Tx, entries: Record<string, Conversat
   return tickets;
 };
 
-// Board entries from before the current item format have no item document and are skipped.
 // `reuse` holds tickets whose conversations haven't changed since they were read; their stages
 // take their workflow's names again, which may have changed meanwhile.
 export const readTickets = async (

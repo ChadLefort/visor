@@ -8,8 +8,6 @@ enum AppPreferences {
   static let tabPlaces = "tabPlaces"
   static let slideOutOrder = "slideOutOrder"
   static let pushDevice = "apnsDevice"
-  /// Where builds before the app group kept the server, read once to move it.
-  static let server = "server"
   static let speakReplies = "speakReplies"
   static let speaksRepliesByDefault = true
   static var speaksReplies: Bool {

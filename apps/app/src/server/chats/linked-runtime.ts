@@ -70,9 +70,6 @@ export const createLinkedChatServices = (
         const { tracked } = await tx.doc(LinkedReportsDoc, late.root().id);
         const stored = tracked[input.chat];
 
-        // One whose watcher ended, as when a report was refused, is watched again when carried on.
-        if (stored === true) return;
-
         const started = await ensureTask(tx, stored, linkedReportTask, input);
 
         if (started) tracked[input.chat] = started;

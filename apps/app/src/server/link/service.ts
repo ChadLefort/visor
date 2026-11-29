@@ -47,7 +47,7 @@ import {
   MAX_PINNED,
   newToken,
   parseInviteCode,
-  readLinkRow,
+  parseLinkConfig,
   takeInvite,
 } from './config';
 import { createLinkedFrameChats } from './frame-chats';
@@ -94,13 +94,6 @@ import {
 
 const logger = getLogger(['visor', 'link', 'service']);
 
-export const RELINK_NOTICE = {
-  title: 'Link this Visor again',
-  body: 'Visor changed how linked instances prove themselves to each other, so this one left its group.',
-  path: '/settings/instances',
-  tag: 'link ended',
-};
-
 const INVITE_MS = 10 * 60_000;
 
 const linked = (state: LinkState) => {
@@ -110,7 +103,7 @@ const linked = (state: LinkState) => {
   return state.config;
 };
 
-const view = ({ config, relink }: LinkState): LinkView =>
+const view = ({ config }: LinkState): LinkView =>
   config
     ? {
         linked: true,
@@ -119,7 +112,7 @@ const view = ({ config, relink }: LinkState): LinkView =>
         members: config.group.members.map(publicMember),
         sync: linkSync(config),
       }
-    : { linked: false, ...(relink ? { relink: true } : {}) };
+    : { linked: false };
 
 const httpsAddress = (address: string | undefined, message: string) => {
   const self = linkOrigin(address);
@@ -137,7 +130,6 @@ const startGroup = async (state: LinkState, address: string | undefined) => {
 
   const signing = newSigningKeys();
 
-  state.relink = false;
   state.config = {
     self,
     signing,
@@ -384,7 +376,6 @@ const join = (
       Object.entries(remote.shared).filter(([, entry]) => entry?.value !== null),
     );
 
-    state.relink = false;
     state.config = {
       self,
       signing,
@@ -692,22 +683,11 @@ export const createLinkService = (options: LinkOptions) => {
 
   return {
     start: async () => {
-      const row = readLinkRow(await options.row.read());
-
-      state.config = row.config;
-      state.relink = row.relink;
-
-      if (row.ended) {
-        logger.warning('The linked group here ended with an update. Link this instance again.');
-        await save(state);
-        await options.setInstances([]);
-      }
+      state.config = parseLinkConfig(await options.row.read());
 
       void records.round();
       timer = setInterval(records.round, RECORD_ROUND_MS);
       timer.unref?.();
-
-      return { ended: row.ended === true };
     },
     close: () => {
       clearInterval(timer);

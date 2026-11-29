@@ -30,8 +30,6 @@ export type SettingsRepository = {
   update: (input: SettingsUpdate) => Promise<SavedSnapshot>;
   favorites: FavoriteRepository;
   chosenModels: ChosenModelRepository;
-  /** The Projects folder the file still holds from before projects, until settings are saved. */
-  retiredProjectsFolder: () => Promise<string | undefined>;
   watch: SettingsFiles['watch'];
   appearance: SettingsFiles['appearance'];
   file: () => Promise<SettingsFile>;
@@ -81,7 +79,6 @@ export const createSettingsRepository = async (
     },
     favorites: createFavoriteRepository(store),
     chosenModels: createChosenModelRepository(store),
-    retiredProjectsFolder: async () => (await files.read()).projectsFolder,
     watch: files.watch,
     appearance: files.appearance,
     file: files.status,
