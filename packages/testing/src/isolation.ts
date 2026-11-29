@@ -890,7 +890,9 @@ export const requireTestHome = () => {
 
   if (!home || canonical(home) === realHome()) {
     throw new Error(
-      'This test needs the temporary home the test preload makes, and this process has the real one. Run bun test from the repository root or from an app or package folder.',
+      'This test needs the temporary home the test preload makes, and this process has no HOME or the real one. Run bun test from the repository root or from an app or package folder.',
     );
   }
+
+  return home;
 };

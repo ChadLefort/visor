@@ -9,6 +9,7 @@ import {
   guardFiles,
   guardIsolation,
   refusingTools,
+  requireTestHome,
   testEnvironment,
 } from '@visor/testing/isolation';
 import { restoreStorage } from '@visor/testing/memory-storage.fixture';
@@ -95,13 +96,11 @@ await configureLogging();
 // home here rather than in each, and so does the account `userInfo()` reads, which ignores HOME.
 const os = { ...(await import('node:os')) };
 
-const homedir = () => process.env.HOME ?? os.homedir();
-
-const userInfo = () => ({ ...os.userInfo(), homedir: homedir() });
+const userInfo = () => ({ ...os.userInfo(), homedir: requireTestHome() });
 
 await mock.module('node:os', () => ({
   ...os,
-  homedir,
+  homedir: requireTestHome,
   userInfo,
-  default: { ...os.default, homedir, userInfo },
+  default: { ...os.default, homedir: requireTestHome, userInfo },
 }));
