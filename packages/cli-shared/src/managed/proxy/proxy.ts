@@ -13,8 +13,10 @@ import {
   proxyRouteName,
 } from '@visor/shared/managed-services';
 import type { ManagedEndpoint as Endpoint } from '@visor/shared/managed-services';
+import { JsonObjectSchema, ObjectOrEmptySchema } from '@visor/shared/wire';
 import { execa } from 'execa';
 import lockfile from 'proper-lockfile';
+import * as z from 'zod/mini';
 
 import { ContainerFailure, runContainer } from '../containers/run';
 import type { ContainerRun } from '../containers/run';
@@ -42,8 +44,9 @@ const dnsLabel = (value: string) =>
     .slice(0, 63)
     .replaceAll(/^-+|-+$/g, '') || 'repo';
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+const SavedRoutingSchema = z.object({ repo: z.string(), key: z.string() });
+
+const RoutingSchema = z.extend(SavedRoutingSchema, { host: z.string().check(z.minLength(1)) });
 
 const routingFile = async (workspace: string) => (await workspaceFiles(workspace)).routing;
 
@@ -54,28 +57,14 @@ export const readRouting = async (workspace: string): Promise<Routing | undefine
     if (!isMissing(error)) throw error;
   });
 
-  const parsed: unknown = contents ? JSON.parse(contents) : undefined;
-
-  if (
-    isRecord(parsed) &&
-    typeof parsed.host === 'string' &&
-    parsed.host &&
-    typeof parsed.repo === 'string' &&
-    typeof parsed.key === 'string'
-  ) {
-    return { host: parsed.host, repo: parsed.repo, key: parsed.key };
-  }
-
-  return undefined;
+  return contents ? z.safeParse(RoutingSchema, JSON.parse(contents)).data : undefined;
 };
 
 export const hasRouting = async (workspace: string) => {
   try {
     const contents: unknown = JSON.parse(await readFile(await routingFile(workspace), 'utf8'));
 
-    return (
-      isRecord(contents) && typeof contents.repo === 'string' && typeof contents.key === 'string'
-    );
+    return z.safeParse(SavedRoutingSchema, contents).success;
   } catch (error) {
     if (isMissing(error)) return false;
 
@@ -107,7 +96,7 @@ export const saveRouting = async (workspace: string, host?: string, sourceRepo?:
     }
 
     const saved: unknown = JSON.parse(await readFile(path, 'utf8').catch(() => '{}'));
-    const savedRepo = isRecord(saved) && typeof saved.repo === 'string' ? saved.repo : undefined;
+    const savedRepo = z.safeParse(z.pick(SavedRoutingSchema, { repo: true }), saved).data?.repo;
 
     const common = (
       await execa('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], {
@@ -332,34 +321,37 @@ const rawData = (host: string) =>
     request.on('error', () => resolve(undefined));
   });
 
+const RawDataSchema = z.object({
+  routers: ObjectOrEmptySchema,
+  services: ObjectOrEmptySchema,
+});
+
+const EnabledRouterSchema = z.object({ status: z.literal('enabled') });
+
+const EnabledServiceSchema = z.object({
+  status: z.literal('enabled'),
+  loadBalancer: z.object({ servers: z.unknown() }),
+});
+
 const routesReady = async (desired: DesiredRoutes) => {
   const response = await rawData(PROXY_DASHBOARD_HOST);
 
   if (response?.status !== 200) return false;
 
   try {
-    const parsed: unknown = JSON.parse(response.body);
+    const parsed = z.safeParse(RawDataSchema, JSON.parse(response.body));
 
-    if (!isRecord(parsed)) return false;
+    if (!parsed.success) return false;
 
-    const actualRouters = isRecord(parsed.routers) ? parsed.routers : undefined;
-    const actualServices = isRecord(parsed.services) ? parsed.services : undefined;
+    const { routers, services } = parsed.data;
 
     return Object.entries(desired.routers).every(([name, router]) => {
-      const routerEntry = actualRouters?.[`${name}@file`];
-      const serviceEntry = actualServices?.[`${router.service}@file`];
-
-      const loadBalancer =
-        isRecord(serviceEntry) && isRecord(serviceEntry.loadBalancer)
-          ? serviceEntry.loadBalancer
-          : undefined;
+      const service = z.safeParse(EnabledServiceSchema, services[`${router.service}@file`]);
 
       return (
-        isRecord(routerEntry) &&
-        routerEntry.status === 'enabled' &&
-        isRecord(serviceEntry) &&
-        serviceEntry.status === 'enabled' &&
-        JSON.stringify(loadBalancer?.servers) ===
+        z.safeParse(EnabledRouterSchema, routers[`${name}@file`]).success &&
+        service.success &&
+        JSON.stringify(service.data.loadBalancer.servers) ===
           JSON.stringify(desired.services[router.service]?.loadBalancer.servers)
       );
     });
@@ -420,9 +412,9 @@ export const joinProxy = async (project: string, run: ContainerRun, preparing = 
     PROXY_NAME,
   ]);
 
-  const parsedNetworks: unknown = JSON.parse(networks.stdout);
+  const parsedNetworks = z.safeParse(JsonObjectSchema, JSON.parse(networks.stdout));
 
-  if (isRecord(parsedNetworks) && Object.hasOwn(parsedNetworks, stackNetwork(project))) return;
+  if (parsedNetworks.success && Object.hasOwn(parsedNetworks.data, stackNetwork(project))) return;
 
   await connectProxy(stackNetwork(project), run);
 };

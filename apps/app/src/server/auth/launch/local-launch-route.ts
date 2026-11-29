@@ -1,4 +1,5 @@
 import { getLogger } from '@logtape/logtape';
+import * as z from 'zod/mini';
 
 import { readBodyBytes } from '~/lib/http/response.server';
 
@@ -24,6 +25,8 @@ const headers = {
 const errorResponse = (status: number) =>
   Response.json({ error: 'Private local launch is not available.' }, { status, headers });
 
+const ClaimBodySchema = z.strictObject({ claim: z.string() });
+
 const parseClaim = (text: string, form: boolean) => {
   if (form) {
     const body = new URLSearchParams(text);
@@ -35,15 +38,7 @@ const parseClaim = (text: string, form: boolean) => {
     return body.get('claim');
   }
 
-  const body: unknown = JSON.parse(text);
-
-  return body &&
-    typeof body === 'object' &&
-    Object.keys(body).length === 1 &&
-    'claim' in body &&
-    typeof body.claim === 'string'
-    ? body.claim
-    : null;
+  return ClaimBodySchema.safeParse(JSON.parse(text)).data?.claim ?? null;
 };
 
 const claimBody = async (request: Request, form: boolean) => {

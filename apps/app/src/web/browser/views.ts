@@ -1,6 +1,7 @@
 import { LINKED_PARTITION } from '@visor/shared/browser-partition';
 import type { BrowserFrameInput } from '@visor/shared/conversation';
 import type { Ticket } from '@visor/shared/types';
+import * as z from 'zod/mini';
 
 import { desktopBridge } from '~/web/shared/desktop-bridge';
 
@@ -194,14 +195,14 @@ export type ViewHandlers = {
   frameMessage: (key: string, message: BrowserFrameInput, signal: AbortSignal) => Promise<unknown>;
 };
 
+const NewWindowDetailSchema = z.union([z.string(), z.object({ url: z.string() })]);
+
 const newWindowUrl = (event: CustomEvent) => {
-  const detail: unknown = event.detail;
+  const detail = NewWindowDetailSchema.safeParse(event.detail);
 
-  if (typeof detail === 'string') return detail;
+  if (!detail.success) return undefined;
 
-  return detail && typeof detail === 'object' && 'url' in detail && typeof detail.url === 'string'
-    ? detail.url
-    : undefined;
+  return typeof detail.data === 'string' ? detail.data : detail.data.url;
 };
 
 const ticketViews = (key: string) => {

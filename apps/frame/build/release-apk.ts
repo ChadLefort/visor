@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import * as z from 'zod/mini';
+
 /**
  * `bun run --cwd apps/frame release:apk`: the frame's app for a release, signed with the frame's
  * release key, as `android/build/release/Visor-Frame-<version>.apk` with its `.sha256` beside it.
@@ -13,15 +15,14 @@ const FRAME = join(import.meta.dir, '..');
 const ANDROID = join(FRAME, 'android');
 const OUTPUT = join(ANDROID, 'build/release');
 
-const pkg: unknown = await Bun.file(join(FRAME, '../app/package.json')).json();
+const { version: rawVersion } = z
+  .object({ version: z.string() })
+  .parse(await Bun.file(join(FRAME, '../app/package.json')).json());
 
-const rawVersion =
-  typeof pkg === 'object' && pkg !== null && 'version' in pkg ? pkg.version : undefined;
-
-const parts = typeof rawVersion === 'string' ? /^(\d+)\.(\d+)\.(\d+)$/.exec(rawVersion) : null;
+const parts = /^(\d+)\.(\d+)\.(\d+)$/.exec(rawVersion);
 
 if (!parts) {
-  throw new Error(`apps/app/package.json's version isn't major.minor.patch: ${String(rawVersion)}`);
+  throw new Error(`apps/app/package.json's version isn't major.minor.patch: ${rawVersion}`);
 }
 
 const version = parts[0];

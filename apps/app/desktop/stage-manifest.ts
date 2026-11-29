@@ -68,6 +68,8 @@ export const PACKAGE_NAME = /^(@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i;
 
 const WorkspaceRootSchema = z.object({ workspaces: z.array(z.string()).default([]) });
 
+const WorkspacePackageSchema = z.object({ name: z.string().regex(PACKAGE_NAME) });
+
 const DependencyManifestSchema = z.object({
   dependencies: z.record(z.string(), z.string()).default({}),
   optionalDependencies: z.record(z.string(), z.string()).default({}),
@@ -79,14 +81,13 @@ export const workspacePackages = async (project: string) => {
 
   for (const pattern of metadata.workspaces) {
     for await (const manifest of new Bun.Glob(`${pattern}/package.json`).scan({ cwd: project })) {
-      const data: unknown = await Bun.file(join(project, manifest)).json();
+      const parsed = WorkspacePackageSchema.safeParse(
+        await Bun.file(join(project, manifest)).json(),
+      );
 
-      const name =
-        typeof data === 'object' && data !== null && 'name' in data ? data.name : undefined;
+      if (!parsed.success) throw new Error('Invalid workspace package name.');
 
-      if (typeof name !== 'string' || !PACKAGE_NAME.test(name)) {
-        throw new Error('Invalid workspace package name.');
-      }
+      const { name } = parsed.data;
 
       if (packages.has(name)) throw new Error(`Duplicate workspace: ${name}`);
 

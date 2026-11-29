@@ -23,6 +23,8 @@ import {
   trialFolder,
 } from '@visor/shared/profile-folders.node';
 import { PI_AGENT, PI_FOLDER, VISOR_PROFILE } from '@visor/shared/profile-layout';
+import { JsonObjectSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { makePrivate, move } from './files';
 import type { Profile } from './files';
@@ -196,10 +198,8 @@ export const stash = async (profile: Profile, scenario: Scenario) => {
   profile.say('   When you are done: bun run profile fresh restore');
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const readJson = async (file: string) => JSON.parse(await readFile(file, 'utf8')) as unknown;
+const readJsonObject = async (file: string) =>
+  z.safeParse(JsonObjectSchema, JSON.parse(await readFile(file, 'utf8'))).data;
 
 /**
  * A sign-in can renew its tokens during the trial, which leaves the copy set aside out of date.
@@ -208,9 +208,11 @@ const readJson = async (file: string) => JSON.parse(await readFile(file, 'utf8')
 const carrySignIns = async (profile: Profile, yours: string, trial: string) => {
   if (!(await exists(yours)) || !(await exists(trial))) return;
 
-  const [mine, theirs] = await Promise.all([readJson(yours), readJson(trial)]).catch(() => []);
+  const [mine, theirs] = await Promise.all([readJsonObject(yours), readJsonObject(trial)]).catch(
+    () => [],
+  );
 
-  if (!isRecord(mine) || !isRecord(theirs)) {
+  if (!mine || !theirs) {
     profile.say(
       "   renewed sign-ins couldn't be carried back; a provider may ask you to sign in again.",
     );

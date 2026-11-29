@@ -1,6 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { Storage } from '@earendil-works/pi-durable';
+import * as z from 'zod/mini';
 
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { parseNewChat } from '~/server/chats/actions';
@@ -27,10 +28,7 @@ export type Work = {
 
 const WRITES = new Set(['commit', 'mintId', 'publishing', 'close']);
 
-const isPage = (value: unknown): value is { items: unknown[] } =>
-  typeof value === 'object' &&
-  value !== null &&
-  Array.isArray((value as { items?: unknown }).items);
+const PageSchema = z.object({ items: z.array(z.unknown()) });
 
 const countStorage = (storage: Storage = new MemoryStorage()) => {
   let calls: Record<string, number> = {};
@@ -50,7 +48,7 @@ const countStorage = (storage: Storage = new MemoryStorage()) => {
         if (property.startsWith('scan') && result instanceof Promise) {
           void result.then(
             (page: unknown) => {
-              if (isPage(page)) rows += page.items.length;
+              rows += PageSchema.safeParse(page).data?.items.length ?? 0;
             },
             () => {},
           );

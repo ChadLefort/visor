@@ -1,6 +1,7 @@
 import { defineDoc, InboxDoc, UsageDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, TaskId, Tx, UsageState } from '@earendil-works/pi-durable';
 import type { StageAgentProgress } from '@visor/shared/stage-agents';
+import * as z from 'zod/mini';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 
@@ -44,14 +45,17 @@ export const agentStatus = async (tx: Tx, agent: Pick<StageAgentProgress, 'id' |
   return (await agentWorking(tx, agent)) ? agent.status : 'blocked';
 };
 
+const AgentReportSchema = z.object({ agent: z.string() });
+
 const queuedReports = async (tx: Tx, owner: ConversationId) =>
   new Set(
     (await tx.doc(InboxDoc, owner)).items.flatMap((item) => {
-      const data = item.entry?.kind === AGENT_REPORT_ENTRY ? item.entry.data : undefined;
+      const report =
+        item.entry?.kind === AGENT_REPORT_ENTRY
+          ? AgentReportSchema.safeParse(item.entry.data).data
+          : undefined;
 
-      return data && typeof data === 'object' && 'agent' in data && typeof data.agent === 'string'
-        ? [data.agent]
-        : [];
+      return report ? [report.agent] : [];
     }),
   );
 

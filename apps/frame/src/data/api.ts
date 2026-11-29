@@ -1,4 +1,5 @@
 import { FRAME_PAGE_PATH, framePath } from '@visor/shared/frame';
+import * as z from 'zod/mini';
 
 export class FrameRequestError extends Error {
   constructor(
@@ -11,11 +12,12 @@ export class FrameRequestError extends Error {
 
 export const ACTION_MS = 15_000;
 
-const refusal = async (response: Response) => {
-  const body: unknown = await response.json().catch(() => undefined);
-  const error = body && typeof body === 'object' && 'error' in body ? body.error : undefined;
+const RefusalSchema = z.object({ error: z.string() });
 
-  return typeof error === 'string' ? error : undefined;
+const refusal = async (response: Response) => {
+  const body = RefusalSchema.safeParse(await response.json().catch(() => undefined));
+
+  return body.success ? body.data.error : undefined;
 };
 
 export const request = async (path: string, init: RequestInit = {}) => {

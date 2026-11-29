@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import * as z from 'zod/mini';
+
 import type { Shipped } from './packages';
 
 const PERMISSIVE = new Set([
@@ -40,20 +42,23 @@ export type Licensed = {
   flags: Flag[];
 };
 
-const stated = (data: Record<string, unknown>) => {
-  const { license, licenses } = data;
+const LicenseSchema = z.union([z.string(), z.object({ type: z.string() })]);
 
-  if (typeof license === 'string') return license;
+const PackageSchema = z.object({
+  license: z.catch(z.optional(LicenseSchema), undefined),
+  licenses: z.catch(z.optional(z.array(LicenseSchema)), undefined),
+  author: z.catch(z.optional(z.union([z.string(), z.object({ name: z.string() })])), undefined),
+});
 
-  if (license && typeof license === 'object' && 'type' in license) return String(license.type);
+type Package = z.infer<typeof PackageSchema>;
 
-  if (Array.isArray(licenses)) {
-    return licenses
-      .map((item: unknown) =>
-        item && typeof item === 'object' && 'type' in item ? String(item.type) : String(item),
-      )
-      .join(' OR ');
-  }
+const licenseType = (license: z.infer<typeof LicenseSchema>) =>
+  typeof license === 'string' ? license : license.type;
+
+const stated = ({ license, licenses }: Package) => {
+  if (license !== undefined) return licenseType(license);
+
+  if (licenses) return licenses.map(licenseType).join(' OR ');
 
   return 'UNKNOWN';
 };
@@ -83,13 +88,8 @@ const choose = (expression: string) => {
   return bare.split(/\s+OR\s+/).find((option) => PERMISSIVE.has(option)) ?? expression;
 };
 
-const authorName = (author: unknown) => {
-  if (typeof author === 'string') return author.replace(/\s*[<(].*$/, '');
-
-  if (author && typeof author === 'object' && 'name' in author) return String(author.name);
-
-  return undefined;
-};
+const authorName = (author: Package['author']) =>
+  typeof author === 'string' ? author.replace(/\s*[<(].*$/, '') : author?.name;
 
 const COPYRIGHT_LINE =
   /^(?:[Cc]opyright|COPYRIGHT)\s+(?:\([cC]\)|©|\d|[A-Z])|^©\s*\d|^\([cC]\)\s*\d/;
@@ -109,7 +109,7 @@ export const copyrightLines = (texts: Text[]) => [
   ),
 ];
 
-const copyrightOf = (texts: Text[], data: Record<string, unknown>) => {
+const copyrightOf = (texts: Text[], data: Package) => {
   const lines = copyrightLines(texts).slice(0, 6);
   const author = authorName(data.author);
 
@@ -181,10 +181,7 @@ export const readLicense = (
 ): Licensed => {
   const folder = join(root, item.folder);
 
-  const data = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as Record<
-    string,
-    unknown
-  >;
+  const data = PackageSchema.parse(JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')));
 
   const license = normalize(stated(data));
   const chosen = choose(license);

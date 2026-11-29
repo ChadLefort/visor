@@ -1,6 +1,7 @@
 import { dirname, join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
+import * as z from 'zod/mini';
 
 import { freePort } from '~/lib/ports.server';
 import { killWithGrace } from '~/lib/process-termination.server';
@@ -20,13 +21,13 @@ const hubPackage = () => Bun.resolveSync('expo-device-hub/package.json', import.
 
 const hubCommand = () => [process.execPath, join(dirname(hubPackage()), 'dist/server/cli.mjs')];
 
+const HubPackageSchema = z.object({ version: z.string() });
+
 export const hubVersion = async () => {
   try {
-    const metadata: unknown = await Bun.file(hubPackage()).json();
-
-    return typeof metadata === 'object' && metadata && 'version' in metadata
-      ? String(metadata.version)
-      : 'unknown';
+    return (
+      HubPackageSchema.safeParse(await Bun.file(hubPackage()).json()).data?.version ?? 'unknown'
+    );
   } catch {
     return 'not installed';
   }

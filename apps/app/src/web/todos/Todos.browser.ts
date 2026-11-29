@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, fakeBackend, test, typeSequence } from '@visor/testing/browser.fixture';
+import * as z from 'zod/mini';
 
 import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
 
@@ -834,12 +835,14 @@ const capture = (page: Page) => page.locator('input[aria-label="Add a todo"]');
 
 const captureMode = (page: Page) => page.locator('.todo-capture .vim-mode');
 
+const CreatedTodoSchema = z.object({ title: z.string() });
+
 const created = (requests: readonly { path: string; body: unknown }[]) =>
-  requests.flatMap(({ path, body }) =>
-    path === '/api/todos' && body && typeof body === 'object' && 'title' in body
-      ? [body.title]
-      : [],
-  );
+  requests.flatMap(({ path, body }) => {
+    const parsed = CreatedTodoSchema.safeParse(body);
+
+    return path === '/api/todos' && parsed.success ? [parsed.data.title] : [];
+  });
 
 test('with Vim on, quick capture has insert and normal modes, and pane keys leave from normal', async ({
   page,

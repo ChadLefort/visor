@@ -1,22 +1,16 @@
 import { build, parse } from 'plist';
 import type { PlistValue } from 'plist';
+import * as z from 'zod/mini';
 
 export type InfoPlist = { [key: string]: PlistValue };
 
-const isDictionary = (value: PlistValue): value is InfoPlist =>
-  typeof value === 'object' &&
-  value !== null &&
-  !Array.isArray(value) &&
-  !(value instanceof Date) &&
-  !(value instanceof Uint8Array);
+const InfoPlistSchema = z.record(z.string(), z.custom<PlistValue>());
 
 export const readInfoPlist = async (path: string) => {
   const text = await Bun.file(path).text();
 
   try {
-    const value = parse(text);
-
-    return isDictionary(value) ? value : undefined;
+    return InfoPlistSchema.safeParse(parse(text)).data;
   } catch {
     return undefined;
   }

@@ -60,15 +60,9 @@ export const reportDesktopStartupFailure = async (failure: StartupFailure) => {
   }
 };
 
-const eventData = (event: unknown): Record<string, unknown> | undefined => {
-  if (!event || typeof event !== 'object' || !('data' in event)) {
-    return;
-  }
+const HostEventSchema = z.object({ data: z.looseObject({}) });
 
-  const data = event.data;
-
-  return data && typeof data === 'object' ? Object.fromEntries(Object.entries(data)) : undefined;
-};
+const eventData = (event: unknown) => HostEventSchema.safeParse(event).data?.data;
 
 type HostState = {
   platform: NodeJS.Platform;
@@ -503,11 +497,10 @@ const windowLook = (window: HostWindow, { look, saveLook }: WindowOptions) => {
   };
 };
 
-const newWindowUrl = (event: unknown) => {
-  const detail = eventData(event)?.detail;
+const NewWindowSchema = z.object({ url: z.string() });
 
-  return detail && typeof detail === 'object' && 'url' in detail ? detail.url : undefined;
-};
+const newWindowUrl = (event: unknown) =>
+  NewWindowSchema.safeParse(eventData(event)?.detail).data?.url;
 
 const watchPaneChecks = (
   window: HostWindow,

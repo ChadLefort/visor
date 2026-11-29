@@ -1,16 +1,15 @@
 import type { Harness, TaskId, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import * as z from 'zod/mini';
 
 const logger = getLogger(['visor', 'runtime', 'revive']);
+
+const RestartLimitSchema = z.object({ reason: z.literal('restart_limit') });
 
 const cutOff = (task: Awaited<ReturnType<Tx['task']>>) => {
   if (task?.state.status !== 'terminal' || task.state.outcome.status !== 'faulted') return false;
 
-  const { detail } = task.state.outcome.error;
-
-  return typeof detail === 'object' && detail !== null && 'reason' in detail
-    ? detail.reason === 'restart_limit'
-    : false;
+  return RestartLimitSchema.safeParse(task.state.outcome.error.detail).success;
 };
 
 // oxlint-disable-next-line visor/comments

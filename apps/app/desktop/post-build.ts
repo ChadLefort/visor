@@ -5,6 +5,7 @@ import { RELEASE_VERSION } from '@visor/shared/build-version';
 import { bundleLayout, DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
 import type { DesktopPlatform } from '@visor/shared/desktop-runtime';
 import { HTTPS_SERVICE, VISOR_SERVICE } from '@visor/shared/network-names';
+import * as z from 'zod/mini';
 
 import {
   BUILD_COMMIT_VARIABLE,
@@ -59,16 +60,20 @@ if ((await readBuild(resources)).mainProcess !== 'bun') {
   throw new Error('Native build does not select Bun.');
 }
 
-const pkg: unknown = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8'));
+const ReleasePackageSchema = z.object({ version: z.string().check(z.regex(RELEASE_VERSION)) });
 
-const version =
-  typeof pkg === 'object' && pkg !== null && 'version' in pkg ? pkg.version : undefined;
+const pkg = ReleasePackageSchema.safeParse(
+  JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')),
+);
 
-if (typeof version !== 'string' || !RELEASE_VERSION.test(version)) {
+if (!pkg.success) {
   throw new Error("The app's package.json has no release version.");
 }
 
-const visorBuild = { version, commit: handedCommit(process.env[BUILD_COMMIT_VARIABLE]) };
+const visorBuild = {
+  version: pkg.data.version,
+  commit: handedCommit(process.env[BUILD_COMMIT_VARIABLE]),
+};
 
 // macOS only allows these with a reason on file. Voice messages record from the microphone, and
 // the backend reaches services on the local network, like Home Assistant; without a reason,

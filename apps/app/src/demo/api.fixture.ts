@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
+import * as z from 'zod/mini';
 
 import { createApiHandler } from '~/server/api';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
@@ -20,12 +21,12 @@ export type DemoPaths = {
   database: string;
 };
 
+const SpawnOptionsSchema = z.object({ cmd: z.array(z.unknown()) });
+
 const commandOf = (input: unknown): string[] => {
   if (Array.isArray(input)) return input.map(String);
 
-  return typeof input === 'object' && input !== null && 'cmd' in input && Array.isArray(input.cmd)
-    ? input.cmd.map(String)
-    : [];
+  return SpawnOptionsSchema.safeParse(input).data?.cmd.map(String) ?? [];
 };
 
 export const refuseSpawns = () => {

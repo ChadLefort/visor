@@ -70,14 +70,16 @@ const urisIn = (value: unknown): string[] => {
   return Object.values(value).flatMap(urisIn);
 };
 
+const SuggestionDataSchema = z.looseObject({ fileName: z.optional(z.unknown()) });
+
 // A suggestion comes back naming its file, as a path for TypeScript and a URI for others. It has to
 // name one, and all of them have to be listed, so it can't be used to ask about any other file.
 const suggestionAllowed = async (
   folder: string,
-  data: { fileName?: unknown } | undefined,
+  data: unknown,
   listed: (path: string) => Promise<boolean>,
 ) => {
-  const name = data?.fileName;
+  const name = SuggestionDataSchema.safeParse(data).data?.fileName;
 
   if (name !== undefined && (typeof name !== 'string' || !name.startsWith(`${folder}/`))) {
     return false;
@@ -112,31 +114,33 @@ const movesAllowed = async (
   return true;
 };
 
-type Message = {
-  method?: unknown;
-  id?: unknown;
-  result?: unknown;
-  params?: {
-    capabilities?: { workspace?: object };
-    rootUri?: unknown;
-    rootPath?: unknown;
-    workspaceFolders?: unknown;
-    initializationOptions?: unknown;
-    textDocument?: { uri?: unknown };
-    data?: { fileName?: unknown };
-    files?: unknown;
-    query?: unknown;
-    item?: { uri?: unknown };
-  };
-};
+const UriSchema = z.optional(z.looseObject({ uri: z.optional(z.unknown()) }));
+
+const MessageSchema = z.looseObject({
+  method: z.optional(z.unknown()),
+  id: z.optional(z.unknown()),
+  result: z.optional(z.unknown()),
+  params: z.nullish(
+    z.looseObject({
+      capabilities: z.optional(z.looseObject({ workspace: z.optional(z.looseObject({})) })),
+      rootUri: z.optional(z.unknown()),
+      rootPath: z.optional(z.unknown()),
+      workspaceFolders: z.optional(z.unknown()),
+      initializationOptions: z.optional(z.unknown()),
+      textDocument: UriSchema,
+      data: z.optional(z.unknown()),
+      files: z.optional(z.unknown()),
+      query: z.optional(z.unknown()),
+      item: UriSchema,
+    }),
+  ),
+});
+
+type Message = z.infer<typeof MessageSchema>;
 
 const parse = (text: string) => {
   try {
-    const parsed: unknown = JSON.parse(text);
-
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? (parsed as Message)
-      : undefined;
+    return MessageSchema.safeParse(JSON.parse(text)).data;
   } catch {
     return undefined;
   }

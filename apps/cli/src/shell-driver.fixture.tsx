@@ -23,7 +23,7 @@ const script = z
     height: z.number().int().positive(),
     keys: z.array(z.object({ key: z.string(), ctrl: z.boolean().optional() })),
     view: z
-      .custom<View>((value) => typeof value === 'object' && value !== null && 'name' in value)
+      .custom<View>((value) => z.looseObject({ name: z.string() }).safeParse(value).success)
       .optional(),
     settleMs: z.number().int().nonnegative().default(800),
   })

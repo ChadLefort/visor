@@ -8,6 +8,7 @@ import type { TerminalChatQuestion } from '@visor/shared/terminal-chat';
 import { TOOL_CATALOG } from '@visor/shared/tool-catalog';
 import type { ToolMetadata } from '@visor/shared/tool-catalog';
 import type { LiveTool } from '@visor/shared/types';
+import { JsonObjectSchema } from '@visor/shared/wire';
 
 import { clip } from '~/server/chats/text';
 import type { TerminalChatPeek, TerminalChatService } from '~/server/terminal-chat/service';
@@ -26,15 +27,11 @@ const PATH_KEYS = ['path', 'file_path', 'Path', 'TargetFile', 'AbsolutePath'] as
 
 const singleLine = (text: string) => text.replaceAll(/\s+/g, ' ').trim();
 
-const parseToolArgs = (raw: string): Record<string, unknown> | undefined => {
+const parseToolArgs = (raw: string) => {
   if (!raw.trim()) return undefined;
 
   try {
-    const parsed: unknown = JSON.parse(raw);
-
-    return typeof parsed === 'object' && parsed !== null
-      ? (parsed as Record<string, unknown>)
-      : undefined;
+    return JsonObjectSchema.safeParse(JSON.parse(raw)).data;
   } catch {
     return undefined;
   }

@@ -1,6 +1,7 @@
 import { join, resolve } from 'node:path';
 
 import { Bench } from 'tinybench';
+import * as z from 'zod/mini';
 
 import { measured } from './metrics';
 import type { Metric } from './metrics';
@@ -9,10 +10,12 @@ const root = resolve(import.meta.dir, '../../../../..');
 
 type Benchmarks = Record<string, () => unknown>;
 
-const isBenchmarks = (value: unknown): value is Benchmarks =>
-  typeof value === 'object' &&
-  value !== null &&
-  Object.values(value).every((benchmark) => typeof benchmark === 'function');
+const BenchmarkModuleSchema = z.object({
+  benchmarks: z.record(
+    z.string(),
+    z.custom<() => unknown>((benchmark) => typeof benchmark === 'function'),
+  ),
+});
 
 // Each benchmark runs in two rounds, and the lower p50 counts: a moment of other work on the
 // machine slows one round, not both.
@@ -24,18 +27,13 @@ const loadBenchmarks = async () => {
   for await (const path of new Bun.Glob('{apps,packages}/*/src/**/*.bench.ts').scan({
     cwd: root,
   })) {
-    const loaded: unknown = await import(join(root, path));
+    const loaded = BenchmarkModuleSchema.safeParse(await import(join(root, path)));
 
-    const benchmarks =
-      typeof loaded === 'object' && loaded !== null && 'benchmarks' in loaded
-        ? loaded.benchmarks
-        : undefined;
-
-    if (!isBenchmarks(benchmarks)) {
+    if (!loaded.success) {
       throw new Error(`${path} must export a benchmarks record.`);
     }
 
-    Object.assign(all, benchmarks);
+    Object.assign(all, loaded.data.benchmarks);
   }
 
   return all;

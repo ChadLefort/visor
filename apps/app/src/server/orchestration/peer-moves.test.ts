@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { LINK_RUN_BUNDLE_PATH } from '@visor/shared/link';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
+import * as z from 'zod/mini';
 
 import type { Application } from '~/server/runtime/application';
 import { BoardDoc, requireItem } from '~/server/workflow/documents';
@@ -641,7 +642,7 @@ const actionOf = async (request: Request) => {
     .json()
     .catch(() => undefined);
 
-  return body && typeof body === 'object' && 'action' in body ? body.action : undefined;
+  return z.object({ action: z.string() }).safeParse(body).data?.action;
 };
 
 test('a message naming a move by its line neither finishes nor holds up a real one', async () => {

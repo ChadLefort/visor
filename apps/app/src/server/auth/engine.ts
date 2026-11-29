@@ -9,6 +9,7 @@ import type { BetterAuthOptions } from 'better-auth/minimal';
 import { twoFactor } from 'better-auth/plugins/two-factor';
 import { username } from 'better-auth/plugins/username';
 import { eq } from 'drizzle-orm';
+import * as z from 'zod/mini';
 
 import type { OwnedStore } from '~/server/database/owned-store';
 import * as schema from '~/server/database/schema';
@@ -166,21 +167,20 @@ type SessionBeforeHook = NonNullable<
   NonNullable<NonNullable<BetterAuthOptions['databaseHooks']>['session']>['create']
 >['before'];
 
+const RememberedSchema = z.object({ rememberMe: z.literal(true) });
+
 const beforeSessionCreate =
   (input: EngineInput, authentication: AsyncLocalStorage<Authentication>): SessionBeforeHook =>
   async (session, ctx) => {
     assertSessionAllowed(input, session.userId, authentication.getStore());
 
-    const rememberMeBody =
-      ctx?.body && typeof ctx.body === 'object' && 'rememberMe' in ctx.body
-        ? (ctx.body as { rememberMe?: unknown }).rememberMe
-        : undefined;
+    const remembered = RememberedSchema.safeParse(ctx?.body).success;
 
     // Better Auth's 2FA enable/disable rotation calls createSession(id, false), which resets
     // DB expiry to 30d even when the signed dont_remember cookie is present; cap it to 24h.
     if (
       ctx &&
-      rememberMeBody !== true &&
+      !remembered &&
       (await ctx.getSignedCookie(
         ctx.context.authCookies.dontRememberToken.name,
         ctx.context.secret,

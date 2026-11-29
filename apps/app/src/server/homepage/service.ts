@@ -1,6 +1,7 @@
 import type { HomepageStatus } from '@visor/shared/integrations/homepage';
 import { hasStages, isActiveTicket, isChat, needsOwnerDecision } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
+import * as z from 'zod/mini';
 
 import { bearerMatches, createBearerKey } from '~/server/auth/key-hash';
 import { localDay } from '~/server/chats/day-chats';
@@ -17,13 +18,9 @@ type HomepageOptions = {
   now?: () => Date;
 };
 
-const keyHash = async (row: SecretRow) => {
-  const stored = await row.read();
+const StoredKeySchema = z.object({ keyHash: z.string() });
 
-  return stored && typeof stored === 'object' && 'keyHash' in stored
-    ? String(stored.keyHash)
-    : undefined;
-};
+const keyHash = async (row: SecretRow) => StoredKeySchema.safeParse(await row.read()).data?.keyHash;
 
 // What's working and what needs the owner count open work, as Needs you does. Today's chats count
 // every chat started today, including a cron run that archived itself once it finished.

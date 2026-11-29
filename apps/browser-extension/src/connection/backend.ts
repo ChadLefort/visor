@@ -15,6 +15,7 @@ import type {
   ExtensionClientRequest,
   ExtensionClientResponse,
 } from '@visor/shared/browser-extension-client';
+import { JsonObjectSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { logFailure } from '../log';
@@ -59,11 +60,11 @@ const readErrorMessage = async (
     return fallback;
   }
 
-  const value = await readJson(response, 4096).catch(() => null);
+  const body = JsonObjectSchema.safeParse(await readJson(response, 4096).catch(() => null));
 
   const parsed = contract.deliveryErrors.safeParse(
-    typeof value === 'object' && value !== null && Object.keys(value).length === 1
-      ? { ...value, status: response.status }
+    body.success && Object.keys(body.data).length === 1
+      ? { ...body.data, status: response.status }
       : null,
   );
 

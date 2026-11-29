@@ -2,6 +2,7 @@ import { defineExtension, defineTool } from '@earendil-works/pi-durable';
 import type { Agent } from '@earendil-works/pi-durable';
 import { createToolSearchTool } from '@earendil-works/pi-durable/tool-search';
 import { offeredByVisor, TOOL_NAMES } from '@visor/shared/tool-catalog';
+import * as z from 'zod/mini';
 
 type Family = (name: string) => boolean;
 
@@ -35,13 +36,13 @@ export const withFamilies = (matches: readonly string[], deferred: readonly stri
   return loaded.size || !matches[0] ? [...loaded] : [matches[0]];
 };
 
+const SearchDetailsSchema = z.object({ loaded: z.array(z.unknown()) });
+
 // Visor's own deferred tools wait for the moment they apply, so a search never brings one early.
 const matchesOf = (details: unknown) =>
-  details && typeof details === 'object' && 'loaded' in details && Array.isArray(details.loaded)
-    ? details.loaded.filter(
-        (name): name is string => typeof name === 'string' && !offeredByVisor(name),
-      )
-    : [];
+  (SearchDetailsSchema.safeParse(details).data?.loaded ?? []).filter(
+    (name): name is string => typeof name === 'string' && !offeredByVisor(name),
+  );
 
 // Searches that found nothing were mostly for what lives in the shell or the workspace.
 const notFound = (offered: readonly string[]) =>

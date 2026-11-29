@@ -26,6 +26,8 @@ const cachedValue = <T>(path: string, schema: z.core.$ZodType<T>, options?: Requ
   if (cached?.schema === schema) return { etag: cached.etag, value: cached.value as T };
 };
 
+const DetailSchema = z.object({ data: z.unknown() });
+
 const apiErrorFrom = (status: number, data: unknown) => {
   const failure = ErrorSchema.safeParse(data);
 
@@ -103,12 +105,12 @@ export const call = async <T extends ClientResponse<unknown>>(pending: Promise<T
     if (!(error instanceof DetailedError)) throw error;
 
     const statusCode: unknown = error.statusCode;
-    const detail: unknown = error.detail;
+    const detail = DetailSchema.safeParse(error.detail);
 
-    const data =
-      typeof detail === 'object' && detail !== null && 'data' in detail ? detail.data : undefined;
-
-    throw apiErrorFrom(typeof statusCode === 'number' ? statusCode : 0, data);
+    throw apiErrorFrom(
+      typeof statusCode === 'number' ? statusCode : 0,
+      detail.success ? detail.data.data : undefined,
+    );
   });
 };
 

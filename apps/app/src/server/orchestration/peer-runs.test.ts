@@ -5,6 +5,7 @@ import { LINK_REPOSITORY_PATH } from '@visor/shared/link';
 import { needsOwner } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW, runStages, workflowLookup } from '@visor/shared/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
+import * as z from 'zod/mini';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
 import { createChatRemovalRoutes } from '~/server/chats/route';
@@ -435,9 +436,9 @@ test('a released run never starts again as a run, nor goes with a later remove',
   peers.set(MAC, async (request) => {
     const body: unknown = request.method === 'POST' ? await request.clone().json() : undefined;
 
-    if (!first && body && typeof body === 'object' && 'action' in body && body.action === 'start') {
-      first = { url: request.url, body: { ...body } };
-    }
+    const start = z.looseObject({ action: z.literal('start') }).safeParse(body);
+
+    if (!first && start.success) first = { url: request.url, body: start.data };
 
     return serve(request);
   });

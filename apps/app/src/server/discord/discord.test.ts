@@ -11,6 +11,7 @@ import { ARCHIVED_PAGE } from '@visor/shared/archive';
 import { voiceMessage } from '@visor/shared/speech';
 import { needsOwner } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
+import * as z from 'zod';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
@@ -220,10 +221,7 @@ const replyWaiting = (app: Awaited<ReturnType<typeof openDiscordApp>>['app']) =>
       return (
         record.kind === 'durable.discord-reply' &&
         state.kind === 'sleeping' &&
-        typeof checkpoint === 'object' &&
-        checkpoint !== null &&
-        'phase' in checkpoint &&
-        checkpoint.phase === 'post'
+        z.object({ phase: z.literal('post') }).safeParse(checkpoint).success
       );
     }),
   );

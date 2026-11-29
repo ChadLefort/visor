@@ -12,6 +12,7 @@ import { toastQueue } from '@visor/ui/toast';
 import type { ComponentType, ReactElement, ReactNode } from 'react';
 import { I18nProvider } from 'react-aria-components';
 import { destroyAnnouncer } from 'react-aria/private/live-announcer/LiveAnnouncer';
+import * as z from 'zod/mini';
 
 export type RenderOptions = {
   wrapper?: ComponentType<{ children: ReactNode }>;
@@ -81,19 +82,26 @@ type HappyDomSettings = {
   };
 };
 
-const keepOffNetwork = () => {
-  // Not `instanceof Object`: in a parallel worker happy-dom's objects come from another realm.
-  const isObject = (value: unknown): value is object => typeof value === 'object' && value !== null;
-  const happyDom: unknown = Reflect.get(window, 'happyDOM');
-  const settings: unknown = isObject(happyDom) ? Reflect.get(happyDom, 'settings') : null;
+const SettingsShapeSchema = z.object({ navigation: z.object({}), fetch: z.object({}) });
 
-  if (!(isObject(settings) && 'navigation' in settings && 'fetch' in settings)) {
+const HappyDomSchema = z.object({
+  happyDOM: z.object({
+    settings: z.custom<HappyDomSettings>(
+      (value) => z.safeParse(SettingsShapeSchema, value).success,
+    ),
+  }),
+});
+
+const keepOffNetwork = () => {
+  const happyDom = z.safeParse(HappyDomSchema, window);
+
+  if (!happyDom.success) {
     throw new Error(
       "happy-dom's settings aren't on window.happyDOM, so its own loads could reach the network.",
     );
   }
 
-  const { navigation, fetch: loads } = settings as HappyDomSettings;
+  const { navigation, fetch: loads } = happyDom.data.happyDOM.settings;
 
   navigation.disableMainFrameNavigation = true;
   navigation.disableChildFrameNavigation = true;

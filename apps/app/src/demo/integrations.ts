@@ -378,6 +378,10 @@ const runDetail = (id: number) => {
 const findPull = (number: number) =>
   [...AUTHORED, ...REVIEWING, ...ENDED].find((item) => item.number === number);
 
+const LabelsBodySchema = z.object({ labels: z.array(z.unknown()) });
+
+const DescriptionBodySchema = z.object({ body: z.string() });
+
 const editLabels = (method: string, path = '', body?: string) => {
   const added = /^repos\/[^/]+\/[^/]+\/issues\/(\d+)\/labels$/.exec(path);
   const removed = /^repos\/[^/]+\/[^/]+\/issues\/(\d+)\/labels\/(.+)$/.exec(path);
@@ -388,9 +392,7 @@ const editLabels = (method: string, path = '', body?: string) => {
   const names = new Set(node.labels.nodes.map((label) => label.name));
   const input: unknown = method === 'POST' && body ? JSON.parse(body) : undefined;
 
-  if (input && typeof input === 'object' && 'labels' in input && Array.isArray(input.labels)) {
-    for (const name of input.labels) names.add(String(name));
-  }
+  for (const name of LabelsBodySchema.safeParse(input).data?.labels ?? []) names.add(String(name));
 
   if (method === 'DELETE' && removed?.[2]) names.delete(decodeURIComponent(removed[2]));
 
@@ -403,15 +405,9 @@ const editDescription = (path = '', body?: string) => {
   const edited = /^repos\/[^/]+\/[^/]+\/pulls\/(\d+)$/.exec(path);
   const input: unknown = edited?.[1] && body ? JSON.parse(body) : undefined;
 
-  if (
-    edited?.[1] &&
-    input &&
-    typeof input === 'object' &&
-    'body' in input &&
-    typeof input.body === 'string'
-  ) {
-    descriptions.set(Number(edited[1]), input.body);
-  }
+  const description = DescriptionBodySchema.safeParse(input).data?.body;
+
+  if (edited?.[1] && description !== undefined) descriptions.set(Number(edited[1]), description);
 };
 
 const demoGraphql = (args: string[]) => {

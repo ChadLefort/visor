@@ -1,3 +1,6 @@
+import { JsonObjectSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
+
 export type DeclaredTool = { name: string; description?: string; parameters?: unknown };
 
 type RequestMessage = {
@@ -27,11 +30,7 @@ export const offeredIn = (messages: readonly RequestMessage[]) => {
   return { tools, prompt: [...sections.values()].join('\n') };
 };
 
-export const parametersOf = (tool: DeclaredTool | undefined) => {
-  const properties =
-    tool?.parameters && typeof tool.parameters === 'object' && 'properties' in tool.parameters
-      ? tool.parameters.properties
-      : undefined;
+const ParametersSchema = z.object({ properties: JsonObjectSchema });
 
-  return properties && typeof properties === 'object' ? Object.keys(properties) : [];
-};
+export const parametersOf = (tool: DeclaredTool | undefined) =>
+  Object.keys(ParametersSchema.safeParse(tool?.parameters).data?.properties ?? {});

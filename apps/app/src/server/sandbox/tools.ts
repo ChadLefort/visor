@@ -16,6 +16,7 @@ import {
 } from '@earendil-works/pi-durable/tools';
 import type { BashExecution, ImageProcessor } from '@earendil-works/pi-durable/tools';
 import { contains } from '@visor/shared/paths.node';
+import * as z from 'zod/mini';
 
 import { memoPromise } from '~/server/cache/promises';
 import { councilMemberRule, ownWorktree } from '~/server/council/access';
@@ -203,13 +204,15 @@ const explained = async (
   return error;
 };
 
+const PathArgsSchema = z.object({ path: z.string() });
+
 const guarded = <T extends ToolRegistration>(
   tool: T,
   { rules, onFileUse }: Pick<SandboxOptions, 'rules' | 'onFileUse'>,
 ): T => ({
   ...tool,
   execute: async (args, api, context) => {
-    const path = typeof args === 'object' && args !== null && 'path' in args ? args.path : null;
+    const path = PathArgsSchema.safeParse(args).data?.path;
 
     const env = await conversationEnvironment({
       api,

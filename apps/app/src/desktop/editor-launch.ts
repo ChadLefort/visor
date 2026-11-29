@@ -82,6 +82,12 @@ export const runEditorCommand: EditorRunner = async ({ binary, args }) => {
   return result.stdout;
 };
 
+const HerdrWorkspaceSchema = z.object({
+  result: z.object({
+    root_pane: z.object({ pane_id: z.string().regex(/^[A-Za-z0-9:_-]{1,200}$/) }),
+  }),
+});
+
 const paneId = (output: string) => {
   let parsed: unknown;
 
@@ -91,25 +97,13 @@ const paneId = (output: string) => {
     throw new Error('Herdr returned an invalid workspace response. Update Herdr and try again.');
   }
 
-  if (parsed && typeof parsed === 'object' && 'result' in parsed) {
-    const result = parsed.result;
+  const workspace = HerdrWorkspaceSchema.safeParse(parsed);
 
-    if (result && typeof result === 'object' && 'root_pane' in result) {
-      const pane = result.root_pane;
-
-      if (
-        pane &&
-        typeof pane === 'object' &&
-        'pane_id' in pane &&
-        typeof pane.pane_id === 'string' &&
-        /^[A-Za-z0-9:_-]{1,200}$/.test(pane.pane_id)
-      ) {
-        return pane.pane_id;
-      }
-    }
+  if (!workspace.success) {
+    throw new Error('Herdr did not return a workspace pane. Update Herdr and try again.');
   }
 
-  throw new Error('Herdr did not return a workspace pane. Update Herdr and try again.');
+  return workspace.data.result.root_pane.pane_id;
 };
 
 const openSystem = async (target: EditorTarget, platform: NodeJS.Platform, run: EditorRunner) => {

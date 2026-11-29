@@ -30,6 +30,7 @@ import { toolOutputText } from '@visor/shared/tool-output';
 import { needsOwner } from '@visor/shared/types';
 import type { LinkedWaiting } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
+import * as z from 'zod/mini';
 
 import { createApiHandler } from '~/server/api';
 import { setArchived } from '~/server/archive/archive';
@@ -844,7 +845,7 @@ test("a model the other instance can't use fails clearly, and a retry on its def
   const { app, owner, owned, request, sent } = await fixture((url, body) => {
     if (url !== `${MAC}${LINK_CHAT_PATH}`) return undefined;
 
-    return body && typeof body === 'object' && 'model' in body
+    return z.object({ model: z.looseObject({}) }).safeParse(body).success
       ? Response.json(
           { error: "anthropic/claude-opus-5-5 isn't signed in on this instance." },
           { status: 400 },
