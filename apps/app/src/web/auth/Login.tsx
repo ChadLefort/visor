@@ -12,7 +12,7 @@ import { PasswordField } from '@visor/ui/PasswordField';
 import { ArrowRight, Check, Fingerprint, KeyRound } from 'lucide-react';
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import type { FC } from 'react';
-import { Checkbox, Form, Label, TextField } from 'react-aria-components';
+import { CheckboxButton, CheckboxField, Form, Label, TextField } from 'react-aria-components';
 
 import '~/web/settings/assets/checkbox.css';
 import { AUTH_METHODS_KEY, SESSION_KEY } from '~/web/data/query-keys';
@@ -327,16 +327,14 @@ const PasswordLoginCard: FC<PasswordLoginCardProps> = ({ methods, flow }) => {
         <h1>Sign in</h1>
       </header>
       <CredentialsFields form={form} />
-      <Checkbox
-        className="settings-checkbox"
-        isSelected={flow.rememberMe}
-        onChange={flow.setRememberMe}
-      >
-        <span className="settings-check-indicator" aria-hidden="true">
-          <Check size={14} aria-hidden="true" />
-        </span>
-        Keep me signed in
-      </Checkbox>
+      <CheckboxField isSelected={flow.rememberMe} onChange={flow.setRememberMe}>
+        <CheckboxButton className="settings-checkbox">
+          <span className="settings-check-indicator" aria-hidden="true">
+            <Check size={14} aria-hidden="true" />
+          </span>
+          Keep me signed in
+        </CheckboxButton>
+      </CheckboxField>
       {flow.error ? (
         <ErrorNotice>{errorText(flow.error)}</ErrorNotice>
       ) : (

@@ -3,7 +3,7 @@ import { GoogleIcon } from '@visor/ui/BrandIcons';
 import { PropertyChip } from '@visor/ui/PropertyChip';
 import { CalendarDays } from 'lucide-react';
 import type { FC } from 'react';
-import { Label, Radio, RadioGroup } from 'react-aria-components';
+import { Label, RadioButton, RadioField, RadioGroup } from 'react-aria-components';
 
 type CalendarIconProps = { source: CalendarInfo['source'] };
 
@@ -39,11 +39,13 @@ export const CalendarChip: FC<CalendarChipProps> = ({ value, calendars, onChange
       >
         <Label className="sr-only">Calendar</Label>
         {calendars.map((calendar) => (
-          <Radio key={calendar.key} className="radio-row" value={calendar.key}>
-            <span className="radio-indicator" aria-hidden="true" />
-            <CalendarIcon source={calendar.source} />
-            {calendar.name}
-          </Radio>
+          <RadioField key={calendar.key} value={calendar.key}>
+            <RadioButton className="radio-row">
+              <span className="radio-indicator" aria-hidden="true" />
+              <CalendarIcon source={calendar.source} />
+              {calendar.name}
+            </RadioButton>
+          </RadioField>
         ))}
       </RadioGroup>
     </PropertyChip>

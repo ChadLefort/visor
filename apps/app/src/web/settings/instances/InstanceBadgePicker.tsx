@@ -20,7 +20,8 @@ import {
   DialogTrigger,
   Label,
   Popover,
-  Radio,
+  RadioButton,
+  RadioField,
   RadioGroup,
 } from 'react-aria-components';
 import * as z from 'zod/mini';
@@ -71,18 +72,17 @@ const IconOptions: FC<IconOptionsProps> = ({ name, color, icon, onChange }) => (
     value={icon ?? LETTER}
     onChange={(choice) => onChange(z.validate(InstanceIconSchema, choice) ? choice : undefined)}
   >
-    <Radio className="settings-icon-option" value={LETTER} aria-label="Letter">
-      <InstanceBadge name={name || '?'} color={color} />
-    </Radio>
+    <RadioField value={LETTER} aria-label="Letter">
+      <RadioButton className="settings-icon-option">
+        <InstanceBadge name={name || '?'} color={color} />
+      </RadioButton>
+    </RadioField>
     {INSTANCE_ICONS.map((option) => (
-      <Radio
-        className="settings-icon-option"
-        value={option}
-        aria-label={INSTANCE_ICON_LABELS[option]}
-        key={option}
-      >
-        <InstanceBadge name={name} color={color} icon={option} />
-      </Radio>
+      <RadioField value={option} aria-label={INSTANCE_ICON_LABELS[option]} key={option}>
+        <RadioButton className="settings-icon-option">
+          <InstanceBadge name={name} color={color} icon={option} />
+        </RadioButton>
+      </RadioField>
     ))}
   </RadioGroup>
 );

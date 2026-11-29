@@ -13,7 +13,8 @@ import {
   Popover,
   Select,
   SelectValue,
-  Switch,
+  SwitchButton,
+  SwitchField,
 } from 'react-aria-components';
 
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
@@ -137,18 +138,18 @@ const ListenSetting: FC<{ status: SpeechStatus }> = ({ status }) => {
 
   return (
     <div className="bot-card voice-option">
-      <Switch
-        className="switch voice-fast"
+      <SwitchField
         isSelected={save.isPending ? save.variables : saved}
         onChange={(enabled) =>
           mutateWithRetry(save.mutate, enabled, `Couldn't turn ${enabled ? 'on' : 'off'} Listen`)
         }
         isDisabled={!status.speaking}
-        data-setting-field
       >
-        <ListenLabel />
-        <span className="switch-track" aria-hidden="true" />
-      </Switch>
+        <SwitchButton className="switch voice-fast" data-setting-field>
+          <ListenLabel />
+          <span className="switch-track" aria-hidden="true" />
+        </SwitchButton>
+      </SwitchField>
     </div>
   );
 };

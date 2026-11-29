@@ -3,7 +3,7 @@ import type { QueryKey } from '@tanstack/react-query';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { LoaderCircle, TriangleAlert } from 'lucide-react';
 import type { FC } from 'react';
-import { Switch } from 'react-aria-components';
+import { SwitchButton, SwitchField } from 'react-aria-components';
 
 import type { ControlState } from '../protocol';
 import { errorMessage, request } from './state';
@@ -61,15 +61,17 @@ export const AgentControl: FC<AgentControlProps> = ({ tabId, queryKey, state, ..
 
   return (
     <section className="agent-control" aria-label="Agent control">
-      <Switch className="switch" isSelected={enabled} onChange={set}>
-        <span className="agent-control-copy">
-          <strong>Allow agent control</strong>
-          {!enabled && (
-            <span className="secondary">Let this conversation click, type and submit forms.</span>
-          )}
-        </span>
-        <span className="switch-track" aria-hidden="true" />
-      </Switch>
+      <SwitchField isSelected={enabled} onChange={set}>
+        <SwitchButton className="switch">
+          <span className="agent-control-copy">
+            <strong>Allow agent control</strong>
+            {!enabled && (
+              <span className="secondary">Let this conversation click, type and submit forms.</span>
+            )}
+          </span>
+          <span className="switch-track" aria-hidden="true" />
+        </SwitchButton>
+      </SwitchField>
       {changing && (
         <p className="pending" role="status">
           <LoaderCircle size={16} className="spin" aria-hidden="true" />

@@ -5,7 +5,8 @@ import {
   Button as AriaButton,
   Input as AriaInput,
   Modal as AriaModal,
-  Radio,
+  RadioButton,
+  RadioField,
   SelectionIndicator,
   Tab,
   TextArea as AriaTextArea,
@@ -17,7 +18,8 @@ import type {
   ButtonProps,
   InputProps,
   ModalOverlayProps,
-  RadioProps,
+  RadioButtonProps,
+  RadioFieldProps,
   TabProps,
   TextAreaProps,
   ToggleButtonProps,
@@ -190,15 +192,20 @@ const SegmentIndicator: FC<SegmentIndicatorProps> = ({ isSelected }) => (
   <SelectionIndicator className="segment-indicator" isSelected={isSelected} />
 );
 
-export const Segment: FC<RadioProps> = ({ children, className, ...props }) => (
-  <Radio {...props} className={className ?? 'segment'}>
-    {(values) => (
-      <>
-        <SegmentIndicator isSelected={values.isSelected} />
-        {typeof children === 'function' ? children(values) : children}
-      </>
-    )}
-  </Radio>
+type SegmentProps = Omit<RadioFieldProps, 'children' | 'className' | 'style'> &
+  Pick<RadioButtonProps, 'children' | 'className' | 'style'>;
+
+export const Segment: FC<SegmentProps> = ({ children, className, style, ...props }) => (
+  <RadioField {...props}>
+    <RadioButton className={className ?? 'segment'} style={style}>
+      {(values) => (
+        <>
+          <SegmentIndicator isSelected={values.isSelected} />
+          {typeof children === 'function' ? children(values) : children}
+        </>
+      )}
+    </RadioButton>
+  </RadioField>
 );
 
 export const SegmentTab: FC<TabProps> = ({ children, ...props }) => (

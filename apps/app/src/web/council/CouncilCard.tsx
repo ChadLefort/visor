@@ -14,7 +14,8 @@ import { Bot, Check, ChevronRight, Plus, Users, X } from 'lucide-react';
 import { useId } from 'react';
 import type { FC } from 'react';
 import {
-  Checkbox,
+  CheckboxButton,
+  CheckboxField,
   Disclosure,
   DisclosurePanel,
   Heading,
@@ -319,16 +320,17 @@ export const CouncilCard: FC<CouncilCardProps> = ({ ticketKey, proposal }) => {
       <SlotSection part="workers" {...sectionProps} />
       <SlotSection part="reviewers" {...sectionProps} />
       <ApplySection {...sectionProps} />
-      <Checkbox
-        className="settings-checkbox"
+      <CheckboxField
         isSelected={edit.lineup.digest}
         onChange={(digest) => update({ lineup: { ...edit.lineup, digest } })}
       >
-        <span className="settings-check-indicator" aria-hidden="true">
-          <Check size={14} />
-        </span>
-        Give reviewers a short digest of this conversation
-      </Checkbox>
+        <CheckboxButton className="settings-checkbox">
+          <span className="settings-check-indicator" aria-hidden="true">
+            <Check size={14} />
+          </span>
+          Give reviewers a short digest of this conversation
+        </CheckboxButton>
+      </CheckboxField>
       {draft.problem && <ErrorNotice>{draft.problem}</ErrorNotice>}
       <div className="split-card-foot">
         <Button

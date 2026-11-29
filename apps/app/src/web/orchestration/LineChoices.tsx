@@ -30,8 +30,8 @@ export const ChoiceChip: FC<ChoiceChipProps> = ({ label, icon, choices, value, o
   <Select
     aria-label={label}
     className="split-choice"
-    selectedKey={value}
-    onSelectionChange={(key) => {
+    value={value}
+    onChange={(key) => {
       if (key !== null) onChange(String(key));
     }}
   >

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { FieldError, Label, Radio, RadioGroup } from 'react-aria-components';
+import { FieldError, Label, RadioButton, RadioField, RadioGroup } from 'react-aria-components';
 import { expect, userEvent, within } from 'storybook/test';
 
 const CHOICES = [
@@ -16,10 +16,12 @@ const meta = {
     <RadioGroup {...args}>
       <Label>Execution policy</Label>
       {CHOICES.map((choice) => (
-        <Radio key={choice.value} className="radio-row" value={choice.value}>
-          <span className="radio-indicator" aria-hidden="true" />
-          <span>{choice.label}</span>
-        </Radio>
+        <RadioField key={choice.value} value={choice.value}>
+          <RadioButton className="radio-row">
+            <span className="radio-indicator" aria-hidden="true" />
+            <span>{choice.label}</span>
+          </RadioButton>
+        </RadioField>
       ))}
       <FieldError>Choose an execution policy.</FieldError>
     </RadioGroup>

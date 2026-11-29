@@ -2,7 +2,7 @@ import type { SkillCheck } from '@visor/shared/setup';
 import { Loading } from '@visor/ui/ui';
 import { Check, CircleCheck } from 'lucide-react';
 import type { FC } from 'react';
-import { Checkbox, Meter } from 'react-aria-components';
+import { CheckboxButton, CheckboxField, Meter } from 'react-aria-components';
 
 import { useSkillChecks } from './api';
 import type { StepProps } from './steps';
@@ -36,17 +36,14 @@ const SkillRow: FC<SkillRowProps> = ({ skill, checked, disabled, onToggle }) =>
     </li>
   ) : (
     <li className="setup-row setup-skill" data-tone="optional">
-      <Checkbox
-        className="settings-checkbox setup-skill-choice"
-        isSelected={checked}
-        isDisabled={disabled}
-        onChange={onToggle}
-      >
-        <span className="settings-check-indicator" aria-hidden="true">
-          <Check size={14} />
-        </span>
-        <SkillText skill={skill} />
-      </Checkbox>
+      <CheckboxField isSelected={checked} isDisabled={disabled} onChange={onToggle}>
+        <CheckboxButton className="settings-checkbox setup-skill-choice">
+          <span className="settings-check-indicator" aria-hidden="true">
+            <Check size={14} />
+          </span>
+          <SkillText skill={skill} />
+        </CheckboxButton>
+      </CheckboxField>
     </li>
   );
 

@@ -73,7 +73,7 @@ export const Open: Story = { play: openList };
 
 export const WithOptionDetails: Story = {
   render: () => (
-    <Select className="field" defaultSelectedKey="visor">
+    <Select className="field" defaultValue="visor">
       <Label>Jira board</Label>
       <Button className="select-trigger">
         <SelectValue />

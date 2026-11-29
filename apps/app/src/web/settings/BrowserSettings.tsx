@@ -1,6 +1,6 @@
 import { Input } from '@visor/ui/controls';
 import type { FC } from 'react';
-import { FieldError, Label, Switch, TextField } from 'react-aria-components';
+import { FieldError, Label, SwitchButton, SwitchField, TextField } from 'react-aria-components';
 
 import { lendPaneLabel } from '~/web/browser/this-computer';
 import { useOwnWindow } from '~/web/shared/desktop-bridge';
@@ -27,9 +27,7 @@ const LinkedPaneSwitch: FC<SwitchProps> = ({ value, disabled }) => {
   const changes = useSettingChanges();
 
   return (
-    <Switch
-      className="switch"
-      data-setting-id="linkedBrowserPane"
+    <SwitchField
       isSelected={value.linkedBrowserPane === true}
       onChange={(on) =>
         changes.set(
@@ -39,14 +37,15 @@ const LinkedPaneSwitch: FC<SwitchProps> = ({ value, disabled }) => {
         )
       }
       isDisabled={disabled}
-      data-setting-field
     >
-      <span className="settings-switch-label" data-setting-label>
-        <strong>{lendPaneLabel()}</strong>
-        <span>{LINKED_PANE_ABOUT}</span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+      <SwitchButton className="switch" data-setting-id="linkedBrowserPane" data-setting-field>
+        <span className="settings-switch-label" data-setting-label>
+          <strong>{lendPaneLabel()}</strong>
+          <span>{LINKED_PANE_ABOUT}</span>
+        </span>
+        <span className="switch-track" aria-hidden="true" />
+      </SwitchButton>
+    </SwitchField>
   );
 };
 

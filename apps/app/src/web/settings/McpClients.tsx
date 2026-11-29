@@ -22,7 +22,7 @@ import { useCopy } from '@visor/ui/useCopy';
 import { Check, Copy, KeyRound, Trash2, TriangleAlert } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
-import { Form, Label, Radio, RadioGroup, TextField } from 'react-aria-components';
+import { Form, Label, RadioButton, RadioField, RadioGroup, TextField } from 'react-aria-components';
 
 import { HelpTip } from '~/web/shared/HelpTip';
 
@@ -126,13 +126,15 @@ const TierChoice: FC<TierChoiceProps> = ({ value, onChange, isDisabled }) => (
   >
     <Label>Access</Label>
     {MCP_TIERS.map((tier) => (
-      <Radio key={tier} className="radio-row" value={tier}>
-        <span className="radio-indicator" aria-hidden="true" />
-        <span className="settings-link-name">
-          <strong>{MCP_TIER_INFO[tier].label}</strong>
-          <span>{MCP_TIER_INFO[tier].description}</span>
-        </span>
-      </Radio>
+      <RadioField key={tier} value={tier}>
+        <RadioButton className="radio-row">
+          <span className="radio-indicator" aria-hidden="true" />
+          <span className="settings-link-name">
+            <strong>{MCP_TIER_INFO[tier].label}</strong>
+            <span>{MCP_TIER_INFO[tier].description}</span>
+          </span>
+        </RadioButton>
+      </RadioField>
     ))}
   </RadioGroup>
 );

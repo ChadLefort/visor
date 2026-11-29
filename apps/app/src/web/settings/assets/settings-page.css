@@ -338,6 +338,18 @@ body:has(.settings-page),
 }
 
 .settings-section
+  > :is(.react-aria-SwitchField, .react-aria-CheckboxField, .react-aria-RadioField) {
+  display: block;
+}
+
+:where(
+  .settings-section
+    > :is(.react-aria-SwitchField, .react-aria-CheckboxField, .react-aria-RadioField)
+)[data-disabled] {
+  opacity: 1;
+}
+
+.settings-section
   > :not(
     legend,
     template,
@@ -372,7 +384,8 @@ body:has(.settings-page),
   gap: var(--space-3) var(--space-6);
 }
 
-.settings-action-row > :is(p, .settings-checkbox) {
+.settings-action-row > p,
+.settings-action-row > .react-aria-CheckboxField > .settings-checkbox {
   flex: 1 1 320px;
   margin: 0;
 }
@@ -424,7 +437,7 @@ body:has(.settings-page),
   font-size: var(--text-md);
 }
 
-.settings-subsection > .switch {
+.settings-subsection > .react-aria-SwitchField > .switch {
   padding-top: var(--space-3);
   border-top: 1px solid var(--border-subtle);
 }

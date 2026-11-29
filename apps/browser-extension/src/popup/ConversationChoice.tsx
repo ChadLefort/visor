@@ -9,7 +9,8 @@ import {
   ListBox,
   ListBoxItem,
   Popover,
-  Radio,
+  RadioButton,
+  RadioField,
   RadioGroup,
   Select,
   SelectValue,
@@ -67,8 +68,8 @@ export const InstanceChoice: FC<InstanceChoiceProps> = ({
   <Select
     className="field"
     placeholder={instances.length === 0 ? 'No instances' : 'Choose an instance'}
-    selectedKey={origin || null}
-    onSelectionChange={(key) => {
+    value={origin || null}
+    onChange={(key) => {
       if (typeof key === 'string') onChange(key);
     }}
     isDisabled={disabled || instances.length === 0}
@@ -129,12 +130,14 @@ const ConversationRadios: FC<ConversationRadiosProps> = ({
     <Label>Conversation</Label>
     <div className="conversation-list">
       {conversations.map((item) => (
-        <Radio key={item.key} value={item.key} className="radio-row conversation-choice">
-          <span className="radio-indicator" aria-hidden="true" />
-          <span className="conversation-title" title={conversationTitle(item.title)}>
-            {conversationTitle(item.title)}
-          </span>
-        </Radio>
+        <RadioField key={item.key} value={item.key}>
+          <RadioButton className="radio-row conversation-choice">
+            <span className="radio-indicator" aria-hidden="true" />
+            <span className="conversation-title" title={conversationTitle(item.title)}>
+              {conversationTitle(item.title)}
+            </span>
+          </RadioButton>
+        </RadioField>
       ))}
     </div>
   </RadioGroup>
@@ -150,8 +153,8 @@ type ReceiverChoiceProps = {
 const ReceiverChoice: FC<ReceiverChoiceProps> = ({ receivers, receiverId, disabled, onChange }) => (
   <Select
     className="field"
-    selectedKey={receiverId ?? null}
-    onSelectionChange={(key) => {
+    value={receiverId ?? null}
+    onChange={(key) => {
       if (typeof key === 'string') onChange(key);
     }}
     isDisabled={disabled}

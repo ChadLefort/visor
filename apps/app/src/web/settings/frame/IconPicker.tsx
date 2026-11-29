@@ -32,8 +32,8 @@ export const IconPicker: FC<IconPickerProps> = ({ value, onChange, hint, autoFoc
     <ComboBox
       className="field se-icon-picker"
       items={found.map((name) => ({ id: name, label: iconLabel(name) }))}
-      selectedKey={value ?? null}
-      onSelectionChange={(key) => {
+      value={value ?? null}
+      onChange={(key) => {
         const picked = found.find((name) => name === key);
 
         if (picked && picked !== value) onChange(picked);

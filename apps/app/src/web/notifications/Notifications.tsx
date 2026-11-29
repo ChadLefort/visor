@@ -4,7 +4,14 @@ import { Button } from '@visor/ui/controls';
 import { Bell, CheckCheck, CircleAlert } from 'lucide-react';
 import { useRef } from 'react';
 import type { FC } from 'react';
-import { Dialog, DialogTrigger, Heading, Popover, Switch } from 'react-aria-components';
+import {
+  Dialog,
+  DialogTrigger,
+  Heading,
+  Popover,
+  SwitchButton,
+  SwitchField,
+} from 'react-aria-components';
 
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
@@ -57,20 +64,20 @@ type NotificationsFooterProps = {
 
 const NotificationsFooter: FC<NotificationsFooterProps> = ({ enabled, error, toggle }) => (
   <div className="notifications-footer">
-    <Switch
-      className="switch"
+    <SwitchField
       isSelected={enabled}
       onChange={() => {
         void toggle();
       }}
-      data-setting-field
     >
-      <span className="notifications-switch-label" data-setting-label>
-        <strong>System alerts</strong>
-        <span>Show alerts while Visor is in the background.</span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+      <SwitchButton className="switch" data-setting-field>
+        <span className="notifications-switch-label" data-setting-label>
+          <strong>System alerts</strong>
+          <span>Show alerts while Visor is in the background.</span>
+        </span>
+        <span className="switch-track" aria-hidden="true" />
+      </SwitchButton>
+    </SwitchField>
     {error && (
       <p className="notifications-error" role="alert">
         {error}

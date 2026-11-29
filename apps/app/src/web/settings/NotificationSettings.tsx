@@ -4,7 +4,7 @@ import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { use } from 'react';
 import type { FC } from 'react';
-import { Form, Switch } from 'react-aria-components';
+import { Form, SwitchButton, SwitchField } from 'react-aria-components';
 
 import { useNotificationPreference } from '~/web/notifications/useNotifications';
 
@@ -43,10 +43,8 @@ const SystemAlertsSwitch: FC = () => {
 
   return (
     <>
-      <Switch
-        className="switch"
+      <SwitchField
         name="push.system"
-        data-setting-id="push.system"
         isSelected={enabled}
         onChange={() => {
           void toggle().finally(() => {
@@ -54,14 +52,15 @@ const SystemAlertsSwitch: FC = () => {
           });
         }}
         isDisabled={pending}
-        data-setting-field
       >
-        <span className="settings-switch-label" data-setting-label>
-          <strong>System alerts</strong>
-          <span>Show alerts on this device while Visor is in the background.</span>
-        </span>
-        <span className="switch-track" aria-hidden="true" />
-      </Switch>
+        <SwitchButton className="switch" data-setting-id="push.system" data-setting-field>
+          <span className="settings-switch-label" data-setting-label>
+            <strong>System alerts</strong>
+            <span>Show alerts on this device while Visor is in the background.</span>
+          </span>
+          <span className="switch-track" aria-hidden="true" />
+        </SwitchButton>
+      </SwitchField>
       {error && <ErrorNotice>{error}</ErrorNotice>}
     </>
   );
@@ -76,21 +75,20 @@ const IphoneNotificationsSwitch: FC<{
   const forwarded = Boolean(data?.forward);
 
   return (
-    <Switch
-      className="switch"
+    <SwitchField
       name="push.apns"
-      data-setting-id="push.apns"
       isSelected={data?.apns === true}
       onChange={(enabled) => toggle.mutate(enabled)}
       isDisabled={loading || toggle.isPending || !relayAvailable || forwarded}
-      data-setting-field
     >
-      <span className="settings-switch-label" data-setting-label>
-        <strong>iPhone notifications</strong>
-        <span>{iphoneDescription(data)}</span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+      <SwitchButton className="switch" data-setting-id="push.apns" data-setting-field>
+        <span className="settings-switch-label" data-setting-label>
+          <strong>iPhone notifications</strong>
+          <span>{iphoneDescription(data)}</span>
+        </span>
+        <span className="switch-track" aria-hidden="true" />
+      </SwitchButton>
+    </SwitchField>
   );
 };
 

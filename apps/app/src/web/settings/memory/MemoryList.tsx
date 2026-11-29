@@ -3,7 +3,7 @@ import type { MemorySummary } from '@visor/shared/memory';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight } from 'lucide-react';
 import type { FC } from 'react';
-import { Switch } from 'react-aria-components';
+import { SwitchButton, SwitchField } from 'react-aria-components';
 
 import { groupedMemories, MEMORY_GROUPS } from './memory-parts';
 import { entryCount, flaggedCount } from './memory-words';
@@ -43,14 +43,15 @@ const MemoryRow: FC<MemoryRowProps> = ({ memory, onTurn }) => {
         </span>
         <ChevronRight size={16} aria-hidden="true" className="memory-row-chevron" />
       </Link>
-      <Switch
-        className="switch"
+      <SwitchField
         aria-label={memory.name}
         isSelected={memory.enabled}
         onChange={(enabled) => onTurn(memory.id, enabled)}
       >
-        <span className="switch-track" aria-hidden="true" />
-      </Switch>
+        <SwitchButton className="switch">
+          <span className="switch-track" aria-hidden="true" />
+        </SwitchButton>
+      </SwitchField>
     </li>
   );
 };

@@ -5,7 +5,14 @@ import { VIM_ATTRIBUTE as VIM, VIM_SELECTOR } from '@visor/ui/vim/dom';
 import { ArrowUp, Check, MessageCircleQuestion } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FC, KeyboardEvent, ReactNode } from 'react';
-import { Checkbox, Form, ListBox, ListBoxItem, TextField } from 'react-aria-components';
+import {
+  CheckboxButton,
+  CheckboxField,
+  Form,
+  ListBox,
+  ListBoxItem,
+  TextField,
+} from 'react-aria-components';
 
 import './assets/question.css';
 import '~/web/settings/assets/checkbox.css';
@@ -185,18 +192,19 @@ const QuestionOptions: FC<QuestionOptionsProps> = ({
   item.multiSelect ? (
     <div className="question-options" role="group" aria-labelledby={heading}>
       {item.options.map((option, index) => (
-        <Checkbox
+        <CheckboxField
           key={option.label}
-          className="question-option settings-checkbox"
           isSelected={selected.includes(index)}
           isDisabled={disabled}
           onChange={() => onToggle(index)}
         >
-          <span className="settings-check-indicator" aria-hidden="true">
-            <Check size={14} />
-          </span>
-          <OptionBody number={index + 1} option={option} />
-        </Checkbox>
+          <CheckboxButton className="question-option settings-checkbox">
+            <span className="settings-check-indicator" aria-hidden="true">
+              <Check size={14} />
+            </span>
+            <OptionBody number={index + 1} option={option} />
+          </CheckboxButton>
+        </CheckboxField>
       ))}
     </div>
   ) : (

@@ -4,7 +4,7 @@ import { Button } from '@visor/ui/controls';
 import { Check, Minus } from 'lucide-react';
 import { useRef } from 'react';
 import type { CSSProperties, FC, ReactNode } from 'react';
-import { Checkbox, CheckboxGroup, Label } from 'react-aria-components';
+import { CheckboxButton, CheckboxField, CheckboxGroup, Label } from 'react-aria-components';
 
 import {
   FILTER_KINDS,
@@ -31,19 +31,20 @@ type FilterOptionProps = {
 };
 
 const FilterOption: FC<FilterOptionProps> = ({ value, kind, icon, style, children }) => (
-  <Checkbox
-    className="settings-checkbox calendar-filter-option"
-    value={value}
-    data-kind={kind}
-    style={style}
-  >
-    <span className="settings-check-indicator" aria-hidden="true">
-      <Check size={14} />
-    </span>
-    {kind && <CalendarItemIcon kind={kind} />}
-    {icon && <CalendarItemIcon kind="home" icon={icon} />}
-    {children}
-  </Checkbox>
+  <CheckboxField value={value}>
+    <CheckboxButton
+      className="settings-checkbox calendar-filter-option"
+      data-kind={kind}
+      style={style}
+    >
+      <span className="settings-check-indicator" aria-hidden="true">
+        <Check size={14} />
+      </span>
+      {kind && <CalendarItemIcon kind={kind} />}
+      {icon && <CalendarItemIcon kind="home" icon={icon} />}
+      {children}
+    </CheckboxButton>
+  </CheckboxField>
 );
 
 const SOURCES = [
@@ -65,21 +66,22 @@ type SourceCheckboxProps = {
 };
 
 const SourceCheckbox: FC<SourceCheckboxProps> = ({ title, shown, total, onChange }) => (
-  <Checkbox
-    className="settings-checkbox calendar-filter-source"
+  <CheckboxField
     isSelected={shown === total}
     isIndeterminate={shown > 0 && shown < total}
     onChange={onChange}
   >
-    {({ isIndeterminate }) => (
-      <>
-        <span className="settings-check-indicator" aria-hidden="true">
-          {isIndeterminate ? <Minus size={14} /> : <Check size={14} />}
-        </span>
-        {title}
-      </>
-    )}
-  </Checkbox>
+    <CheckboxButton className="settings-checkbox calendar-filter-source">
+      {({ isIndeterminate }) => (
+        <>
+          <span className="settings-check-indicator" aria-hidden="true">
+            {isIndeterminate ? <Minus size={14} /> : <Check size={14} />}
+          </span>
+          {title}
+        </>
+      )}
+    </CheckboxButton>
+  </CheckboxField>
 );
 
 const CalendarOption: FC<{ calendar: CalendarInfo }> = ({ calendar }) => {

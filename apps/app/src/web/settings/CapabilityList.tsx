@@ -3,7 +3,14 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronDown, ChevronRight, Lock } from 'lucide-react';
 import { lazy, Suspense, useRef, useState } from 'react';
 import type { FC } from 'react';
-import { Button, Switch, Tree, TreeItem, TreeItemContent } from 'react-aria-components';
+import {
+  Button,
+  SwitchButton,
+  SwitchField,
+  Tree,
+  TreeItem,
+  TreeItemContent,
+} from 'react-aria-components';
 import type { Key, Selection } from 'react-aria-components';
 
 import { useRememberHeights } from '~/web/shared/remembered-heights';
@@ -56,20 +63,19 @@ const CapabilityRow: FC<RowProps> = ({ item, disabled, inline, onToggle }) => (
                 <Lock size={16} aria-hidden="true" />
               </span>
             ) : (
-              <Switch
-                className="switch capability-row-switch"
+              <SwitchField
                 aria-label={item.name}
                 isSelected={item.on}
                 isDisabled={disabled}
                 onChange={(on) => onToggle(item.name, on)}
-                // Space is the switch's own, not the row's, which would take it to open the row.
                 onKeyDown={(event) => {
                   if (event.key !== ' ') event.continuePropagation();
                 }}
-                data-setting-field
               >
-                <span className="switch-track" aria-hidden="true" />
-              </Switch>
+                <SwitchButton className="switch capability-row-switch" data-setting-field>
+                  <span className="switch-track" aria-hidden="true" />
+                </SwitchButton>
+              </SwitchField>
             )}
             <ChevronRight className="capability-row-arrow" size={16} aria-hidden="true" />
           </div>

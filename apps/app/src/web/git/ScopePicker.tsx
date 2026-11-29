@@ -28,8 +28,8 @@ export const ScopePicker: FC<ScopePickerProps> = ({ ticketKey, scope, onScope })
       <Select
         aria-label="Compare"
         className="git-scope"
-        selectedKey={scope}
-        onSelectionChange={(key) => {
+        value={scope}
+        onChange={(key) => {
           if (key === PICK_COMMIT) return setPicking(true);
 
           const next = options.find((item) => item === key);

@@ -7,7 +7,7 @@ import { errorText } from '@visor/ui/api';
 import { Input, Segment } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import type { FC } from 'react';
-import { Label, RadioGroup, Switch, TextField } from 'react-aria-components';
+import { Label, RadioGroup, SwitchButton, SwitchField, TextField } from 'react-aria-components';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 import './assets/editor.css';
@@ -26,22 +26,18 @@ const InAppEditorSwitch: FC = () => {
   const enabled = useStore(editorSettings, ({ inApp }) => inApp);
 
   return (
-    <Switch
-      className="switch"
-      isSelected={enabled}
-      onChange={(inApp) => editorSettings.setState({ inApp })}
-      data-setting-id="editor.enabled"
-      data-setting-field
-    >
-      <span className="settings-switch-label" data-setting-label>
-        <strong>Edit files in Visor</strong>
-        <span>
-          Edit files in the Code view instead of your installed editor. When it's off, you can still
-          read files and comment on them for an agent.
+    <SwitchField isSelected={enabled} onChange={(inApp) => editorSettings.setState({ inApp })}>
+      <SwitchButton className="switch" data-setting-id="editor.enabled" data-setting-field>
+        <span className="settings-switch-label" data-setting-label>
+          <strong>Edit files in Visor</strong>
+          <span>
+            Edit files in the Code view instead of your installed editor. When it's off, you can
+            still read files and comment on them for an agent.
+          </span>
         </span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+        <span className="switch-track" aria-hidden="true" />
+      </SwitchButton>
+    </SwitchField>
   );
 };
 
@@ -49,22 +45,21 @@ const FormatOnSaveSwitch: FC = () => {
   const enabled = useStore(editorSettings, ({ formatOnSave }) => formatOnSave);
 
   return (
-    <Switch
-      className="switch"
+    <SwitchField
       isSelected={enabled}
       onChange={(formatOnSave) => editorSettings.setState({ formatOnSave })}
-      data-setting-id="editor.formatOnSave"
-      data-setting-field
     >
-      <span className="settings-switch-label" data-setting-label>
-        <strong>Format on save</strong>
-        <span>
-          Saving runs Bun's formatter with the project's own settings, and skips projects that have
-          none.
+      <SwitchButton className="switch" data-setting-id="editor.formatOnSave" data-setting-field>
+        <span className="settings-switch-label" data-setting-label>
+          <strong>Format on save</strong>
+          <span>
+            Saving runs Bun's formatter with the project's own settings, and skips projects that
+            have none.
+          </span>
         </span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+        <span className="switch-track" aria-hidden="true" />
+      </SwitchButton>
+    </SwitchField>
   );
 };
 
@@ -72,22 +67,18 @@ const CopilotSwitch: FC = () => {
   const enabled = useStore(editorSettings, ({ copilot }) => copilot);
 
   return (
-    <Switch
-      className="switch"
-      isSelected={enabled}
-      onChange={(copilot) => editorSettings.setState({ copilot })}
-      data-setting-id="editor.copilot"
-      data-setting-field
-    >
-      <span className="settings-switch-label" data-setting-label>
-        <strong>Copilot suggestions</strong>
-        <span>
-          Inline suggestions from this machine's Copilot sign-in. Copilot sends what you type to
-          GitHub.
+    <SwitchField isSelected={enabled} onChange={(copilot) => editorSettings.setState({ copilot })}>
+      <SwitchButton className="switch" data-setting-id="editor.copilot" data-setting-field>
+        <span className="settings-switch-label" data-setting-label>
+          <strong>Copilot suggestions</strong>
+          <span>
+            Inline suggestions from this machine's Copilot sign-in. Copilot sends what you type to
+            GitHub.
+          </span>
         </span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+        <span className="switch-track" aria-hidden="true" />
+      </SwitchButton>
+    </SwitchField>
   );
 };
 

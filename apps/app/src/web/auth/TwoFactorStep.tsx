@@ -15,7 +15,7 @@ import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
 import { ArrowLeft, ArrowRight, Check, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Checkbox, Form, Label, Text, TextField } from 'react-aria-components';
+import { CheckboxButton, CheckboxField, Form, Label, Text, TextField } from 'react-aria-components';
 
 import { verifyTwoFactorBackupCode, verifyTwoFactorTotp } from './auth-client';
 
@@ -173,16 +173,14 @@ export const TwoFactorStep: FC<TwoFactorStepProps> = ({ challenge, onVerified, o
       </form.Field>
       <form.Field name="trustDevice">
         {(field) => (
-          <Checkbox
-            className="settings-checkbox"
-            isSelected={field.state.value}
-            onChange={field.handleChange}
-          >
-            <span className="settings-check-indicator" aria-hidden="true">
-              <Check size={14} aria-hidden="true" />
-            </span>
-            Trust this browser for {TRUST_DEVICE_DAYS} days
-          </Checkbox>
+          <CheckboxField isSelected={field.state.value} onChange={field.handleChange}>
+            <CheckboxButton className="settings-checkbox">
+              <span className="settings-check-indicator" aria-hidden="true">
+                <Check size={14} aria-hidden="true" />
+              </span>
+              Trust this browser for {TRUST_DEVICE_DAYS} days
+            </CheckboxButton>
+          </CheckboxField>
         )}
       </form.Field>
       {verify.error && <ErrorNotice>{errorText(verify.error)}</ErrorNotice>}

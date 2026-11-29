@@ -6,7 +6,7 @@ import { toast } from '@visor/ui/toast';
 import { GitCompare } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Label, Radio, RadioGroup } from 'react-aria-components';
+import { Label, RadioButton, RadioField, RadioGroup } from 'react-aria-components';
 
 import { ChoiceChip } from '~/web/orchestration/LineChoices';
 import { Markdown } from '~/web/shared/markdown/Markdown';
@@ -87,15 +87,15 @@ const Pick: FC<PickProps> = ({ ticketKey, run, branch }) => {
         onChange={(value) => setChoice(COUNCIL_CHOICES.find((each) => each === value) ?? 'plan')}
       >
         <Label>Apply to {branch}</Label>
-        <Radio className="radio-row" value="plan">
-          The reviewers&apos; plan
-        </Radio>
-        <Radio className="radio-row" value="worker" isDisabled={!workers.length}>
-          One worker as it is
-        </Radio>
-        <Radio className="radio-row" value="none">
-          None of them
-        </Radio>
+        <RadioField value="plan">
+          <RadioButton className="radio-row">The reviewers&apos; plan</RadioButton>
+        </RadioField>
+        <RadioField value="worker" isDisabled={!workers.length}>
+          <RadioButton className="radio-row">One worker as it is</RadioButton>
+        </RadioField>
+        <RadioField value="none">
+          <RadioButton className="radio-row">None of them</RadioButton>
+        </RadioField>
       </RadioGroup>
       {choice === 'worker' && workers.length > 0 && (
         <ChoiceChip

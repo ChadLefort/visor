@@ -14,7 +14,8 @@ import {
   Popover,
   Select,
   SelectValue,
-  Switch,
+  SwitchButton,
+  SwitchField,
   Text,
 } from 'react-aria-components';
 
@@ -67,16 +68,16 @@ const CalendarGroup: FC<CalendarGroupProps> = ({
       {source.hideable && (
         <div className="calendar-settings-heading">
           <h3 id={heading}>{source.name}</h3>
-          <Switch
-            className="switch"
+          <SwitchField
             aria-label={`Show ${source.name} calendars`}
             isSelected={!sourceOff}
             isDisabled={disabled}
             onChange={(on) => show(source.id, `${source.name} calendars`, on)}
-            data-setting-field
           >
-            <span className="switch-track" aria-hidden="true" />
-          </Switch>
+            <SwitchButton className="switch" data-setting-field>
+              <span className="switch-track" aria-hidden="true" />
+            </SwitchButton>
+          </SwitchField>
         </div>
       )}
       <ul data-off={sourceOff || undefined}>
@@ -90,21 +91,21 @@ const CalendarGroup: FC<CalendarGroupProps> = ({
                 disabled={Boolean(disabled)}
               />
             )}
-            <Switch
-              className="switch"
+            <SwitchField
               isSelected={!hiddenKeys.has(calendar.key)}
               isDisabled={disabled || sourceOff}
               onChange={(on) => show(calendar.key, `the ${calendar.name} calendar`, on)}
-              data-setting-field
             >
-              <span className="settings-switch-label" data-setting-label>
-                <strong>{calendar.name}</strong>
-                {source.writes === 'some' && (
-                  <span>{calendar.writable ? 'Visor can add events' : 'Read-only'}</span>
-                )}
-              </span>
-              <span className="switch-track" aria-hidden="true" />
-            </Switch>
+              <SwitchButton className="switch" data-setting-field>
+                <span className="settings-switch-label" data-setting-label>
+                  <strong>{calendar.name}</strong>
+                  {source.writes === 'some' && (
+                    <span>{calendar.writable ? 'Visor can add events' : 'Read-only'}</span>
+                  )}
+                </span>
+                <span className="switch-track" aria-hidden="true" />
+              </SwitchButton>
+            </SwitchField>
           </li>
         ))}
       </ul>
@@ -130,9 +131,9 @@ const NewEventsField: FC<NewEventsFieldProps> = ({ calendars, value, onChange, d
       className="field settings-narrow"
       name="newEventCalendar"
       data-setting-id="newEventCalendar"
-      selectedKey={chosen ? value.newEventCalendar : 'pi'}
+      value={chosen ? value.newEventCalendar : 'pi'}
       isDisabled={disabled || writable.length < 2}
-      onSelectionChange={(key) =>
+      onChange={(key) =>
         onChange({ newEventCalendar: key === 'pi' || key === null ? undefined : String(key) })
       }
       data-setting-field

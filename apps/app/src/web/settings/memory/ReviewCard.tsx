@@ -9,7 +9,15 @@ import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
 import { toast } from '@visor/ui/toast';
 import { useEffect, useEffectEvent } from 'react';
 import type { FC } from 'react';
-import { DateInput, DateSegment, Form, Label, Switch, TimeField } from 'react-aria-components';
+import {
+  DateInput,
+  DateSegment,
+  Form,
+  Label,
+  SwitchButton,
+  SwitchField,
+  TimeField,
+} from 'react-aria-components';
 
 import { VoiceModel } from '~/web/bot/VoiceModel';
 import { DayPicker } from '~/web/shared/DayPicker';
@@ -82,19 +90,19 @@ const ReviewForm: FC<ReviewFormProps> = ({ saved, onEditingChange }) => {
     <Form className="memory-review-form" onSubmit={onDraftSubmit(form)}>
       <form.Field name="enabled">
         {(field) => (
-          <Switch
-            className="switch"
+          <SwitchField
             isSelected={field.state.value}
             onChange={field.handleChange}
             isDisabled={saving}
-            data-setting-field
           >
-            <span className="settings-switch-label memory-card-title" data-setting-label>
-              <strong>{REVIEW_TITLE}</strong>
-              <span>{REVIEW_ABOUT}</span>
-            </span>
-            <span className="switch-track" aria-hidden="true" />
-          </Switch>
+            <SwitchButton className="switch" data-setting-field>
+              <span className="settings-switch-label memory-card-title" data-setting-label>
+                <strong>{REVIEW_TITLE}</strong>
+                <span>{REVIEW_ABOUT}</span>
+              </span>
+              <span className="switch-track" aria-hidden="true" />
+            </SwitchButton>
+          </SwitchField>
         )}
       </form.Field>
       <form.Field name="time">

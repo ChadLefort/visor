@@ -32,8 +32,8 @@ export const TimeZoneField: FC<TimeZoneFieldProps> = ({ value, onChange, isDisab
     <ComboBox
       className="field"
       defaultItems={zones(value)}
-      selectedKey={value}
-      onSelectionChange={(key) => {
+      value={value}
+      onChange={(key) => {
         if (typeof key === 'string') onChange(key);
       }}
       defaultFilter={contains}

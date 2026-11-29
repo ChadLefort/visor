@@ -58,8 +58,8 @@ const HandsBackAfter: FC<HandsBackProps> = (props) => {
     <>
       <Select
         className="field"
-        selectedKey={stage.handsBackAfter ?? NONE}
-        onSelectionChange={(key) =>
+        value={stage.handsBackAfter ?? NONE}
+        onChange={(key) =>
           setStages(
             setHandsBackAfter(
               stages,

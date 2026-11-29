@@ -1,6 +1,6 @@
 import { DAY_NAMES } from '@visor/shared/cron-schedule';
 import type { FC } from 'react';
-import { Checkbox, CheckboxGroup, Label } from 'react-aria-components';
+import { CheckboxButton, CheckboxField, CheckboxGroup, Label } from 'react-aria-components';
 
 // Monday first, as a week reads; days count from Sunday, like `Date.getDay()`.
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
@@ -25,14 +25,9 @@ export const DayPicker: FC<DayPickerProps> = ({ days, onChange, isDisabled, isRe
     <Label>Days</Label>
     <div className="day-picker">
       {WEEK.map((day) => (
-        <Checkbox
-          className="day-picker-day"
-          value={String(day)}
-          key={day}
-          aria-label={DAY_NAMES[day]}
-        >
-          {DAY_NAMES[day]?.slice(0, 3)}
-        </Checkbox>
+        <CheckboxField value={String(day)} key={day} aria-label={DAY_NAMES[day]}>
+          <CheckboxButton className="day-picker-day">{DAY_NAMES[day]?.slice(0, 3)}</CheckboxButton>
+        </CheckboxField>
       ))}
     </div>
   </CheckboxGroup>

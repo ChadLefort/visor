@@ -4,7 +4,7 @@ import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Check, Flag } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Checkbox, CheckboxGroup, Label } from 'react-aria-components';
+import { CheckboxButton, CheckboxField, CheckboxGroup, Label } from 'react-aria-components';
 
 import { ChoiceChip } from './LineChoices';
 import { useRunWorkflows } from './run-workflows';
@@ -82,14 +82,16 @@ export const CombineDialog: FC<CombineDialogProps> = ({ orchestrator, runs, onCl
       >
         <Label className="run-dialog-label">Branches to stack, in this order</Label>
         {runs?.map((run) => (
-          <Checkbox key={run.key} value={run.key} className="settings-checkbox">
-            <span className="settings-check-indicator" aria-hidden="true">
-              <Check size={14} />
-            </span>
-            <span>
-              {run.title} <span className="mono">{run.branch}</span>
-            </span>
-          </Checkbox>
+          <CheckboxField key={run.key} value={run.key}>
+            <CheckboxButton className="settings-checkbox">
+              <span className="settings-check-indicator" aria-hidden="true">
+                <Check size={14} />
+              </span>
+              <span>
+                {run.title} <span className="mono">{run.branch}</span>
+              </span>
+            </CheckboxButton>
+          </CheckboxField>
         ))}
       </CheckboxGroup>
       <StopChoice project={runs?.[0]?.project} value={stopsAfter} onChange={setStopsAfter} />

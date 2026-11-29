@@ -11,7 +11,8 @@ import {
   Popover,
   Select,
   SelectValue,
-  Switch,
+  SwitchButton,
+  SwitchField,
 } from 'react-aria-components';
 
 import { unavailableModel, useModelMarks } from '~/web/runs/model/availability';
@@ -67,23 +68,23 @@ type VoiceFastProps = {
 };
 
 const VoiceFast: FC<VoiceFastProps> = ({ isSelected, onChange, without, disabled }) => (
-  <Switch
-    className="switch voice-fast"
+  <SwitchField
     isSelected={isSelected && !without}
     onChange={onChange}
     isDisabled={disabled || Boolean(without)}
-    data-setting-field
   >
-    <span className="voice-fast-label" data-setting-label>
-      <strong>Fast mode</strong>
-      <span>
-        {without
-          ? `${without} has no fast mode.`
-          : 'Answers sooner for about twice the usage, on models that have it.'}
+    <SwitchButton className="switch voice-fast" data-setting-field>
+      <span className="voice-fast-label" data-setting-label>
+        <strong>Fast mode</strong>
+        <span>
+          {without
+            ? `${without} has no fast mode.`
+            : 'Answers sooner for about twice the usage, on models that have it.'}
+        </span>
       </span>
-    </span>
-    <span className="switch-track" aria-hidden="true" />
-  </Switch>
+      <span className="switch-track" aria-hidden="true" />
+    </SwitchButton>
+  </SwitchField>
 );
 
 type ModelPurpose = {

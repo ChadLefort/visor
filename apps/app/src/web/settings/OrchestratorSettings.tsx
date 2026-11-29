@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { Switch } from 'react-aria-components';
+import { SwitchButton, SwitchField } from 'react-aria-components';
 
 import type { SettingsGroupProps } from './draft';
 import { turnFailure, useSettingChanges } from './setting-changes';
@@ -13,26 +13,25 @@ export const OrchestratorSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabl
   return (
     <fieldset className="settings-section">
       <legend>Orchestrator</legend>
-      <Switch
-        className="switch"
+      <SwitchField
         name="orchestrator"
-        data-setting-id="orchestrator"
         isSelected={value.orchestrator === true}
         onChange={(on) =>
           changes.set('orchestrator', on || undefined, turnFailure(on, 'Orchestrator'))
         }
         isDisabled={disabled}
-        data-setting-field
       >
-        <span className="settings-switch-label" data-setting-label>
-          <strong>Orchestrator</strong>
-          <span>
-            Lets tickets and local tasks split into runs through a split lane. Any chat can start
-            runs without it.
+        <SwitchButton className="switch" data-setting-id="orchestrator" data-setting-field>
+          <span className="settings-switch-label" data-setting-label>
+            <strong>Orchestrator</strong>
+            <span>
+              Lets tickets and local tasks split into runs through a split lane. Any chat can start
+              runs without it.
+            </span>
           </span>
-        </span>
-        <span className="switch-track" aria-hidden="true" />
-      </Switch>
+          <span className="switch-track" aria-hidden="true" />
+        </SwitchButton>
+      </SwitchField>
     </fieldset>
   );
 };

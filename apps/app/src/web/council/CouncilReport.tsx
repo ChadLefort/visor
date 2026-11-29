@@ -4,7 +4,7 @@ import { Button } from '@visor/ui/controls';
 import { Check, Users } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Checkbox } from 'react-aria-components';
+import { CheckboxButton, CheckboxField } from 'react-aria-components';
 
 import { useMessageQuote } from '~/web/conversation/QuoteContext';
 import { snapshotOptions } from '~/web/data/snapshots';
@@ -27,17 +27,19 @@ type FindingRowProps = { finding: Finding; ticked: boolean; onTick: (ticked: boo
 
 const FindingRow: FC<FindingRowProps> = ({ finding, ticked, onTick }) => (
   <li className="council-finding">
-    <Checkbox className="settings-checkbox" isSelected={ticked} onChange={onTick}>
-      <span className="settings-check-indicator" aria-hidden="true">
-        <Check size={14} />
-      </span>
-      <span className="council-finding-text">
-        <span className={BADGE_TONES[severityTone(finding.severity)]}>{finding.severity}</span>
-        {finding.path && <code className="council-finding-path">{finding.path}</code>}
-        <span>{finding.text}</span>
-        {finding.source && <span className="council-finding-source">{finding.source}</span>}
-      </span>
-    </Checkbox>
+    <CheckboxField isSelected={ticked} onChange={onTick}>
+      <CheckboxButton className="settings-checkbox">
+        <span className="settings-check-indicator" aria-hidden="true">
+          <Check size={14} />
+        </span>
+        <span className="council-finding-text">
+          <span className={BADGE_TONES[severityTone(finding.severity)]}>{finding.severity}</span>
+          {finding.path && <code className="council-finding-path">{finding.path}</code>}
+          <span>{finding.text}</span>
+          {finding.source && <span className="council-finding-source">{finding.source}</span>}
+        </span>
+      </CheckboxButton>
+    </CheckboxField>
   </li>
 );
 

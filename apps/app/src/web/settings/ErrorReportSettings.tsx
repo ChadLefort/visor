@@ -5,7 +5,7 @@ import { errorText } from '@visor/ui/api';
 import { CopyButton } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import type { FC } from 'react';
-import { Switch } from 'react-aria-components';
+import { SwitchButton, SwitchField } from 'react-aria-components';
 
 import { errorReportsOptions } from '~/web/error-reports/data';
 import { CodeOutput } from '~/web/shared/markdown/CodeOutput';
@@ -52,23 +52,22 @@ export const ErrorReportSettings: FC<Pick<SettingsGroupProps, 'value' | 'disable
         it hits an error or crashes.
       </p>
       {error && <ErrorNotice>{errorText(error)}</ErrorNotice>}
-      <Switch
-        className="switch"
+      <SwitchField
         name="errorReports"
-        data-setting-id="errorReports"
         isSelected={available && value.errorReports === true}
         onChange={(on) =>
           changes.set('errorReports', on || undefined, turnFailure(on, 'error reports'))
         }
         isDisabled={disabled || !available}
-        data-setting-field
       >
-        <span className="settings-switch-label" data-setting-label>
-          <strong>Send error reports</strong>
-          <span>{switchNote(status)}</span>
-        </span>
-        <span className="switch-track" aria-hidden="true" />
-      </Switch>
+        <SwitchButton className="switch" data-setting-id="errorReports" data-setting-field>
+          <span className="settings-switch-label" data-setting-label>
+            <strong>Send error reports</strong>
+            <span>{switchNote(status)}</span>
+          </span>
+          <span className="switch-track" aria-hidden="true" />
+        </SwitchButton>
+      </SwitchField>
       <div className="settings-subsection">
         <p className="settings-section-description">
           To keep reports off on a machine whatever this switch says, add either line to your shell

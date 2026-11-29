@@ -14,7 +14,8 @@ import {
   Popover,
   Select,
   SelectValue,
-  Switch,
+  SwitchButton,
+  SwitchField,
   Text,
   TextField,
 } from 'react-aria-components';
@@ -126,8 +127,8 @@ export const ThinkingSelect: FC<ThinkingSelectProps> = ({
     <Select
       className="field settings-thinking"
       data-setting-id="thinkingLevel"
-      selectedKey={value.thinkingLevel ?? 'pi'}
-      onSelectionChange={changeThinking}
+      value={value.thinkingLevel ?? 'pi'}
+      onChange={changeThinking}
       isDisabled={disabled}
       data-setting-field
     >
@@ -204,21 +205,20 @@ const FastMode: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({ value, d
   const changes = useSettingChanges();
 
   return (
-    <Switch
-      className="switch"
+    <SwitchField
       name="fastMode"
-      data-setting-id="fastMode"
       isSelected={value.fastMode === true}
       onChange={(fastMode) => changes.set('fastMode', fastMode, turnFailure(fastMode, 'fast mode'))}
       isDisabled={disabled}
-      data-setting-field
     >
-      <span className="settings-switch-label" data-setting-label>
-        <strong>Fast mode</strong>
-        <span>Faster answers for about twice the usage, on models that have it.</span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+      <SwitchButton className="switch" data-setting-id="fastMode" data-setting-field>
+        <span className="settings-switch-label" data-setting-label>
+          <strong>Fast mode</strong>
+          <span>Faster answers for about twice the usage, on models that have it.</span>
+        </span>
+        <span className="switch-track" aria-hidden="true" />
+      </SwitchButton>
+    </SwitchField>
   );
 };
 

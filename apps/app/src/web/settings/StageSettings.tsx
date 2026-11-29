@@ -14,7 +14,14 @@ import { useIsMobile } from '@visor/ui/useIsMobile';
 import { FileDown, FileUp, RotateCcw } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import type { ComponentProps, FC } from 'react';
-import { FileTrigger, Form, Switch, TabPanel, Tabs } from 'react-aria-components';
+import {
+  FileTrigger,
+  Form,
+  SwitchButton,
+  SwitchField,
+  TabPanel,
+  Tabs,
+} from 'react-aria-components';
 
 import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
 import { draftSave } from '~/web/shared/markdown-editor/editor-save';
@@ -259,20 +266,19 @@ const PullRequestsAndJira: FC<PullRequestsAndJiraProps> = ({ form, board, disabl
       <p className="settings-section-description">These apply to every workflow.</p>
       <form.Field name="draft">
         {(field) => (
-          <Switch
-            className="switch"
+          <SwitchField
             isSelected={field.state.value}
             onChange={field.handleChange}
             isDisabled={disabled}
-            data-setting-id="stages.draft"
-            data-setting-field
           >
-            <span className="settings-switch-label" data-setting-label>
-              <strong>Open pull requests as drafts</strong>
-              <span>You mark them ready for review.</span>
-            </span>
-            <span className="switch-track" aria-hidden="true" />
-          </Switch>
+            <SwitchButton className="switch" data-setting-id="stages.draft" data-setting-field>
+              <span className="settings-switch-label" data-setting-label>
+                <strong>Open pull requests as drafts</strong>
+                <span>You mark them ready for review.</span>
+              </span>
+              <span className="switch-track" aria-hidden="true" />
+            </SwitchButton>
+          </SwitchField>
         )}
       </form.Field>
       <MoveToStatuses form={form} board={board} disabled={disabled} />

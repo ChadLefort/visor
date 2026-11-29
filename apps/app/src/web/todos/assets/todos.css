@@ -344,8 +344,7 @@
   background: var(--surface-hover);
 }
 
-.todo-row .react-aria-CheckboxField,
-.todo-row > .todo-check {
+.todo-row .todo-check {
   grid-row: 1;
   grid-column: 2;
 }

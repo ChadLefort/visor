@@ -8,7 +8,15 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { submitDraft } from '@visor/ui/form';
 import { MessageSquareText } from 'lucide-react';
 import type { FC } from 'react';
-import { Dialog, Heading, ModalOverlay, Radio, RadioGroup, Text } from 'react-aria-components';
+import {
+  Dialog,
+  Heading,
+  ModalOverlay,
+  RadioButton,
+  RadioField,
+  RadioGroup,
+  Text,
+} from 'react-aria-components';
 
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
 import type { ReviewDraftState } from '~/web/shared/review/draft';
@@ -188,18 +196,19 @@ const VerdictChoice: FC<VerdictChoiceProps> = ({ event, onEvent, ownPull, disabl
       isDisabled={disabled}
     >
       {VERDICTS.map((verdict) => (
-        <Radio
+        <RadioField
           key={verdict.id}
           value={verdict.id}
-          className="review-verdict"
           isDisabled={ownPull && verdict.id !== 'COMMENT'}
         >
-          <span className="review-verdict-dot" aria-hidden="true" />
-          <span>
-            <strong>{verdict.label}</strong>
-            <Text slot="description">{verdict.detail}</Text>
-          </span>
-        </Radio>
+          <RadioButton className="review-verdict">
+            <span className="review-verdict-dot" aria-hidden="true" />
+            <span>
+              <strong>{verdict.label}</strong>
+              <Text slot="description">{verdict.detail}</Text>
+            </span>
+          </RadioButton>
+        </RadioField>
       ))}
     </RadioGroup>
     {ownPull && (

@@ -54,8 +54,8 @@ const KeyWorkflow: FC<KeyWorkflowProps> = ({ projectKey, choices, picked, disabl
   <Select
     className="jira-key-workflow"
     aria-label={`Workflow for ${projectKey} tickets`}
-    selectedKey={choices.some((choice) => choice.id === picked) ? picked : DEFAULT_WORKFLOW_ID}
-    onSelectionChange={(key) => {
+    value={choices.some((choice) => choice.id === picked) ? picked : DEFAULT_WORKFLOW_ID}
+    onChange={(key) => {
       if (key !== null) onChange(String(key));
     }}
     isDisabled={disabled}

@@ -16,7 +16,15 @@ import { useCopy } from '@visor/ui/useCopy';
 import { Check, ChevronRight, CircleCheck, Copy, ShieldAlert, Smartphone } from 'lucide-react';
 import { use, useId, useState } from 'react';
 import type { FC } from 'react';
-import { Disclosure, DisclosurePanel, Label, Switch, Text, TextField } from 'react-aria-components';
+import {
+  Disclosure,
+  DisclosurePanel,
+  Label,
+  SwitchButton,
+  SwitchField,
+  Text,
+  TextField,
+} from 'react-aria-components';
 
 import { HelpTip } from '~/web/shared/HelpTip';
 
@@ -400,8 +408,7 @@ export const SharingSettings: FC = () => {
     >
       <div className="settings-share-head">
         <h3 id={title}>Share on this network</h3>
-        <Switch
-          className="switch"
+        <SwitchField
           aria-label="Share on this network"
           isSelected={turn.isPending ? Boolean(turn.variables.enabled) : Boolean(view?.enabled)}
           isDisabled={!view?.available || turn.isPending}
@@ -411,8 +418,10 @@ export const SharingSettings: FC = () => {
             else turn.mutate({ enabled }, failed(enabled));
           }}
         >
-          <span className="switch-track" aria-hidden="true" />
-        </Switch>
+          <SwitchButton className="switch">
+            <span className="switch-track" aria-hidden="true" />
+          </SwitchButton>
+        </SwitchField>
       </div>
       <p className="settings-section-description">
         {view?.available === false

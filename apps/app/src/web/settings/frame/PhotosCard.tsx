@@ -20,7 +20,8 @@ import {
   ListBoxItem,
   NumberField,
   Popover,
-  Radio,
+  RadioButton,
+  RadioField,
   RadioGroup,
   Select,
   SelectValue,
@@ -65,8 +66,8 @@ const Source: FC<CardProps & { albums: FrameAlbum[] }> = ({ view, change, albums
       <Select
         className="sp-select"
         aria-label="Show photos from"
-        selectedKey={value}
-        onSelectionChange={(key) => {
+        value={value}
+        onChange={(key) => {
           const id = String(key);
           const name = choices.find((choice) => choice.id === id)?.label;
 
@@ -108,22 +109,26 @@ const Fit: FC<CardProps> = ({ view, change }) => (
   >
     <Label className="sp-label">Fit</Label>
     <div className="sp-fits">
-      <Radio value="fit" className="sp-fit">
-        <span className="sp-fit-art" data-fit="fit" aria-hidden="true">
-          <span />
-          <i />
-        </span>
-        <span className="sp-fit-name">Whole photo</span>
-        <span className="sp-label">Shows all of it, on the theme's background.</span>
-      </Radio>
-      <Radio value="fill" className="sp-fit">
-        <span className="sp-fit-art" data-fit="fill" aria-hidden="true">
-          <i />
-          <b />
-        </span>
-        <span className="sp-fit-name">Fill the screen</span>
-        <span className="sp-label">Crops around faces Immich found, or keeps the top.</span>
-      </Radio>
+      <RadioField value="fit">
+        <RadioButton className="sp-fit">
+          <span className="sp-fit-art" data-fit="fit" aria-hidden="true">
+            <span />
+            <i />
+          </span>
+          <span className="sp-fit-name">Whole photo</span>
+          <span className="sp-label">Shows all of it, on the theme's background.</span>
+        </RadioButton>
+      </RadioField>
+      <RadioField value="fill">
+        <RadioButton className="sp-fit">
+          <span className="sp-fit-art" data-fit="fill" aria-hidden="true">
+            <i />
+            <b />
+          </span>
+          <span className="sp-fit-name">Fill the screen</span>
+          <span className="sp-label">Crops around faces Immich found, or keeps the top.</span>
+        </RadioButton>
+      </RadioField>
     </div>
   </RadioGroup>
 );

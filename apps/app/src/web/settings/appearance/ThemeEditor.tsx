@@ -91,8 +91,8 @@ const ThemeFields: FC<ThemeFieldsProps> = ({ draft, onChange }) => (
 const SyntaxChoice: FC<ThemeFieldsProps> = ({ draft, onChange }) => (
   <Select
     className="field"
-    selectedKey={draft.syntax}
-    onSelectionChange={(key) => {
+    value={draft.syntax}
+    onChange={(key) => {
       const syntax = SYNTAX_THEMES.find(([id]) => id === key)?.[0];
 
       if (syntax) onChange({ ...draft, syntax });

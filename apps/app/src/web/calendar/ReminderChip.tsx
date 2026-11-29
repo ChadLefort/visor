@@ -3,7 +3,7 @@ import type { Reminder } from '@visor/shared/calendar';
 import { PropertyChip } from '@visor/ui/PropertyChip';
 import { Bell, BellOff } from 'lucide-react';
 import type { FC } from 'react';
-import { Label, Radio, RadioGroup } from 'react-aria-components';
+import { Label, RadioButton, RadioField, RadioGroup } from 'react-aria-components';
 
 const DEFAULT = 'default';
 
@@ -30,15 +30,19 @@ const ReminderChoices: FC<ReminderChoicesProps> = ({
     }}
   >
     <Label className="sr-only">Remind me</Label>
-    <Radio className="radio-row" value={DEFAULT}>
-      <span className="radio-indicator" aria-hidden="true" />
-      Default ({placeholder.toLowerCase()})
-    </Radio>
-    {REMINDERS.map((reminder) => (
-      <Radio key={reminder} className="radio-row" value={reminder}>
+    <RadioField value={DEFAULT}>
+      <RadioButton className="radio-row">
         <span className="radio-indicator" aria-hidden="true" />
-        {REMINDER_LABELS[reminder]}
-      </Radio>
+        Default ({placeholder.toLowerCase()})
+      </RadioButton>
+    </RadioField>
+    {REMINDERS.map((reminder) => (
+      <RadioField key={reminder} value={reminder}>
+        <RadioButton className="radio-row">
+          <span className="radio-indicator" aria-hidden="true" />
+          {REMINDER_LABELS[reminder]}
+        </RadioButton>
+      </RadioField>
     ))}
   </RadioGroup>
 );

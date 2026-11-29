@@ -45,10 +45,10 @@ export const InstanceSelect: FC<InstanceSelectProps> = ({
     <Select
       aria-label="Instance"
       className="split-choice"
-      selectedKey={chosen ? chosen.url : HERE}
+      value={chosen ? chosen.url : HERE}
       isDisabled={isDisabled}
       disabledKeys={choices.filter((choice) => !choice.pickable).map((choice) => choice.url)}
-      onSelectionChange={(key) => {
+      onChange={(key) => {
         if (key !== null) onChange(key === HERE ? undefined : String(key));
       }}
     >

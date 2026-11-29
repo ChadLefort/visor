@@ -35,7 +35,8 @@ import {
   Popover,
   Select,
   SelectValue,
-  Switch,
+  SwitchButton,
+  SwitchField,
   TimeField,
 } from 'react-aria-components';
 
@@ -250,9 +251,8 @@ const Watching: FC<FieldsProps> = ({ draft, form, disabled }) => (
   <Section title="Watch">
     <div className="heartbeat-sources">
       {SOURCES.map(({ id, label }) => (
-        <Switch
+        <SwitchField
           key={id}
-          className="switch heartbeat-source"
           isSelected={draft.sources.includes(id)}
           onChange={(on) =>
             form.setFieldValue(
@@ -263,11 +263,12 @@ const Watching: FC<FieldsProps> = ({ draft, form, disabled }) => (
             )
           }
           isDisabled={disabled}
-          data-setting-field
         >
-          <span>{label}</span>
-          <span className="switch-track" aria-hidden="true" />
-        </Switch>
+          <SwitchButton className="switch heartbeat-source" data-setting-field>
+            <span>{label}</span>
+            <span className="switch-track" aria-hidden="true" />
+          </SwitchButton>
+        </SwitchField>
       ))}
     </div>
   </Section>
@@ -313,8 +314,7 @@ const Status: FC<StatusProps> = ({ save, check, draft, saved, dirty }) => {
 
   return (
     <div className="bot-card heartbeat-status">
-      <Switch
-        className="switch heartbeat-on"
+      <SwitchField
         isSelected={saved.settings.enabled}
         onChange={(enabled) =>
           save.mutate(
@@ -328,14 +328,15 @@ const Status: FC<StatusProps> = ({ save, check, draft, saved, dirty }) => {
           )
         }
         isDisabled={busy}
-        data-setting-field
       >
-        <span className="switch-track" aria-hidden="true" />
-        <span className="heartbeat-on-label" data-setting-label>
-          <strong>Message me on Discord</strong>
-          <span role="status">{check.isSuccess ? 'Checking now…' : status(saved)}</span>
-        </span>
-      </Switch>
+        <SwitchButton className="switch heartbeat-on" data-setting-field>
+          <span className="switch-track" aria-hidden="true" />
+          <span className="heartbeat-on-label" data-setting-label>
+            <strong>Message me on Discord</strong>
+            <span role="status">{check.isSuccess ? 'Checking now…' : status(saved)}</span>
+          </span>
+        </SwitchButton>
+      </SwitchField>
       <Button
         className="button"
         isDisabled={busy || dirty || !saved.revision}

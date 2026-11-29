@@ -8,7 +8,7 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Check, Smartphone, Upload } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
-import { Checkbox, FileTrigger } from 'react-aria-components';
+import { CheckboxButton, CheckboxField, FileTrigger } from 'react-aria-components';
 
 import { FRAME_APP_INTRO, heldText, shortFingerprint } from './frame-app-text';
 import { useSendFrameUpdate, useUploadFrameApp } from './frame-hooks';
@@ -64,12 +64,14 @@ const FrameUpdateRow: FC<{ device: FrameDevice; app: FrameApp | undefined }> = (
           {status}
         </div>
         {same && (
-          <Checkbox className="settings-checkbox" isSelected={reinstall} onChange={setReinstall}>
-            <span className="settings-check-indicator" aria-hidden="true">
-              <Check size={14} />
-            </span>
-            Reinstall this version
-          </Checkbox>
+          <CheckboxField isSelected={reinstall} onChange={setReinstall}>
+            <CheckboxButton className="settings-checkbox">
+              <span className="settings-check-indicator" aria-hidden="true">
+                <Check size={14} />
+              </span>
+              Reinstall this version
+            </CheckboxButton>
+          </CheckboxField>
         )}
         {send.error && <ErrorNotice>{errorText(send.error)}</ErrorNotice>}
       </div>

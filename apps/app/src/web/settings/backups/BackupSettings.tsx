@@ -12,7 +12,7 @@ import { UnitNumberField } from '@visor/ui/UnitNumberField';
 import { Archive } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Switch } from 'react-aria-components';
+import { SwitchButton, SwitchField } from 'react-aria-components';
 
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
@@ -166,20 +166,19 @@ const AutomaticBackups: FC<{ view: BackupsView; busy: boolean }> = ({ view, busy
 
   return (
     <>
-      <Switch
-        className="switch"
+      <SwitchField
         isSelected={settings.beforeUpdates}
         isDisabled={busy || save.isPending}
         onChange={(beforeUpdates) => change({ beforeUpdates })}
-        data-setting-field
-        data-setting-id="backups.beforeUpdates"
       >
-        <span className="settings-switch-label" data-setting-label>
-          <strong>Back up before each update</strong>
-          <span>Visor backs up as it first starts a new build.</span>
-        </span>
-        <span className="switch-track" aria-hidden="true" />
-      </Switch>
+        <SwitchButton className="switch" data-setting-field data-setting-id="backups.beforeUpdates">
+          <span className="settings-switch-label" data-setting-label>
+            <strong>Back up before each update</strong>
+            <span>Visor backs up as it first starts a new build.</span>
+          </span>
+          <span className="switch-track" aria-hidden="true" />
+        </SwitchButton>
+      </SwitchField>
       <UnitNumberField
         label="Keep"
         data-setting-id="backups.keep"

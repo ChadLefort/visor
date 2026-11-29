@@ -1,7 +1,14 @@
 import { BottomSheet } from '@visor/ui/bottom-sheet/BottomSheet';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
-import { Button, GridList, GridListItem, Switch, useDragAndDrop } from 'react-aria-components';
+import {
+  Button,
+  GridList,
+  GridListItem,
+  SwitchButton,
+  SwitchField,
+  useDragAndDrop,
+} from 'react-aria-components';
 
 import { HOME_CARD_INFO } from '~/web/home/home-card-kinds';
 
@@ -50,14 +57,11 @@ const PhoneRow: FC<{ row: Row; name: string; onToggle: () => void }> = ({
       )}
       <Icon size={18} className="hb-row-icon" aria-hidden="true" />
       <span className="hb-row-name">{name}</span>
-      <Switch
-        className="switch"
-        aria-label={`Show ${name} on Home`}
-        isSelected={row.on}
-        onChange={onToggle}
-      >
-        <span className="switch-track" aria-hidden="true" />
-      </Switch>
+      <SwitchField aria-label={`Show ${name} on Home`} isSelected={row.on} onChange={onToggle}>
+        <SwitchButton className="switch">
+          <span className="switch-track" aria-hidden="true" />
+        </SwitchButton>
+      </SwitchField>
     </>
   );
 };

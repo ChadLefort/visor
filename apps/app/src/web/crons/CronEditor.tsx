@@ -13,9 +13,11 @@ import type { FC } from 'react';
 import {
   FieldError,
   Label,
-  Radio,
+  RadioButton,
+  RadioField,
   RadioGroup,
-  Switch,
+  SwitchButton,
+  SwitchField,
   Text,
   TextField,
 } from 'react-aria-components';
@@ -376,10 +378,12 @@ const RunsField: FC<RunsFieldProps> = ({ value, onChange, isDisabled }) => (
   >
     <Label>Runs</Label>
     {RUNS_CHOICES.map((choice) => (
-      <Radio key={choice.value} className="radio-row" value={choice.value}>
-        <span className="radio-indicator" aria-hidden="true" />
-        {choice.label}
-      </Radio>
+      <RadioField key={choice.value} value={choice.value}>
+        <RadioButton className="radio-row">
+          <span className="radio-indicator" aria-hidden="true" />
+          {choice.label}
+        </RadioButton>
+      </RadioField>
     ))}
     {value === 'unresolved' && (
       <Text slot="description">A new chat starts once the last one is archived.</Text>
@@ -401,6 +405,22 @@ const SandboxHint: FC = () => {
   );
 };
 
+type ToggleFieldProps = {
+  label: string;
+  isSelected: boolean;
+  onChange: (isSelected: boolean) => void;
+  isDisabled: boolean;
+};
+
+const ToggleField: FC<ToggleFieldProps> = ({ label, ...props }) => (
+  <SwitchField {...props}>
+    <SwitchButton className="switch">
+      <span>{label}</span>
+      <span className="switch-track" aria-hidden="true" />
+    </SwitchButton>
+  </SwitchField>
+);
+
 const CronSchedulePanel: FC<CronDraftProps> = ({ draft }) => {
   const { form, pending, timeZone } = draft;
 
@@ -418,15 +438,12 @@ const CronSchedulePanel: FC<CronDraftProps> = ({ draft }) => {
       </form.Field>
       <form.Field name="enabled">
         {(field) => (
-          <Switch
-            className="switch"
+          <ToggleField
+            label="Run on this schedule"
             isSelected={field.state.value}
             onChange={field.handleChange}
             isDisabled={pending}
-          >
-            <span>Run on this schedule</span>
-            <span className="switch-track" aria-hidden="true" />
-          </Switch>
+          />
         )}
       </form.Field>
       <form.Field name="reuseChat">
@@ -446,15 +463,12 @@ const CronSchedulePanel: FC<CronDraftProps> = ({ draft }) => {
       <form.Field name="sandboxed">
         {(field) => (
           <>
-            <Switch
-              className="switch"
+            <ToggleField
+              label="Run in a sandbox"
               isSelected={field.state.value}
               onChange={field.handleChange}
               isDisabled={pending}
-            >
-              <span>Run in a sandbox</span>
-              <span className="switch-track" aria-hidden="true" />
-            </Switch>
+            />
             {field.state.value && (
               <p className="cron-hint">
                 It can use the web and your files, but can&apos;t sign in as you: no pushing, pull
@@ -467,15 +481,12 @@ const CronSchedulePanel: FC<CronDraftProps> = ({ draft }) => {
       </form.Field>
       <form.Field name="keepFinishedRuns">
         {(field) => (
-          <Switch
-            className="switch"
+          <ToggleField
+            label="Keep finished runs visible"
             isSelected={field.state.value}
             onChange={field.handleChange}
             isDisabled={pending}
-          >
-            <span>Keep finished runs visible</span>
-            <span className="switch-track" aria-hidden="true" />
-          </Switch>
+          />
         )}
       </form.Field>
       <UpcomingRuns draft={draft} />

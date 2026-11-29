@@ -112,8 +112,8 @@ const WorkflowField: FC<WorkflowFieldProps> = ({ value, onChange, choices, error
   <>
     <Select
       className="field"
-      selectedKey={choices?.some((choice) => choice.id === value) ? value : DEFAULT_WORKFLOW_ID}
-      onSelectionChange={(key) => {
+      value={choices?.some((choice) => choice.id === value) ? value : DEFAULT_WORKFLOW_ID}
+      onChange={(key) => {
         if (key !== null) onChange(String(key));
       }}
       isDisabled={disabled || !choices}

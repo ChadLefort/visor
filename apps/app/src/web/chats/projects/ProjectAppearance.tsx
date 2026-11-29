@@ -7,7 +7,7 @@ import {
 import type { Project } from '@visor/shared/types';
 import { Check } from 'lucide-react';
 import type { FC } from 'react';
-import { Label, Radio, RadioGroup } from 'react-aria-components';
+import { Label, RadioButton, RadioField, RadioGroup } from 'react-aria-components';
 import * as z from 'zod/mini';
 
 import { projectStyle } from './project-style';
@@ -52,17 +52,17 @@ const ProjectColorChoice: FC<ProjectColorChoiceProps> = ({
     <Label>Bar color</Label>
     <div className="segmented project-color-choices">
       {PROJECT_COLORS.map((value) => (
-        <Radio
-          className="segment project-choice"
-          key={value}
-          value={value}
-          style={projectStyle({ ...project, color: value })}
-        >
-          <span className="project-swatch" aria-hidden="true">
-            <Check size={14} />
-          </span>
-          {value.charAt(0).toUpperCase() + value.slice(1)}
-        </Radio>
+        <RadioField key={value} value={value}>
+          <RadioButton
+            className="segment project-choice"
+            style={projectStyle({ ...project, color: value })}
+          >
+            <span className="project-swatch" aria-hidden="true">
+              <Check size={14} />
+            </span>
+            {value.charAt(0).toUpperCase() + value.slice(1)}
+          </RadioButton>
+        </RadioField>
       ))}
     </div>
   </RadioGroup>
@@ -87,11 +87,13 @@ export const ProjectAppearance: FC<ProjectAppearanceProps> = ({
       <Label>Icon</Label>
       <div className="segmented project-icon-choices">
         {PROJECT_ICONS.map((value) => (
-          <Radio className="segment project-choice" key={value} value={value}>
-            <ProjectIcon project={{ ...project, icon: value }} size={18} />
-            {LABELS[value]}
-            <Check className="project-choice-check" size={14} aria-hidden="true" />
-          </Radio>
+          <RadioField key={value} value={value}>
+            <RadioButton className="segment project-choice">
+              <ProjectIcon project={{ ...project, icon: value }} size={18} />
+              {LABELS[value]}
+              <Check className="project-choice-check" size={14} aria-hidden="true" />
+            </RadioButton>
+          </RadioField>
         ))}
       </div>
     </RadioGroup>

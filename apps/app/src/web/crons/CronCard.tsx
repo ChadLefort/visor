@@ -6,7 +6,7 @@ import { displayTime } from '@visor/ui/display-time';
 import { toast } from '@visor/ui/toast';
 import { FileCode, FolderGit2, Pencil, Play, Shield } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
-import { Switch } from 'react-aria-components';
+import { SwitchButton, SwitchField } from 'react-aria-components';
 
 import { repositoryName } from '~/web/repositories/RepositoryPicker';
 import { useSelectedTicket } from '~/web/router/workspace-state';
@@ -123,9 +123,11 @@ type CronSwitchProps = {
 };
 
 export const CronSwitch: FC<CronSwitchProps> = ({ name, ...props }) => (
-  <Switch className="switch" aria-label={`Run ${name} on schedule`} {...props}>
-    <span className="switch-track" aria-hidden="true" />
-  </Switch>
+  <SwitchField aria-label={`Run ${name} on schedule`} {...props}>
+    <SwitchButton className="switch">
+      <span className="switch-track" aria-hidden="true" />
+    </SwitchButton>
+  </SwitchField>
 );
 
 type CronCardShellProps = {

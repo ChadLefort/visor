@@ -48,8 +48,8 @@ const DevicePicker: FC<{ devices: Device[]; selected: Device }> = ({ devices, se
   <Select
     className="field device-picker"
     aria-label="Device"
-    selectedKey={selected.id}
-    onSelectionChange={(key) => {
+    value={selected.id}
+    onChange={(key) => {
       if (typeof key === 'string') chooseDevice(key);
     }}
   >

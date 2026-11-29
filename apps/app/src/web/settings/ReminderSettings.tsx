@@ -10,7 +10,8 @@ import {
   Popover,
   Select,
   SelectValue,
-  Switch,
+  SwitchButton,
+  SwitchField,
   Text,
 } from 'react-aria-components';
 
@@ -27,23 +28,22 @@ const ReminderSwitch: FC<ReminderSwitchProps> = ({ name, label, description, val
   const changes = useSettingChanges();
 
   return (
-    <Switch
-      className="switch"
+    <SwitchField
       name={name}
-      data-setting-id={name}
       isSelected={value[name] !== false}
       onChange={(on) =>
         changes.set(name, on ? undefined : false, turnFailure(on, label.toLowerCase()))
       }
       isDisabled={disabled}
-      data-setting-field
     >
-      <span className="settings-switch-label" data-setting-label>
-        <strong>{label}</strong>
-        <span>{description}</span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+      <SwitchButton className="switch" data-setting-id={name} data-setting-field>
+        <span className="settings-switch-label" data-setting-label>
+          <strong>{label}</strong>
+          <span>{description}</span>
+        </span>
+        <span className="switch-track" aria-hidden="true" />
+      </SwitchButton>
+    </SwitchField>
   );
 };
 
@@ -52,9 +52,9 @@ const DefaultReminderField: FC<SettingsGroupProps> = ({ value, onChange, disable
     className="field settings-narrow"
     name="eventReminder"
     data-setting-id="eventReminder"
-    selectedKey={value.eventReminder ?? DEFAULT_REMINDER}
+    value={value.eventReminder ?? DEFAULT_REMINDER}
     isDisabled={disabled}
-    onSelectionChange={(key) => {
+    onChange={(key) => {
       const eventReminder: Reminder | undefined = REMINDERS.find((item) => item === key);
 
       if (eventReminder) onChange({ eventReminder });

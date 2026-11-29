@@ -4,7 +4,7 @@ import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Monitor } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Label, Radio, RadioGroup } from 'react-aria-components';
+import { Label, RadioButton, RadioField, RadioGroup } from 'react-aria-components';
 
 import { InstanceOption } from './InstancePicker';
 import { useInstanceChoices } from './instances';
@@ -23,24 +23,23 @@ type TargetsProps = { run: Run; self?: string; choices: InstanceChoice[] };
 const Targets: FC<TargetsProps> = ({ run, self, choices }) => (
   <>
     {run.instance && self && (
-      <Radio className="radio-row instance-option" value={self}>
-        <span className="radio-indicator" aria-hidden="true" />
-        <Monitor size={16} aria-hidden="true" />
-        This instance
-      </Radio>
+      <RadioField value={self}>
+        <RadioButton className="radio-row instance-option">
+          <span className="radio-indicator" aria-hidden="true" />
+          <Monitor size={16} aria-hidden="true" />
+          This instance
+        </RadioButton>
+      </RadioField>
     )}
     {choices
       .filter((choice) => choice.url !== run.instance?.url)
       .map((choice) => (
-        <Radio
-          key={choice.url}
-          className="radio-row instance-option"
-          value={choice.url}
-          isDisabled={!choice.pickable}
-        >
-          <span className="radio-indicator" aria-hidden="true" />
-          <InstanceOption choice={choice} />
-        </Radio>
+        <RadioField key={choice.url} value={choice.url} isDisabled={!choice.pickable}>
+          <RadioButton className="radio-row instance-option">
+            <span className="radio-indicator" aria-hidden="true" />
+            <InstanceOption choice={choice} />
+          </RadioButton>
+        </RadioField>
       ))}
   </>
 );

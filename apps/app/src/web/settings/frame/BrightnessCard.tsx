@@ -9,7 +9,8 @@ import {
   SliderOutput,
   SliderThumb,
   SliderTrack,
-  Switch,
+  SwitchButton,
+  SwitchField,
 } from 'react-aria-components';
 
 import type { useFrameChange } from './frame-save';
@@ -83,8 +84,7 @@ export const BrightnessCard: FC<CardProps> = ({ view, change }) => {
           <Sun size={18} aria-hidden="true" />
           Brightness
         </h2>
-        <Switch
-          className="switch"
+        <SwitchField
           isSelected={own}
           onChange={(on) =>
             on
@@ -95,9 +95,11 @@ export const BrightnessCard: FC<CardProps> = ({ view, change }) => {
                 )
           }
         >
-          <span className="switch-track" aria-hidden="true" />
-          <span className="sp-label">The frame's own by day</span>
-        </Switch>
+          <SwitchButton className="switch">
+            <span className="switch-track" aria-hidden="true" />
+            <span className="sp-label">The frame's own by day</span>
+          </SwitchButton>
+        </SwitchField>
       </div>
       <Level
         label="By day"

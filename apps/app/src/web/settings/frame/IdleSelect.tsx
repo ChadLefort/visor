@@ -18,8 +18,8 @@ const CHOICES = FRAME_IDLE_AFTER.map((seconds) => ({ id: String(seconds), second
 export const IdleSelect: FC<IdleProps> = ({ value, onChange, className, children }) => (
   <Select
     aria-label="Back to photos after"
-    selectedKey={String(value ?? FRAME_IDLE_AFTER_DEFAULT)}
-    onSelectionChange={(key) => {
+    value={String(value ?? FRAME_IDLE_AFTER_DEFAULT)}
+    onChange={(key) => {
       const choice = CHOICES.find((item) => item.id === key);
 
       if (choice) onChange(choice.seconds);

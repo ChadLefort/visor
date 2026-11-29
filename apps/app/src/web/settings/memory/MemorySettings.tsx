@@ -4,7 +4,7 @@ import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { useEffect, useRef, useState } from 'react';
 import type { FC } from 'react';
-import { Switch } from 'react-aria-components';
+import { SwitchButton, SwitchField } from 'react-aria-components';
 
 import { useRememberHeights } from '~/web/shared/remembered-heights';
 
@@ -41,13 +41,15 @@ type SwitchCardProps = { enabled: boolean; onChange: (enabled: boolean) => void 
 
 const MemorySwitchCard: FC<SwitchCardProps> = ({ enabled, onChange }) => (
   <div className="settings-section memory-card" data-setting-id="memory.enabled">
-    <Switch className="switch" isSelected={enabled} onChange={onChange} data-setting-field>
-      <span className="settings-switch-label memory-card-title" data-setting-label>
-        <strong>Memory</strong>
-        <span>{MEMORY_ABOUT}</span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+    <SwitchField isSelected={enabled} onChange={onChange}>
+      <SwitchButton className="switch" data-setting-field>
+        <span className="settings-switch-label memory-card-title" data-setting-label>
+          <strong>Memory</strong>
+          <span>{MEMORY_ABOUT}</span>
+        </span>
+        <span className="switch-track" aria-hidden="true" />
+      </SwitchButton>
+    </SwitchField>
   </div>
 );
 

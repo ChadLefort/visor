@@ -2,7 +2,7 @@ import { describeEnvironmentChanges, describeShellProblem } from '@visor/shared/
 import type { EnvironmentNotice } from '@visor/shared/background';
 import { Button } from '@visor/ui/controls';
 import type { FC } from 'react';
-import { Switch } from 'react-aria-components';
+import { SwitchButton, SwitchField } from 'react-aria-components';
 
 import { useDesktopRestart, useDesktopStop } from '~/web/commands/useDesktopMenu';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
@@ -18,8 +18,7 @@ const KeepEnvironmentSwitch: FC<{ keep: boolean }> = ({ keep }) => {
   const save = useSetKeepEnvironment();
 
   return (
-    <Switch
-      className="switch"
+    <SwitchField
       isSelected={save.isPending ? save.variables : keep}
       isDisabled={save.isPending}
       onChange={(next) =>
@@ -29,18 +28,18 @@ const KeepEnvironmentSwitch: FC<{ keep: boolean }> = ({ keep }) => {
           `Couldn't turn ${next ? 'on' : 'off'} starting with the last environment`,
         )
       }
-      data-setting-field
-      data-setting-id="background.environment"
     >
-      <span className="settings-switch-label" data-setting-label>
-        <strong>Start with the environment from the last launch</strong>
-        <span>
-          Starts the backend at once from a Keychain copy of your shell environment. Turn this off
-          if your shell profile prompts for a secret, since the copy keeps it.
+      <SwitchButton className="switch" data-setting-field data-setting-id="background.environment">
+        <span className="settings-switch-label" data-setting-label>
+          <strong>Start with the environment from the last launch</strong>
+          <span>
+            Starts the backend at once from a Keychain copy of your shell environment. Turn this off
+            if your shell profile prompts for a secret, since the copy keeps it.
+          </span>
         </span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+        <span className="switch-track" aria-hidden="true" />
+      </SwitchButton>
+    </SwitchField>
   );
 };
 
@@ -73,8 +72,7 @@ export const BackgroundSettings: FC = () => {
           </Button>
         </div>
       )}
-      <Switch
-        className="switch"
+      <SwitchField
         isSelected={save.isPending ? save.variables : background.data.enabled}
         isDisabled={save.isPending}
         onChange={(enabled) =>
@@ -84,17 +82,17 @@ export const BackgroundSettings: FC = () => {
             `Couldn't turn ${enabled ? 'on' : 'off'} starting at login`,
           )
         }
-        data-setting-field
-        data-setting-id="background.login"
       >
-        <span className="settings-switch-label" data-setting-label>
-          <strong>Start Visor when you log in</strong>
-          <span>
-            Crons, Discord and your other devices can reach this computer before you open the app.
+        <SwitchButton className="switch" data-setting-field data-setting-id="background.login">
+          <span className="settings-switch-label" data-setting-label>
+            <strong>Start Visor when you log in</strong>
+            <span>
+              Crons, Discord and your other devices can reach this computer before you open the app.
+            </span>
           </span>
-        </span>
-        <span className="switch-track" aria-hidden="true" />
-      </Switch>
+          <span className="switch-track" aria-hidden="true" />
+        </SwitchButton>
+      </SwitchField>
       {background.data.keepEnvironment !== undefined && (
         <KeepEnvironmentSwitch keep={background.data.keepEnvironment} />
       )}

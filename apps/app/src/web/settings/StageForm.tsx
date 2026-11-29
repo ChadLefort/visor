@@ -8,7 +8,8 @@ import type { FC } from 'react';
 import {
   FieldError,
   Label,
-  Switch,
+  SwitchButton,
+  SwitchField,
   TextField,
   ToggleButton,
   ToggleButtonGroup,
@@ -282,19 +283,19 @@ const StageRules: FC<StagePartProps> = ({ form, setStages, at, index, disabled }
       <h3 id={headingId}>What Visor enforces here</h3>
       {RULES.map(({ rule, label, hint }) => (
         <div key={rule} className="stage-form-rule">
-          <Switch
-            className="switch"
+          <SwitchField
             isSelected={Boolean(stage[rule])}
             isDisabled={disabled}
             onChange={(on) => setStages(setStageRule(stages, stage.id, rule, on))}
-            data-setting-field
           >
-            <span className="settings-switch-label" data-setting-label>
-              <strong>{label}</strong>
-              <span>{hint}</span>
-            </span>
-            <span className="switch-track" aria-hidden="true" />
-          </Switch>
+            <SwitchButton className="switch" data-setting-field>
+              <span className="settings-switch-label" data-setting-label>
+                <strong>{label}</strong>
+                <span>{hint}</span>
+              </span>
+              <span className="switch-track" aria-hidden="true" />
+            </SwitchButton>
+          </SwitchField>
           {errors[rule] && <ErrorNotice>{errors[rule]}</ErrorNotice>}
         </div>
       ))}

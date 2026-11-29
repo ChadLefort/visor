@@ -64,8 +64,8 @@ export const StageCouncil: FC<StageCouncilProps> = ({ form, setStages, at, index
     <div className="stage-form-council">
       <Select
         className="field"
-        selectedKey={stage.council ?? NONE}
-        onSelectionChange={(key) =>
+        value={stage.council ?? NONE}
+        onChange={(key) =>
           setStages(
             setStageCouncil(
               stages,

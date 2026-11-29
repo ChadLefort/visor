@@ -43,7 +43,12 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { CSSProperties, FC, ReactNode, RefObject } from 'react';
-import { Checkbox, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
+import {
+  CheckboxButton,
+  CheckboxField,
+  ToggleButton,
+  ToggleButtonGroup,
+} from 'react-aria-components';
 
 import { createScrollKeys, isJump } from '~/web/conversation/scroll-keys';
 import {
@@ -890,17 +895,18 @@ type FileViewedProps = {
 };
 
 const FileViewed: FC<FileViewedProps> = ({ file, viewed, onViewed }) => (
-  <Checkbox
-    className="diff-file-viewed"
+  <CheckboxField
     isSelected={viewed}
     onChange={(value) => onViewed(file, value)}
     aria-label={`Viewed ${file.name}`}
   >
-    <span className="diff-file-viewed-box" aria-hidden="true">
-      <Check size={13} />
-    </span>
-    Viewed
-  </Checkbox>
+    <CheckboxButton className="diff-file-viewed">
+      <span className="diff-file-viewed-box" aria-hidden="true">
+        <Check size={13} />
+      </span>
+      Viewed
+    </CheckboxButton>
+  </CheckboxField>
 );
 
 type LineThreadProps = DraftCommentsProps & {

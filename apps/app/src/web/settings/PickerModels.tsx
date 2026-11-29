@@ -6,7 +6,7 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
-import { RadioGroup, Switch } from 'react-aria-components';
+import { RadioGroup, SwitchButton, SwitchField } from 'react-aria-components';
 
 import { useRememberHeights } from '~/web/shared/remembered-heights';
 
@@ -34,19 +34,20 @@ const ModelSwitches: FC<ProviderProps> = ({ group, query, choose }) => {
     <ul className="capability-list" aria-label={`${group.provider} models`}>
       {shown.map((model) => (
         <li key={model.id}>
-          <Switch
-            className="switch capability-switch"
+          <SwitchField
             inputRef={markRow}
             aria-label={`Show ${model.name} (${group.provider}) in the picker`}
             isSelected={group.chosen?.includes(model.id) === true}
             onChange={(on) => choose(group.provider, toggled(group, model.id, on))}
           >
-            <span className="settings-switch-label">
-              <strong>{model.name}</strong>
-              <span className="mono">{model.id}</span>
-            </span>
-            <span className="switch-track" aria-hidden="true" />
-          </Switch>
+            <SwitchButton className="switch capability-switch">
+              <span className="settings-switch-label">
+                <strong>{model.name}</strong>
+                <span className="mono">{model.id}</span>
+              </span>
+              <span className="switch-track" aria-hidden="true" />
+            </SwitchButton>
+          </SwitchField>
         </li>
       ))}
     </ul>

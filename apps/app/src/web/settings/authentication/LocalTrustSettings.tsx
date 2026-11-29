@@ -3,7 +3,7 @@ import { Button } from '@visor/ui/controls';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Checkbox, Form } from 'react-aria-components';
+import { CheckboxButton, CheckboxField, Form } from 'react-aria-components';
 
 import { TextBones } from '../SettingsBones';
 import '../assets/checkbox.css';
@@ -79,17 +79,14 @@ export const LocalTrustSettings: FC<LocalTrustSettingsProps> = ({
         </p>
         <LocalTrustNotices metadata={metadata} reading={reading} connected={connected} />
         <div className="settings-action-row">
-          <Checkbox
-            className="settings-checkbox"
-            isSelected={confirmed}
-            onChange={setConfirmed}
-            isDisabled={disabled}
-          >
-            <span className="settings-check-indicator" aria-hidden="true">
-              ✓
-            </span>
-            I understand local app sessions will be signed out.
-          </Checkbox>
+          <CheckboxField isSelected={confirmed} onChange={setConfirmed} isDisabled={disabled}>
+            <CheckboxButton className="settings-checkbox">
+              <span className="settings-check-indicator" aria-hidden="true">
+                ✓
+              </span>
+              I understand local app sessions will be signed out.
+            </CheckboxButton>
+          </CheckboxField>
           <Button
             className="button button-danger"
             type="submit"

@@ -7,7 +7,8 @@ import {
   DropIndicator,
   GridList,
   GridListItem,
-  Switch,
+  SwitchButton,
+  SwitchField,
   useDragAndDrop,
 } from 'react-aria-components';
 
@@ -40,16 +41,16 @@ const ViewRow: FC<ViewRowProps> = ({ id, on, disabled, onToggle }) => {
       {locked ? (
         <span className="rail-row-locked">Always on</span>
       ) : (
-        <Switch
-          className="switch"
+        <SwitchField
           aria-label={`Show ${railLabel}`}
           isSelected={on}
           isDisabled={disabled}
           onChange={onToggle}
-          data-setting-field
         >
-          <span className="switch-track" aria-hidden="true" />
-        </Switch>
+          <SwitchButton className="switch" data-setting-field>
+            <span className="switch-track" aria-hidden="true" />
+          </SwitchButton>
+        </SwitchField>
       )}
     </>
   );

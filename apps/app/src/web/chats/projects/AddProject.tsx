@@ -10,7 +10,14 @@ import { useIsMobile } from '@visor/ui/useIsMobile';
 import { Check, FolderGit2, FolderPlus, FolderSearch } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Checkbox, CheckboxGroup, DialogTrigger, Heading, Label } from 'react-aria-components';
+import {
+  CheckboxButton,
+  CheckboxField,
+  CheckboxGroup,
+  DialogTrigger,
+  Heading,
+  Label,
+} from 'react-aria-components';
 
 import { FolderPathField } from '~/web/chats/links/FolderPathField';
 import { conversations } from '~/web/data/conversations';
@@ -112,15 +119,17 @@ const FoundList: FC<FoundListProps> = ({ close, folder, found }) => {
       <CheckboxGroup className="add-project-found" value={chosen} onChange={setChosen}>
         <Label>Repositories in {folder}</Label>
         {found.map((item) => (
-          <Checkbox key={item.path} value={item.path} className="settings-checkbox">
-            <span className="settings-check-indicator" aria-hidden="true">
-              <Check size={14} />
-            </span>
-            <span className="add-project-name">
-              <span>{item.name}</span>
-              <span className="mono">{item.path}</span>
-            </span>
-          </Checkbox>
+          <CheckboxField key={item.path} value={item.path}>
+            <CheckboxButton className="settings-checkbox">
+              <span className="settings-check-indicator" aria-hidden="true">
+                <Check size={14} />
+              </span>
+              <span className="add-project-name">
+                <span>{item.name}</span>
+                <span className="mono">{item.path}</span>
+              </span>
+            </CheckboxButton>
+          </CheckboxField>
         ))}
       </CheckboxGroup>
       <Button

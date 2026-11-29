@@ -3,7 +3,7 @@ import type { Ticket } from '@visor/shared/types';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Checkbox } from 'react-aria-components';
+import { CheckboxButton, CheckboxField } from 'react-aria-components';
 
 import { snapshotKey } from '~/web/data/query-keys';
 
@@ -24,12 +24,14 @@ const RunsChoice: FC<RunsChoiceProps> = ({ runs, selected, onChange }) => {
 
   return (
     <>
-      <Checkbox className="settings-checkbox" isSelected={selected} onChange={onChange}>
-        <span className="settings-check-indicator" aria-hidden="true">
-          ✓
-        </span>
-        {choice.label}
-      </Checkbox>
+      <CheckboxField isSelected={selected} onChange={onChange}>
+        <CheckboxButton className="settings-checkbox">
+          <span className="settings-check-indicator" aria-hidden="true">
+            ✓
+          </span>
+          {choice.label}
+        </CheckboxButton>
+      </CheckboxField>
       <p>{choice.description}</p>
       {!selected && <p>Left off, its runs stay as conversations of their own.</p>}
     </>

@@ -13,7 +13,14 @@ import { Bone } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { FC } from 'react';
-import { Label, Radio, RadioGroup, Switch } from 'react-aria-components';
+import {
+  Label,
+  RadioButton,
+  RadioField,
+  RadioGroup,
+  SwitchButton,
+  SwitchField,
+} from 'react-aria-components';
 import { useStore } from 'zustand';
 
 import { preferences } from '~/web/preferences/store';
@@ -71,10 +78,12 @@ export const ThemeGrid: FC<ThemeGridProps> = ({ themes, value, isDisabled, onCha
     onChange={onChange}
   >
     {themes.map((theme) => (
-      <Radio key={theme.id} value={theme.id} className="theme-card">
-        <ThemeSwatch theme={theme} />
-        <span className="theme-card-name">{theme.name}</span>
-      </Radio>
+      <RadioField key={theme.id} value={theme.id}>
+        <RadioButton className="theme-card">
+          <ThemeSwatch theme={theme} />
+          <span className="theme-card-name">{theme.name}</span>
+        </RadioButton>
+      </RadioField>
     ))}
   </RadioGroup>
 );
@@ -90,23 +99,22 @@ const ThinkingSwitch: FC<Pick<AppearanceSettingsProps, 'value' | 'disabled'>> = 
   const changes = useSettingChanges();
 
   return (
-    <Switch
-      className="switch"
+    <SwitchField
       isSelected={value.showThinking === true}
       isDisabled={disabled}
       onChange={(on) => changes.set('showThinking', on || undefined, thinkingFailure(on))}
-      data-setting-id="showThinking"
-      data-setting-field
     >
-      <span className="settings-switch-label" data-setting-label>
-        <strong>Show thinking</strong>
-        <span>
-          Shows the model's thinking in faint text above its reply when the provider sends it. On
-          every device and linked instance.
+      <SwitchButton className="switch" data-setting-id="showThinking" data-setting-field>
+        <span className="settings-switch-label" data-setting-label>
+          <strong>Show thinking</strong>
+          <span>
+            Shows the model's thinking in faint text above its reply when the provider sends it. On
+            every device and linked instance.
+          </span>
         </span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+        <span className="switch-track" aria-hidden="true" />
+      </SwitchButton>
+    </SwitchField>
   );
 };
 
@@ -114,22 +122,18 @@ const PetsSwitch: FC = () => {
   const on = useStore(preferences, (state) => state.pets);
 
   return (
-    <Switch
-      className="switch"
-      isSelected={on}
-      onChange={(pets) => preferences.setState({ pets })}
-      data-setting-id="appearance.pets"
-      data-setting-field
-    >
-      <span className="settings-switch-label" data-setting-label>
-        <strong>Working pets</strong>
-        <span>
-          Clawd, Codex and Copilot keep a working conversation company instead of a spinner. Only on
-          this device.
+    <SwitchField isSelected={on} onChange={(pets) => preferences.setState({ pets })}>
+      <SwitchButton className="switch" data-setting-id="appearance.pets" data-setting-field>
+        <span className="settings-switch-label" data-setting-label>
+          <strong>Working pets</strong>
+          <span>
+            Clawd, Codex and Copilot keep a working conversation company instead of a spinner. Only
+            on this device.
+          </span>
         </span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+        <span className="switch-track" aria-hidden="true" />
+      </SwitchButton>
+    </SwitchField>
   );
 };
 
@@ -138,8 +142,7 @@ const SidesSwitch: FC = () => {
   const save = useSaveAppearance();
 
   return (
-    <Switch
-      className="switch"
+    <SwitchField
       isSelected={appearance?.messageSides ?? false}
       isDisabled={!appearance || save.isPending}
       onChange={(on) =>
@@ -150,22 +153,22 @@ const SidesSwitch: FC = () => {
           "Couldn't change where messages sit",
         )
       }
-      data-setting-id="appearance.sides"
-      data-setting-field
     >
-      <span className="settings-switch-label" data-setting-label>
-        <strong>Messages on opposite sides</strong>
-        <span>
-          Your messages sit on the right and replies on the left, like a messaging app. On every
-          device and linked instance.
+      <SwitchButton className="switch" data-setting-id="appearance.sides" data-setting-field>
+        <span className="settings-switch-label" data-setting-label>
+          <strong>Messages on opposite sides</strong>
+          <span>
+            Your messages sit on the right and replies on the left, like a messaging app. On every
+            device and linked instance.
+          </span>
         </span>
-      </span>
-      {appearance ? (
-        <span className="switch-track" aria-hidden="true" />
-      ) : (
-        <Bone width={36} height={20} />
-      )}
-    </Switch>
+        {appearance ? (
+          <span className="switch-track" aria-hidden="true" />
+        ) : (
+          <Bone width={36} height={20} />
+        )}
+      </SwitchButton>
+    </SwitchField>
   );
 };
 

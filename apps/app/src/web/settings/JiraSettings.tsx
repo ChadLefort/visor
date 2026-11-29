@@ -123,9 +123,9 @@ const DefaultBoard: FC<SectionProps> = ({ value, unsaved, disabled }) => {
         className="field"
         data-setting-id="jira.defaultBoard"
         placeholder="Pick a board"
-        selectedKey={current.id ?? null}
+        value={current.id ?? null}
         isDisabled={disabled || unsaved || setDefault.isPending || !list.data}
-        onSelectionChange={(key) => {
+        onChange={(key) => {
           if (typeof key === 'number' && key !== current.id) {
             setDefault.mutate(key, {
               onError: (error) => toast.error("Couldn't change the default board", { error }),
@@ -262,8 +262,8 @@ const MappedBoard: FC<MappedBoardProps> = ({ value, mapped, onPick }) => {
     <Select
       className="field"
       data-setting-id="jira.mappedBoard"
-      selectedKey={mapped === value.jiraBoard ? DEFAULT_KEY : String(mapped.id)}
-      onSelectionChange={(key) => onPick(key === DEFAULT_KEY ? null : Number(key))}
+      value={mapped === value.jiraBoard ? DEFAULT_KEY : String(mapped.id)}
+      onChange={(key) => onPick(key === DEFAULT_KEY ? null : Number(key))}
       data-setting-field
     >
       <Label>Board to map</Label>

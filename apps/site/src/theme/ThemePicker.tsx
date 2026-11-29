@@ -30,8 +30,8 @@ export const ThemePicker = () => {
     <Select
       className="theme-picker field"
       aria-label="Theme"
-      selectedKey={selected}
-      onSelectionChange={(key) => {
+      value={selected}
+      onChange={(key) => {
         if (typeof key === 'string') siteTheme.setState({ id: key });
       }}
     >

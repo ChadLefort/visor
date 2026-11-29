@@ -115,8 +115,8 @@ const Menu: FC<{
   <Select
     className="field se-menu"
     aria-label={label}
-    selectedKey={value}
-    onSelectionChange={(key) => onChange(String(key))}
+    value={value}
+    onChange={(key) => onChange(String(key))}
   >
     <Button className="select-trigger">
       <SelectValue />

@@ -1,24 +1,31 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Check, Minus } from 'lucide-react';
-import { Checkbox, CheckboxGroup, FieldError, Label } from 'react-aria-components';
+import {
+  CheckboxButton,
+  CheckboxField,
+  CheckboxGroup,
+  FieldError,
+  Label,
+} from 'react-aria-components';
 
 const meta = {
   title: 'Controls/Checkbox',
-  component: Checkbox,
-  args: { className: 'settings-checkbox' },
+  component: CheckboxField,
   render: (args) => (
-    <Checkbox {...args}>
-      {({ isIndeterminate }) => (
-        <>
-          <span className="settings-check-indicator" aria-hidden="true">
-            {isIndeterminate ? <Minus size={14} /> : <Check size={14} />}
-          </span>
-          I have saved my changes
-        </>
-      )}
-    </Checkbox>
+    <CheckboxField {...args}>
+      <CheckboxButton className="settings-checkbox">
+        {({ isIndeterminate }) => (
+          <>
+            <span className="settings-check-indicator" aria-hidden="true">
+              {isIndeterminate ? <Minus size={14} /> : <Check size={14} />}
+            </span>
+            I have saved my changes
+          </>
+        )}
+      </CheckboxButton>
+    </CheckboxField>
   ),
-} satisfies Meta<typeof Checkbox>;
+} satisfies Meta<typeof CheckboxField>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -30,12 +37,14 @@ export const Indeterminate: Story = { args: { isIndeterminate: true } };
 export const Invalid: Story = {
   render: () => (
     <div className="field">
-      <Checkbox className="settings-checkbox" isInvalid>
-        <span className="settings-check-indicator" aria-hidden="true">
-          <Check size={14} />
-        </span>
-        I have saved my changes
-      </Checkbox>
+      <CheckboxField isInvalid>
+        <CheckboxButton className="settings-checkbox">
+          <span className="settings-check-indicator" aria-hidden="true">
+            <Check size={14} />
+          </span>
+          I have saved my changes
+        </CheckboxButton>
+      </CheckboxField>
       <span className="field-error">Confirm before continuing.</span>
     </div>
   ),
@@ -52,12 +61,14 @@ export const Group: Story = {
         ['lint', 'Lint and formatting'],
         ['tests', 'Affected tests'],
       ].map(([value, label]) => (
-        <Checkbox key={value} value={value} className="settings-checkbox">
-          <span className="settings-check-indicator" aria-hidden="true">
-            <Check size={14} />
-          </span>
-          {label}
-        </Checkbox>
+        <CheckboxField key={value} value={value}>
+          <CheckboxButton className="settings-checkbox">
+            <span className="settings-check-indicator" aria-hidden="true">
+              <Check size={14} />
+            </span>
+            {label}
+          </CheckboxButton>
+        </CheckboxField>
       ))}
       <FieldError />
     </CheckboxGroup>

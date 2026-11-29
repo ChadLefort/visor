@@ -1,17 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Switch } from 'react-aria-components';
+import { SwitchButton, SwitchField } from 'react-aria-components';
 
 const meta = {
   title: 'Controls/Switch',
-  component: Switch,
-  args: { className: 'switch' },
+  component: SwitchField,
   render: (args) => (
-    <Switch {...args}>
-      Auto mode
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+    <SwitchField {...args}>
+      <SwitchButton className="switch">
+        Auto mode
+        <span className="switch-track" aria-hidden="true" />
+      </SwitchButton>
+    </SwitchField>
   ),
-} satisfies Meta<typeof Switch>;
+} satisfies Meta<typeof SwitchField>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

@@ -2,7 +2,7 @@ import type { VoicePeRing } from '@visor/shared/integrations/home-assistant';
 import { Segment } from '@visor/ui/controls';
 import { UnitNumberField } from '@visor/ui/UnitNumberField';
 import type { FC } from 'react';
-import { Label, RadioGroup, Switch } from 'react-aria-components';
+import { Label, RadioGroup, SwitchButton, SwitchField } from 'react-aria-components';
 
 type VoicePeRingSettingsProps = {
   value: VoicePeRing;
@@ -17,21 +17,21 @@ export const VoicePeRingSettings: FC<VoicePeRingSettingsProps> = ({
 }) => (
   <section className="connector-voice" aria-labelledby="voice-pe-title">
     <h4 id="voice-pe-title">Voice PE light ring</h4>
-    <Switch
-      className="switch"
+    <SwitchField
       isSelected={value.enabled}
       isDisabled={disabled}
       onChange={(enabled) => onChange({ ...value, enabled })}
-      data-setting-field
     >
-      <span className="settings-switch-label" data-setting-label>
-        <strong>Match the theme</strong>
-        <span>
-          Each Home Assistant Voice PE lights its ring in your theme's accent when it hears you.
+      <SwitchButton className="switch" data-setting-field>
+        <span className="settings-switch-label" data-setting-label>
+          <strong>Match the theme</strong>
+          <span>
+            Each Home Assistant Voice PE lights its ring in your theme's accent when it hears you.
+          </span>
         </span>
-      </span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+        <span className="switch-track" aria-hidden="true" />
+      </SwitchButton>
+    </SwitchField>
     <RadioGroup
       className="field"
       value={value.idle}

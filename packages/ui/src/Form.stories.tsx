@@ -1,7 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Check } from 'lucide-react';
 import { useState } from 'react';
-import { Checkbox, FieldError, Form, Label, TextField } from 'react-aria-components';
+import {
+  CheckboxButton,
+  CheckboxField,
+  FieldError,
+  Form,
+  Label,
+  TextField,
+} from 'react-aria-components';
 import { expect, userEvent, within } from 'storybook/test';
 
 import { Button, Input } from './controls';
@@ -41,7 +48,7 @@ const useAccountForm = () => {
     });
   };
 
-  const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const onSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     const next = validateAccount(values);
@@ -97,18 +104,19 @@ const AccountForm = () => {
         errorMessage={errors.password}
       />
       <div className="field">
-        <Checkbox
+        <CheckboxField
           name="confirmed"
-          className="settings-checkbox"
           isSelected={values.confirmed}
           onChange={(next) => update('confirmed', next)}
           isInvalid={Boolean(errors.confirmed)}
         >
-          <span className="settings-check-indicator" aria-hidden="true">
-            <Check size={14} />
-          </span>
-          I saved the recovery key
-        </Checkbox>
+          <CheckboxButton className="settings-checkbox">
+            <span className="settings-check-indicator" aria-hidden="true">
+              <Check size={14} />
+            </span>
+            I saved the recovery key
+          </CheckboxButton>
+        </CheckboxField>
         {errors.confirmed && <span className="field-error">{errors.confirmed}</span>}
       </div>
       <div>

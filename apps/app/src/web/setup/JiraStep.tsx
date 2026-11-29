@@ -5,7 +5,7 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Loading } from '@visor/ui/ui';
 import { Check, CircleAlert, CircleCheck, RefreshCw } from 'lucide-react';
 import type { FC } from 'react';
-import { Label, Radio, RadioGroup } from 'react-aria-components';
+import { Label, RadioButton, RadioField, RadioGroup } from 'react-aria-components';
 
 import { WorkflowMapping } from '~/web/jira/WorkflowMapping';
 import { JiraKeyProjects } from '~/web/settings/JiraKeyProjects';
@@ -98,13 +98,15 @@ const PickBoard: FC<{ jira: JiraSetup }> = ({ jira }) => {
         Visor follows one board's columns. Switch any time from the Jira view.
       </Label>
       {jira.boards.data?.boards.map((board) => (
-        <Radio key={board.id} value={String(board.id)} className="setup-jira-board">
-          <span className="setup-jira-radio" aria-hidden="true" />
-          {board.name}
-          <span className="setup-muted">
-            {[board.project?.key, board.type].filter(Boolean).join(' · ')}
-          </span>
-        </Radio>
+        <RadioField key={board.id} value={String(board.id)}>
+          <RadioButton className="setup-jira-board">
+            <span className="setup-jira-radio" aria-hidden="true" />
+            {board.name}
+            <span className="setup-muted">
+              {[board.project?.key, board.type].filter(Boolean).join(' · ')}
+            </span>
+          </RadioButton>
+        </RadioField>
       ))}
     </RadioGroup>
   );

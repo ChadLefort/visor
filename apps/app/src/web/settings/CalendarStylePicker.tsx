@@ -2,7 +2,14 @@ import { CALENDAR_COLORS, CALENDAR_ICONS } from '@visor/shared/calendar-sources'
 import type { CalendarColor, CalendarInfo, CalendarStyle } from '@visor/shared/calendar-sources';
 import { IconButton } from '@visor/ui/controls';
 import type { FC } from 'react';
-import { Dialog, DialogTrigger, Popover, Radio, RadioGroup } from 'react-aria-components';
+import {
+  Dialog,
+  DialogTrigger,
+  Popover,
+  RadioButton,
+  RadioField,
+  RadioGroup,
+} from 'react-aria-components';
 
 import {
   CALENDAR_ICON_TABLE,
@@ -50,22 +57,21 @@ const ColorChoice: FC<ChoiceProps> = ({ calendar, style, onChange, disabled, loo
             })
           }
         >
-          <Radio className="calendar-style-option" value={DEFAULT} aria-label="Default">
-            <span className="calendar-swatch" style={lookStyle(picked)} aria-hidden="true" />
-          </Radio>
+          <RadioField value={DEFAULT} aria-label="Default">
+            <RadioButton className="calendar-style-option">
+              <span className="calendar-swatch" style={lookStyle(picked)} aria-hidden="true" />
+            </RadioButton>
+          </RadioField>
           {CALENDAR_COLORS.map((color) => (
-            <Radio
-              className="calendar-style-option"
-              value={color}
-              aria-label={colorName(color)}
-              key={color}
-            >
-              <span
-                className="calendar-swatch"
-                style={lookStyle({ ...look, color: colorValue(color) })}
-                aria-hidden="true"
-              />
-            </Radio>
+            <RadioField value={color} aria-label={colorName(color)} key={color}>
+              <RadioButton className="calendar-style-option">
+                <span
+                  className="calendar-swatch"
+                  style={lookStyle({ ...look, color: colorValue(color) })}
+                  aria-hidden="true"
+                />
+              </RadioButton>
+            </RadioField>
           ))}
         </RadioGroup>
       </Dialog>
@@ -94,22 +100,21 @@ const IconChoice: FC<ChoiceProps> = ({ calendar, style, onChange, disabled, look
             onChange({ ...style, icon: CALENDAR_ICONS.find((icon) => icon === value) })
           }
         >
-          <Radio className="calendar-style-option" value={DEFAULT} aria-label="Default">
-            <span className="calendar-style-icon" style={lookStyle(look)}>
-              <CalendarItemIcon kind="home" icon={picked.icon} size={18} />
-            </span>
-          </Radio>
-          {CALENDAR_ICONS.map((icon) => (
-            <Radio
-              className="calendar-style-option"
-              value={icon}
-              aria-label={CALENDAR_ICON_TABLE[icon].label}
-              key={icon}
-            >
+          <RadioField value={DEFAULT} aria-label="Default">
+            <RadioButton className="calendar-style-option">
               <span className="calendar-style-icon" style={lookStyle(look)}>
-                <CalendarItemIcon kind="home" icon={icon} size={18} />
+                <CalendarItemIcon kind="home" icon={picked.icon} size={18} />
               </span>
-            </Radio>
+            </RadioButton>
+          </RadioField>
+          {CALENDAR_ICONS.map((icon) => (
+            <RadioField value={icon} aria-label={CALENDAR_ICON_TABLE[icon].label} key={icon}>
+              <RadioButton className="calendar-style-option">
+                <span className="calendar-style-icon" style={lookStyle(look)}>
+                  <CalendarItemIcon kind="home" icon={icon} size={18} />
+                </span>
+              </RadioButton>
+            </RadioField>
           ))}
         </RadioGroup>
       </Dialog>

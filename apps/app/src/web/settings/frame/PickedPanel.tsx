@@ -13,7 +13,8 @@ import { useId, useState } from 'react';
 import type { FC } from 'react';
 import {
   Button as AriaButton,
-  Checkbox,
+  CheckboxButton,
+  CheckboxField,
   Label,
   ListBox,
   ListBoxItem,
@@ -70,17 +71,18 @@ const Choice: FC<ChoiceProps> = ({ label, hint, selected, onChange }) => {
 
   return (
     <>
-      <Checkbox
-        className="settings-checkbox se-check"
+      <CheckboxField
         isSelected={selected}
         onChange={onChange}
         {...(hint ? { 'aria-describedby': hintId } : {})}
       >
-        <span className="settings-check-indicator" aria-hidden="true">
-          <Check size={14} />
-        </span>
-        {label}
-      </Checkbox>
+        <CheckboxButton className="settings-checkbox se-check">
+          <span className="settings-check-indicator" aria-hidden="true">
+            <Check size={14} />
+          </span>
+          {label}
+        </CheckboxButton>
+      </CheckboxField>
       {hint && (
         <span id={hintId} className="se-note">
           {hint}
@@ -254,8 +256,8 @@ type SystemProps = {
 const SystemField: FC<SystemProps> = ({ card, systems, onChange }) => (
   <Select
     className="field"
-    selectedKey={card.system ?? null}
-    onSelectionChange={(key) => {
+    value={card.system ?? null}
+    onChange={(key) => {
       const system = systems.find((item) => item.id === key);
 
       if (system && system.id !== card.system) {

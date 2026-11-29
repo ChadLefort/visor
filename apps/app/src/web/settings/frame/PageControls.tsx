@@ -149,9 +149,9 @@ export const MoveToPage: FC<MoveProps> = ({ layout, tab, card, page, name, onPag
   return (
     <Select
       className="field"
-      selectedKey={String(page)}
+      value={String(page)}
       disabledKeys={choices.filter((choice) => !choice.moved).map((choice) => choice.id)}
-      onSelectionChange={(key) => {
+      onChange={(key) => {
         const choice = choices.find((item) => item.id === key);
 
         if (!choice?.moved || Number(key) === page) return;

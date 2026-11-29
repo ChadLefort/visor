@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { SkillInfo } from '@visor/shared/capabilities';
 import { toast } from '@visor/ui/toast';
 import type { FC } from 'react';
-import { Switch } from 'react-aria-components';
+import { SwitchButton, SwitchField } from 'react-aria-components';
 
 import { capabilitiesOptions, setSkillSlashOnly } from './data';
 
@@ -22,16 +22,17 @@ export const SkillSlashOnly: FC<{ skill: SkillInfo }> = ({ skill }) => {
 
   return (
     <>
-      <Switch
-        className="switch"
+      <SwitchField
         aria-label={`${skill.name} on slash command only`}
         isSelected={skill.manualOnly}
         isDisabled={change.isPending}
         onChange={(slashOnly) => change.mutate(slashOnly)}
       >
-        <span aria-hidden="true">{skill.manualOnly ? 'On' : 'Off'}</span>
-        <span className="switch-track" aria-hidden="true" />
-      </Switch>
+        <SwitchButton className="switch">
+          <span aria-hidden="true">{skill.manualOnly ? 'On' : 'Off'}</span>
+          <span className="switch-track" aria-hidden="true" />
+        </SwitchButton>
+      </SwitchField>
       <p className="capability-fact-note">
         Agents aren't offered it, and it runs when you run /skill:{skill.name}. This changes the
         skill's own file, so every tool that reads your skills folder follows it.

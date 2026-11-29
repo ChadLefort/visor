@@ -20,7 +20,8 @@ import { Check, ChevronDown, ExternalLink, Link2Off, Trash2 } from 'lucide-react
 import { lazy, Suspense, useEffect, useState } from 'react';
 import type { FC } from 'react';
 import {
-  Checkbox,
+  CheckboxButton,
+  CheckboxField,
   FieldError,
   Form,
   Label,
@@ -30,7 +31,8 @@ import {
   Popover,
   Select,
   SelectValue,
-  Switch,
+  SwitchButton,
+  SwitchField,
   Text,
   TextField,
 } from 'react-aria-components';
@@ -214,9 +216,9 @@ const PresetPicker: FC<PresetPickerProps> = ({ preset, disabled, onSelect }) => 
   return (
     <Select
       className="field"
-      selectedKey={preset}
+      value={preset}
       isDisabled={disabled}
-      onSelectionChange={(key) => {
+      onChange={(key) => {
         const found = OIDC_PRESETS.find((item) => item.id === key);
 
         if (found) onSelect(found.id);
@@ -480,8 +482,7 @@ const OidcSecretFields: FC<OidcCredentialFieldsProps> = ({ status, form, errors,
       {status.hasClientSecret && (
         <form.Field name="clearClientSecret">
           {(field) => (
-            <Checkbox
-              className="settings-checkbox"
+            <CheckboxField
               isSelected={field.state.value}
               onChange={(checked) => {
                 field.handleChange(checked);
@@ -490,11 +491,13 @@ const OidcSecretFields: FC<OidcCredentialFieldsProps> = ({ status, form, errors,
               }}
               isDisabled={disabled}
             >
-              <span className="settings-check-indicator" aria-hidden="true">
-                <Check size={14} aria-hidden="true" />
-              </span>
-              Remove saved client secret
-            </Checkbox>
+              <CheckboxButton className="settings-checkbox">
+                <span className="settings-check-indicator" aria-hidden="true">
+                  <Check size={14} aria-hidden="true" />
+                </span>
+                Remove saved client secret
+              </CheckboxButton>
+            </CheckboxField>
           )}
         </form.Field>
       )}
@@ -557,15 +560,16 @@ const OidcCredentialFields: FC<OidcCredentialFieldsProps> = ({
     </form.Field>
     <form.Field name="enabled">
       {(field) => (
-        <Switch
-          className="switch"
+        <SwitchField
           isSelected={status.linked && field.state.value}
           isDisabled={disabled || !status.linked}
           onChange={field.handleChange}
         >
-          <span>Show on sign-in screen</span>
-          <span className="switch-track" aria-hidden="true" />
-        </Switch>
+          <SwitchButton className="switch">
+            <span>Show on sign-in screen</span>
+            <span className="switch-track" aria-hidden="true" />
+          </SwitchButton>
+        </SwitchField>
       )}
     </form.Field>
     {!status.linked && (

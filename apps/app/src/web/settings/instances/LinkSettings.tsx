@@ -8,7 +8,7 @@ import { InstanceName } from '@visor/ui/InstanceMark';
 import { toast } from '@visor/ui/toast';
 import { useId, useState } from 'react';
 import type { FC, ReactNode } from 'react';
-import { Label, Switch, Text, TextField } from 'react-aria-components';
+import { Label, SwitchButton, SwitchField, Text, TextField } from 'react-aria-components';
 
 import { CopyCode } from '~/web/shared/CopyCode';
 
@@ -263,20 +263,19 @@ const SyncSwitches: FC<{ reported: LinkSync }> = ({ reported }) => {
   return (
     <>
       {SYNC_SWITCHES.map((item) => (
-        <Switch
+        <SwitchField
           key={item.key}
-          className="switch"
-          data-setting-id={item.id}
           isSelected={sync[item.key]}
           onChange={(on) => set(item.key, on)}
-          data-setting-field
         >
-          <span className="settings-switch-label" data-setting-label>
-            <strong>{item.label}</strong>
-            <span>{item.description}</span>
-          </span>
-          <span className="switch-track" aria-hidden="true" />
-        </Switch>
+          <SwitchButton className="switch" data-setting-id={item.id} data-setting-field>
+            <span className="settings-switch-label" data-setting-label>
+              <strong>{item.label}</strong>
+              <span>{item.description}</span>
+            </span>
+            <span className="switch-track" aria-hidden="true" />
+          </SwitchButton>
+        </SwitchField>
       ))}
       <p className="settings-section-description">{SYNC_NOTE}</p>
     </>

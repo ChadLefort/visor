@@ -80,8 +80,8 @@ const SystemField: FC<{
   return (
     <Select
       className="field"
-      selectedKey={card.system ?? ''}
-      onSelectionChange={(key) => {
+      value={card.system ?? ''}
+      onChange={(key) => {
         const id = String(key ?? '');
 
         if (id !== (card.system ?? '')) onChange(id || undefined);

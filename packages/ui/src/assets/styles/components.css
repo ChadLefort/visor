@@ -119,6 +119,7 @@
 
 .field .react-aria-Label,
 .field > label,
+.field > :is(.react-aria-SwitchField, .react-aria-CheckboxField, .react-aria-RadioField) > label,
 .field-label {
   color: var(--text);
   font-size: var(--text-sm);
@@ -555,6 +556,12 @@ details[open] > .disclosure-summary::before {
    which still claims a flex or grid gap. */
 :is(.react-aria-DisclosurePanel, [style*='--disclosure-panel-height'])[hidden] {
   display: none;
+}
+
+/* oxlint-disable-next-line visor/comments */
+/* React Aria wraps each toggle's label in a field div; the label stays the box that lays out. */
+:is(.react-aria-SwitchField, .react-aria-CheckboxField, .react-aria-RadioField) {
+  display: contents;
 }
 
 .switch {
