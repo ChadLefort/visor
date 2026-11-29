@@ -105,3 +105,10 @@ test('info caches successful reads, retries after failures, and bypasses cache w
   });
   expect(calls).toBe(3);
 });
+
+test('an entity Home Assistant reports in an odd shape is left out, not the whole home', async () => {
+  const light = { entity_id: 'light.kitchen', state: 'on', attributes: { brightness: 200 } };
+  const client = clientOver(() => Response.json([light, { entity_id: 'sensor.broken', state: 3 }]));
+
+  expect(await client.states()).toEqual([light]);
+});

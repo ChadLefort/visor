@@ -13,6 +13,17 @@ const EntityStateSchema = z.looseObject({
 
 export type EntityState = z.infer<typeof EntityStateSchema>;
 
+const EntityStatesSchema = z.pipe(
+  z.array(z.unknown()),
+  z.transform((items) =>
+    items.flatMap((item) => {
+      const parsed = z.safeParse(EntityStateSchema, item);
+
+      return parsed.success ? [parsed.data] : [];
+    }),
+  ),
+);
+
 const HomeInfoSchema = z.object({
   location_name: z.optional(z.string()),
   version: z.optional(z.string()),
@@ -182,7 +193,7 @@ export const createHomeAssistantClient = (
     },
     // The Connectors page waits on this, so a home that's down fails fast.
     info: cachedHomeInfo(config, () => call('/api/config', HomeInfoSchema, {}, 5000)),
-    states: () => call('/api/states', z.array(EntityStateSchema)),
+    states: () => call('/api/states', EntityStatesSchema),
     state: (entityId: string) =>
       call(`/api/states/${encodeURIComponent(entityId)}`, EntityStateSchema),
     services: () => call('/api/services', z.array(ServiceDomainSchema)),
@@ -211,7 +222,7 @@ export const createHomeAssistantClient = (
     callService: (domain: string, service: string, data: Record<string, unknown>) =>
       call(
         `/api/services/${encodeURIComponent(domain)}/${encodeURIComponent(service)}`,
-        z.array(EntityStateSchema),
+        EntityStatesSchema,
         { method: 'POST', body: JSON.stringify(data) },
       ),
   };
