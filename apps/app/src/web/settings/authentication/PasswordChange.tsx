@@ -12,6 +12,7 @@ import { PasswordField } from '@visor/ui/PasswordField';
 import type { FC } from 'react';
 import { Form } from 'react-aria-components';
 
+import { OwnerUsername } from '~/web/auth/OwnerUsername';
 import { HelpTip } from '~/web/shared/HelpTip';
 
 import { isNewOwnerPassword } from './authentication';
@@ -107,6 +108,7 @@ export const PasswordChange: FC<PasswordChangeProps> = (props) => {
           Passkeys and single sign-on stay, so remove any you do not recognize.
         </p>
         {!connected && <p>Password changes are unavailable.</p>}
+        <OwnerUsername />
         <form.Field name="current">
           {(field) => (
             <PasswordField

@@ -43,6 +43,7 @@ export const TokenField: FC<TokenFieldProps> = ({
     <Label>{label}</Label>
     <div className="token-input">
       <PasswordInput
+        noPasswordManager
         placeholder={placeholder(saved, value.removeToken)}
         isDisabled={disabled || value.removeToken}
       />

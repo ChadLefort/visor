@@ -4,8 +4,10 @@ import { expect, it, mock } from 'bun:test';
 import { screen, waitFor, within } from '@testing-library/react';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@visor/shared/auth';
 import type { AuthenticationMetadata } from '@visor/shared/auth';
-import { renderComponent } from '@visor/testing/render.fixture';
+import { renderComponent, testQueryClient } from '@visor/testing/render.fixture';
 import { useState } from 'react';
+
+import { SESSION_KEY } from '~/web/data/query-keys';
 
 import type { OidcReturnState } from '../routes';
 import { AuthenticationSettings } from './AuthenticationSettings';
@@ -50,6 +52,23 @@ it('keeps controls disconnected until real callbacks are supplied and uses a non
   expect(deviceGroup.getByRole<HTMLInputElement>('checkbox').disabled).toBe(true);
   expect(screen.getByText('Password setup is unavailable.')).toBeTruthy();
   expect(deviceGroup.getByText('Device sign-in controls are unavailable.')).toBeTruthy();
+});
+
+it("tells password managers the owner's username beside a new password", () => {
+  const queryClient = testQueryClient();
+
+  queryClient.setQueryData(SESSION_KEY, {
+    authenticated: true,
+    requiresAuth: true,
+    owner: { id: 'fixture-owner', username: 'fixture.owner', name: 'Fixture Owner' },
+  });
+  renderComponent(<AuthenticationSettings metadata={local} />, { queryClient });
+
+  const form = screen.getByLabelText<HTMLInputElement>('New password').closest('form');
+  const username = form?.querySelector<HTMLInputElement>('input[autocomplete="username"]');
+
+  expect(username?.value).toBe('fixture.owner');
+  expect(username?.hidden).toBe(true);
 });
 
 it('never calls metadata, password or revocation callbacks just by rendering and requires explicit sign-out confirmation', () => {

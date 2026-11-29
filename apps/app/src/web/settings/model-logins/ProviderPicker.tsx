@@ -247,6 +247,8 @@ const KeyForm: FC<{ name: string; onCancel: () => void }> = ({ name, onCancel })
       <PasswordField
         label="API key"
         placeholder="Paste your key"
+        autoComplete="off"
+        noPasswordManager
         value={value}
         onChange={setValue}
         autoFocus

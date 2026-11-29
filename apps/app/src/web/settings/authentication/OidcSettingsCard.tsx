@@ -44,6 +44,7 @@ import {
   startOidcLink,
   unlinkOidc,
 } from '~/web/auth/auth-client';
+import { OwnerUsername } from '~/web/auth/OwnerUsername';
 import { CopyCode } from '~/web/shared/CopyCode';
 
 import type { OidcReturnState } from '../routes';
@@ -465,6 +466,7 @@ const OidcSecretFields: FC<OidcCredentialFieldsProps> = ({ status, form, errors,
                   : 'Optional for public PKCE clients.'
               }
               autoComplete="off"
+              noPasswordManager
               maxLength={OIDC_FIELD_LIMITS.clientSecret}
               value={field.state.value}
               onChange={(value) => {
@@ -535,7 +537,6 @@ const OidcCredentialFields: FC<OidcCredentialFieldsProps> = ({
         );
       }}
     </form.Field>
-    <OidcSecretFields status={status} form={form} errors={errors} disabled={disabled} />
     <form.Field name="scopes">
       {(field) => {
         const shownError = visibleFieldError(errors.scopes, field.state.meta, field.state.value);
@@ -558,6 +559,8 @@ const OidcCredentialFields: FC<OidcCredentialFieldsProps> = ({
         );
       }}
     </form.Field>
+    <OwnerUsername />
+    <OidcSecretFields status={status} form={form} errors={errors} disabled={disabled} />
     <form.Field name="enabled">
       {(field) => (
         <SwitchField

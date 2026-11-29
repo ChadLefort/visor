@@ -24,6 +24,7 @@ import { useId, useState } from 'react';
 import type { FC } from 'react';
 import { Form, Label, RadioButton, RadioField, RadioGroup, TextField } from 'react-aria-components';
 
+import { OwnerUsername } from '~/web/auth/OwnerUsername';
 import { HelpTip } from '~/web/shared/HelpTip';
 
 import { mcpClientsQuery, useCreateMcpClient, useRevokeMcpClient } from './mcp-clients';
@@ -191,6 +192,7 @@ const AddClientForm: FC<AddClientFormProps> = ({ onCreated }) => {
           />
         )}
       </form.Field>
+      <OwnerUsername />
       <form.Field name="password">
         {(field) => (
           <PasswordField

@@ -25,6 +25,7 @@ import {
   startPasskeyRegistration,
   verifyPasskeyRegistration,
 } from '~/web/auth/auth-client';
+import { OwnerUsername } from '~/web/auth/OwnerUsername';
 import { PASSKEYS_KEY } from '~/web/data/query-keys';
 
 type PasskeysCardProps = {
@@ -239,6 +240,7 @@ const PasskeyAddForm: FC<PasskeyAddFormProps> = ({ disabled, pending, onAdd }) =
           </TextField>
         )}
       </form.Field>
+      <OwnerUsername />
       <form.Field name="password">
         {(field) => (
           <PasswordField

@@ -7,6 +7,8 @@ import { PasswordField } from '@visor/ui/PasswordField';
 import type { FC } from 'react';
 import { Form } from 'react-aria-components';
 
+import { OwnerUsername } from '~/web/auth/OwnerUsername';
+
 import { TextBones } from '../SettingsBones';
 import { isNewOwnerPassword } from './authentication';
 
@@ -100,6 +102,7 @@ const NewPasswordFields: FC<NewPasswordFieldsProps> = ({
         </p>
       )}
       {!connected && <p>Password setup is unavailable.</p>}
+      <OwnerUsername />
       <form.Field name="password">
         {(field) => (
           <PasswordField

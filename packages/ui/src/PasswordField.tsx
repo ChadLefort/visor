@@ -12,6 +12,7 @@ type PasswordInputProps = Omit<InputProps, 'type'> & {
   isDisabled?: boolean;
   isInvalid?: boolean;
   showLabel?: string;
+  noPasswordManager?: boolean;
 };
 
 export const PasswordInput: FC<PasswordInputProps> = ({
@@ -86,6 +87,7 @@ type PasswordFieldProps = Omit<TextFieldProps, 'type' | 'children'> & {
   showStrength?: boolean;
   disallow?: readonly string[];
   showLabel?: string;
+  noPasswordManager?: boolean;
 };
 
 export const PasswordField: FC<PasswordFieldProps> = ({
@@ -97,6 +99,7 @@ export const PasswordField: FC<PasswordFieldProps> = ({
   showStrength = false,
   disallow,
   showLabel,
+  noPasswordManager,
   className,
   value,
   isDisabled,
@@ -127,6 +130,7 @@ export const PasswordField: FC<PasswordFieldProps> = ({
       isDisabled={isDisabled}
       isInvalid={isInvalid}
       showLabel={showLabel}
+      noPasswordManager={noPasswordManager}
     />
     {showStrength && Boolean(value) && (
       <PasswordStrengthMeter password={value ?? ''} disallow={disallow} />

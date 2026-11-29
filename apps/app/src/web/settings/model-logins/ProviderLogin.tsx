@@ -55,7 +55,7 @@ const AnswerForm: FC<{ prompt: NonNullable<ModelLoginState['prompt']> }> = ({ pr
       >
         <Label>{prompt.message}</Label>
         {prompt.type === 'secret' ? (
-          <PasswordInput placeholder={prompt.placeholder} />
+          <PasswordInput placeholder={prompt.placeholder} autoComplete="off" noPasswordManager />
         ) : (
           <Input placeholder={prompt.placeholder} />
         )}

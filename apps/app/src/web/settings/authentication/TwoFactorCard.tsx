@@ -24,6 +24,7 @@ import {
   startTwoFactorSetup,
   verifyTwoFactorTotp,
 } from '~/web/auth/auth-client';
+import { OwnerUsername } from '~/web/auth/OwnerUsername';
 import { AUTHENTICATION_KEY } from '~/web/data/query-keys';
 import { CopyCode } from '~/web/shared/CopyCode';
 
@@ -209,6 +210,7 @@ const PasswordConfirmForm: FC<PasswordConfirmFormProps> = ({
 
   return (
     <Form className="two-factor-flow" onSubmit={onDraftSubmit(form)}>
+      <OwnerUsername />
       <form.Field name="password">
         {(field) => (
           <PasswordField
@@ -288,6 +290,7 @@ const DisableTwoFactorDialog: FC<DisableTwoFactorDialogProps> = ({
       onConfirm={() => submitDraft(form)}
     >
       <p>Enter your current password to turn off two-factor authentication.</p>
+      <OwnerUsername />
       <form.Field name="password">
         {(field) => (
           <PasswordField

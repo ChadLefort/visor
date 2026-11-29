@@ -13,6 +13,7 @@ import type { FC } from 'react';
 import { Form } from 'react-aria-components';
 
 import { getAuthenticationMetadata, setOwnerPassword } from '~/web/auth/auth-client';
+import { OwnerUsername } from '~/web/auth/OwnerUsername';
 import { useSession } from '~/web/auth/queries';
 import { ProfileFields } from '~/web/profile/ProfileFields';
 import {
@@ -61,6 +62,7 @@ const NewPassword: FC<{ onSaved: () => Promise<unknown>; disallow?: readonly str
 
   return (
     <Form className="setup-password" validationBehavior="aria" onSubmit={onDraftSubmit(form)}>
+      <OwnerUsername />
       <form.Field name="password">
         {(field) => (
           <PasswordField
