@@ -2,7 +2,8 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { isRecord, type Raw, record, text } from '@visor/shared/json-shape';
+import { isRecord, record, text } from '@visor/shared/json-shape';
+import type { Raw } from '@visor/shared/json-shape';
 
 import {
   cleanUserText,
@@ -19,15 +20,14 @@ import {
 import { assertSafeTranscriptFile } from '../safe-fs';
 import {
   antigravityConversationDbPath,
-  type AntigravityErrorStep,
   readAntigravityConversationErrors,
 } from './antigravity-errors';
+import type { AntigravityErrorStep } from './antigravity-errors';
 import {
   applyLiveSettings,
   createParseState,
   finishParsedTranscript,
   jsonSettings,
-  type LiveSettings,
   metaByModification,
   openReadonlySqlite,
   positiveNumber,
@@ -35,8 +35,8 @@ import {
   recordModel,
   recordThought,
   selectCandidatesForCwd,
-  type TranscriptParseState,
 } from './shared';
+import type { LiveSettings, TranscriptParseState } from './shared';
 import type {
   ParsedTranscript,
   SubagentListing,
@@ -163,8 +163,9 @@ const extractEntryCwd = (entry: Raw): string | undefined => {
 
   const workspaces = entry.active_workspaces ?? meta.active_workspaces;
 
-  if (Array.isArray(workspaces) && typeof workspaces[0] === 'string' && workspaces[0])
+  if (Array.isArray(workspaces) && typeof workspaces[0] === 'string' && workspaces[0]) {
     return normalizeCwd(workspaces[0]);
+  }
 
   return undefined;
 };
@@ -345,8 +346,9 @@ const normalizeAntigravityCall = (
     if (summary) out.prompt = summary;
   }
 
-  if (rawName === 'invoke_subagent' && typeof out.Role === 'string' && out.Role.trim())
+  if (rawName === 'invoke_subagent' && typeof out.Role === 'string' && out.Role.trim()) {
     out.prompt = out.Role.trim();
+  }
 
   return { name: normalizeToolName(rawName), args: out };
 };

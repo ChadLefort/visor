@@ -99,7 +99,7 @@ it.each(['file', 'symlink'])(
 );
 
 it.each([
-  ['utf8', Buffer.from('x'.repeat(65535) + 'é終\n'), 'x'.repeat(65535) + 'é終\n'],
+  ['utf8', Buffer.from('x'.repeat(65_535) + 'é終\n'), 'x'.repeat(65_535) + 'é終\n'],
   ['utf16', Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('hé\n', 'utf16le')]), 'hé\n'],
   ['windows1252', Buffer.from([0x93, 0x63, 0x61, 0x66, 0xe9, 0x94]), '“café”'],
 ] as const)(

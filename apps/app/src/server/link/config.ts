@@ -6,14 +6,10 @@ import * as z from 'zod';
 import { keyMatches } from '~/server/auth/key-hash';
 import { AuthoritySchema } from '~/server/sharing/authority';
 
-import {
-  type Descriptor,
-  DescriptorSchema,
-  type Group,
-  linkOrigin,
-  readGroup,
-} from './group-document';
-import { type SigningKeys, SigningKeysSchema } from './signing';
+import { DescriptorSchema, linkOrigin, readGroup } from './group-document';
+import type { Descriptor, Group } from './group-document';
+import { SigningKeysSchema } from './signing';
+import type { SigningKeys } from './signing';
 
 /** `sync` lives only in the link config and has no separate FieldStore. */
 export const FIELDS = [

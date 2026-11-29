@@ -9,7 +9,7 @@ import type { ParsedTranscript, TranscriptAdapter, TranscriptCandidate } from '.
 import { readBoundedTail } from './safe-fs';
 
 // Allow brief clock/startup skew between a CLI spawning and creating its first transcript file.
-const PROCESS_START_GRACE_MS = 5_000;
+const PROCESS_START_GRACE_MS = 5000;
 const MAX_SCREEN_SCAN_CANDIDATES = 10;
 const SCREEN_TAIL_BYTES = 32_768;
 const CANDIDATE_TAIL_BYTES = 16_384;
@@ -45,8 +45,9 @@ export const parseLsofPaths = (output: string, canonicalRoot: string): string[] 
 
     const candidate = line.slice(1).trim();
 
-    if (candidate && contains(canonicalRoot, candidate) && candidate !== canonicalRoot)
+    if (candidate && contains(canonicalRoot, candidate) && candidate !== canonicalRoot) {
       matched.push(candidate);
+    }
   }
 
   return matched;
@@ -159,8 +160,9 @@ const createdAfterLaunch = (candidate: TranscriptCandidate, startedAtMs: number)
 
   if (candidate.updatedAt < cutoff) return false;
 
-  if (candidate.createdAt !== undefined && candidate.createdAt > 0)
+  if (candidate.createdAt !== undefined && candidate.createdAt > 0) {
     return candidate.createdAt >= cutoff;
+  }
 
   return true;
 };
@@ -173,7 +175,7 @@ export const stripAnsiForMatch = (raw: string): string => {
     .replace(OSC_ESCAPE, ' ')
     .replace(CSI_ESCAPE, ' ')
     .replace(OTHER_ESCAPE, ' ')
-    .replace(/\s+/g, ' ')
+    .replaceAll(/\s+/g, ' ')
     .trim();
 };
 
@@ -183,8 +185,8 @@ export const extractScreenSnippets = (text: string): string[] => {
   for (const rawLine of text.split('\n')) {
     const plain = rawLine
       .replace(/^\s*(?:#{1,6}\s+|[-*+]\s+|>\s+)/, '')
-      .replace(/[`*_~]/g, '')
-      .replace(/\s+/g, ' ')
+      .replaceAll(/[`*_~]/g, '')
+      .replaceAll(/\s+/g, ' ')
       .trim();
 
     if (plain.length < MIN_SNIPPET_LENGTH) continue;

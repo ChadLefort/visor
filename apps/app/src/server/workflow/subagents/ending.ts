@@ -1,12 +1,11 @@
-import {
-  AssistantEntry,
-  type ConversationId,
-  type Cursor,
-  type EntryId,
-  type EntryRecord,
-  type SettledSubmissionRecord,
-  ToolResultEntry,
-  type Tx,
+import { AssistantEntry, ToolResultEntry } from '@earendil-works/pi-durable';
+import type {
+  ConversationId,
+  Cursor,
+  EntryId,
+  EntryRecord,
+  SettledSubmissionRecord,
+  Tx,
 } from '@earendil-works/pi-durable';
 
 import { BLOCK_LIMIT, BLOCKED, REPEATED_BLOCK } from '../repeated-blocks';
@@ -77,26 +76,31 @@ const detailText = (detail: unknown) =>
   typeof detail === 'string' && detail.trim() ? `: ${detail.trim().slice(0, 500)}` : '';
 
 const unansweredText = (reason: string, detail: unknown) => {
-  if (reason === 'aborted')
+  if (reason === 'aborted') {
     return 'The subagent was stopped before it answered, so its work may be unfinished.';
+  }
 
   if (reason === 'reset') return "The subagent's conversation was reset before it answered.";
 
-  if (reason === 'model_error' || reason === 'no_model')
+  if (reason === 'model_error' || reason === 'no_model') {
     return `The subagent hit an error before it answered${detailText(detail)}.`;
+  }
 
-  if (reason === 'turn_limit')
+  if (reason === 'turn_limit') {
     return 'The subagent ran out of tool rounds before it answered. Give it a smaller assignment.';
+  }
 
-  if (reason === 'interrupted' || reason === 'restart_limit')
+  if (reason === 'interrupted' || reason === 'restart_limit') {
     return 'Visor restarted while the subagent worked and its run could not go on, so it never answered.';
+  }
 
   return `The subagent's run could not go on (${reason}), so it never answered.`;
 };
 
 const endedText = (ended: LastCall | undefined) => {
-  if (ended?.refusal !== undefined)
+  if (ended?.refusal !== undefined) {
     return `The subagent's ${ended.tool} calls were refused ${BLOCK_LIMIT} times in a row, so Visor ended its turn before it answered. The last refusal: ${ended.refusal} Delegate again with work that rule allows, or do that part yourself once you can.`;
+  }
 
   if (ended) return `The subagent ended its turn on ${ended.tool} without writing an answer.`;
 

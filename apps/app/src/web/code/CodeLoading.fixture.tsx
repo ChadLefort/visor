@@ -63,18 +63,22 @@ const App = () => {
   );
 };
 
-const element = document.body.appendChild(document.createElement('main'));
+const element = document.createElement('main');
 
+document.body.append(element);
 element.style.cssText = 'display:flex;flex-direction:column;height:100vh';
 
-const viewport = document.head.appendChild(document.createElement('meta'));
+const viewport = document.createElement('meta');
 
+document.head.append(viewport);
 viewport.name = 'viewport';
 viewport.content = 'width=device-width, initial-scale=1';
 
 const vim = new URLSearchParams(location.search).has('vim');
 
-if (vim) setVimMode(true);
+if (vim) {
+  setVimMode(true);
+}
 
 const VimKeys = () => {
   useVimNavigation();

@@ -1,6 +1,7 @@
 import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame';
 import type { FrameVacuumMap } from '@visor/shared/frame-vacuum';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { Choices } from './Choices';
 import { DetailHeader } from './DetailHeader';
@@ -9,9 +10,11 @@ import { Robot } from './Robot';
 import { useAreaName } from './useAreaName';
 import { useHomeCall } from './useHomeCall';
 import { useVacuumMap } from './useVacuumMap';
-import { optionLabel, shownOptions, type VacuumPhase, vacuumPhase, vacuumStatus } from './vacuum';
+import { optionLabel, shownOptions, vacuumPhase, vacuumStatus } from './vacuum';
+import type { VacuumPhase } from './vacuum';
 import { RoutineButton } from './VacuumCard';
-import { VacuumMap, type Zone } from './VacuumMap';
+import { VacuumMap } from './VacuumMap';
+import type { Zone } from './VacuumMap';
 import { VacuumUpkeep } from './VacuumUpkeep';
 
 const CHOICE_WIDTH = 456;
@@ -96,7 +99,7 @@ const Rooms = (props: RoomsProps) => {
           ? {
               drawing: {
                 zone: drawing.zone,
-                onZone: (zone?: Zone) => onDrawing({ ...(zone ? { zone } : {}) }),
+                onZone: (zone?: Zone) => onDrawing(zone ? { zone } : {}),
               },
             }
           : {})}
@@ -144,8 +147,9 @@ const cleanPress = (target: Target, send: Send) => {
 
   const picked = target.kind === 'rooms' ? target.picked : [];
 
-  if (!picked.length)
+  if (!picked.length) {
     return { label: 'Clean everywhere', press: () => send('start', undefined, 'cleaning') };
+  }
 
   return {
     label: `Clean ${picked.length === 1 ? '1 room' : `${picked.length} rooms`}`,

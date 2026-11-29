@@ -14,14 +14,16 @@ const server = Bun.serve({
     const path = resolve(root, `.${decodeURIComponent(new URL(request.url).pathname)}`);
     const file = Bun.file(path.endsWith(sep) ? `${path}index.html` : path);
 
-    if (!path.startsWith(`${root}${sep}`) || !(await file.exists()))
+    if (!path.startsWith(`${root}${sep}`) || !(await file.exists())) {
       return new Response(null, { status: 404 });
+    }
 
     return new Response(file);
   },
 });
 
-for (const signal of ['SIGINT', 'SIGTERM'] as const)
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => void server.stop(true).finally(() => process.exit(0)));
+}
 
 console.log(`Storybook: ${server.url}`);

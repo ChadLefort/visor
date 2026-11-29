@@ -1,11 +1,12 @@
 import { useSelector } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
-import { type Todo, type TodoStart } from '@visor/shared/todo-list';
+import type { Todo, TodoStart } from '@visor/shared/todo-list';
 import { sameWords, todoStartKind } from '@visor/shared/todo-start';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { InstanceName } from '@visor/ui/InstanceMark';
 import { ChevronRight, MessageSquare } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Button as AriaButton, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 
 import { InstanceSelect } from '~/web/orchestration/InstancePicker';
@@ -192,13 +193,14 @@ export const TodoStartBar: FC<StartBarOptions> = ({ draft, todo, folded }) => {
     </>
   );
 
-  if (!folded)
+  if (!folded) {
     return (
       <section className="todo-start-bar" aria-label="Run">
         <h3 className="todo-side-heading">Run</h3>
         {choices}
       </section>
     );
+  }
 
   return (
     <Disclosure className="todo-start-bar todo-start-fold">

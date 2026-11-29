@@ -11,14 +11,14 @@ import {
   PasskeyListResponseSchema,
   PasskeyResultSchema,
   SessionSchema,
-  type SignInResponse,
   SignInResponseSchema,
   TwoFactorBackupCodesResponseSchema,
-  type TwoFactorChallenge,
   TwoFactorDisabledSchema,
   TwoFactorSetupResponseSchema,
 } from '@visor/shared/auth';
-import { type OidcConfigInput, OidcStatusSchema } from '@visor/shared/oidc';
+import type { SignInResponse, TwoFactorChallenge } from '@visor/shared/auth';
+import { OidcStatusSchema } from '@visor/shared/oidc';
+import type { OidcConfigInput } from '@visor/shared/oidc';
 import { OkSchema } from '@visor/shared/responses';
 import { post, request } from '@visor/ui/api';
 import * as z from 'zod/mini';

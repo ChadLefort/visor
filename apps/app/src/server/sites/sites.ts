@@ -6,8 +6,10 @@ import type { Ticket } from '@visor/shared/types';
 
 import type { DevServer } from '~/server/browser/dev-servers';
 
-import { apiIds, listSites, type ServiceKinds, shownServers } from './list';
-import { type Mirror, openMirror, type SiteHost, type SiteOrigins } from './mirror';
+import { apiIds, listSites, shownServers } from './list';
+import type { ServiceKinds } from './list';
+import { openMirror } from './mirror';
+import type { Mirror, SiteHost, SiteOrigins } from './mirror';
 import { createSiteTickets } from './tickets';
 
 const logger = getLogger(['visor', 'sites']);
@@ -32,7 +34,9 @@ type Mirrored = { host: SiteHost; localUrl: string; mirror: Mirror };
 const localOrigins = (localUrl: string) => {
   const { protocol, hostname, port, origin } = new URL(localUrl);
 
-  if (!LOOPBACK_HOSTS.includes(hostname)) return [origin];
+  if (!LOOPBACK_HOSTS.includes(hostname)) {
+    return [origin];
+  }
 
   return [
     ...new Set(
@@ -94,10 +98,17 @@ export const createSites = ({
   };
 
   const mirrorAll = (host: SiteHost) => {
-    for (const [id, { host: at, localUrl }] of mirrors)
-      if (servers.get(id)?.url !== localUrl || !Bun.deepEquals(at, host)) stop(id);
+    for (const [id, { host: at, localUrl }] of mirrors) {
+      if (servers.get(id)?.url !== localUrl || !Bun.deepEquals(at, host)) {
+        stop(id);
+      }
+    }
 
-    for (const [id, server] of servers) if (!mirrors.has(id)) open(id, host, server);
+    for (const [id, server] of servers) {
+      if (!mirrors.has(id)) {
+        open(id, host, server);
+      }
+    }
 
     origins = originsOf(mirrors);
   };
@@ -130,13 +141,17 @@ export const createSites = ({
       };
     },
     server: async (id: string, signal: AbortSignal) => {
-      if (!servers.has(id)) await look(signal);
+      if (!servers.has(id)) {
+        await look(signal);
+      }
 
       return servers.get(id);
     },
     endSessions: () => tickets.revoke(),
     close: () => {
-      for (const id of [...mirrors.keys()]) stop(id);
+      for (const id of mirrors.keys()) {
+        stop(id);
+      }
     },
   };
 };

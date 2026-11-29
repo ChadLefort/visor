@@ -74,7 +74,7 @@ const LEET_MAP_I: Record<string, string> = {
 const LEET_MAP_L: Record<string, string> = { ...LEET_MAP_I, '1': 'l' };
 
 const decodeLeet = (value: string, map: Record<string, string>) =>
-  value.replace(/[013457@$!]/g, (char) => map[char] ?? char);
+  value.replaceAll(/[013457@$!]/g, (char) => map[char] ?? char);
 
 const collapseRepeatedUnit = (value: string) => {
   const match = /^(.{2,})\1+$/.exec(value);
@@ -126,8 +126,8 @@ const hasSimpleSequence = (value: string) => {
 
 const weakCandidates = (value: string) => {
   const lower = value.trim().toLowerCase();
-  const strippedBoth = lower.replace(/^[\d\W_]+|[\d\W_]+$/g, '');
-  const strippedEnd = lower.replace(/[\d\W_]+$/g, '');
+  const strippedBoth = lower.replaceAll(/^[\d\W_]+|[\d\W_]+$/g, '');
+  const strippedEnd = lower.replaceAll(/[\d\W_]+$/g, '');
   const bases = new Set([lower, strippedBoth, strippedEnd]);
   const candidates = new Set<string>();
 
@@ -135,7 +135,7 @@ const weakCandidates = (value: string) => {
     if (!base) continue;
 
     for (const variant of [base, decodeLeet(base, LEET_MAP_I), decodeLeet(base, LEET_MAP_L)]) {
-      const cleaned = variant.replace(/[^a-z]/g, '');
+      const cleaned = variant.replaceAll(/[^a-z]/g, '');
 
       if (!cleaned) continue;
 

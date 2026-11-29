@@ -1,4 +1,5 @@
-import { type FileDiffMetadata, getFiletypeFromFileName } from '@pierre/diffs';
+import { getFiletypeFromFileName } from '@pierre/diffs';
+import type { FileDiffMetadata } from '@pierre/diffs';
 
 import { bundledLanguages } from './languages';
 

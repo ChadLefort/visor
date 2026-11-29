@@ -58,6 +58,7 @@ export const boardKey = (board: JiraBoard) =>
 export const rememberCardHeights = (board: string, heights: Record<string, number[]>) => {
   const shape = boardShapes.getState().boards[board];
 
-  if (shape && JSON.stringify(shape.heights) !== JSON.stringify(heights))
+  if (shape && JSON.stringify(shape.heights) !== JSON.stringify(heights)) {
     rememberBoard(board, { ...shape, heights });
+  }
 };

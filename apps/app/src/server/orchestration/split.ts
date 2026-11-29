@@ -1,11 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
-import {
-  AgentDoc,
-  type Conversation,
-  type ConversationId,
-  type Tx,
-} from '@earendil-works/pi-durable';
+import { AgentDoc } from '@earendil-works/pi-durable';
+import type { Conversation, ConversationId, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import { instanceRefusal } from '@visor/shared/instance-refusal';
 import type { EditSplit, SplitLine } from '@visor/shared/orchestration';
@@ -19,22 +15,26 @@ import {
   runStages,
   startingWorkflow,
   storedWorkflowId,
-  type WorkflowConfig,
   workflowLookup,
 } from '@visor/shared/workflow-config';
+import type { WorkflowConfig } from '@visor/shared/workflow-config';
 
 import { projectWorkflowOf } from '~/server/chats/projects';
-import { inheritedBy, type StartChat } from '~/server/chats/start-chat-tool';
+import { inheritedBy } from '~/server/chats/start-chat-tool';
+import type { StartChat } from '~/server/chats/start-chat-tool';
 import type { FeatureContext } from '~/server/runtime/feature-context';
-import { ItemDoc, requireItem, type StoredItem, WORKFLOW_ENTRY } from '~/server/workflow/documents';
+import { ItemDoc, requireItem, WORKFLOW_ENTRY } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
 import { moveItemToStage, stageInstructions, workflowContext } from '~/server/workflow/transitions';
 
 import { chatRunPlan, chatStartedMessage, runPublishes, stopsAfterOf } from './chat-runs';
-import { noteRuns, publicSplit, runKey, SplitDoc, type StoredRun } from './documents';
+import { noteRuns, publicSplit, runKey, SplitDoc } from './documents';
+import type { StoredRun } from './documents';
 import { checkLines } from './lines';
-import { isRemote, type Peers, placedOn, startRemote } from './remote-runs';
+import { isRemote, placedOn, startRemote } from './remote-runs';
+import type { Peers } from './remote-runs';
 import { askInstance } from './run-instances';
 import { branchStem } from './stem';
 
@@ -155,11 +155,12 @@ const lineWorkflow = async (
 
   if (line.workflow) return storedWorkflowId(settings, line.workflow);
 
-  if (!project)
+  if (!project) {
     return storedWorkflowId(
       settings,
       item.workflow ?? (chat ? RESEARCH_ONLY_WORKFLOW.id : undefined),
     );
+  }
 
   return startingWorkflow(settings, {
     projectWorkflow: await projectWorkflowOf(
@@ -182,7 +183,7 @@ const plannedRun = async (
   const project = line.project ?? item.sourceRepo;
 
   // On another instance a workflow id is only a hint, which that instance follows if it has it.
-  if (line.instance)
+  if (line.instance) {
     return {
       ...lineRun(item, line, project, stem),
       attempt: randomUUID(),
@@ -192,6 +193,7 @@ const plannedRun = async (
         name: dependencies.peers.other(line.instance)?.name ?? new URL(line.instance).host,
       },
     };
+  }
 
   const workflow = await lineWorkflow(dependencies, settings, planning, line, project);
 
@@ -289,8 +291,9 @@ const recordRuns = async (
     const kind = findStage(itemWorkflow(workflowOf, current), current.stage)?.kind;
 
     // A chat starts runs whenever the owner says; staged work only from its split lane.
-    if (split.mode !== 'chat' && kind !== 'split' && kind !== 'runs')
+    if (split.mode !== 'chat' && kind !== 'split' && kind !== 'runs') {
       throw stale('This work is past the stages that start runs.');
+    }
 
     split.runs.push(...structuredClone(runs));
     split.used.push(...runs.map((run) => run.line));
@@ -649,7 +652,7 @@ export const startRecorded = async (dependencies: SplitDependencies, key: string
   const started = batch.filter((run) => !admitted.away[run.key]).map((run) => run.key);
   const settled = await settleStart(dependencies, conversation, admitted, started);
 
-  if (started.length)
+  if (started.length) {
     await conversation.submit(
       {
         type: 'input',
@@ -659,10 +662,12 @@ export const startRecorded = async (dependencies: SplitDependencies, key: string
       },
       dependencies.context,
     );
+  }
 
   await conversation.commit(async (tx) => {
-    for (const run of (await tx.doc(SplitDoc, conversation.id)).runs)
+    for (const run of (await tx.doc(SplitDoc, conversation.id)).runs) {
       if (started.includes(run.key)) run.started = true;
+    }
   }, dependencies.context);
 
   return readSplit(dependencies, key);

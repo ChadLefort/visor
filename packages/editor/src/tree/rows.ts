@@ -1,7 +1,9 @@
-import { FILE_TREE_TAG_NAME, type FileTree } from '@pierre/trees';
+import { FILE_TREE_TAG_NAME } from '@pierre/trees';
+import type { FileTree } from '@pierre/trees';
 import { deepActiveElement } from '@visor/ui/vim/keys';
 import type { MotionKey } from '@visor/ui/vim/motions';
-import { type KeyboardEvent, useRef } from 'react';
+import { useRef } from 'react';
+import type { KeyboardEvent } from 'react';
 
 import { plainPath, topMost } from './paths';
 
@@ -30,7 +32,7 @@ const held = (event: KeyboardEvent) => event.ctrlKey || event.metaKey || event.a
 const NOT_WHILE_MARKING = new Set(['a', 'A', 'r', 'u', 'l', 'o', 'Enter', '/']);
 
 const extendBy = (key: 'ArrowDown' | 'ArrowUp', times: number) => {
-  for (let at = 0; at < times; at += 1)
+  for (let at = 0; at < times; at += 1) {
     deepActiveElement()?.dispatchEvent(
       new KeyboardEvent('keydown', {
         key,
@@ -40,6 +42,7 @@ const extendBy = (key: 'ArrowDown' | 'ArrowUp', times: number) => {
         composed: true,
       }),
     );
+  }
 };
 
 const useMarkingSelection = (

@@ -37,7 +37,7 @@ const record = () => {
 // serve-sim's start, which boots and attaches; like the real one, it refuses a second start while
 // one is still attaching.
 const start = async () => {
-  if (attaching)
+  if (attaching) {
     return Response.json(
       {
         ok: false,
@@ -46,6 +46,7 @@ const start = async () => {
       },
       { status: 500 },
     );
+  }
 
   attaching = values['hold-start']
     ? new Promise((resolve) => {
@@ -102,11 +103,13 @@ const server = Bun.serve({
     if (
       (url.pathname === '/vendor/serve-sim/helper/ws' || url.pathname === '/vendor/serve-emu/ws') &&
       bun.upgrade(request, { data: { android: url.pathname.includes('serve-emu') } })
-    )
+    ) {
       return undefined;
+    }
 
-    if (url.pathname === '/vendor/serve-sim/api')
+    if (url.pathname === '/vendor/serve-sim/api') {
       return Response.json(attached ? { device: url.searchParams.get('device') } : null);
+    }
 
     if (url.pathname === '/vendor/serve-sim/grid/api/start') return start();
 
@@ -116,12 +119,13 @@ const server = Bun.serve({
 
     if (url.pathname.endsWith('/stream-settings')) return streamSettings(request);
 
-    if (url.pathname.endsWith('/stream.mjpeg'))
+    if (url.pathname.endsWith('/stream.mjpeg')) {
       return new Response(
         new ReadableStream({
           start: (controller) => controller.enqueue(new TextEncoder().encode('--frame\r\n')),
         }),
       );
+    }
 
     return new Response('Not found', { status: 404 });
   },

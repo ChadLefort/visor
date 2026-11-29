@@ -6,7 +6,8 @@ import { INSTANCE_QUERY, WORKER_MESSAGE } from '@visor/shared/web-shell';
 import { useEffect, useEffectEvent, useRef } from 'react';
 
 import { framesInstance, resumeInstance, showInstance } from '~/web/instances/frame';
-import { type InstanceChoice, useListedInstances } from '~/web/instances/useInstances';
+import { useListedInstances } from '~/web/instances/useInstances';
+import type { InstanceChoice } from '~/web/instances/useInstances';
 import { useSelectedTicket } from '~/web/router/workspace-state';
 import { desktopBridge } from '~/web/shared/desktop-bridge';
 
@@ -16,9 +17,9 @@ const openInstancePage = (href: string, instances: InstanceChoice[]) => {
   if (!target || !instances.some((instance) => instance.url === target.origin)) return;
 
   // Through the timer that gives up on it, so an unreachable one reaches the recovery screen.
-  if (framesInstance(target.origin))
+  if (framesInstance(target.origin)) {
     resumeInstance(target.origin, `${target.pathname}${target.search}`);
-  else window.location.assign(target.href);
+  } else window.location.assign(target.href);
 };
 
 const messageField = (event: MessageEvent<unknown>, type: string, field: string) => {
@@ -32,8 +33,9 @@ const messageField = (event: MessageEvent<unknown>, type: string, field: string)
     !('type' in data) ||
     data.type !== type ||
     !(field in data)
-  )
+  ) {
     return undefined;
+  }
 
   const value: unknown = (data as Record<string, unknown>)[field];
 
@@ -83,8 +85,9 @@ export const NotificationListener = () => {
   const launched = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
-    if (launched.current === undefined)
+    if (launched.current === undefined) {
       launched.current = new URLSearchParams(window.location.search).get(INSTANCE_QUERY);
+    }
 
     const href = launched.current;
 

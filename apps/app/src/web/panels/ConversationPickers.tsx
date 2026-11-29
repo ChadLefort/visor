@@ -3,7 +3,8 @@ import { keepDeleteKeys } from '@visor/ui/autocomplete-keys';
 import { Button, IconButton, Input } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { MessageSquarePlus } from 'lucide-react';
-import { type FC, type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { FC, ReactNode } from 'react';
 import {
   Autocomplete,
   DialogTrigger,

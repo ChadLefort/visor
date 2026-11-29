@@ -1,5 +1,6 @@
 import type { Dashboard } from '@visor/shared/dashboard';
-import { FRAME_LIMITS, type FrameChat } from '@visor/shared/frame';
+import { FRAME_LIMITS } from '@visor/shared/frame';
+import type { FrameChat } from '@visor/shared/frame';
 import type { LinkMember } from '@visor/shared/link';
 import { maskSecrets } from '@visor/shared/secret-text';
 import type { Message, Ticket } from '@visor/shared/types';
@@ -36,12 +37,13 @@ const shown = (text: string) => clip(maskSecrets(text).trim(), FRAME_LIMITS.chat
 const frameMessage = (message: Message, members: readonly LinkMember[]) => {
   const id = clip(message.id, 200);
 
-  if (!isReport(message))
+  if (!isReport(message)) {
     return {
       id,
       from: message.role === 'user' ? ('owner' as const) : ('visor' as const),
       text: shown(message.text),
     };
+  }
 
   return {
     id,

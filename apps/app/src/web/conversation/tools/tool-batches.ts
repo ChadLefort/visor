@@ -41,16 +41,17 @@ export const timelineItems = (messages: Message[], tools: LiveTool[]) => {
 
     const last = items.at(-1);
 
-    if (message.role !== 'tool' || standsAlone(message))
+    if (message.role !== 'tool' || standsAlone(message)) {
       items.push({ type: 'message', message, liveTool, index });
-    else if (last?.type === 'batch') last.calls.push({ message, liveTool });
-    else
+    } else if (last?.type === 'batch') last.calls.push({ message, liveTool });
+    else {
       items.push({
         type: 'batch',
         // A live tool's id is its call's, so the batch survives the call reaching the transcript.
         key: message.toolCallId ?? message.id,
         calls: [{ message, liveTool }],
       });
+    }
   }
 
   return items;

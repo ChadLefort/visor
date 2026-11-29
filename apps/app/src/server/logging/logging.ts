@@ -1,5 +1,4 @@
 import {
-  type Config,
   configure,
   getAnsiColorFormatter,
   getConfig,
@@ -7,6 +6,7 @@ import {
   getTextFormatter,
   isLogLevel,
 } from '@logtape/logtape';
+import type { Config } from '@logtape/logtape';
 
 import { memoPromise } from '~/server/cache/promises';
 import { errorReportSink } from '~/server/error-reports/log-sink';

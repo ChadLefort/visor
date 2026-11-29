@@ -1,7 +1,9 @@
 import { useNavigate } from '@tanstack/react-router';
 import type { Dashboard } from '@visor/shared/dashboard';
-import { isChat, type Ticket } from '@visor/shared/types';
-import { paletteViews, type View, viewById, type ViewId } from '@visor/shared/views';
+import { isChat } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
+import { paletteViews, viewById } from '@visor/shared/views';
+import type { View, ViewId } from '@visor/shared/views';
 import { runCommand, useRegisteredCommands } from '@visor/ui/commands/registry';
 import { keyLabel, useKeybindings } from '@visor/ui/keys/keymap';
 import { FolderGit2, MessageSquare, Settings, SquarePen, Ticket as TicketIcon } from 'lucide-react';
@@ -14,12 +16,8 @@ import { useViews } from '~/web/views/useViews';
 import { VIEW_ICONS } from '~/web/views/view-icons';
 import { SHOW_KEYS } from '~/web/vim/command-ids';
 
-import {
-  type Entry,
-  type PaletteCategory,
-  type Section,
-  useSearchSections,
-} from './useSearchSections';
+import { useSearchSections } from './useSearchSections';
+import type { Entry, PaletteCategory, Section } from './useSearchSections';
 
 const goToEntries = (
   views: readonly View[],

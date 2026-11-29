@@ -7,9 +7,9 @@ import {
   delimitersOf,
   findSurrounding,
   renameSurroundingTag,
-  type SurroundEdit,
   tagDelimiters,
 } from './surround-text';
+import type { SurroundEdit } from './surround-text';
 
 const applied = (text: string, { changes }: SurroundEdit) =>
   changes.reduceRight(

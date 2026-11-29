@@ -10,7 +10,6 @@ import {
   JIRA_BROWSE_PATH,
   JIRA_KEY,
   JIRA_KEY_PREFIX,
-  type JiraBoard,
   jiraBoardJql,
   JiraBoardSchema,
   jiraBoardSubtasksJql,
@@ -18,6 +17,7 @@ import {
   linkedProjectKeys,
   subtaskCards,
 } from './jira-panel';
+import type { JiraBoard } from './jira-panel';
 import { DELIVERY_BOARD } from './jira-panel.fixture';
 import { isTicketKey } from './tasks/local-tasks';
 
@@ -112,7 +112,7 @@ test('a board read from Jira matches statuses by id, so a rename in Jira keeps w
       { name: 'In Progress', statuses: [{ id: '3', name: 'In Progress' }] },
       { name: 'Done', statuses: [{ id: '10006', name: 'Done' }] },
     ],
-    stages: { 10000: 'new', 3: 'building', 10006: 'ignore' },
+    stages: { 10_000: 'new', 3: 'building', 10_006: 'ignore' },
   };
 
   expect(jiraBoardJql(board)).toBe(

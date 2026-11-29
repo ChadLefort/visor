@@ -2,18 +2,8 @@ import { ownerPushPass } from '~/server/workspaces/push-hook';
 
 import { tag } from '../reflog';
 import { READ_TIMEOUT_MS } from '../run';
-import {
-  commitLines,
-  count,
-  type Kind,
-  localBranch,
-  outcome,
-  plan,
-  type PlanContext,
-  type Planner,
-  plural,
-  refusal,
-} from './plan';
+import { commitLines, count, localBranch, outcome, plan, plural, refusal } from './plan';
+import type { Kind, PlanContext, Planner } from './plan';
 
 const FETCH_TIMEOUT_MS = 60_000;
 
@@ -42,7 +32,7 @@ export const pull: Planner<Kind<'pull'>> = async (context) => {
 
   if (!behind) return refusal(summary, `${branch} already has everything on ${upstream.name}.`);
 
-  if (ahead)
+  if (ahead) {
     return refusal(
       summary,
       `${branch} and ${upstream.name} have both moved on: ${plural(ahead, 'commit')} here and ${plural(behind, 'commit')} there.`,
@@ -51,6 +41,7 @@ export const pull: Planner<Kind<'pull'>> = async (context) => {
         { label: 'Merge upstream', action: { kind: 'merge', branch: upstream.name, into: branch } },
       ],
     );
+  }
 
   return plan({
     summary: `Fast-forward ${branch} by ${plural(behind, 'commit')} from ${upstream.name}`,
@@ -74,8 +65,9 @@ export const push: Planner<Kind<'push'>> = async (context, { branch, remote, for
 
   if (!local) return refusal(summary, `There's no branch called ${branch}.`);
 
-  if (!context.status.remotes.includes(remote))
+  if (!context.status.remotes.includes(remote)) {
     return refusal(summary, `There's no remote called ${remote}.`);
+  }
 
   const remoteRef = `refs/remotes/${remote}/${branch}`;
   const there = context.refs.refs.find((ref) => ref.ref === remoteRef)?.target;
@@ -88,15 +80,17 @@ export const push: Planner<Kind<'push'>> = async (context, { branch, remote, for
 
   const onlyThere = there ? await commitLines(context.git, [there, '--not', local.ref]) : [];
 
-  if (onlyThere.length && !force)
+  if (onlyThere.length && !force) {
     return refusal(
       summary,
       `${remote}/${branch} has ${plural(onlyThere.length, 'commit')} this branch doesn't. Pull first, or push with force.`,
       [{ label: 'Push with force', action: { kind: 'push', branch, remote, force: true } }],
     );
+  }
 
-  if (!going.length && !onlyThere.length)
+  if (!going.length && !onlyThere.length) {
     return refusal(summary, `${remote} already has ${branch}.`);
+  }
 
   const isDefault = branch === context.status.defaultBranch;
 

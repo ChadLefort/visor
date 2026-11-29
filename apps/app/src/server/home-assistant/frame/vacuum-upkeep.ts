@@ -75,8 +75,14 @@ const part = (found: Found, home: UpkeepHome): FrameVacuumPart[] => {
   const { id, key, entity } = found;
   const value = number(entity.state);
 
-  if (domainOf(id) !== 'sensor' || !CONSUMABLE.test(key) || !PART.test(key) || value === undefined)
+  if (
+    domainOf(id) !== 'sensor' ||
+    !CONSUMABLE.test(key) ||
+    !PART.test(key) ||
+    value === undefined
+  ) {
     return [];
+  }
 
   const unit = unitOf(entity);
   // "Main brush time left" says "Main brush": the bar and the hours beside it say the rest.
@@ -113,8 +119,13 @@ const fact = (found: Found, home: UpkeepHome) => {
   const { id, key, entity } = found;
   const deviceClass = text(entity.attributes.device_class);
 
-  if (domainOf(id) !== 'binary_sensor' || NOT_DOCK.test(key) || deviceClass === 'battery_charging')
+  if (
+    domainOf(id) !== 'binary_sensor' ||
+    NOT_DOCK.test(key) ||
+    deviceClass === 'battery_charging'
+  ) {
     return [];
+  }
 
   if (entity.state !== 'on' && entity.state !== 'off') return [];
 

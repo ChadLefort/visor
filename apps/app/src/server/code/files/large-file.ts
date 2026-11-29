@@ -1,4 +1,5 @@
-import { readSync, type Stats } from 'node:fs';
+import { readSync } from 'node:fs';
+import type { Stats } from 'node:fs';
 import { ReadableStream as WebReadableStream } from 'node:stream/web';
 
 import type { CodeFile } from '@visor/shared/code/code';
@@ -9,12 +10,12 @@ import { MAX_FILE_SIZE } from './revision';
 import {
   BINARY_FILE,
   BINARY_SNIFF_BYTES,
-  type FileEncoding,
   markedEncoding,
   NOT_UTF8,
   UTF8,
   WINDOWS_1252,
 } from './text-encoding';
+import type { FileEncoding } from './text-encoding';
 
 // Past this a tab costs too much memory to hold.
 const MAX_VIEW_BYTES = 50 * 1024 * 1024;

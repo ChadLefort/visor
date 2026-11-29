@@ -24,8 +24,9 @@ const graphOf = (path: string, query: Partial<Parameters<typeof readGraph>[1]> =
 const allPages = async (path: string, lanes = 12) => {
   const pages: Page[] = [await graphOf(path, { lanes })];
 
-  while (pages.at(-1)?.cursor)
+  while (pages.at(-1)?.cursor) {
     pages.push(await graphOf(path, { lanes, cursor: pages.at(-1)?.cursor ?? '' }));
+  }
 
   return pages;
 };
@@ -51,8 +52,9 @@ test('lines run on from row to row and page to page, through 500 commits on 8 li
   expect(rows.length).toBe(Number(gitAt(path, 'rev-list', '--count', '--all')));
   expect(new Set(rows.map((row) => row.id)).size).toBe(rows.length);
 
-  for (const [at, row] of rows.slice(1).entries())
+  for (const [at, row] of rows.slice(1).entries()) {
     expect([at, edges(row, 'top')]).toEqual([at, edges(rows[at], 'bottom')]);
+  }
 });
 
 test('lines past the cap fold into its last column, still continuous, and count what it holds', async () => {
@@ -78,8 +80,9 @@ test('lines past the cap fold into its last column, still continuous, and count 
     ),
   ).toBe(2);
 
-  for (const [at, row] of page.rows.slice(1).entries())
+  for (const [at, row] of page.rows.slice(1).entries()) {
     expect([at, edges(row, 'top')]).toEqual([at, edges(page.rows[at], 'bottom')]);
+  }
 });
 
 test('a cursor from before a ref moved asks for the graph again', async () => {
@@ -173,11 +176,12 @@ test('a search finds commits by id prefix, author or message on any page, and le
   expect(byHash.search?.matches.every(({ id, row }) => rows[row].id === id)).toBe(true);
   expect(plain.search).toBeNull();
 
-  for (const query of ['rattmann', 'DOUG@APERTURE', 'apologise for'])
+  for (const query of ['rattmann', 'DOUG@APERTURE', 'apologise for']) {
     expect((await graphOf(path, { query })).search).toEqual({
       total: 1,
       matches: [{ id: rows[0].id, row: 0 }],
     });
+  }
 
   expect((await graphOf(path, { query: 'cafe' })).search?.total).toBe(0);
 

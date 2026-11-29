@@ -2,14 +2,8 @@ import { expect, it } from 'bun:test';
 
 import { combineRuns } from './baseline';
 import { compareResults, formatComparison } from './compare';
-import {
-  CONTRACT_VERSION,
-  type Kind,
-  measured,
-  type Metric,
-  type Result,
-  ResultSchema,
-} from './metrics';
+import { CONTRACT_VERSION, measured, ResultSchema } from './metrics';
+import type { Kind, Metric, Result } from './metrics';
 
 const result = (metrics: Metric[]): Result => ({
   contractVersion: CONTRACT_VERSION,

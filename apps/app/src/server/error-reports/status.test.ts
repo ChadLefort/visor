@@ -65,19 +65,21 @@ test('reports are off until the setting is on, and the server keeps its own addr
 test.each(['DO_NOT_TRACK', 'DISABLE_ERROR_REPORTING'])(
   'a set %s turns reports off whatever the setting says, and names itself',
   (variable) => {
-    for (const value of ['1', 'true', 'yes'])
+    for (const value of ['1', 'true', 'yes']) {
       expect(state(true, { ...ADDRESSES, [variable]: value })).toEqual({
         status: { state: 'blocked', variable },
       });
+    }
   },
 );
 
 test('empty, 0 and false leave the variables unset', () => {
-  for (const value of ['', '0', 'false', 'FALSE', ' 0 '])
+  for (const value of ['', '0', 'false', 'FALSE', ' 0 ']) {
     expect(
       state(true, { ...ADDRESSES, DO_NOT_TRACK: value, DISABLE_ERROR_REPORTING: value }).status
         .state,
     ).toBe('on');
+  }
 });
 
 test('a page may connect to Sentry only when reports could be on', () => {

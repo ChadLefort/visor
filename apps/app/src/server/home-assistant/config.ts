@@ -1,11 +1,11 @@
 import {
-  type HomeAssistantUpdate,
   HomeAssistantUpdateSchema,
-  type VoicePeRing,
   VoicePeRingSchema,
 } from '@visor/shared/integrations/home-assistant';
+import type { HomeAssistantUpdate, VoicePeRing } from '@visor/shared/integrations/home-assistant';
 import { parseRequest } from '@visor/shared/responses';
-import { type AgentSettings, AgentSettingsSchema } from '@visor/shared/types';
+import { AgentSettingsSchema } from '@visor/shared/types';
+import type { AgentSettings } from '@visor/shared/types';
 import * as z from 'zod';
 import * as mini from 'zod/mini';
 

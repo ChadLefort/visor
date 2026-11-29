@@ -6,7 +6,8 @@ import type { NeedDismissalInput } from '@visor/shared/needs-you-dismissals';
 import { random } from '~/server/todos/start-checks.fixture';
 
 import { memoryDismissals } from './dismissal-store.fixture';
-import { createDismissalSync, type DismissalSync } from './dismissal-sync';
+import { createDismissalSync } from './dismissal-sync';
+import type { DismissalSync } from './dismissal-sync';
 
 type Instance = { url: string; sync: DismissalSync; clock: { now: number } };
 
@@ -51,7 +52,7 @@ const group = (names: string[], start = Date.parse('2026-11-20T15:00:00.000Z')) 
     cut: (a: Instance, b: Instance) => cut.add(between(a.url, b.url)),
     heal: (a: Instance, b: Instance) => cut.delete(between(a.url, b.url)),
     settle: async () => {
-      while (going.size) await Promise.allSettled([...going]);
+      while (going.size) await Promise.allSettled(going);
     },
     ask: async (asker: Instance, other: Instance) => {
       if (cut.has(between(asker.url, other.url))) return;

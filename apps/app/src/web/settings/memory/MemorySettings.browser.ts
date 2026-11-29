@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { MemoryOverview, MemoryReviewInput, MemorySwitch } from '@visor/shared/memory';
-import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from '../fixtures.test-utils';
 import { expectSectionStill, openHeldSection, openSettings } from '../settings-layout.fixture';
@@ -198,10 +199,11 @@ test('with Vim, j and k move through the memories', async ({ page, openFixture }
 
   await row(page, 'About you').getByRole('link').focus();
 
-  for (const name of ['Bot notes', 'All projects', 'test-chamber'])
+  for (const name of ['Bot notes', 'All projects', 'test-chamber']) {
     await page.keyboard
       .press('j')
       .then(() => expect(row(page, name).getByRole('link')).toBeFocused());
+  }
 
   await page.keyboard.press('k');
   await expect(row(page, 'All projects').getByRole('link')).toBeFocused();
@@ -221,8 +223,9 @@ test('with Vim, j and k move through an open memory’s entries', async ({ page,
 
   await first('staging deploy').focus();
 
-  for (const text of ['Atlas hosts', 'Cake orders', 'turret choir'])
+  for (const text of ['Atlas hosts', 'Cake orders', 'turret choir']) {
     await page.keyboard.press('j').then(() => expect(first(text)).toBeFocused());
+  }
 
   await page.keyboard.press('k');
   await expect(first('Cake orders')).toBeFocused();
@@ -230,11 +233,11 @@ test('with Vim, j and k move through an open memory’s entries', async ({ page,
 
 const answerMemory = (request: Request) => memoryBackend().handle(request);
 
-for (const width of [1440, 390])
+for (const width of [1440, 390]) {
   for (const [view, at] of [
     ['the list', 'memory'],
     ['an open memory', 'memory?memory=memory'],
-  ] as const)
+  ] as const) {
     test(`${view} loads into bones as tall as it was, without a shift, at ${width}px`, async ({
       page,
       openFixture,
@@ -251,3 +254,5 @@ for (const width of [1440, 390])
 
       await expectSectionStill(page, release, ['.memory-settings > *']);
     });
+  }
+}

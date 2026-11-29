@@ -55,11 +55,12 @@ const injectFault = async (fault: Fault, { credential, alias, original }: FaultF
     await symlink(alias, credential);
   }
 
-  if (fault === 'wrong-key')
+  if (fault === 'wrong-key') {
     await writeFile(
       credential,
       original.toString().replace(/"key":"[A-Za-z0-9_-]{64}"/, `"key":"${'x'.repeat(64)}"`),
     );
+  }
 };
 
 const undoFault = async (fault: Fault, { credential, alias, original }: FaultFiles) => {
@@ -134,7 +135,7 @@ const expectRestoredSessions = async (f: LocalFixture, headers: Headers, local: 
   }
 };
 
-for (const fault of faults)
+for (const fault of faults) {
   it(`refuses false-success password revocation with ${fault}, including same-inode SQLite rollback`, async () => {
     const f = await createLocalFixture();
 
@@ -176,6 +177,7 @@ for (const fault of faults)
     await restoreInPlace(f.database, snapshot);
     await expectRestoredSessions(f, headers, local.headers);
   });
+}
 
 it('treats an actually missing key as absent, commits revocation and notifies even if its observer fails', async () => {
   const f = await createLocalFixture();

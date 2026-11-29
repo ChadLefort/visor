@@ -4,7 +4,8 @@ import { chmod, mkdir, mkdtemp, rename, rm, symlink, writeFile } from 'node:fs/p
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { configure, getConfig, type LogRecord } from '@logtape/logtape';
+import { configure, getConfig } from '@logtape/logtape';
+import type { LogRecord } from '@logtape/logtape';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { writeCodeFile } from '../files/files';
@@ -80,8 +81,9 @@ it('lists and reads only indexed files, and reports matches by character', async
     unavailable: expect.any(String),
   });
 
-  for (const path of ['.env', 'src/link.txt', '../outside', join(root, 'src/app.ts')])
+  for (const path of ['.env', 'src/link.txt', '../outside', join(root, 'src/app.ts')]) {
     await expect(finders.read(root, path)).rejects.toThrow('not in this folder');
+  }
 
   expect((await finders.files(root, 'ap.ts', 5)).files[0]?.path).toBe('src/app.ts');
 

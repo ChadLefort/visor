@@ -1,11 +1,8 @@
-import { type GithubPull, type GithubPulls, pullId, uniquePulls } from '@visor/shared/github';
+import { pullId, uniquePulls } from '@visor/shared/github';
+import type { GithubPull, GithubPulls } from '@visor/shared/github';
 
-import {
-  applyFilter,
-  countFilters,
-  type FilterDef,
-  includesText,
-} from '~/web/shared/filters/filters';
+import { applyFilter, countFilters, includesText } from '~/web/shared/filters/filters';
+import type { FilterDef } from '~/web/shared/filters/filters';
 
 import { AUTHORED_FILTERS } from './filters';
 

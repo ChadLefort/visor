@@ -3,7 +3,8 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { GitGraphRow, GitTarget } from '@visor/shared/git';
 import { Input } from '@visor/ui/controls';
 import { relativeTime } from '@visor/ui/display-time';
-import { type FC, type RefObject, useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
+import type { FC, RefObject } from 'react';
 import {
   Autocomplete,
   Dialog,

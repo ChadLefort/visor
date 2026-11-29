@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 // A split's run and its orchestrator open each other from the sidebar and the Runs panel whatever
 // is open now, through the real workspace. Where one is a chat and the other staged work, a press
@@ -63,8 +64,8 @@ const open = async (page: Page, openFixture: OpenFixture, split: Split) => {
   return at;
 };
 
-for (const split of Object.keys(SPLITS) as Split[])
-  for (const width of [1280, 390])
+for (const split of Object.keys(SPLITS) as Split[]) {
+  for (const width of [1280, 390]) {
     test.describe(`the ${split} split at ${width}px`, () => {
       test.use({ viewport: { width, height: 844 }, hasTouch: width < 760 });
 
@@ -91,6 +92,8 @@ for (const split of Object.keys(SPLITS) as Split[])
         await expectOpen(page, runAt, 'Goal: test split runs across instances');
       });
     });
+  }
+}
 
 test("Enter on a chat's run row and on its orchestrator's opens each", async ({
   page,

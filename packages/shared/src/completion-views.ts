@@ -30,8 +30,9 @@ export const withCompletionView = (
     !views.trackingSince ||
     completion.at < views.trackingSince ||
     views.viewed[ticket.conversationId] === completion.id
-  )
+  ) {
     return ticket;
+  }
 
   return { ...ticket, unseenCompletion: true };
 };

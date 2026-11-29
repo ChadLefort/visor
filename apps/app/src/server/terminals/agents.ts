@@ -1,11 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
-import {
-  AGENT_CLIS,
-  type AgentIdSchema,
-  type AgentPlace,
-  type StartAgent,
-} from '@visor/shared/terminals';
+import { AGENT_CLIS } from '@visor/shared/terminals';
+import type { AgentIdSchema, AgentPlace, StartAgent } from '@visor/shared/terminals';
 import type * as z from 'zod/mini';
 
 import { homeDirectory } from '~/server/runtime/home';

@@ -1,4 +1,5 @@
-import { type FC, lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import type { FC } from 'react';
 
 import type { RemoveTicketProps } from './RemoveDialog';
 

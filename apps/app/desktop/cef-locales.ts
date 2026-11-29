@@ -9,8 +9,9 @@ export const keepEnglishLocales = async (framework: string) => {
   const resources = join(framework, 'Resources');
   const locales = (await readdir(resources)).filter((name) => name.endsWith('.lproj'));
 
-  if (!locales.includes('en.lproj'))
+  if (!locales.includes('en.lproj')) {
     throw new Error('The Chromium framework has no English strings.');
+  }
 
   await Promise.all(
     locales

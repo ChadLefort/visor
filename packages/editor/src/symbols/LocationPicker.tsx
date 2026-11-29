@@ -1,11 +1,13 @@
 import { useQueries } from '@tanstack/react-query';
 import { usePickerKeys } from '@visor/ui/vim/usePickerKeys';
-import { type FC, type Key, type ReactNode, type Ref, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { FC, Key, ReactNode, Ref } from 'react';
 import { Autocomplete } from 'react-aria-components';
 
 import { CodeFile } from '../browser/CodeFile';
 import { FinderKeys, FinderOverlay, FinderPrompt } from '../finder/FinderParts';
-import { FinderResults, type Row } from '../finder/FinderResults';
+import { FinderResults } from '../finder/FinderResults';
+import type { Row } from '../finder/FinderResults';
 import type { CodeLocation } from '../lsp/file-editor-lsp';
 import { codeFileOptions } from '../queries';
 import '../finder/assets/finder.css';

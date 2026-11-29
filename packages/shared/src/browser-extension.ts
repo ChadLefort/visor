@@ -17,8 +17,8 @@ export const EXTENSION_LIMITS = {
 } as const;
 
 export const EXTENSION_RECEIVER_POLICY = {
-  pollMs: 2_000,
-  leaseMs: 8_000,
+  pollMs: 2000,
+  leaseMs: 8000,
   receiptMs: 5 * 60_000,
   receipts: 128,
 } as const;
@@ -148,8 +148,9 @@ export const encodeExtensionCode = (value: { origin: string; claim: string }) =>
     .replace(/=+$/, '')}`;
 
 export const decodeExtensionCode = (code: string) => {
-  if (code.length > 8192 || !/^visor-extension:[A-Za-z0-9_-]+$(?![\s\S])/.test(code))
+  if (code.length > 8192 || !/^visor-extension:[A-Za-z0-9_-]+$(?![\s\S])/.test(code)) {
     throw new Error('Paste a valid connection code from Visor.');
+  }
 
   const { origin, claim } = ExtensionCodeSchema.parse(
     JSON.parse(
@@ -271,7 +272,7 @@ export type ExtensionAck = z.infer<typeof ExtensionAckSchema>;
 
 export type ExtensionReceiver = z.infer<typeof ExtensionReceiverSchema>;
 
-export const EXTENSION_CAPTURE_BYTES = MAX_EXTENSION_IMAGE + 65536;
+export const EXTENSION_CAPTURE_BYTES = MAX_EXTENSION_IMAGE + 65_536;
 export const EXTENSION_LINK_PATH = '/api/link/browser-extension';
 export const LINK_EXTENSION_CONVERSATIONS = `${EXTENSION_LINK_PATH}/conversations` as const;
 export const LINK_EXTENSION_CAPTURE = `${EXTENSION_LINK_PATH}/capture` as const;

@@ -1,4 +1,5 @@
-import { type AnyRootRoute, createRoute, Outlet } from '@tanstack/react-router';
+import { createRoute, Outlet } from '@tanstack/react-router';
+import type { AnyRootRoute } from '@tanstack/react-router';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { GithubPullReview } from '@visor/shared/github';
@@ -111,8 +112,9 @@ export const pullChatBackend = ({ archived = false } = {}) => {
       return Response.json(guided, { status: 201 });
     }
 
-    if (request.method === 'GET' && pathname === '/api/conversations/archived')
+    if (request.method === 'GET' && pathname === '/api/conversations/archived') {
       return Response.json(archivedPage(url));
+    }
 
     const route = request.method === 'GET' ? routes[pathname] : undefined;
 

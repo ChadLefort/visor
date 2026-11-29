@@ -2,17 +2,14 @@ import type { JiraBoard } from '@visor/shared/jira-panel';
 import { Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Check } from 'lucide-react';
-import { type FC, useId, useState } from 'react';
+import { useId, useState } from 'react';
+import type { FC } from 'react';
 import { Label, TextField, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 
-import {
-  addStatuses,
-  boardStatusNames,
-  pickedStatuses,
-  type StatusChip,
-  statusChips,
-} from './move-to-statuses';
-import { useFieldError, type WorkflowForm } from './workflow-form';
+import { addStatuses, boardStatusNames, pickedStatuses, statusChips } from './move-to-statuses';
+import type { StatusChip } from './move-to-statuses';
+import { useFieldError } from './workflow-form';
+import type { WorkflowForm } from './workflow-form';
 
 type MoveToStatusesProps = { form: WorkflowForm; board: JiraBoard; disabled: boolean };
 

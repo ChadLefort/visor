@@ -3,7 +3,8 @@ import type { FC } from 'react';
 
 import { AgentGlyph } from '~/web/runs/agents/agent-identity';
 
-import { DefinitionEditor, type DefinitionEditorProps } from './DefinitionEditor';
+import { DefinitionEditor } from './DefinitionEditor';
+import type { DefinitionEditorProps } from './DefinitionEditor';
 import { SUBAGENT_KIND, subagentOff } from './kinds';
 
 const summary = (file: SubagentFile, look: SubagentLook | undefined) =>

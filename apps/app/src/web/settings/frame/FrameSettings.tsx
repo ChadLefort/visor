@@ -1,4 +1,5 @@
-import { FRAME_PAGE_PATH, type FrameSettingsView } from '@visor/shared/frame';
+import { FRAME_PAGE_PATH } from '@visor/shared/frame';
+import type { FrameSettingsView } from '@visor/shared/frame';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { ExternalLink } from 'lucide-react';

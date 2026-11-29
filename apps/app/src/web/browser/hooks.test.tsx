@@ -56,8 +56,9 @@ const renderSync = async (answer: Answer) => {
     handleRequest: async (request) => {
       const url = new URL(request.url);
 
-      if (url.pathname === '/api/conversations/archived')
+      if (url.pathname === '/api/conversations/archived') {
         return Response.json({ items: [], total: 0 });
+      }
 
       if (url.pathname !== '/api/conversations/exist') return;
 
@@ -107,7 +108,7 @@ it('clears nothing while the board has not answered, or when asking fails', asyn
 
     await waitFor(() => expect(asked.length).toBeGreaterThan(0));
 
-    if (answer === 'fails')
+    if (answer === 'fails') {
       await waitFor(() =>
         expect(
           queryClient
@@ -116,6 +117,7 @@ it('clears nothing while the board has not answered, or when asking fails', asyn
             .some((query) => query.state.status === 'error'),
         ).toBe(true),
       );
+    }
 
     await act(async () => {});
     expect(cleared).not.toContain(PROFILE);

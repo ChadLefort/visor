@@ -9,13 +9,15 @@ export const parseWorktreeArgs = (positionals: string[]): WorktreeArgs | string 
 
   if (positionals.length > 3) return 'Expected [local|origin] <ref> [name].';
 
-  if (positionals.length === 3 && !isScope(first))
+  if (positionals.length === 3 && !isScope(first)) {
     return 'With three arguments the first must be local or origin.';
+  }
 
-  if (isScope(first))
+  if (isScope(first)) {
     return second
       ? { scope: first, ref: second, name: third ?? second }
       : 'Name a ref after the scope.';
+  }
 
   return { scope: 'local', ref: first, name: second ?? first };
 };

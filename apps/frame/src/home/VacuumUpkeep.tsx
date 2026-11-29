@@ -1,6 +1,7 @@
 import type { FrameEntity } from '@visor/shared/frame';
 import type { FrameVacuumPart, FrameVacuumUpkeep } from '@visor/shared/frame-vacuum';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { useMinute } from '../time/clock';
 import { momentText } from '../time/moment';

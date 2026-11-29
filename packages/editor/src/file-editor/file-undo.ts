@@ -1,7 +1,8 @@
 import type { Text } from '@codemirror/state';
 
 import { saveCodeFile } from '../queries';
-import { draftKey, type FileUndo, isDraftDirty } from './drafts';
+import { draftKey, isDraftDirty } from './drafts';
+import type { FileUndo } from './drafts';
 import type { OtherFiles } from './file-edits';
 import { saveFile } from './session';
 import type { FileSession } from './session';

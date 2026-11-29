@@ -3,7 +3,8 @@ import { Button } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { Check, ChevronDown, Workflow } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { DialogTrigger, Heading, ListBox, ListBoxItem } from 'react-aria-components';
 
 const SESSION = ':session';

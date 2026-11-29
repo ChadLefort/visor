@@ -1,8 +1,5 @@
-import {
-  type AnsiSegment,
-  parseAnsiSegments,
-  stripAnsi,
-} from '@visor/cli-shared/features/github/ansi';
+import { parseAnsiSegments, stripAnsi } from '@visor/cli-shared/features/github/ansi';
+import type { AnsiSegment } from '@visor/cli-shared/features/github/ansi';
 import type { CliColor } from '@visor/cli-shared/theme/colors';
 
 export type GithubLogLine = {

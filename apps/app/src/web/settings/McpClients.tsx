@@ -2,14 +2,14 @@ import { useForm, useSelector } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
 import {
   AGENT_MCP_PATH,
-  type CreatedMcpClient,
   DEFAULT_MCP_TIER,
   MAX_MCP_CLIENT_NAME,
   MCP_TIER_INFO,
-  type McpClient,
   McpClientNameSchema,
 } from '@visor/shared/agent-mcp';
-import { MCP_TIERS, type McpTier } from '@visor/shared/tool-catalog';
+import type { CreatedMcpClient, McpClient } from '@visor/shared/agent-mcp';
+import { MCP_TIERS } from '@visor/shared/tool-catalog';
+import type { McpTier } from '@visor/shared/tool-catalog';
 import { errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button, Input } from '@visor/ui/controls';
@@ -20,7 +20,8 @@ import { PasswordField } from '@visor/ui/PasswordField';
 import { range, skeleton } from '@visor/ui/Skeleton';
 import { useCopy } from '@visor/ui/useCopy';
 import { Check, Copy, KeyRound, Trash2, TriangleAlert } from 'lucide-react';
-import { type FC, useId, useState } from 'react';
+import { useId, useState } from 'react';
+import type { FC } from 'react';
 import { Form, Label, Radio, RadioGroup, TextField } from 'react-aria-components';
 
 import { HelpTip } from '~/web/shared/HelpTip';
@@ -224,12 +225,13 @@ const ClientList: FC<ClientListProps> = ({ onRemove }) => {
 
   useRememberCounts(clients.data && { [COUNT]: clients.data.length });
 
-  if (clients.error)
+  if (clients.error) {
     return (
       <ErrorNotice retry={() => void clients.refetch()}>{errorText(clients.error)}</ErrorNotice>
     );
+  }
 
-  if (!clients.data)
+  if (!clients.data) {
     return last ? (
       <ul className="settings-links" {...skeleton('Loading MCP clients')}>
         {range(last).map((index) => (
@@ -241,9 +243,11 @@ const ClientList: FC<ClientListProps> = ({ onRemove }) => {
         <InlineBone chars={19} />
       </p>
     );
+  }
 
-  if (clients.data.length === 0)
+  if (clients.data.length === 0) {
     return <p className="settings-section-description">No MCP clients yet.</p>;
+  }
 
   return (
     <ul className="settings-links" aria-label="MCP clients">

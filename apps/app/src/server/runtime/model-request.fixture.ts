@@ -18,9 +18,10 @@ export const offeredIn = (messages: readonly RequestMessage[]) => {
 
     for (const { name } of message.toolsRemoved ?? []) tools.delete(name);
 
-    for (const [key, text] of Object.entries(message.sections ?? {}))
+    for (const [key, text] of Object.entries(message.sections ?? {})) {
       if (text === null) sections.delete(key);
       else sections.set(key, text);
+    }
   }
 
   return { tools, prompt: [...sections.values()].join('\n') };

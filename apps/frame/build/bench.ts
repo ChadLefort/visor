@@ -2,11 +2,13 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { type CDPSession, chromium, type Page } from '@playwright/test';
+import { chromium } from '@playwright/test';
+import type { CDPSession, Page } from '@playwright/test';
 import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame';
 
 import { fixtureHome } from '../src/testing/sections.fixture';
-import { FIXTURE_CODE, type FrameServer, startFrameServer } from '../src/testing/server.fixture';
+import { FIXTURE_CODE, startFrameServer } from '../src/testing/server.fixture';
+import type { FrameServer } from '../src/testing/server.fixture';
 import { buildFrame } from './bundle';
 
 /**
@@ -48,11 +50,13 @@ const instrument = (page: Page) =>
     document.addEventListener('click', () => (marks.click = performance.now()), true);
 
     new MutationObserver(() => {
-      if (marks.clock === undefined && document.querySelector('.clock-card'))
+      if (marks.clock === undefined && document.querySelector('.clock-card')) {
         marks.clock = performance.now();
+      }
 
-      if (marks.photo === undefined && document.querySelector('.slide.is-front'))
+      if (marks.photo === undefined && document.querySelector('.slide.is-front')) {
         marks.photo = performance.now();
+      }
 
       if (
         marks.tap !== undefined &&
@@ -194,13 +198,14 @@ const idle = async (page: Page, frame: FrameServer) => {
   // comes off.
   const home = fixtureHome();
 
-  for (let index = 0; index < 10; index++)
+  for (let index = 0; index < 10; index++) {
     frame.push('home', {
       ...home,
       entities: home.entities.map((entity) =>
         entity.id === 'light.porch' ? { ...entity, state: index % 2 ? 'off' : 'on' } : entity,
       ),
     });
+  }
 
   await showToday(30);
 

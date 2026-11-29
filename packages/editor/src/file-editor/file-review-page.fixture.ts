@@ -68,8 +68,9 @@ const fakeDisk = () => {
 
     if (!current) return Response.json({ error: 'Not listed.' }, { status: 400 });
 
-    if (saved.revision && saved.revision !== current.revision)
+    if (saved.revision && saved.revision !== current.revision) {
       return Response.json({ error: 'This file changed on disk.' }, { status: 409 });
+    }
 
     write(saved.path, saved.format ? options.reformat(saved.text) : saved.text);
     tell({ changed: [saved.path] });
@@ -116,8 +117,9 @@ const fakeDisk = () => {
 
     if (url.pathname === '/api/code/changes') return stream();
 
-    if (url.pathname === '/api/code/file')
+    if (url.pathname === '/api/code/file') {
       return request.method === 'POST' ? save(request) : read(url);
+    }
 
     if (url.pathname === '/api/code/new') return create(request);
 

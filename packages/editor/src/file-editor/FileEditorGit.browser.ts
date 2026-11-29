@@ -21,13 +21,14 @@ const gitMarks = (page: Page) =>
 
     const marks: Record<string, string> = {};
 
-    for (const name of ['added', 'changed', 'removed', 'removed-top'])
+    for (const name of ['added', 'changed', 'removed', 'removed-top']) {
       for (const mark of document.querySelectorAll(`.cm-git-${name}`)) {
         const { top } = mark.getBoundingClientRect();
         const number = numbers.find((item) => item.getBoundingClientRect().top === top);
 
         marks[number?.textContent ?? ''] = name;
       }
+    }
 
     return marks;
   });
@@ -58,8 +59,9 @@ test('marks take the theme’s Git colors', async ({ page, openEditor }) => {
   expect(
     await page.evaluate(() => {
       const color = (name: string) => {
-        const probe = document.body.appendChild(document.createElement('div'));
+        const probe = document.createElement('div');
 
+        document.body.append(probe);
         probe.style.color = `var(${name})`;
 
         const value = getComputedStyle(probe).color;

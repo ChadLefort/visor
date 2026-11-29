@@ -6,7 +6,8 @@ import {
   CopilotShownSchema,
   CopilotTakenSchema,
 } from '@visor/shared/code/copilot';
-import { type LspProvider, providerSettings } from '@visor/shared/code/lsp-providers';
+import { providerSettings } from '@visor/shared/code/lsp-providers';
+import type { LspProvider } from '@visor/shared/code/lsp-providers';
 import * as z from 'zod';
 
 // What the editor sends. A server reads any file it's asked about, so anything else stays out.
@@ -78,8 +79,9 @@ const suggestionAllowed = async (
 ) => {
   const name = data?.fileName;
 
-  if (name !== undefined && (typeof name !== 'string' || !name.startsWith(`${folder}/`)))
+  if (name !== undefined && (typeof name !== 'string' || !name.startsWith(`${folder}/`))) {
     return false;
+  }
 
   const uris = urisIn(data).map((uri) => inFolder(folder, uri));
   const paths = [typeof name === 'string' ? name.slice(folder.length + 1) : undefined, ...uris];
@@ -102,8 +104,9 @@ const movesAllowed = async (
   for (const { oldUri, newUri } of files as FileMove[]) {
     const from = inFolder(folder, oldUri);
 
-    if (from === undefined || inFolder(folder, newUri) === undefined || !(await listed(from)))
+    if (from === undefined || inFolder(folder, newUri) === undefined || !(await listed(from))) {
       return false;
+    }
   }
 
   return true;
@@ -220,8 +223,9 @@ export const createMessageAdapter = (provider: LspProvider, folder: string) => {
   return async (text: string, listed: (path: string) => Promise<boolean>) => {
     const message = parse(text);
 
-    if (!message || (provider === 'copilot' && !CopilotMessageSchema.safeParse(message).success))
+    if (!message || (provider === 'copilot' && !CopilotMessageSchema.safeParse(message).success)) {
       return undefined;
+    }
 
     const { method, params } = message;
 
@@ -233,8 +237,9 @@ export const createMessageAdapter = (provider: LspProvider, folder: string) => {
         params?.rootPath ||
         params?.workspaceFolders ||
         params?.initializationOptions !== undefined
-      )
+      ) {
         return undefined;
+      }
 
       if (provider !== 'copilot') return text;
 
@@ -243,15 +248,17 @@ export const createMessageAdapter = (provider: LspProvider, folder: string) => {
 
     if (typeof method !== 'string') return undefined;
 
-    if (provider === 'copilot' && REPORTS[method])
+    if (provider === 'copilot' && REPORTS[method]) {
       return z.safeParse(REPORTS[method], params).success ? text : undefined;
+    }
 
     if (OPEN_METHODS.has(method)) return text;
 
-    if (method === 'workspace/symbol')
+    if (method === 'workspace/symbol') {
       return typeof params?.query === 'string' && Object.keys(params).length === 1
         ? text
         : undefined;
+    }
 
     return (await fileMessageAllowed(method, params, folder, listed, provider === 'copilot'))
       ? text

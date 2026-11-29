@@ -1,15 +1,17 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 // oxlint-disable-next-line react-doctor/prefer-dynamic-import -- Both callers already load CodeMirror.
-import { Annotation, Compartment, EditorState, type Extension, Prec } from '@codemirror/state';
+import { Annotation, Compartment, EditorState, Prec } from '@codemirror/state';
+import type { Extension } from '@codemirror/state';
 // oxlint-disable-next-line react-doctor/prefer-dynamic-import -- Both callers already load CodeMirror.
 import {
   drawSelection,
   EditorView,
-  type KeyBinding,
   keymap,
   placeholder as placeholderText,
 } from '@codemirror/view';
-import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
+import type { KeyBinding } from '@codemirror/view';
+import { useLayoutEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 
 import { lengthLimit } from './length-limit';
 

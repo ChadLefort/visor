@@ -1,17 +1,15 @@
 import type { Api, Model } from '@earendil-works/pi-ai';
+import { resolveModelScopeWithDiagnostics } from '@earendil-works/pi-coding-agent';
+import type { ModelRuntime } from '@earendil-works/pi-coding-agent';
 import {
-  type ModelRuntime,
-  resolveModelScopeWithDiagnostics,
-} from '@earendil-works/pi-coding-agent';
-import {
-  type ChosenModels,
   isOffered,
   ModelFavoriteSchema,
-  type ModelPickerPreferences,
   ProviderModelsChoiceSchema,
 } from '@visor/shared/models/model-preferences';
+import type { ChosenModels, ModelPickerPreferences } from '@visor/shared/models/model-preferences';
 import { parseRequest } from '@visor/shared/responses';
-import { type ModelOption, modelReference } from '@visor/shared/types';
+import { modelReference } from '@visor/shared/types';
+import type { ModelOption } from '@visor/shared/types';
 
 export const parseFavoriteInput = (input: unknown) =>
   parseRequest(
@@ -48,8 +46,9 @@ export const chosenByPi = async (
 
   for (const { provider } of models) chosen[provider] ??= [];
 
-  for (const { model } of scopedModels)
+  for (const { model } of scopedModels) {
     if (!chosen[model.provider]?.includes(model.id)) chosen[model.provider]?.push(model.id);
+  }
 
   return chosen;
 };

@@ -1,11 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
-import {
-  type ConversationId,
-  defineExtension,
-  defineTool,
-  type DocumentReader,
-  section,
-} from '@earendil-works/pi-durable';
+import { defineExtension, defineTool, section } from '@earendil-works/pi-durable';
+import type { ConversationId, DocumentReader } from '@earendil-works/pi-durable';
 import { obj } from '@earendil-works/pi-schema';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
@@ -45,8 +40,9 @@ export const createPlanningExtension = (planning: PlanningContext) =>
         execute: async (_args, api, context) => {
           const item = await linkedOwner(api, api.conversationId, context);
 
-          if (!item)
+          if (!item) {
             throw new Error('Linked planning context is unavailable in this conversation.');
+          }
 
           return {
             output: [

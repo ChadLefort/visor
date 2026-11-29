@@ -3,7 +3,8 @@ import { afterEach, expect, test } from 'bun:test';
 import { CalendarEventSchema } from '@visor/shared/calendar';
 import { Hono } from 'hono';
 
-import { type ApiEnv, failure } from '~/lib/http/middleware.server';
+import { failure } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 
 import { CALENDAR_OWNER, calendarDraft, openCalendarFixture } from './calendar.fixture';
 import { createCalendarRoutes } from './route';

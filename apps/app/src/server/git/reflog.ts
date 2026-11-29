@@ -5,7 +5,8 @@ import { isMissing } from '@visor/shared/fs-errors';
 import type { GitUndoEntry } from '@visor/shared/git';
 
 import { checkedOutElsewhere } from './refs';
-import { type Git, READ_TIMEOUT_MS } from './run';
+import { READ_TIMEOUT_MS } from './run';
+import type { Git } from './run';
 
 const TAG = /^visor ([0-9a-z]+) ([a-z-]+(?::[0-9a-z]+)?) \[(.*?)\]/;
 
@@ -18,12 +19,12 @@ export type Tag = { id: string; message: string; env: Record<string, string> };
 
 export const tag = (kind: string, summary: string): Tag => {
   const id = `${Date.now().toString(36)}${crypto.getRandomValues(new Uint32Array(1))[0].toString(36)}`;
-  const message = `visor ${id} ${kind} [${summary.replace(/[\]\n]/g, ' ')}]`;
+  const message = `visor ${id} ${kind} [${summary.replaceAll(/[\]\n]/g, ' ')}]`;
 
   return { id, message, env: { GIT_REFLOG_ACTION: message } };
 };
 
-export const tagTime = (id: string) => parseInt(id.slice(0, 8), 36);
+export const tagTime = (id: string) => Number.parseInt(id.slice(0, 8), 36);
 
 export const deletedRef = (branch: string, id: string) => `${DELETED}/${branch}/${id}`;
 
@@ -76,8 +77,9 @@ const logsUnder = async (root: string, folder: string) => {
   const found: string[] = [];
 
   try {
-    for await (const path of new Bun.Glob('**').scan({ cwd: join(root, 'logs', folder) }))
+    for await (const path of new Bun.Glob('**').scan({ cwd: join(root, 'logs', folder) })) {
       found.push(path);
+    }
   } catch (error) {
     if (!isMissing(error)) throw error;
   }
@@ -113,8 +115,9 @@ const blockedBy = async (git: Git, moves: Move[], elsewhere: ReadonlyMap<string,
 
     if (blocked) return blocked;
 
-    if ((await current(git, move.ref)) !== move.after)
+    if ((await current(git, move.ref)) !== move.after) {
       return `${move.ref.replace(/^refs\/heads\//, '')} moved since.`;
+    }
   }
 
   return undefined;
@@ -141,9 +144,11 @@ export const readUndo = async (
 
   await readLog(join(gitDir, 'logs', 'HEAD'), 'HEAD', entries);
 
-  for (const folder of ['refs/heads', DELETED])
-    for (const path of await logsUnder(common, folder))
+  for (const folder of ['refs/heads', DELETED]) {
+    for (const path of await logsUnder(common, folder)) {
       await readLog(join(common, 'logs', folder, path), `${folder}/${path}`, entries);
+    }
+  }
 
   const undone = new Set(
     [...entries.values()].flatMap((entry) =>

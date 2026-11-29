@@ -2,7 +2,8 @@ import { boardStatuses, orList } from '@visor/shared/jira-panel';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Segment } from '@visor/ui/controls';
 import { UnitNumberField } from '@visor/ui/UnitNumberField';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Label, RadioGroup, Switch, Text } from 'react-aria-components';
 
 import type { SettingsGroupProps } from './draft';
@@ -96,7 +97,7 @@ export const WorkflowSettings: FC<SettingsGroupProps> = ({ value, onChange, disa
           isRequired
           isDisabled={disabled}
           minValue={15}
-          maxValue={86400}
+          maxValue={86_400}
           step={1}
           formatOptions={{ useGrouping: false }}
           data-setting-field
@@ -210,8 +211,9 @@ export const DefaultModeField: FC<SettingsGroupProps> = ({ value, onChange, disa
     orientation="horizontal"
     isDisabled={disabled}
     onChange={(workflowDefaultMode) => {
-      if (workflowDefaultMode === 'manual' || workflowDefaultMode === 'auto')
+      if (workflowDefaultMode === 'manual' || workflowDefaultMode === 'auto') {
         onChange({ workflowDefaultMode });
+      }
     }}
     data-setting-field
   >

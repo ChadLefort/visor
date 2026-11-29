@@ -34,7 +34,7 @@ const openCheck = () => {
       return state.folders;
     },
     () => state.version,
-    2_000,
+    2000,
   );
 
   return { state, check };
@@ -92,7 +92,7 @@ test('reads again at once after forget, and after a failed read', async () => {
       return ['/code/site'];
     },
     () => 0,
-    2_000,
+    2000,
   );
 
   await expect(failing.allowed('/code/site')).rejects.toThrow('Board unavailable.');
@@ -110,7 +110,7 @@ test('a repository renamed away and replaced by a symlink is refused at once', a
     const check = codeFolderCheck(
       async () => (await folderRepositories(projectsFolder)).map((item) => item.path),
       () => 0,
-      2_000,
+      2000,
     );
 
     expect(await check.allowed(repository)).toBe(true);
@@ -141,7 +141,7 @@ test('a folder replaced by another folder is asked about afresh, once', async ()
         return [folder];
       },
       () => 0,
-      2_000,
+      2000,
     );
 
     expect(await check.allowed(folder)).toBe(true);

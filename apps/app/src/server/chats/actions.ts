@@ -1,16 +1,12 @@
 import { getLogger } from '@logtape/logtape';
-import {
-  chatTickets,
-  type ItemLinks,
-  MAX_CHAT_LINKS,
-  type NewChatInput,
-  NewChatSchema,
-} from '@visor/shared/chats';
+import { chatTickets, MAX_CHAT_LINKS, NewChatSchema } from '@visor/shared/chats';
+import type { ItemLinks, NewChatInput } from '@visor/shared/chats';
 import type { HandOff } from '@visor/shared/hand-offs';
 import type { MentionInstance } from '@visor/shared/mentions';
 import { PlanningSourceSchema } from '@visor/shared/planning';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
-import { agentMentionNote, type SendNote } from '@visor/shared/send-notes';
+import { agentMentionNote } from '@visor/shared/send-notes';
+import type { SendNote } from '@visor/shared/send-notes';
 import type { SettingsValues } from '@visor/shared/settings';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 import type { ChatOrigin, Ticket } from '@visor/shared/types';
@@ -18,7 +14,8 @@ import type { ChatOrigin, Ticket } from '@visor/shared/types';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { HandOffs } from '~/server/chats/hand-offs';
 import { linkedContext, normalizedLinks } from '~/server/chats/links';
-import { type ContextFileReader, withFolderFileContext } from '~/server/code/message-context';
+import { withFolderFileContext } from '~/server/code/message-context';
+import type { ContextFileReader } from '~/server/code/message-context';
 import type { PlanningActions } from '~/server/planning/actions';
 import { isRepository, PROJECT_ERROR } from '~/server/repositories/repositories';
 import { listWorktrees } from '~/server/repositories/worktrees';
@@ -97,8 +94,9 @@ const refuseFolder = () => new WorkflowControlError('invalid-request', PROJECT_E
 const existingWorktree = async (folder: string, path: string) => {
   const worktree = (await listWorktrees(folder)).find((item) => item.path === path);
 
-  if (!worktree)
+  if (!worktree) {
     throw new WorkflowControlError('invalid-request', "Choose one of the project's worktrees.");
+  }
 
   return { sourceRepo: folder, workspace: worktree.path, branch: worktree.branch };
 };
@@ -117,8 +115,9 @@ const placeOf = async (
     return existingWorktree(folder, worktree);
   }
 
-  if (repository || (mode === 'folder' && (await options.worktrees?.())?.includes(folder)))
+  if (repository || (mode === 'folder' && (await options.worktrees?.())?.includes(folder))) {
     return { sourceRepo: folder };
+  }
 
   if (mode !== 'folder' || !options.ownerFolder) throw refuseFolder();
 
@@ -274,10 +273,11 @@ const followUp = async (
 
   // A chat from a pull request links its ticket too, as the agent would, without waiting on
   // GitHub; one it can't read just stays without.
-  if (linked.pullRequest && !linked.linkedTicket)
+  if (linked.pullRequest && !linked.linkedTicket) {
     void options.linkPullTicket?.(started.key, linked.pullRequest.url).catch((error: unknown) => {
       logger.debug("A chat's pull request ticket wasn't linked: {error}", { error });
     });
+  }
 
   return staged;
 };

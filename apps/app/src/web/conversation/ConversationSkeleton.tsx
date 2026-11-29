@@ -8,21 +8,17 @@ import {
   Cpu,
   FileCheck2,
   ListTodo,
-  type LucideIcon,
   MessageSquare,
   Plus,
   Presentation,
   SquareKanban,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { useDashboardPart } from '~/web/data/dashboard';
-import {
-  type DetailsSection,
-  type DetailsSectionId,
-  opensFolded,
-  useRunShape,
-} from '~/web/runs/run-shape';
+import { opensFolded, useRunShape } from '~/web/runs/run-shape';
+import type { DetailsSection, DetailsSectionId } from '~/web/runs/run-shape';
 import { StatuslineSkeleton } from '~/web/runs/statusline/StatuslineSkeleton';
 
 import './assets/composer.css';
@@ -217,12 +213,13 @@ const SectionSkeleton = ({ id, height, chat }: DetailsSection & { chat?: boolean
   const open = height > 0 && !opensFolded(id);
   const style = height ? { blockSize: height } : undefined;
 
-  if (!heading)
+  if (!heading) {
     return (
       <section className="context-section evidence-skeleton-section" style={style}>
         <Lines count={linesFor(height + SUMMARY_HEIGHT)} />
       </section>
     );
+  }
 
   const { icon: Icon, title } = heading;
 
@@ -321,7 +318,7 @@ const LinksSkeleton = ({ chat }: { chat?: boolean }) => {
   const { key }: { key?: string } = useParams({ strict: false });
   const links = useRunShape(chat)?.links;
 
-  if (links)
+  if (links) {
     return links.length ? (
       <nav className="ticket-links" aria-hidden="true">
         {links.map((width, index) => (
@@ -331,8 +328,9 @@ const LinksSkeleton = ({ chat }: { chat?: boolean }) => {
         ))}
       </nav>
     ) : null;
+  }
 
-  if (chat)
+  if (chat) {
     return (
       <nav className="ticket-links" aria-hidden="true">
         <span className="button header-link link-picker-trigger">
@@ -341,6 +339,7 @@ const LinksSkeleton = ({ chat }: { chat?: boolean }) => {
         </span>
       </nav>
     );
+  }
 
   if (!key || !isTicketKey(key)) return null;
 

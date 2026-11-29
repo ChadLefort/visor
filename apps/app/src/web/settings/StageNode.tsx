@@ -1,22 +1,11 @@
 import { Button } from '@visor/ui/controls';
-import {
-  BaseEdge,
-  type EdgeProps,
-  Handle,
-  type NodeProps,
-  Position,
-  useConnection,
-} from '@xyflow/react';
+import { BaseEdge, Handle, Position, useConnection } from '@xyflow/react';
+import type { EdgeProps, NodeProps } from '@xyflow/react';
 import { Plus } from 'lucide-react';
 import type { FC } from 'react';
 
-import {
-  type AddNodeType,
-  type CanvasEdge,
-  HANDLE,
-  linePath,
-  type StageNodeType,
-} from './stage-canvas';
+import { HANDLE, linePath } from './stage-canvas';
+import type { AddNodeType, CanvasEdge, StageNodeType } from './stage-canvas';
 
 // Where a line drawn now would land on this stage: somewhere it can go, or somewhere refused. React
 // Flow only calls a landing invalid near a handle's middle, so anything short of valid is refused.

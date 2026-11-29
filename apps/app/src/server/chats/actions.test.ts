@@ -212,8 +212,9 @@ const openWithPull = async () => {
   );
 
   const gh: GhCommand = async (args) => {
-    if (!args.some((arg) => arg.includes('pullRequest(number')))
+    if (!args.some((arg) => arg.includes('pullRequest(number'))) {
       return JSON.stringify({ data: {} });
+    }
 
     const answer = await new Promise<string | Error>((resolve) => {
       const reader = readers.shift();
@@ -595,10 +596,11 @@ it("starts the owner's chat in any folder of theirs, plain or a repository, and 
       ['~/keys', 'Hidden folders'],
       ['~', 'is too broad'],
       ['/etc', "not one of the system's"],
-    ])
+    ]) {
       await expect(
         app.chats.createChat({ content: 'No', folder, mode: 'folder' }, FIXTURE_OWNER),
       ).rejects.toThrow(reason);
+    }
   } finally {
     await app.close();
   }

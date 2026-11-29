@@ -1,17 +1,12 @@
-import {
-  type EditorState,
-  type Extension,
-  RangeSet,
-  RangeSetBuilder,
-  StateEffect,
-  StateField,
-  type Text,
-} from '@codemirror/state';
-import { EditorView, gutter, GutterMarker, ViewPlugin, type ViewUpdate } from '@codemirror/view';
+import { RangeSet, RangeSetBuilder, StateEffect, StateField } from '@codemirror/state';
+import type { EditorState, Extension, Text } from '@codemirror/state';
+import { EditorView, gutter, GutterMarker, ViewPlugin } from '@codemirror/view';
+import type { ViewUpdate } from '@codemirror/view';
 import { Debouncer } from '@tanstack/pacer/debouncer';
 
 import { readCodeHead } from '../queries';
-import { findChanges, type GitChange, markLine } from './changes';
+import { findChanges, markLine } from './changes';
+import type { GitChange } from './changes';
 import { splitLines } from './lines';
 import { gitPopup } from './popup';
 
@@ -43,12 +38,13 @@ const markOf = ({ kind, first }: GitChange) =>
 const marksFor = (doc: Text, changes: readonly GitChange[]) => {
   const builder = new RangeSetBuilder<GutterMarker>();
 
-  for (const change of changes)
+  for (const change of changes) {
     for (let line = markLine(change); line <= Math.max(change.last, markLine(change)); line += 1) {
       const { from } = doc.line(line);
 
       builder.add(from, from, markOf(change));
     }
+  }
 
   return builder.finish();
 };

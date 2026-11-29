@@ -5,7 +5,8 @@ import { join } from 'node:path';
 
 import type { AppManifest } from '@visor/shared/app-manifest';
 
-import { checkTools, linkTool, shellPath, type ToolRunner } from './tool-check';
+import { checkTools, linkTool, shellPath } from './tool-check';
+import type { ToolRunner } from './tool-check';
 
 const cleanup: string[] = [];
 

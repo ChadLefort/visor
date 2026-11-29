@@ -438,8 +438,9 @@ export const fileEditorMenu = (
 ): ContextMenuSections | undefined => {
   const { view } = session;
 
-  if (!view || !(event.target instanceof Element) || event.target.closest(NOT_THE_FILE))
+  if (!view || !(event.target instanceof Element) || event.target.closest(NOT_THE_FILE)) {
     return undefined;
+  }
 
   moveToClick(view, event);
 

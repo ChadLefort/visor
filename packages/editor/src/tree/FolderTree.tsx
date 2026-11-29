@@ -1,10 +1,12 @@
 import type { FileTreeDropResult, FileTreeRenameEvent } from '@pierre/trees';
 import { FileTree, useFileTree } from '@pierre/trees/react';
 import type { CodeTreeFile } from '@visor/shared/code/code';
-import { type ContextMenuSections, useContextMenu } from '@visor/ui/context-menu/ContextMenu';
+import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
+import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { Button, IconButton } from '@visor/ui/controls';
 import { deepActiveElement, pressMotion } from '@visor/ui/vim/keys';
-import { createMotionReader, type MotionKey } from '@visor/ui/vim/motions';
+import { createMotionReader } from '@visor/ui/vim/motions';
+import type { MotionKey } from '@visor/ui/vim/motions';
 import {
   Copy,
   CopyPlus,
@@ -17,16 +19,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import {
-  type FC,
-  type KeyboardEvent,
-  type MouseEvent,
-  type RefObject,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { FC, KeyboardEvent, MouseEvent, RefObject } from 'react';
 
 import { EditorLaunchError } from '../open-in/OpenInEditor';
 import { useEditorLaunch } from '../open-in/useEditorLaunch';
@@ -35,7 +29,8 @@ import { entriesAt, focusRow, TREE_ROWS, useRowMarking } from './rows';
 import { TREE_CSS } from './tree-css';
 import { TreeDialogs } from './TreeDialogs';
 import { TreeFilter } from './TreeFilter';
-import { type TreeActions, useTreeActions } from './useTreeActions';
+import { useTreeActions } from './useTreeActions';
+import type { TreeActions } from './useTreeActions';
 
 const ancestors = (path?: string) =>
   (path ?? '')
@@ -157,8 +152,9 @@ const commandKey = (
   const path = focused && plainPath(focused.getPath());
 
   if (path) commands?.[command](path);
-  else if (command === 'newFile' || command === 'newFolder' || command === 'undo')
+  else if (command === 'newFile' || command === 'newFolder' || command === 'undo') {
     commands?.[command]();
+  }
 
   return true;
 };
@@ -208,16 +204,18 @@ const useTreeKeys = ({ model, onOpen, commands, marking, openFilter }: TreeKeyOp
       Math.floor(event.currentTarget.clientHeight / model.getItemHeight() / 2),
     );
 
-    if (!marking.extend(rowMotion(motion, half)))
+    if (!marking.extend(rowMotion(motion, half))) {
       pressMotion(deepActiveElement, rowMotion(motion, half));
+    }
   };
 };
 
 // The row a right click landed on, inside the tree's shadow root.
 const rowAt = (event: MouseEvent) => {
   for (const element of event.nativeEvent.composedPath()) {
-    if (element instanceof HTMLElement && element.dataset.itemPath)
+    if (element instanceof HTMLElement && element.dataset.itemPath) {
       return plainPath(element.dataset.itemPath);
+    }
   }
 
   return undefined;
@@ -358,12 +356,13 @@ const useTreeView = (folder: string, model: TreeModel, paths: readonly string[])
 type TreeNoticeProps = { actions: TreeActions };
 
 const TreeNotice: FC<TreeNoticeProps> = ({ actions: { notice, undo, moving, clearNotice } }) => {
-  if (moving)
+  if (moving) {
     return (
       <p className="code-tree-notice" role="status">
         <span>Moving…</span>
       </p>
     );
+  }
 
   if (!notice) return null;
 

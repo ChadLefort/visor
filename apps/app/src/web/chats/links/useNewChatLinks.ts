@@ -1,6 +1,8 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { type ChatLink, parseChatLink } from '@visor/shared/chats';
-import { type GithubPull, PULL_REQUEST_URL } from '@visor/shared/github';
+import { parseChatLink } from '@visor/shared/chats';
+import type { ChatLink } from '@visor/shared/chats';
+import { PULL_REQUEST_URL } from '@visor/shared/github';
+import type { GithubPull } from '@visor/shared/github';
 import type { PlanningSource } from '@visor/shared/planning';
 import type { Worktree } from '@visor/shared/repositories';
 import type { Project } from '@visor/shared/types';
@@ -36,8 +38,9 @@ const seeded = (link?: string): NonNullable<ChatLink['links']> & { source?: Plan
 };
 
 const placeRequest = (project: Project | undefined, place: Place) => {
-  if (place.kind === 'existing' && project)
+  if (place.kind === 'existing' && project) {
     return { folder: project.path, mode: 'worktree' as const, worktree: place.worktree.path };
+  }
 
   if (place.kind === 'chosen') return { folder: place.path, mode: 'folder' as const };
 
@@ -134,15 +137,16 @@ const useDraftLinks = (link: string | undefined) => {
   }
 
   const add = (choice: LinkChoice) => {
-    if (choice.kind === 'todo' || choice.kind === 'event')
+    if (choice.kind === 'todo' || choice.kind === 'event') {
       setSource({ kind: choice.kind, id: choice.item.id });
-    else if (choice.kind === 'ticket' && !tickets.some(({ key }) => key === choice.key))
+    } else if (choice.kind === 'ticket' && !tickets.some(({ key }) => key === choice.key)) {
       setTickets([
         ...tickets,
         { key: choice.key, ...(choice.summary ? { summary: choice.summary } : {}) },
       ]);
-    else if (choice.kind === 'pull' && !picked.includes(choice.url))
+    } else if (choice.kind === 'pull' && !picked.includes(choice.url)) {
       setPicked([...picked, choice.url]);
+    }
   };
 
   const remove = (kind: 'ticket' | 'pull' | 'source', value?: string) => {

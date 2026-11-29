@@ -47,7 +47,7 @@ const facePng = (account: number) => {
   const row = 1 + SIZE * 3;
   const pixels = Buffer.alloc(SIZE * row);
 
-  for (let y = 0; y < SIZE; y++)
+  for (let y = 0; y < SIZE; y++) {
     for (let x = 0; x < SIZE; x++) {
       const head = (x - 32) ** 2 + (y - 25) ** 2 <= 11 ** 2;
       const shoulders = ((x - 32) / 22) ** 2 + ((y - 64) / 23) ** 2 <= 1;
@@ -55,6 +55,7 @@ const facePng = (account: number) => {
 
       pixels.set(color, y * row + 1 + x * 3);
     }
+  }
 
   const header = Buffer.alloc(13);
 

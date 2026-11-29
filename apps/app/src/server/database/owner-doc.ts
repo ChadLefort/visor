@@ -1,9 +1,5 @@
-import {
-  type ConversationId,
-  defineDoc,
-  type JsonObject,
-  type Tx,
-} from '@earendil-works/pi-durable';
+import { defineDoc } from '@earendil-works/pi-durable';
+import type { ConversationId, JsonObject, Tx } from '@earendil-works/pi-durable';
 
 import type { FeatureContext } from '~/server/runtime/feature-context';
 

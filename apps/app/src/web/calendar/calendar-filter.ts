@@ -32,8 +32,9 @@ export const useHidden = () => {
 };
 
 const calendarOut = (calendars: ReadonlySet<string>, item: CalendarItem) => {
-  if (item.kind === 'home')
+  if (item.kind === 'home') {
     return calendarHidden(calendars, 'home-assistant', item.event.calendar.id);
+  }
 
   return item.kind === 'google' && calendarHidden(calendars, 'google', item.event.calendar.id);
 };

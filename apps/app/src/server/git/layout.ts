@@ -1,4 +1,5 @@
-import { GIT_LANE_COLORS, type GitLaneColor, type GitSegment } from '@visor/shared/git';
+import { GIT_LANE_COLORS } from '@visor/shared/git';
+import type { GitLaneColor, GitSegment } from '@visor/shared/git';
 
 export type LaneState = {
   lanes: (string | null)[];
@@ -27,7 +28,9 @@ export type LaidOut = {
 const colorName = (color: number) => GIT_LANE_COLORS[color % GIT_LANE_COLORS.length];
 
 const freeLane = (lanes: (string | null)[], from: number) => {
-  while (lanes.length < from) lanes.push(null);
+  while (lanes.length < from) {
+    lanes.push(null);
+  }
 
   const free = lanes.indexOf(null, from);
 
@@ -35,7 +38,9 @@ const freeLane = (lanes: (string | null)[], from: number) => {
 };
 
 const firstLane = ({ lanes, focused }: LaneState, isFocused: boolean) => {
-  if (isFocused || !focused.size) return 0;
+  if (isFocused || !focused.size) {
+    return 0;
+  }
 
   const waited = new Set(lanes);
   const coming = [...focused].filter((id) => !waited.has(id)).length;
@@ -46,7 +51,9 @@ const firstLane = ({ lanes, focused }: LaneState, isFocused: boolean) => {
 const fold = (lines: Line[], node: number, cap: number) => {
   const widest = Math.max(node, ...lines.flatMap(({ from, to }) => [from, to])) + 1;
 
-  if (widest <= cap) return { column: (lane: number) => lane, hidden: 0 };
+  if (widest <= cap) {
+    return { column: (lane: number) => lane, hidden: 0 };
+  }
 
   const last = cap - 1;
 
@@ -93,8 +100,10 @@ const connectParents = (
       lanes[joined] = null;
       passing.delete(joined);
       lanes[node] = first;
-      lines.push({ from: node, to: node, half: 'bottom', color });
-      lines.push({ from: joined, to: node, half: 'bottom', color: colors[joined] });
+      lines.push(
+        { from: node, to: node, half: 'bottom', color },
+        { from: joined, to: node, half: 'bottom', color: colors[joined] },
+      );
     }
   }
 
@@ -121,18 +130,24 @@ export const layOut = (
   const isFocused = focused.delete(commit.id);
   let node = lanes.indexOf(commit.id);
 
-  if (isFocused) for (const parent of commit.parents) focused.add(parent);
+  if (isFocused) {
+    for (const parent of commit.parents) {
+      focused.add(parent);
+    }
+  }
 
   const from = firstLane(state, isFocused);
 
-  for (const [lane, waiting] of lanes.entries())
-    if (waiting !== null)
+  for (const [lane, waiting] of lanes.entries()) {
+    if (waiting !== null) {
       lines.push({
         from: lane,
         to: waiting === commit.id ? node : lane,
         half: 'top',
         color: colors[lane],
       });
+    }
+  }
 
   if (node < 0) {
     node = freeLane(lanes, from);
@@ -141,17 +156,25 @@ export const layOut = (
 
   const color = colors[node];
 
-  for (const [lane, waiting] of lanes.entries()) if (waiting === commit.id) lanes[lane] = null;
+  for (const [lane, waiting] of lanes.entries()) {
+    if (waiting === commit.id) {
+      lanes[lane] = null;
+    }
+  }
 
   const passing = new Set(lanes.flatMap((waiting, lane) => (waiting === null ? [] : [lane])));
 
   connectParents(state, commit.parents, node, color, from, passing, lines);
 
-  for (const lane of passing)
-    if (lanes[lane] !== null)
+  for (const lane of passing) {
+    if (lanes[lane] !== null) {
       lines.push({ from: lane, to: lane, half: 'bottom', color: colors[lane] });
+    }
+  }
 
-  while (lanes.length && lanes[lanes.length - 1] === null) lanes.pop();
+  while (lanes.length && lanes.at(-1) === null) {
+    lanes.pop();
+  }
 
   colors.length = lanes.length;
 

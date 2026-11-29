@@ -52,7 +52,7 @@ test('a hard reset needs a confirm, says the changes it drops, and undo puts the
 for (const [mode, left] of [
   ['soft', 'A  cake.txt'],
   ['mixed', '?? cake.txt'],
-] as const)
+] as const) {
   test(`a ${mode} reset keeps the commit's changes, and its undo leaves the checkout as it was`, async () => {
     const { root, path } = await makeRepo();
     const panel = gitPanel(join(root, 'passes'));
@@ -71,6 +71,7 @@ for (const [mode, left] of [
       '',
     ]);
   });
+}
 
 test('a revert adds a commit that undoes another, and undo takes it away', async () => {
   const { root, path } = await makeRepo();

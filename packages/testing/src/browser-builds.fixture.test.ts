@@ -50,9 +50,11 @@ test('built pages are served from the manifest, with their own stand-ins, and ot
   );
   expect(split.styles.length).toBeGreaterThan(0);
 
-  for (const page of SAME_STYLES)
-    for (const style of builtPage(join(ROOT, page)).styles)
+  for (const page of SAME_STYLES) {
+    for (const style of builtPage(join(ROOT, page)).styles) {
       expect(await Bun.file(join(folder, 'files', style)).exists()).toBe(true);
+    }
+  }
 
   expect(SAME_STYLES.map((page) => builtPage(join(ROOT, page)).styles.length)).toEqual([1, 1]);
   expect(() => builtPage(join(ROOT, 'packages/ui/src/Missing.fixture.tsx'))).toThrow(

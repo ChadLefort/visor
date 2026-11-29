@@ -31,8 +31,9 @@ const recordFunction = (file: LcovFile, record: string) => {
 
   const name = rest.join(',');
 
-  if (Number.isInteger(Number(line)) && name)
+  if (Number.isInteger(Number(line)) && name) {
     file.functions.set(name, { line: Number(line), hits: 0 });
+  }
 };
 
 // `FNDA:<hits>,<name>`, after its `FN` record.

@@ -1,14 +1,14 @@
 import {
   closeCompletion,
   completeAnyWord,
-  type Completion,
-  type CompletionContext,
   insertCompletionText,
   pickedCompletion,
   startCompletion,
 } from '@codemirror/autocomplete';
+import type { Completion, CompletionContext } from '@codemirror/autocomplete';
 import { Prec } from '@codemirror/state';
-import { type EditorView, keymap } from '@codemirror/view';
+import { keymap } from '@codemirror/view';
+import type { EditorView } from '@codemirror/view';
 import { getCM } from '@replit/codemirror-vim';
 
 import { isInserting } from '../vim/setup';

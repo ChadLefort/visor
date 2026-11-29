@@ -1,6 +1,7 @@
 import type { Text } from '@codemirror/state';
 import type { EditorView, ViewUpdate } from '@codemirror/view';
-import { type CodeComment, commentEndLine, commentLine } from '@visor/shared/code/comments';
+import { commentEndLine, commentLine } from '@visor/shared/code/comments';
+import type { CodeComment } from '@visor/shared/code/comments';
 import type { AgentComment } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 
@@ -150,7 +151,7 @@ const composeNatively = (
 ) => {
   if (!native) return false;
 
-  if (view)
+  if (view) {
     native.compose({
       folder,
       path,
@@ -160,6 +161,7 @@ const composeNatively = (
       note,
       ...(whole ? { whole } : {}),
     });
+  }
 
   return true;
 };
@@ -285,9 +287,9 @@ const announceAsk = async (
 ) => {
   try {
     session.announce(`Asked in ${await asking()}`);
-  } catch (failure) {
+  } catch (error) {
     keepOnFailure?.();
-    session.announce(`${errorText(failure)}. It's waiting as a chip.`);
+    session.announce(`${errorText(error)}. It's waiting as a chip.`);
   }
 };
 
@@ -316,10 +318,10 @@ export const startChatFromComment = (session: FileSession, note: string) => {
 
   session.agent.startChat(note.trim()).then(
     (summary) => session.announce(`Started a chat: ${summary}`),
-    (failure: unknown) => {
+    (error: unknown) => {
       if (written) addSnippet(session.folder, written);
 
-      session.announce(`${errorText(failure)}. It's waiting as a chip.`);
+      session.announce(`${errorText(error)}. It's waiting as a chip.`);
     },
   );
 };

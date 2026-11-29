@@ -30,11 +30,13 @@ client.connect({
 
     const document = message.params?.textDocument;
 
-    if (document && message.method === 'textDocument/didOpen')
+    if (document && message.method === 'textDocument/didOpen') {
       documents.set(document.uri, document.text ?? '');
+    }
 
-    if (document && message.method === 'textDocument/didChange')
+    if (document && message.method === 'textDocument/didChange') {
       documents.set(document.uri, message.params?.contentChanges?.[0]?.text ?? '');
+    }
 
     if (message.id === undefined) return;
 
@@ -58,8 +60,9 @@ client.connect({
           };
 
     queueMicrotask(() => {
-      for (const handler of handlers)
+      for (const handler of handlers) {
         handler(JSON.stringify({ jsonrpc: '2.0', id: message.id, result }));
+      }
     });
   },
 });

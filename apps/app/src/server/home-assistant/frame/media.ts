@@ -20,8 +20,9 @@ const seekTo = (position: number | undefined, attributes: Record<string, unknown
 };
 
 const joining = (entity: string, members: string[] | undefined) => {
-  if (!members?.every((member) => member.startsWith('media_player.') && member !== entity))
+  if (!members?.every((member) => member.startsWith('media_player.') && member !== entity)) {
     throw invalid('Choose other speakers to play with it.');
+  }
 
   return { group_members: members };
 };

@@ -40,9 +40,11 @@ const isRingLight = (entity: RegistryEntity) =>
 export const findVoicePeRings = ({ devices, entities }: Registry) => {
   const voicePes = new Set([...devices.values()].filter(isVoicePe).map((device) => device.id));
 
-  for (const entity of entities.values())
-    if (entity.id.startsWith('assist_satellite.') && enabledOnEsphome(entity) && entity.device)
+  for (const entity of entities.values()) {
+    if (entity.id.startsWith('assist_satellite.') && enabledOnEsphome(entity) && entity.device) {
       voicePes.add(entity.device);
+    }
+  }
 
   return [...entities.values()]
     .filter((entity) => isRingLight(entity) && voicePes.has(entity.device ?? ''))
@@ -112,8 +114,9 @@ const ringCalls = (
   const turnOff = { domain: 'light', service: 'turn_off', data: { entity_id } };
   const on = entity.state === 'on';
 
-  if (!colored && !shows(entity, palette.accent, ring.brightness))
+  if (!colored && !shows(entity, palette.accent, ring.brightness)) {
     return ring.idle === 'off' ? [turnOn, turnOff] : [turnOn];
+  }
 
   if (ring.idle === 'off') return on ? [turnOff] : [];
 

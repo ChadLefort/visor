@@ -1,11 +1,12 @@
-import { SPLIT_LINE_LIMIT, type SplitLine, SplitLinesSchema } from '@visor/shared/orchestration';
+import { SPLIT_LINE_LIMIT, SplitLinesSchema } from '@visor/shared/orchestration';
+import type { SplitLine } from '@visor/shared/orchestration';
 
 // The server's ids come from the title the same way; any id it takes is checked again there.
 const slug = (title: string) =>
   title
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replaceAll(/[^a-z0-9]+/g, '-')
+    .replaceAll(/^-+|-+$/g, '')
     .slice(0, 34)
     .replace(/-+$/, '') || 'part';
 

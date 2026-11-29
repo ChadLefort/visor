@@ -1,11 +1,13 @@
 import type { FrameEntity } from '@visor/shared/frame';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { runHomeCall } from '../data/actions';
 import { useFrame } from '../data/store';
 import { useMinute } from '../time/clock';
 import { Fact, ModalCard } from '../today/ItemModal';
-import { Icon, type IconName } from '../ui/Icon';
+import { Icon } from '../ui/Icon';
+import type { IconName } from '../ui/Icon';
 import { humanize } from './climate';
 import {
   codeFor,

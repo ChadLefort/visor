@@ -2,27 +2,18 @@ import { unlink, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import {
-  type CouncilCheck,
   CouncilCheckSchema,
   CouncilCreateSchema,
-  type CouncilFile,
-  type CouncilFiles,
   CouncilRemoveSchema,
   CouncilRenameSchema,
   CouncilSaveSchema,
 } from '@visor/shared/council-files';
+import type { CouncilCheck, CouncilFile, CouncilFiles } from '@visor/shared/council-files';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 import type { SubagentFolder } from '@visor/shared/subagent-files';
 
-import {
-  type CouncilFolder,
-  type CouncilFolders,
-  councilFolders,
-  councilOf,
-  findCouncils,
-  type FoundCouncil,
-  parsePrompt,
-} from '~/server/council/catalog';
+import { councilFolders, councilOf, findCouncils, parsePrompt } from '~/server/council/catalog';
+import type { CouncilFolder, CouncilFolders, FoundCouncil } from '~/server/council/catalog';
 import { requireProject } from '~/server/repositories/repositories';
 import { readFrontmatter } from '~/server/workflow/definition-catalog';
 
@@ -74,13 +65,14 @@ export const checkCouncil = (name: string, text: string): CouncilCheck =>
   checkSize(text, () => {
     const parsed = parsePrompt(text);
 
-    if (parsed.kind === 'other')
+    if (parsed.kind === 'other') {
       return {
         error:
           readFrontmatter(text).kind === 'malformed'
             ? "Its front matter isn't valid YAML."
             : KEEP_BEST_OF_N,
       };
+    }
 
     const { description, lineup, problem } = councilOf(name, parsed, undefined);
 

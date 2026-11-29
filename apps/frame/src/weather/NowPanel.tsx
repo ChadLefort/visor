@@ -1,5 +1,6 @@
 import type { FrameForecast } from '@visor/shared/frame';
-import { cardBox, type CardSize, nowLook, weatherNowVariant } from '@visor/shared/frame-cards';
+import { cardBox, nowLook, weatherNowVariant } from '@visor/shared/frame-cards';
+import type { CardSize } from '@visor/shared/frame-cards';
 import { sunDown } from '@visor/shared/frame-conditions';
 import { backdropFor, FRAME_BACKDROP_SIZE } from '@visor/shared/frame-weather';
 

@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 
-import { type QrCode, QUIET_ZONE } from './qr';
+import { QUIET_ZONE } from './qr';
+import type { QrCode } from './qr';
 
 // The code's side at the owner's scale, quiet zone included: 360 px at scale 1, less when the
 // screen's 800 px can't hold it with the rest of the card.
@@ -19,7 +20,7 @@ const IMAGE: CSSProperties = {
 const pathOf = ({ size, dark }: QrCode) => {
   let path = '';
 
-  for (let y = 0; y < size; y++)
+  for (let y = 0; y < size; y++) {
     for (let x = 0; x < size;) {
       if (!dark[y * size + x]) {
         x++;
@@ -32,6 +33,7 @@ const pathOf = ({ size, dark }: QrCode) => {
 
       path += `M${start + QUIET_ZONE} ${y + QUIET_ZONE}h${x - start}v1h${start - x}z`;
     }
+  }
 
   return path;
 };

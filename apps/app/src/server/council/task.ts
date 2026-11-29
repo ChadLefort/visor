@@ -1,28 +1,18 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineTask } from '@earendil-works/pi-durable';
 import { memberTitle } from '@visor/shared/council';
-import { type CouncilReport, hasStages } from '@visor/shared/types';
+import { hasStages } from '@visor/shared/types';
+import type { CouncilReport } from '@visor/shared/types';
 
-import { ItemDoc, type StoredItem } from '~/server/workflow/documents';
+import { ItemDoc } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 
 import { measureWorkers, prepareWorktrees } from './changes';
-import {
-  type CoordinatorInput,
-  type CoordinatorState,
-  isUnfinished,
-  isWorking,
-  markStopped,
-  type Runtime,
-  TERMINAL,
-} from './coordinator';
+import { isUnfinished, isWorking, markStopped, TERMINAL } from './coordinator';
+import type { CoordinatorInput, CoordinatorState, Runtime } from './coordinator';
 import { finish, land } from './decide';
-import {
-  COUNCIL_REPORT_ENTRY,
-  CouncilDoc,
-  findRun,
-  readRun,
-  type StoredCouncilRun,
-} from './documents';
+import { COUNCIL_REPORT_ENTRY, CouncilDoc, findRun, readRun } from './documents';
+import type { StoredCouncilRun } from './documents';
 import { answeredBy, MemberTask, settleRole, startRole } from './members';
 import type { CouncilDependencies } from './sources';
 import { removeRunWorktrees } from './worktrees';
@@ -39,10 +29,11 @@ const reportLead = (run: StoredCouncilRun, item: StoredItem | undefined, error?:
 
   if (error) return `The ${name} council failed: ${error} Tell the owner what happened.`;
 
-  if (run.mode === 'changes')
+  if (run.mode === 'changes') {
     return appliesAlone(run, item)
       ? `The ${name} council finished, and Visor applies the reviewers' plan now. End your turn; a message says what landed.`
       : `The ${name} council finished. Each worker's changes are in its own worktree. Show the comparison briefly and wait for the owner to pick what to apply.`;
+  }
 
   return isAuto(item)
     ? `The ${name} council finished. Address the verified findings within this stage's rules.`

@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { capture } from '~/server/processes/capture';
 import { safeEnvironment } from '~/server/processes/environment';
 
-const FORMAT_TIMEOUT_MS = 5_000;
+const FORMAT_TIMEOUT_MS = 5000;
 
 // With only what it needs from the environment, since a project's `prettier.config.js` is code.
 const runBun = async (args: string[], cwd: string, input?: string) => {

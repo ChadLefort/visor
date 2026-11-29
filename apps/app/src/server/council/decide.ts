@@ -1,19 +1,16 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Task } from '@earendil-works/pi-durable';
-import { APPLY_SLOT, type ApplyCouncil } from '@visor/shared/council';
+import { APPLY_SLOT } from '@visor/shared/council';
+import type { ApplyCouncil } from '@visor/shared/council';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { startBackgroundTask } from '~/server/runtime/harness';
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
 
-import {
-  coordinatorAlive,
-  type CoordinatorInput,
-  coordinatorRef,
-  type Runtime,
-  TERMINAL,
-} from './coordinator';
-import { CouncilDoc, findRun, readRun, type StoredCouncilRun } from './documents';
+import { coordinatorAlive, coordinatorRef, TERMINAL } from './coordinator';
+import type { CoordinatorInput, Runtime } from './coordinator';
+import { CouncilDoc, findRun, readRun } from './documents';
+import type { StoredCouncilRun } from './documents';
 import { settleRole, startRole } from './members';
 import type { CouncilDependencies } from './sources';
 import { readCouncil } from './view';
@@ -53,8 +50,9 @@ const landedText = (run: StoredCouncilRun, answer?: string) => {
   const { decision, council } = run;
   const lead = 'Carry on with the stage; the changes are uncommitted in your worktree.';
 
-  if (decision?.choice === 'plan')
+  if (decision?.choice === 'plan') {
     return `The ${council} council's plan is applied. ${lead}\n\n${answer ?? 'Apply finished.'}`;
+  }
 
   return decision?.choice === 'worker'
     ? `Worker ${decision.worker}'s changes from the ${council} council are applied. ${lead}\n\nApplied worker ${decision.worker}'s changes as they were.`
@@ -67,13 +65,14 @@ export const finish = async (runtime: Runtime, runId: string, context: Context) 
   const run = await readRun(runtime, runId, context);
   const apply = run.members.find((member) => member.role === 'apply');
 
-  if (run.decision?.choice === 'plan' && apply?.state !== 'done')
+  if (run.decision?.choice === 'plan' && apply?.state !== 'done') {
     return failDecision(
       runtime,
       runId,
       `The Apply agent didn't finish: ${apply?.error ?? 'it stopped.'}`,
       context,
     );
+  }
 
   const parent = await runtime.conversation(runtime.conversationId, context);
 
@@ -143,13 +142,14 @@ export const land = async (
 
     const error = patch ? await applyPatch(primary, patch) : 'its changes were not saved';
 
-    if (error)
+    if (error) {
       return failDecision(
         runtime,
         runId,
         `Worker ${decision.worker}'s changes don't apply cleanly here: ${error.replace(/\.$/, '')}.`,
         context,
       );
+    }
   }
 
   // Landed: the rest runs from `finish`, so a restart never applies the changes a second time.
@@ -168,8 +168,9 @@ const pickedRun = (run: StoredCouncilRun | undefined, pick: ApplyCouncil) => {
     (member) => member.role === 'worker' && member.number === pick.worker,
   );
 
-  if (pick.choice === 'worker' && !worker?.diff?.files)
+  if (pick.choice === 'worker' && !worker?.diff?.files) {
     throw refused(`Worker ${pick.worker} has no changes to apply.`);
+  }
 
   return run;
 };

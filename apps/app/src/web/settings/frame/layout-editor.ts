@@ -1,22 +1,20 @@
-import {
-  FRAME_GRID,
-  FRAME_IDLE_AFTER_DEFAULT,
-  FRAME_PAGES_MAX,
-  type FrameCard,
-  type FrameCardKind,
-  type FrameEntityCatalog,
-  type FrameLayout,
-  type FrameScreen,
+import { FRAME_GRID, FRAME_IDLE_AFTER_DEFAULT, FRAME_PAGES_MAX } from '@visor/shared/frame';
+import type {
+  FrameCard,
+  FrameCardKind,
+  FrameEntityCatalog,
+  FrameLayout,
+  FrameScreen,
 } from '@visor/shared/frame';
 import {
   cameraVariant,
-  type CardSize,
   climateVariant,
   lightVariant,
   sensorVariant,
   serverParts,
   weatherNowVariant,
 } from '@visor/shared/frame-cards';
+import type { CardSize } from '@visor/shared/frame-cards';
 import {
   centerOffset,
   clampCard,
@@ -28,7 +26,8 @@ import {
 } from '@visor/shared/frame-layout';
 import type { CSSProperties } from 'react';
 
-import { type GridEditMode, stepBox } from '~/web/shared/grid-edit';
+import { stepBox } from '~/web/shared/grid-edit';
+import type { GridEditMode } from '~/web/shared/grid-edit';
 
 export const IDLE_SCREEN = 'idle';
 
@@ -273,11 +272,13 @@ const dragOptions = (card: FrameCard, mode: GridEditMode, top: number) => {
   const options: FrameCard[] = [];
 
   if (mode === 'move') {
-    for (let y = top; y + card.h <= FRAME_GRID.rows; y++)
+    for (let y = top; y + card.h <= FRAME_GRID.rows; y++) {
       for (let x = 0; x + card.w <= FRAME_GRID.columns; x++) options.push({ ...card, x, y });
+    }
   } else {
-    for (let h = 1; card.y + h <= FRAME_GRID.rows; h++)
+    for (let h = 1; card.y + h <= FRAME_GRID.rows; h++) {
       for (let w = 1; card.x + w <= FRAME_GRID.columns; w++) options.push({ ...card, w, h });
+    }
   }
 
   return options;
@@ -386,7 +387,7 @@ export const addCard = (
   for (const size of [defaultCardSize(kind, entity), smallest, { w: 1, h: 1 }]) {
     const spot = size && findSpot(cards, size, firstRow(idle));
 
-    if (size && spot)
+    if (size && spot) {
       return {
         id: freshId(cards, entity ?? system ?? kind),
         kind,
@@ -396,6 +397,7 @@ export const addCard = (
         w: size.w,
         h: size.h,
       };
+    }
   }
 
   return undefined;
@@ -479,8 +481,9 @@ export const cardName = (
   labels: Record<FrameCard['kind'], string>,
   systems: readonly SystemName[] = [],
 ) => {
-  if (card.kind === 'server')
+  if (card.kind === 'server') {
     return systems.find((system) => system.id === card.system)?.name ?? labels.server;
+  }
 
   if (!card.entity) return labels[card.kind];
 

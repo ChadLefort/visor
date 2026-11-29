@@ -1,5 +1,6 @@
 import type { Tx } from '@earendil-works/pi-durable';
-import { type PlanningSource, PlanningSourceSchema } from '@visor/shared/planning';
+import { PlanningSourceSchema } from '@visor/shared/planning';
+import type { PlanningSource } from '@visor/shared/planning';
 import { parseRequest } from '@visor/shared/responses';
 
 import { ownerOf } from '~/server/auth/owner';

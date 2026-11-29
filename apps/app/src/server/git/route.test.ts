@@ -250,8 +250,9 @@ it('answers 404 without asking GitHub for a key that is no picture, and for one 
     return undefined;
   });
 
-  for (const key of ['not-a-key', '..%2F..%2Fsecret', 'u0', 'U5001', 'l-', `u${'1'.repeat(13)}`])
+  for (const key of ['not-a-key', '..%2F..%2Fsecret', 'u0', 'U5001', 'l-', `u${'1'.repeat(13)}`]) {
     expect((await request(`/api/git/avatar/${key}`)).status).toBe(404);
+  }
 
   expect(fetched).toEqual([]);
 

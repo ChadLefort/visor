@@ -1,11 +1,13 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { type FrameHomeCall, FrameHomeSchema } from '@visor/shared/frame';
+import { FrameHomeSchema } from '@visor/shared/frame';
+import type { FrameHomeCall } from '@visor/shared/frame';
 import { FrameMediaQueueSchema } from '@visor/shared/frame-devices';
 import type { FrameIconName } from '@visor/shared/frame-icons';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { changeHeard, FAKE_TOKEN, type FakeHomeOptions, startFakeHome } from '../fake-home.fixture';
+import { changeHeard, FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';
+import type { FakeHomeOptions } from '../fake-home.fixture';
 import { createHomeAssistantLive } from '../live';
 import { createFrameHome } from './home';
 
@@ -127,7 +129,7 @@ const HOME = {
       a: { friendly_name: 'Office', supported_features: 524_288 },
     },
     'automation.night': { s: 'on', a: { friendly_name: 'Night' } },
-    'switch.coffee': { s: 'on', lc: 1_000, a: { friendly_name: 'Coffee maker' } },
+    'switch.coffee': { s: 'on', lc: 1000, a: { friendly_name: 'Coffee maker' } },
     'sensor.coffee_power': {
       s: '1200',
       a: { friendly_name: 'Coffee power', device_class: 'power', unit_of_measurement: 'W' },
@@ -141,13 +143,13 @@ const HOME = {
     },
     'alarm_control_panel.home': {
       s: 'disarmed',
-      lc: 2_000,
+      lc: 2000,
       // Arm home and away, Home Assistant's features 1 and 2, with a number code to arm too.
       a: { friendly_name: 'Home alarm', supported_features: 3, code_format: 'number' },
     },
     'person.resident': {
       s: 'home',
-      lc: 3_000,
+      lc: 3000,
       a: { friendly_name: 'Chell', source: 'device_tracker.resident_phone' },
     },
     'device_tracker.resident_phone': { s: 'home', a: { battery_level: 76.4 } },
@@ -400,8 +402,9 @@ test('calls the frame may not make are refused before reaching Home Assistant', 
     [call({ entity: 'lock.front', service: 'lock', data: { brightness: 10 } }), 'invalid-request'],
   ] as const;
 
-  for (const [request, code] of refusals)
+  for (const [request, code] of refusals) {
     await expect(frame.call(request)).rejects.toMatchObject({ code });
+  }
 
   expect(calls).toEqual([]);
 });
@@ -409,7 +412,7 @@ test('calls the frame may not make are refused before reaching Home Assistant', 
 test('a temperature outside what the thermostat accepts is refused', async () => {
   const { frame, calls } = await fixture();
 
-  for (const temperature of [40, 91])
+  for (const temperature of [40, 91]) {
     await expect(
       frame.call(
         call({ entity: 'climate.hall', service: 'set_temperature', data: { temperature } }),
@@ -418,6 +421,7 @@ test('a temperature outside what the thermostat accepts is refused', async () =>
       code: 'invalid-request',
       message: 'Choose a temperature from 45 to 90.',
     });
+  }
 
   await frame.call(
     call({ entity: 'climate.hall', service: 'set_temperature', data: { temperature: 90 } }),
@@ -506,8 +510,9 @@ test('a cover stops partway at once, even a garage door, but only one that says 
     true,
   );
 
-  for (const entity of ['cover.blinds', 'cover.garage_door'])
+  for (const entity of ['cover.blinds', 'cover.garage_door']) {
     expect(await frame.call({ entity, service: 'stop_cover' })).toEqual({ status: 'done' });
+  }
 
   expect(calls.map(({ service, data }) => [service, data.entity_id])).toEqual([
     ['stop_cover', 'cover.blinds'],
@@ -725,8 +730,9 @@ test("a speaker's view is refused what it can't do, and joins only pinned speake
     ],
   ] as const;
 
-  for (const [request, code] of refusals)
+  for (const [request, code] of refusals) {
     await expect(frame.call(request)).rejects.toMatchObject({ code });
+  }
 
   expect(calls).toEqual([]);
 });
@@ -893,8 +899,9 @@ test('a cover or fan is refused what it says it can’t do, and a garage door as
     }),
   ];
 
-  for (const request of refusals)
+  for (const request of refusals) {
     await expect(frame.call(request)).rejects.toMatchObject({ code: 'invalid-request' });
+  }
 
   expect(calls).toEqual([]);
 });

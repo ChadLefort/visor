@@ -14,8 +14,9 @@ import { createMemorySettings } from '~/server/settings/settings.fixture';
 import { createSpeech } from '~/server/speech/speech';
 import { BoardDoc } from '~/server/workflow/documents';
 
-import { type Application, openApplication } from './application';
-import { type ApplicationOptions } from './options';
+import { openApplication } from './application';
+import type { Application } from './application';
+import type { ApplicationOptions } from './options';
 
 export const FIXTURE_OWNER = {
   id: 'fixture-owner',

@@ -6,7 +6,6 @@ import '@visor/ui/assets/styles/components.css';
 import '~/web/chats/assets/chat.css';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
-  type AnyRootRoute,
   createMemoryHistory,
   createRootRoute,
   createRoute,
@@ -15,6 +14,7 @@ import {
   RouterProvider,
   useLocation,
 } from '@tanstack/react-router';
+import type { AnyRootRoute } from '@tanstack/react-router';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { Toasts } from '@visor/ui/Toasts';
 import type { ReactNode } from 'react';

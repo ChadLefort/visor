@@ -13,7 +13,8 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, jsonBody, queryOf } from '~/lib/http/middleware.server';
+import { jsonBody, queryOf } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import { json } from '~/lib/http/response.server';
 
 import { resolveEditorTarget } from './files/editor-target';
@@ -129,8 +130,9 @@ const editorTarget = async (
   { folder, path, line }: z.output<typeof EditorTargetQuerySchema>,
 ) => {
   if (path) await code.file(folder, path);
-  else if (!(await code.folders()).some((item) => item.path === folder))
+  else if (!(await code.folders()).some((item) => item.path === folder)) {
     throw invalid('Choose a project, repository or worktree.');
+  }
 
   return resolveEditorTarget(folder, path, line);
 };

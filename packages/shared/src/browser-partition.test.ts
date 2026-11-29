@@ -18,6 +18,7 @@ test('linked partitions are the only names LINKED_PARTITION matches', () => {
     'persist:visor-ap-1234',
     'persist:visor-linked-0123456789ABCDEF-fedcba9876543210',
     `${LINKED}0`,
-  ])
+  ]) {
     expect(LINKED_PARTITION.test(name)).toBe(false);
+  }
 });

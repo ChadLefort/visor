@@ -11,13 +11,8 @@ import {
   shortNameOf,
 } from '@visor/shared/network-names';
 import { WorkflowControlError } from '@visor/shared/responses';
-import {
-  isOwnAddress,
-  type Nearby,
-  nearbyKey,
-  type SharingAuthority,
-  type SharingView,
-} from '@visor/shared/sharing';
+import { isOwnAddress, nearbyKey } from '@visor/shared/sharing';
+import type { Nearby, SharingAuthority, SharingView } from '@visor/shared/sharing';
 import { renderSVG } from 'uqr';
 
 import type { SecretRow } from '~/server/database/secret-rows';
@@ -26,14 +21,20 @@ import { createSerial } from '~/server/runtime/serialize';
 import { ADVERT_VERSION, createAdvertiser } from './advertise';
 import { certificateFingerprint, keyFingerprint } from './authority';
 import { createBootstrap } from './bootstrap';
-import { browseVisors, type Linkable } from './browse';
+import { browseVisors } from './browse';
+import type { Linkable } from './browse';
 import { createCertificates, publicAuthority } from './certificates';
-import { createGroupCertificates, type GroupAuthority } from './group';
-import { runSecurity, type Security, trustOnMac, untrustOnMac } from './keychain';
-import { createListener, type ListenerOptions } from './listener';
-import { mdnsFor, type MdnsTools } from './mdns';
+import { createGroupCertificates } from './group';
+import type { GroupAuthority } from './group';
+import { runSecurity, trustOnMac, untrustOnMac } from './keychain';
+import type { Security } from './keychain';
+import { createListener } from './listener';
+import type { ListenerOptions } from './listener';
+import { mdnsFor } from './mdns';
+import type { MdnsTools } from './mdns';
 import { createNameCheck, defaultShortName } from './names';
-import { createPrefs, type Prefs } from './prefs';
+import { createPrefs } from './prefs';
+import type { Prefs } from './prefs';
 import type { SharingOptions } from './sharing-runtime';
 
 const logger = getLogger(['visor', 'sharing', 'service']);
@@ -232,8 +233,9 @@ const fromControl = async (parts: Parts, requested: Partial<SharingOptions>, lau
   const saved = await parts.prefs.read();
   const files = Boolean(requested.certificateFile && requested.privateKeyFile);
 
-  if (launch && saved.enabled !== true && (saved.enabled === false || !files))
+  if (launch && saved.enabled !== true && (saved.enabled === false || !files)) {
     return parts.listener.status();
+  }
 
   if (files) {
     const shared = await parts.listener.share({
@@ -331,8 +333,9 @@ const keepLinkedAddress = async (parts: Parts) => {
     !linked ||
     !isOwnAddress(linked) ||
     isLocalHostname(new URL(linked).hostname)
-  )
+  ) {
     return saved;
+  }
 
   return parts.prefs.save({ ownAddress: linked });
 };
@@ -399,14 +402,16 @@ const removeFromKeychain = async (certificates: string[], security: Security) =>
 
 const createMacTrust = (parts: Parts, security: Security) => ({
   trust: async () => {
-    if (parts.platform !== 'darwin')
+    if (parts.platform !== 'darwin') {
       throw refuse('Only a Mac can add Visor to its keychain from here.');
+    }
 
     const authority =
       (await trustedAuthority(parts)) ?? (await parts.certificates.authority(await parts.label()));
 
-    if (!(await trustOnMac(authority.der, security)))
+    if (!(await trustOnMac(authority.der, security))) {
       throw refuse("macOS didn't add Visor's certificates. Try again, and allow it when asked.");
+    }
 
     const saved = await parts.prefs.read();
     const stale = saved.macAuthorities.filter((kept) => kept !== authority.certificate);
@@ -478,8 +483,9 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
       serial(async () => {
         const change = await parts.group.awaitingOwner();
 
-        if (!change || plainFingerprint(change.fingerprint) !== fingerprint)
+        if (!change || plainFingerprint(change.fingerprint) !== fingerprint) {
           throw refuse("That isn't the authority waiting to be confirmed. Look again.");
+        }
 
         await prefs.save({ confirmedAuthority: change.fingerprint });
         await sync(parts).catch(warn('Checking what is advertised'));
@@ -493,8 +499,9 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
 
         if (locked) throw refuse(locked);
 
-        if (!(await parts.checkName(short)).available)
+        if (!(await parts.checkName(short)).available) {
           throw refuse(`${hostname} is taken by another device.`);
+        }
 
         if (listener.current()) await parts.group.rename(hostname);
 
@@ -508,10 +515,11 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
       serial(async () => {
         const linked = parts.linkedAddress();
 
-        if (address === null && linked && (await prefs.read()).ownAddress === linked)
+        if (address === null && linked && (await prefs.read()).ownAddress === linked) {
           throw refuse(
             `Linked instances reach this one at ${linked}, so it stays while it's linked.`,
           );
+        }
 
         await prefs.save({ ownAddress: address ?? undefined });
         await sync(parts).catch(warn('Checking what is advertised'));
@@ -606,8 +614,9 @@ export const createSharingService = (options: SharingServiceOptions) => {
       serial(async () => {
         const saved = await prefs.read();
 
-        if (saved.enabled === true && !listener.current())
+        if (saved.enabled === true && !listener.current()) {
           await parts.start(saved).catch(warn('Sharing again at start'));
+        }
 
         await sync(parts).catch(warn('Checking what is advertised'));
         watch ??= setInterval(

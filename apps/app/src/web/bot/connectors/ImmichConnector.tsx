@@ -2,7 +2,8 @@ import type { ImmichSettingsView } from '@visor/shared/integrations/immich';
 import { ImmichIcon } from '@visor/ui/BrandIcons';
 import type { FC } from 'react';
 
-import { HubConnector, type HubDraft } from './HubConnector';
+import { HubConnector } from './HubConnector';
+import type { HubDraft } from './HubConnector';
 
 const facts = ({ status }: ImmichSettingsView) =>
   status?.albums === undefined

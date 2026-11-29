@@ -18,8 +18,9 @@ export const usageResetDate = (value: string | null) => {
   const hour = Number(match[3]);
   const minute = Number(match[4]);
 
-  if (!month || day < 1 || day > maximumDay || hour < 1 || hour > 12 || minute > 59)
+  if (!month || day < 1 || day > maximumDay || hour < 1 || hour > 12 || minute > 59) {
     return undefined;
+  }
 
   return `${month} ${day}, ${hour}:${match[4]} ${match[5]}`;
 };
@@ -61,8 +62,9 @@ const ageText = (minutes: number) => {
 export const usageStaleLabel = (observedAt: string | null | undefined, now = Date.now()) => {
   const observed = observedAt && isIsoInstant(observedAt) ? Date.parse(observedAt) : Number.NaN;
 
-  if (!Number.isFinite(observed) || !Number.isFinite(now))
+  if (!Number.isFinite(observed) || !Number.isFinite(now)) {
     return 'Couldn’t refresh, showing older limits';
+  }
 
   const minutes = Math.max(1, Math.floor((now - observed) / 60_000));
 

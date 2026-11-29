@@ -41,14 +41,16 @@ export const framePageResponse = async (request: Request, root: string) => {
 
   if (!isFramePagePath(path)) return undefined;
 
-  if (request.method !== 'GET' && request.method !== 'HEAD')
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
     return text(405, 'Method not allowed.');
+  }
 
-  if (path === FRAME_PAGE_PATH.slice(0, -1))
+  if (path === FRAME_PAGE_PATH.slice(0, -1)) {
     return new Response(null, {
       status: 308,
       headers: { ...securityHeaders(), Location: FRAME_PAGE_PATH },
     });
+  }
 
   let relative: string;
 
@@ -63,13 +65,14 @@ export const framePageResponse = async (request: Request, root: string) => {
   const target = resolve(root, relative);
   const file = target.startsWith(`${resolve(root)}${sep}`) && (await contained(root, target));
 
-  if (!file || !(await Bun.file(file).exists()))
+  if (!file || !(await Bun.file(file).exists())) {
     return text(
       404,
       relative === 'index.html'
         ? 'The frame page is not built. Run `bun run build` in apps/frame.'
         : 'Not found.',
     );
+  }
 
   const body = Bun.file(file);
 

@@ -1,13 +1,13 @@
 import { createHash } from 'node:crypto';
 
-import {
-  type AssistantMessage,
-  type AssistantMessageEventStream,
-  createAssistantMessageEventStream,
-  type Message,
-  type Model,
-  type SimpleStreamOptions,
-  type TranscriptContext,
+import { createAssistantMessageEventStream } from '@earendil-works/pi-ai';
+import type {
+  AssistantMessage,
+  AssistantMessageEventStream,
+  Message,
+  Model,
+  SimpleStreamOptions,
+  TranscriptContext,
 } from '@earendil-works/pi-ai';
 import { TurnDetailsSchema } from '@visor/shared/agent-turn';
 import { readSendMessage } from '@visor/shared/send-notes';
@@ -54,8 +54,12 @@ const sentTurns = (messages: readonly Message[]) =>
 
       const result = messages[at];
 
-      if (result?.role !== 'toolResult' || !TurnDetailsSchema.safeParse(result.details).data?.sent)
+      if (
+        result?.role !== 'toolResult' ||
+        !TurnDetailsSchema.safeParse(result.details).data?.sent
+      ) {
         return [];
+      }
 
       const next = messages.slice(at + 1).find((item) => item.role !== 'user');
 
@@ -172,11 +176,13 @@ export const relayRequest =
   ): AssistantMessageEventStream => {
     const last = messages.at(-1);
 
-    if (last?.role === 'toolResult' && last.toolName === TOOL_NAMES.antigravity)
+    if (last?.role === 'toolResult' && last.toolName === TOOL_NAMES.antigravity) {
       return last.isError ? fail(model, textOf(last.content)) : answer(model, textOf(last.content));
+    }
 
-    if (!options?.sessionId || last?.role !== 'user')
+    if (!options?.sessionId || last?.role !== 'user') {
       return fail(model, 'Antigravity only answers a message you send in its chat.');
+    }
 
     const unsaid = unsaidTurn(messages);
     const asked = unsaid?.since ?? [last];

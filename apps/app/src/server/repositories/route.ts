@@ -1,10 +1,12 @@
 import { WorktreesQuerySchema } from '@visor/shared/repositories';
 import { Hono } from 'hono';
 
-import { type ApiEnv, queryOf } from '~/lib/http/middleware.server';
+import { queryOf } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import type { FindTicket } from '~/server/jira/tickets';
 
-import { type RepositoryProvider, repositoryProviders, requireProject } from './repositories';
+import { repositoryProviders, requireProject } from './repositories';
+import type { RepositoryProvider } from './repositories';
 import { listWorktrees } from './worktrees';
 
 export const createRepositoryRoutes = (

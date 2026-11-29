@@ -17,8 +17,9 @@ export type Row = {
 export const toRows = (result?: CodeSearch): Row[] => {
   if (!result) return [];
 
-  if (result.mode === 'files')
+  if (result.mode === 'files') {
     return result.files.map((file) => ({ id: file.path, ...file, line: result.line }));
+  }
 
   return result.lines.map((match, index) => ({
     id: `${index}:${match.path}:${match.line}`,
@@ -61,7 +62,7 @@ const Highlighted: FC<{ text: string; ranges: [number, number][]; tone?: Row['to
 const ResultRow: FC<{ row: Row }> = ({ row }) => {
   const { name, directory } = split(row.path);
 
-  if (row.text === undefined)
+  if (row.text === undefined) {
     return (
       <>
         <span className="finder-name" data-status={row.status}>
@@ -70,6 +71,7 @@ const ResultRow: FC<{ row: Row }> = ({ row }) => {
         <span className="finder-directory">{directory}</span>
       </>
     );
+  }
 
   return (
     <>

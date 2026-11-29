@@ -27,8 +27,9 @@ const resourceRequest = (snapshot: Snapshot, changes: unknown[]) => async (reque
 
     changes.push(input);
 
-    if (changes.length === 1)
+    if (changes.length === 1) {
       return Response.json({ error: 'Start store-api first.' }, { status: 409 });
+    }
 
     const port = input.service === 'web' ? 3101 : 3100;
 
@@ -56,8 +57,9 @@ const resourceRequest = (snapshot: Snapshot, changes: unknown[]) => async (reque
 
   if (path === '/api/planning/chat-fixture') return Response.json({ todos: [], events: [] });
 
-  if (path.endsWith('/links'))
+  if (path.endsWith('/links')) {
     return Response.json({ jira: { state: 'unavailable', reason: 'Fixture' } });
+  }
 
   if (path.endsWith('/cache-misses')) return Response.json({ count: 0, cost: 0 });
 
@@ -83,7 +85,7 @@ const resourceSnapshot = (phone: boolean) => {
     ],
   });
 
-  if (phone)
+  if (phone) {
     Object.assign(snapshot.ticket, {
       workspace: '/repo/worktrees/change',
       branch: 'change',
@@ -94,6 +96,7 @@ const resourceSnapshot = (phone: boolean) => {
         { service: 'store-api', kind: 'api', origin: 'http://api.localhost' },
       ],
     });
+  }
 
   return snapshot;
 };

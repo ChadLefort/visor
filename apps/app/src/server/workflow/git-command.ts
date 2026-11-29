@@ -11,14 +11,14 @@ const GIT_OPTIONS_WITH_VALUE = new Set([
 
 // Options before the subcommand that only say where to look. Others, like `-c` setting
 // `diff.external` or `core.fsmonitor`, can make any subcommand run a program.
-const SAFE_GIT_OPTIONS = [
+const SAFE_GIT_OPTIONS = new Set([
   '-C',
   '-P',
   '--no-pager',
   '--git-dir',
   '--work-tree',
   '--no-optional-locks',
-];
+]);
 
 // Options before `push` that only say where to look. A push is stricter than a read: --git-dir and
 // --work-tree change which branch it sends, so they stay out.
@@ -41,7 +41,7 @@ export const gitCommand = (words: string[]) => {
 
     if (words[at] === '-C' && words[at + 1] !== undefined) dirs.push(words[at + 1]!);
 
-    plain &&= SAFE_GIT_OPTIONS.includes(option);
+    plain &&= SAFE_GIT_OPTIONS.has(option);
     at += GIT_OPTIONS_WITH_VALUE.has(words[at]!) ? 2 : 1;
   }
 
@@ -160,8 +160,9 @@ export const gitScripts = (words: string[]) => {
   if (
     (subcommand === 'submodule' && action === 'foreach') ||
     (subcommand === 'bisect' && action === 'run')
-  )
+  ) {
     return start === -1 ? [] : [after.slice(start).join(' ')];
+  }
 
   return [];
 };

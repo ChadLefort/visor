@@ -1,7 +1,8 @@
 import { chmod, mkdir } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
-import { bundleLayout, DESKTOP_RUNTIME, type DesktopPlatform } from '@visor/shared/desktop-runtime';
+import { bundleLayout, DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
+import type { DesktopPlatform } from '@visor/shared/desktop-runtime';
 
 // Builds straight into the app, so a release's visor never replaces the checkout's own.
 const build = async (source: string, outdir: string, env: NodeJS.ProcessEnv) => {

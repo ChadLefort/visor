@@ -3,12 +3,11 @@ import { expect, it } from 'bun:test';
 import {
   limitToWatch,
   mostUsedFirst,
-  type ProviderUsageAccount,
-  type ProviderUsageLimitKind,
   providerUsageSnapshot,
   selectModelUsage,
   usageWindowKind,
 } from './provider-usage';
+import type { ProviderUsageAccount, ProviderUsageLimitKind } from './provider-usage';
 
 const limit = (
   label: string,

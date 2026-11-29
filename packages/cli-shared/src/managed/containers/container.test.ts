@@ -64,7 +64,7 @@ describe('container managed lifecycle', () => {
     const result = await containerCommand(provider, workspace, 'start', ['web'], run);
 
     expect(result).toEqual({
-      services: [{ service: 'web', port: 49152, origin: 'http://127.0.0.1:49152' }],
+      services: [{ service: 'web', port: 49_152, origin: 'http://127.0.0.1:49152' }],
       container: { project: files.project },
     });
 
@@ -223,12 +223,13 @@ it('reuses initialized volumes on start after stop and only passes credentials t
     'private-test-token\n//npm.fontawesome.com/:_authToken=fa-test-token\n//npm.pkg.github.com/:_authToken=private-test-token\n',
   );
 
-  for (const secret of ['private-test-token', 'fa-test-token'])
+  for (const secret of ['private-test-token', 'fa-test-token']) {
     expect(
       JSON.stringify(
         run.mock.calls.map(([command, args, options]) => [command, args, options?.env]),
       ),
     ).not.toContain(secret);
+  }
 
   restoreEnv(originalEnv);
 
@@ -319,7 +320,7 @@ it('persists host routing through start, status, stop and restart with real fall
       services: [
         {
           service: 'web',
-          port: 49152,
+          port: 49_152,
           origin: expect.stringMatching(/^http:\/\/proj-5011.web\..*\.localhost$/),
         },
       ],
@@ -416,8 +417,9 @@ const ownershipRunner = () => {
   let owner = '';
 
   const run = mock<ContainerRun>(async (command, args) => {
-    if (args[0] === 'ps' && args.includes('--format'))
+    if (args[0] === 'ps' && args.includes('--format')) {
       return { stdout: owner ? `container\t${owner}\n` : '', exitCode: 0 };
+    }
 
     if (args.includes('up')) {
       const path =
@@ -478,8 +480,9 @@ it.each([false, true])(
 
     const compose = JSON.parse(await readFile((await containerFiles(first)).compose, 'utf8'));
 
-    for (const service of Object.values(compose.services) as { labels: Record<string, string> }[])
+    for (const service of Object.values(compose.services) as { labels: Record<string, string> }[]) {
       expect(service.labels['pi.workspace']).toBe(await realpath(first));
+    }
 
     await containerCommand(owned, first, 'remove', [], run);
     await containerCommand(owned, second, 'prepare', [], run);

@@ -1,4 +1,5 @@
-import { dlopen, FFIType, type Pointer, ptr } from 'bun:ffi';
+import { dlopen, FFIType, ptr } from 'bun:ffi';
+import type { Pointer } from 'bun:ffi';
 
 // An experiment: hides macOS's button beside selected text (WebKit's "Siri affordance", the
 // Writing Tools button) in Visor's web views. AppKit asks the focused view whether to show it

@@ -10,8 +10,8 @@ import {
   isProjectMemory,
   joinEntries,
   MemoryChangeSchema,
-  type MemoryFiles,
 } from '@visor/shared/memory';
+import type { MemoryFiles } from '@visor/shared/memory';
 import { parseRequest } from '@visor/shared/responses';
 
 import { writeFileAtomic } from '~/server/files/write-atomic';
@@ -40,33 +40,37 @@ const isFile = (id: string): id is MemoryFile => Object.hasOwn(NAMES, id);
 const projectFolder = (project: string) => {
   const name =
     basename(project)
-      .replace(/[^\w-]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'project';
+      .replaceAll(/[^\w-]+/g, '-')
+      .replaceAll(/^-+|-+$/g, '') || 'project';
 
   return `${name}-${createHash('sha256').update(project).digest('hex').slice(0, 8)}`;
 };
 
 const placeOf = (folder: string, id: string): Place => {
-  if (isFile(id))
+  if (isFile(id)) {
     return { path: join(folder, NAMES[id]), limit: MEMORY_LIMITS[id], name: NAMES[id] };
+  }
 
-  if (id === ALL_PROJECTS_MEMORY)
+  if (id === ALL_PROJECTS_MEMORY) {
     return { path: join(folder, 'PROJECTS.md'), limit: PROJECT_MEMORY_LIMIT, name: 'PROJECTS.md' };
+  }
 
-  if (isProjectMemory(id))
+  if (isProjectMemory(id)) {
     return {
       path: join(folder, 'projects', projectFolder(id), 'MEMORY.md'),
       limit: PROJECT_MEMORY_LIMIT,
       name: `${basename(id)}'s memory`,
     };
+  }
 
   throw new Error('No memory has that name.');
 };
 
 // Written atomically, so a crash never leaves half a file and a link a chat left isn't written through.
 const writeMemoryFile = async ({ path, limit, name }: Place, text: string) => {
-  if (text.length > limit)
+  if (text.length > limit) {
     throw new Error(`${name} is limited to ${limit} characters; this is ${text.length}.`);
+  }
 
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
 

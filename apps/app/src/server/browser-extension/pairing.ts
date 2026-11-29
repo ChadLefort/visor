@@ -103,8 +103,9 @@ const createRedemption = ({
 
     attempts.check(time);
 
-    if (!z.safeParse(ExtensionClientOriginSchema, extensionOrigin).success || code.length > 8192)
+    if (!z.safeParse(ExtensionClientOriginSchema, extensionOrigin).success || code.length > 8192) {
       return invalidCode();
+    }
 
     const decoded = decodedCode(code);
 
@@ -138,11 +139,12 @@ export const createExtensionPairings = (row: SecretRow, origin: string, now = Da
   const secureOrigin = z.safeParse(ExtensionOriginSchema, origin).success;
 
   const requireSecureOrigin = () => {
-    if (!secureOrigin)
+    if (!secureOrigin) {
       throw new WorkflowControlError(
         'invalid-request',
         'Browser extension pairing requires an HTTPS Visor origin or HTTP on loopback. Configure PUBLIC_ORIGIN with a secure address before pairing.',
       );
+    }
   };
 
   const key = `extension-pairings:${randomUUID()}`;
@@ -227,8 +229,9 @@ export const createExtensionPairings = (row: SecretRow, origin: string, now = Da
           !secureOrigin ||
           !z.safeParse(ExtensionCapabilitySchema.shape.token, token).success ||
           !z.safeParse(ExtensionClientOriginSchema, extensionOrigin).success
-        )
+        ) {
           return undefined;
+        }
 
         const state = await read();
         const tokenHash = hashKey(token);
@@ -242,8 +245,9 @@ export const createExtensionPairings = (row: SecretRow, origin: string, now = Da
       }),
     active: (id: string, extensionOrigin: string): Promise<boolean> =>
       serial(async () => {
-        if (!secureOrigin || !z.safeParse(ExtensionClientOriginSchema, extensionOrigin).success)
+        if (!secureOrigin || !z.safeParse(ExtensionClientOriginSchema, extensionOrigin).success) {
           return false;
+        }
 
         const state = await read();
 

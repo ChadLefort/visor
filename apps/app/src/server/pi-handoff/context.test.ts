@@ -5,13 +5,13 @@ import { BACKGROUND_CONTEXT as context } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { SessionManager } from '@earendil-works/pi-coding-agent';
 import {
-  type Conversation,
   createRegistry,
   defineDoc,
   Harness,
   MemoryStorage,
   ResetEntry,
 } from '@earendil-works/pi-durable';
+import type { Conversation } from '@earendil-works/pi-durable';
 
 import { buildPiForkJsonl, capturePiForkSource, PI_FORK_MAX_BYTES } from './context';
 import { fixtureMessages, forkFixture } from './pi-handoff.fixture';
@@ -103,11 +103,12 @@ it('captures full current main context beyond the UI limit without reviewer hist
     );
 
     await main.commit(async (tx) => {
-      for (let index = 0; index < 250; index++)
+      for (let index = 0; index < 250; index++) {
         await tx.appendEntry(main.id, {
           kind: 'pi.user',
           model: [{ role: 'user', content: `main ${index}`, timestamp: index }],
         });
+      }
 
       await tx.appendEntry(reviewer.id, {
         kind: 'pi.user',
@@ -236,25 +237,27 @@ it('discloses existing compaction scope and rejects credential-shaped, oversized
       'secret: config.clientSecret,',
       'token = readToken(); password = getPassword();',
       'export PASSWORD=$DB_PASSWORD_VALUE',
-    ])
+    ]) {
       expect(
         buildPiForkJsonl(
           { ...fixture.source, messages: [{ role: 'user', content, timestamp: 0 }] },
           metadata,
         ).jsonl,
       ).toContain('Pi fork');
+    }
 
     // A real token that starts with a word and a dot still blocks.
     for (const content of [
       'MAPBOX_ACCESS_TOKEN=sk.eyJ1IjoiZml4dHVyZSJ9.fixture',
       'Cookie: connect.sid=s%3Afixture-session-value',
-    ])
+    ]) {
       expect(() =>
         buildPiForkJsonl(
           { ...fixture.source, messages: [{ role: 'user', content, timestamp: 0 }] },
           metadata,
         ),
       ).toThrow('may contain credentials');
+    }
 
     expect(() =>
       buildPiForkJsonl(

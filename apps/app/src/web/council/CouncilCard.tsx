@@ -1,17 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
-import {
-  type CouncilLineup,
-  type CouncilProposal,
-  type CouncilSlot,
-  type EditCouncil,
-  memberTitle,
+import { memberTitle } from '@visor/shared/council';
+import type {
+  CouncilLineup,
+  CouncilProposal,
+  CouncilSlot,
+  EditCouncil,
 } from '@visor/shared/council';
 import { Button, IconButton, TextArea } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { UnitNumberField } from '@visor/ui/UnitNumberField';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Bot, Check, ChevronRight, Plus, Users, X } from 'lucide-react';
-import { type FC, useId } from 'react';
+import { useId } from 'react';
+import type { FC } from 'react';
 import {
   Checkbox,
   Disclosure,
@@ -34,12 +35,11 @@ import {
   changeSlot,
   copiesLimit,
   MEMBER_ROLES,
-  type Part,
   removeApply,
   removeSlot,
-  type SlotChange,
   startLabel,
 } from './lineup';
+import type { Part, SlotChange } from './lineup';
 import { useCouncilDraft } from './useCouncilDraft';
 import '~/web/orchestration/assets/split-card.css';
 import '~/web/settings/assets/checkbox.css';

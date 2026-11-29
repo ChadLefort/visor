@@ -6,7 +6,8 @@ import { matchesAction } from '../keys/keymap';
 import { pressMotion } from './keys';
 import { useVimPreference } from './preference';
 import { isPaneLanding } from './regions';
-import { promptKeyName, type PromptOutcome, usePromptInput } from './usePromptInput';
+import { promptKeyName, usePromptInput } from './usePromptInput';
+import type { PromptOutcome } from './usePromptInput';
 
 const PICKER_KEYS = [
   'picker.next',
@@ -115,8 +116,9 @@ export const usePickerKeys = (options: PickerKeysOptions) => {
       !(input instanceof HTMLInputElement) ||
       !event.nativeEvent.isTrusted ||
       event.nativeEvent.isComposing
-    )
+    ) {
       return;
+    }
 
     const claim = () => {
       event.preventDefault();

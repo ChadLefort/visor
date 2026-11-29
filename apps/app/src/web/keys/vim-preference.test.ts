@@ -35,8 +35,9 @@ const pendingSaves = (count: number) => {
   const answers: ((response: Response) => void)[] = [];
   const fetch = spyOn(globalThis, 'fetch');
 
-  for (let index = 0; index < count; index++)
+  for (let index = 0; index < count; index++) {
     fetch.mockReturnValueOnce(new Promise<Response>((resolve) => answers.push(resolve)));
+  }
 
   return async (index: number, response: Response) => {
     answers[index]?.(response);

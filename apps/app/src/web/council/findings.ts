@@ -43,8 +43,9 @@ const finding = (index: number, severity: string, body: string): Finding => {
 const findingLines = (lines: readonly string[], from: number) => {
   let end = from + 1;
 
-  while (end < lines.length && /^\s+\S/.test(lines[end] ?? '') && !findingStart(lines[end]))
+  while (end < lines.length && /^\s+\S/.test(lines[end] ?? '') && !findingStart(lines[end])) {
     end += 1;
+  }
 
   return end;
 };
@@ -56,8 +57,9 @@ export const parseReport = (text: string): ReportBlock[] => {
   let count = 0;
 
   const flush = () => {
-    if (markdown.join('').trim())
+    if (markdown.join('').trim()) {
       blocks.push({ kind: 'markdown', at: blocks.length, text: markdown.join('\n') });
+    }
 
     markdown = [];
   };

@@ -12,6 +12,7 @@ test("a provider's JSON error reads as its status and message", () => {
 });
 
 test('anything else comes back as it was', () => {
-  for (const raw of ['Connection reset', '500 {not json}', '429 {"detail":"slow down"}'])
+  for (const raw of ['Connection reset', '500 {not json}', '429 {"detail":"slow down"}']) {
     expect(readableProviderError(raw)).toBe(raw);
+  }
 });

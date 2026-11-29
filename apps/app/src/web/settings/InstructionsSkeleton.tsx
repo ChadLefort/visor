@@ -1,5 +1,6 @@
 import { useSearch } from '@tanstack/react-router';
-import { INSTRUCTIONS_NAMES, type InstructionsName } from '@visor/shared/instructions';
+import { INSTRUCTIONS_NAMES } from '@visor/shared/instructions';
+import type { InstructionsName } from '@visor/shared/instructions';
 import { Button } from '@visor/ui/controls';
 import { Bone, Lines, range, skeleton, wave } from '@visor/ui/Skeleton';
 import type { FC, ReactNode } from 'react';

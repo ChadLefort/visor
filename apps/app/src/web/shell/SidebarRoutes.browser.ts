@@ -92,7 +92,7 @@ const assertNarrowAttention = async (page: Page) => {
     }),
   ).toBe(true);
   await workList(page).evaluate((list) => {
-    list.scrollTop = 10000;
+    list.scrollTop = 10_000;
   });
   expect(await workList(page).evaluate((list) => list.scrollTop > 0)).toBe(true);
   await workList(page).evaluate((list) => {
@@ -148,7 +148,7 @@ for (const [width, theme] of [
   [390, 'dark'],
   [390, 'light'],
   [1280, 'light'],
-] as const)
+] as const) {
   test(`fits Needs you rows at ${width}px in the ${theme} theme`, async ({ page, openSidebar }) => {
     await openSidebar(`?handoffs&theme=${theme}`, { width, height: 900 });
     await openNavigation(page);
@@ -168,6 +168,7 @@ for (const [width, theme] of [
     await sidebarRoot(page).locator('.priority-more').scrollIntoViewIfNeeded();
     await capture(page, `needs-you-${width}-${theme}`);
   });
+}
 
 const crowdedLayout = (page: Page) =>
   workList(page).evaluate((list) => {
@@ -204,7 +205,7 @@ const crowdedLayout = (page: Page) =>
 test.describe('on a phone', () => {
   test.use({ hasTouch: true, isMobile: true });
 
-  for (const width of [390, 320])
+  for (const width of [390, 320]) {
     test(`fits every sidebar row at ${width}px without scrolling sideways`, async ({
       page,
       openSidebar,
@@ -251,4 +252,5 @@ test.describe('on a phone', () => {
         ),
       ).toBe('12');
     });
+  }
 });

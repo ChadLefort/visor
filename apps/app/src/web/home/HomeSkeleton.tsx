@@ -8,7 +8,8 @@ import { ClockCard } from './ClockCard';
 import { CardBones, ReadingBones, Round, ServerBones } from './home-bones';
 import { HOME_CARD_INFO } from './home-card-kinds';
 import { HomeCardSizeContext, roomIn, todosRoom, useHomeCardSize } from './home-card-size';
-import { MOST_LINES, useHomeShape } from './home-shape';
+import type { MOST_LINES } from './home-shape';
+import { useHomeShape } from './home-shape';
 import { HomeCard } from './HomeCard';
 import { HomeGrid } from './HomeGrid';
 

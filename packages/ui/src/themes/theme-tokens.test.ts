@@ -8,11 +8,13 @@ test('every theme resolves its colors and shadows, derived tokens included', () 
   for (const theme of BUILT_IN_THEMES) {
     const tokens = themeTokens(theme);
 
-    for (const name of ['bg', 'text', 'accent', 'accent-soft', 'danger-border', 'on-accent'])
+    for (const name of ['bg', 'text', 'accent', 'accent-soft', 'danger-border', 'on-accent']) {
       expect(tokens[name]).toBeDefined();
+    }
 
-    for (const name of ['surface-hover', 'stage-review', 'shadow-popover'])
+    for (const name of ['surface-hover', 'stage-review', 'shadow-popover']) {
       expect(tokens[name]).toBeDefined();
+    }
   }
 });
 

@@ -1,4 +1,5 @@
-import { isChat, type Ticket } from '@visor/shared/types';
+import { isChat } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import type { FC } from 'react';
 
 import { removeName } from './remove-name';

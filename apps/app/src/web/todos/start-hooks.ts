@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { mentionInstances } from '@visor/shared/mentions';
-import { type Todo } from '@visor/shared/todo-list';
+import type { Todo } from '@visor/shared/todo-list';
 import { todoStartRefusal } from '@visor/shared/todo-start';
 import { workflowChoices } from '@visor/shared/workflow-config';
 import { toast } from '@visor/ui/toast';
@@ -94,8 +94,9 @@ export const useStartPress = (todo: Todo, onSelect: (key: string) => void) => {
 
     onStarted?.();
 
-    if (!opened)
+    if (!opened) {
       toast.warning(`Started on ${name(on)}`, { detail: "Visor couldn't open it there." });
+    }
   };
 
   const run = async (revision: number | undefined, onStarted?: () => void) => {

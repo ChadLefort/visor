@@ -6,16 +6,12 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { JsonObject } from '@earendil-works/pi-ai';
 import type { HookApi, ToolHooks } from '@earendil-works/pi-durable';
-import {
-  DEFAULT_WORKFLOW,
-  type NamedWorkflow,
-  type WorkflowConfig,
-  workflowLookup,
-  type WorkflowOf,
-} from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW, workflowLookup } from '@visor/shared/workflow-config';
+import type { NamedWorkflow, WorkflowConfig, WorkflowOf } from '@visor/shared/workflow-config';
 import { jiraHandoff, WORKFLOW_RESTRICTIONS } from '@visor/shared/workflow-policy';
 
-import { pushesCode, type RerunTarget } from './command-analysis';
+import { pushesCode } from './command-analysis';
+import type { RerunTarget } from './command-analysis';
 import type { CheckedOutBranch } from './command-lookups';
 import { ItemDoc, ParentDoc } from './documents';
 import { createGuardExtension, forbiddenCommand, pushBlock, rerunBlock } from './guard';
@@ -37,11 +33,12 @@ const toolGuard = async (
   const api = {
     conversationId: child ? 'child' : 'owner',
     snapshot: async (doc: unknown, id: string) => {
-      if (doc === ParentDoc && id === 'child')
+      if (doc === ParentDoc && id === 'child') {
         return {
           owner: 'owner',
           execution: { authority: { readOnly } },
         };
+      }
 
       return doc === ItemDoc && id === 'owner'
         ? { item: { stage: 'implement', status: 'running', ...item } }
@@ -207,7 +204,7 @@ const FORBIDDEN = [
   'gh workflow "run" deploy-api.yml --ref 2.1.0 -f environment=prod',
   "gh -R o/r workflow 'run' deploy-api.yml",
   '"visor" deploy-json',
-  'vis\\or deploy --yes',
+  String.raw`vis\or deploy --yes`,
   'bun run dev deploy-json',
   'bun run dev deploy --tag 2.1.0:db --envs qa --yes',
   "gh api repos/o/r/actions/workflows/x.yml/dispa'tches'",
@@ -232,13 +229,13 @@ const FORBIDDEN = [
   "cat <<-'EOF'\n\tit's fine\n\tEOF\ngit push origin main",
   // An unquoted heredoc runs its substitutions, so this fence runs `bash` and then the merge.
   'gh pr create --body-file - <<EOF\nRun:\n```bash\ngh pr merge 12\n```\nEOF',
-  '\\git push origin main',
-  'g\\it push origin main',
+  String.raw`\git push origin main`,
+  String.raw`g\it push origin main`,
   'builtin git push origin main',
   'exec git push origin main',
   "bash -o pipefail -c 'git push origin main'",
   "trap 'git push origin main' EXIT",
-  'find . -maxdepth 0 -exec git push origin main \\;',
+  String.raw`find . -maxdepth 0 -exec git push origin main \;`,
   "fd -x sh -c 'git push origin main'",
   "echo $(echo ')') ; git push origin main",
   'case x in x) git push origin main;; esac',
@@ -316,7 +313,7 @@ const UNREADABLE = [
   'for t; do visor $t; done',
   'cat <(git push origin main)',
   'cat >(git push origin main)',
-  "$'\\x67it' push origin main",
+  String.raw`$'\x67it' push origin main`,
   "git push origin $'main'",
   '$"git" push origin main',
   '{git,push} origin main',
@@ -593,8 +590,9 @@ describe('deploys through the owner’s own visor', () => {
 
       // VISOR_CLI_PATH names the link, and the agent calls the file it points at.
       await withOwnVisor(join(root, 'named'), async () => {
-        for (const command of ['x deploy', `${join(bin, 'x')} deploy-json`, `${real} deploy`])
+        for (const command of ['x deploy', `${join(bin, 'x')} deploy-json`, `${real} deploy`]) {
           expect(forbiddenCommand(command, false, DEFAULT_WORKFLOW)).toBeString();
+        }
 
         expect(forbiddenCommand('x managed status', false, DEFAULT_WORKFLOW)).toBeUndefined();
         expect(forbiddenCommand('ls deploy', false, DEFAULT_WORKFLOW)).toBeUndefined();
@@ -707,7 +705,7 @@ describe('commands the guard can’t fully read', () => {
 // checked against bash: each that bash runs as a push to main is blocked.
 describe('pushes to main, however they are spelled', () => {
   const squote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
-  const dquote = (text: string) => `"${text.replace(/[\\"$`]/g, '\\$&')}"`;
+  const dquote = (text: string) => `"${text.replaceAll(/[\\"$`]/g, String.raw`\$&`)}"`;
 
   const spellings: ((word: string) => string)[] = [
     (word) => word,
@@ -783,17 +781,19 @@ describe('a held push', () => {
           pushHold: { pull: 'https://github.com/o/r/pull/1', since: '2026-10-26T00:00:00Z' },
         };
 
-        for (const command of ['git push', 'gh stack submit', 'source $f'])
+        for (const command of ['git push', 'gh stack submit', 'source $f']) {
           expect((await toolGuard('bash', { command }, item, child))?.block).toContain(
             'Pushing waits',
           );
+        }
 
         expect(await toolGuard('bash', { command: 'git status' }, item, child)).toBeUndefined();
 
-        if (kind !== 'general')
+        if (kind !== 'general') {
           expect(
             await toolGuard('bash', { command: 'git commit -m hello' }, item, child),
           ).toBeUndefined();
+        }
       }
     }
   });
@@ -876,10 +876,11 @@ test('a workflow that names the statuses moves tickets only to those', () => {
     'jira issue move PROJ-1 Done',
     'jira issue move PROJ-1',
     'jira issue move PROJ-1 "Review" --comment "up"',
-  ])
+  ]) {
     expect(forbiddenCommand(command, true, reviewing)).toBe(
       'Only moving a Jira ticket to Review or In Review is allowed from Visor, with no comment or other change.',
     );
+  }
 
   expect(forbiddenCommand('jira issue move PROJ-1 Done', true, DEFAULT_WORKFLOW)).toBeUndefined();
 });
@@ -1015,11 +1016,13 @@ describe('re-runs', () => {
   });
 
   test('pushes and schedules re-run too, but never a deploy', async () => {
-    for (const event of ['push', 'schedule', 'merge_group'])
+    for (const event of ['push', 'schedule', 'merge_group']) {
       expect(await rerunBlock('gh run rerun 123', events(event).runEvent)).toBeUndefined();
+    }
 
-    for (const event of ['workflow_dispatch', 'repository_dispatch'])
+    for (const event of ['workflow_dispatch', 'repository_dispatch']) {
       expect(await rerunBlock('gh run rerun 123', events(event).runEvent)).toContain('deploy');
+    }
   });
 
   test('a run GitHub can’t vouch for, or one without an id, isn’t re-run', async () => {
@@ -1080,8 +1083,9 @@ describe('re-runs', () => {
       'gh pr create --title "Rerun the run"',
       'rg -n "workflow_dispatch|gh run rerun" src',
       'ls',
-    ])
+    ]) {
       expect(await rerunBlock(command, runEvent)).toBeUndefined();
+    }
 
     expect(asked).toEqual([]);
   });

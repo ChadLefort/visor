@@ -28,8 +28,9 @@ export const fetchSwiftLint = async () => {
   const zip = await reply.arrayBuffer();
   const digest = new Bun.CryptoHasher('sha256').update(zip).digest('hex');
 
-  if (digest !== SHA256)
+  if (digest !== SHA256) {
     throw new Error(`SwiftLint ${VERSION}'s download has SHA-256 ${digest}, not ${SHA256}.`);
+  }
 
   const scratch = mkdtempSync(join(tmpdir(), 'swiftlint-'));
 
@@ -38,8 +39,9 @@ export const fetchSwiftLint = async () => {
 
     const unzipped = unzip(`${scratch}/swiftlint.zip`, scratch);
 
-    if (unzipped.exitCode !== 0)
+    if (unzipped.exitCode !== 0) {
       throw new Error(`unzip failed: ${unzipped.stderr.toString().trim()}`);
+    }
 
     mkdirSync(dirname(BINARY), { recursive: true });
     renameSync(`${scratch}/swiftlint`, BINARY);

@@ -19,13 +19,15 @@ export const assertSafeTranscriptFile = async (
 
   if (!info.isFile()) throw new Error('Transcript path must be a regular file.');
 
-  if (typeof process.getuid === 'function' && info.uid !== process.getuid())
+  if (typeof process.getuid === 'function' && info.uid !== process.getuid()) {
     throw new Error('Transcript file owner mismatch.');
+  }
 
   const [canonicalRoot, canonicalFile] = await Promise.all([realpath(root), realpath(filePath)]);
 
-  if (!contains(canonicalRoot, canonicalFile) || canonicalFile === canonicalRoot)
+  if (!contains(canonicalRoot, canonicalFile) || canonicalFile === canonicalRoot) {
     throw new Error('Transcript file escapes adapter root.');
+  }
 
   return {
     path: canonicalFile,

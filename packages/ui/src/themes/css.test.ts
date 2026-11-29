@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { BUILT_IN_THEMES, PALETTE_KEYS, type Theme } from '@visor/shared/appearance/themes';
+import { BUILT_IN_THEMES, PALETTE_KEYS } from '@visor/shared/appearance/themes';
+import type { Theme } from '@visor/shared/appearance/themes';
 import { STAGE_COLORS } from '@visor/shared/stage-colors';
 
 import { themeCss } from './css';
@@ -11,7 +12,7 @@ test('a theme sets every palette variable, its color scheme and shadows that sui
 
   expect(css.startsWith(':root{')).toBe(true);
   expect(
-    css.replace(/--terminal-[a-z-]+:#[0-9a-f]{6};/g, '').match(/--[a-z-]+:#[0-9a-f]{6}/g),
+    css.replaceAll(/--terminal-[a-z-]+:#[0-9a-f]{6};/g, '').match(/--[a-z-]+:#[0-9a-f]{6}/g),
   ).toHaveLength(PALETTE_KEYS.length + 1);
   expect(css).toContain(`--bg-solid:${light.palette.bg}`);
   expect(css).toContain(`--panel-dark-solid:${light.palette.panelDark}`);

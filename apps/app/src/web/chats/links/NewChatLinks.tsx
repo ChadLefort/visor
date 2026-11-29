@@ -14,7 +14,8 @@ import { LinkPicker, LinkSheet } from '~/web/link-picker/LinkPicker';
 import type { LinkSearchProps } from '~/web/link-picker/LinkSearch';
 import { linkedId } from '~/web/link-picker/offer';
 import { useSourceTitle } from '~/web/planning/hooks';
-import { type LinkChip, LinkChips } from '~/web/planning/LinkChips';
+import { LinkChips } from '~/web/planning/LinkChips';
+import type { LinkChip } from '~/web/planning/LinkChips';
 
 import type { FolderChoice } from './useFolderChoice';
 import type { NewChatLinks as Links } from './useNewChatLinks';

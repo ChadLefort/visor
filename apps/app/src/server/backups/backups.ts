@@ -1,12 +1,8 @@
 import { readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import {
-  BACKUP_NAME,
-  type BackupMade,
-  type BackupRecord,
-  BackupRecordSchema,
-} from '@visor/shared/backups';
+import { BACKUP_NAME, BackupRecordSchema } from '@visor/shared/backups';
+import type { BackupMade, BackupRecord } from '@visor/shared/backups';
 import { knownCommit } from '@visor/shared/build-version';
 import {
   checkInside,
@@ -14,20 +10,22 @@ import {
   isFolder,
   makePrivateFolder,
   moveEntry,
-  type Platform,
 } from '@visor/shared/profile-files.node';
+import type { Platform } from '@visor/shared/profile-files.node';
 import { backupsFolder, currentStash } from '@visor/shared/profile-folders.node';
 import { stamp } from '@visor/shared/profile-layout';
 
-import { backupParts, type BackupSources, entriesOf, piLeftOut, sizeOf } from './contents';
+import { backupParts, entriesOf, piLeftOut, sizeOf } from './contents';
+import type { BackupSources } from './contents';
 import { readRecord, writeRecord } from './records';
 
 export type BackupPlace = BackupSources & { platform: Platform; now: () => Date };
 
 /** Backups and restores wait while a fresh-user trial has the real files set aside. */
 export const refuseDuringTrial = async (home: string) => {
-  if (await currentStash(home))
+  if (await currentStash(home)) {
     throw new Error('A fresh-user trial is stashed. Run bun run profile fresh restore first.');
+  }
 };
 
 export const backupNames = async (home: string) => {
@@ -37,8 +35,9 @@ export const backupNames = async (home: string) => {
 
   const folders: string[] = [];
 
-  for (const name of names.sort())
+  for (const name of names.sort()) {
     if (await isFolder(join(backupsFolder(home), name))) folders.push(name);
+  }
 
   return folders;
 };
@@ -46,8 +45,9 @@ export const backupNames = async (home: string) => {
 export const backupFolder = async (home: string, name: string) => {
   const folder = join(backupsFolder(home), name);
 
-  if (!BACKUP_NAME.test(name) || !(await isFolder(folder)))
+  if (!BACKUP_NAME.test(name) || !(await isFolder(folder))) {
     throw new Error(`There is no backup named ${name}.`);
+  }
 
   checkInside(home, folder);
 
@@ -57,7 +57,7 @@ export const backupFolder = async (home: string, name: string) => {
 const copyParts = async (place: BackupPlace, into: string) => {
   let copied = 0;
 
-  for (const part of backupParts(place))
+  for (const part of backupParts(place)) {
     for (const entry of await entriesOf(part.live, part)) {
       await cloneCopy(
         place.home,
@@ -67,6 +67,7 @@ const copyParts = async (place: BackupPlace, into: string) => {
       );
       copied += 1;
     }
+  }
 
   return copied;
 };

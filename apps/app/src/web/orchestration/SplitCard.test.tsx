@@ -130,8 +130,9 @@ it('saves an edit, then Start sends the lines the owner sees', async () => {
     ]),
   );
 
-  for (const { lines } of fake.sent)
+  for (const { lines } of fake.sent) {
     expect(titles(lines)).toEqual(['Split the loader into modules', 'Rewrite the loader tests']);
+  }
 });
 
 it('adds a part with a title and a brief, and never removes the last one', async () => {

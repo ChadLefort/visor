@@ -1,6 +1,8 @@
-import { type AsyncRouteComponent, lazyRouteComponent } from '@tanstack/react-router';
+import { lazyRouteComponent } from '@tanstack/react-router';
+import type { AsyncRouteComponent } from '@tanstack/react-router';
 
-import { sectionById, type SectionId, type SectionProps } from './sections';
+import { sectionById } from './sections';
+import type { SectionId, SectionProps } from './sections';
 
 /** Each section's page in a chunk of its own, so Settings loads only the open section's code. */
 export const SECTION_PAGES: Record<SectionId, AsyncRouteComponent<SectionProps>> = {

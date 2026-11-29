@@ -13,8 +13,9 @@ const replaceOnce = (source: string, find: string | RegExp, replacement: string)
   const count =
     typeof find === 'string' ? source.split(find).length - 1 : (source.match(find)?.length ?? 0);
 
-  if (count !== 1)
+  if (count !== 1) {
     throw new Error('ghostty-web changed; review the build patches in ghostty-web.ts.');
+  }
 
   return source.replace(find, replacement);
 };

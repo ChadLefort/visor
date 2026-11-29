@@ -112,9 +112,7 @@ describe('web_search', () => {
       fetch: fetcher,
     });
 
-    const error = await invoke(tools, 'web_search', { query: 'a' }).catch(
-      (caught: Error) => caught,
-    );
+    const error = await invoke(tools, 'web_search', { query: 'a' }).catch((error: Error) => error);
 
     expect(String(error)).toContain('Brave Search answered 401');
     expect(String(error)).not.toContain('secret-key');

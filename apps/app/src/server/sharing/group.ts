@@ -80,8 +80,9 @@ const takenFrom = async (options: GroupOptions) => {
     group.holder === options.self() ||
     (await options.listener.ownFiles()) ||
     (await awaitingOwner(options))
-  )
+  ) {
     return undefined;
+  }
 
   return group;
 };
@@ -123,8 +124,9 @@ const signedBy = async (
     !issued ||
     (expected !== undefined && issued.authority !== expected) ||
     !new X509Certificate(issued.certificate).checkIssued(new X509Certificate(issued.authority))
-  )
+  ) {
     throw new WorkflowControlError('unavailable', "The group's certificate didn't check out.");
+  }
 
   return {
     authority: issued.authority,
@@ -145,11 +147,12 @@ const adoptFrom = async (options: GroupOptions, holder: string) => {
 
 // The holder only signs a name the group has heard, and signing first keeps the authority the same.
 const renameIn = async (options: GroupOptions, hostname: string) => {
-  if (await awaitingOwner(options))
+  if (await awaitingOwner(options)) {
     throw new WorkflowControlError(
       'invalid-request',
       "Compare and take the group's new certificates first, then change the name.",
     );
+  }
 
   const group = await takenFrom(options);
 
@@ -185,16 +188,18 @@ export const createGroupCertificates = (options: GroupOptions) => {
     sign: async (member: string, input: unknown) => {
       const request = RequestSchema.safeParse(input);
 
-      if (!request.success || !nameFor(options, member, request.data.hostname))
+      if (!request.success || !nameFor(options, member, request.data.hostname)) {
         throw new WorkflowControlError('invalid-request', 'Ask for your own network name.');
+      }
 
       const own = await certificates.existing();
 
-      if (!own || own.certificate !== options.authority()?.certificate)
+      if (!own || own.certificate !== options.authority()?.certificate) {
         throw new WorkflowControlError(
           'invalid-request',
           "This instance doesn't hold the group's authority.",
         );
+      }
 
       return certificates.sign(
         Buffer.from(request.data.publicKey, 'base64'),

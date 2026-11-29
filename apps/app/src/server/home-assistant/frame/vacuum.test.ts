@@ -11,7 +11,9 @@ import { createFrameHome } from './home';
 const cleanup: (() => unknown)[] = [];
 
 afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
+  for (const close of cleanup.splice(0).reverse()) {
+    await close();
+  }
 });
 
 const VACUUM = 'vacuum.robot';
@@ -125,9 +127,13 @@ const fixture = async (platform = 'roborock') => {
       mediaArt: async () => ({ bytes: new Uint8Array(), type: 'image/jpeg' }),
       image: async () =>
         encodePng(10, 10, (x, y) => {
-          if (x === 2 && y === 4) return [147, 194, 238, 255];
+          if (x === 2 && y === 4) {
+            return [147, 194, 238, 255];
+          }
 
-          if (x === 7 && y === 5) return [255, 255, 255, 255];
+          if (x === 7 && y === 5) {
+            return [255, 255, 255, 255];
+          }
 
           return x < 5 ? [133, 193, 233, 255] : [245, 176, 65, 255];
         }),
@@ -140,8 +146,7 @@ const fixture = async (platform = 'roborock') => {
     pinned: () => [VACUUM],
   });
 
-  cleanup.push(home.stop, live.close, frame.close);
-  cleanup.push(live.retain());
+  cleanup.push(home.stop, live.close, frame.close, live.retain());
   await eventually(() => live.connected() && live.entities().has(VACUUM));
 
   return { home, frame, calls };
@@ -242,7 +247,9 @@ test("a frame can't reach past what the vacuum's card shows", async () => {
     { entity: VACUUM, service: 'start' as const, data: { part: 'button.robot_after_lunch' } },
   ];
 
-  for (const call of refused) await expect(frame.call(call)).rejects.toThrow();
+  for (const call of refused) {
+    await expect(frame.call(call)).rejects.toThrow();
+  }
 
   expect(calls).toEqual([]);
 });
@@ -284,7 +291,7 @@ test('a Roborock cleans an area drawn on its map, in its own millimetres', async
     { zone: [0, 0, 4, 4] as const, areas: ['kitchen'] },
   ];
 
-  for (const data of refused)
+  for (const data of refused) {
     await expect(
       frame.call({
         entity: VACUUM,
@@ -292,6 +299,7 @@ test('a Roborock cleans an area drawn on its map, in its own millimetres', async
         data: { ...data, zone: [...data.zone] },
       }),
     ).rejects.toThrow();
+  }
 
   expect(calls).toHaveLength(1);
 });

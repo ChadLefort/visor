@@ -96,8 +96,9 @@ export const manageCliLink = async (
 
   if (ownership !== 'missing') {
     if (ownership === 'foreign') {
-      if (action === 'install')
+      if (action === 'install') {
         throw new Error(`Refusing to overwrite ${link}: not this checkout's link.`);
+      }
 
       return `Left ${link} untouched: not this checkout's link.`;
     }

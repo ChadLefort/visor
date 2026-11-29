@@ -1,11 +1,7 @@
 import { afterEach, expect, it, mock } from 'bun:test';
 
-import {
-  type Appearance,
-  BUILT_IN_THEMES,
-  DEFAULT_APPEARANCE,
-  type Theme,
-} from '@visor/shared/appearance/themes';
+import { BUILT_IN_THEMES, DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
+import type { Appearance, Theme } from '@visor/shared/appearance/themes';
 
 import { backendAppearance, currentTheme, refreshAppearance, useThemeStore } from './appearance';
 import { cliColors, currentColors, DEFAULT_THEME } from './colors';
@@ -34,8 +30,9 @@ it('falls back, reading nothing, when Visor is missing, stopped or answers nonse
     },
     async () => 'Visor backend is not running.',
     async () => JSON.stringify({ theme: 'custom-gone', custom: [] }),
-  ])
+  ]) {
     expect(await backendAppearance(read).read()).toBeUndefined();
+  }
 });
 
 it('chooses a theme through the backend CLI and refuses an answer that is not an appearance', async () => {

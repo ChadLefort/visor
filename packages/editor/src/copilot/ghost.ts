@@ -1,10 +1,5 @@
-import {
-  type EditorSelection,
-  StateEffect,
-  StateField,
-  type Text,
-  type Transaction,
-} from '@codemirror/state';
+import { StateEffect, StateField } from '@codemirror/state';
+import type { EditorSelection, Text, Transaction } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType } from '@codemirror/view';
 import type { CopilotSuggestion } from '@visor/shared/code/copilot';
 
@@ -24,7 +19,7 @@ export const ghostFor = (doc: Text, item: CopilotSuggestion, head: number): Ghos
 
   if (from > head || end < head) return undefined;
 
-  const text = item.insertText.replace(/\r\n?/g, '\n');
+  const text = item.insertText.replaceAll(/\r\n?/g, '\n');
   const typed = doc.sliceString(from, head);
 
   if (!text.startsWith(typed)) return undefined;

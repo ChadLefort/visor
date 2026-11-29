@@ -4,14 +4,15 @@ import { isDiffScope, scopeOptions } from '@visor/shared/diff-scopes';
 import type { DiffScope } from '@visor/shared/types';
 
 import { diffComposing, phoneCommentMethods, phoneThreads } from '~/web/code/phone-comments';
-import {
-  type EditorMethod,
-  type GitFileMethod,
-  PhoneInputs,
-  type PhoneMessage,
-  type PhoneMethods,
+import { PhoneInputs } from '~/web/code/phone-protocol';
+import type {
+  EditorMethod,
+  GitFileMethod,
+  PhoneMessage,
+  PhoneMethods,
 } from '~/web/code/phone-protocol';
-import { createPhoneHost, held, type PhoneHost } from '~/web/commands/phone-host';
+import { createPhoneHost, held } from '~/web/commands/phone-host';
+import type { PhoneHost } from '~/web/commands/phone-host';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 
 import type { DiffComments } from './comment-diff-threads';

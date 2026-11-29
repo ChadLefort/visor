@@ -8,17 +8,16 @@ import {
   TerminalSizeSchema,
 } from '@visor/shared/terminals';
 import { SSE_EVENTS } from '@visor/shared/transport';
-import { type Context, Hono } from 'hono';
+import { Hono } from 'hono';
+import type { Context } from 'hono';
 
-import { type ApiEnv, jsonBody } from '~/lib/http/middleware.server';
-import { json, ownedEventStream, type StreamHooks } from '~/lib/http/response.server';
+import { jsonBody } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { json, ownedEventStream } from '~/lib/http/response.server';
+import type { StreamHooks } from '~/lib/http/response.server';
 import { homeDirectory } from '~/server/runtime/home';
-import {
-  createTerminalChatService,
-  parseChatStreamQuery,
-  type TerminalChatService,
-  type TerminalChatStreamQuery,
-} from '~/server/terminal-chat/service';
+import { createTerminalChatService, parseChatStreamQuery } from '~/server/terminal-chat/service';
+import type { TerminalChatService, TerminalChatStreamQuery } from '~/server/terminal-chat/service';
 import type { AgentLauncher } from '~/server/terminals/agents';
 import { writeKeySteps } from '~/server/terminals/key-steps';
 import type { Terminals } from '~/server/terminals/sessions';

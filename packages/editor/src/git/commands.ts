@@ -18,14 +18,8 @@ import {
   REVERT_CHANGE,
   SHOW_CHANGE,
 } from '../tab-commands';
-import {
-  changeAt,
-  changeFrom,
-  type GitChange,
-  headLineOf,
-  markLine,
-  revertChange,
-} from './changes';
+import { changeAt, changeFrom, headLineOf, markLine, revertChange } from './changes';
+import type { GitChange } from './changes';
 import { changesIn, hasHead, settledChanges } from './markers';
 import { showBlame, showOldLines } from './popup';
 
@@ -49,8 +43,9 @@ export const walkChanges = (
 const goToChange = async (session: FileSession, direction: 'next' | 'previous') => {
   const { view } = session;
 
-  if (view && !walkChanges(session, view, await settledChanges(view), direction))
+  if (view && !walkChanges(session, view, await settledChanges(view), direction)) {
     session.announce('No changes from HEAD');
+  }
 };
 
 const changeHere = async (session: FileSession, view: EditorView) => {
@@ -115,10 +110,11 @@ const blameAtCursor = async (session: FileSession) => {
   try {
     const blame = await readCodeBlame(session.folder, session.path, line);
 
-    if (view.dom.isConnected && view.state.doc === doc && view.state.selection.eq(selection))
+    if (view.dom.isConnected && view.state.doc === doc && view.state.selection.eq(selection)) {
       showBlame(view, blame);
-  } catch (failure) {
-    session.announce(errorText(failure));
+    }
+  } catch (error) {
+    session.announce(errorText(error));
   }
 };
 
@@ -131,8 +127,9 @@ const openFileDiff = (session: FileSession) => {
     return;
   }
 
-  if (!session.navigation.showEditorDialog({ kind: 'diff', ticketKey, file: session.path }))
+  if (!session.navigation.showEditorDialog({ kind: 'diff', ticketKey, file: session.path })) {
     session.announce(`The diff for this file is on ${ticketKey}`);
+  }
 };
 
 export const gitCommands = (session: FileSession): Command[] => [

@@ -68,8 +68,9 @@ export const noteStartupBuild = (build: string) => {
 export const startupBuild = () => timing.build;
 
 export const markStartup = (step: Step) => {
-  if (!timing.logged && !timing.steps.some(([name]) => name === step))
+  if (!timing.logged && !timing.steps.some(([name]) => name === step)) {
     timing.steps.push([step, performance.now()]);
+  }
 };
 
 const keepPart = (part: Part, started: number) => {

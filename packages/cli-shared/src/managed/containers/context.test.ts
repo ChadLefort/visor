@@ -10,13 +10,14 @@ const docker = (engines: Record<string, Engine>) => {
   const run = async (args: string[]) => {
     asked.push(args);
 
-    if (args[0] === 'context')
+    if (args[0] === 'context') {
       return {
         exitCode: 0,
         stdout: Object.entries(engines)
           .map(([name, { current = false }]) => `${name}\t${current}`)
           .join('\n'),
       };
+    }
 
     const engine = engines[args[1] ?? ''];
 

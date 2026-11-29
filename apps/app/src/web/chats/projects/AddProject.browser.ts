@@ -1,11 +1,6 @@
 import type { Page } from '@playwright/test';
-import {
-  expect,
-  fakeBackend,
-  type OpenFixture,
-  sheetSettled,
-  test,
-} from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 import * as z from 'zod/mini';
 
 const PathsSchema = z.object({ paths: z.array(z.string()) });
@@ -30,27 +25,30 @@ const open = async (page: Page, openFixture: OpenFixture, phone: boolean) => {
   await fakeBackend(page, async (request) => {
     const url = new URL(request.url);
 
-    if (url.pathname === '/api/folders')
+    if (url.pathname === '/api/folders') {
       return Response.json([
         { path: '/home/owner/notes', label: '~/notes' },
         { path: '/home/owner/scan-me', label: '~/scan-me' },
       ]);
+    }
 
-    if (url.pathname === '/api/projects/repositories')
+    if (url.pathname === '/api/projects/repositories') {
       return Response.json(
         url.searchParams.get('folder') === '/home/owner/scan-me'
           ? [{ path: '/home/owner/scan-me/api', name: 'api' }]
           : [],
       );
+    }
 
     if (url.pathname === '/api/projects' && request.method === 'POST') {
       const { paths } = PathsSchema.parse(await request.json());
 
-      if (paths.includes('/home/owner/notes'))
+      if (paths.includes('/home/owner/notes')) {
         return Response.json(
           { error: "/home/owner/notes isn't a Git repository.", code: 'invalid-request' },
           { status: 400 },
         );
+      }
 
       added.push(paths);
 
@@ -70,7 +68,7 @@ const open = async (page: Page, openFixture: OpenFixture, phone: boolean) => {
 for (const [width, phone] of [
   [1280, false],
   [390, true],
-] as const)
+] as const) {
   test.describe(`at ${width}px`, () => {
     test.use({ viewport: { width, height: 844 }, isMobile: phone });
 
@@ -126,3 +124,4 @@ for (const [width, phone] of [
       expect(added).toEqual([]);
     });
   });
+}

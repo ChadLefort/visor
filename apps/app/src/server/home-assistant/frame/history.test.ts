@@ -4,14 +4,17 @@ import { FRAME_HISTORY, FrameHistorySchema } from '@visor/shared/frame';
 import { FRAME_SENSOR_RANGES, FrameSensorHistorySchema } from '@visor/shared/frame-devices';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { FAKE_TOKEN, type FakeHomeOptions, startFakeHome } from '../fake-home.fixture';
+import { FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';
+import type { FakeHomeOptions } from '../fake-home.fixture';
 import { createHomeAssistantLive } from '../live';
 import { createFrameHistory, halfHourly, readSensorRange } from './history';
 
 const cleanup: (() => unknown)[] = [];
 
 afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
+  for (const close of cleanup.splice(0).reverse()) {
+    await close();
+  }
 });
 
 const NOW = Date.UTC(2026, 10, 12, 12, 0, 0);
@@ -66,8 +69,12 @@ const fixture = async (cards = [...CARDS], refreshMs = 60_000) => {
   const history = createFrameHistory({ live, entities: () => cards, now: () => NOW, refreshMs });
   let heard = 0;
 
-  cleanup.push(home.stop, live.close, history.close);
-  cleanup.push(history.subscribe(() => heard++));
+  cleanup.push(
+    home.stop,
+    live.close,
+    history.close,
+    history.subscribe(() => heard++),
+  );
   await eventually(() => heard > 0);
 
   const asked = (type: string) => home.received.filter((message) => message.type === type);

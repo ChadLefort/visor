@@ -39,8 +39,9 @@ export const warningText = (warning: BoardWarning) => {
 
   const left = warning.removed ? ' since its column left the board' : '';
 
-  if (warning.stage === 'building')
+  if (warning.stage === 'building') {
     return `Building has no status${left}, so intake can't start tickets.`;
+  }
 
   return `${stageName(warning.stage)} has no status${left}. Visor can't tell when a ticket gets there.`;
 };

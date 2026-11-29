@@ -6,8 +6,9 @@ const read = (...chunks: (string | Uint8Array)[]) => {
   const messages: string[] = [];
   const reader = createFrameReader((message) => messages.push(message));
 
-  for (const chunk of chunks)
+  for (const chunk of chunks) {
     reader(typeof chunk === 'string' ? new TextEncoder().encode(chunk) : chunk);
+  }
 
   return messages;
 };
@@ -24,8 +25,9 @@ test('reads one message, and several from one chunk', () => {
 test('waits for a message split across chunks, at any point', () => {
   const whole = frame('{"text":"héllo"}');
 
-  for (let at = 1; at < whole.length; at += 1)
+  for (let at = 1; at < whole.length; at += 1) {
     expect(read(whole.slice(0, at), whole.slice(at))).toEqual(['{"text":"héllo"}']);
+  }
 });
 
 test('survives a character split across chunks', () => {

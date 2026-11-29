@@ -6,7 +6,7 @@ import type { ServiceKinds } from './list';
 
 // A repository's services change with its visor config, rarely; a look never waits long on visor.
 const KEPT_MS = 10 * 60_000;
-const WAIT_MS = 2_000;
+const WAIT_MS = 2000;
 const CATALOGUE_TIMEOUT_MS = 60_000;
 
 type Service = Pick<ManagedService, 'id' | 'kind'>;
@@ -32,8 +32,9 @@ export const createServiceKinds = (catalogue: Catalogue) => {
   return async (repos: Iterable<string>): Promise<ServiceKinds> => {
     const kinds = new Map<string, ManagedService['kind'] | null>();
 
-    for (const { id, kind } of (await Promise.all([...new Set(repos)].map(servicesOf))).flat())
+    for (const { id, kind } of (await Promise.all([...new Set(repos)].map(servicesOf))).flat()) {
       kinds.set(id, kinds.has(id) && kinds.get(id) !== kind ? null : kind);
+    }
 
     return new Map([...kinds].flatMap(([id, kind]) => (kind ? [[id, kind] as const] : [])));
   };

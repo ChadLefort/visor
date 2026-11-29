@@ -1,4 +1,5 @@
-import { type RefObject, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { RefObject } from 'react';
 
 export const useActive = (ref: RefObject<Element | null>) => {
   const [active, setActive] = useState(false);

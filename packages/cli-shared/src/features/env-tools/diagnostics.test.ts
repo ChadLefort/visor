@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, type Mock, mock, spyOn } from 'bun:test';
+import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test';
+import type { Mock } from 'bun:test';
 
 await mock.module('@visor/cli-shared/utils/shell', () => ({
   runCapture: mock(),
@@ -243,8 +244,8 @@ describe('runAllDiagnostics', () => {
     mkdirSync(nodeModules);
     writeFileSync(lockfile, '');
     writeFileSync(marker, '');
-    utimesSync(marker, new Date(1_000), new Date(1_000));
-    utimesSync(lockfile, new Date(2_000), new Date(2_000));
+    utimesSync(marker, new Date(1000), new Date(1000));
+    utimesSync(lockfile, new Date(2000), new Date(2000));
 
     const { check } = await findCheck('Dependencies');
 

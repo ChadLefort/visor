@@ -65,8 +65,9 @@ await mock.module('node:http', async () => {
         );
 
         if (traefik.stale) {
-          for (const service of Object.values(services))
+          for (const service of Object.values(services)) {
             service.loadBalancer.servers = [{ url: 'http://old-target:9999' }];
+          }
         }
 
         respond(response);
@@ -145,11 +146,13 @@ afterEach(async () => {
 });
 
 it('validates the exact host label before saving and preserves the first value', async () => {
-  for (const value of ['', 'PROJ-1', '-proj', 'proj-', 'a.b', 'a_b', 'a'.repeat(64), null, 5])
+  for (const value of ['', 'PROJ-1', '-proj', 'proj-', 'a.b', 'a_b', 'a'.repeat(64), null, 5]) {
     expect(() => validateHost(value)).toThrow(ManagedError);
+  }
 
-  for (const value of [undefined, 'a', '1', 'a'.repeat(63), 'proj-5011'])
+  for (const value of [undefined, 'a', '1', 'a'.repeat(63), 'proj-5011']) {
     expect(() => validateHost(value)).not.toThrow();
+  }
 
   await saveRouting(root, undefined, '/sources/My_Repo!');
   expect(await readRouting(root)).toBeUndefined();
@@ -159,8 +162,8 @@ it('validates the exact host label before saving and preserves the first value',
   expect(routing).toMatchObject({ host: 'proj-5011', repo: 'my-repo' });
   expect(await saveRouting(root)).toEqual(routing);
   await expect(saveRouting(root, 'proj-5012')).rejects.toThrow('already uses host');
-  expect(serviceOrigin({}, routing, 'web', 49000)).toBe('http://proj-5011.web.my-repo.localhost');
-  expect(serviceOrigin({}, undefined, 'web', 49000)).toBe('http://127.0.0.1:49000');
+  expect(serviceOrigin({}, routing, 'web', 49_000)).toBe('http://proj-5011.web.my-repo.localhost');
+  expect(serviceOrigin({}, undefined, 'web', 49_000)).toBe('http://127.0.0.1:49000');
 });
 
 it('creates one shared proxy when two worktrees race, resumes it and never stops it', async () => {
@@ -239,8 +242,9 @@ it('publishes port 80 on every interface on Kiri, which cannot bind it to loopba
 
 it('explains port 80 collisions without leaking Docker output', async () => {
   const run = mock<ContainerRun>(async (_command, args) => {
-    if (args[0] === 'start')
+    if (args[0] === 'start') {
       throw new ManagedError('A fixed host port in this dev container config is already in use.');
+    }
 
     return { stdout: '', exitCode: 0 };
   });
@@ -258,8 +262,8 @@ it('writes complete per-worktree routes atomically and only removes its own file
   const endpoints = [
     {
       service: 'web-api',
-      port: 49152,
-      origin: serviceOrigin(bookshop, routing, 'web-api', 49152),
+      port: 49_152,
+      origin: serviceOrigin(bookshop, routing, 'web-api', 49_152),
     },
   ];
 
@@ -325,7 +329,7 @@ it('restarts the proxy when its watcher misses new routes, and fails if they sti
   await healed;
   expect(run).toHaveBeenCalledWith('docker', ['restart', 'visor-managed-proxy']);
 
-  traefik.unrouted = 1_000;
+  traefik.unrouted = 1000;
 
   const failed = awaitRoutes(endpoints, run).catch((error: unknown) => error);
 
@@ -355,7 +359,7 @@ it('restarts the proxy when its status API is unavailable', async () => {
 });
 
 it('serializes shared recovery and rechecks the routes before restarting', async () => {
-  traefik.unrouted = 1_000;
+  traefik.unrouted = 1000;
 
   const run = mock<ContainerRun>(async () => {
     traefik.unrouted = 0;

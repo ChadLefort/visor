@@ -103,7 +103,7 @@ const ready = (
 });
 
 const text = (panel: HTMLElement, selector: string) =>
-  panel.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim();
+  panel.querySelector(selector)?.textContent?.replaceAll(/\s+/g, ' ').trim();
 
 it('names an outside CLI by the name it gives, with its version, home folder as ~ and offers', async () => {
   const panel = await renderVisor({

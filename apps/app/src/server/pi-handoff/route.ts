@@ -1,15 +1,11 @@
 import { PiForkInputSchema } from '@visor/shared/pi-handoff';
-import { type Context, Hono } from 'hono';
+import { Hono } from 'hono';
+import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import * as z from 'zod/mini';
 
-import {
-  type ApiEnv,
-  jsonBody,
-  noQuery,
-  paramOf,
-  stillSignedIn,
-} from '~/lib/http/middleware.server';
+import { jsonBody, noQuery, paramOf, stillSignedIn } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { TICKET } from '~/server/conversations/paths';
 
@@ -36,8 +32,9 @@ const signIn = (c: Context<ExportEnv>) => c.json({ error: SIGN_IN }, 401);
 const authorized = (c: Context<ExportEnv>) => c.var.authorized().catch(() => false);
 
 const exportFailure = (c: Context<ExportEnv>, error: unknown, artifact: boolean) => {
-  if (artifact)
+  if (artifact) {
     return c.json({ error: 'This session export is unavailable for this owner and ticket.' }, 404);
+  }
 
   return c.json(
     {

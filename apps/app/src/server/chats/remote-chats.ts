@@ -1,17 +1,13 @@
 import type { Context } from '@earendil-works/chord/context';
-import { type Conversation, defineDoc, type Harness } from '@earendil-works/pi-durable';
-import {
-  LINK_CHATS_PATH,
-  type LinkedChatState,
-  LinkedChatStatesSchema,
-  type LinkedReport,
-  type LinkMember,
-  type RemoteChat,
-} from '@visor/shared/link';
+import { defineDoc } from '@earendil-works/pi-durable';
+import type { Conversation, Harness } from '@earendil-works/pi-durable';
+import { LINK_CHATS_PATH, LinkedChatStatesSchema } from '@visor/shared/link';
+import type { LinkedChatState, LinkedReport, LinkMember, RemoteChat } from '@visor/shared/link';
 import type { LinkedWaiting } from '@visor/shared/types';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
-import { requireItem, type StoredItem } from '~/server/workflow/documents';
+import { requireItem } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 
 import { offerNothingToAdd } from './nothing-to-add-tool';
 
@@ -79,13 +75,13 @@ const statesOn = async (
 const showLatestWait = (item: StoredItem, chats: readonly RemoteChatRecord[]) => {
   const latest = chats.findLast((record) => record.waiting);
 
-  if (latest?.waiting)
+  if (latest?.waiting) {
     item.remoteWaiting = {
       instance: { url: latest.url, name: latest.name },
       chat: { key: latest.key, summary: latest.summary },
       kind: latest.waiting,
     };
-  else delete item.remoteWaiting;
+  } else delete item.remoteWaiting;
 };
 
 // The instances whose reports are in once no chat is still pending, and the round they made closed;
@@ -113,8 +109,9 @@ const noteReport = (
 ) => {
   const found = chats.find(sameChat(caller.url, chat.key));
 
-  if (!found && !removed)
+  if (!found && !removed) {
     chats.push({ url: caller.url, name: caller.name, key: chat.key, summary: chat.summary });
+  }
 
   const kept = found ?? (removed ? undefined : chats.at(-1));
 
@@ -209,10 +206,11 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
       const answers = await statesOf(key, chats);
       const gone = goneWith(options, answers);
 
-      if (chats.some((chat) => chat.waiting && gone(chat)))
+      if (chats.some((chat) => chat.waiting && gone(chat))) {
         await changeChats(key, (kept) => {
           for (const chat of kept) if (chat.waiting && gone(chat)) delete chat.waiting;
         });
+      }
 
       return chats
         .flatMap(({ url, name, key: chat, summary, number }): RemoteChat[] => {

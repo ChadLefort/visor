@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 // A conversation that changes kind under the owner, like a chat taking on stages through an
 // @workflow mention, moves to its new address in place: the same page, draft and focus, with no

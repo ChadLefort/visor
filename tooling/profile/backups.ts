@@ -49,11 +49,13 @@ export const listBackups = async (profile: Profile) => {
 
   if (!backups.length) profile.say(`== no backups in ${backupsFolder(profile.home)}`);
 
-  for (const { name, made, size } of backups)
+  for (const { name, made, size } of backups) {
     profile.say(`   ${name}  ${made}  ${formatBytes(size)}`);
+  }
 
-  if (backups.length)
+  if (backups.length) {
     profile.say('   Sizes are what each copy holds; cloned files share space on disk.');
+  }
 };
 
 export const restoreBackup = async (profile: Profile, name: string) => {
@@ -81,8 +83,9 @@ export const restoreBackup = async (profile: Profile, name: string) => {
 };
 
 export const prune = async (profile: Profile, keep: number) => {
-  if (!Number.isInteger(keep) || keep < 1)
+  if (!Number.isInteger(keep) || keep < 1) {
     throw new Error('Say how many to keep: prune --keep N, with N at least 1.');
+  }
 
   const { doomed, total } = await pruneAll(profile.home, keep);
 

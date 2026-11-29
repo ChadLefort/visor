@@ -2,11 +2,14 @@ import { highlightLanguage } from '@visor/editor/code-view/highlight-language';
 import { codeToTokens } from '@visor/editor/code-view/shiki';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import type { CodeFile } from '@visor/shared/code/code';
-import { type CodeHighlight, CodeHighlightInputSchema } from '@visor/shared/code/highlight';
+import { CodeHighlightInputSchema } from '@visor/shared/code/highlight';
+import type { CodeHighlight } from '@visor/shared/code/highlight';
 import { EDITOR_API_PATHS } from '@visor/shared/code/paths';
-import { type Context, Hono } from 'hono';
+import { Hono } from 'hono';
+import type { Context } from 'hono';
 
-import { type ApiEnv, jsonBody } from '~/lib/http/middleware.server';
+import { jsonBody } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 
 type Highlighting = { text: string; path?: string; language?: string; theme: SyntaxTheme };
 
@@ -52,7 +55,7 @@ const remember = (etag: string, runs: HighlightRuns) => {
 // About how much Shiki colors between pauses, a few milliseconds' work, so a large file never
 // holds up other requests and streams for long. Each slice is whole lines, and carries on from the
 // grammar's state at the end of the one before, so a string or comment across them stays one.
-const SLICE = 8_000;
+const SLICE = 8000;
 
 const slices = (text: string) => {
   const lines = text.split('\n');
@@ -108,7 +111,7 @@ const tokenize = async ({
     background = result.bg ?? '';
     grammarState = result.grammarState;
 
-    for (const line of result.tokens)
+    for (const line of result.tokens) {
       lines.push(
         line.map(({ content, color, fontStyle }): [number, number] | [number, number, number] =>
           fontStyle && fontStyle > 0
@@ -116,6 +119,7 @@ const tokenize = async ({
             : [content.length, colorOf(color)],
         ),
       );
+    }
 
     await Bun.sleep(0);
   }

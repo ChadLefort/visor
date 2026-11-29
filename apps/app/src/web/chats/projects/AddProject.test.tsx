@@ -29,11 +29,12 @@ const backend = (found = FOUND) => {
     if (url.pathname === '/api/projects' && request.method === 'POST') {
       const { paths } = (await request.json()) as { paths: string[] };
 
-      if (paths.includes('/home/owner/notes'))
+      if (paths.includes('/home/owner/notes')) {
         return Response.json(
           { error: "/home/owner/notes isn't a Git repository.", code: 'invalid-request' },
           { status: 400 },
         );
+      }
 
       added.push(paths);
 

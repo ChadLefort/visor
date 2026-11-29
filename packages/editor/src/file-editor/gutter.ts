@@ -1,11 +1,7 @@
-import { type Extension, RangeSetBuilder, StateEffect, StateField } from '@codemirror/state';
-import {
-  Decoration,
-  type DecorationSet,
-  EditorView,
-  gutterLineClass,
-  GutterMarker,
-} from '@codemirror/view';
+import { RangeSetBuilder, StateEffect, StateField } from '@codemirror/state';
+import type { Extension } from '@codemirror/state';
+import { Decoration, EditorView, gutterLineClass, GutterMarker } from '@codemirror/view';
+import type { DecorationSet } from '@codemirror/view';
 
 type LineRange = { first: number; last: number };
 

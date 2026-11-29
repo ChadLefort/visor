@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 import * as z from 'zod';
 
 const PREFERENCES_KEY = 'visor:preferences:app';
@@ -128,8 +129,9 @@ test('guides permission setup and verifies changes on return, including revocati
   await open(page, openFixture, 'settings');
   await expect(body(page)).toContainText('Full Disk Access');
 
-  for (const name of ['data-requested', 'data-network', 'data-open'])
+  for (const name of ['data-requested', 'data-network', 'data-open']) {
     await expect(body(page)).not.toHaveAttribute(name);
+  }
 
   await expect(page.locator('.mac-permissions')).toHaveClass(/(?:^|\s)settings-section(?:\s|$)/);
   await expect(body(page)).toContainText('Can’t confirm');
@@ -191,13 +193,14 @@ test('clears verification when rechecking fails and restores it on retry', async
   await expect(body(page)).toContainText('Approved');
 });
 
-for (const mode of ['browser', 'remote'])
+for (const mode of ['browser', 'remote']) {
   test(`hides local Mac permission controls in ${mode} views`, async ({ page, openFixture }) => {
     await open(page, openFixture, mode);
     await expect(body(page)).not.toContainText('macOS permissions');
     await expect(body(page)).not.toHaveAttribute('data-checks');
     await expect(body(page)).not.toHaveAttribute('data-status-reads');
   });
+}
 
 test('confirms linked restarts, skips offline members and restarts this backend last', async ({
   page,

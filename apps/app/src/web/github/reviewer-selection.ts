@@ -1,4 +1,5 @@
-import { type GithubReviewer, GithubReviewerChangeSchema } from '@visor/shared/github';
+import { GithubReviewerChangeSchema } from '@visor/shared/github';
+import type { GithubReviewer } from '@visor/shared/github';
 import * as z from 'zod/mini';
 
 export const reviewerSelection = (reviewers: GithubReviewer[], author: string) => {
@@ -31,10 +32,11 @@ const applyPick = (reviewers: GithubReviewer[], { change, avatar }: ReviewerPick
 
   if (action === 'remove') return reviewers.filter((reviewer) => reviewer.login !== login);
 
-  if (found)
+  if (found) {
     return reviewers.map((reviewer) =>
       reviewer.login === login ? { ...reviewer, state: 'requested' as const } : reviewer,
     );
+  }
 
   return [
     ...reviewers,

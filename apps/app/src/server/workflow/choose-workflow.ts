@@ -5,17 +5,16 @@ import { hasStages } from '@visor/shared/types';
 import {
   firstStage,
   storedWorkflowId,
-  type WorkflowChoice,
   workflowChoices,
   workflowLookup,
-  type WorkflowOf,
-  type WorkflowSettings,
 } from '@visor/shared/workflow-config';
+import type { WorkflowChoice, WorkflowOf, WorkflowSettings } from '@visor/shared/workflow-config';
 
 import type { ReadSettings } from '~/server/settings/repository';
 import { textOutput } from '~/server/tools/text-output';
 
-import { requireItem, type StoredItem } from './documents';
+import { requireItem } from './documents';
+import type { StoredItem } from './documents';
 import type { Engine } from './engine';
 import { itemWorkflow } from './item-workflow';
 import { refuseSubagent } from './primary-only';
@@ -62,10 +61,11 @@ export const createChooseWorkflowTool = (readSettings: ReadSettings, engine: () 
         ({ id, name }) => id === args.workflow.trim() || name.toLowerCase() === wanted,
       );
 
-      if (!choice)
+      if (!choice) {
         throw new Error(
           `There is no workflow called ${args.workflow}. Choose one of: ${named(choices)}.`,
         );
+      }
 
       const workflowOf = workflowLookup(settings);
 
@@ -74,16 +74,18 @@ export const createChooseWorkflowTool = (readSettings: ReadSettings, engine: () 
 
         if (!hasStages(item)) throw new Error('A chat has no stages, so it follows no workflow.');
 
-        if (workflowFixed(item, workflowOf))
+        if (workflowFixed(item, workflowOf)) {
           throw new Error(
             "The first stage has already been reported, so this work's workflow can no longer change. Carry on with the stages it has.",
           );
+        }
 
         // The ticket's text and other senders can ask for anything; only the owner's word moves it.
-        if (!item.ownerReplied)
+        if (!item.ownerReplied) {
           throw new Error(
             'Only the owner chooses another workflow, and they have not written since this work started. Ask them which workflow to use, and call this once they answer.',
           );
+        }
 
         return moveToWorkflow(item, settings, choice, workflowOf);
       }, context);

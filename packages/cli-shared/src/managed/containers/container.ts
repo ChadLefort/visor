@@ -13,7 +13,8 @@ import { z } from 'zod';
 
 import { exists, hasPackages } from '../files';
 import { planServices } from '../plan';
-import { type ContainerPlan, hostRequired, ManagedError, type ManagedProvider } from '../provider';
+import { hostRequired, ManagedError } from '../provider';
+import type { ContainerPlan, ManagedProvider } from '../provider';
 import {
   ensureProxy,
   joinProxy,
@@ -21,16 +22,17 @@ import {
   readRouting,
   removeRoutes,
   routeCompose,
-  type Routing,
   saveRouting,
   serviceOrigin,
 } from '../proxy/proxy';
+import type { Routing } from '../proxy/proxy';
 import { workspaceFiles, workspaceFilesIn } from '../workspace-files';
 import { devcontainerCommand, devcontainerExec } from './devcontainer';
 import { runContainerExec } from './exec';
 import { reportFailure } from './failure';
 import { assertProjectOwner, lifecycleCommand, lockProject, ownCompose } from './project';
-import { type ContainerRun, installCredentials, runContainer, withCredentials } from './run';
+import { installCredentials, runContainer, withCredentials } from './run';
+import type { ContainerRun } from './run';
 
 const stateSchema = z.object({
   initialized: z.boolean(),
@@ -96,8 +98,9 @@ const compose = async ({ files, run }: Context, ...args: string[]) =>
   ).stdout;
 
 const save = ({ files, state }: Context) => {
-  if (!writeJsonFile(files.state, { ...state, project: files.project }))
+  if (!writeJsonFile(files.state, { ...state, project: files.project })) {
     throw new ManagedError('Could not save container workspace state.');
+  }
 };
 
 const cleanup = async (context: Context, remove = false) => {
@@ -159,15 +162,17 @@ const configureCompose = async (context: Context, services: string[]) => {
   const { files, workspace, plan, routing, provider, run } = context;
 
   if (!(await exists(files.state))) {
-    if (await exists(workspaceFilesIn(dirname(files.state)).state))
+    if (await exists(workspaceFilesIn(dirname(files.state)).state)) {
       throw new ManagedError(
         `${workspace} already ran on the host. Remove that worktree (or use another branch), then prepare it in container mode again.`,
       );
+    }
 
-    if (await hasPackages(workspace))
+    if (await hasPackages(workspace)) {
       throw new ManagedError(
         `${workspace} has host node_modules from a host-mode run. Remove that worktree (or use another branch), then prepare it in container mode again.`,
       );
+    }
   }
 
   const ports = Object.fromEntries(
@@ -246,8 +251,9 @@ const publishedEndpoints = async (context: Context, services: string[]) => {
 
     const port = Number(address.match(/^127\.0\.0\.1:(\d+)$/)?.[1]);
 
-    if (!Number.isInteger(port) || port < MIN_MANAGED_PORT || port > MAX_PORT)
+    if (!Number.isInteger(port) || port < MIN_MANAGED_PORT || port > MAX_PORT) {
       throw new ManagedError('Docker returned an invalid loopback port.');
+    }
 
     endpoints.push({
       service,
@@ -337,8 +343,9 @@ const prepareOrStart = async (
         ),
       ) &&
       (await ready(context))
-    )
+    ) {
       return { services: state.services, container };
+    }
 
     throw new ManagedError(
       'Stop this container workspace before changing services, host or restarting failed servers. Stop preserves its data.',
@@ -366,8 +373,9 @@ const runCommand = async (
   command: 'prepare' | 'start' | 'status' | 'stop' | 'remove',
   requested: string[],
 ) => {
-  if (command === 'prepare' || command === 'start')
+  if (command === 'prepare' || command === 'start') {
     return prepareOrStart(context, command, requested);
+  }
 
   return lifecycleCommand(command, {
     files: context.files,
@@ -387,8 +395,9 @@ const commandRouting = async (
   const routing =
     command === 'start' ? await saveRouting(workspace, host) : await readRouting(workspace);
 
-  if (provider.hosts && (command === 'prepare' || command === 'start') && !routing)
+  if (provider.hosts && (command === 'prepare' || command === 'start') && !routing) {
     throw hostRequired(provider);
+  }
 
   return routing;
 };
@@ -401,8 +410,9 @@ const lockedCommand = async (
   run: ContainerRun = runContainer,
   host?: string,
 ) => {
-  if (!provider.container)
+  if (!provider.container) {
     throw new ManagedError(`${provider.name} does not support container workspaces.`);
+  }
 
   const files = await containerFiles(workspace);
 
@@ -415,7 +425,7 @@ const lockedCommand = async (
 
     releaseProject = await lockProject(files.project);
 
-    if (provider.container === 'devcontainer')
+    if (provider.container === 'devcontainer') {
       return await devcontainerCommand(
         provider,
         workspace,
@@ -425,6 +435,7 @@ const lockedCommand = async (
         run,
         routing,
       );
+    }
 
     const state = (await exists(files.state))
       ? stateSchema.parse(JSON.parse(await readFile(files.state, 'utf8')))
@@ -476,8 +487,9 @@ export const containerExec = async (
   try {
     await assertProjectOwner(files.project, files.workspace, run);
 
-    if (provider.container === 'devcontainer')
+    if (provider.container === 'devcontainer') {
       return await devcontainerExec(workspace, files, argv, cwd, run);
+    }
 
     const base = ['compose', '--project-name', files.project, '--file', files.compose];
 
@@ -490,8 +502,9 @@ export const containerExec = async (
       'workspace',
     ]);
 
-    if (!stdout.trim())
+    if (!stdout.trim()) {
       throw new ManagedError('Workspace container is not running. Start it first.');
+    }
 
     return (
       await runContainerExec(

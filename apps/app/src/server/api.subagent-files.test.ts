@@ -95,8 +95,9 @@ test('every instructions and subagent file route needs a session', async () => {
   for (const path of [
     '/api/subagent-files',
     `/api/project-instructions?project=${encodeURIComponent(f.project)}`,
-  ])
+  ]) {
     expect((await f.request(path)).status).toBe(401);
+  }
 
   for (const [path, body] of [
     ['/api/subagent-files', { ...place, text: agent('Docs') }],
@@ -105,8 +106,9 @@ test('every instructions and subagent file route needs a session', async () => {
     ['/api/subagent-files/remove', place],
     ['/api/subagent-files/check', { name: 'Docs', text: agent('Docs') }],
     ['/api/project-instructions', { project: f.project, text: 'Rules.' }],
-  ] as const)
+  ] as const) {
     expect((await f.request(path, body)).status).toBe(401);
+  }
 
   expect(await readFile(join(f.project, 'AGENTS.md'), 'utf8').catch(() => 'none')).toBe('none');
 });
@@ -151,11 +153,12 @@ test("lists, adds, renames and removes a project's definitions, and refuses a mi
   );
   expect((await files()).files).toMatchObject([{ scope: 'global', name: 'Coder' }]);
 
-  for (const project of [f.root, '/unavailable'])
+  for (const project of [f.root, '/unavailable']) {
     expect(
       (await f.send('/api/subagent-files/create', { ...place, project, text: agent('Ours') }))
         .status,
     ).toBe(400);
+  }
 
   expect((await f.read('/api/subagent-files?project=/unavailable')).status).toBe(400);
   expect(

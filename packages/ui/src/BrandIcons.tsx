@@ -1,6 +1,7 @@
 /* oxlint-disable react-doctor/only-export-components -- The icons come from one factory. */
 import { Cpu } from 'lucide-react';
-import { type ComponentType, useId } from 'react';
+import { useId } from 'react';
+import type { ComponentType } from 'react';
 
 type IconProps = {
   size?: number;

@@ -1,9 +1,11 @@
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
-import { findStage, runsStage, type WorkflowConfig } from '@visor/shared/workflow-config';
+import { findStage, runsStage } from '@visor/shared/workflow-config';
+import type { WorkflowConfig } from '@visor/shared/workflow-config';
 
 import type { StoredItem } from '~/server/workflow/documents';
 
-import { SplitDoc, type StoredRun, unsettledRuns } from './documents';
+import { SplitDoc, unsettledRuns } from './documents';
+import type { StoredRun } from './documents';
 
 const SPLIT_WAITS =
   "Not recorded: this stage ends when the owner presses Start on the split you proposed with `propose_split`, and Visor moves the work on then. If you haven't proposed it yet, do that; otherwise end your turn.";
@@ -24,8 +26,9 @@ export const splitWait = async (
 
   if (kind !== 'runs') return undefined;
 
-  if ((await tx.doc(SplitDoc, id)).proposal)
+  if ((await tx.doc(SplitDoc, id)).proposal) {
     return 'Not recorded yet: the parts you proposed wait for the owner to press Start. End your turn.';
+  }
 
   const unsettled = await unsettledRuns(tx, id);
 
@@ -37,18 +40,21 @@ export const splitWait = async (
 const runLine = (run: StoredRun, repository: string | undefined, combines: boolean) => {
   const title = `"${run.title}"`;
 
-  if (run.state === 'moved')
+  if (run.state === 'moved') {
     return `- ${title} moved to ${run.movedTo?.name ?? 'another instance'}: the run that took it over is the one to combine.`;
+  }
 
-  if (run.state === 'stopped' || run.state === 'failed')
+  if (run.state === 'stopped' || run.state === 'failed') {
     return `- ${title} ${run.state === 'stopped' ? 'was stopped' : 'never started'}: leave it out, and say so in your report.`;
+  }
 
   const branch = run.branch ? ` on the branch \`${run.branch}\`` : ' with no branch';
 
   if (!combines) return `- ${title} ${run.state === 'handed-back' ? 'handed back' : run.state}.`;
 
-  if (run.project && run.project !== repository)
+  if (run.project && run.project !== repository) {
     return `- ${title} worked in another project, ${run.project},${branch}. It can't be combined here: its branch stays in that project. Say so in your report.`;
+  }
 
   return `- ${title} ${run.state === 'handed-back' ? 'handed back' : run.state}${branch}, in this repository.`;
 };
@@ -90,10 +96,11 @@ export const splitStageNote = (
   const plan = item.stagePlan ?? [];
   const last = item.results.at(-1);
 
-  if (item.stage === started.id)
+  if (item.stage === started.id) {
     return last?.outcome === 'returned' && last.returnedTo === started.id
       ? RETURNED_NOTE
       : undefined;
+  }
 
   if (item.stage !== plan[plan.indexOf(started.id) + 1]) return undefined;
 

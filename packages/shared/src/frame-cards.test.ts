@@ -2,7 +2,6 @@ import { expect, test } from 'bun:test';
 
 import {
   cameraVariant,
-  type CardSize,
   CHIPS_CELL,
   climateVariant,
   dialRange,
@@ -19,6 +18,7 @@ import {
   titled,
   weatherNowVariant,
 } from './frame-cards';
+import type { CardSize } from './frame-cards';
 
 const server = (size: CardSize) => {
   const parts = serverParts(size);
@@ -48,9 +48,11 @@ const RULES: Record<string, (size: CardSize) => string | number | boolean> = {
 test('every size rule shows what its cases say, and every rule has cases', () => {
   expect(Object.keys(FRAME_SIZE_CASES).sort()).toEqual(Object.keys(RULES).sort());
 
-  for (const [rule, cases] of Object.entries(FRAME_SIZE_CASES))
-    for (const [w, h, shows] of cases)
+  for (const [rule, cases] of Object.entries(FRAME_SIZE_CASES)) {
+    for (const [w, h, shows] of cases) {
       expect({ rule, w, h, shows: String(RULES[rule]?.({ w, h })) }).toEqual({ rule, w, h, shows });
+    }
+  }
 });
 
 test("spans a dial in the thermostat's unit", () => {

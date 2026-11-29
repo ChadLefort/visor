@@ -33,7 +33,7 @@ const schedule = window.setTimeout.bind(window);
 window.setTimeout = ((callback: TimerHandler, delay?: number) =>
   schedule(
     callback,
-    delay === 12000 && !params.has('loading') ? 30 : delay,
+    delay === 12_000 && !params.has('loading') ? 30 : delay,
   )) as typeof window.setTimeout;
 
 createRoot(document.getElementById('root')!).render(

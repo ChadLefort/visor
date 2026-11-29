@@ -31,8 +31,9 @@ for (const [name, value] of Object.entries(files)) {
   const text = `${JSON.stringify(value, null, 2)}\n`;
 
   if (!check) await Bun.write(path, text);
-  else if (!(await Bun.file(path).exists()) || (await Bun.file(path).text()) !== text)
+  else if (!(await Bun.file(path).exists()) || (await Bun.file(path).text()) !== text) {
     stale.push(path);
+  }
 }
 
 if (stale.length) {

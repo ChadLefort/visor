@@ -1,4 +1,5 @@
-import { type SettingsSnapshot, SettingsUpdateSchema } from '@visor/shared/settings';
+import { SettingsUpdateSchema } from '@visor/shared/settings';
+import type { SettingsSnapshot } from '@visor/shared/settings';
 import type { SettingsFile } from '@visor/shared/settings-file';
 import * as z from 'zod/mini';
 
@@ -24,11 +25,12 @@ export const fakeSettings = (
 
     if (answer.refuse) return Response.json({ error: answer.refuse }, { status: 400 });
 
-    if (update.revision !== snapshot.revision)
+    if (update.revision !== snapshot.revision) {
       return Response.json(
         { error: 'Settings changed elsewhere.', code: 'settings-conflict' },
         { status: 409 },
       );
+    }
 
     snapshot = { ...snapshot, settings: update.settings, revision: snapshot.revision + 1 };
 

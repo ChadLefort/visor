@@ -9,7 +9,7 @@ export const isLoopbackAddress = (address: string) =>
   isLoopbackHost(address) || address === '::ffff:127.0.0.1';
 
 export const MIN_PORT = 1;
-export const MAX_PORT = 65535;
+export const MAX_PORT = 65_535;
 export const MIN_MANAGED_PORT = 1024;
 export const MAX_MANAGED_PORTS = 1000;
 

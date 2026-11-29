@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'bun:test';
 
-import { DEFAULT_FRAME_LAYOUT, FrameEventNames, type FrameToday } from '@visor/shared/frame';
+import { DEFAULT_FRAME_LAYOUT, FrameEventNames } from '@visor/shared/frame';
+import type { FrameToday } from '@visor/shared/frame';
 
-import { createFrameHub, type FrameSection, type FrameSources, type SectionSource } from './hub';
+import { createFrameHub } from './hub';
+import type { FrameSection, FrameSources, SectionSource } from './hub';
 
 const today = (title: string): FrameToday => ({
   events: [],

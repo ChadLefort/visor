@@ -15,8 +15,9 @@ const directories: string[] = [];
 afterEach(async () => {
   mock.restore();
 
-  for (const directory of directories.splice(0))
+  for (const directory of directories.splice(0)) {
     await rm(directory, { recursive: true, force: true });
+  }
 });
 
 it('lists known bundled and configured metadata without creating auth storage, executing commands, network, or leaking secrets', async () => {
@@ -36,7 +37,7 @@ it('lists known bundled and configured metadata without creating auth storage, e
           baseUrl: 'https://private.invalid',
           apiKey: '!never-execute',
           headers: { Authorization: 'private-secret' },
-          models: [{ id: 'custom', name: 'Custom fixture', contextWindow: 12345 }],
+          models: [{ id: 'custom', name: 'Custom fixture', contextWindow: 12_345 }],
         },
       },
     }),
@@ -53,7 +54,7 @@ it('lists known bundled and configured metadata without creating auth storage, e
     provider: 'fixture',
     id: 'custom',
     name: 'Custom fixture',
-    contextWindow: 12345,
+    contextWindow: 12_345,
     thinkingLevels: [],
   });
   expect(JSON.stringify(catalog)).not.toMatch(/private-secret|never-execute|private.invalid/);
@@ -91,7 +92,7 @@ it('keeps bundled thinking capabilities under configured display overrides witho
         [known.provider]: {
           models: [{ id: known.id, name: 'Personal display name' }],
           modelOverrides: {
-            [known.id]: { contextWindow: 12345 },
+            [known.id]: { contextWindow: 12_345 },
             'not-a-registered-fixture': { name: 'Must stay absent' },
           },
         },
@@ -103,7 +104,7 @@ it('keeps bundled thinking capabilities under configured display overrides witho
 
   expect(
     after.models.find((model) => model.provider === known.provider && model.id === known.id),
-  ).toEqual({ ...known, name: 'Personal display name', contextWindow: 12345 });
+  ).toEqual({ ...known, name: 'Personal display name', contextWindow: 12_345 });
   expect(after.models.some((model) => model.id === 'not-a-registered-fixture')).toBe(false);
 });
 
@@ -139,13 +140,14 @@ it('changes known capabilities only from validated explicit metadata and leaves 
     { reasoning: 'yes' },
     { thinkingLevelMap: { turbo: 'high' } },
     { thinkingLevelMap: { high: 3 } },
-  ])
+  ]) {
     expect(() =>
       configuredModelMetadata(
         { providers: { fixture: { models: [{ id: model.id, ...patch }] } } },
         [model],
       ),
     ).toThrow('capabilities are unavailable');
+  }
 });
 
 it('rejects non-regular, linked and oversized configured catalogs through the bounded discovery reader', async () => {
@@ -166,7 +168,7 @@ it('rejects non-regular, linked and oversized configured catalogs through the bo
   execFileSync('/usr/bin/mkfifo', [path]);
   await expect(readSettingsModelCatalog(options)).rejects.toThrow('Pi credentials are unavailable');
   await rm(path);
-  await writeFile(path, ' '.repeat(262145));
+  await writeFile(path, ' '.repeat(262_145));
   await expect(readSettingsModelCatalog(options)).rejects.toThrow('Pi credentials are unavailable');
 });
 
@@ -177,8 +179,9 @@ it('rejects malformed configured metadata and excludes non-chat models without i
     { providers: [] },
     { providers: { 'bad/provider': {} } },
     { providers: { fixture: { models: [{ id: '' }] } } },
-  ])
+  ]) {
     expect(() => configuredModelMetadata(input)).toThrow('metadata is unavailable');
+  }
 
   expect(configuredModelMetadata(undefined)).toEqual([]);
   expect(configuredModelMetadata({})).toEqual([]);

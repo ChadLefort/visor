@@ -8,7 +8,8 @@ import { NeedsSchema } from '@visor/shared/needs-you-rows';
 import { NOW, ticket, todo } from '~/server/frame/today.fixture';
 
 import { issue, jiraDashboard, needsDependencies, pull, pulls } from './needs.fixture';
-import { createNeeds, type NeedsDependencies } from './service';
+import { createNeeds } from './service';
+import type { NeedsDependencies } from './service';
 
 const deferred = <T>() => {
   let resolve: (value: T) => void = () => {};
@@ -81,7 +82,7 @@ test('a stream reading every few seconds asks GitHub, Jira and linked instances 
 
   for (let tick = 0; tick < 12; tick += 1) {
     await needs.read();
-    now += 5_000;
+    now += 5000;
   }
 
   expect(asked).toEqual({ pulls: 2, issues: 1, linked: 4 });

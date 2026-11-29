@@ -5,7 +5,8 @@ import { screen, within } from '@testing-library/react';
 import type { CouncilRun } from '@visor/shared/council';
 import type { Message } from '@visor/shared/types';
 import { testQueryClient } from '@visor/testing/render.fixture';
-import { type FC, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { FC } from 'react';
 
 import { MessageItem } from '~/web/conversation/messages/MessageItem';
 import { QuoteProvider, useMessageQuote } from '~/web/conversation/QuoteContext';

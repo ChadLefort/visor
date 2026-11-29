@@ -2,25 +2,22 @@ import { expect, it } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
-import {
-  type ConversationId,
-  createRegistry,
-  Harness,
-  MemoryStorage,
-} from '@earendil-works/pi-durable';
-import { configure, getConfig, type LogRecord } from '@logtape/logtape';
+import { createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durable';
+import type { ConversationId } from '@earendil-works/pi-durable';
+import { configure, getConfig } from '@logtape/logtape';
+import type { LogRecord } from '@logtape/logtape';
 import {
   DEFAULT_WORKFLOW,
-  type NamedWorkflow,
   RESEARCH_ONLY_WORKFLOW,
-  type WorkflowConfig,
   workflowLookup,
 } from '@visor/shared/workflow-config';
+import type { NamedWorkflow, WorkflowConfig } from '@visor/shared/workflow-config';
 
 import { publicFailure } from '~/lib/public-error.server';
 import { itemStages, readTicket, readTickets } from '~/server/conversations/tickets';
 import { FIXTURE_OWNER } from '~/server/runtime/application.fixture';
-import { ItemDoc, type StoredItem } from '~/server/workflow/documents';
+import { ItemDoc } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 
 const defaultOnly = () => DEFAULT_WORKFLOW;
 
@@ -81,9 +78,13 @@ it('strips private ticket fields at every depth and detaches nested drafts', asy
 
     // Simulate future private fields at every object depth, not just the ticket's top level.
     const privateNested = (value: unknown): unknown => {
-      if (Array.isArray(value)) return value.map(privateNested);
+      if (Array.isArray(value)) {
+        return value.map(privateNested);
+      }
 
-      if (!value || typeof value !== 'object') return value;
+      if (!value || typeof value !== 'object') {
+        return value;
+      }
 
       return {
         ...Object.fromEntries(
@@ -110,8 +111,8 @@ it('strips private ticket fields at every depth and detaches nested drafts', asy
         {
           number: 3,
           url: 'https://github.com/fixture/repo/pull/3',
-          ...{ privateNested: 'nested-secret' },
-        },
+          privateNested: 'nested-secret',
+        } as { number: number; url: string },
       ],
       owner: FIXTURE_OWNER,
       sourceRepo: '/fixture/repo',
@@ -148,8 +149,9 @@ it('strips private ticket fields at every depth and detaches nested drafts', asy
       'stagePlan',
       'commentIds',
       'futurePrivate',
-    ])
+    ]) {
       expect(ticket).not.toHaveProperty(field);
+    }
   } finally {
     await harness.close(BACKGROUND_CONTEXT);
   }
@@ -242,18 +244,18 @@ it.each([
                   pullRequest: {
                     number: 1,
                     url: 'https://github.com/fixture/repo/pull/1',
-                    ...{ privateNested: 'private-pull' },
+                    privateNested: 'private-pull',
                   },
-                  ...{ privateNested: 'private-part' },
-                },
+                  privateNested: 'private-part',
+                } as { branch?: string; pullRequest?: { number: number; url: string } },
               },
             ],
             linkedPulls: [
               {
                 number: 2,
                 url: 'https://github.com/fixture/repo/pull/2',
-                ...{ privateNested: 'private-linked-pull' },
-              },
+                privateNested: 'private-linked-pull',
+              } as { number: number; url: string },
             ],
             owner: FIXTURE_OWNER,
           };
@@ -365,7 +367,9 @@ it('names each ticket’s stages from its own workflow, and the default’s once
     const [research] = RESEARCH_ONLY_WORKFLOW.stages;
     const implement = DEFAULT_WORKFLOW.stages.find((stage) => stage.id === 'implement');
 
-    if (!research || !implement) throw new Error('No stages to build from.');
+    if (!research || !implement) {
+      throw new Error('No stages to build from.');
+    }
 
     const spike: NamedWorkflow = {
       id: 'spike',
@@ -416,7 +420,9 @@ it('names each ticket’s stages from its own workflow, and the default’s once
     const conversationOf = (key: string) => {
       const id = entries[key];
 
-      if (!id) throw new Error(`No conversation for ${key}.`);
+      if (!id) {
+        throw new Error(`No conversation for ${key}.`);
+      }
 
       return id;
     };

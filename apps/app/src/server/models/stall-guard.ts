@@ -7,7 +7,7 @@ import type { Api, FetchFunction, Models } from '@earendil-works/pi-ai';
 const QUIET_MS = 180_000;
 
 // The APIs whose adapters send through a given fetch; Google's refuse one and Bedrock's ignore it.
-const FETCH_APIS: readonly Api[] = [
+const FETCH_APIS: ReadonlySet<Api> = new Set([
   'anthropic-messages',
   'openai-responses',
   'openai-completions',
@@ -15,7 +15,7 @@ const FETCH_APIS: readonly Api[] = [
   'azure-openai-responses',
   'mistral-conversations',
   'pi-messages',
-];
+]);
 
 // "timed out" is a retryable provider error, so the harness tries the request again.
 const stalled = () => new Error('The model stream timed out: nothing arrived for 3 minutes.');
@@ -35,8 +35,11 @@ const watchBody = (body: ReadableStream<Uint8Array>, quietMs: number) => {
       try {
         const chunk = await Promise.race([reader.read(), quiet]);
 
-        if (chunk.done) controller.close();
-        else controller.enqueue(chunk.value);
+        if (chunk.done) {
+          controller.close();
+        } else {
+          controller.enqueue(chunk.value);
+        }
       } catch (error) {
         reader.cancel(error).catch(() => {
           // The original stall or read error is already sent to the consumer.
@@ -60,7 +63,9 @@ export const stallFetch = (base: FetchFunction = fetch, quietMs = QUIET_MS): Fet
       try {
         const response = await base(input, { ...init, signal });
 
-        if (!response.body) return response;
+        if (!response.body) {
+          return response;
+        }
 
         return new Response(watchBody(response.body, quietMs), {
           status: response.status,
@@ -81,7 +86,9 @@ const wrappers = new WeakMap<FetchFunction, FetchFunction>();
 const guarded = (base: FetchFunction = fetch) => {
   const known = wrappers.get(base);
 
-  if (known) return known;
+  if (known) {
+    return known;
+  }
 
   const wrapper = stallFetch(base);
 
@@ -98,9 +105,7 @@ export const guardStalls = (models: Models): Models =>
             target.streamSimple(
               model,
               request,
-              FETCH_APIS.includes(model.api)
-                ? { ...options, fetch: guarded(options?.fetch) }
-                : options,
+              FETCH_APIS.has(model.api) ? { ...options, fetch: guarded(options?.fetch) } : options,
             )) satisfies Models['streamSimple'])
         : Reflect.get(target, property),
   });

@@ -5,21 +5,20 @@ import { LinkedRepositoryReplySchema, PENDING_MARK } from '@visor/shared/linked-
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 
 import { captureGit } from '~/server/processes/git';
-import { ItemDoc, requireItem, type StoredItem } from '~/server/workflow/documents';
+import { ItemDoc, requireItem } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 
-import { noteRuns, runCopy, runKey, SplitDoc, type StoredRun } from './documents';
+import { noteRuns, runCopy, runKey, SplitDoc } from './documents';
+import type { StoredRun } from './documents';
 import { lineIds } from './lines';
-import { fetchAndLand, type LandingDependencies } from './remote-landing';
+import { fetchAndLand } from './remote-landing';
+import type { LandingDependencies } from './remote-landing';
 import { askRemote, isRemote, placedOn, startRemote } from './remote-runs';
-import { moveLine, type MoveOutcome, type RunLook } from './run-report';
+import { moveLine } from './run-report';
+import type { MoveOutcome, RunLook } from './run-report';
 import { dropMove, findRun, sendToRun, stopHere, stopReplacement } from './runs';
-import {
-  admitHere,
-  modelOf,
-  type RunWatchInput,
-  type SplitDependencies,
-  watchInput,
-} from './split';
+import { admitHere, modelOf, watchInput } from './split';
+import type { RunWatchInput, SplitDependencies } from './split';
 
 export type MoveDependencies = SplitDependencies & {
   moveWaitMs?: number;
@@ -59,8 +58,9 @@ const checkTarget = async (
   repository: string,
 ) => {
   const reply = await dependencies.peers.repository(url, repository).catch((error: unknown) => {
-    if (error instanceof WorkflowControlError && error.code === 'invalid-request')
+    if (error instanceof WorkflowControlError && error.code === 'invalid-request') {
       throw refuse(`${name} needs updating before it can take a run.`);
+    }
 
     throw refuse(`${name} didn't answer, so the run stays where it is.`);
   });
@@ -69,15 +69,17 @@ const checkTarget = async (
 
   if (!answer.success) throw refuse(`${name} needs updating before it can take a run.`);
 
-  if (!answer.data.has && !answer.data.canClone)
+  if (!answer.data.has && !answer.data.canClone) {
     throw refuse(`${cantCloneWords(name, repository)}, so the run stays where it is.`);
+  }
 };
 
 const refuseMoving = (run: StoredRun) => {
-  if (run.move && !run.move.done)
+  if (run.move && !run.move.done) {
     throw refuse(
       `"${run.title}" is already moving to ${run.move.name}. Wait for that to finish, or stop the run to call the move off.`,
     );
+  }
 };
 
 type SplitRuns = { runs: StoredRun[]; used: string[] };
@@ -117,8 +119,9 @@ export const moveRun = async (
 
   if (!run) throw refuse(`This conversation has no run called ${name}.`);
 
-  if (run.state !== 'working' && run.state !== 'waiting')
+  if (run.state !== 'working' && run.state !== 'waiting') {
     throw refuse(`"${run.title}" isn't working or waiting, so there's nothing to move.`);
+  }
 
   refuseMoving(run);
 
@@ -392,13 +395,14 @@ const waitForNext = async (
 
   if (state === 'waiting') return 'waiting';
 
-  if (state === 'silent')
+  if (state === 'silent') {
     return keep(
       dependencies,
       key,
       run,
       `${next.instance.name} didn't answer for 10 minutes, so it wasn't moved.`,
     );
+  }
 
   await stopReplacement(dependencies, key, next);
 
@@ -433,11 +437,13 @@ const startNext = async (
 
   if (answer.kind === 'refused') return abandonMove(dependencies, key, run, answer.reason);
 
-  if (answer.kind === 'away' || answer.look?.mark.startsWith(PENDING_MARK))
+  if (answer.kind === 'away' || answer.look?.mark.startsWith(PENDING_MARK)) {
     return waitForNext(dependencies, key, run, next, answer.kind === 'away');
+  }
 
-  if (answer.look?.state === 'failed' || answer.look?.state === 'stopped')
+  if (answer.look?.state === 'failed' || answer.look?.state === 'stopped') {
     return abandonMove(dependencies, key, run, answer.look.note ?? 'it was called off.');
+  }
 
   return completeMove(dependencies, key, run, {
     ...next,
@@ -472,18 +478,20 @@ const moveOn = async (
 
   const { item } = await orchestrator(dependencies, key);
 
-  if (await dirty(dependencies, run, look))
+  if (await dirty(dependencies, run, look)) {
     return keep(
       dependencies,
       key,
       run,
       "Its worktree has changes it didn't commit, so it wasn't moved. Ask it to commit them, then move it again.",
     );
+  }
 
   const carried = await carriedBranch(dependencies, input, item, run, look);
 
-  if ('refused' in carried)
+  if ('refused' in carried) {
     return keep(dependencies, key, run, `It wasn't moved: ${carried.refused}`);
+  }
 
   // Where a chat's run stops stays on its record, for when it comes back here: another instance
   // follows its own plan meanwhile.
@@ -494,8 +502,9 @@ const moveOn = async (
       ? fresh
       : { ...fresh, instance: { url: move.url, name: move.name } };
 
-  if (!(await noteMove(dependencies, key, run, { ...carried, next })))
+  if (!(await noteMove(dependencies, key, run, { ...carried, next }))) {
     return { kept: 'The move was called off.' };
+  }
 
   const moving = {
     ...run,

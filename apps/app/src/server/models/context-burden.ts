@@ -74,16 +74,18 @@ const tally = (totals: Conversation, message: Message) => {
   const framing = message.role.length + 8;
 
   if (message.role === 'user') totals.said += framing + textOf(message.content).length;
-  else if (message.role === 'toolResult')
+  else if (message.role === 'toolResult') {
     totals.results += framing + textOf(message.content).length;
-  else if (message.role === 'assistant') {
+  } else if (message.role === 'assistant') {
     totals.replies += framing;
 
-    for (const block of message.content)
+    for (const block of message.content) {
       if (block.type === 'text') totals.replies += block.text.length;
       else if (block.type === 'thinking') totals.thinking += block.thinking.length;
-      else if (block.type === 'toolCall')
+      else if (block.type === 'toolCall') {
         totals.calls += block.name.length + JSON.stringify(block.arguments).length;
+      }
+    }
   }
 
   return totals;

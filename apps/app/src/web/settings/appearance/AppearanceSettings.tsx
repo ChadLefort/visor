@@ -1,18 +1,18 @@
 import {
-  type Appearance,
   BUILT_IN_THEMES,
   DEFAULT_APPEARANCE,
   DEFAULT_THEME_ID,
   MAX_CUSTOM_THEMES,
   MAX_THEME_NAME,
   resolveTheme,
-  type Theme,
 } from '@visor/shared/appearance/themes';
+import type { Appearance, Theme } from '@visor/shared/appearance/themes';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button, Segment } from '@visor/ui/controls';
 import { Bone } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
-import { type FC, useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
+import type { FC } from 'react';
 import { Label, Radio, RadioGroup, Switch } from 'react-aria-components';
 import { useStore } from 'zustand';
 

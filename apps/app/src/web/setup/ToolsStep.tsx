@@ -30,14 +30,17 @@ const LABELS: Record<ToolCheck['tool'], { name: string; purpose: string }> = {
 };
 
 const statusOf = (check: ToolCheck) => {
-  if (!check.installed && OPTIONAL_TOOLS[check.tool])
+  if (!check.installed && OPTIONAL_TOOLS[check.tool]) {
     return { icon: CircleMinus, tone: 'optional', badge: '', text: 'Not installed' };
+  }
 
-  if (!check.installed)
+  if (!check.installed) {
     return { icon: CircleX, tone: 'missing', badge: 'badge-danger', text: 'Not installed' };
+  }
 
-  if (check.signedIn === false)
+  if (check.signedIn === false) {
     return { icon: CircleAlert, tone: 'signed-out', badge: 'badge-warning', text: 'Signed out' };
+  }
 
   return {
     icon: CircleCheck,

@@ -15,9 +15,11 @@ import { RequestError } from '@visor/shared/responses';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 
-import { type AuthorsReader, createAuthorsReader } from './authors';
+import { createAuthorsReader } from './authors';
+import type { AuthorsReader } from './authors';
 import type { GitAvatars } from './avatars';
-import { type CommitMessageComplete, generateCommitMessage } from './commit-message';
+import { generateCommitMessage } from './commit-message';
+import type { CommitMessageComplete } from './commit-message';
 import { confirms, confirmToken } from './confirm';
 import { readCommit, readCommitFile, readFileDiff } from './diffs';
 import { createGraphReader } from './graph';
@@ -90,8 +92,9 @@ const opener = (dependencies: GitDependencies) => async (target: GitTarget) => {
   const checkout = await dependencies.checkoutOf(target);
 
   // Return 404 for deleted folders instead of a retryable 503 from spawning git in a missing cwd.
-  if (!(await exists(checkout.path)))
+  if (!(await exists(checkout.path))) {
     throw new RequestError('not-found', 'This checkout is gone. Its folder was moved or deleted.');
+  }
 
   return { checkout, git: gitIn(checkout.path) };
 };
@@ -224,19 +227,21 @@ const act = async (
 
   if (plan.refused) return { outcome: 'refused', reason: 'not-allowed', message: plan.refused };
 
-  if (plan.destructive && !confirm)
+  if (plan.destructive && !confirm) {
     return {
       outcome: 'refused',
       reason: 'confirm',
       message: `Preview it first: ${(plan.lost.join('; ') || plan.summary).replace(/\.$/, '')}.`,
     };
+  }
 
-  if (plan.destructive && !confirms(confirm, subjectOf(checkout.path, action, plan)))
+  if (plan.destructive && !confirms(confirm, subjectOf(checkout.path, action, plan))) {
     return {
       outcome: 'refused',
       reason: 'changed',
       message: 'The checkout changed since the preview. Preview it again.',
     };
+  }
 
   return plan.run();
 };
@@ -254,12 +259,13 @@ const undo = async (
     (each) => each.id === id,
   );
 
-  if (!entry)
+  if (!entry) {
     return {
       outcome: 'refused',
       reason: 'changed',
       message: "That change can't be undone any more.",
     };
+  }
 
   return runUndo(context, entry);
 };

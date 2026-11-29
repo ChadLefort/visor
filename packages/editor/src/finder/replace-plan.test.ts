@@ -2,14 +2,8 @@ import { expect, test } from 'bun:test';
 
 import type { CodeLineMatch } from '@visor/shared/code/code';
 
-import {
-  countMatches,
-  type MatchRow,
-  pickedFiles,
-  replaceRows,
-  type ReplaceSpec,
-  toggledExclusions,
-} from './replace-plan';
+import { countMatches, pickedFiles, replaceRows, toggledExclusions } from './replace-plan';
+import type { MatchRow, ReplaceSpec } from './replace-plan';
 
 const at = (text: string, found: string, path = 'a.ts', line = 1): CodeLineMatch => {
   const start = text.indexOf(found);
@@ -40,9 +34,11 @@ test('plain text is taken literally, dollars and all', () => {
 test('a regex fills in its capture groups', () => {
   const line = at('name: alice', 'name: alice');
 
-  expect(nexts([line], regex('name: (\\w+)', 'who=$1'))).toEqual(['who=alice']);
-  expect(nexts([line], regex('(?P<key>\\w+): (\\w+)', '$2=$<key>'))).toEqual(['alice=name']);
-  expect(nexts([line], regex('name: (\\w+)', '$$1'))).toEqual(['$1']);
+  expect(nexts([line], regex(String.raw`name: (\w+)`, 'who=$1'))).toEqual(['who=alice']);
+  expect(nexts([line], regex(String.raw`(?P<key>\w+): (\w+)`, '$2=$<key>'))).toEqual([
+    'alice=name',
+  ]);
+  expect(nexts([line], regex(String.raw`name: (\w+)`, '$$1'))).toEqual(['$1']);
 });
 
 test('a group is filled in from its place on the line, not the first match', () => {
@@ -60,15 +56,17 @@ test('a group is filled in from its place on the line, not the first match', () 
     },
   ];
 
-  expect(nexts(lines, regex('a=(\\d)', 'b=$1'))).toEqual(['b=1', 'b=2']);
+  expect(nexts(lines, regex(String.raw`a=(\d)`, 'b=$1'))).toEqual(['b=1', 'b=2']);
 });
 
 test('case follows what FFF did, so a lowercase search fills in any case', () => {
   const line = at('Name: Alice', 'Name: Alice');
 
-  expect(nexts([line], regex('name: (\\w+)', '$1'))).toEqual(['Alice']);
-  expect(nexts([line], regex('name: (\\w+)', '$1', { matchCase: true }))).toEqual([undefined]);
-  expect(nexts([line], regex('(?i)NAME: (\\w+)', '$1'))).toEqual(['Alice']);
+  expect(nexts([line], regex(String.raw`name: (\w+)`, '$1'))).toEqual(['Alice']);
+  expect(nexts([line], regex(String.raw`name: (\w+)`, '$1', { matchCase: true }))).toEqual([
+    undefined,
+  ]);
+  expect(nexts([line], regex(String.raw`(?i)NAME: (\w+)`, '$1'))).toEqual(['Alice']);
 });
 
 test('whole word still fills in the same group numbers', () => {

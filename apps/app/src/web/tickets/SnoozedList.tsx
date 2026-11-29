@@ -1,9 +1,9 @@
 import type { RemoteItem } from '@visor/shared/priority';
-import { type Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { IconButton } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { AlarmClockOff } from 'lucide-react';
-import { type FC } from 'react';
+import type { FC } from 'react';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
 import { useSnoozeConversation } from '~/web/notifications/snooze';

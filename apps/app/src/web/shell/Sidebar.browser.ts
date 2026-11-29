@@ -68,7 +68,7 @@ const railCenters = (page: Page) =>
       };
     });
 
-for (const width of [1280, 390])
+for (const width of [1280, 390]) {
   test(`the rail counts the todos due today on Todos, at ${width}px`, async ({
     page,
     openSidebar,
@@ -87,6 +87,7 @@ for (const width of [1280, 390])
     );
     await capture(page, `todos-rail-count-${width}`);
   });
+}
 
 test('with Vim, j steps from Development to Todos, which says its count and opens', async ({
   page,

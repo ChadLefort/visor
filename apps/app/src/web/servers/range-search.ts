@@ -13,11 +13,12 @@ type ServerEntered = Parameters<typeof rememberOverviewRange>[0] & { params: { i
 export const rememberServerRange = ({ search, cause, params }: ServerEntered) => {
   const saved = restoredSearch('/servers/$id', ServersSearchSchema, { search, cause });
 
-  if (saved)
+  if (saved) {
     throw redirect({
       to: '/servers/$id',
       params,
       search: (previous) => ({ ...previous, ...saved }),
       replace: true,
     });
+  }
 };

@@ -81,7 +81,7 @@ test('linked planning loads through tool_search before reading the owning conver
 
       const last = transcript.messages.findLast((message) => message.role !== 'system');
 
-      if (last?.role === 'toolResult')
+      if (last?.role === 'toolResult') {
         results.push({
           name: last.toolName,
           error: last.isError,
@@ -89,6 +89,7 @@ test('linked planning loads through tool_search before reading the owning conver
             .flatMap((part) => (part.type === 'text' ? [part.text] : []))
             .join('\n'),
         });
+      }
 
       const call = calls[results.length];
 

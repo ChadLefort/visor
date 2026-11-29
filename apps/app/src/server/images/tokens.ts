@@ -58,8 +58,9 @@ export const requestTokens = async (
     typeof data.access_token !== 'string' ||
     typeof data.refresh_token !== 'string' ||
     typeof data.expires_in !== 'number'
-  )
+  ) {
     throw failed;
+  }
 
   return {
     type: 'oauth',

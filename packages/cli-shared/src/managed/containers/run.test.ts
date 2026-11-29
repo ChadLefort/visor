@@ -123,7 +123,7 @@ it.each(['SIGINT', 'SIGTERM'] as const)(
       await advanceTime(0);
       expect(mockedExeca.mock.calls[0][2]).toMatchObject({ stdin: 'pipe', input: undefined });
       expect(stdin.write).toHaveBeenCalledWith(`${Buffer.from('secret\n').toString('base64')}\n`);
-      await advanceTime(1_000);
+      await advanceTime(1000);
       expect(stdin.write).toHaveBeenCalledTimes(3);
 
       const handler = process.listeners(signal).find((listener) => !listeners.includes(listener))!;
@@ -133,7 +133,7 @@ it.each(['SIGINT', 'SIGTERM'] as const)(
       expect(stdin.end).toHaveBeenCalledTimes(1);
       expect(stdin.end).toHaveBeenCalledWith(`${signal.slice(3)}\n`);
       expect(processChild.kill).not.toHaveBeenCalled();
-      await advanceTime(1_000);
+      await advanceTime(1000);
       expect(stdin.write).toHaveBeenCalledTimes(3);
       finish({ exitCode: 0, stdout: '' });
       await pending;

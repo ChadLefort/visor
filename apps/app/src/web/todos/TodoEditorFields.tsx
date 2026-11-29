@@ -5,7 +5,8 @@ import { DatePickerField } from '@visor/ui/DatePickerField';
 import { PropertyChip, PropertyChips } from '@visor/ui/PropertyChip';
 import { TimeZoneField } from '@visor/ui/TimeZoneField';
 import { CalendarDays, Globe, Repeat2 } from 'lucide-react';
-import { type FC, type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { ItemTitle } from '~/web/planning/ItemFields';
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';

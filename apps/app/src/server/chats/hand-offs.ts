@@ -1,5 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
-import { type Conversation, defineDoc } from '@earendil-works/pi-durable';
+import { defineDoc } from '@earendil-works/pi-durable';
+import type { Conversation } from '@earendil-works/pi-durable';
 import type { HandOff, HandOffInput } from '@visor/shared/hand-offs';
 import type { LinkedChat, LinkedChatRequest, LinkMember } from '@visor/shared/link';
 import { WorkflowControlError } from '@visor/shared/responses';
@@ -9,7 +10,8 @@ import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { requireItem } from '~/server/workflow/documents';
 
 import { RemoteChatsDoc } from './remote-chats';
-import { limitsOf, originOf, repositoryOf, type StartChatOn } from './start-chat-tool';
+import { limitsOf, originOf, repositoryOf } from './start-chat-tool';
+import type { StartChatOn } from './start-chat-tool';
 
 /** The prompt stays for a retry; the page sees the rest. */
 type StoredHandOff = HandOff & { prompt: string };

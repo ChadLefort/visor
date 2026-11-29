@@ -4,8 +4,9 @@ export const readSource = async (cwd: string) => {
   const git = (args: string[]) => {
     const child = Bun.spawnSync(['git', ...args], { cwd, env: process.env, stderr: 'pipe' });
 
-    if (child.exitCode !== 0)
+    if (child.exitCode !== 0) {
       throw new Error(`Cannot identify bench source: git ${args.join(' ')} failed.`);
+    }
 
     return child.stdout;
   };

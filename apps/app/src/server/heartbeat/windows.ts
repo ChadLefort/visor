@@ -1,11 +1,11 @@
 import {
-  type CalendarDate,
   CalendarDateTime,
   fromDate,
   getDayOfWeek,
   toCalendarDate,
   toZoned,
 } from '@internationalized/date';
+import type { CalendarDate } from '@internationalized/date';
 import type { HeartbeatSettings, HeartbeatWindow } from '@visor/shared/heartbeat';
 
 const MINUTE = 60_000;

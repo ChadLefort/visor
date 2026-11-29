@@ -2,16 +2,19 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   limitToWatch,
   mostUsedFirst,
-  type ProviderUsageShownAccount,
-  type ProviderUsageSnapshot,
   usageAccountLabel,
+} from '@visor/shared/models/provider-usage';
+import type {
+  ProviderUsageShownAccount,
+  ProviderUsageSnapshot,
 } from '@visor/shared/models/provider-usage';
 import { windowLabel } from '@visor/shared/models/usage-labels';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { RefreshButton } from '@visor/ui/controls';
 import { Bone, skeleton, wave } from '@visor/ui/Skeleton';
 import { hasFields, isBoolean, persistedStore } from '@visor/ui/state/persisted';
-import { type FC, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { FC } from 'react';
 import { Meter } from 'react-aria-components';
 import { useStore } from 'zustand';
 

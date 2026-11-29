@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 
 import type { Context } from '@earendil-works/chord/context';
-import { type GoogleEventInput, GoogleEventInputSchema } from '@visor/shared/calendar-sources';
+import { GoogleEventInputSchema } from '@visor/shared/calendar-sources';
+import type { GoogleEventInput } from '@visor/shared/calendar-sources';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
-import { type GoogleCalendarClient, googleEventId } from '~/server/google/calendar';
+import { googleEventId } from '~/server/google/calendar';
+import type { GoogleCalendarClient } from '~/server/google/calendar';
 
 import type { ExternalReminders } from './external-reminders';
 import type { CalendarSourcesReader } from './sources';
@@ -21,18 +23,19 @@ export const createGoogleEvents = ({ sources, client, reminders }: GoogleEventsO
     const fields = parseRequest(GoogleEventInputSchema, input);
     const calendar = await sources.writableGoogle(fields.calendar);
 
-    if (!calendar)
+    if (!calendar) {
       throw new WorkflowControlError(
         'invalid-request',
         'Choose a Google calendar Visor can add events to.',
       );
+    }
 
     // Visor names the event, so its reminder is kept before Google has it and a failed save leaves no
     // event behind to look retryable. A reminder for an event that never came is never shown.
     const id = randomUUID().replaceAll('-', '');
     const { time } = fields;
 
-    if (fields.reminder)
+    if (fields.reminder) {
       await reminders.set(
         {
           id: googleEventId(calendar.id, id),
@@ -42,6 +45,7 @@ export const createGoogleEvents = ({ sources, client, reminders }: GoogleEventsO
         owner,
         context,
       );
+    }
 
     const event = await client.insert(calendar, fields, id);
 

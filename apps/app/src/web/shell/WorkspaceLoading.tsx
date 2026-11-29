@@ -1,6 +1,7 @@
 import { MascotMark } from '@visor/ui/MascotMark';
 import { StartupLoading } from '@visor/ui/ui';
-import { type FC, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
+import type { FC } from 'react';
 
 import { NavigationSidebar } from '~/web/dashboard/resize/NavigationSidebar';
 import { switchedHere } from '~/web/pwa/launch-protocol';

@@ -5,14 +5,13 @@ import { dirname, join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { configure } from '@earendil-works/pi-durable';
-import {
-  PROVIDER_USAGE_PROTOCOL_VERSION,
-  type ProviderUsageAccount,
-} from '@visor/shared/models/provider-usage';
+import { PROVIDER_USAGE_PROTOCOL_VERSION } from '@visor/shared/models/provider-usage';
+import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createAuthFixture } from '~/server/auth/auth.fixture';
-import { createSettingsRepository, type SettingsRepository } from '~/server/settings/repository';
+import { createSettingsRepository } from '~/server/settings/repository';
+import type { SettingsRepository } from '~/server/settings/repository';
 import { BoardDoc } from '~/server/workflow/documents';
 
 import type { Application } from './application';

@@ -105,9 +105,11 @@ test('swaps photos without touching anything outside the photo layer', async ({
     const outside: string[] = [];
 
     new MutationObserver((records) => {
-      for (const record of records)
-        if (!(record.target instanceof Element && record.target.closest('.photos')))
+      for (const record of records) {
+        if (!(record.target instanceof Element && record.target.closest('.photos'))) {
           outside.push(record.target.nodeName);
+        }
+      }
     }).observe(document.body, {
       subtree: true,
       childList: true,

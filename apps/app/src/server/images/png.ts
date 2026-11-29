@@ -69,13 +69,15 @@ const readHeader = (body: Uint8Array): Header => {
   const type = body[9];
   const step = CHANNELS[type];
 
-  if (body[8] !== 8 || body[10] !== 0 || body[11] !== 0 || body[12] !== 0)
+  if (body[8] !== 8 || body[10] !== 0 || body[11] !== 0 || body[12] !== 0) {
     throw new Error('Only 8-bit, non-interlaced PNGs decode here.');
+  }
 
   if (!step) throw new Error('That PNG has a color type this decoder lacks.');
 
-  if (!width || !height || width > MAX_SIDE || height > MAX_SIDE)
+  if (!width || !height || width > MAX_SIDE || height > MAX_SIDE) {
     throw new Error(`That PNG isn't 1 to ${MAX_SIDE} pixels a side.`);
+  }
 
   return { width, height, type, step };
 };
@@ -130,8 +132,9 @@ const toRgba = (
  * images, or anything malformed, is refused.
  */
 export const decodePng = (bytes: Uint8Array): Rgba => {
-  if (bytes.length < 8 || SIGNATURE.some((value, index) => bytes[index] !== value))
+  if (bytes.length < 8 || SIGNATURE.some((value, index) => bytes[index] !== value)) {
     throw new Error("That isn't a PNG.");
+  }
 
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const data: Uint8Array[] = [];

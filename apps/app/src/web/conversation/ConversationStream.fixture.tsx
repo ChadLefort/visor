@@ -1,6 +1,8 @@
-import { type QueryClient, skipToken, useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { ConversationSnapshotSchema } from '@visor/shared/conversation';
-import { type HeldValue, splitChanges } from '@visor/shared/snapshot-patch';
+import { splitChanges } from '@visor/shared/snapshot-patch';
+import type { HeldValue } from '@visor/shared/snapshot-patch';
 
 import { openEventStream } from '~/web/data/event-stream';
 import { modelCatalogKey } from '~/web/data/query-keys';
@@ -61,10 +63,11 @@ export const openFixtureStream = (client: QueryClient) => {
 
     held = update.held;
 
-    if (update.data)
+    if (update.data) {
       FixtureSource.current.dispatchEvent(
         new MessageEvent(update.event ?? 'snapshot', { data: update.data }),
       );
+    }
   };
 
   send(initial);

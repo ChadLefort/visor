@@ -1,10 +1,7 @@
 import { join } from 'node:path';
 
-import {
-  DEFAULT_EDITOR_PREFERENCES,
-  type EditorPreferences,
-  EditorPreferencesSchema,
-} from '@visor/shared/code/editor';
+import { DEFAULT_EDITOR_PREFERENCES, EditorPreferencesSchema } from '@visor/shared/code/editor';
+import type { EditorPreferences } from '@visor/shared/code/editor';
 import * as z from 'zod';
 
 import { writeFileAtomic } from '~/server/files/write-atomic';
@@ -25,8 +22,9 @@ export const readEditorPreferences = async (root: string): Promise<EditorPrefere
 };
 
 export const writeEditorPreferences = async (root: string, preferences: EditorPreferences) => {
-  if (!z.validate(EditorPreferencesSchema, preferences))
+  if (!z.validate(EditorPreferencesSchema, preferences)) {
     throw new Error('Invalid editor preferences.');
+  }
 
   await writeFileAtomic(join(root, FILE), `${JSON.stringify(preferences)}\n`);
 };

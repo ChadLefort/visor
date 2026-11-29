@@ -3,7 +3,8 @@ import { UPLOAD_ID } from '@visor/shared/uploads';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, jsonBody, paramOf, parsedBody } from '~/lib/http/middleware.server';
+import { jsonBody, paramOf, parsedBody } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import { audioFile } from '~/lib/http/response.server';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import type { createSpeechActions } from '~/server/speech/actions';

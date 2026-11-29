@@ -2,7 +2,8 @@ import { TextAttributes } from '@opentui/core';
 import { usePaneFocused } from '@visor/cli-shared/app/focus';
 import { FocusableCard } from '@visor/cli-shared/components/FocusableCard';
 import type { SelectMenuItem } from '@visor/cli-shared/components/SelectMenu';
-import { type CliColors, useHex } from '@visor/cli-shared/theme/colors';
+import { useHex } from '@visor/cli-shared/theme/colors';
+import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { relativeTime } from '@visor/cli-shared/utils/relative-time';
 import type {
   GithubCheck,
@@ -18,7 +19,7 @@ import { GithubDiffStats } from './GithubDiffStats';
 import { checkColor, checkIcon } from './status';
 
 const truncateOneLine = (value: string, maxLength: number) => {
-  const singleLine = value.replace(/\s+/g, ' ').trim();
+  const singleLine = value.replaceAll(/\s+/g, ' ').trim();
 
   if (singleLine.length <= maxLength) return singleLine;
 

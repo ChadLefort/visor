@@ -73,8 +73,9 @@ export const suggestedRepliesBackend = (hold = false) => {
   const held: (() => void)[] = [];
 
   const handleRequest = async (request: Request) => {
-    if (request.method !== 'POST' || !new URL(request.url).pathname.endsWith('/messages'))
+    if (request.method !== 'POST' || !new URL(request.url).pathname.endsWith('/messages')) {
       return Response.json({ error: 'Unexpected fixture request.' }, { status: 404 });
+    }
 
     const { content } = (await request.json()) as { content: string };
 

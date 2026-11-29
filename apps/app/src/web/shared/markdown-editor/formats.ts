@@ -8,13 +8,14 @@ import {
   List,
   ListChecks,
   ListOrdered,
-  type LucideIcon,
   Quote,
   SquareCode,
   Strikethrough,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
-import { type Edit, prefixLines, wrapSelection } from './markdown-editing';
+import { prefixLines, wrapSelection } from './markdown-editing';
+import type { Edit } from './markdown-editing';
 
 export type Format = {
   label: string;

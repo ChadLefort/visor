@@ -1,7 +1,9 @@
-import { type CliRenderer, RGBA, SyntaxStyle } from '@opentui/core';
+import { RGBA, SyntaxStyle } from '@opentui/core';
+import type { CliRenderer } from '@opentui/core';
 import { useRenderer } from '@opentui/react';
 
-import { type CliColors, useHex } from './colors';
+import { useHex } from './colors';
+import type { CliColors } from './colors';
 
 const markdownStyles = (hex: CliColors) => ({
   'markup.heading.1': { fg: RGBA.fromHex(hex.primary), bold: true },

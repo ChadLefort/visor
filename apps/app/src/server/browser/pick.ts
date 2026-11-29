@@ -1,4 +1,5 @@
-import { type BrowserPick, MAX_PICK_HTML, type PickedElement } from '@visor/shared/browser-pick';
+import { MAX_PICK_HTML } from '@visor/shared/browser-pick';
+import type { BrowserPick, PickedElement } from '@visor/shared/browser-pick';
 
 import { connect, record } from './cdp';
 

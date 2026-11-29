@@ -1,7 +1,8 @@
 import { SCAN_MS } from '@visor/brand/intro';
 import { preloadable } from '@visor/ui/preloadable';
 import { StartupLoading } from '@visor/ui/ui';
-import { type FC, type ReactNode, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { useSettings } from '~/web/settings/useSettings';
 

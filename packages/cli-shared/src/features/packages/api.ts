@@ -218,13 +218,13 @@ export const ansiLink = (text: string, url: string): string => {
 
 export const stripMarkdown = (text: string): string => {
   return text
-    .replace(/^#{1,6}\s+/gm, '')
-    .replace(/\*\*(.+?)\*\*/g, '$1')
-    .replace(/\*(.+?)\*/g, '$1')
-    .replace(/`(.+?)`/g, '$1')
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)')
-    .replace(/^>\s?/gm, '  ')
-    .replace(/\r\n/g, '\n');
+    .replaceAll(/^#{1,6}\s+/gm, '')
+    .replaceAll(/\*\*(.+?)\*\*/g, '$1')
+    .replaceAll(/\*(.+?)\*/g, '$1')
+    .replaceAll(/`(.+?)`/g, '$1')
+    .replaceAll(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)')
+    .replaceAll(/^>\s?/gm, '  ')
+    .replaceAll('\r\n', '\n');
 };
 
 export const upgradePackage = async (

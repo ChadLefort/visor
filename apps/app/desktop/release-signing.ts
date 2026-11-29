@@ -5,7 +5,9 @@ import { bundleLayout } from '@visor/shared/desktop-runtime';
 
 import { recordedRuntime, recordRuntime, sha256, verifyRuntimeBytes } from './runtime-integrity';
 
-const MACH_O = new Set([0xfeedface, 0xfeedfacf, 0xcefaedfe, 0xcffaedfe, 0xcafebabe, 0xbebafeca]);
+const MACH_O = new Set([
+  0xfe_ed_fa_ce, 0xfe_ed_fa_cf, 0xce_fa_ed_fe, 0xcf_fa_ed_fe, 0xca_fe_ba_be, 0xbe_ba_fe_ca,
+]);
 
 const isMachO = async (path: string) => {
   const file = await open(path, 'r');

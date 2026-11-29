@@ -7,20 +7,18 @@ import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite
 import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 import { guardIsolation } from '@visor/testing/isolation';
 
-import { type Config, resolveDatabase } from '~/server/runtime/config';
+import { resolveDatabase } from '~/server/runtime/config';
+import type { Config } from '~/server/runtime/config';
 import { defaultSettings } from '~/server/settings/settings';
-import {
-  type CountedApplication,
-  openCountedApplication,
-  seedChats,
-  seedTurns,
-} from '~/server/work-count.fixture';
+import { openCountedApplication, seedChats, seedTurns } from '~/server/work-count.fixture';
+import type { CountedApplication } from '~/server/work-count.fixture';
 
 import { ENDPOINT_TIMINGS_LINE } from './endpoints';
 import { percentile } from './metrics';
 
-if (!realpathSync(process.env.HOME ?? '/').startsWith(realpathSync(tmpdir())))
+if (!realpathSync(process.env.HOME ?? '/').startsWith(realpathSync(tmpdir()))) {
   throw new Error('The endpoint backend runs only in the throwaway home the bench gives it.');
+}
 
 guardIsolation();
 
@@ -61,12 +59,13 @@ const seed = async (counted: CountedApplication) => {
 
   await seedTurns(counted, long, TURNS);
 
-  for (const key of keys.slice(-ARCHIVED))
+  for (const key of keys.slice(-ARCHIVED)) {
     await counted.request('POST', '/api/conversations/archive', { key, archived: true });
+  }
 
   const todos: Todo[] = [];
 
-  for (let index = 0; index < TODOS; index += 1)
+  for (let index = 0; index < TODOS; index += 1) {
     todos.push(
       json(
         (
@@ -77,6 +76,7 @@ const seed = async (counted: CountedApplication) => {
         ).text,
       ),
     );
+  }
 
   return { long, open, todo: todos[0] };
 };
@@ -202,13 +202,15 @@ const sample = async ({ name, before, run, after }: Endpoint) => {
 const time = async (all: Endpoint[]) => {
   const samples = new Map<string, number[]>(all.map(({ name }) => [name, []]));
 
-  for (let round = 0; round < ROUNDS; round += 1)
-    for (const endpoint of all)
+  for (let round = 0; round < ROUNDS; round += 1) {
+    for (const endpoint of all) {
       for (let attempt = 0; attempt < WARMUPS + SAMPLES; attempt += 1) {
         const elapsed = await sample(endpoint);
 
         if (attempt >= WARMUPS) samples.get(endpoint.name)?.push(elapsed);
       }
+    }
+  }
 
   return all.map(({ name }) => ({ name, ms: percentile(samples.get(name) ?? [], 0.5) }));
 };

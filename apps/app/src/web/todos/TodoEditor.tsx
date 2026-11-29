@@ -4,7 +4,8 @@ import { morph } from '@visor/ui/disclosure-motion';
 import { FormModal } from '@visor/ui/FormModal';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { Maximize2, Minimize2 } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import { DeleteTodo } from './DeleteTodo';
 import { TodoAgent } from './TodoAgent';

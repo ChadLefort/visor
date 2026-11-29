@@ -9,7 +9,8 @@ import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import { createJiraView } from './board-reads';
 import { createJiraBoards } from './boards';
 import { memoryJira, memorySettings } from './boards.fixture';
-import { createJiraRest, JiraError, JiraNotFound, type JiraRest } from './panel';
+import { createJiraRest, JiraError, JiraNotFound } from './panel';
+import type { JiraRest } from './panel';
 
 const SITE = 'https://jira.aperture.example';
 
@@ -128,12 +129,13 @@ test("reads a board's columns with each status's name and category, and its proj
 // A board with two To do columns, as Jira's agile API answers for it with `features`.
 const backlogPages = (type: string, features: (signal?: AbortSignal) => unknown) =>
   pages((path, api, signal) => {
-    if (api !== 'agile')
+    if (api !== 'agile') {
       return [
         { id: '1', name: 'Ideas', statusCategory: { key: 'new' } },
         { id: '2', name: 'To Do', statusCategory: { key: 'new' } },
         { id: '3', name: 'Done', statusCategory: { key: 'done' } },
       ];
+    }
 
     if (path.endsWith('/project?maxResults=50')) return { values: [{ key: 'CORE' }] };
 
@@ -205,7 +207,7 @@ test('a features read that hangs gives up in a few seconds rather than holding t
   const started = performance.now();
   const read = await hung.view.readBoard(7);
 
-  expect(performance.now() - started).toBeLessThan(6_000);
+  expect(performance.now() - started).toBeLessThan(6000);
   expect(read.backlogUnread).toBe(true);
 });
 
@@ -237,14 +239,16 @@ test("opening the demo's Gel Kanban saves the backlog Jira names on the board", 
 
 test('a board Jira answers with an unusable status name fails plainly', async () => {
   const { view } = pages((path, api) => {
-    if (api === 'agile' && path.endsWith('/project?maxResults=50'))
+    if (api === 'agile' && path.endsWith('/project?maxResults=50')) {
       return { values: [{ key: 'CORE' }] };
+    }
 
-    if (api === 'agile')
+    if (api === 'agile') {
       return {
         name: 'Ops',
         columnConfig: { columns: [{ name: 'Talk', statuses: [{ id: '1' }] }] },
       };
+    }
 
     return [{ id: '1', name: 'Say "hi"', statusCategory: { key: 'new' } }];
   });
@@ -259,11 +263,11 @@ test('opening a new board guesses its mapping and saves it with the opened board
 
   expect(opened.board).toMatchObject({ id: 3, name: 'Gel Kanban', projectKeys: ['GEL'] });
   expect(opened.board.stages).toEqual({
-    10020: 'new',
-    10021: 'new',
+    10_020: 'new',
+    10_021: 'new',
     3: 'building',
-    10022: 'review',
-    10006: 'done',
+    10_022: 'review',
+    10_006: 'done',
   });
   expect(opened.unsure).toEqual([]);
 
@@ -278,7 +282,7 @@ test('opening a new board guesses its mapping and saves it with the opened board
 test('opening the default board again keeps its mapping by status id', async () => {
   const renamed = {
     ...DEMO_JIRA_BOARD,
-    stages: { ...DEMO_JIRA_BOARD.stages, 10005: 'done' as const },
+    stages: { ...DEMO_JIRA_BOARD.stages, 10_005: 'done' as const },
   };
 
   const { boards } = aperture(renamed);

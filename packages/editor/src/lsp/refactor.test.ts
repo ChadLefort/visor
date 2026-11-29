@@ -1,7 +1,8 @@
 import { afterEach, expect, spyOn, test } from 'bun:test';
 
 import { LSPClient } from '@codemirror/lsp-client';
-import { ChangeSet, EditorState, type TransactionSpec } from '@codemirror/state';
+import { ChangeSet, EditorState } from '@codemirror/state';
+import type { TransactionSpec } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 
 import { pushDiagnostics } from './diagnostics';
@@ -35,7 +36,7 @@ const realSource = globalThis.EventSource;
 const realFetch = globalThis.fetch;
 const folder = '/move-fixture';
 
-for (const mode of ['word', 'prepared', 'unsupported', 'failure'] as const)
+for (const mode of ['word', 'prepared', 'unsupported', 'failure'] as const) {
   test(`rename preparation handles ${mode} servers`, async () => {
     const client = new LSPClient();
 
@@ -76,6 +77,7 @@ for (const mode of ['word', 'prepared', 'unsupported', 'failure'] as const)
       request.mockRestore();
     }
   });
+}
 
 afterEach(() => {
   for (const language of Source.servers.keys()) stopLspServer(folder, language);
@@ -107,7 +109,7 @@ const servers = (mode: 'edits' | 'unsupported' | 'failure' | 'unavailable' | 'ou
     } else if (message.method === 'workspace/willRenameFiles') {
       moves.push({ language, files: message.params.files });
 
-      if (mode === 'failure')
+      if (mode === 'failure') {
         source?.emit(
           'message',
           JSON.stringify({
@@ -116,7 +118,7 @@ const servers = (mode: 'edits' | 'unsupported' | 'failure' | 'unavailable' | 'ou
             error: { message: 'Index unavailable' },
           }),
         );
-      else
+      } else {
         answer({
           changes: {
             [mode === 'outside' ? 'file:///outside.ts' : `file://${folder}/imports.ts`]: [
@@ -127,6 +129,7 @@ const servers = (mode: 'edits' | 'unsupported' | 'failure' | 'unavailable' | 'ou
             ],
           },
         });
+      }
     }
 
     return Response.json({ ok: true });
@@ -159,7 +162,7 @@ test('a server that doesn’t follow moves has nothing to update', async () => {
   expect(requests).toEqual([]);
 });
 
-for (const mode of ['failure', 'unavailable', 'outside'] as const)
+for (const mode of ['failure', 'unavailable', 'outside'] as const) {
   test(`${mode} import updates are reported`, async () => {
     servers(mode);
 
@@ -168,8 +171,9 @@ for (const mode of ['failure', 'unavailable', 'outside'] as const)
     expect(result.edits).toEqual([]);
     expect(result.problems).toEqual([expect.stringContaining('imports')]);
   });
+}
 
-for (const failed of ['diagnostics', 'fixes', 'sources', 'both'] as const)
+for (const failed of ['diagnostics', 'fixes', 'sources', 'both'] as const) {
   test(`code actions keep successful results when ${failed} fail`, async () => {
     const handlers = new Set<(message: string) => void>();
     const contexts: object[] = [];
@@ -226,7 +230,7 @@ for (const failed of ['diagnostics', 'fixes', 'sources', 'both'] as const)
               : [{ title: kind, edit: { changes: { [uri]: [{ range, newText: kind }] } } }];
 
         queueMicrotask(() => {
-          for (const handler of handlers)
+          for (const handler of handlers) {
             handler(
               JSON.stringify({
                 jsonrpc: '2.0',
@@ -236,6 +240,7 @@ for (const failed of ['diagnostics', 'fixes', 'sources', 'both'] as const)
                   : { result }),
               }),
             );
+          }
         });
       },
     });
@@ -262,3 +267,4 @@ for (const failed of ['diagnostics', 'fixes', 'sources', 'both'] as const)
       client.disconnect();
     }
   });
+}

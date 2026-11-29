@@ -1,40 +1,37 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { chmodSync, lstatSync, renameSync, type Stats } from 'node:fs';
+import { chmodSync, lstatSync, renameSync } from 'node:fs';
+import type { Stats } from 'node:fs';
 import { open, realpath, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import {
-  type CreatedMcpClient,
   CreatedMcpClientSchema,
   CreateMcpClientSchema,
-  type McpClient,
   McpClientNameSchema,
   McpClientsSchema,
 } from '@visor/shared/agent-mcp';
-import { type Appearance, parseAppearance } from '@visor/shared/appearance/themes';
+import type { CreatedMcpClient, McpClient } from '@visor/shared/agent-mcp';
+import { parseAppearance } from '@visor/shared/appearance/themes';
+import type { Appearance } from '@visor/shared/appearance/themes';
 import { readBoundedJson } from '@visor/shared/bounded-body';
-import { type PaneSeen, PaneSeenSchema } from '@visor/shared/browser-pane-check';
+import { PaneSeenSchema } from '@visor/shared/browser-pane-check';
+import type { PaneSeen } from '@visor/shared/browser-pane-check';
 import { isMissing } from '@visor/shared/fs-errors';
 import { InstanceListSchema } from '@visor/shared/instances';
-import {
-  type ProviderUsageSnapshot,
-  ProviderUsageSnapshotSchema,
-} from '@visor/shared/models/provider-usage';
+import { ProviderUsageSnapshotSchema } from '@visor/shared/models/provider-usage';
+import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { isLoopbackHost } from '@visor/shared/network';
 import * as z from 'zod';
 
 import type { TaggedInstanceList } from '~/server/settings/instance-list';
-import {
-  parseSharingOptions,
-  parseSharingStatus,
-  type SharingOptions,
-  type SharingStatus,
-} from '~/server/sharing/sharing-runtime';
+import { parseSharingOptions, parseSharingStatus } from '~/server/sharing/sharing-runtime';
+import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-runtime';
 
-import { type InstancesReport, InstancesReportSchema } from '../instances/check-report';
-import { type LaunchTiming, LaunchTimingSchema } from '../runtime/launch-timing';
+import { InstancesReportSchema } from '../instances/check-report';
+import type { InstancesReport } from '../instances/check-report';
+import { LaunchTimingSchema } from '../runtime/launch-timing';
+import type { LaunchTiming } from '../runtime/launch-timing';
 import {
-  type ControlPaths,
   controlPaths,
   fail,
   optionalStat,
@@ -43,6 +40,7 @@ import {
   safeStat,
   sameFile,
 } from './control-files';
+import type { ControlPaths } from './control-files';
 
 export type DaemonFile = { path: string; file: string };
 
@@ -223,8 +221,9 @@ const APPEARANCE_REPLY = { ...CONTROL_BODY, limit: 65_536 };
 const INSTANCES_REPLY = { ...CONTROL_BODY, limit: 262_144 };
 
 const replyLimit = (action: ControlAction) => {
-  if (['instances', 'instance-list', 'usage', 'mcp-clients'].includes(action))
+  if (['instances', 'instance-list', 'usage', 'mcp-clients'].includes(action)) {
     return INSTANCES_REPLY;
+  }
 
   return action === 'appearance' || action === 'choose-theme' ? APPEARANCE_REPLY : CONTROL_BODY;
 };
@@ -699,8 +698,9 @@ const mcpControl = async (
 ) => {
   if (!mcpClients) throw new Error('MCP clients are unavailable.');
 
-  if (action === '/mcp-clients')
+  if (action === '/mcp-clients') {
     return Response.json({ ...response, clients: await mcpClients.list() });
+  }
 
   if (action === '/mcp-create') {
     const client = CreateMcpClientSchema.safeParse(value.client);

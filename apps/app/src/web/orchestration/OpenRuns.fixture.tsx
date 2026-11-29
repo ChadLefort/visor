@@ -145,11 +145,12 @@ if (container) {
   client.setQueryData(['link'], linkedView);
   client.setQueryData(['instances', 'now'], []);
 
-  for (const key of [ORCHESTRATOR, RUN])
+  for (const key of [ORCHESTRATOR, RUN]) {
     client.setQueryData(modelCatalogKey(key), {
       models: [base.agent.model],
       workspace: { path: null, branch: null },
     });
+  }
 
   const root = createRootRoute();
 

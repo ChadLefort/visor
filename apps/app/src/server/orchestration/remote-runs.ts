@@ -1,8 +1,5 @@
-import {
-  type LinkedRunLook,
-  LinkedRunReplySchema,
-  type LinkedRunRequest,
-} from '@visor/shared/linked-runs';
+import { LinkedRunReplySchema } from '@visor/shared/linked-runs';
+import type { LinkedRunLook, LinkedRunRequest } from '@visor/shared/linked-runs';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { ModelChoice } from '@visor/shared/types';
 import { itemPage } from '@visor/shared/web-shell';
@@ -44,25 +41,28 @@ const asked = async (
   const { name, url } = run.instance;
 
   // An instance that left the group isn't one to ask, nor one too old to know runs.
-  if (!peers.other(url))
+  if (!peers.other(url)) {
     return { kind: 'refused', reason: `${name} isn't linked to this instance any more.` };
+  }
 
   try {
     const reply = LinkedRunReplySchema.safeParse(await peers.ask(url, request));
 
-    if (!reply.success)
+    if (!reply.success) {
       return { kind: 'refused', reason: `${name} answered in a way this instance can't read.` };
+    }
 
     return 'refused' in reply.data
       ? { kind: 'refused', reason: reply.data.refused }
       : { kind: 'answered', ...reply.data };
   } catch (error) {
     // A peer refuses a path it doesn't know the way it refuses a bad key: it predates runs.
-    if (error instanceof WorkflowControlError && error.code === 'invalid-request')
+    if (error instanceof WorkflowControlError && error.code === 'invalid-request') {
       return {
         kind: 'refused',
         reason: `${name} turned the run away. It may need updating to run parts of a split.`,
       };
+    }
 
     return {
       kind: 'away',
@@ -146,8 +146,9 @@ export const lookRemote = async (
 
   if (answer.kind === 'away') return undefined;
 
-  if (answer.kind === 'refused')
+  if (answer.kind === 'refused') {
     return { state: 'failed', note: answer.reason, mark: `refused:${answer.reason}` };
+  }
 
   return answer.look;
 };

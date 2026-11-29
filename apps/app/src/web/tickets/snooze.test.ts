@@ -15,8 +15,9 @@ test('unsnooze is explicit, and a relative snooze is refused at the boundary', (
     seconds: null,
   });
 
-  for (const seconds of [3600, 0, -1, Infinity, '3600', undefined])
+  for (const seconds of [3600, 0, -1, Infinity, '3600', undefined]) {
     expect(parseSnoozeRequest({ key: 'PROJ-1', seconds })).toBeUndefined();
+  }
 
   expect(parseSnoozeRequest({ key: '', seconds: null })).toBeUndefined();
 });
@@ -34,8 +35,9 @@ test('absolute snoozes require an unambiguous, valid future instant', () => {
     '2026-01-05T09:00',
     '2026-02-30T09:00:00.000Z',
     123,
-  ])
+  ]) {
     expect(parseSnoozeRequest({ key: 'PROJ-1', until }, now)).toBeUndefined();
+  }
 
   expect(parseSnoozeRequest({ key: 'PROJ-1', until, seconds: null }, now)).toBeUndefined();
 });
@@ -63,7 +65,7 @@ test('snooze hides working and unseen finished items from Now, not their underly
   expect(tickets).toHaveLength(1);
   expect(chats[0]?.unseenCompletion).toBe(true);
 
-  const expired = priorityItems({ tickets, chats }, now + 3600_000);
+  const expired = priorityItems({ tickets, chats }, now + 3_600_000);
 
   expect(expired.snoozed).toEqual([]);
   expect(expired.working).toHaveLength(1);
@@ -98,5 +100,5 @@ test('only new blockers and approvals break snooze; ordinary progress and curren
   };
 
   expect(activeSnooze(laterBlock, snooze, now)).toBe(false);
-  expect(activeSnooze(running, snooze, now + 3600_000)).toBe(false);
+  expect(activeSnooze(running, snooze, now + 3_600_000)).toBe(false);
 });

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 const FIXTURE = new URL('./Toasts.fixture.tsx', import.meta.url);
 

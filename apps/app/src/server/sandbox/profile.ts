@@ -8,7 +8,8 @@ import { namedCli } from '~/server/cli/executable';
 import { profilePaths } from '~/server/database/profile-paths';
 import type { Config } from '~/server/runtime/config';
 import { homeDirectory } from '~/server/runtime/home';
-import { type SandboxRule, sandboxRules } from '~/server/sandbox/rules';
+import { sandboxRules } from '~/server/sandbox/rules';
+import type { SandboxRule } from '~/server/sandbox/rules';
 import { searchPath } from '~/server/setup/search-path';
 
 // The visor VISOR_CLI_PATH names runs outside the sandbox with the backend's environment, so like

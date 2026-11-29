@@ -1,18 +1,12 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
-import {
-  TERMINAL_CHAT_EVENTS,
-  type TerminalChatSnapshot,
-  TerminalChatSnapshotSchema,
-} from '@visor/shared/terminal-chat';
+import { TERMINAL_CHAT_EVENTS, TerminalChatSnapshotSchema } from '@visor/shared/terminal-chat';
+import type { TerminalChatSnapshot } from '@visor/shared/terminal-chat';
 import type { TerminalHarnessEvent } from '@visor/shared/terminal-harness';
 
 import { useEventStream } from '~/web/data/event-stream';
 
-import {
-  type ActiveTerminalChatHarness,
-  terminalChatEventsUrl,
-  type TerminalChatStreamOptions,
-} from './api';
+import { terminalChatEventsUrl } from './api';
+import type { ActiveTerminalChatHarness, TerminalChatStreamOptions } from './api';
 import { terminalHarnessKey } from './harnesses';
 
 export const useTerminalChatHarness = (terminalId: string): ActiveTerminalChatHarness | null => {

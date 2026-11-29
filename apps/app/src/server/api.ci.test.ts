@@ -4,13 +4,13 @@ import { tmpdir } from 'node:os';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { Harness, MemoryStorage } from '@earendil-works/pi-durable';
-import {
-  type CiIdentity,
-  type CiJobsView,
-  type CiLogView,
-  type CiView,
-  type TicketExternalLinks,
-  ticketExternalLinksSchema,
+import { ticketExternalLinksSchema } from '@visor/shared/ci/view';
+import type {
+  CiIdentity,
+  CiJobsView,
+  CiLogView,
+  CiView,
+  TicketExternalLinks,
 } from '@visor/shared/ci/view';
 import * as z from 'zod/mini';
 
@@ -26,7 +26,9 @@ const cleanups: (() => Promise<void>)[] = [];
 afterEach(async () => {
   mock.restore();
 
-  for (const close of cleanups.splice(0).reverse()) await close();
+  for (const close of cleanups.splice(0).reverse()) {
+    await close();
+  }
 });
 
 const identity: CiIdentity = {
@@ -202,8 +204,9 @@ it('dispatches all four authenticated no-store read routes without workflow muta
     'ci/runs/01/jobs',
     'ci/runs/7/jobs/0/log',
     'ci/runs/7/jobs/9/log?refresh=1&refresh=1',
-  ])
+  ]) {
     expect((await request(`/api/tickets/PROJ-1/${route}`)).status).toBe(400);
+  }
 
   expect((await request('/api/tickets/PROJ-1/ci', { method: 'POST' })).status).toBe(404);
   expect(discovery).toHaveBeenCalledTimes(1);
@@ -244,7 +247,9 @@ it('API close aborts and drains a running CI reader before application storage c
   spyOn(app.ticketCi.ci, 'log').mockImplementation(async (_key, _run, _job, context) => {
     const signal = context.abortSignal;
 
-    if (!signal) throw new Error('Expected request cancellation.');
+    if (!signal) {
+      throw new Error('Expected request cancellation.');
+    }
 
     entered.resolve();
     await new Promise<void>((resolve) =>
@@ -298,7 +303,9 @@ it('persists only original parser-proven live Jira admission links through the r
     ]),
   )[0];
 
-  if (!source) throw new Error('Missing parsed fixture.');
+  if (!source) {
+    throw new Error('Missing parsed fixture.');
+  }
 
   await app.jira.createTicket(source);
 
@@ -308,27 +315,35 @@ it('persists only original parser-proven live Jira admission links through the r
   expect(response.status).toBe(200);
   expect(z.validate(ticketExternalLinksSchema('PROJ-1'), value)).toBe(true);
 
-  if (!z.validate(ticketExternalLinksSchema('PROJ-1'), value))
+  if (!z.validate(ticketExternalLinksSchema('PROJ-1'), value)) {
     throw new Error('Invalid fixture response.');
+  }
 
   expect(value.jira).toEqual({
     state: 'available',
     url: 'https://jira.fixture.invalid/browse/PROJ-1',
   });
   expect(value.github.state).toBe('unavailable');
-  await app.jira.createTicket({
+
+  const forgedTicket = {
     key: 'PROJ-2',
     summary: 'Forged source',
     description: '',
-    ...{ jiraLink: { state: 'available', url: 'https://forged.invalid/browse/PROJ-2' } },
-  });
+    jiraLink: {
+      state: 'available',
+      url: 'https://forged.invalid/browse/PROJ-2',
+    },
+  };
+
+  await app.jira.createTicket(forgedTicket);
 
   const forged: unknown = await (await request('/api/tickets/PROJ-2/links')).json();
 
   expect(forged).toMatchObject({ ticketId: 'PROJ-2' });
 
-  if (!z.validate(ticketExternalLinksSchema('PROJ-2'), forged))
+  if (!z.validate(ticketExternalLinksSchema('PROJ-2'), forged)) {
     throw new Error('Invalid fixture response.');
+  }
 
   expect(forged.jira.state).toBe('unavailable');
 });

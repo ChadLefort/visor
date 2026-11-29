@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { repositoryIdentity } from '~/server/chats/repository-identity';
-import { checkOwnerFolder, type FolderRules } from '~/server/folders/owner-folders';
+import { checkOwnerFolder } from '~/server/folders/owner-folders';
+import type { FolderRules } from '~/server/folders/owner-folders';
 import { capture } from '~/server/processes/capture';
 import { gitEnvironment } from '~/server/processes/git';
 
@@ -25,8 +26,9 @@ const PART = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
 export const repositoryAddress = (identity: string): RepositoryAddress | undefined => {
   const [host, ...path] = identity.split('/');
 
-  if (!host || !HOST.test(host) || !TOP_LEVEL.test(host) || path.length < 2 || path.length > 4)
+  if (!host || !HOST.test(host) || !TOP_LEVEL.test(host) || path.length < 2 || path.length > 4) {
     return undefined;
+  }
 
   return path.every((part) => PART.test(part) && !part.endsWith('.git'))
     ? { host, path }
@@ -46,8 +48,9 @@ const ran = async (command: string[], env: Record<string, string>) => {
  */
 export const cloneRepository: CloneRepository = async ({ host, path }, folder) => {
   // gh clones the way the owner set it up, SSH included.
-  if (host === 'github.com' && path.length === 2)
+  if (host === 'github.com' && path.length === 2) {
     return ran(['gh', 'repo', 'clone', path.join('/'), folder, '--', '--quiet'], gitEnvironment());
+  }
 
   return ran(['git', 'clone', '--quiet', '--', `https://${host}/${path.join('/')}.git`, folder], {
     ...gitEnvironment(),
@@ -104,8 +107,9 @@ const cloneInto = async ({ identity, cloneFolder, rules, clone, addProject }: Cl
   try {
     await clone(address, folder);
 
-    if ((await repositoryIdentity(folder)) !== identity)
+    if ((await repositoryIdentity(folder)) !== identity) {
       throw refuse(`The clone isn't ${identity}.`);
+    }
 
     await addProject(folder);
 

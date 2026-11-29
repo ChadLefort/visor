@@ -1,13 +1,11 @@
 import { getLogger } from '@logtape/logtape';
-import {
-  type GitCommitMessage,
-  type GitCommitMessageRequest,
-  MAX_COMMIT_MESSAGE_LENGTH,
-} from '@visor/shared/git';
+import { MAX_COMMIT_MESSAGE_LENGTH } from '@visor/shared/git';
+import type { GitCommitMessage, GitCommitMessageRequest } from '@visor/shared/git';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { PATCH } from './diffs';
-import { type Git, READ_TIMEOUT_MS, readFilterOverrides } from './run';
+import { READ_TIMEOUT_MS, readFilterOverrides } from './run';
+import type { Git } from './run';
 import { readStatus } from './status';
 
 const logger = getLogger(['visor', 'git', 'commit-message']);
@@ -90,8 +88,9 @@ const readStagedPatch = async (
 
   if (result.ok) return truncateDiff(result.stdout, MAX_DIFF_CHARS);
 
-  if (result.overLimit)
+  if (result.overLimit) {
     return { diff: await readPerFilePatches(git, overrides, paths), truncated: true };
+  }
 
   throw new WorkflowControlError('unavailable', 'Git could not read the staged diff.');
 };
@@ -113,13 +112,15 @@ const buildPrompt = ({
 
   if (branch) sections.push(`Branch: ${branch}`);
 
-  if (recent.length)
+  if (recent.length) {
     sections.push(`Recent commit subjects:\n${recent.map((line) => `- ${line}`).join('\n')}`);
+  }
 
   if (stat) sections.push(`Staged summary:\n${stat}`);
 
-  if (diff)
+  if (diff) {
     sections.push(`Staged diff${truncated ? ' (truncated to fit size limit)' : ''}:\n${diff}`);
+  }
 
   return sections.join('\n\n');
 };
@@ -141,7 +142,7 @@ const stripOuterQuotes = (text: string) => {
 };
 
 export const cleanCommitMessage = (raw: string) => {
-  const normalized = raw.replace(/\r\n?/g, '\n').trim();
+  const normalized = raw.replaceAll(/\r\n?/g, '\n').trim();
   const unwrapped = stripOuterQuotes(stripCodeFence(normalized)).trim();
 
   return unwrapped.slice(0, MAX_COMMIT_MESSAGE_LENGTH).trim();
@@ -157,11 +158,12 @@ export const generateCommitMessage = async (
 
   const status = await readStatus(git, []);
 
-  if (!status.staged.length)
+  if (!status.staged.length) {
     throw new WorkflowControlError(
       'invalid-request',
       'Stage at least one change before generating a commit message.',
     );
+  }
 
   const overrides = await readFilterOverrides(git);
   const paths = status.staged.map(({ path }) => path);
@@ -198,8 +200,9 @@ export const generateCommitMessage = async (
 
   const message = cleanCommitMessage(raw);
 
-  if (!message)
+  if (!message) {
     throw new WorkflowControlError('unavailable', 'The model returned an empty commit message.');
+  }
 
   logger.debug('Generated commit message (truncated: {truncated})', {
     truncated: patch.truncated,

@@ -34,10 +34,11 @@ const codeBackend = () => {
   const events = (url: URL) => {
     state.servers.push(url.searchParams.get('language') ?? '');
 
-    if (!state.imports)
+    if (!state.imports) {
       return new Response('event: unavailable\ndata: {"reason":"CSS server not installed"}\n\n', {
         headers: { 'Content-Type': 'text/event-stream' },
       });
+    }
 
     return new Response(
       new ReadableStream({
@@ -57,7 +58,7 @@ const codeBackend = () => {
     const { message } = (await request.json()) as { message: string };
     const { id, method } = RpcSchema.parse(JSON.parse(message));
 
-    if (id !== undefined)
+    if (id !== undefined) {
       emit(
         'message',
         JSON.stringify({
@@ -69,6 +70,7 @@ const codeBackend = () => {
               : RENAMED_IMPORTS,
         }),
       );
+    }
 
     return Response.json({ ok: true });
   };
@@ -80,13 +82,15 @@ const codeBackend = () => {
 
     if (state.fail) return Response.json({ error: 'Visor said no' }, { status: 400 });
 
-    if (pathname === '/api/code/new')
+    if (pathname === '/api/code/new') {
       return Response.json({ path: body.path, size: 0, text: '', revision: 'r1' });
+    }
 
     if (pathname === '/api/code/duplicate') return Response.json({ path: 'README copy.md' });
 
-    if (pathname === '/api/code/trash' && state.restorable)
+    if (pathname === '/api/code/trash' && state.restorable) {
       return Response.json({ ok: true, restore: `kept-${body.path}` });
+    }
 
     return Response.json({ ok: true });
   };
@@ -630,12 +634,13 @@ test('a changed list doesn’t take the filter away from whoever’s typing', as
 
     Object.assign(globalThis, { treeRedrawn: false });
 
-    if (root)
+    if (root) {
       new MutationObserver(() => Object.assign(globalThis, { treeRedrawn: true })).observe(root, {
         childList: true,
         subtree: true,
         attributes: true,
       });
+    }
   }, TREE);
   await page.evaluate(`setPaths(['README.md', 'added.ts', 'src/app.ts', 'src/lib/util.ts'])`);
   await expect.poll(() => page.evaluate('globalThis.treeRedrawn')).toBe(true);
@@ -782,9 +787,10 @@ test('a long name in a narrow tree cuts cleanly at every width', async ({ page, 
       main.style.width = `${wide}px`;
     }, width);
 
-    for (const name of names)
+    for (const name of names) {
       await expect
         .poll(() => shownName(page, name))
         .toEqual({ text: name, markers: 0, overlap: false });
+    }
   }
 });

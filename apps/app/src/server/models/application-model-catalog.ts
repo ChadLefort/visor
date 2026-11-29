@@ -66,13 +66,14 @@ const startingChoice = (state: ApplicationModelState) => {
       kept.patterns !== state.enabledModels ||
       kept.models !== state.models ||
       kept.count !== known.length
-    )
+    ) {
       kept = {
         patterns: state.enabledModels,
         models: state.models,
         count: known.length,
         choice: chosenByPi(state.enabledModels, known),
       };
+    }
 
     return kept.choice;
   };
@@ -96,13 +97,15 @@ const saveFavorite = async (
   known: boolean,
   wording: FavoriteWording,
 ): Promise<ModelFavorites> => {
-  if (input.favorite && !known)
+  if (input.favorite && !known) {
     throw new WorkflowControlError('invalid-request', wording.notListed);
+  }
 
   const reference = modelReference(input.provider, input.modelId);
 
-  if (!input.favorite && !known && !(await repository.read()).includes(reference))
+  if (!input.favorite && !known && !(await repository.read()).includes(reference)) {
     throw new WorkflowControlError('invalid-request', wording.unknown);
+  }
 
   return { favorites: await repository.set(reference, input.favorite) };
 };

@@ -59,7 +59,7 @@ export const framePath = <R extends FrameRoute>(
 ) => {
   const values: Readonly<Record<string, string>> = parts ?? {};
 
-  return `${FRAME_API_PATH}${FRAME_ROUTES[route].replace(/:(\w+)/g, (_, name: string) => encodeURIComponent(values[name] ?? ''))}`;
+  return `${FRAME_API_PATH}${FRAME_ROUTES[route].replaceAll(/:(\w+)/g, (_, name: string) => encodeURIComponent(values[name] ?? ''))}`;
 };
 
 /** The cookie a paired frame carries. HttpOnly, Secure, SameSite=Strict. */

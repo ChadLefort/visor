@@ -1,10 +1,8 @@
-import {
-  FRAME_BRIGHTNESS_DEFAULT,
-  FRAME_BRIGHTNESS_RANGE,
-  type FrameBrightness,
-} from '@visor/shared/frame';
+import { FRAME_BRIGHTNESS_DEFAULT, FRAME_BRIGHTNESS_RANGE } from '@visor/shared/frame';
+import type { FrameBrightness } from '@visor/shared/frame';
 import type { FrameIconName } from '@visor/shared/frame-icons';
-import { type PointerEvent, useState } from 'react';
+import { useState } from 'react';
+import type { PointerEvent } from 'react';
 
 import { store, useFrame } from '../data/store';
 import { clockText } from '../time/format';

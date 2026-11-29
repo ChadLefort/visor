@@ -25,8 +25,9 @@ const parsed = (text: string): { value: unknown } | undefined => {
 };
 
 const structured = (value: unknown) => {
-  if (Array.isArray(value))
+  if (Array.isArray(value)) {
     return `Structured output recorded (${value.length} entries). ${inspect}`;
+  }
 
   if (!isRecord(value)) return `Structured output recorded. ${inspect}`;
 
@@ -45,24 +46,29 @@ const descriptionText = (value: unknown, depth = 0): string => {
 
   if (depth > 8) return `Ticket description exceeds the presentation depth limit. ${inspect}`;
 
-  if (typeof value !== 'string')
+  if (typeof value !== 'string') {
     return adfMarkdown(value) ?? `Structured ticket description recorded. ${inspect}`;
+  }
 
-  if (value.length > MAX_PARSE_LENGTH)
+  if (value.length > MAX_PARSE_LENGTH) {
     return `Ticket description is too large to preview. ${inspect}`;
+  }
 
   const decoded = parsed(value);
 
-  if (!decoded)
+  if (!decoded) {
     return startsStructured(value)
       ? `Structured ticket description could not be decoded. ${inspect}`
       : value;
+  }
 
-  if (typeof decoded.value === 'string' && decoded.value !== value)
+  if (typeof decoded.value === 'string' && decoded.value !== value) {
     return descriptionText(decoded.value, depth + 1);
+  }
 
-  if (typeof decoded.value === 'object' && decoded.value !== null)
+  if (typeof decoded.value === 'object' && decoded.value !== null) {
     return descriptionText(decoded.value, depth + 1);
+  }
 
   return value;
 };
@@ -131,8 +137,9 @@ const payloadText = (payload: unknown, toolName: string, depth: number) => {
 };
 
 const recordText = (value: Record<string, unknown>, toolName: string, depth: number) => {
-  if (toolDisplayInfo(toolName)?.role === 'read' && typeof value.text === 'string')
+  if (toolDisplayInfo(toolName)?.role === 'read' && typeof value.text === 'string') {
     return value.text;
+  }
 
   const ticket = ticketText(value);
   const payload = value.content ?? value.output ?? value.result;
@@ -141,7 +148,7 @@ const recordText = (value: Record<string, unknown>, toolName: string, depth: num
 
   if (ticket !== undefined) return ticket;
 
-  if (payload !== undefined || status || error)
+  if (payload !== undefined || status || error) {
     return [
       status,
       error ? formatOutput(error, '', depth + 1) : '',
@@ -149,14 +156,16 @@ const recordText = (value: Record<string, unknown>, toolName: string, depth: num
     ]
       .filter(Boolean)
       .join('\n\n');
+  }
 
-  if (typeof value.summary === 'string')
+  if (typeof value.summary === 'string') {
     return [
       typeof value.outcome === 'string' ? `Reported outcome: ${value.outcome}` : '',
       formatOutput(value.summary, '', depth + 1),
     ]
       .filter(Boolean)
       .join('\n\n');
+  }
 
   return structured(value);
 };
@@ -169,10 +178,11 @@ const formatOutput = (raw: string, toolName: string, depth: number): string => {
   const result = parsed(raw);
   const value = result?.value;
 
-  if (!result)
+  if (!result) {
     return startsStructured(raw)
       ? `Structured output is incomplete or could not be decoded. ${inspect}`
       : raw;
+  }
 
   if (typeof value === 'string') return formatOutput(value, toolName, depth + 1);
 

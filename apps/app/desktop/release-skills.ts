@@ -8,8 +8,9 @@ export const skillSources = (names: string[], repository: string) =>
   names.map((name) => {
     const source = join(repository, name);
 
-    if (!/^[\w-]+$/.test(name) || !existsSync(join(source, 'SKILL.md')))
+    if (!/^[\w-]+$/.test(name) || !existsSync(join(source, 'SKILL.md'))) {
       throw new Error(`desktop/release.json lists ${name}, which isn't a skill in ${repository}.`);
+    }
 
     return { name, source };
   });

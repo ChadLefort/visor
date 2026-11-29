@@ -1,5 +1,6 @@
 import type { FrameCard } from '@visor/shared/frame';
-import { busyRows, type CardSize } from '@visor/shared/frame-cards';
+import { busyRows } from '@visor/shared/frame-cards';
+import type { CardSize } from '@visor/shared/frame-cards';
 import type { FrameServer } from '@visor/shared/frame-servers';
 import { formatPercent, formatUsage, statusText } from '@visor/shared/integrations/beszel-format';
 import { useId } from 'react';
@@ -8,7 +9,8 @@ import type { CardLabel, CardOpens } from '../today/TodayTab';
 import { OwnerIcon } from '../ui/OwnerIcon';
 import { serverFoot } from './foot';
 import { Meter } from './Meter';
-import { type ServerLook, serverLook } from './server-look';
+import { serverLook } from './server-look';
+import type { ServerLook } from './server-look';
 import { useServers } from './useServers';
 
 import './servers.css';

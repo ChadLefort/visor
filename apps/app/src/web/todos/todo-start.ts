@@ -1,4 +1,4 @@
-import { type Todo } from '@visor/shared/todo-list';
+import type { Todo } from '@visor/shared/todo-list';
 import { todoStartKind } from '@visor/shared/todo-start';
 import type { Project } from '@visor/shared/types';
 import type { WorkflowChoice } from '@visor/shared/workflow-config';

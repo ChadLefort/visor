@@ -1,7 +1,8 @@
 import { AsyncRetryer } from '@tanstack/pacer/async-retryer';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type { DiscordStatus } from '@visor/shared/integrations/discord';
-import { type VoiceClip, voiceMessage } from '@visor/shared/speech';
+import { voiceMessage } from '@visor/shared/speech';
+import type { VoiceClip } from '@visor/shared/speech';
 import type { Ticket } from '@visor/shared/types';
 
 import { askOnSurface, readSurfaceReplies, undelivered } from '~/server/chats/surface-replies';
@@ -14,13 +15,8 @@ import { startBackgroundTask } from '~/server/runtime/harness';
 
 import { chunks, discordMarkdown } from './format';
 import type { DiscordChoice, DiscordGateway, DiscordHandlers, DiscordInbound } from './gateway';
-import {
-  ANSWER_BUTTON,
-  type DiscordHome,
-  type DiscordReplyInput,
-  type DiscordReplyTask,
-  questionTag,
-} from './reply-task';
+import { ANSWER_BUTTON, questionTag } from './reply-task';
+import type { DiscordHome, DiscordReplyInput, DiscordReplyTask } from './reply-task';
 
 /** Which chat each DM or thread talks to; a DM moves on to a new chat after `/new`. */
 const discordDoc = ownerDoc<{ channels: Record<string, string> }>('durable.discord', () => ({
@@ -320,8 +316,9 @@ const notify = async (connector: Connector, chat: string, text: string) => {
 
   if (!channel) throw new Error('Discord isn’t connected to an allowed user.');
 
-  for (const piece of chunks(discordMarkdown(text)))
+  for (const piece of chunks(discordMarkdown(text))) {
     await connector.options.gateway.send(channel, piece);
+  }
 
   // Only once it's out, so a failed send leaves the DM with the chat it was talking to.
   await link(connector, channel, chat);

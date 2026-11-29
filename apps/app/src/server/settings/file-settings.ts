@@ -6,7 +6,8 @@ import { isMissing } from '@visor/shared/fs-errors';
 import { isRecord } from '@visor/shared/json-shape';
 import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
-import { type SettingsFile, settingsFileProblem } from '@visor/shared/settings-file';
+import { settingsFileProblem } from '@visor/shared/settings-file';
+import type { SettingsFile } from '@visor/shared/settings-file';
 
 import type { OwnedStore } from '~/server/database/owned-store';
 
@@ -14,7 +15,8 @@ import { ConfigFileError, patchConfig, writeConfigFile } from './config-file';
 import { readLocalFile, writeLocalFile } from './local-file';
 import { CONFIG_FILE, LOCAL_FILE } from './machine-settings';
 import { portableSettings, splitSettings } from './scope';
-import { createSettingsReader, describe, type Loaded, type SettingsPlace } from './settings-reader';
+import { createSettingsReader, describe } from './settings-reader';
+import type { Loaded, SettingsPlace } from './settings-reader';
 import { watchSettingsFiles } from './settings-watch';
 
 type Load = () => Promise<Loaded>;
@@ -31,8 +33,9 @@ export const createSettingsFiles = async (database: string, values: SettingsValu
   const uid = ownerUid();
   const root = dirname(database);
 
-  if ((await readLocalFile(root, uid)) === undefined)
+  if ((await readLocalFile(root, uid)) === undefined) {
     await writeLocalFile(root, uid, splitSettings(values).local);
+  }
 
   const existing = await lstat(join(root, CONFIG_FILE)).then(
     () => true,
@@ -43,23 +46,25 @@ export const createSettingsFiles = async (database: string, values: SettingsValu
     },
   );
 
-  if (!existing)
+  if (!existing) {
     await writeConfigFile(
       join(root, CONFIG_FILE),
       uid,
       patchConfig('', 'settings', {}, portableSettings(values)),
     );
+  }
 };
 
 // Refuse saves while config.json has an error so the owner's in-progress edit isn't overwritten.
 const readable = ({ config }: SettingsPlace, current: Loaded) => {
-  if (current.problem || !current.file)
+  if (current.problem || !current.file) {
     throw new RequestError(
       'settings-file-invalid',
       `Settings can't be saved until their files read. ${settingsFileProblem(
         describe(config, current.problem ?? new ConfigFileError("It doesn't read.")),
       )}`,
     );
+  }
 
   return current.file;
 };
@@ -73,14 +78,16 @@ const saveSettings = async (
   const current = await load();
   const file = readable(place, current);
 
-  if (current.revision !== revision)
+  if (current.revision !== revision) {
     throw new RequestError('settings-conflict', 'Settings changed. Reload before saving.');
+  }
 
   const before = splitSettings(current.settings);
   const after = splitSettings(values);
 
-  if (!Bun.deepEquals(before.local, after.local))
+  if (!Bun.deepEquals(before.local, after.local)) {
     await writeLocalFile(place.root, place.uid, after.local);
+  }
 
   const text = patchConfig(
     file.text,
@@ -141,11 +148,13 @@ const createListeners = (place: SettingsPlace, settle: () => Promise<void>) => {
 
       heard = { revision: current.revision, appearance: current.appearance };
 
-      if (before && before.revision !== current.revision)
+      if (before && before.revision !== current.revision) {
         for (const listener of settingsListeners) listener(current.settings);
+      }
 
-      if (before && !Bun.deepEquals(before.appearance, current.appearance))
+      if (before && !Bun.deepEquals(before.appearance, current.appearance)) {
         for (const listener of appearanceListeners) listener();
+      }
 
       return current;
     },

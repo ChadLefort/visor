@@ -81,8 +81,9 @@ export const dayLabel = (date: string, now = new Date(), timeZone = getLocalTime
 export const repeatLabel = (repeat: TodoInput['repeat']) => {
   if (!repeat) return undefined;
 
-  if (repeat.kind === 'weekly')
+  if (repeat.kind === 'weekly') {
     return repeat.days.length === 7 ? 'Repeats daily' : 'Repeats weekly';
+  }
 
   if (repeat.kind === 'monthly') return `Repeats monthly on day ${repeat.day}`;
 

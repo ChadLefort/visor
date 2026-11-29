@@ -1,7 +1,8 @@
 import type { Context } from '@earendil-works/chord/context';
 import { withAbortSignal } from '@earendil-works/chord/context';
 import type { CronContext } from '@visor/shared/crons';
-import { type LinkedPlanning, planningEvent } from '@visor/shared/planning';
+import { planningEvent } from '@visor/shared/planning';
+import type { LinkedPlanning } from '@visor/shared/planning';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
@@ -12,7 +13,8 @@ import type { FeatureContext } from '~/server/runtime/feature-context';
 import { publicTodo, todoLinks, TodoListDoc } from '~/server/todos/documents';
 import { BoardDoc, ItemDoc, ticketId } from '~/server/workflow/documents';
 
-import { type ConversationContext, eventContext, serializeContext, todoContext } from './content';
+import { eventContext, serializeContext, todoContext } from './content';
+import type { ConversationContext } from './content';
 
 const readSources = async (options: FeatureContext, context: Context) => {
   const reader = options.harness();

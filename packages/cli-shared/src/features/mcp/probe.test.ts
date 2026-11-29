@@ -13,8 +13,9 @@ const endpoint = () => {
     hostname: '127.0.0.1',
     port: 0,
     fetch: async (request) => {
-      if (request.headers.get('authorization') !== 'Bearer vmcp_good')
+      if (request.headers.get('authorization') !== 'Bearer vmcp_good') {
         return Response.json({ error: 'no' }, { status: 401 });
+      }
 
       const { id, method } = (await request.json()) as { id: number; method: string };
       const result = { tools: method === 'tools/list' ? [{ name: 'a' }, { name: 'b' }] : [] };

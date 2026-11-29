@@ -1,20 +1,10 @@
 import { expect, test } from 'bun:test';
 
 import backlogs from './jira-backlog.fixtures.json';
-import {
-  boardBacklog,
-  boardWarnings,
-  guessStage,
-  type JiraBoardRead,
-  reconcileBoard,
-  savedBoard,
-} from './jira-boards';
-import {
-  DEFAULT_JIRA_BOARD,
-  type JiraBoard,
-  JiraBoardSchema,
-  type JiraMapping,
-} from './jira-panel';
+import { boardBacklog, boardWarnings, guessStage, reconcileBoard, savedBoard } from './jira-boards';
+import type { JiraBoardRead } from './jira-boards';
+import { DEFAULT_JIRA_BOARD, JiraBoardSchema } from './jira-panel';
+import type { JiraBoard, JiraMapping } from './jira-panel';
 
 const read: JiraBoardRead = {
   id: 1,
@@ -51,12 +41,12 @@ test('a board Visor has not seen gets a guess for every status, flagging the uns
 
   expect(board).toMatchObject({ id: 1, name: 'TEST Sprint board', projectKeys: ['TEST'] });
   expect(board.stages).toEqual({
-    10000: 'new',
+    10_000: 'new',
     3: 'building',
-    10030: 'building',
-    10002: 'review',
-    10040: 'review',
-    10006: 'done',
+    10_030: 'building',
+    10_002: 'review',
+    10_040: 'review',
+    10_006: 'done',
   });
   expect(unsure).toEqual(['10040']);
   expect(board.columns[0]).toEqual({ name: 'To Do', statuses: [{ id: '10000', name: 'To Do' }] });
@@ -107,7 +97,7 @@ test('a guess from the category never comes before the stage of a status to its 
 
 test('the mapping is kept by status id when columns are renamed or statuses move', () => {
   const { board: saved } = reconcileBoard(read);
-  const mapped = { ...saved, stages: { ...saved.stages, 10040: 'testing' as const } };
+  const mapped = { ...saved, stages: { ...saved.stages, 10_040: 'testing' as const } };
 
   const moved: JiraBoardRead = {
     ...read,
@@ -145,7 +135,7 @@ test('the mapping is kept by status id when columns are renamed or statuses move
 
 test('a new column stays unmapped and is flagged, and a removed one flags its stage', () => {
   const { board: saved } = reconcileBoard(read);
-  const mapped = { ...saved, stages: { ...saved.stages, 10040: 'testing' as const } };
+  const mapped = { ...saved, stages: { ...saved.stages, 10_040: 'testing' as const } };
 
   const changed: JiraBoardRead = {
     ...read,
@@ -163,8 +153,8 @@ test('a new column stays unmapped and is flagged, and a removed one flags its st
     { kind: 'uncovered', stage: 'testing', removed: true },
   ]);
 
-  const fixed = { ...board, stages: { ...board.stages, 10050: 'testing' as const } };
-  const ignored = { ...fixed, stages: { ...fixed.stages, 3: 'ignore', 10030: 'ignore' } as const };
+  const fixed = { ...board, stages: { ...board.stages, 10_050: 'testing' as const } };
+  const ignored = { ...fixed, stages: { ...fixed.stages, 3: 'ignore', 10_030: 'ignore' } as const };
 
   expect(boardWarnings(fixed)).toEqual([]);
   expect(boardWarnings(ignored)).toEqual([

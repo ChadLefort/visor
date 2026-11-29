@@ -2,15 +2,8 @@ import * as z from 'zod/mini';
 
 import { orList } from './jira-panel';
 import type { Stage } from './types';
-import {
-  enabledStages,
-  fallbackStageName,
-  findStage,
-  type StageLane,
-  type WorkflowConfig,
-  type WorkflowStage,
-  worktreeStages,
-} from './workflow-config';
+import { enabledStages, fallbackStageName, findStage, worktreeStages } from './workflow-config';
+import type { StageLane, WorkflowConfig, WorkflowStage } from './workflow-config';
 
 export const WorkflowModeSchema = z.enum(['manual', 'auto']);
 
@@ -70,15 +63,17 @@ export const stageRefusal = (
   const name = stage?.name ?? fallbackStageName(item.stage);
   const writable = worktreeStages(workflow, lane).length > 0;
 
-  if (action === 'prepareWorkspace')
+  if (action === 'prepareWorkspace') {
     return writable
       ? `The worktree is created when ${worktreeNames(workflow, lane)} begins.`
       : 'No stage in this workflow can change files, so it has no worktree.';
+  }
 
-  if (action === 'startChat')
+  if (action === 'startChat') {
     return writable
       ? `${name} is read-only; start chats once the work reaches ${worktreeNames(workflow, lane)}.`
       : `${name} is read-only, and no stage in this workflow can change files.`;
+  }
 
   if (item.status === 'completed') return undefined;
 

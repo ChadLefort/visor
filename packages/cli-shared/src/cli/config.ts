@@ -36,8 +36,9 @@ export const sharedConfigShape = (defaults: {
 });
 
 const ensureConfigFile = (cli: string, defaults: () => unknown) => {
-  if (!existsSync(configPath(cli)))
+  if (!existsSync(configPath(cli))) {
     writeState(cli, FILE, `${JSON.stringify(defaults(), null, 2)}\n`);
+  }
 };
 
 export const loadConfigFile = <Schema extends z.ZodType>(
@@ -58,8 +59,9 @@ export const loadConfigFile = <Schema extends z.ZodType>(
 
   const parsed = schema.safeParse(json);
 
-  if (!parsed.success)
+  if (!parsed.success) {
     throw new ConfigError(`${configPath(cli)} is invalid:\n${z.prettifyError(parsed.error)}`);
+  }
 
   return parsed.data;
 };

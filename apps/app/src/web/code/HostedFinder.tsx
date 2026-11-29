@@ -1,4 +1,5 @@
-import { type FinderControlProps, FinderDialog } from '@visor/editor/finder/Finder';
+import { FinderDialog } from '@visor/editor/finder/Finder';
+import type { FinderControlProps } from '@visor/editor/finder/Finder';
 import type { FC } from 'react';
 
 import { useCodeFolder, useOpenCode } from './hooks';

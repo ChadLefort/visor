@@ -4,7 +4,8 @@ import type { CouncilMode } from '@visor/shared/council';
 
 import { AgentsDoc } from '~/server/workflow/subagents/documents';
 
-import { CouncilDoc, type StoredMember } from './documents';
+import { CouncilDoc } from './documents';
+import type { StoredMember } from './documents';
 
 const REVIEW_ONLY =
   'You are a member of a review council, which only reads: run nothing that changes files or Git state, and put what should change in your answer.';

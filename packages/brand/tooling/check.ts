@@ -28,8 +28,9 @@ export const brandDrift = () => {
 
     const recorded = manifest[asset.path];
 
-    if (recorded?.source !== sourceHash(asset.shot()))
+    if (recorded?.source !== sourceHash(asset.shot())) {
       return [`${asset.path} was rendered from an older template`];
+    }
 
     return recorded.output === fileHash(asset.path)
       ? []

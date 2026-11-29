@@ -27,11 +27,13 @@ export const movingBundle = async (
   const move = run?.move;
   const repository = run?.project ?? (item ? item.sourceRepo : undefined);
 
-  if (!move?.branch || move.url !== caller.url || !repository)
+  if (!move?.branch || move.url !== caller.url || !repository) {
     return json(404, { error: `That isn't a run moving to ${caller.name}.` });
+  }
 
-  if ((await repositoryIdentity(repository)) !== request.repository)
+  if ((await repositoryIdentity(repository)) !== request.repository) {
     return json(409, { error: 'That run works in another repository.' });
+  }
 
   return bundleReply(repository, move.branch, Boolean(request.full), dependencies.temp);
 };

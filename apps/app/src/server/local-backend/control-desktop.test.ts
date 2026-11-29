@@ -3,7 +3,8 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { LaunchTiming } from '../runtime/launch-timing';
-import { type BackendClient, connectBackend, startBackendControl } from './control';
+import { connectBackend, startBackendControl } from './control';
+import type { BackendClient } from './control';
 
 const cleanup: (() => Promise<void>)[] = [];
 
@@ -74,10 +75,11 @@ it('hands a check the host saw to the backend, and refuses a malformed one', asy
     { ...seen, view: -1 },
     { ...seen, partition: 'p'.repeat(201) },
     { nonce: seen.nonce, view: 4 },
-  ])
+  ]) {
     await expect(
       client.paneSeen(junk as Parameters<BackendClient['paneSeen']>[0]),
     ).rejects.toThrow();
+  }
 
   expect(received).toHaveLength(2);
 });

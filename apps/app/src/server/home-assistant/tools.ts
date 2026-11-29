@@ -1,6 +1,7 @@
 import { StringEnum } from '@earendil-works/pi-ai';
 import { defineExtension, defineTool } from '@earendil-works/pi-durable';
-import { arr, map, obj, opt, type Static, str, union, unknown } from '@earendil-works/pi-schema';
+import { arr, map, obj, opt, str, union, unknown } from '@earendil-works/pi-schema';
+import type { Static } from '@earendil-works/pi-schema';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
 import { personalSection, requirePersonal } from '~/server/chats/capabilities';
@@ -8,7 +9,8 @@ import { textOutput } from '~/server/tools/text-output';
 import { ItemDoc } from '~/server/workflow/documents';
 
 import type { EntityState, HomeAssistantClient } from './client';
-import { changedLine, entityLine, type HomeUnits, homeUnits, localTimes } from './entity-text';
+import { changedLine, entityLine, homeUnits, localTimes } from './entity-text';
+import type { HomeUnits } from './entity-text';
 
 const LISTED = 150;
 const ATTRIBUTES_LIMIT = 4000;
@@ -107,8 +109,9 @@ const units = async (client: HomeAssistantClient) => homeUnits(await client.info
 const getState = async (client: HomeAssistantClient, args: Args) => {
   const id = requireField(args.entity_id, args.action, 'entity_id');
 
-  if (typeof id !== 'string' || !ENTITY_ID.test(id))
+  if (typeof id !== 'string' || !ENTITY_ID.test(id)) {
     throw new Error('get_state reads one `entity_id`, like light.kitchen.');
+  }
 
   const [entity, home] = await Promise.all([client.state(id), units(client)]);
   const changed = entity.last_changed ? localTimes(entity.last_changed, home) : 'unknown';
@@ -130,8 +133,9 @@ const callService = async (client: HomeAssistantClient, args: Args) => {
   const domain = requireField(args.domain, args.action, 'domain').trim().toLowerCase();
   const service = requireField(args.service, args.action, 'service').trim().toLowerCase();
 
-  if (BLOCKED_DOMAINS.has(domain))
+  if (BLOCKED_DOMAINS.has(domain)) {
     throw new Error(`Visor doesn't call ${domain} services; they run code outside the home.`);
+  }
 
   // Read first, so a failed read can't hide a call that already ran.
   const home = await units(client);
@@ -178,10 +182,11 @@ const homeAssistantTool = (client: HomeAssistantClient) =>
         (field) => field !== 'action' && !FIELDS[args.action].has(field),
       );
 
-      if (extra.length)
+      if (extra.length) {
         throw new Error(
           `${args.action} doesn't take ${extra.map((field) => `\`${field}\``).join(', ')}.`,
         );
+      }
 
       return textOutput(await ACTIONS[args.action](client, args));
     },

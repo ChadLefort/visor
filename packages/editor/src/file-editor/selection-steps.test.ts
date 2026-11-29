@@ -3,7 +3,8 @@ import { expect, it } from 'bun:test';
 import { markdown } from '@codemirror/lang-markdown';
 import { EditorState, Text } from '@codemirror/state';
 
-import { largerSpan, serverSpans, smallerSpan, type Span, syntaxSpans } from './selection-steps';
+import { largerSpan, serverSpans, smallerSpan, syntaxSpans } from './selection-steps';
+import type { Span } from './selection-steps';
 
 const TEXT = 'const total = sum(first, second);\n';
 

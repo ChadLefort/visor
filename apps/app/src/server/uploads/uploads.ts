@@ -4,20 +4,14 @@ import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
 import { WorkflowControlError } from '@visor/shared/responses';
-import {
-  MAX_UPLOAD_BYTES,
-  messageFiles,
-  type TerminalUploads,
-  type Upload,
-  UPLOAD_ID,
-  type UploadedFile,
-} from '@visor/shared/uploads';
+import { MAX_UPLOAD_BYTES, messageFiles, UPLOAD_ID } from '@visor/shared/uploads';
+import type { TerminalUploads, Upload, UploadedFile } from '@visor/shared/uploads';
 
 export const UPLOAD_ERROR = 'Attach a file up to 25 MB.';
 
 const safeName = (name: string) => {
   const plain = basename(name.replaceAll('\\', '/'))
-    .replace(/\p{Cc}/gu, '')
+    .replaceAll(/\p{Cc}/gu, '')
     .trim()
     .slice(0, 200);
 
@@ -31,8 +25,9 @@ export const createUploads = (folder: string) => {
     save: async ({ name, data, terminal }: Upload): Promise<UploadedFile> => {
       const bytes = Buffer.from(data, 'base64');
 
-      if (!bytes.length || bytes.length > MAX_UPLOAD_BYTES)
+      if (!bytes.length || bytes.length > MAX_UPLOAD_BYTES) {
         throw new WorkflowControlError('invalid-request', UPLOAD_ERROR);
+      }
 
       const id = randomUUID().replaceAll('-', '');
       const path = join(terminal ? terminals : folder, id, safeName(name));
@@ -79,7 +74,9 @@ export const removeMessageUploads = async (
   uploads: Uploads,
   messages: readonly { role: string; text: string }[],
 ) => {
-  for (const message of messages)
-    if (message.role === 'user')
+  for (const message of messages) {
+    if (message.role === 'user') {
       for (const file of messageFiles(message.text).files) await uploads.remove(file.id);
+    }
+  }
 };

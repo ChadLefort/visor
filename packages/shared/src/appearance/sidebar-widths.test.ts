@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 import { clampSidebarWidth } from './sidebar-widths';
 
 it('bounds stored widths and reserves room for the conversation', () => {
-  expect(clampSidebarWidth('navigation', NaN)).toBe(320);
+  expect(clampSidebarWidth('navigation', Number.NaN)).toBe(320);
   expect(clampSidebarWidth('navigation', Infinity)).toBe(320);
   expect(clampSidebarWidth('navigation', -100)).toBe(220);
   expect(clampSidebarWidth('navigation', 900)).toBe(480);

@@ -33,7 +33,8 @@ describe('formatResetDate', () => {
   });
 
   it('returns null for no date or one it cannot read', () => {
-    for (const raw of [null, 'null', 'N/A', '', 'not-a-date'])
+    for (const raw of [null, 'null', 'N/A', '', 'not-a-date']) {
       expect(formatResetDate(raw)).toBeNull();
+    }
   });
 });

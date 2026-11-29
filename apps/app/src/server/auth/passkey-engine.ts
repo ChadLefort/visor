@@ -1,9 +1,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-import { isPasskeyOriginSupported, type PasskeySummary } from '@visor/shared/auth';
+import { isPasskeyOriginSupported } from '@visor/shared/auth';
+import type { PasskeySummary } from '@visor/shared/auth';
 import { RequestError } from '@visor/shared/responses';
 import { APIError } from 'better-auth/api';
-import { betterAuth, type BetterAuthOptions } from 'better-auth/minimal';
+import { betterAuth } from 'better-auth/minimal';
+import type { BetterAuthOptions } from 'better-auth/minimal';
 import { and, desc, eq } from 'drizzle-orm';
 
 import type { OwnedStore } from '~/server/database/owned-store';

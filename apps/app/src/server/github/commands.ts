@@ -60,7 +60,7 @@ export const ghAt =
       throw startFailure(error);
     });
 
-    if (!result.ok)
+    if (!result.ok) {
       throw ghFailure(result, {
         cause: {
           command: args.slice(0, 2),
@@ -69,6 +69,7 @@ export const ghAt =
           overLimit: result.overLimit,
         },
       });
+    }
 
     return result.stdout;
   };
@@ -143,10 +144,11 @@ const checkoutGit =
       environment: gitEnvironment(),
     });
 
-    if (result.exitCode !== 0 || result.truncated)
+    if (result.exitCode !== 0 || result.truncated) {
       throw new CommandError('Git could not establish the exact ticket checkout identity.', {
         cause: { argv: args, exitCode: result.exitCode, truncated: result.truncated },
       });
+    }
 
     return result.stdout.trim();
   };
@@ -162,8 +164,9 @@ const readCheckout = async (
   const root = await realpath(cwd);
   const git = checkoutGit(env, root, context, run);
 
-  if ((await realpath(await git(['rev-parse', '--show-toplevel']))) !== root)
+  if ((await realpath(await git(['rev-parse', '--show-toplevel']))) !== root) {
     throw new CommandError('The ticket workspace must be the exact checkout root.');
+  }
 
   const [branch, head] = await Promise.all([
     git(['branch', '--show-current']),
@@ -188,15 +191,16 @@ export const readTaskCheckout = async (
 
   const checkout = await readCheckout(env, cwd, context, run);
 
-  if (!CHAT_ID.test(key) && !branchBelongsTo(checkout.branch, key))
+  if (!CHAT_ID.test(key) && !branchBelongsTo(checkout.branch, key)) {
     throw new CommandError('The current branch does not belong to this task.');
+  }
 
   return checkout;
 };
 
 // The byte-order mark stays: it starts each step's section in the log view.
 const stripLogControls = (value: string) =>
-  Bun.stripANSI(value).replace(/[\p{Cc}\p{Cf}]/gu, (character) =>
+  Bun.stripANSI(value).replaceAll(/[\p{Cc}\p{Cf}]/gu, (character) =>
     character === '\n' || character === '\t' || character === '﻿' ? character : '',
   );
 

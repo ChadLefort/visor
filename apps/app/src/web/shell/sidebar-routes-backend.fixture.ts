@@ -54,8 +54,9 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
 
       dismissalRequests.push(body);
 
-      if (params.has('dismissFails'))
+      if (params.has('dismissFails')) {
         return Response.json({ error: "Couldn't save the dismissal." }, { status: 500 });
+      }
 
       const at = new Date().toISOString();
       const changed = new Set([...remove, ...add.map((item) => item.key)]);
@@ -75,28 +76,33 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
     if (
       (state === 'folders-loading' && path === '/api/code/folders') ||
       (state === 'tree-loading' && path === '/api/code/tree')
-    )
+    ) {
       return new Promise<Response>(() => {});
+    }
 
     const renamed = request.method === 'POST' ? TITLE.exec(path)?.[1] : undefined;
 
-    if (renamed)
+    if (renamed) {
       return request.json().then(({ title }: { title: string }) => {
         titles.set(renamed, title);
 
         return Response.json(renamedDashboard(titles).chats?.find((chat) => chat.key === renamed));
       });
+    }
 
-    if (request.method === 'GET' && path === '/api/dashboard' && titles.size)
+    if (request.method === 'GET' && path === '/api/dashboard' && titles.size) {
       return Response.json(renamedDashboard(titles));
+    }
 
-    if (request.method === 'GET' && path === '/api/dashboard' && held)
+    if (request.method === 'GET' && path === '/api/dashboard' && held) {
       return held.then(() => Response.json(data));
+    }
 
-    if (request.method === 'GET' && path === '/api/link/now')
+    if (request.method === 'GET' && path === '/api/link/now') {
       return (linkedHeld ?? Promise.resolve()).then(() =>
         Response.json(params.has('empty') ? [] : sidebarLinkedNow),
       );
+    }
 
     // Answers as loading until the page's own read lands, as the server does.
     const needs = await answerNeeds(request, () => ({
@@ -117,8 +123,9 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
 
     if (request.method === 'GET' && path === '/api/settings') return Response.json(settingsFixture);
 
-    if (path.startsWith('/api/'))
+    if (path.startsWith('/api/')) {
       return Response.json({ error: 'No live services in this fixture' }, { status: 404 });
+    }
   };
 
   return {

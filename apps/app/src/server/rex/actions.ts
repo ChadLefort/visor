@@ -4,7 +4,8 @@ import * as z from 'zod/mini';
 
 import type { AgentLaunch } from '~/server/terminals/agents';
 
-import { AnySchema, callTerminal, type RexControl, RexError, rexFailure } from './control';
+import { AnySchema, callTerminal, RexError, rexFailure } from './control';
+import type { RexControl } from './control';
 import { TERMINAL } from './protocol';
 import { balanced, focusedOf, placeOf, ViewSchema, windowOf } from './view';
 
@@ -148,7 +149,7 @@ const onBlock = async (context: Context, method: string, block: string | undefin
 const balance = async (context: Context, block: string | undefined) => {
   const window = block ? windowOf(await view(context), block) : undefined;
 
-  for (const step of window ? balanced(window) : [])
+  for (const step of window ? balanced(window) : []) {
     await context.control.call(
       'session.resize_pane',
       {
@@ -160,6 +161,7 @@ const balance = async (context: Context, block: string | undefined) => {
       },
       AnySchema,
     );
+  }
 
   return focus(context.session, block);
 };
@@ -176,12 +178,13 @@ const cycle = async (context: Context, method: string, block?: string) => {
 const goToTab = async (context: Context, index: number) => {
   const window = (await view(context)).windows?.[index - 1];
 
-  if (window?.window_id)
+  if (window?.window_id) {
     await context.control.call(
       'session.focus_window',
       { session_id: context.session, window_id: window.window_id },
       AnySchema,
     );
+  }
 
   return focusedNow(context);
 };

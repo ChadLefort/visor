@@ -10,8 +10,9 @@ import { TokenField } from './TokenField';
 
 // Until the key and password are both saved there's nothing to unlock, as with a missing token.
 const connection = ({ status, clientId, secretSet, passwordSet }: VaultSettingsView) => {
-  if (!status || !clientId || !secretSet || !passwordSet)
+  if (!status || !clientId || !secretSet || !passwordSet) {
     return { state: 'off', status: 'Not set up' } as const;
+  }
 
   if (!status.connected) return { state: 'error', status: "Can't unlock it" } as const;
 

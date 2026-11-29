@@ -1,21 +1,23 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { type Conversation, Harness, type TaskId } from '@earendil-works/pi-durable';
+import type { Conversation, Harness, TaskId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { type JiraBoard, ticketProjectKey } from '@visor/shared/jira-panel';
+import { ticketProjectKey } from '@visor/shared/jira-panel';
+import type { JiraBoard } from '@visor/shared/jira-panel';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { AgentSettings, CreateTicket, WorkspaceRuntime } from '@visor/shared/types';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { projectFolders } from '~/server/chats/projects';
 import { JiraIntakeError, startAssignedTicket } from '~/server/jira/intake';
-import { createJiraWatcher, JiraDoc, type JiraReader } from '~/server/jira/jira';
+import type { createJiraWatcher, JiraReader } from '~/server/jira/jira';
+import { JiraDoc } from '~/server/jira/jira';
 import { recordJiraAdmission } from '~/server/jira/source-links';
 import { NoTicketProject, ticketProjects } from '~/server/jira/ticket-projects';
 import { peerLimits } from '~/server/local-tasks/actions';
 import type { Config } from '~/server/runtime/config';
 import { ensureTask } from '~/server/runtime/harness';
-import { type ReadSettings } from '~/server/settings/repository';
-import { type AdmissionLink, type Engine } from '~/server/workflow/engine';
+import type { ReadSettings } from '~/server/settings/repository';
+import type { AdmissionLink, Engine } from '~/server/workflow/engine';
 import { workflowStart } from '~/server/workflow/starting';
 
 const logger = getLogger(['visor', 'jira', 'runtime']);

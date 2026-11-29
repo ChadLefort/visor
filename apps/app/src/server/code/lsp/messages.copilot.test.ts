@@ -38,8 +38,9 @@ it('starts Copilot as Visor, in the session’s folder, whatever the page sends'
     { rootUri: 'file:///my%20repo', initializationOptions: { githubAppId: 'other' } },
     { rootUri: 'file:///my%20repo', workspaceFolders: [{ uri: 'file:///', name: 'all' }] },
     { rootUri: 'file:///' },
-  ])
+  ]) {
     expect(await passed({ id: 0, method: 'initialize', params: own })).toBeUndefined();
+  }
 });
 
 it('asks for suggestions and says what’s in focus only about indexed files', async () => {
@@ -83,8 +84,9 @@ it('reports a suggestion shown or taken by its id, and runs no other command', a
     ['textDocument/didPartiallyAcceptCompletion', { item: { command }, acceptedLength: 0 }],
     ['workspace/didChangeConfiguration', { settings: { http: { proxy: 'http://elsewhere' } } }],
     ['signIn', {}],
-  ] as const)
+  ] as const) {
     expect(await passed({ id: 3, method, params })).toBeUndefined();
+  }
 
   expect(await createMessageAdapter('copilot', '/my repo')('not json', listed)).toBeUndefined();
 });

@@ -162,7 +162,7 @@ const answerGh = (argv: readonly string[], head: string, branch: string, send: S
 
   if (command === 'pr' && subcommand === 'view') send(pullRequestView(pr, head, branch));
   else if (command === 'pr' && subcommand === 'checks') send(CHECKS);
-  else if (command === 'run' && subcommand === 'list')
+  else if (command === 'run' && subcommand === 'list') {
     send(
       RUNS.map((item) => ({
         ...item,
@@ -171,7 +171,7 @@ const answerGh = (argv: readonly string[], head: string, branch: string, send: S
         attempt: 1,
       })),
     );
-  else if (command === 'run' && subcommand === 'view') {
+  } else if (command === 'run' && subcommand === 'view') {
     const id = Number(argv[3]);
 
     send({
@@ -181,9 +181,9 @@ const answerGh = (argv: readonly string[], head: string, branch: string, send: S
       url: `${SITE}/actions/runs/${id}`,
       attempt: 1,
     });
-  } else if (command === 'api' && /\/runs\/\d+\/attempts\/\d+\/jobs/.test(path))
+  } else if (command === 'api' && /\/runs\/\d+\/attempts\/\d+\/jobs/.test(path)) {
     send(runJobs(path, head));
-  else throw new Error(`The demo has no fixture for gh ${command} ${subcommand}.`);
+  } else throw new Error(`The demo has no fixture for gh ${command} ${subcommand}.`);
 };
 
 export const demoCiRunner: CommandRunner = async (_env, argv, options, context) => {
@@ -192,8 +192,9 @@ export const demoCiRunner: CommandRunner = async (_env, argv, options, context) 
       stream: 'stdout',
     });
 
-  if (argv[0] === 'git')
+  if (argv[0] === 'git') {
     return { ok: true, value: { exitCode: await runDemoGit(argv, options.cwd, send) } };
+  }
 
   if (argv[0] !== 'gh') throw new Error('The demo never runs other clients.');
 

@@ -2,7 +2,8 @@ import { IMAGE_TYPES } from '@visor/shared/images/attachments';
 import { IconButton } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { ImagePlus, Paperclip, Plus, SquareTerminal } from 'lucide-react';
-import { type FC, Fragment, type RefObject, useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
+import type { FC, RefObject } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import type { ComposerPicker } from './composer-pickers';

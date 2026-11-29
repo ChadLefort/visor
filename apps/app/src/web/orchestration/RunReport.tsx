@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { canCarryOn, type Run } from '@visor/shared/orchestration';
+import { canCarryOn } from '@visor/shared/orchestration';
+import type { Run } from '@visor/shared/orchestration';
 import type { Message } from '@visor/shared/types';
 import { StatusIcon } from '@visor/ui/ui';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Link } from 'react-aria-components';
 
 import { snapshotOptions } from '~/web/data/snapshots';

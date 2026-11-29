@@ -2,29 +2,27 @@ import {
   agentToken,
   conversationToken,
   COUNCIL_PREFIX,
-  type CouncilChoice,
   councilToken,
   definitionToken,
   findMentions,
   instanceHandle,
   instanceToken,
-  type Mention,
-  type MentionAgentDefinition,
-  type MentionConversation,
-  type MentionInstance,
-  type MentionSources,
   modelToken,
   WORKFLOW_PREFIX,
   workflowToken,
 } from '@visor/shared/mentions';
+import type {
+  CouncilChoice,
+  Mention,
+  MentionAgentDefinition,
+  MentionConversation,
+  MentionInstance,
+  MentionSources,
+} from '@visor/shared/mentions';
 import { modelMatches } from '@visor/shared/models/model-search';
 import type { StageAgentProgress } from '@visor/shared/stage-agents';
-import {
-  type ModelOption,
-  modelReference,
-  parseModelReference,
-  type ThinkingLevel,
-} from '@visor/shared/types';
+import { modelReference, parseModelReference } from '@visor/shared/types';
+import type { ModelOption, ThinkingLevel } from '@visor/shared/types';
 import type { WorkflowChoice } from '@visor/shared/workflow-config';
 
 export type MentionOption =
@@ -38,7 +36,7 @@ export type MentionOption =
 const MAX_MODELS = 8;
 
 // Letters and digits only, so `opus-5.5` finds Claude Opus 5.5 by its name or its id.
-const squash = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+const squash = (text: string) => text.toLowerCase().replaceAll(/[^\p{L}\p{N}]+/gu, '');
 
 const pathOf = (model: ModelOption) => modelReference(model.provider, model.id);
 
@@ -64,7 +62,7 @@ const modelOptions = (models: readonly ModelOption[], wanted: string, level?: st
     .filter((model) => modelMatches(model, wanted, 'handle'))
     .slice(0, MAX_MODELS);
 
-  if (level !== undefined)
+  if (level !== undefined) {
     return found
       .flatMap((model) =>
         model.thinkingLevels
@@ -72,6 +70,7 @@ const modelOptions = (models: readonly ModelOption[], wanted: string, level?: st
           .map((option) => modelRow(model, option)),
       )
       .slice(0, MAX_MODELS);
+  }
 
   return found.map((model) =>
     model.thinkingLevels.length

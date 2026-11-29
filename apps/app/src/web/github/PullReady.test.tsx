@@ -53,7 +53,7 @@ const DRAFT = 'Status: Draft. Change status';
 const OPEN = 'Status: Open. Change status';
 const CLOSED = 'Status: Closed. Change status';
 
-const STATUS_ACTIONS = ['ready', 'draft', 'close', 'reopen'];
+const STATUS_ACTIONS = new Set(['ready', 'draft', 'close', 'reopen']);
 
 const LISTS = [
   ['github', 'pulls'],
@@ -72,15 +72,16 @@ const backend = (data: GithubPullDetail) => {
 
     const action = path.match(/^\/api\/github\/pulls\/fixture\/ready\/1\/(\w+)$/)?.[1];
 
-    if (action && STATUS_ACTIONS.includes(action) && request.method === 'POST') {
+    if (action && STATUS_ACTIONS.has(action) && request.method === 'POST') {
       writes.push(path);
 
       const outcome = await new Promise<'ok' | 'fail'>((settle) => {
         held.push(settle);
       });
 
-      if (outcome === 'fail')
+      if (outcome === 'fail') {
         return Response.json({ error: 'Fixture GitHub refusal' }, { status: 502 });
+      }
 
       if (action === 'close' || action === 'reopen') {
         data.pull.state = action === 'close' ? 'closed' : 'open';
@@ -103,18 +104,20 @@ const backend = (data: GithubPullDetail) => {
 
       const answer = structuredClone(data);
 
-      if (state.holdReads)
+      if (state.holdReads) {
         await new Promise<void>((resolve) => {
           reads.push(resolve);
         });
+      }
 
       return Response.json(answer);
     }
 
     if (path.endsWith('/diff')) return Response.json({ patch: '' });
 
-    if (path.startsWith('/api/'))
+    if (path.startsWith('/api/')) {
       return Response.json({ error: 'Unexpected fixture request' }, { status: 404 });
+    }
 
     return undefined;
   };

@@ -194,8 +194,9 @@ test('on a phone, the workflows wrap within the page, with room for a finger', a
 
   const row = page.locator('.stage-workflows');
 
-  for (const control of await row.locator('[role="tab"], button').all())
+  for (const control of await row.locator('[role="tab"], button').all()) {
     expect(await height(control)).toBeGreaterThanOrEqual(44);
+  }
 
   expect(
     await row.evaluate((node) => {
@@ -322,7 +323,7 @@ test('the prompt takes the rest of its column, so both columns end together, and
 for (const [width, height] of [
   [2536, 1385],
   [1288, 704],
-])
+]) {
   test(`at ${width} × ${height} a prompt height dragged before still fills its column, with Vim on`, async ({
     page,
     openFixture,
@@ -354,6 +355,7 @@ for (const [width, height] of [
     await expect(stageForm(page).locator('.markdown-editor-preview')).toContainText('line');
     expect(await ends()).toBeLessThanOrEqual(1);
   });
+}
 
 test("a stage's unsaved instructions show on Preview when it's picked again, and Write has them whole", async ({
   page,
@@ -405,8 +407,9 @@ test('on a phone, a stage opens in a sheet over the list, with room for a finger
 
   await expect(stageForm(page)).toHaveCount(0);
 
-  for (const item of await page.locator('.stage-list-item').all())
+  for (const item of await page.locator('.stage-list-item').all()) {
     expect(await height(item)).toBeGreaterThanOrEqual(44);
+  }
 
   await stageItem(page, 'Review').click();
 
@@ -421,8 +424,9 @@ test('on a phone, a stage opens in a sheet over the list, with room for a finger
 
   for (const control of await sheet
     .locator('.stage-form-actions button, .stage-form-return, .switch')
-    .all())
+    .all()) {
     expect(await height(control)).toBeGreaterThanOrEqual(44);
+  }
 
   await write(page);
   await told(page).click();
@@ -459,10 +463,13 @@ const colorsDiffer = (line: Locator, one: string, other: string) =>
       const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
       const colors = new Map<string, string>();
 
-      for (let text = walker.nextNode(); text; text = walker.nextNode())
-        for (const each of texts)
-          if (!colors.has(each) && text.textContent?.includes(each) && text.parentElement)
+      for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+        for (const each of texts) {
+          if (!colors.has(each) && text.textContent?.includes(each) && text.parentElement) {
             colors.set(each, getComputedStyle(text.parentElement).color);
+          }
+        }
+      }
 
       return colors.size === 2 && new Set(colors.values()).size === 2;
     },
@@ -563,7 +570,7 @@ const statuses = (page: Page) => page.locator('[data-setting-id="stages.jira"]')
 for (const [width, viewHeight] of [
   [1440, 900],
   [390, 844],
-] as const)
+] as const) {
   test(`the statuses are chips to pick, with or without a board, at ${width}px`, async ({
     page,
     openFixture,
@@ -592,6 +599,7 @@ for (const [width, viewHeight] of [
     await expect(statuses(page).getByRole('button')).toHaveText(['In Review', 'Shipped']);
     await settingsScreenshot(page, `statuses-no-board-${width}`);
   });
+}
 
 test('with Orchestrator on, the rail forks into two labelled lanes, and a lane stage says what it does', async ({
   page,
@@ -634,8 +642,9 @@ test('on a phone, the lanes and a lane stage’s choices fit, with room for a fi
   await expect(page.getByRole('list', { name: 'Split it' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
-  for (const item of await page.locator('.stage-list-fork .stage-list-item').all())
+  for (const item of await page.locator('.stage-list-fork .stage-list-item').all()) {
     expect(await height(item)).toBeGreaterThanOrEqual(44);
+  }
 
   await settingsScreenshot(page, 'stages-fork-phone');
   await stageItem(page, 'Run').click();
@@ -647,8 +656,9 @@ test('on a phone, the lanes and a lane stage’s choices fit, with room for a fi
 
   const choices = sheet.locator('.stage-form-kind :is(.segment, .select-trigger)');
 
-  for (const control of await choices.all())
+  for (const control of await choices.all()) {
     expect(await height(control)).toBeGreaterThanOrEqual(44);
+  }
 
   expect(
     await sheet

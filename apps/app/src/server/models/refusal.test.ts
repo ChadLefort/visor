@@ -24,8 +24,9 @@ test('plan, subscription and access refusals say why', () => {
     ['404 {"error":{"code":"model_not_found","message":"Unknown"}}', 'not offered'],
     ['The model `gpt-9` does not exist or you do not have access to it.', 'not offered'],
     ['404: model: claude-retired', 'not offered'],
-  ] as const)
+  ] as const) {
     expect(refusalOf(failed(message))).toBe(why);
+  }
 });
 
 test('a rejected sign-in is the whole provider’s, so it never marks a model', () => {
@@ -34,8 +35,9 @@ test('a rejected sign-in is the whole provider’s, so it never marks a model', 
     'OpenAI (401): Incorrect API key provided',
     '400 {"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}',
     'Invalid API key for this model.',
-  ])
+  ]) {
     expect(refusalOf(failed(message))).toBeUndefined();
+  }
 });
 
 test('what Pi retries, limits, timeouts and server errors never mark a model', () => {
@@ -55,8 +57,9 @@ test('what Pi retries, limits, timeouts and server errors never mark a model', (
     '403: Forbidden',
     'Image input is not supported by this provider.',
     'Unsupported parameter: reasoning is not supported with this model.',
-  ])
+  ]) {
     expect(refusalOf(failed(message))).toBeUndefined();
+  }
 
   // Pi's own classifier says retry, so a subscription word in a server-busy message doesn't count.
   expect(refusalOf(failed('server_busy: subscription checks are slow, try again'))).toBeUndefined();

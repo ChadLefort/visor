@@ -26,8 +26,9 @@ it('picks any photo at random but never the same one twice in a row', () => {
   const sequence = createSequence(3, 'random');
   const picks = take(sequence, 300);
 
-  for (let index = 1; index < picks.length; index++)
+  for (let index = 1; index < picks.length; index++) {
     expect(picks[index]).not.toBe(picks[index - 1]);
+  }
 
   expect(new Set(picks)).toEqual(new Set([0, 1, 2]));
   expect(take(createSequence(1, 'random'), 3)).toEqual([0, 0, 0]);

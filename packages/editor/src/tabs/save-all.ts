@@ -27,8 +27,8 @@ const saveKept = async (
     onSaved(await saveKeptFile(folder, path));
 
     return 'saved';
-  } catch (failure) {
-    return failure instanceof ApiError && failure.status === 409 ? 'changed' : 'failed';
+  } catch (error) {
+    return error instanceof ApiError && error.status === 409 ? 'changed' : 'failed';
   }
 };
 

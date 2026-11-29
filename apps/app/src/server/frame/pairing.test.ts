@@ -70,8 +70,9 @@ describe('frame pairing', () => {
     advance(FRAME_LIMITS.setupMs);
     await expect(pairings.redeem(code)).rejects.toThrow('invalid, used or expired');
 
-    for (let attempt = 1; attempt < 30; attempt++)
+    for (let attempt = 1; attempt < 30; attempt++) {
       await expect(pairings.redeem(`unknown-code-${attempt}-xxxxxx`)).rejects.toThrow('invalid');
+    }
 
     await expect(pairings.redeem('one-guess-too-many-xxxx')).rejects.toThrow('Too many');
     advance(60_000);
@@ -81,8 +82,9 @@ describe('frame pairing', () => {
   test('names frames in turn and pairs at most the limit', async () => {
     const { pairings } = fixture();
 
-    for (let index = 0; index < FRAME_LIMITS.devices; index++)
+    for (let index = 0; index < FRAME_LIMITS.devices; index++) {
       await pairings.redeem(decode((await pairings.create(LAN)).setup).code);
+    }
 
     expect((await pairings.list()).map((device) => device.name).slice(0, 3)).toEqual([
       'Wall frame',
@@ -135,8 +137,9 @@ describe('frame pairing', () => {
     const { pairings } = fixture();
     const codes = [];
 
-    for (let index = 0; index < 5; index++)
+    for (let index = 0; index < 5; index++) {
       codes.push(decode((await pairings.create(LAN)).setup).code);
+    }
 
     await expect(pairings.redeem(codes[0] ?? '')).rejects.toThrow('invalid');
     expect((await pairings.redeem(codes[4] ?? '')).name).toBe('Wall frame');

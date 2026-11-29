@@ -8,13 +8,13 @@ import {
   ExtensionClientOriginSchema,
   ExtensionConversationsSchema,
   ExtensionInboxSchema,
-  type ExtensionInstance,
   ExtensionInstanceListSchema,
   ExtensionInstanceSchema,
   ExtensionInstancesSchema,
   ExtensionPickSchema,
   MAX_EXTENSION_IMAGE,
 } from './browser-extension';
+import type { ExtensionInstance } from './browser-extension';
 
 const pick = {
   kind: 'view' as const,
@@ -36,16 +36,18 @@ test('capture URLs exclude credentials, unsupported protocols and authentication
     'data:text/html,private',
     'chrome://settings',
     'not a URL',
-  ])
+  ]) {
     expect(() => capturePageUrl(url)).toThrow();
+  }
 
   for (const url of [
     `${pick.url}?code=private`,
     `${pick.url}#token=private`,
     'https://fixture.test',
     'https://owner@fixture.test/',
-  ])
+  ]) {
     expect(ExtensionPickSchema.safeParse({ ...pick, url }).success).toBe(false);
+  }
 });
 
 test('capture payloads bound image size, dimensions and metadata', () => {
@@ -58,10 +60,11 @@ test('capture payloads bound image size, dimensions and metadata', () => {
     { title: 'x'.repeat(301) },
     { url: 'https://fixture.test/' + 'x'.repeat(8192) },
     { size: { width: 0, height: 600 } },
-    { size: { width: 800, height: 16385 } },
+    { size: { width: 800, height: 16_385 } },
     { size: { width: Infinity, height: 600 } },
-  ])
+  ]) {
     expect(ExtensionPickSchema.safeParse({ ...pick, ...change }).success).toBe(false);
+  }
 });
 
 test('element captures cannot include framework source data or mismatched kinds', () => {
@@ -100,8 +103,9 @@ test('draft delivery requires stable UUIDs, a bounded key, and an explicit exact
     { action: 'send' },
     { token: 'private' },
     { pick: { ...pick, image: '' } },
-  ])
+  ]) {
     expect(ExtensionCaptureSchema.safeParse({ ...capture, ...changed }).success).toBe(false);
+  }
 
   const { origin: _origin, ...delivery } = capture;
 
@@ -135,8 +139,9 @@ test('instance discovery allows only bounded nonsecret display metadata', () => 
     { color: 'url(https://tracker.example)' },
     { icon: 'https://tracker.example/icon.png' },
     { availability: 'maybe' },
-  ])
+  ]) {
     expect(ExtensionInstanceSchema.safeParse({ ...instance, ...changed }).success).toBe(false);
+  }
 
   expect(
     ExtensionInstanceListSchema.safeParse({ instances: [instance], settings: {} }).success,
@@ -186,16 +191,18 @@ test('pairing codes contain only a versioned exact origin and high entropy claim
     'invalid',
     'visor-extension:' + 'x'.repeat(8193),
     'visor-extension:e30',
-  ])
+  ]) {
     expect(() => decodeExtensionCode(value)).toThrow();
+  }
 
   for (const changed of [
     { origin: 'http://remote.example' },
     { origin: 'https://user:private@pi.example' },
     { origin: 'https://pi.example/?token=private' },
     { claim: 'weak' },
-  ])
+  ]) {
     expect(() => encodeExtensionCode({ ...input, ...changed })).toThrow();
+  }
 
   expect(
     ExtensionClientOriginSchema.safeParse(`chrome-extension://${'a'.repeat(32)}`).success,
@@ -207,6 +214,7 @@ test('pairing codes contain only a versioned exact origin and high entropy claim
     `chrome-extension://${'z'.repeat(32)}`,
     input.origin,
     'null',
-  ])
+  ]) {
     expect(ExtensionClientOriginSchema.safeParse(value).success).toBe(false);
+  }
 });

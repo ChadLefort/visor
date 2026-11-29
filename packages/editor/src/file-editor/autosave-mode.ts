@@ -1,6 +1,7 @@
 import { useStore } from 'zustand';
 
-import { type AutosaveMode, editorSettings } from '../settings/store';
+import { editorSettings } from '../settings/store';
+import type { AutosaveMode } from '../settings/store';
 
 export const autosaveMode = () => editorSettings.getState().autosave;
 

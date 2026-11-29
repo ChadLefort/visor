@@ -1,5 +1,6 @@
 // oxlint-disable-next-line react-doctor/prefer-dynamic-import -- Only the editors use this, and they already load CodeMirror.
-import { type AnnotationType, EditorState } from '@codemirror/state';
+import { EditorState } from '@codemirror/state';
+import type { AnnotationType } from '@codemirror/state';
 
 /**
  * Typing can't grow the text past its limit, but text already over it can still be cut down. A

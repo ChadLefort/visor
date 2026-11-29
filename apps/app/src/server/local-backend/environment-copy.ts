@@ -171,8 +171,9 @@ export const readEnvironmentCopy = async (
 
   const parsed = text.length > LIMIT ? undefined : parseSaved(text);
 
-  if (!parsed?.success || parsed.data.home !== expected.home)
+  if (!parsed?.success || parsed.data.home !== expected.home) {
     return { text, result: { problem: 'invalid' } };
+  }
 
   const environment = toEnvironment(parsed.data.environment);
 
@@ -256,13 +257,14 @@ export const forgetFromBackend = async (
 
   const { forgotten, code } = await forget();
 
-  if (!forgotten)
+  if (!forgotten) {
     logger.warning(
       "Visor couldn't forget its copy of the login environment in the Keychain.{code}",
       {
         code: code ? ` ${code}` : '',
       },
     );
+  }
 };
 
 export const forgetEnvironmentOnSignOut = () => {

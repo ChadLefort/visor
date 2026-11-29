@@ -1,9 +1,10 @@
-import { type FrameLayout, framePath } from '@visor/shared/frame';
-import {
-  type FrameCameraChange,
-  type FrameCameraInfo,
-  type FrameCameraToday,
-  FrameCameraTodaySchema,
+import { framePath } from '@visor/shared/frame';
+import type { FrameLayout } from '@visor/shared/frame';
+import { FrameCameraTodaySchema } from '@visor/shared/frame-camera';
+import type {
+  FrameCameraChange,
+  FrameCameraInfo,
+  FrameCameraToday,
 } from '@visor/shared/frame-camera';
 
 import { post } from '../data/api';

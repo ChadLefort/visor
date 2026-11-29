@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import {
-  type AnyRootRoute,
   createMemoryHistory,
   createRootRoute,
   createRoute,
@@ -9,6 +8,7 @@ import {
   RouterProvider,
   useNavigate,
 } from '@tanstack/react-router';
+import type { AnyRootRoute } from '@tanstack/react-router';
 import type { AgentStatus } from '@visor/shared/conversation';
 import type { Ticket } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
@@ -88,8 +88,9 @@ export const extensionDraftRequests = () => {
   const answer = async (request: Request) => {
     const path = new URL(request.url).pathname;
 
-    if (!path.endsWith('/messages'))
+    if (!path.endsWith('/messages')) {
       return Response.json({ error: 'No backend in this fixture.' }, { status: 404 });
+    }
 
     const body = await request.text();
 
@@ -128,12 +129,12 @@ const agent: AgentStatus = {
     provider: 'fixture',
     id: 'fixture',
     name: 'Fixture',
-    contextWindow: 10000,
+    contextWindow: 10_000,
     thinkingLevels: [],
   },
   thinkingLevel: 'off',
   fast: false,
-  context: { tokens: 0, window: 10000, estimated: false },
+  context: { tokens: 0, window: 10_000, estimated: false },
   quota: { reason: 'Fixture' },
 };
 
@@ -234,8 +235,9 @@ const startPage = async (root: HTMLElement) => {
 
       fixture.requests.push(url.pathname);
 
-      if (url.origin === location.origin && url.pathname.startsWith('/api/browser-extension/'))
+      if (url.origin === location.origin && url.pathname.startsWith('/api/browser-extension/')) {
         return localFetch(input, init);
+      }
 
       return fixture.answer(new Request(input instanceof Request ? input : url, init));
     },

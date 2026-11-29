@@ -3,9 +3,9 @@ import { afterEach, expect, test } from 'bun:test';
 
 import {
   hideWritingToolsAffordance,
-  type ObjcRuntime,
   resetWritingToolsAffordance,
 } from './writing-tools-affordance';
+import type { ObjcRuntime } from './writing-tools-affordance';
 
 afterEach(resetWritingToolsAffordance);
 

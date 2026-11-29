@@ -5,7 +5,8 @@ import { newChatKey } from '@visor/shared/tasks/local-tasks';
 
 import { linkDayChat, localDay, machineTimeZone } from '~/server/chats/day-chats';
 import { askOnSurface, failUnsettled, recordReplied } from '~/server/chats/surface-replies';
-import { type ChatTurn, turnFinished, turnMessages } from '~/server/chats/turn';
+import { turnFinished, turnMessages } from '~/server/chats/turn';
+import type { ChatTurn } from '~/server/chats/turn';
 import { pendingQuestion } from '~/server/chats/turn-end';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import type { FeatureContext } from '~/server/runtime/feature-context';
@@ -76,7 +77,7 @@ const withAskedTime = (text: string, at: number, timeZone: string): HeardRequest
 
   const time = new Date(at)
     .toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' })
-    .replace(/\s/g, ' ');
+    .replaceAll(/\s/g, ' ');
 
   return { text, asides: [`(Asked ${date}, ${time}.)`] };
 };
@@ -90,8 +91,9 @@ const voiceReply = (turn: ChatTurn, after: string | undefined): VoiceReply => {
   const question = pendingQuestion(turn.messages);
   const speech = spokenReply(turnMessages(turn, after));
 
-  if (question)
+  if (question) {
     return { speech: [speech, spokenQuestion(question)].join(' ').trim(), listen: true };
+  }
 
   // A reply that asks something waits for the answer, as Home Assistant's own agents do. The Voice
   // PE cancels its own speaker's echo, so its question doesn't come back in as a request.

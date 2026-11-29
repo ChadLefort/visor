@@ -4,7 +4,8 @@ import { join } from 'node:path';
 
 import type { Platform } from '@visor/shared/profile-files.node';
 
-import { PRACTICE_VISOR, type Profile, type Stopped } from './files';
+import { PRACTICE_VISOR } from './files';
+import type { Profile, Stopped } from './files';
 
 const HOST: Platform = process.platform === 'darwin' ? 'darwin' : 'linux';
 

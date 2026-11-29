@@ -9,7 +9,8 @@ import { z } from 'zod';
 import { exists, hasPackages } from '../files';
 import { ASTRO_DEV_ENV } from '../generic-provider';
 import { containerPackageCommands, planServices } from '../plan';
-import { ManagedError, type ManagedProvider, WORKSPACE_LABEL } from '../provider';
+import { ManagedError, WORKSPACE_LABEL } from '../provider';
+import type { ManagedProvider } from '../provider';
 import {
   awaitRoutes,
   ensureProxy,
@@ -17,20 +18,15 @@ import {
   leaveProxy,
   removeRoutes,
   routeCompose,
-  type Routing,
   serviceOrigin,
   writeRoutes,
 } from '../proxy/proxy';
+import type { Routing } from '../proxy/proxy';
 import { workspaceFilesIn } from '../workspace-files';
 import { runContainerExec } from './exec';
 import { assertProjectOwner, lifecycleCommand, ownCompose } from './project';
-import {
-  ContainerFailure,
-  type ContainerRun,
-  installCredentials,
-  redact,
-  withCredentials,
-} from './run';
+import { ContainerFailure, installCredentials, redact, withCredentials } from './run';
+import type { ContainerRun } from './run';
 
 type Files = {
   workspace: string;
@@ -118,8 +114,9 @@ const readState = async (files: Files) => {
 };
 
 const saveState = (files: Files, state: State) => {
-  if (!writeJsonFile(files.state, { ...state, project: files.project }))
+  if (!writeJsonFile(files.state, { ...state, project: files.project })) {
     throw new ManagedError('Could not save container workspace state.');
+  }
 };
 
 const cleanupCompose = async (
@@ -163,8 +160,9 @@ const ready = async ({ workspace, files, state, run }: DevcontainerContext) => {
     state.port === undefined ||
     !state.services.length ||
     !(await workspaceContainers(files, run)).length
-  )
+  ) {
     return false;
+  }
 
   return inContainer(
     workspace,
@@ -249,15 +247,17 @@ const initializeConfig = async (
 ) => {
   const { workspace, files, state } = context;
 
-  if (await exists(workspaceFilesIn(dirname(files.state)).state))
+  if (await exists(workspaceFilesIn(dirname(files.state)).state)) {
     throw new ManagedError(
       `${workspace} already ran on the host. Remove that worktree (or use another branch), then prepare it in container mode again.`,
     );
+  }
 
-  if (await hasPackages(workspace))
+  if (await hasPackages(workspace)) {
     throw new ManagedError(
       `${workspace} has host node_modules from a host-mode run. Remove that worktree (or use another branch), then prepare it in container mode again.`,
     );
+  }
 
   for (const candidate of DEVCONTAINER_CONFIGS) {
     if (await exists(join(workspace, candidate))) {
@@ -292,17 +292,19 @@ const readOwnerConfiguration = async ({ workspace, files, state, run }: Devconta
 
   const initialize = configuration.initializeCommand;
 
-  if (initialize && Object.keys(initialize).length)
+  if (initialize && Object.keys(initialize).length) {
     throw new ManagedError(
       'initializeCommand is not supported: the Dev Containers CLI runs it on the host even with --skip-post-create.',
     );
+  }
 
   const compose = configuration.dockerComposeFile;
 
-  if (!compose || (Array.isArray(compose) && !compose.length))
+  if (!compose || (Array.isArray(compose) && !compose.length)) {
     throw new ManagedError(
       'Only Compose-based dev containers are supported; dockerComposeFile is required.',
     );
+  }
 
   const composeFiles = (Array.isArray(compose) ? compose : [compose]).map((file: string) =>
     resolve(dirname(state.config), file),
@@ -380,8 +382,13 @@ const bringContainerUp = async (
     ).stdout,
   );
 
-  if (result.outcome !== 'success' || typeof result.containerId !== 'string' || !result.containerId)
+  if (
+    result.outcome !== 'success' ||
+    typeof result.containerId !== 'string' ||
+    !result.containerId
+  ) {
     throw new ContainerFailure('Dev container startup failed.', redact(JSON.stringify(result)));
+  }
 
   state.containerId = result.containerId;
   saveState(files, state);
@@ -432,10 +439,11 @@ const discoverPublishedPort = async (
 
   const port = ports.find((match) => match[1] === String(APP_PORT)) ?? ports[0];
 
-  if (!port)
+  if (!port) {
     throw new ManagedError(
       'The dev container must publish an application TCP port to the host. forwardPorts alone does not publish Docker ports.',
     );
+  }
 
   state.port = Number(port[1]);
   state.services = services.map((service) => ({
@@ -491,8 +499,9 @@ const waitForDevServer = async (
 const routeExistingContainer = async ({ files, state, run, routing }: DevcontainerContext) => {
   if (!routing || state.config === files.config || !state.services.length) return;
 
-  if (!state.containerId || state.port === undefined)
+  if (!state.containerId || state.port === undefined) {
     throw new ManagedError('Missing dev container endpoint.');
+  }
 
   const { stdout } = await run('docker', ['inspect', '--format', '{{.Name}}', state.containerId]);
 
@@ -528,8 +537,9 @@ const setUpContainer = async (
 
     if (command === 'prepare') return { prepared: true };
 
-    if (!services.length || !commands)
+    if (!services.length || !commands) {
       return { services: [], container: { project: context.files.project } };
+    }
 
     const port = await discoverPublishedPort(context, containerId, services);
 
@@ -584,10 +594,11 @@ const prepareOrStart = async (
     ? containerPackageCommands(workspace)
     : undefined;
 
-  if (command === 'start' && services.length && !commands)
+  if (command === 'start' && services.length && !commands) {
     throw new ManagedError(
       "The generic provider's service startup requires a package.json dev script. Use managed exec for this repository's commands.",
     );
+  }
 
   if (!saved) await initializeConfig(context, commands);
 
@@ -598,8 +609,9 @@ const prepareOrStart = async (
 
   if (command === 'start' && state.services.length) return runningServices(context, services);
 
-  if (command === 'prepare' && state.services.length && (await ready(context)))
+  if (command === 'prepare' && state.services.length && (await ready(context))) {
     return { prepared: true };
+  }
 
   return setUpContainer(context, command, services, commands);
 };
@@ -616,8 +628,9 @@ export const devcontainerCommand = async (
   const { saved, state } = await readState(files);
   const context = { workspace, files, state, run, routing, provider };
 
-  if (command === 'prepare' || command === 'start')
+  if (command === 'prepare' || command === 'start') {
     return prepareOrStart(context, provider, command, requested, saved);
+  }
 
   return lifecycleCommand(command, {
     files,
@@ -637,8 +650,9 @@ export const devcontainerExec = async (
 ) => {
   const state = stateSchema.parse(JSON.parse(await readFile(files.state, 'utf8')));
 
-  if (!(await workspaceContainers(files, run)).length)
+  if (!(await workspaceContainers(files, run)).length) {
     throw new ManagedError('Workspace container is not running. Start it first.');
+  }
 
   return (
     await runContainerExec(

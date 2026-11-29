@@ -94,8 +94,9 @@ const Editor = () => {
   );
 };
 
-const element = document.body.appendChild(document.createElement('main'));
+const element = document.createElement('main');
 
+document.body.append(element);
 element.className = 'code-main';
 element.style.cssText = 'height:100vh';
 createRoot(element).render(

@@ -1,7 +1,9 @@
 import { Link } from '@tanstack/react-router';
-import { markFor, type ModelMark } from '@visor/shared/models/model-availability';
+import { markFor } from '@visor/shared/models/model-availability';
+import type { ModelMark } from '@visor/shared/models/model-availability';
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
-import { type ModelOption, modelReference } from '@visor/shared/types';
+import { modelReference } from '@visor/shared/types';
+import type { ModelOption } from '@visor/shared/types';
 import { keepDeleteKeys } from '@visor/ui/autocomplete-keys';
 import { ProviderIcon, sharesProviderIcon } from '@visor/ui/BrandIcons';
 import { Button, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls';
@@ -34,7 +36,8 @@ import {
   modelSections,
   supportsReasoning,
 } from './model-picker';
-import { type AlertIds, ModelPickerAlert } from './ModelPickerAlert';
+import { ModelPickerAlert } from './ModelPickerAlert';
+import type { AlertIds } from './ModelPickerAlert';
 import { modelKey } from './runtime-model';
 
 const supportsAnyLevel = (model: ModelOption) => model.thinkingLevels.length > 0;

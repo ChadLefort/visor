@@ -45,8 +45,9 @@ const frameState = (url: string, state: 'ready' | 'offline', opening?: number) =
     shown.url !== url ||
     (opening !== undefined && shown.opened !== opening) ||
     shown.state === state
-  )
+  ) {
     return;
+  }
 
   frame.setState({ shown: { ...shown, state } });
 };
@@ -120,10 +121,10 @@ export const measureInsets = (element: Element): Insets => {
   const style = getComputedStyle(element);
 
   return {
-    top: parseFloat(style.paddingTop),
-    right: parseFloat(style.paddingRight),
-    bottom: parseFloat(style.paddingBottom),
-    left: parseFloat(style.paddingLeft),
+    top: Number.parseFloat(style.paddingTop),
+    right: Number.parseFloat(style.paddingRight),
+    bottom: Number.parseFloat(style.paddingBottom),
+    left: Number.parseFloat(style.paddingLeft),
   };
 };
 

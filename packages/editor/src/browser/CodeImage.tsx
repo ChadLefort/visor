@@ -1,4 +1,5 @@
-import { type FC, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FC } from 'react';
 
 import { OpenInEditor } from '../open-in/OpenInEditor';
 import { codeImageUrl } from '../queries';

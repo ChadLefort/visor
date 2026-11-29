@@ -5,15 +5,16 @@ import { completionStatus } from '@codemirror/autocomplete';
 import { indentUnit, language } from '@codemirror/language';
 import type { LSPClient } from '@codemirror/lsp-client';
 import { ChangeSet, Prec } from '@codemirror/state';
-import { EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
+import { EditorView, ViewPlugin } from '@codemirror/view';
+import type { ViewUpdate } from '@codemirror/view';
 import { getCM } from '@replit/codemirror-vim';
 import { Debouncer } from '@tanstack/pacer/debouncer';
 import {
   CopilotStatusSchema,
-  type CopilotSuggestion,
   CopilotSuggestionsSchema,
   CopilotTakenSchema,
 } from '@visor/shared/code/copilot';
+import type { CopilotSuggestion } from '@visor/shared/code/copilot';
 import { matchesAction } from '@visor/ui/keys/keymap';
 
 import { stillAt } from '../lsp/file-editor-lsp';
@@ -25,7 +26,8 @@ import { fileUri } from '../lsp/uri';
 import { fileWorkspaceOf } from '../lsp/workspace';
 import { editorSettings } from '../settings/store';
 import { isInserting } from '../vim/setup';
-import { cursorAt, type Ghost, ghostField, ghostFor, nextWord, showGhost } from './ghost';
+import { cursorAt, ghostField, ghostFor, nextWord, showGhost } from './ghost';
+import type { Ghost } from './ghost';
 import { noteCopilotStatus } from './status';
 
 const ASK_DELAY_MS = 150;
@@ -172,11 +174,12 @@ class CopilotFile {
     const { client } = this.file;
 
     if (length === undefined) void requestResult(client, 'workspace/executeCommand', taken);
-    else
+    else {
       client.notification('textDocument/didPartiallyAcceptCompletion', {
         item: { command: taken },
         acceptedLength: length,
       });
+    }
   }
 
   destroy() {

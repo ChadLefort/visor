@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 const open = async (page: Page, openFixture: OpenFixture, search = '') => {
   await fakeBackend(page, () => undefined);

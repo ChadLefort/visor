@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
-  type AnyRootRoute,
   createMemoryHistory,
   createRootRoute,
   createRoute,
@@ -9,6 +8,7 @@ import {
   RouterProvider,
   useLocation,
 } from '@tanstack/react-router';
+import type { AnyRootRoute } from '@tanstack/react-router';
 import type { CSSProperties, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 

@@ -1,5 +1,6 @@
 import { tag } from '../reflog';
-import { type Kind, NO_EDITOR, outcome, plan, type Planner, plural, refusal } from './plan';
+import { NO_EDITOR, outcome, plan, plural, refusal } from './plan';
+import type { Kind, Planner } from './plan';
 
 export const continueOperation: Planner<Kind<'continue'>> = async (context) => {
   const { operation } = context.status;
@@ -8,11 +9,12 @@ export const continueOperation: Planner<Kind<'continue'>> = async (context) => {
 
   const summary = `Continue the ${operation.kind}${operation.onto ? ` of ${operation.onto}` : ''}`;
 
-  if (operation.conflicts.length)
+  if (operation.conflicts.length) {
     return refusal(
       summary,
       `Resolve and stage ${plural(operation.conflicts.length, 'conflicting file')} first: ${operation.conflicts.join(', ')}.`,
     );
+  }
 
   return plan({
     summary,

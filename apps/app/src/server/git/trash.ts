@@ -12,6 +12,7 @@ export const moveToTrash = async (paths: readonly string[]) => {
 
   const result = await capture([...command, ...paths], { timeout: 30_000 });
 
-  if (!result.ok)
+  if (!result.ok) {
     throw new Error(`The Trash didn't take them: ${(result.stderr || result.stdout).trim()}`);
+  }
 };

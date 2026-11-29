@@ -6,11 +6,10 @@ import {
   DEFAULT_FRAME_LAYOUT,
   FRAME_LIGHT_STEPS,
   FRAME_LIMITS,
-  type FrameCard,
-  type FrameLayout,
   FrameLayoutSchema,
   FrameLightStepsSchema,
 } from './frame';
+import type { FrameCard, FrameLayout } from './frame';
 import {
   centerOffset,
   clampCard,
@@ -49,8 +48,9 @@ describe('frame layout rules', () => {
 
     expect(tidy).toEqual(DEFAULT_FRAME_LAYOUT);
 
-    for (const tab of DEFAULT_FRAME_LAYOUT.tabs)
+    for (const tab of DEFAULT_FRAME_LAYOUT.tabs) {
       for (const page of tab.pages) expect(overlapping(page.cards).size).toBe(0);
+    }
   });
 
   test('clamps a card inside the grid and below the header', () => {
@@ -160,8 +160,9 @@ describe('frame layout rules', () => {
 
     for (const panelOpacity of [0, 50, 74, 100]) expect(parsed({ panelOpacity })).toBe(true);
 
-    for (const panelOpacity of [-1, 101, 74.5, '74', null])
+    for (const panelOpacity of [-1, 101, 74.5, '74', null]) {
       expect(parsed({ panelOpacity })).toBe(false);
+    }
 
     for (const panelBlur of [0, 12, 24]) expect(parsed({ panelBlur })).toBe(true);
 
@@ -268,15 +269,17 @@ describe('frame layout rules', () => {
     ).toBe(false);
   });
 
-  for (const { name, cards, pages } of FRAME_PACK_CASES)
+  for (const { name, cards, pages } of FRAME_PACK_CASES) {
     test(`packCards: ${name}`, () => {
       expect(packCards(cards).map((page) => page.cards)).toEqual(pages);
     });
+  }
 
-  for (const { name, cards, offset } of FRAME_CENTER_CASES)
+  for (const { name, cards, offset } of FRAME_CENTER_CASES) {
     test(`centerOffset: ${name}`, () => {
       expect(centerOffset(cards, 1)).toEqual(offset);
     });
+  }
 
   test('centerOffset centers a room packed under its chip', () => {
     const [page] = packCards([card('a', 6, 3, 5, 2), card('b', 6, 5, 5, 2)]);

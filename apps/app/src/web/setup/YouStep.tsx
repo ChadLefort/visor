@@ -8,7 +8,8 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
 import { PasswordField } from '@visor/ui/PasswordField';
 import { Check, CircleCheck, Smartphone } from 'lucide-react';
-import { type FC, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { FC } from 'react';
 import { Form } from 'react-aria-components';
 
 import { getAuthenticationMetadata, setOwnerPassword } from '~/web/auth/auth-client';
@@ -102,15 +103,17 @@ const PasswordFields: FC = () => {
   const metadata = useQuery({ queryKey: AUTHENTICATION_KEY, queryFn: getAuthenticationMetadata });
   const disallow = owner ? [owner.username, owner.name] : undefined;
 
-  if (metadata.data?.passwordConfigured)
+  if (metadata.data?.passwordConfigured) {
     return (
       <p className="setup-success">
         <CircleCheck size={16} aria-hidden="true" /> Password set.
       </p>
     );
+  }
 
-  if (metadata.data && !canSetOwnerPassword(metadata.data))
+  if (metadata.data && !canSetOwnerPassword(metadata.data)) {
     return <p className="setup-muted">Set a password from the desktop app in Settings, Account.</p>;
+  }
 
   return (
     <NewPassword

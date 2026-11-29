@@ -2,7 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { PushSettingsView } from '@visor/shared/push';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { type FC, use } from 'react';
+import { use } from 'react';
+import type { FC } from 'react';
 import { Form, Switch } from 'react-aria-components';
 
 import { useNotificationPreference } from '~/web/notifications/useNotifications';
@@ -17,11 +18,13 @@ import { InlineBone } from './SettingsBones';
 const host = (url: string) => new URL(url).host;
 
 const devicesText = ({ devices, forward }: PushSettingsView) => {
-  if (forward)
+  if (forward) {
     return `This machine forwards its notifications to ${host(forward)}, which delivers them to your devices.`;
+  }
 
-  if (devices.length)
+  if (devices.length) {
     return devices.length === 1 ? '1 device gets them.' : `${devices.length} devices get them.`;
+  }
 
   return 'No devices yet.';
 };

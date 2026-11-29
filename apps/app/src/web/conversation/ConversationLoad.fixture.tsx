@@ -10,10 +10,8 @@ import {
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { Keybindings } from '@visor/shared/keybindings';
-import {
-  type ProviderUsageSnapshot,
-  providerUsageSnapshot,
-} from '@visor/shared/models/provider-usage';
+import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
+import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type { Ticket } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 import { setKeybindings } from '@visor/ui/keys/keymap';
@@ -236,7 +234,7 @@ await router.load();
 
 const element = document.getElementById('root');
 
-if (element)
+if (element) {
   createRoot(element).render(
     <PreferencesProvider>
       <QueryClientProvider client={client}>
@@ -244,3 +242,4 @@ if (element)
       </QueryClientProvider>
     </PreferencesProvider>,
   );
+}

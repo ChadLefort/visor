@@ -36,10 +36,10 @@ const FAST_MODELS = new Set([
   'o4-mini',
 ]);
 
-const FAST_PROVIDERS = ['openai', 'openai-codex'];
+const FAST_PROVIDERS = new Set(['openai', 'openai-codex']);
 
 export const supportsFast = (model: Pick<Model<Api>, 'provider' | 'id'>) =>
-  FAST_PROVIDERS.includes(model.provider) && FAST_MODELS.has(model.id);
+  FAST_PROVIDERS.has(model.provider) && FAST_MODELS.has(model.id);
 
 export const FastDoc = defineDoc<{ on: boolean }>({
   kind: 'durable.fast',
@@ -79,8 +79,9 @@ export const createFastMode = () => {
   const streamSimple =
     (models: Models): Models['streamSimple'] =>
     (model, request, options) => {
-      if (!options?.sessionId || !sessions.has(options.sessionId) || !supportsFast(model))
+      if (!options?.sessionId || !sessions.has(options.sessionId) || !supportsFast(model)) {
         return models.streamSimple(model, request, options);
+      }
 
       const { onPayload } = options;
 

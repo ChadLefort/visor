@@ -47,8 +47,9 @@ const followInside = (event: MouseEvent, navigate: ReturnType<typeof useNavigate
 
   if (!href?.startsWith('/') || href.startsWith('//')) return;
 
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
     return;
+  }
 
   event.preventDefault();
   void navigate({ href });

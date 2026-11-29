@@ -5,7 +5,8 @@ import { MascotMark } from '@visor/ui/MascotMark';
 import { toast } from '@visor/ui/toast';
 import { StartupLoading } from '@visor/ui/ui';
 import { ArrowLeft, ArrowRight, Check, Rocket } from 'lucide-react';
-import { type FC, type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { profileSaved } from '~/web/profile/api';
 import { useModelLogins } from '~/web/settings/model-logins/api';
@@ -14,14 +15,15 @@ import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { chosenSkills, useInstallSkills, useRefreshBackend } from './api';
 import { AppearanceStep } from './AppearanceStep';
-import { type JiraSetup, useJiraSetup } from './jira-setup';
+import { useJiraSetup } from './jira-setup';
+import type { JiraSetup } from './jira-setup';
 import { JiraStep } from './JiraStep';
 import { ModelsStep } from './ModelsStep';
 import { ProjectsStep } from './ProjectsStep';
 import { implicitModel } from './providers';
 import { ReadyStep } from './ReadyStep';
 import { SkillsStep } from './SkillsStep';
-import { type StepId, type StepProps } from './steps';
+import type { StepId, StepProps } from './steps';
 import { ToolsStep } from './ToolsStep';
 import { YouStep } from './YouStep';
 import './assets/setup.css';
@@ -380,12 +382,13 @@ export const SetupPage: FC = () => {
 
   if (settings.isPending) return <StartupLoading label="Connecting to Visor" />;
 
-  if (!settings.data)
+  if (!settings.data) {
     return (
       <SetupShell>
         <QueryErrorNotice query={settings} />
       </SetupShell>
     );
+  }
 
   return <SetupFlow snapshot={settings.data} />;
 };

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { BackupsView } from '@visor/shared/backups';
-import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { openSettingsLayout } from '../settings-layout.fixture';
 
@@ -46,19 +47,20 @@ const openBackups = async (
 
     if (!pathname.startsWith('/api/backups')) return undefined;
 
-    if (request.method !== 'GET')
+    if (request.method !== 'GET') {
       sent.push([
         `${request.method} ${pathname}`,
         request.method === 'DELETE' ? null : await request.clone().json(),
       ]);
+    }
 
     const refused = answer?.(request, pathname);
 
     if (refused) return refused;
 
-    if (request.method === 'DELETE')
+    if (request.method === 'DELETE') {
       view = { ...view, backups: view.backups.filter((item) => !pathname.endsWith(item.name)) };
-    else if (request.method === 'PUT') view = { ...view, ...(await request.json()) };
+    } else if (request.method === 'PUT') view = { ...view, ...(await request.json()) };
     else if (request.method === 'POST') view = { ...view, bootId: 'next-start' };
 
     return Response.json(view);

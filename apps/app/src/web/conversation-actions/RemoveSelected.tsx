@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import { deselect } from '~/web/conversation-list/store';
 import { snapshotKey } from '~/web/data/query-keys';
@@ -9,7 +10,8 @@ import { deleteLocalTask } from '~/web/local-tasks/hooks';
 import { useDashboardView } from '~/web/router/workspace-state';
 import { removeConversation } from '~/web/runs/ticket-actions';
 
-import { type Picked, removeLabel, removeVerb } from './menu';
+import { removeLabel, removeVerb } from './menu';
+import type { Picked } from './menu';
 
 type RemoveSelectedProps = {
   items: readonly Picked[];

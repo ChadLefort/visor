@@ -40,8 +40,9 @@ it('copies the profile under its lock before any PRAGMA or app migration', async
   const exec = Database.prototype.exec;
 
   spyOn(Database.prototype, 'exec').mockImplementation(function (this: Database, sql) {
-    if (sql.includes('PRAGMA foreign_keys'))
+    if (sql.includes('PRAGMA foreign_keys')) {
       (callbackDone ? pragmasAfterBackup : pragmasBeforeBackup).push(sql);
+    }
 
     return exec.call(this, sql);
   });

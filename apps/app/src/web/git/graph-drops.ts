@@ -73,7 +73,7 @@ export const pillDrops = (pill: GitPill, dragged: Dragged, status: GitStatus): G
 
   if (pill.kind !== 'branch') return [];
 
-  if (dragged.type === 'commit')
+  if (dragged.type === 'commit') {
     return [
       {
         label: `Cherry-pick onto ${pill.name}`,
@@ -81,6 +81,7 @@ export const pillDrops = (pill: GitPill, dragged: Dragged, status: GitStatus): G
         action: { kind: 'cherry-pick', commits: [dragged.id], onto: pill.name },
       },
     ];
+  }
 
   if (dragged.name === pill.name) return [];
 

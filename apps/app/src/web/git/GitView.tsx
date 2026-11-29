@@ -5,7 +5,8 @@ import type { OutsideTree } from '~/web/diff/DiffBrowser';
 
 import { ChangeView } from './ChangeView';
 import { CommitView } from './CommitView';
-import { type GitView as View, gitViewPath, parseGitView } from './git-views';
+import { gitViewPath, parseGitView } from './git-views';
+import type { GitView as View } from './git-views';
 import { GraphView } from './GraphView';
 
 type GitViewProps = {
@@ -20,7 +21,7 @@ export const GitView: FC<GitViewProps> = ({ target, path, onOpen, outsideTree, o
   const view = parseGitView(path);
   const open = (next: View) => onOpen(gitViewPath(next));
 
-  if (view?.kind === 'graph')
+  if (view?.kind === 'graph') {
     return (
       <GraphView
         target={target}
@@ -28,11 +29,13 @@ export const GitView: FC<GitViewProps> = ({ target, path, onOpen, outsideTree, o
         onAsked={onAsked}
       />
     );
+  }
 
-  if (view?.kind === 'commit')
+  if (view?.kind === 'commit') {
     return <CommitView target={target} id={view.id} outsideTree={outsideTree} onAsked={onAsked} />;
+  }
 
-  if (view?.kind === 'change')
+  if (view?.kind === 'change') {
     return (
       <ChangeView
         target={target}
@@ -41,6 +44,7 @@ export const GitView: FC<GitViewProps> = ({ target, path, onOpen, outsideTree, o
         onSide={(side) => open({ ...view, side })}
       />
     );
+  }
 
   return <p className="code-unavailable">Visor can't show this tab.</p>;
 };

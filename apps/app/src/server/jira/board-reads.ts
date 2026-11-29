@@ -3,14 +3,8 @@ import { jiraPerson, jiraStatusCategory } from '@visor/shared/jira-issues';
 import { JiraBoardIdSchema, JiraBoardSchema, JiraStatusIdSchema } from '@visor/shared/jira-panel';
 import { list, record, text } from '@visor/shared/json-shape';
 
-import {
-  createJiraPanel,
-  JIRA_READ_FAILED,
-  JiraError,
-  JiraNotFound,
-  type JiraRest,
-  type ReadJiraBoard,
-} from './panel';
+import { createJiraPanel, JIRA_READ_FAILED, JiraError, JiraNotFound } from './panel';
+import type { JiraRest, ReadJiraBoard } from './panel';
 
 // Jira pages boards 50 at a time; past this many, the list is long enough to search.
 const MAX_BOARDS = 500;
@@ -95,7 +89,7 @@ const readProjects = async (rest: JiraRest, id: number, signal?: AbortSignal) =>
   });
 
 // The board's features are optional to it, so their read gives up long before Jira's own timeout.
-const FEATURES_TIMEOUT = 3_000;
+const FEATURES_TIMEOUT = 3000;
 
 // Whether the board's backlog is on. Jira's configuration doesn't say, but its features do. A Jira
 // without them says no; one that fails to answer leaves it unknown, so a saved backlog stays.
@@ -158,8 +152,9 @@ const readBoard = async (rest: JiraRest, id: number, signal?: AbortSignal, known
   // What Visor can't key or quote into JQL, like a status name with a quote, can't be mapped.
   const valid = JiraBoardSchema.safeParse({ ...board, stages: {} });
 
-  if (!valid.success)
+  if (!valid.success) {
     throw new JiraError("Visor can't map that board's columns. Check its projects and statuses.");
+  }
 
   return board;
 };

@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 
-import { createErrorReporter, type Reporting } from './reporter';
+import { createErrorReporter } from './reporter';
+import type * as ReporterModule from './reporter';
+import type { Reporting } from './reporter';
 import { errorReportsState } from './status';
 
 type Options = {
@@ -130,8 +132,7 @@ test('turning reports on loads Sentry once, errors only, and turning them off st
 
 test('the daemon and the server bundle share one reporter, so the log sink reaches the one that runs', async () => {
   // Another query makes the module load again, as the daemon's and the bundle's copies are.
-  const copy = (name: string): Promise<typeof import('./reporter')> =>
-    import(`./reporter.ts?${name}`);
+  const copy = (name: string): Promise<typeof ReporterModule> => import(`./reporter.ts?${name}`);
 
   const [daemon, bundle] = await Promise.all([copy('daemon'), copy('bundle')]);
 

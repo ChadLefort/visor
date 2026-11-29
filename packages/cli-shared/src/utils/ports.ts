@@ -10,8 +10,9 @@ const bindable = (port: number, host: string) =>
   });
 
 export const isPortFree = async (port: number) => {
-  for (const host of ['127.0.0.1', '0.0.0.0', '::1', '::'])
+  for (const host of ['127.0.0.1', '0.0.0.0', '::1', '::']) {
     if (!(await bindable(port, host))) return false;
+  }
 
   return true;
 };
@@ -32,8 +33,9 @@ export const isListening = (port: number) =>
   });
 
 export const waitUntilListening = async (port: number, timeoutMs: number) => {
-  for (const deadline = Date.now() + timeoutMs; !(await isListening(port)); await Bun.sleep(500))
+  for (const deadline = Date.now() + timeoutMs; !(await isListening(port)); await Bun.sleep(500)) {
     if (Date.now() > deadline) return false;
+  }
 
   return true;
 };

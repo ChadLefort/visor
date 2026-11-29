@@ -49,8 +49,9 @@ const codeBackend = ({ search = '', head, editorConfig }: EditorOptions) => {
 
     saves.push(body);
 
-    if (state.conflict && body.revision)
+    if (state.conflict && body.revision) {
       return Response.json({ error: 'This file changed on disk.' }, { status: 409 });
+    }
 
     disk = {
       path: body.path,
@@ -67,11 +68,12 @@ const codeBackend = ({ search = '', head, editorConfig }: EditorOptions) => {
 
     made.push(path);
 
-    if (path === 'taken.ts')
+    if (path === 'taken.ts') {
       return Response.json(
         { error: 'Something with that name is already there.' },
         { status: 400 },
       );
+    }
 
     return Response.json({ path, size: 0, text: '', revision: 'empty' });
   };
@@ -99,11 +101,12 @@ const codeBackend = ({ search = '', head, editorConfig }: EditorOptions) => {
       return Response.json(editorConfig);
     }
 
-    if (pathname === '/api/code/tree')
+    if (pathname === '/api/code/tree') {
       return Response.json({
         files: [disk.path, ...made].map((path) => ({ path })),
         truncated: false,
       });
+    }
 
     if (pathname !== '/api/code/file') return undefined;
 

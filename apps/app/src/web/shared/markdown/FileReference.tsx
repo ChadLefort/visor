@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { codeTreeOptions } from '@visor/editor/queries';
-import { type FC, type ReactNode, useContext } from 'react';
+import { useContext } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { REFERENCE, resolveReference } from './file-reference';
 import { InsideLink } from './inside-link';
@@ -34,8 +35,9 @@ export const InlineCode: FC<InlineCodeProps> = ({ className, children }) => {
   const text = String(children);
 
   // Inside a link already, like a backticked path that goes to GitHub, that link is the one to keep.
-  if (!folder || className || insideLink || !REFERENCE.test(text))
+  if (!folder || className || insideLink || !REFERENCE.test(text)) {
     return <code className={className}>{children}</code>;
+  }
 
   return <FileReference folder={folder} text={text} />;
 };

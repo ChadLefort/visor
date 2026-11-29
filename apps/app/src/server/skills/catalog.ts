@@ -4,9 +4,9 @@ import { readFile, writeFile } from 'node:fs/promises';
 import {
   formatSkillsForPrompt,
   loadSkillsFromDir,
-  type Skill,
   stripFrontmatter,
 } from '@earendil-works/pi-coding-agent';
+import type { Skill } from '@earendil-works/pi-coding-agent';
 import { defineExtension, section } from '@earendil-works/pi-durable';
 import type { SkillInfo } from '@visor/shared/capabilities';
 import { RequestError } from '@visor/shared/responses';
@@ -16,8 +16,9 @@ import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 export const readSkills = (root: string): Skill[] => {
   const skills = new Map<string, Skill>();
 
-  for (const skill of loadSkillsFromDir({ dir: root, source: 'user' }).skills)
+  for (const skill of loadSkillsFromDir({ dir: root, source: 'user' }).skills) {
     if (!skills.has(skill.name)) skills.set(skill.name, skill);
+  }
 
   return [...skills.values()].sort((a, b) => a.name.localeCompare(b.name));
 };
@@ -89,8 +90,9 @@ export const setSkillSlashOnly = async (root: string, name: string, slashOnly: b
   const before = await readFile(skill.filePath, 'utf8');
   const next = withSlashOnly(before, slashOnly);
 
-  if (next === undefined)
+  if (next === undefined) {
     throw new RequestError('invalid-request', `${skill.filePath} has no front matter to change.`);
+  }
 
   await writeFile(skill.filePath, next).catch((error: unknown) => {
     throw new RequestError('invalid-request', `Visor can't write ${skill.filePath}.`, {
@@ -99,8 +101,9 @@ export const setSkillSlashOnly = async (root: string, name: string, slashOnly: b
   });
 
   // Read back the way agents' lists are. A file the change didn't take in goes back as it was.
-  if (readSkills(root).find((item) => item.name === name)?.disableModelInvocation === slashOnly)
+  if (readSkills(root).find((item) => item.name === name)?.disableModelInvocation === slashOnly) {
     return;
+  }
 
   await writeFile(skill.filePath, before);
 

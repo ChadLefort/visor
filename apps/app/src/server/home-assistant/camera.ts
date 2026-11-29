@@ -1,17 +1,17 @@
 import { getLogger } from '@logtape/logtape';
-import {
-  type FrameCameraCandidate,
-  FrameCameraCandidateSchema,
-  type FrameCameraConfig,
-  FrameCameraConfigSchema,
-  type FrameCameraEvent,
+import { FrameCameraCandidateSchema, FrameCameraConfigSchema } from '@visor/shared/frame-camera';
+import type {
+  FrameCameraCandidate,
+  FrameCameraConfig,
+  FrameCameraEvent,
 } from '@visor/shared/frame-camera';
 import { record } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 
 import type { HomeAssistantLive } from './live';
-import { type HomeSocket, text } from './socket';
+import { text } from './socket';
+import type { HomeSocket } from './socket';
 
 const logger = getLogger(['visor', 'home-assistant', 'camera']);
 
@@ -171,10 +171,11 @@ const createCandidates = (entity: string) => {
 
       if (!socket) return;
 
-      for (const candidate of queued.splice(0))
+      for (const candidate of queued.splice(0)) {
         send(socket, name, candidate).catch((error: unknown) => {
           logger.debug('Home Assistant refused a queued camera candidate: {error}', { error });
         });
+      }
     },
     add: async (candidate: FrameCameraCandidate) => {
       // The last, empty candidate only says gathering ended; Home Assistant's frontend skips it too.

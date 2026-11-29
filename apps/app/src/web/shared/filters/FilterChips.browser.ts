@@ -50,10 +50,11 @@ const closeMenu = async (page: Page) => {
 const choose = async (page: Page, trigger: string, name: string, mobile = false) => {
   await page.locator(trigger).click();
 
-  if (mobile)
+  if (mobile) {
     await expect(
       page.locator('.bottom-sheet-overlay[data-expanded]:not([data-entering])'),
     ).toBeVisible();
+  }
 
   await menuHasFocus(page);
   await expect(page.getByRole('menuitemcheckbox')).not.toHaveCount(0);
@@ -128,7 +129,7 @@ const rowGeometry = (page: Page, mobile: boolean) =>
 
     const titleLeft =
       title.getBoundingClientRect().left +
-      (mobile ? 0 : parseFloat(getComputedStyle(title).paddingLeft));
+      (mobile ? 0 : Number.parseFloat(getComputedStyle(title).paddingLeft));
 
     return Array.from(document.querySelectorAll('[role=menuitemcheckbox]'), (item) => {
       const label = box(item, '[slot=label]');
@@ -147,15 +148,16 @@ const rowGeometry = (page: Page, mobile: boolean) =>
 
 const rowPlacement = (page: Page) =>
   page.evaluate(() => {
-    const left = document.querySelector('[role=menu]')?.getBoundingClientRect().left ?? NaN;
+    const left = document.querySelector('[role=menu]')?.getBoundingClientRect().left ?? Number.NaN;
 
     return Array.from(document.querySelectorAll<HTMLElement>('[role=menuitemcheckbox]'), (item) => {
       const count = item.querySelector('.filter-chip-count');
 
       return {
         id: item.dataset.key,
-        labelLeft: (item.querySelector('[slot=label]')?.getBoundingClientRect().left ?? NaN) - left,
-        countRight: (count?.getBoundingClientRect().right ?? NaN) - left,
+        labelLeft:
+          (item.querySelector('[slot=label]')?.getBoundingClientRect().left ?? Number.NaN) - left,
+        countRight: (count?.getBoundingClientRect().right ?? Number.NaN) - left,
         count: count?.textContent,
       };
     });
@@ -164,10 +166,11 @@ const rowPlacement = (page: Page) =>
 const filterGeometry = async (page: Page, width: number) => {
   const mobile = width <= 760;
 
-  if (mobile)
+  if (mobile) {
     await expect(
       page.locator('.bottom-sheet-overlay[data-expanded]:not([data-entering])'),
     ).toBeVisible();
+  }
 
   await expect(page.locator('.bottom-sheet')).toHaveCount(mobile ? 1 : 0);
   await expect(page.locator('.filter-popover')).toHaveCount(mobile ? 0 : 1);

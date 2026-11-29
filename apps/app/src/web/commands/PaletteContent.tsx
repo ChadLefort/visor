@@ -3,7 +3,8 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { usePickerKeys } from '@visor/ui/vim/usePickerKeys';
 import { VimMode } from '@visor/ui/vim/VimMode';
 import { Search } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import {
   Autocomplete,
   Collection,

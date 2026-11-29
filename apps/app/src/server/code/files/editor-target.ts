@@ -1,7 +1,8 @@
 import { realpath, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { EditorLineSchema, type EditorTarget, EditorTargetSchema } from '@visor/shared/code/editor';
+import { EditorLineSchema, EditorTargetSchema } from '@visor/shared/code/editor';
+import type { EditorTarget } from '@visor/shared/code/editor';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
@@ -11,15 +12,17 @@ export const resolveEditorTarget = async (
   path: string,
   line: string,
 ): Promise<EditorTarget> => {
-  if (line && (!path || !/^\d+$/.test(line) || !z.validate(EditorLineSchema, Number(line))))
+  if (line && (!path || !/^\d+$/.test(line) || !z.validate(EditorLineSchema, Number(line)))) {
     throw new WorkflowControlError('invalid-request', 'Choose a positive file line.');
+  }
 
   const project = await realpath(folder);
   const file = path ? await realpath(join(project, path)) : undefined;
   const target = { project, ...(file ? { file } : {}), ...(line ? { line: Number(line) } : {}) };
 
-  if (!z.validate(EditorTargetSchema, target) || !(await stat(project)).isDirectory())
+  if (!z.validate(EditorTargetSchema, target) || !(await stat(project)).isDirectory()) {
     throw new WorkflowControlError('invalid-request', 'Choose a project and a file inside it.');
+  }
 
   return target;
 };

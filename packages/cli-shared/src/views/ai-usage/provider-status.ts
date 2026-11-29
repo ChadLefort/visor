@@ -1,5 +1,5 @@
 import type { ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
-import { type CliColors } from '@visor/cli-shared/theme/colors';
+import type { CliColors } from '@visor/cli-shared/theme/colors';
 
 export const getProviderStatusMessage = (hex: CliColors, result: ProviderResult) => {
   const messages = {

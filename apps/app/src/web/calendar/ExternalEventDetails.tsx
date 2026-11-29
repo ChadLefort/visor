@@ -12,7 +12,8 @@ import { useDashboardPart } from '~/web/data/dashboard';
 import { StartChatPicker } from '~/web/panels/ConversationPickers';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
-import { type CalendarLook, lookStyle } from './calendar-style';
+import { lookStyle } from './calendar-style';
+import type { CalendarLook } from './calendar-style';
 import { CalendarItemIcon } from './CalendarItemIcon';
 import { whenLabel } from './event-draft';
 import { useExternalReminder } from './hooks';

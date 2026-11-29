@@ -1,6 +1,7 @@
 import { Button, IconButton } from '@visor/ui/controls';
 import { GitBranch, X } from 'lucide-react';
-import { type FC, type MouseEvent, useRef } from 'react';
+import { useRef } from 'react';
+import type { FC, MouseEvent } from 'react';
 import { isTextDropItem, useDrag, useDrop } from 'react-aria-components';
 
 import { FileTypeIcon } from '../tree/FileTypeIcon';

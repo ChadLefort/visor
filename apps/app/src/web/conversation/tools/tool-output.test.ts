@@ -19,7 +19,7 @@ it('summarizes unknown structured, malformed, oversized and deeply nested payloa
     'incomplete or could not be decoded',
   );
   expect(readableOutput('x'.repeat(2_000_001))).toContain('too large to preview');
-  expect(readableOutput('{"content":'.repeat(10000) + 'null' + '}'.repeat(10000))).toMatch(
+  expect(readableOutput('{"content":'.repeat(10_000) + 'null' + '}'.repeat(10_000))).toMatch(
     /too deeply nested to preview|presentation depth limit/,
   );
 });

@@ -16,10 +16,7 @@ const render = (model?: { provider: string; modelId: string }) =>
   targetsSection(async () => ({
     instances: [{ name: 'MacBook', online: true }],
     models: [...models, { model: 'openai/gpt-6-luna', name: 'GPT-6 Luna', thinkingLevels: [] }],
-  })).render(
-    { agent: { ...(model ? { model } : {}) } } as unknown as PromptInput,
-    BACKGROUND_CONTEXT,
-  );
+  })).render({ agent: model ? { model } : {} } as unknown as PromptInput, BACKGROUND_CONTEXT);
 
 test("the conversation's own model leads the list, so the cap never hides it", async () => {
   const text = await render({ provider: 'openai', modelId: 'gpt-6-luna' });

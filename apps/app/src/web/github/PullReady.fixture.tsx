@@ -6,13 +6,13 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/components.css';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
-  type AnyRootRoute,
   createMemoryHistory,
   createRootRoute,
   createRoute,
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import type { AnyRootRoute } from '@tanstack/react-router';
 import { Toasts } from '@visor/ui/Toasts';
 import { createRoot } from 'react-dom/client';
 

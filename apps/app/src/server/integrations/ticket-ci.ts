@@ -18,7 +18,8 @@ import { ItemDoc } from '~/server/workflow/documents';
 import { pullRequestsOf } from '~/server/workflow/pulls';
 import { chatCheckout } from '~/server/workspaces/diff';
 
-import { type CiScope, type CiViewDependencies, createCiViewService } from './ci-view';
+import { createCiViewService } from './ci-view';
+import type { CiScope, CiViewDependencies } from './ci-view';
 import { jiraBrowseLink } from './external-links';
 
 export type TicketCiDependencies = {
@@ -190,8 +191,9 @@ const readLinks = async (
 
     if (item.linkedTicket) result.jira = link(item.linkedTicket.key);
 
-    if (tickets.length)
+    if (tickets.length) {
       result.linkedJira = Object.fromEntries(tickets.map(({ key }) => [key, link(key)]));
+    }
   } else if (item.source === 'jira') {
     const source = await dependencies.harness.snapshot(JiraSourceLinkDoc, owner, context);
 

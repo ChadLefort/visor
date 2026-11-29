@@ -5,7 +5,8 @@ import { toolRegistration } from '@visor/shared/tool-catalog';
 import { personalSection, requirePersonal } from '~/server/chats/capabilities';
 import { textOutput } from '~/server/tools/text-output';
 
-import { describeFailure, fenced, type Scripts } from './scripts';
+import { describeFailure, fenced } from './scripts';
+import type { Scripts } from './scripts';
 
 const runScriptTool = (scripts: Scripts) =>
   defineTool({

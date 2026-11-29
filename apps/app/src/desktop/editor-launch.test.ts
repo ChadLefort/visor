@@ -1,18 +1,11 @@
 import { expect, test } from 'bun:test';
 
-import {
-  type EditorPreferences,
-  EditorPreferencesSchema,
-  EditorTargetSchema,
-} from '@visor/shared/code/editor';
+import { EditorPreferencesSchema, EditorTargetSchema } from '@visor/shared/code/editor';
+import type { EditorPreferences } from '@visor/shared/code/editor';
 import * as z from 'zod';
 
-import {
-  type EditorCommand,
-  type EditorRunner,
-  launchEditor,
-  runEditorCommand,
-} from './editor-launch';
+import { launchEditor, runEditorCommand } from './editor-launch';
+import type { EditorCommand, EditorRunner } from './editor-launch';
 
 const home = 'http://127.0.0.1:3141';
 const origin = 'https://remote.example:3141';
@@ -146,7 +139,7 @@ test('Herdr creates a workspace at the project root, then Neovim in the returned
         'pane',
         'run',
         'pane-123',
-        "nvim +42 -- '/home/me/my project/src/a'\\''$(touch nope).ts'",
+        String.raw`nvim +42 -- '/home/me/my project/src/a'\''$(touch nope).ts'`,
       ],
     },
   ]);
@@ -229,13 +222,14 @@ test('existing Herdr machine labels with spaces remain one argv value', async ()
     ['--machine', 'iMac'],
   ]);
 
-  for (const herdrMachine of ['', ' ', '-option', 'i\nMac', ' iMac', 'x'.repeat(101)])
+  for (const herdrMachine of ['', ' ', '-option', 'i\nMac', ' iMac', 'x'.repeat(101)]) {
     expect(
       z.validate(EditorPreferencesSchema, {
         editor: 'herdr',
         hosts: [{ origin, ssh: 'work-alias', herdrMachine }],
       }),
     ).toBe(false);
+  }
 });
 
 test('launcher errors are reported instead of falling back to another editor or local file', async () => {
@@ -264,10 +258,11 @@ test('untrusted preferences, SSH options, target escapes and malformed lines are
     'ssh://user:secret@host',
     'host\nsh',
     '',
-  ])
+  ]) {
     expect(
       z.validate(EditorPreferencesSchema, { editor: 'vscode', hosts: [{ origin, ssh }] }),
     ).toBe(false);
+  }
 
   expect(z.validate(EditorPreferencesSchema, { editor: 'custom command', hosts: [] })).toBe(false);
   expect(z.validate(EditorPreferencesSchema, { editor: 'vscode', hosts: [], command: 'sh' })).toBe(
@@ -288,9 +283,11 @@ test('untrusted preferences, SSH options, target escapes and malformed lines are
     '/home/me/my project/../secret',
     '/home/me/my project/a\nfile',
     '/home/me/my project-other/file',
-  ])
+  ]) {
     expect(z.validate(EditorTargetSchema, { ...target, file })).toBe(false);
+  }
 
-  for (const line of [-1, 0, 1.5, Infinity, 10_000_001])
+  for (const line of [-1, 0, 1.5, Infinity, 10_000_001]) {
     expect(z.validate(EditorTargetSchema, { ...target, line })).toBe(false);
+  }
 });

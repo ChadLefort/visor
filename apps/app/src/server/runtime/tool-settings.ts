@@ -23,12 +23,13 @@ export const installExtensions = (
 ) => {
   const off = turnedOff(disabled);
 
-  for (const extension of extensions)
+  for (const extension of extensions) {
     registry.install(
       extension.tools && off.size
         ? { ...extension, tools: extension.tools.filter((tool) => !off.has(tool.name)) }
         : extension,
     );
+  }
 };
 
 // Only tools the model calls: helpers that only scripts call, like code mode's, stay out of the list,

@@ -4,13 +4,9 @@ import type { Context } from '@earendil-works/chord/context';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { MAX_LINKS } from '@visor/shared/links';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { recentTodo, type TodoInput, type TodoPage } from '@visor/shared/todo-list';
-import {
-  type TodoDoneQuery,
-  type TodoEdit,
-  type TodoMove,
-  type TodoRevision,
-} from '@visor/shared/todo-requests';
+import { recentTodo } from '@visor/shared/todo-list';
+import type { TodoInput, TodoPage } from '@visor/shared/todo-list';
+import type { TodoDoneQuery, TodoEdit, TodoMove, TodoRevision } from '@visor/shared/todo-requests';
 import { sameWords } from '@visor/shared/todo-start';
 
 import { ownerOf } from '~/server/auth/owner';
@@ -25,9 +21,9 @@ import {
   parseTodo,
   publicTodo,
   requireTodo,
-  type StoredTodo,
   TodoListDoc,
 } from './documents';
+import type { StoredTodo } from './documents';
 
 type TodoActionOptions = FeatureContext & {
   owner?: OwnerPrincipal;

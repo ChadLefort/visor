@@ -1,9 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import {
-  type CameraAction,
   cameraFromPath,
-  type CameraState,
   INITIAL_CAMERA,
   keepVideoFeedback,
   parseCameraEvent,
@@ -12,6 +10,7 @@ import {
   remoteCandidate,
   signal,
 } from './signalling';
+import type { CameraAction, CameraState } from './signalling';
 
 const SESSION = '2f1d3c4b-5a69-4788-9a0b-1c2d3e4f5a6b';
 const FIRST = { candidate: 'candidate:1 1 udp 1 192.0.2.9 40000 typ host', sdpMid: '0' };

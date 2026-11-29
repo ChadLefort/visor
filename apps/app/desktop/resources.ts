@@ -36,8 +36,9 @@ export const inspectResources = async (root: string, forbiddenText: string[] = [
       const path = join(directory, name);
       const resourcePath = relative(root, path).split(sep).join('/');
 
-      if (!allowedResourcePath(resourcePath))
+      if (!allowedResourcePath(resourcePath)) {
         throw new Error(`Forbidden packaged resource: ${resourcePath}`);
+      }
 
       const stat = await lstat(path);
 

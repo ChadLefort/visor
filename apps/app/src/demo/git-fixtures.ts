@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 
 import { commitScope } from '@visor/shared/diff-scopes';
 import type { GitTarget } from '@visor/shared/git';
-import { type TicketState } from '@visor/shared/types';
+import type { TicketState } from '@visor/shared/types';
 
 import { createAvatars } from '~/server/git/avatars';
 import { createGit } from '~/server/git/service';
@@ -48,10 +48,10 @@ const steady = (root: string, value: unknown) =>
   JSON.parse(
     JSON.stringify(value)
       .replaceAll(root, '/demo')
-      .replace(/"confirm":"[^"]+"/g, '"confirm":"confirm-token"')
-      .replace(/"undo":"[^"]+"/g, '"undo":"undo-id"')
-      .replace(/"cursor":"[^"]+"/g, '"cursor":"next-page"')
-      .replace(/"capturedAt":"[^"]+"/g, '"capturedAt":"2026-11-22T16:00:00.000Z"'),
+      .replaceAll(/"confirm":"[^"]+"/g, '"confirm":"confirm-token"')
+      .replaceAll(/"undo":"[^"]+"/g, '"undo":"undo-id"')
+      .replaceAll(/"cursor":"[^"]+"/g, '"cursor":"next-page"')
+      .replaceAll(/"capturedAt":"[^"]+"/g, '"capturedAt":"2026-11-22T16:00:00.000Z"'),
   );
 
 const pushElsewhere = (repository: string) => {

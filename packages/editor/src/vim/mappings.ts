@@ -1,12 +1,13 @@
 import { EditorView } from '@codemirror/view';
 import { getCM, Vim } from '@replit/codemirror-vim';
-import { checkVimMapping, type VimMapping } from '@visor/shared/code/vim-mappings';
+import { checkVimMapping } from '@visor/shared/code/vim-mappings';
+import type { VimMapping } from '@visor/shared/code/vim-mappings';
 import { subscribeKeybindings, vimMappings } from '@visor/ui/keys/keymap';
 import { handMappedLeaderTo } from '@visor/ui/keys/vim-leader';
 
 // Space is already a key of Vim's own, which would go first, and the leader keys see it before Vim
 // does. So those mappings go in under a character nothing else types, for the leader keys to press.
-const FIRST_SPACE_KEY = 0xe100;
+const FIRST_SPACE_KEY = 0xe1_00;
 
 const spaceKeys = new Map<string, string>();
 

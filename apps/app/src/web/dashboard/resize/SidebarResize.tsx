@@ -1,9 +1,7 @@
-import {
-  clampSidebarWidth,
-  SIDEBAR_LIMITS,
-  type SidebarSide,
-} from '@visor/shared/appearance/sidebar-widths';
-import { type FC, useEffect, useRef, useState } from 'react';
+import { clampSidebarWidth, SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
+import type { SidebarSide } from '@visor/shared/appearance/sidebar-widths';
+import { useEffect, useRef, useState } from 'react';
+import type { FC } from 'react';
 
 import { commitSidebarWidth, setSidebarWidth } from '~/web/preferences/sidebar-widths';
 
@@ -28,10 +26,11 @@ const useSidebarSize = (side: SidebarSide) => {
       const reserved = side === 'navigation' ? MAIN_ROOM : CONVERSATION_ROOM;
       const max = Math.max(limits.min, Math.min(limits.max, parent.clientWidth - reserved));
 
-      if (width > 0)
+      if (width > 0) {
         setSize((previous) =>
           previous.width === width && previous.max === max ? previous : { width, max },
         );
+      }
     };
 
     // The observer's first call measures once the page has laid out. Measuring here as well would

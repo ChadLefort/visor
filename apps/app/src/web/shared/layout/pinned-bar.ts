@@ -19,8 +19,9 @@ export const showPinnedBar = (inside: Element) => {
   const bar = inside.closest('[data-pinned-bar]');
   const active = document.activeElement;
 
-  if (bar && !bar.contains(active) && active instanceof HTMLElement && !bar.checkVisibility())
+  if (bar && !bar.contains(active) && active instanceof HTMLElement && !bar.checkVisibility()) {
     active.blur();
+  }
 };
 
 export const revealTypedField = () => {
@@ -31,8 +32,9 @@ export const revealTypedField = () => {
     !field.matches(':read-write') ||
     field.closest('[data-pinned-bar]') ||
     !matchMedia(TOUCH_PHONE).matches
-  )
+  ) {
     return;
+  }
 
   field.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 };

@@ -7,16 +7,15 @@ import {
   DIVIDER,
   offActions,
   paletteViews,
-  type Place,
   PLACES,
   railGroups,
   railOrder,
   sidebarLayout,
-  type View,
   viewOn,
   VIEWS,
   viewShown,
 } from './views';
+import type { Place, View } from './views';
 
 const ids = (groups: Place[][]): string[][] => groups.map((group) => group.map(({ id }) => id));
 

@@ -1,13 +1,7 @@
 import { basename } from 'node:path';
 
-import {
-  type EditorId,
-  type EditorPreferences,
-  EditorPreferencesSchema,
-  EDITORS,
-  type EditorTarget,
-  EditorTargetSchema,
-} from '@visor/shared/code/editor';
+import { EditorPreferencesSchema, EDITORS, EditorTargetSchema } from '@visor/shared/code/editor';
+import type { EditorId, EditorPreferences, EditorTarget } from '@visor/shared/code/editor';
 import { singleQuote } from '@visor/shared/shell-quote';
 import * as z from 'zod';
 
@@ -73,15 +67,17 @@ export const runEditorCommand: EditorRunner = async ({ binary, args }) => {
   });
 
   // Past the output limit it's stopped too, and that's a failed open rather than a slow one.
-  if (result.signal !== null && !result.overLimit)
+  if (result.signal !== null && !result.overLimit) {
     throw new Error(
       'The editor launcher timed out. Check the editor or SSH connection and try again.',
     );
+  }
 
-  if (!result.ok)
+  if (!result.ok) {
     throw new Error(
       `${binary} could not open the project. Check its installation and SSH setup; for Herdr, connect the saved machine first.`,
     );
+  }
 
   return result.stdout;
 };
@@ -107,8 +103,9 @@ const paneId = (output: string) => {
         'pane_id' in pane &&
         typeof pane.pane_id === 'string' &&
         /^[A-Za-z0-9:_-]{1,200}$/.test(pane.pane_id)
-      )
+      ) {
         return pane.pane_id;
+      }
     }
   }
 
@@ -116,10 +113,11 @@ const paneId = (output: string) => {
 };
 
 const openSystem = async (target: EditorTarget, platform: NodeJS.Platform, run: EditorRunner) => {
-  if (platform !== 'darwin')
+  if (platform !== 'darwin') {
     throw new Error(
       'System default text-editor launching is available on macOS. Choose VS Code, Zed or Herdr on this computer instead.',
     );
+  }
 
   await run({ binary: '/usr/bin/open', args: ['-b', 'com.apple.finder', target.project] });
 
@@ -128,10 +126,11 @@ const openSystem = async (target: EditorTarget, platform: NodeJS.Platform, run: 
 };
 
 const vscodeCommand = ({ project, file, line }: EditorTarget, ssh?: string): EditorCommand => {
-  if (file && /\.code-workspace$/i.test(file))
+  if (file && /\.code-workspace$/i.test(file)) {
     throw new Error(
       'VS Code treats this file as a workspace switch. Open the whole project instead, then open the file inside the editor.',
     );
+  }
 
   const args = ['--new-window'];
 
@@ -205,27 +204,34 @@ export const launchEditor = async ({
   run = runEditorCommand,
   platform = process.platform,
 }: EditorLaunchOptions) => {
-  if (!z.validate(EditorPreferencesSchema, preferences) || !z.validate(EditorTargetSchema, target))
+  if (
+    !z.validate(EditorPreferencesSchema, preferences) ||
+    !z.validate(EditorTargetSchema, target)
+  ) {
     throw new Error('Invalid editor target or preferences.');
+  }
 
   const remote = origin !== home;
   const mapping = remote ? preferences.hosts.find((host) => host.origin === origin) : undefined;
   const { editor } = preferences;
 
-  if (remote && editor === 'system')
+  if (remote && editor === 'system') {
     throw new Error(
       'System default cannot open remote projects over SSH. Choose VS Code, Zed or Herdr in Settings → Editor. No files were downloaded.',
     );
+  }
 
-  if (remote && !mapping)
+  if (remote && !mapping) {
     throw new Error(
       'Add an SSH host for this instance in Settings → Editor. Remote paths are never opened locally.',
     );
+  }
 
-  if (remote && editor === 'herdr' && !mapping?.herdrMachine)
+  if (remote && editor === 'herdr' && !mapping?.herdrMachine) {
     throw new Error(
       'Set this instance’s existing Herdr machine label in Settings → Editor. Prepare and connect it in Herdr first; Visor never installs a remote Herdr server.',
     );
+  }
 
   switch (editor) {
     case 'system':

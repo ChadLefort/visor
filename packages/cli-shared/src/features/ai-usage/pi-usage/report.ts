@@ -1,11 +1,13 @@
 import {
   isUsageCurrency,
-  type PiUsageFamily,
   PROVIDER_USAGE_UNITS,
-  type ProviderUsageErrorReason,
-  type ProviderUsageReading,
   usageShare,
   usageText,
+} from '@visor/shared/models/provider-usage';
+import type {
+  PiUsageFamily,
+  ProviderUsageErrorReason,
+  ProviderUsageReading,
 } from '@visor/shared/models/provider-usage';
 import { z } from 'zod';
 
@@ -185,20 +187,26 @@ export const toProviderResult = (
 
   const { data } = parsed;
 
-  if (data.status === 'ready')
+  if (data.status === 'ready') {
     return data.providerId === family && data.report.providerId === family
       ? readyResult(provider, data.report)
       : createProviderErrorResult(provider, 'Usage unavailable');
+  }
 
   const keyOnly = signIn === 'key' && OAUTH_ONLY.has(family);
 
-  if (data.reason === 'unsupported' || (data.reason === 'auth-unavailable' && (!signIn || keyOnly)))
+  if (
+    data.reason === 'unsupported' ||
+    (data.reason === 'auth-unavailable' && (!signIn || keyOnly))
+  ) {
     return null;
+  }
 
   // Only a sign-in Pi's provider turned down has to be renewed; one Pi couldn't refresh just now
   // keeps its last reading.
-  if (data.reason === 'auth-unavailable' && signIn === 'oauth' && problem === 'sign-in')
+  if (data.reason === 'auth-unavailable' && signIn === 'oauth' && problem === 'sign-in') {
     return { ...createProviderErrorResult(provider, 'Sign in again'), signInRequired: true };
+  }
 
   const reason =
     data.reason === 'auth-unavailable' && problem === 'transient'

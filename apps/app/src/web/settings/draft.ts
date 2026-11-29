@@ -1,5 +1,6 @@
 import { MAX_MANAGED_PORTS } from '@visor/shared/network';
-import { type SettingsValues, SettingsValuesSchema } from '@visor/shared/settings';
+import { SettingsValuesSchema } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings';
 import * as z from 'zod/mini';
 
 export type SettingsGroupProps = {
@@ -72,13 +73,15 @@ export const portRangeProblem = (range: SettingsValues['managedPortRange']) => {
 
   if (Number.isNaN(range.max)) return 'Set the last port too, or clear both for the default range.';
 
-  if (Number.isNaN(range.min))
+  if (Number.isNaN(range.min)) {
     return 'Set the first port too, or clear both for the default range.';
+  }
 
   if (range.min > range.max) return "The first port can't be above the last.";
 
-  if (range.max - range.min >= MAX_MANAGED_PORTS)
+  if (range.max - range.min >= MAX_MANAGED_PORTS) {
     return `Use ${MAX_MANAGED_PORTS.toLocaleString('en-US')} ports at most.`;
+  }
 
   return undefined;
 };

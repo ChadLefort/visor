@@ -5,7 +5,8 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { configure, getConfig, type LogRecord } from '@logtape/logtape';
+import { configure, getConfig } from '@logtape/logtape';
+import type { LogRecord } from '@logtape/logtape';
 import type { Message } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 
@@ -16,7 +17,8 @@ import { createPlanningContext } from '~/server/planning/context';
 import type { Application } from '~/server/runtime/application';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
-import { BoardDoc, ItemDoc, type StoredItem } from '~/server/workflow/documents';
+import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 
 import { createChatPruner, pruneChats } from './prune';
 import type { ChatTurn } from './turn';
@@ -82,8 +84,9 @@ const chat = async (app: Application, days: number, change: Partial<StoredItem> 
   await app.harness.commit(async (tx) => {
     const doc = await tx.doc(ItemDoc, id);
 
-    if (doc.item)
+    if (doc.item) {
       Object.assign(doc.item, { updatedAt: new Date(NOW - days * DAY).toISOString(), ...change });
+    }
   }, BACKGROUND_CONTEXT);
 
   return key;

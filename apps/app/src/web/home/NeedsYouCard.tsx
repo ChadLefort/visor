@@ -1,25 +1,27 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
 import type { NeedDismissalMode } from '@visor/shared/needs-you-dismissals';
-import { stageNameOf, type Ticket } from '@visor/shared/types';
+import { stageNameOf } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Button } from '@visor/ui/controls';
 import { InstanceMark } from '@visor/ui/InstanceMark';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ShieldCheck } from 'lucide-react';
-import { type FC, type ReactNode, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
 import { chatView } from '~/web/router/workspace-state';
 import { useTicketAction } from '~/web/runs/ticket-actions';
 import {
-  type AttentionItem,
   attentionPlace,
   attentionState,
   isRemote,
   useOpenAttention,
 } from '~/web/tickets/attention';
+import type { AttentionItem } from '~/web/tickets/attention';
 import { AttentionIcon } from '~/web/tickets/AttentionIcon';
 import { needMenu } from '~/web/tickets/need-dismissals';
 import { NeedIcon } from '~/web/tickets/NeedIcon';

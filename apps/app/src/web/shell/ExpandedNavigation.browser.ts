@@ -43,7 +43,8 @@ const headingStart = (page: Page) =>
     .locator('.diff-heading')
     .evaluate(
       (heading) =>
-        heading.getBoundingClientRect().x + parseFloat(getComputedStyle(heading).paddingLeft),
+        heading.getBoundingClientRect().x +
+        Number.parseFloat(getComputedStyle(heading).paddingLeft),
     );
 
 const button = (page: Page, text: string) => page.getByRole('button', { name: text, exact: true });
@@ -77,8 +78,9 @@ const strength = (region: Locator) =>
   region.evaluate((element) => {
     let value = 1;
 
-    for (let node: Element | null = element; node; node = node.parentElement)
+    for (let node: Element | null = element; node; node = node.parentElement) {
       value *= Number(getComputedStyle(node).opacity);
+    }
 
     return value;
   });

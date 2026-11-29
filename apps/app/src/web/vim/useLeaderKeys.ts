@@ -1,20 +1,16 @@
-import {
-  type Chord,
-  definition,
-  type KeyAction,
-  keyActions,
-  parseSequence,
-} from '@visor/shared/keybindings';
-import { available, type Command } from '@visor/ui/commands/registry';
+import { definition, keyActions, parseSequence } from '@visor/shared/keybindings';
+import type { Chord, KeyAction } from '@visor/shared/keybindings';
+import { available } from '@visor/ui/commands/registry';
+import type { Command } from '@visor/ui/commands/registry';
 import {
   chordMatches,
   createKeyReader,
   isMac,
   isModifierOnly,
-  type KeyPress,
   keysFor,
   subscribeKeybindings,
 } from '@visor/ui/keys/keymap';
+import type { KeyPress } from '@visor/ui/keys/keymap';
 import { runMappedLeader, startsMappedLeader } from '@visor/ui/keys/vim-leader';
 import { KEY_OVERLAY, VIM_ATTRIBUTE, VIM_SELECTOR } from '@visor/ui/vim/dom';
 import { isEditable } from '@visor/ui/vim/keys';
@@ -36,8 +32,9 @@ export const offered = (action: KeyAction, commands: readonly Command[]) => {
   if (
     definition(action).page === 'outside-code' &&
     commands.some(({ leader }) => leader === 'leader.code-terminal')
-  )
+  ) {
     return false;
+  }
 
   return (
     action === 'leader.back' ||
@@ -151,8 +148,9 @@ export const useLeaderKeys = () => {
       event.defaultPrevented ||
       event.isComposing ||
       isModifierOnly(event)
-    )
+    ) {
       return;
+    }
 
     const [target] = event.composedPath();
 

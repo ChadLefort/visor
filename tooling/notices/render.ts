@@ -5,7 +5,7 @@ import type { Flag } from './licenses';
 const GENERATED =
   'Written by `bun run notices` from `bun.lock`, the installed packages and the sources each download is built from. Edit `tooling/notices`, not this file.';
 
-const cell = (value: string) => value.replace(/\|/g, '\\|').replace(/\n/g, ' ');
+const cell = (value: string) => value.replaceAll('|', String.raw`\|`).replaceAll('\n', ' ');
 
 const label = (entry: Entry) =>
   [
@@ -101,7 +101,7 @@ type Seen = { entry: Entry; downloads: Set<string> };
 const everything = (all: Download[]) => {
   const seen = new Map<string, Seen>();
 
-  for (const download of all)
+  for (const download of all) {
     for (const entry of download.entries) {
       const key = `${entry.name}@${entry.version}`;
       const known = seen.get(key) ?? { entry, downloads: new Set() };
@@ -109,6 +109,7 @@ const everything = (all: Download[]) => {
       known.downloads.add(download.title);
       seen.set(key, known);
     }
+  }
 
   return [...seen.values()];
 };

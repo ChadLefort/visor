@@ -1,13 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useSearch } from '@tanstack/react-router';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
-import {
-  type GithubCheck,
-  type GithubComment,
-  type GithubPull,
-  type GithubPullDetail,
-  type GithubThread,
-  pullTicket,
+import { pullTicket } from '@visor/shared/github';
+import type {
+  GithubCheck,
+  GithubComment,
+  GithubPull,
+  GithubPullDetail,
+  GithubThread,
 } from '@visor/shared/github';
 import { call } from '@visor/ui/api';
 import { GithubIcon } from '@visor/ui/BrandIcons';
@@ -27,7 +27,8 @@ import {
   PencilLine,
   Reply,
 } from 'lucide-react';
-import { type FC, type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { useLinkedProjectKeys } from '~/web/jira/useJiraBoard';
 import { FeedComposer } from '~/web/panels/FeedComposer';
@@ -38,14 +39,16 @@ import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
 import { Markdown } from '~/web/shared/markdown/Markdown';
 import { Initials } from '~/web/shared/PhotoAvatar';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
-import { type ReviewDraftState, useReviewDraft } from '~/web/shared/review/draft';
+import { useReviewDraft } from '~/web/shared/review/draft';
+import type { ReviewDraftState } from '~/web/shared/review/draft';
 import { ExpandedRail } from '~/web/shell/ExpandedNavigation';
 
 import { ChecksSkeleton } from './ChecksSkeleton';
 import { CiStatusIcon } from './CiStatusIcon';
 import { mergeFact } from './merge-fact';
 import { Avatar, DiffStat, PullStateIcon, StackPlace } from './parts';
-import { type PullChat, usePullChat } from './pull-chat';
+import { usePullChat } from './pull-chat';
+import type { PullChat } from './pull-chat';
 import { pullKey, useRememberPull } from './pull-shape';
 import { PullChecks } from './PullChecks';
 import { PullDescription } from './PullDescription';
@@ -118,7 +121,7 @@ const CommentCard: FC<CommentCardProps> = ({ comment, onQuote, pull }) => {
     <Markdown html imagePolicy={pull} className="feed-card-body" text={comment.body} />
   );
 
-  if (comment.collapsed && body)
+  if (comment.collapsed && body) {
     return (
       <details className="feed-card feed-card-collapsible">
         <summary className="feed-card-heading">
@@ -127,6 +130,7 @@ const CommentCard: FC<CommentCardProps> = ({ comment, onQuote, pull }) => {
         {body}
       </details>
     );
+  }
 
   return (
     <article ref={card} className="feed-card" data-review={comment.review}>

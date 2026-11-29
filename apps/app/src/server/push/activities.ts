@@ -2,14 +2,14 @@ import { isArchived } from '@visor/shared/archive';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { statusLine } from '@visor/shared/needs-you-words';
 import {
-  type ApnsRelayRequest,
   LIVE_ACTIVITY_DISMISS_S,
   LIVE_ACTIVITY_HIDDEN_ORIGINS,
   LIVE_ACTIVITY_LIMITS,
-  type LiveActivityContent,
 } from '@visor/shared/push';
+import type { ApnsRelayRequest, LiveActivityContent } from '@visor/shared/push';
 import { maskSecrets } from '@visor/shared/secret-text';
-import { type ChatOrigin, isChat, stageNameOf, type Ticket } from '@visor/shared/types';
+import { isChat, stageNameOf } from '@visor/shared/types';
+import type { ChatOrigin, Ticket } from '@visor/shared/types';
 
 import { clip } from '~/server/chats/text';
 
@@ -34,8 +34,9 @@ const activityStatus = (ticket: Ticket): RunStatus => {
     ticket.status === 'approval' ||
     ticket.status === 'blocked' ||
     ticket.status === 'completed'
-  )
+  ) {
     return ticket.status;
+  }
 
   return ticket.question ? 'question' : 'done';
 };
@@ -77,7 +78,7 @@ const runOf = (ticket: Ticket, startedAt: number): ActivityRun => {
     startedAt,
   };
 
-  if (isChat(ticket))
+  if (isChat(ticket)) {
     return {
       ...run,
       stage: shown(activityLine(ticket), LIVE_ACTIVITY_LIMITS.stage),
@@ -85,6 +86,7 @@ const runOf = (ticket: Ticket, startedAt: number): ActivityRun => {
       stageCount: 1,
       chat: true,
     };
+  }
 
   return {
     ...run,
@@ -237,13 +239,14 @@ const updateActivity = async (activity: ApnsStartToken, input: SyncInput, sync: 
   });
 
   // An ended activity takes no more pushes; a failed end is tried again next time.
-  if (!content)
+  if (!content) {
     return (
       (await input.send(
         activity,
         endMessage(endedContent(previous, sync.conversations), input.now),
       )) === 'failed'
     );
+  }
 
   if (JSON.stringify(content) === JSON.stringify(previous)) return true;
 
@@ -270,14 +273,17 @@ const startActivities = async (began: Ticket[], input: SyncInput, sync: Sync) =>
 
   // A phone's activity token arrived, or what its start showed is over, so a phone whose start
   // never came back can have the next one.
-  for (const [device, sent] of pending)
-    if (input.activities.some((activity) => activity.device === device) || !contentAfter(sent))
+  for (const [device, sent] of pending) {
+    if (input.activities.some((activity) => activity.device === device) || !contentAfter(sent)) {
       pending.delete(device);
+    }
+  }
 
   const content = contentAfter(undefined);
 
-  if (!content || !began.some((ticket) => startsActivity(ticket, input, input.now)))
+  if (!content || !began.some((ticket) => startsActivity(ticket, input, input.now))) {
     return input.starts;
+  }
 
   const phones = input.starts.filter(
     (start) =>
@@ -355,8 +361,9 @@ export const createActivitySync = () => {
 
       const activities = input.activities.filter((_, index) => kept[index]);
 
-      for (const token of sent.keys())
+      for (const token of sent.keys()) {
         if (!activities.some((activity) => activity.token === token)) sent.delete(token);
+      }
 
       return {
         activities,

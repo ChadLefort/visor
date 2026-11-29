@@ -2,13 +2,13 @@ import {
   MAX_THEME_NAME,
   PALETTE_KEYS,
   PALETTE_LABELS,
-  type PaletteKey,
   SYNTAX_THEMES,
-  type Theme,
 } from '@visor/shared/appearance/themes';
+import type { PaletteKey, Theme } from '@visor/shared/appearance/themes';
 import { Button, Input, Segment } from '@visor/ui/controls';
 import { ChevronDown } from 'lucide-react';
-import { type FC, useEffect } from 'react';
+import { useEffect } from 'react';
+import type { FC } from 'react';
 import {
   ColorField,
   ColorPicker,

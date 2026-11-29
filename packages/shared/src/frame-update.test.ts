@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
-import { type FrameApp, frameUpdateRefusal } from './frame-update';
+import { frameUpdateRefusal } from './frame-update';
+import type { FrameApp } from './frame-update';
 
 const signer = 'a'.repeat(64);
 

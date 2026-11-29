@@ -29,7 +29,7 @@ const githubPanel = () => {
       return '{}';
     }
 
-    if (args.includes('id=PRRT_outdated'))
+    if (args.includes('id=PRRT_outdated')) {
       return JSON.stringify({
         data: {
           node: {
@@ -39,6 +39,7 @@ const githubPanel = () => {
           },
         },
       });
+    }
 
     reads += 1;
 
@@ -90,8 +91,9 @@ const githubPanel = () => {
   const handleRequest = async (request: Request) => {
     const path = new URL(request.url).pathname;
 
-    if (path === '/api/github/pulls/fixture/ready/1')
+    if (path === '/api/github/pulls/fixture/ready/1') {
       return Response.json(await panel.readPull('fixture/ready', 1));
+    }
 
     if (path === '/api/github/pulls/fixture/ready/1/threads/resolve') {
       const { thread } = (await request.json()) as { thread: string };

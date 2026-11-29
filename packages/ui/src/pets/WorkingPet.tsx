@@ -28,7 +28,8 @@ import codexWavingStill from './assets/codex-waving-still.png';
 import codexWavingGif from './assets/codex-waving.gif';
 import copilotFlyingStill from './assets/copilot-flying-still.png';
 import copilotFlyingGif from './assets/copilot-flying.gif';
-import { type Pet, petTitle } from './pick';
+import { petTitle } from './pick';
+import type { Pet } from './pick';
 import './assets/pets.css';
 
 type Art = [animated: string, still: string];

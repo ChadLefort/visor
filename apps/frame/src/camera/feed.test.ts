@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test, vi } from 'bun:test';
 
 import type { CameraView } from './connect';
-import { type CameraFeed, createFeeds } from './feed';
+import { createFeeds } from './feed';
+import type { CameraFeed } from './feed';
 import { INITIAL_CAMERA } from './signalling';
 
 const fakeOpen = () => {

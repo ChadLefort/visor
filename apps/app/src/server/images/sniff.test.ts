@@ -25,6 +25,7 @@ test('anything else, or too little, is not a picture', () => {
     bytes('GIF88a'),
     bytes('RIFF', [0, 0, 0, 0], 'WAVE'),
     bytes('<svg xmlns="http://www.w3.org/2000/svg"/>'),
-  ])
+  ]) {
     expect(sniffImageType(value)).toBeUndefined();
+  }
 });

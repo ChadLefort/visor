@@ -1,12 +1,12 @@
-import {
-  type DeployEvent,
-  type DeployJsonEvent,
-  DeployJsonEventSchema,
-  type DeployJsonRequest,
-  type DeployOptions,
-  type DeployPlan,
-  type DeployRun,
-  type DeploySelection,
+import { DeployJsonEventSchema } from '@visor/shared/deploy';
+import type {
+  DeployEvent,
+  DeployJsonEvent,
+  DeployJsonRequest,
+  DeployOptions,
+  DeployPlan,
+  DeployRun,
+  DeploySelection,
 } from '@visor/shared/deploy';
 
 import { killWithGrace } from '~/lib/process-termination.server';
@@ -45,8 +45,9 @@ const readLines = async (
   for (let read = await reader.read(); !read.done; read = await reader.read()) {
     buffered += read.value;
 
-    if (buffered.length > LINE_LIMIT)
+    if (buffered.length > LINE_LIMIT) {
       throw new DeployError('visor answered with more than a deploy needs.');
+    }
 
     const lines = buffered.split('\n');
 
@@ -120,8 +121,9 @@ const single = async <T extends 'options' | 'plan' | 'runs'>(
 
   if (parsed.success && parsed.data.type === 'error') throw new DeployError(parsed.data.message);
 
-  if (!parsed.success || !answers(parsed.data, request.action))
+  if (!parsed.success || !answers(parsed.data, request.action)) {
     throw new DeployError('visor didn’t answer.');
+  }
 
   return parsed.data;
 };

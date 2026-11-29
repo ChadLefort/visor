@@ -6,11 +6,14 @@ import {
   useRouterState,
   useSearch,
 } from '@tanstack/react-router';
-import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
+import { conversationsOf } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
-import { isChat, type Ticket } from '@visor/shared/types';
+import { isChat } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import type { ViewId } from '@visor/shared/views';
-import { carriesItem, ITEM_PATHS, type ItemView } from '@visor/shared/web-shell';
+import { carriesItem, ITEM_PATHS } from '@visor/shared/web-shell';
+import type { ItemView } from '@visor/shared/web-shell';
 import { growOver, shrinkBack } from '@visor/ui/disclosure-motion';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { useEffect } from 'react';
@@ -19,7 +22,8 @@ import { cachedConversation } from '~/web/archive/archive';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { dockedSidebar, workspaceMain } from '~/web/shell/workspace-elements';
 
-import { type DashboardSearch, DashboardSearchSchema, viewFromPath, viewPath } from './search';
+import { DashboardSearchSchema, viewFromPath, viewPath } from './search';
+import type { DashboardSearch } from './search';
 
 // A ticket continued as a chat, or a chat whose local task started, keeps its key, so the dashboard
 // decides what an item is, or for one it doesn't list, like an archived chat, the item `known`.

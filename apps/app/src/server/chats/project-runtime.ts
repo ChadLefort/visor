@@ -1,6 +1,7 @@
 import { isChat } from '@visor/shared/types';
 
-import { createProjectActions, type ProjectActions } from '~/server/chats/projects';
+import { createProjectActions } from '~/server/chats/projects';
+import type { ProjectActions } from '~/server/chats/projects';
 import { readBoardItems } from '~/server/conversations/board-items';
 import type { FolderRules } from '~/server/folders/owner-folders';
 import type { FeatureContext } from '~/server/runtime/feature-context';
@@ -13,8 +14,9 @@ export const createProjectActionsView = (projects: ProjectActions) => {
   return {
     ...projects,
     projectIcon: async (path: string) => {
-      if (!(await projects.readProjects()).some((project) => project.path === path))
+      if (!(await projects.readProjects()).some((project) => project.path === path)) {
         return undefined;
+      }
 
       return projectIcons(path).catch(
         () => /* The project still opens when its optional icon cannot be read. */ undefined,

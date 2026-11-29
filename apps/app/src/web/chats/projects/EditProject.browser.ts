@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { type EditProjectDto, EditProjectSchema } from '@visor/shared/projects';
+import { EditProjectSchema } from '@visor/shared/projects';
+import type { EditProjectDto } from '@visor/shared/projects';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
 import { dashboard } from '~/web/local-tasks/test-fixtures';
@@ -15,8 +16,9 @@ const projectServer = (path = '/repos/site') => {
   const handleRequest = async (request: Request) => {
     const pathname = new URL(request.url).pathname;
 
-    if (pathname === '/api/dashboard')
+    if (pathname === '/api/dashboard') {
       return Response.json({ ...dashboard, projects: [state.project] });
+    }
 
     if (pathname === '/api/projects/icon') return new Response(null, { status: 404 });
 

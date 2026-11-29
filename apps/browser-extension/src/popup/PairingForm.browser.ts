@@ -22,8 +22,9 @@ const pairingBackend = () => {
       const url = new URL(request.url);
       const origin = server.url.origin;
 
-      if (url.pathname === '/source')
+      if (url.pathname === '/source') {
         return new Response(SOURCE, { headers: { 'content-type': 'text/html' } });
+      }
 
       if (url.pathname.endsWith('/redeem')) {
         state.redeems++;
@@ -33,13 +34,15 @@ const pairingBackend = () => {
           : Response.json({ id: crypto.randomUUID(), origin, token: 'p'.repeat(43) });
       }
 
-      if (url.pathname.endsWith('/instances'))
+      if (url.pathname.endsWith('/instances')) {
         return Response.json({
           instances: [{ name: 'Fixture Visor', url: origin, availability: 'available' }],
         });
+      }
 
-      if (url.pathname.endsWith('/conversations'))
+      if (url.pathname.endsWith('/conversations')) {
         return Response.json({ conversations: [], receivers: [] });
+      }
 
       return new Response(null, { status: 404 });
     },

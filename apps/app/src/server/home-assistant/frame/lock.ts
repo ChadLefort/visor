@@ -1,7 +1,8 @@
 import type { FrameEntity } from '@visor/shared/frame';
 
 import type { LiveEntity } from '../live';
-import { deviceEntities, domainOf, type Registry } from '../registry';
+import { deviceEntities, domainOf } from '../registry';
+import type { Registry } from '../registry';
 import { percent } from './values';
 
 export type LockHome = {

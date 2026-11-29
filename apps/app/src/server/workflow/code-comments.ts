@@ -1,5 +1,6 @@
 import { commentIdsIn } from '@visor/shared/code/comment-ids';
-import { type CommentChange, CommentChangeSchema } from '@visor/shared/conversation';
+import { CommentChangeSchema } from '@visor/shared/conversation';
+import type { CommentChange } from '@visor/shared/conversation';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 
 import type { StoredItem } from './documents';
@@ -12,16 +13,18 @@ const MAX_COMMENT_IDS = 200;
 export const noteSentComments = (item: StoredItem, content: string) => {
   const ids = commentIdsIn(content);
 
-  if (ids.length)
+  if (ids.length) {
     item.commentIds = [...new Set([...(item.commentIds ?? []), ...ids])].slice(-MAX_COMMENT_IDS);
+  }
 };
 
 const isAgents = (item: StoredItem, id: string) =>
   Boolean(item.agentComments?.some((comment) => comment.id === id));
 
 const requireKnown = (item: StoredItem, id: string) => {
-  if (!item.commentIds?.includes(id) && !isAgents(item, id))
+  if (!item.commentIds?.includes(id) && !isAgents(item, id)) {
     throw new Error(`There's no comment ${id} in this conversation.`);
+  }
 };
 
 export const resolveComment = (
@@ -62,10 +65,11 @@ export const addAgentComment = (item: StoredItem, comment: NewComment) => {
 
   const comments = item.agentComments ?? [];
 
-  if (comments.length >= MAX_AGENT_COMMENTS)
+  if (comments.length >= MAX_AGENT_COMMENTS) {
     throw new Error(
       `This conversation already has ${MAX_AGENT_COMMENTS} comments, which is the limit. Say the rest in your reply.`,
     );
+  }
 
   item.agentComments = [...comments, comment];
 };
@@ -79,23 +83,27 @@ export const addCommentReply = (item: StoredItem, reply: NewReply) => {
 
   if (replies.some(({ id }) => id === reply.id)) return;
 
-  if (replies.length >= MAX_REPLIES)
+  if (replies.length >= MAX_REPLIES) {
     throw new Error(
       `This conversation already has ${MAX_REPLIES} replies to comments, which is the limit. Say the rest in your reply.`,
     );
+  }
 
   item.commentReplies = [...replies, reply];
 };
 
 const forget = (item: StoredItem, id: string) => {
-  if (item.agentComments)
+  if (item.agentComments) {
     item.agentComments = item.agentComments.filter((comment) => comment.id !== id);
+  }
 
-  if (item.resolvedComments)
+  if (item.resolvedComments) {
     item.resolvedComments = item.resolvedComments.filter((entry) => entry.id !== id);
+  }
 
-  if (item.commentReplies)
+  if (item.commentReplies) {
     item.commentReplies = item.commentReplies.filter((reply) => reply.to !== id);
+  }
 };
 
 export const changeAgentComment = (item: StoredItem, change: CommentChange, at: string) => {

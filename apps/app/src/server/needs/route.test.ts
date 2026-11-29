@@ -1,13 +1,15 @@
 import { expect, test } from 'bun:test';
 
-import { type Needs, NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you-rows';
+import { NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you-rows';
+import type { Needs } from '@visor/shared/needs-you-rows';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
 import { NOW, ticket } from '~/server/frame/today.fixture';
 
 import { jiraDashboard, needsDependencies } from './needs.fixture';
 import { createNeedsRoutes } from './route';
-import { createNeeds, type NeedsService } from './service';
+import { createNeeds } from './service';
+import type { NeedsService } from './service';
 
 const answer = (revision = '0'): Needs => ({
   rows: [],
@@ -77,8 +79,9 @@ const listen = (response: Response) => {
   };
 
   const needs = async () => {
-    for (let heard = await next(); heard; heard = await next())
+    for (let heard = await next(); heard; heard = await next()) {
       if (heard.event === NEEDS_EVENT) return NeedsSchema.parse(JSON.parse(heard.data));
+    }
 
     return undefined;
   };

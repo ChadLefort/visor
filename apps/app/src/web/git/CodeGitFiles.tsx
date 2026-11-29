@@ -6,7 +6,8 @@ import type { GitFileChange } from '@visor/shared/git';
 import { IconButton } from '@visor/ui/controls';
 import { Bone } from '@visor/ui/Skeleton';
 import { ArrowLeft } from 'lucide-react';
-import { type FC, use } from 'react';
+import { use } from 'react';
+import type { FC } from 'react';
 import { createStore, useStore } from 'zustand';
 
 import type { OutsideTree } from '~/web/diff/DiffBrowser';
@@ -115,8 +116,9 @@ const ChangeFiles: FC<{ folder: string; onOpen: (path: string) => void; onBack: 
 export const CodeGitFiles: EditorGit['Files'] = ({ folder, path, onOpen, onBack }) => {
   const view = parseGitView(path);
 
-  if (view?.kind === 'commit')
+  if (view?.kind === 'commit') {
     return <CommitFiles folder={folder} path={path} id={view.id} onBack={onBack} />;
+  }
 
   return <ChangeFiles folder={folder} onOpen={onOpen} onBack={onBack} />;
 };

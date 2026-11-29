@@ -1,11 +1,9 @@
 import {
-  type Keybindings,
-  type KeybindingsInput,
   KeybindingsInputSchema,
   parseKeybindings,
-  type VimInput,
   VimInputSchema,
 } from '@visor/shared/keybindings';
+import type { Keybindings, KeybindingsInput, VimInput } from '@visor/shared/keybindings';
 import { parseRequest } from '@visor/shared/responses';
 
 import { ownerDoc } from '~/server/database/owner-doc';

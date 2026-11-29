@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { IMAGE_LOGIN, type ModelLoginStatus } from '@visor/shared/setup';
+import { IMAGE_LOGIN } from '@visor/shared/setup';
+import type { ModelLoginStatus } from '@visor/shared/setup';
 import { expect, test } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
@@ -37,7 +38,7 @@ const answerLogins = (image: boolean) => (request: Request) => {
   return undefined;
 };
 
-for (const width of [1440, 2576])
+for (const width of [1440, 2576]) {
   test(`the list of sections is whole from the first paint, image generation and all, at ${width}px`, async ({
     page,
     openFixture,
@@ -55,6 +56,7 @@ for (const width of [1440, 2576])
     await expectSectionStill(page, release, ['.settings-nav-groups li']);
     await expect(rows).toHaveCount(count);
   });
+}
 
 test('a build without image generation drops it once, and keeps it dropped on the next visit', async ({
   page,
@@ -95,12 +97,13 @@ test('the stages keep the canvas above their form from the first frame, while it
     const record = () => {
       const form = document.querySelector('.stage-pipeline > .stage-form');
 
-      if (form)
+      if (form) {
         seen.add(
           document.querySelector('.stage-pipeline > .stage-canvas-frame')
             ? 'below the canvas'
             : 'beside the list',
         );
+      }
 
       Object.assign(window, { stagePlaces: [...seen] });
       requestAnimationFrame(record);
@@ -152,7 +155,7 @@ const SCREENS = ['.se-bar', '.se-strip', '.se-center .frame-stage-frame'];
 for (const [width, height, more] of [
   [1440, 900, ['.se-add-panel', '.se-picked']],
   [390, 844, []],
-] as const)
+] as const) {
   test(`Edit screens keeps its bar, strip, panels and frame in place while it loads, at ${width}px`, async ({
     page,
     openFixture,
@@ -170,6 +173,7 @@ for (const [width, height, more] of [
     await expectSectionStill(page, release, [...SCREENS, ...more]);
     await expect(page.getByRole('grid', { name: 'Tabs, left to right' })).toBeVisible();
   });
+}
 
 const MODELS = ['anthropic', 'openai', 'github-copilot'].map((provider) => ({
   provider,
@@ -323,8 +327,8 @@ const SECTIONS: {
   },
 ];
 
-for (const { section, name, answers, loaded, counts, widths = [1440, 390] } of SECTIONS)
-  for (const width of widths)
+for (const { section, name, answers, loaded, counts, widths = [1440, 390] } of SECTIONS) {
+  for (const width of widths) {
     test(`${name ?? section} loads into its bones without a shift at ${width}px`, async ({
       page,
       openFixture,
@@ -347,6 +351,8 @@ for (const { section, name, answers, loaded, counts, widths = [1440, 390] } of S
       await expectSectionStill(page, release, ['.settings-section', '.field', '.switch']);
       await expect(page.getByText(loaded).first()).toBeVisible();
     });
+  }
+}
 
 const pageTitle = (page: Page) =>
   page.evaluate(() =>
@@ -390,7 +396,7 @@ for (const width of [1440, 390]) {
     await expect(page.getByText('Chrome debugging address (optional)')).toBeVisible();
   });
 
-  for (const section of ['instances', 'account', 'tools'])
+  for (const section of ['instances', 'account', 'tools']) {
     test(`${section} keeps its title in place while Settings loads at ${width}px`, async ({
       page,
       openFixture,
@@ -405,4 +411,5 @@ for (const width of [1440, 390]) {
       ).toBeVisible();
       await expect.poll(() => pageTitle(page)).toEqual(title);
     });
+  }
 }

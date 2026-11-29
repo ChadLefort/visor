@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { capture } from '../src/server/processes/capture';
 import { compileLauncher } from './compile-launcher';
 import { signMacFramework } from './framework-signing';
-import { type InfoPlist, writeInfoPlist } from './info-plist';
+import { writeInfoPlist } from './info-plist';
+import type { InfoPlist } from './info-plist';
 
 const directories: string[] = [];
 let nativeDirectory = '';

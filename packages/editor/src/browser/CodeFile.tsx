@@ -4,7 +4,8 @@ import { codeImageType } from '@visor/shared/images/local-images';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
-import { type FC, lazy, Suspense } from 'react';
+import { lazy, Suspense } from 'react';
+import type { FC } from 'react';
 import { useStore } from 'zustand';
 
 import { FileEditor } from '../file-editor/load-editor';
@@ -32,8 +33,9 @@ const isSvg = (path: string) => codeImageType(path) === 'image/svg+xml';
 export const CodeFile: FC<CodeFileProps> = (props) => {
   const { folder, path, editor, autoFocus } = props;
 
-  if (codeImageType(path) && !isSvg(path))
+  if (codeImageType(path) && !isSvg(path)) {
     return <CodeImage folder={folder} path={path} editor={editor} takeFocus={autoFocus} />;
+  }
 
   return <CodeFileText {...props} />;
 };
@@ -43,7 +45,7 @@ const CodeFileText: FC<CodeFileProps> = ({ folder, path, line, editor, autoFocus
 
   if (file.isPending) return <CodeFileSkeleton label="Opening the file" editor={editor} />;
 
-  if (!file.data)
+  if (!file.data) {
     return (
       <ErrorNotice
         retry={() => {
@@ -53,10 +55,11 @@ const CodeFileText: FC<CodeFileProps> = ({ folder, path, line, editor, autoFocus
         {errorText(file.error)}
       </ErrorNotice>
     );
+  }
 
   const current = file.data.path === path;
 
-  if ('unavailable' in file.data)
+  if ('unavailable' in file.data) {
     return (
       <FileWithoutText
         folder={folder}
@@ -69,6 +72,7 @@ const CodeFileText: FC<CodeFileProps> = ({ folder, path, line, editor, autoFocus
         isPlaceholder={file.isPlaceholderData}
       />
     );
+  }
 
   return (
     <ReadableCodeFile
@@ -102,13 +106,15 @@ const FileWithoutText: FC<FileWithoutTextProps> = ({
   onCursor,
   isPlaceholder,
 }) => {
-  if (isSvg(file.path))
+  if (isSvg(file.path)) {
     return <CodeImage folder={folder} path={file.path} editor={editor} takeFocus={focusEditor} />;
+  }
 
-  if (!file.largeStamp || !editor)
+  if (!file.largeStamp || !editor) {
     return (
       <UnavailableCodeFile folder={folder} file={file} line={line} isPlaceholder={isPlaceholder} />
     );
+  }
 
   if (isPlaceholder) return <CodeFileSkeleton label="Opening the file" editor />;
 
@@ -141,7 +147,7 @@ const LargeCodeFile: FC<LargeCodeFileProps> = ({
 
   if (file.isPending) return <CodeFileSkeleton label="Opening the file" editor />;
 
-  if (!file.data)
+  if (!file.data) {
     return (
       <ErrorNotice
         retry={() => {
@@ -151,11 +157,13 @@ const LargeCodeFile: FC<LargeCodeFileProps> = ({
         {errorText(file.error)}
       </ErrorNotice>
     );
+  }
 
-  if ('unavailable' in file.data)
+  if ('unavailable' in file.data) {
     return (
       <UnavailableCodeFile folder={folder} file={file.data} line={line} isPlaceholder={false} />
     );
+  }
 
   return (
     <ReadableCodeFile
@@ -256,7 +264,7 @@ const FileSurface: FC<FileSurfaceProps> = ({ folder, file, isPlaceholder, editor
   // it mustn't open under this one's name.
   if (editor && isPlaceholder) return <CodeFileSkeleton label="Opening the file" editor />;
 
-  if (editor)
+  if (editor) {
     return (
       <FileEditor
         // Whether it can be edited is settled as it opens, and a big file's far from worth following.
@@ -268,6 +276,7 @@ const FileSurface: FC<FileSurfaceProps> = ({ folder, file, isPlaceholder, editor
         {...view}
       />
     );
+  }
 
   if (isSvg(file.path)) return <CodeImage folder={folder} path={file.path} editor={editor} />;
 

@@ -30,10 +30,11 @@ const ARROWS = {
 
 // Each press finds the target again, since moving focus can unmount the row that had it.
 const press = (target: () => EventTarget | null, key: string, times = 1) => {
-  for (let index = 0; index < times; index += 1)
+  for (let index = 0; index < times; index += 1) {
     target()?.dispatchEvent(
       new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, composed: true }),
     );
+  }
 };
 
 export const pressMotion = (target: () => EventTarget | null, { motion, count }: MotionKey) => {

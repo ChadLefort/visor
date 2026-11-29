@@ -1,6 +1,7 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { FRAME_MS, markPixels, scanEye } from '@visor/cli-shared/theme/logo';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { Logo } from './Logo';
 

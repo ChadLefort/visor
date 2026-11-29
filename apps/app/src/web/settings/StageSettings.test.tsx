@@ -9,12 +9,10 @@ import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
 import type { SettingsSnapshot } from '@visor/shared/settings';
 import {
   DEFAULT_WORKFLOW,
-  type NamedWorkflow,
   RESEARCH_ONLY_WORKFLOW,
   withSplitLane,
-  type WorkflowConfig,
-  type WorkflowStage,
 } from '@visor/shared/workflow-config';
+import type { NamedWorkflow, WorkflowConfig, WorkflowStage } from '@visor/shared/workflow-config';
 
 import { settingsFixture } from './fixtures.test-utils';
 import { renderSettings } from './settings-page.fixture';

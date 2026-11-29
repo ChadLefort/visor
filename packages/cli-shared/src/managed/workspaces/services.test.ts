@@ -141,7 +141,7 @@ await mock.module('execa', async () => {
     execa: (command: string, args: string[], options: Options) => {
       if (command !== 'ps') return actual.execa(command, args, options);
 
-      if (args[0] === '-axo')
+      if (args[0] === '-axo') {
         return Promise.resolve({
           stdout: [...processes.running]
             .map(
@@ -151,6 +151,7 @@ await mock.module('execa', async () => {
             .join('\n'),
           exitCode: 0,
         });
+      }
 
       const running =
         Number(args.at(-1)) === process.pid || processes.running.has(Number(args.at(-1)));
@@ -325,7 +326,7 @@ it.each(['prepare', 'start'])(
     workspace = prepared.workspace;
 
     const run = mock<ContainerRun>(async () => ({ stdout: 'running', exitCode: 0 }));
-    const input = { workspace, services: ['web-api'], portRange: { min: 43100, max: 43200 } };
+    const input = { workspace, services: ['web-api'], portRange: { min: 43_100, max: 43_200 } };
 
     const result = await start(
       provider,
@@ -363,7 +364,7 @@ it('keeps no-host launches on loopback without invoking Docker', async () => {
 
   const result = await start(
     provider,
-    { workspace, services: ['web-api'], portRange: { min: 43201, max: 43300 } },
+    { workspace, services: ['web-api'], portRange: { min: 43_201, max: 43_300 } },
     run,
   );
 
@@ -601,7 +602,7 @@ it('refuses an occupied selected port without killing its new owner or other ser
   processes.started.set(previous, 'unrelated-port-owner');
   processes.occupied.add(3100);
   launches.mockClear();
-  portChecks.mockImplementation(() => setSystemTime(new Date(Date.now() + 3_000)));
+  portChecks.mockImplementation(() => setSystemTime(new Date(Date.now() + 3000)));
   await expect(restart(provider, { workspace, services: ['web-api'] })).rejects.toThrow(
     'Port 3100 for web-api is still in use',
   );
@@ -663,7 +664,7 @@ it('reports the restart failure when releasing its own lease also fails', async 
         ],
       }),
     );
-    setSystemTime(new Date(Date.now() + 3_000));
+    setSystemTime(new Date(Date.now() + 3000));
   });
 
   await expect(restart(provider, { workspace })).rejects.toThrow(

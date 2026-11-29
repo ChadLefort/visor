@@ -65,8 +65,9 @@ const renderGlobe = async (
   paneHost: string | undefined,
   handleRequest?: (request: Request) => Promise<Response | undefined>,
 ) => {
-  if (!customElements.get('electrobun-webview'))
+  if (!customElements.get('electrobun-webview')) {
     customElements.define('electrobun-webview', class extends HTMLElement {});
+  }
 
   const switched: [string, string | undefined][] = [];
 

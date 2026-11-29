@@ -9,22 +9,19 @@ import { MAX_PICK_HTML } from '@visor/shared/browser-pick';
 import manifest from '../manifest.json';
 import { prepareDomCapture } from './capture/dom';
 import { installPicker } from './capture/picker';
-import { type PickerResult, PickerResultSchema } from './capture/picker-result';
+import { PickerResultSchema } from './capture/picker-result';
+import type { PickerResult } from './capture/picker-result';
 import { createCapture } from './capture/screenshot';
 import { sameViewport } from './capture/viewport';
 import { createAuthority } from './connection/authority';
 import { createBackend } from './connection/backend';
-import { type ConnectionEntry, createConnections } from './connection/bindings';
+import { createConnections } from './connection/bindings';
+import type { ConnectionEntry } from './connection/bindings';
 import { createPairingDraft } from './connection/draft';
 import { createControl } from './control/controller';
 import { logFailure } from './log';
-import {
-  type PopupAction,
-  type PopupCommand,
-  type PopupRequest,
-  PopupRequestSchema,
-  type PopupResponse,
-} from './popup-protocol';
+import { PopupRequestSchema } from './popup-protocol';
+import type { PopupAction, PopupCommand, PopupRequest, PopupResponse } from './popup-protocol';
 
 const isPopupSender = (
   sender: chrome.runtime.MessageSender,
@@ -64,8 +61,9 @@ const createCaptureActions = (
       const sourceEpoch = screenshots.epoch(binding.tabId, source.windowId);
 
       const assertSameTab = () => {
-        if (sourceEpoch !== screenshots.epoch(binding.tabId, source.windowId))
+        if (sourceEpoch !== screenshots.epoch(binding.tabId, source.windowId)) {
           throw new Error('The source tab changed. Nothing was imported.');
+        }
       };
 
       await connections.context(binding);
@@ -152,8 +150,9 @@ const createCaptureActions = (
         results.length !== 1 ||
         results[0]?.frameId !== 0 ||
         results[0]?.documentId !== source.documentId
-      )
+      ) {
         throw new Error('The source document changed. Try again.');
+      }
 
       await connections.assertCurrent(entry);
     } catch (error) {
@@ -245,8 +244,9 @@ export const createWorker = (api: typeof chrome, fetcher: typeof fetch = fetch) 
       !sender.documentId ||
       sender.documentLifecycle !== 'active' ||
       !sender.url
-    )
+    ) {
       throw new Error('Untrusted picker result.');
+    }
 
     const entry = await connections.get(tabId);
     const pending = entry?.pending;
@@ -258,8 +258,9 @@ export const createWorker = (api: typeof chrome, fetcher: typeof fetch = fetch) 
       pending.documentId !== sender.documentId ||
       pending.expires <= Date.now() ||
       captureOrigin(sender.url) !== entry.binding.sourceOrigin
-    )
+    ) {
       throw new Error('This element selection is no longer active.');
+    }
 
     await connections.picker(entry);
 
@@ -311,12 +312,13 @@ export const createWorker = (api: typeof chrome, fetcher: typeof fetch = fetch) 
       const navigated = change.status === 'loading' || Boolean(change.url);
 
       if (tab && !tab.url && !tab.pendingUrl) control.revoke(tabId);
-      else
+      else {
         control.changed(tabId, {
           url: change.url ?? tab?.url,
           pendingUrl: tab?.pendingUrl,
           navigated,
         });
+      }
 
       screenshots.updated(tabId);
       void connections

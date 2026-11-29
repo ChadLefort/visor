@@ -1,5 +1,6 @@
 import type { EditorHost } from '@visor/editor/host';
-import { type ComponentProps, useState } from 'react';
+import { useState } from 'react';
+import type { ComponentProps } from 'react';
 
 import { Markdown } from '~/web/shared/markdown/Markdown';
 import { ReviewCommentEditor } from '~/web/shared/review/Comment';

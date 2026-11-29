@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { DEFAULT_FRAME_LAYOUT, type FrameCard, type FrameLayout } from '@visor/shared/frame';
+import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame';
+import type { FrameCard, FrameLayout } from '@visor/shared/frame';
 import { FRAME_ICONS } from '@visor/shared/frame-icons';
 import { moveTouches } from '@visor/testing/browser-touch.fixture';
 

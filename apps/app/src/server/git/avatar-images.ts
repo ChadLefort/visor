@@ -1,7 +1,8 @@
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { fetchImage, type RemoteImage } from '~/server/images/remote-image';
+import { fetchImage } from '~/server/images/remote-image';
+import type { RemoteImage } from '~/server/images/remote-image';
 
 import { sourceOf } from './avatar-keys';
 import { REFRESH_MS, RETRY_MS } from './avatar-rows';
@@ -18,8 +19,9 @@ const cachedImage = async (folder: string, key: string) => {
   for (const [type, extension] of Object.entries(EXTENSIONS)) {
     const saved = Bun.file(join(folder, `${key}.${extension}`));
 
-    if (await saved.exists())
+    if (await saved.exists()) {
       return { image: { bytes: await saved.arrayBuffer(), type }, savedAt: saved.lastModified };
+    }
   }
 
   return undefined;

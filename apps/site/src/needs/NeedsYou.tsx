@@ -1,7 +1,8 @@
 import { GithubIcon, JiraIcon } from '@visor/ui/BrandIcons';
 import { MascotMark } from '@visor/ui/MascotMark';
 import { Calendar } from 'lucide-react';
-import { type ReactNode, useRef } from 'react';
+import { useRef } from 'react';
+import type { ReactNode } from 'react';
 
 import { TypedLine } from '../motion/TypedLine';
 import { useActive } from '../motion/useActive';

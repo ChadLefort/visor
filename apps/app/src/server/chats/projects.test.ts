@@ -93,8 +93,9 @@ it('adds any repository folder, typed or picked, and every repository a folder o
   const elsewhere = join(root, 'deep', 'nested', 'api');
   const folder = join(root, 'development');
 
-  for (const path of [elsewhere, join(folder, 'site'), join(folder, 'docs')])
+  for (const path of [elsewhere, join(folder, 'site'), join(folder, 'docs')]) {
     await mkdir(join(path, '.git'), { recursive: true });
+  }
 
   await mkdir(join(folder, 'notes'));
 
@@ -203,8 +204,9 @@ const refusingHome = async () => {
   const site = join(home, 'site');
   const work = join(home, 'work');
 
-  for (const path of [home, site, work, join(home, '.config')])
+  for (const path of [home, site, work, join(home, '.config')]) {
     await mkdir(join(path, '.git'), { recursive: true });
+  }
 
   await symlink(join(home, '.config'), join(home, 'dots'));
 

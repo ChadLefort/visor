@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import {
   HOME_WEATHER_TTL_MS,
   isWeatherCondition,
-  type WeatherCondition,
   weatherWords,
 } from '@visor/shared/integrations/home-assistant';
+import type { WeatherCondition } from '@visor/shared/integrations/home-assistant';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import {
@@ -16,12 +16,12 @@ import {
   CloudRainWind,
   CloudSnow,
   CloudSun,
-  type LucideIcon,
   Moon,
   Sun,
   TriangleAlert,
   Wind,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 import type { HomeAssistantApp } from '~/server/home-assistant/route';
 

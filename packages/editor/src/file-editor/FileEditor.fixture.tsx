@@ -3,7 +3,8 @@ import { createTestEditorHost, FixturePreferences } from './editor-host.fixture'
 const editorHost = createTestEditorHost();
 
 import { setDiagnostics } from '@codemirror/lint';
-import { EditorState, type Extension, StateEffect } from '@codemirror/state';
+import { EditorState, StateEffect } from '@codemirror/state';
+import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
@@ -95,8 +96,9 @@ const Editor = () => {
   );
 };
 
-const element = document.body.appendChild(document.createElement('main'));
+const element = document.createElement('main');
 
+document.body.append(element);
 element.style.cssText = 'display:flex;height:100vh';
 createRoot(element).render(
   <FixturePreferences enabled={(asked.get('vim') ?? 'on') === 'on'}>

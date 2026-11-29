@@ -88,8 +88,8 @@ test.each([
   ['file{1..3}.ts', 'file2.ts', true],
   ['file{1..3}.ts', 'file4.ts', false],
   ['a.b', 'axb', false],
-  ['a\\*b', 'a*b', true],
-  ['a\\*b', 'axb', false],
+  [String.raw`a\*b`, 'a*b', true],
+  [String.raw`a\*b`, 'axb', false],
 ])('glob %s against %s is %p', (glob, path, matches) => {
   expect(resolve(path, { '': `[${glob}]\nindent_style = tab\n` }).indentStyle).toBe(
     matches ? 'tab' : undefined,

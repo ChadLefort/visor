@@ -122,8 +122,9 @@ const check = async (tool: SetupTool, setup: ToolSetup): Promise<ToolCheck> => {
 
   const bundled = fromApp(tool, setup, executable) ? { bundled: true, linkable: true } : {};
 
-  if (!spec.signIn)
+  if (!spec.signIn) {
     return { tool, installed: true, version: firstLine(version.output), ...bundled };
+  }
 
   const signedIn = (await run(command, spec.signIn)).ok;
 
@@ -169,8 +170,9 @@ export const linkTool = async (
 ) => {
   const source = bundle.tools && join(bundle.tools, tool);
 
-  if (!source || !carried(bundle.manifest, tool) || !existsSync(source))
+  if (!source || !carried(bundle.manifest, tool) || !existsSync(source)) {
     throw new Error(`This app doesn't offer ${tool} for Terminal.`);
+  }
 
   const folder = userBinFolder(home);
   const target = join(folder, tool);
@@ -181,8 +183,9 @@ export const linkTool = async (
       () =>
         /* An absent symlink is fine; creating the link still reports write failures. */ undefined,
     ))
-  )
+  ) {
     throw new Error(`~/.local/bin/${tool} already exists.`);
+  }
 
   await mkdir(folder, { recursive: true });
   await symlink(source, target);

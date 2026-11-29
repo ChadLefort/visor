@@ -83,8 +83,9 @@ it("reads Claude Code's credentials file as its own login, apart from Pi's", asy
 it('has nothing to read without a login', async () => {
   expect(await fetchReadOnlyAnthropicUsage(options())).toBeNull();
 
-  if (process.platform !== 'darwin')
+  if (process.platform !== 'darwin') {
     expect(await fetchReadOnlyClaudeCodeUsage(options())).toBeNull();
+  }
 });
 
 const signIn = () =>
@@ -160,19 +161,20 @@ it("puts extra usage's spend beside its share, in its currency, for Pi's sign-in
     is_enabled: true,
     currency: 'USD',
     decimal_places: 2,
-    used_credits: 12000,
-    monthly_limit: 50000,
+    used_credits: 12_000,
+    monthly_limit: 50_000,
   };
 
   const body = { five_hour: { utilization: 10 }, extra_usage: { ...extra, utilization: 24 } };
 
-  for (const read of [fetchReadOnlyAnthropicUsage, fetchReadOnlyClaudeCodeUsage])
+  for (const read of [fetchReadOnlyAnthropicUsage, fetchReadOnlyClaudeCodeUsage]) {
     expect((await read(answering(body)))?.limits.at(-1)).toMatchObject({
       label: 'Extra usage',
       kind: 'extra',
       percentage: 24,
       amount: { used: 120, remaining: 380, limit: 500, unit: 'currency', currency: 'USD' },
     });
+  }
 
   const unshared = await fetchReadOnlyAnthropicUsage(answering({ extra_usage: extra }));
 

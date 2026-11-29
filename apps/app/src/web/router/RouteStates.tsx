@@ -1,4 +1,5 @@
-import { type ErrorComponentProps, Link, useLocation, useRouter } from '@tanstack/react-router';
+import { Link, useLocation, useRouter } from '@tanstack/react-router';
+import type { ErrorComponentProps } from '@tanstack/react-router';
 import { Button } from '@visor/ui/controls';
 import { Bone } from '@visor/ui/Skeleton';
 import { copyText } from '@visor/ui/useCopy';
@@ -25,10 +26,11 @@ export const RoutePending: FC = () => (
 );
 
 const errorDetails = (error: unknown) => {
-  if (error instanceof Error)
+  if (error instanceof Error) {
     return [`${error.name}: ${error.message}`, error.stack?.split('\n').slice(1, 12).join('\n')]
       .filter(Boolean)
       .join('\n');
+  }
 
   return String(error);
 };

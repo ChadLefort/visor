@@ -1,5 +1,6 @@
 import { createFileTreeIconResolver, getBuiltInSpriteSheet } from '@pierre/trees';
-import { type FC, useEffect } from 'react';
+import { useEffect } from 'react';
+import type { FC } from 'react';
 
 import './assets/file-type-icon.css';
 

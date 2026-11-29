@@ -5,7 +5,8 @@ import { join } from 'node:path';
 
 import type { DeployEvent } from '@visor/shared/deploy';
 
-import { createDeploy, DeployError, type DeployJson, deployJson } from './deploy';
+import { createDeploy, DeployError, deployJson } from './deploy';
+import type { DeployJson } from './deploy';
 
 const dispatch = {
   tag: '3.4.0',

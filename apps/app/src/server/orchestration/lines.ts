@@ -1,4 +1,5 @@
-import { type SplitLine, SplitLinesSchema } from '@visor/shared/orchestration';
+import { SplitLinesSchema } from '@visor/shared/orchestration';
+import type { SplitLine } from '@visor/shared/orchestration';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
 import type { ModelChoice } from '@visor/shared/types';
@@ -21,8 +22,9 @@ const invalid = (message: string) => new WorkflowControlError('invalid-request',
 const remoteProblem = async (line: SplitLine, { peers, repository }: LineChecks) => {
   if (!line.instance) return undefined;
 
-  if (!peers.other(line.instance))
+  if (!peers.other(line.instance)) {
     return `${line.instance} isn't another linked instance. Leave it out to run the part here.`;
+  }
 
   const project = line.project ?? repository;
 
@@ -35,8 +37,9 @@ const hereProblem = async (line: SplitLine, checks: LineChecks) => {
   const { settings, checkModel, repository } = checks;
   const choices = workflowChoices(settings);
 
-  if (line.workflow && !choices.some((choice) => choice.id === line.workflow))
+  if (line.workflow && !choices.some((choice) => choice.id === line.workflow)) {
     return `There is no workflow called ${line.workflow}. Choose one of: ${choices.map((choice) => choice.id).join(', ')}.`;
+  }
 
   // With no project there's nothing to change, so its workflow has to change no files.
   const workflow =
@@ -45,8 +48,9 @@ const hereProblem = async (line: SplitLine, checks: LineChecks) => {
     !(line.project ?? repository) &&
     workflowLookup(settings)(line.workflow);
 
-  if (workflow && enabledStages(workflow).some((stage) => !stage.readOnly))
+  if (workflow && enabledStages(workflow).some((stage) => !stage.readOnly)) {
     return `"${line.title}" has no project, so it can only follow a workflow that changes no files.`;
+  }
 
   if (line.model) await checkModel(line.model);
 
@@ -64,13 +68,15 @@ export const checkLines = async (
   used: readonly string[],
 ) => {
   for (const line of lines) {
-    if (used.includes(line.id))
+    if (used.includes(line.id)) {
       throw invalid(
         `A run of this split already came from the part "${line.id}"; give it another id.`,
       );
+    }
 
-    if (line.project && !checks.projects.includes(line.project))
+    if (line.project && !checks.projects.includes(line.project)) {
       throw invalid(`${line.project} isn't one of the owner's projects.`);
+    }
 
     const problem = line.instance
       ? await remoteProblem(line, checks)
@@ -83,8 +89,8 @@ export const checkLines = async (
 const slug = (title: string) =>
   title
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replaceAll(/[^a-z0-9]+/g, '-')
+    .replaceAll(/^-+|-+$/g, '')
     .slice(0, 34)
     .replace(/-+$/, '') || 'part';
 

@@ -5,12 +5,8 @@ import { rootCertificates } from 'node:tls';
 import { getLogger } from '@logtape/logtape';
 import { BoundedBodyError, pumpBounded, readBoundedJson } from '@visor/shared/bounded-body';
 import type { FrameChat } from '@visor/shared/frame';
-import {
-  LINK_SYNC_PATH,
-  LINK_VERSION,
-  type LinkedItems,
-  type LinkMember,
-} from '@visor/shared/link';
+import { LINK_SYNC_PATH, LINK_VERSION } from '@visor/shared/link';
+import type { LinkedItems, LinkMember } from '@visor/shared/link';
 import type { SharedNeeds } from '@visor/shared/linked-needs';
 import { isLocalHostname } from '@visor/shared/network-names';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
@@ -21,29 +17,21 @@ import type { SecretRow } from '~/server/database/secret-rows';
 import type { BackendRestart } from '~/server/local-backend/restart';
 import type { createSerial } from '~/server/runtime/serialize';
 
+import { FIELDS, mergeShared, parseShared, savedConfig } from './config';
+import type { Field, LinkConfig, Shared } from './config';
 import {
-  type Field,
-  FIELDS,
-  type LinkConfig,
-  mergeShared,
-  parseShared,
-  savedConfig,
-  type Shared,
-} from './config';
-import {
-  type Descriptor,
   DescriptorSchema,
-  type Group,
   groupAuthority,
-  type Member,
   publicMember,
   readGroup,
   sealGroup,
   succeeds,
 } from './group-document';
+import type { Descriptor, Group, Member } from './group-document';
 import { PEER_CALL_MS, PeerErrorSchema, peerRefusal, unreachable } from './peer-call';
 import type { RecordKind, RecordStore } from './record-store';
-import { callClaim, callSigned, type createNonces, signedHeaders } from './signing';
+import { callClaim, callSigned, signedHeaders } from './signing';
+import type { createNonces } from './signing';
 
 const logger = getLogger(['visor', 'link', 'trade']);
 
@@ -132,19 +120,22 @@ export const parseExchange = (value: unknown) => {
   const parsed = ExchangeSchema.safeParse(value);
   const group = parsed.success ? readGroup(parsed.data.group) : undefined;
 
-  if (!parsed.success || !group)
+  if (!parsed.success || !group) {
     throw new WorkflowControlError('invalid-request', 'Send the linked group and shared settings.');
+  }
 
-  if (parsed.data.version !== undefined && parsed.data.version > LINK_VERSION)
+  if (parsed.data.version !== undefined && parsed.data.version > LINK_VERSION) {
     throw new WorkflowControlError('unavailable', 'A linked instance is newer. Update this one.');
+  }
 
   // An older one reads the shared settings another way, the password among them, so nothing is
   // traded with it until it's updated.
-  if ((parsed.data.version ?? 0) < LINK_VERSION)
+  if ((parsed.data.version ?? 0) < LINK_VERSION) {
     throw new WorkflowControlError(
       'unavailable',
       'A linked instance runs an older Visor. Update it to keep them in step.',
     );
+  }
 
   return { group, shared: parseShared(parsed.data.shared), member: parsed.data.member };
 };
@@ -307,8 +298,9 @@ const noticeFields = async (state: LinkState, current: LinkConfig) => {
     const value = (await store.read()) ?? null;
     const entry = current.shared[field];
 
-    if ((entry || value !== null) && !Bun.deepEquals(value, entry?.value))
+    if ((entry || value !== null) && !Bun.deepEquals(value, entry?.value)) {
       current.shared[field] = { value, at: Math.max(state.now(), (entry?.at ?? 0) + 1) };
+    }
   }
 };
 
@@ -411,8 +403,9 @@ const install = async (
 
     return true;
   } catch (error) {
-    if (error instanceof RequestError && error.code === 'invalid-request')
+    if (error instanceof RequestError && error.code === 'invalid-request') {
       state.rejected.set(field, entry.at);
+    }
 
     logger.warning('A linked {field} could not be saved here: {reason}', {
       field,

@@ -192,8 +192,9 @@ test('grant limits fail closed; expired grants cannot renew', async () => {
   const f = await fixture();
 
   try {
-    for (let index = 1; index < 20; index++)
+    for (let index = 1; index < 20; index++) {
       await f.broker.grant({ pairingId, origin, key: String(index), authorized: async () => true });
+    }
 
     await expect(
       f.broker.grant({ pairingId, origin, key: 'overflow', authorized: async () => true }),

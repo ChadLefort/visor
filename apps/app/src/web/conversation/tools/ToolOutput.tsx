@@ -21,7 +21,7 @@ type ToolOutputProps = {
 const ResultText: React.FC<ToolOutputProps> = ({ presentation, fallback = '', running }) => {
   if (presentation.edits?.applied) return null;
 
-  if (presentation.language && presentation.text)
+  if (presentation.language && presentation.text) {
     return (
       <div className="activity-result">
         <CodeOutput
@@ -32,6 +32,7 @@ const ResultText: React.FC<ToolOutputProps> = ({ presentation, fallback = '', ru
         />
       </div>
     );
+  }
 
   return (
     <div className="activity-result">

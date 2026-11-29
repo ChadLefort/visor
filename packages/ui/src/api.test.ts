@@ -37,11 +37,13 @@ it('sends no ETag for a read the server never tagged', async () => {
 it('keeps only the latest tagged reads', async () => {
   const fetch = spyOn(globalThis, 'fetch');
 
-  for (let index = 0; index < 23; index++)
+  for (let index = 0; index < 23; index++) {
     fetch.mockResolvedValueOnce(Response.json({ ok: true }, { headers: { ETag: 'W/"x"' } }));
+  }
 
-  for (let index = 0; index < 21; index++)
+  for (let index = 0; index < 21; index++) {
     await request(`/api/tickets/PROJ-9/agents/${index}`, OkSchema);
+  }
 
   await request('/api/tickets/PROJ-9/agents/0', OkSchema);
   await request('/api/tickets/PROJ-9/agents/20', OkSchema);

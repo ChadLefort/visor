@@ -98,7 +98,7 @@ const run = (input: string, args: string[] = []) =>
       env: { HOME: home, PATH: home, XDG_CONFIG_HOME: home, TZ: 'UTC' },
       encoding: 'utf8',
       timeout: 8000,
-      maxBuffer: 65536,
+      maxBuffer: 65_536,
     },
   );
 
@@ -199,7 +199,7 @@ it.each(['symlink', 'oversize', 'malformed'] as const)(
     if (kind === 'symlink') {
       symlinkSync(preload, authPath);
     } else {
-      writeFileSync(authPath, kind === 'oversize' ? ' '.repeat(262145) : '{fake-secret');
+      writeFileSync(authPath, kind === 'oversize' ? ' '.repeat(262_145) : '{fake-secret');
     }
 
     const result = run(JSON.stringify({ protocolVersion: VERSION, family: 'anthropic' }));

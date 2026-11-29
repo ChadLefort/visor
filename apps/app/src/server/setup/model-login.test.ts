@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test';
 
 import type { AuthInteraction } from '@earendil-works/pi-ai';
 
-import { createModelLogin, type LoginRuntime } from './model-login';
+import { createModelLogin } from './model-login';
+import type { LoginRuntime } from './model-login';
 import { ownPiFolder } from './pi-folder.fixture';
 
 ownPiFolder();
@@ -81,7 +82,9 @@ const fakeRuntime = () => {
 
         const code = await interaction.prompt({ type: 'manual_code', message: 'Paste the code' });
 
-        if (code !== 'right') throw new Error('Wrong code.');
+        if (code !== 'right') {
+          throw new Error('Wrong code.');
+        }
       }
 
       configured.add(id);
@@ -202,8 +205,11 @@ test('a second start while the first is still loading replaces it, and the answe
     runtime: async () => {
       calls += 1;
 
-      if (calls === 1) await second.promise;
-      else second.resolve();
+      if (calls === 1) {
+        await second.promise;
+      } else {
+        second.resolve();
+      }
 
       return runtime;
     },
@@ -452,8 +458,8 @@ test("a sign-in's earlier question being taken back leaves the question that fol
   runtime.login = async (_id, _type, interaction: AuthInteraction) => {
     answers.push(
       await interaction.prompt({ type: 'text', message: 'First', signal: first.signal }),
+      await interaction.prompt({ type: 'text', message: 'Second' }),
     );
-    answers.push(await interaction.prompt({ type: 'text', message: 'Second' }));
 
     return { type: 'api_key', key: 'unused' };
   };

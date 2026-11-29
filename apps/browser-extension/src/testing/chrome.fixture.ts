@@ -1,8 +1,5 @@
-import {
-  encodeExtensionCode,
-  ExtensionCaptureSchema,
-  type ExtensionInstance,
-} from '@visor/shared/browser-extension';
+import { encodeExtensionCode, ExtensionCaptureSchema } from '@visor/shared/browser-extension';
+import type { ExtensionInstance } from '@visor/shared/browser-extension';
 
 import { installDomCapture } from '../capture/dom';
 import { cancelPicker, installPicker } from '../capture/picker';
@@ -183,8 +180,9 @@ export const chromeFixture = () => {
         const tab = await get(tabId);
         const documentId = documents.get(tabId);
 
-        if (injection.world !== 'ISOLATED' || (documentIds && documentIds[0] !== documentId))
+        if (injection.world !== 'ISOLATED' || (documentIds && documentIds[0] !== documentId)) {
           throw new Error('Document missing');
+        }
 
         let result: unknown;
 
@@ -225,13 +223,15 @@ export const chromeFixture = () => {
 
       if (url.origin !== 'http://localhost:3141') throw new Error('Unexpected backend');
 
-      if (url.pathname === '/api/browser-extension/client/redeem')
+      if (url.pathname === '/api/browser-extension/client/redeem') {
         return Response.json({ id: crypto.randomUUID(), token, origin: url.origin });
+      }
 
       if (!state.auth) return new Response(null, { status: 401 });
 
-      if (new Headers(init?.headers).get('Authorization') !== `Bearer ${token}`)
+      if (new Headers(init?.headers).get('Authorization') !== `Bearer ${token}`) {
         throw new Error('Missing capability');
+      }
 
       if (url.pathname.endsWith('/disconnect')) return Response.json({ revoked: true });
 
@@ -249,8 +249,9 @@ export const chromeFixture = () => {
         if (
           request.key !== state.conversation.key ||
           !state.receivers.some((receiver) => receiver.id === request.receiverId)
-        )
+        ) {
           return new Response(null, { status: 409 });
+        }
 
         requests.push({ ...request, action: 'capture' });
 

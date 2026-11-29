@@ -381,7 +381,7 @@ test('a refused model keeps its name beside its tag and a finger-sized Try it ag
     await retry.evaluate((button) => button.getBoundingClientRect().height),
   ).toBeGreaterThanOrEqual(44);
   expect(
-    await retry.evaluate((button) => parseFloat(getComputedStyle(button).fontSize)),
+    await retry.evaluate((button) => Number.parseFloat(getComputedStyle(button).fontSize)),
   ).toBeGreaterThanOrEqual(14);
   expect(await name.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 });

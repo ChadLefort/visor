@@ -113,8 +113,9 @@ const paneDestination = ({ key, elements }: Pane, held: readonly HTMLElement[]) 
     previous &&
     elements.some((element) => element.contains(lightNode(previous))) &&
     own(previous)
-  )
+  ) {
     return previous;
+  }
 
   const inside = (selector: string) =>
     elements.flatMap((element) => queryDeep(element, selector)).find(own);
@@ -487,8 +488,9 @@ export const pageScroller = (target: Element) => {
   const side = target.closest('aside');
 
   for (let element: Element | null = target; element; element = element.parentElement) {
-    if (element !== document.body && element !== document.documentElement && scrolls(element))
+    if (element !== document.body && element !== document.documentElement && scrolls(element)) {
       return element;
+    }
 
     if (element === side) return;
   }

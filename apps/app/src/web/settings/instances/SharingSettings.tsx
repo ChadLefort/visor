@@ -7,14 +7,15 @@ import {
   networkHostname,
   SHORT_NAME,
 } from '@visor/shared/network-names';
-import { type AuthorityChange, type SharingView } from '@visor/shared/sharing';
+import type { AuthorityChange, SharingView } from '@visor/shared/sharing';
 import { errorText } from '@visor/ui/api';
 import { Button, IconButton, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { toast } from '@visor/ui/toast';
 import { useCopy } from '@visor/ui/useCopy';
 import { Check, ChevronRight, CircleCheck, Copy, ShieldAlert, Smartphone } from 'lucide-react';
-import { type FC, use, useId, useState } from 'react';
+import { use, useId, useState } from 'react';
+import type { FC } from 'react';
 import { Disclosure, DisclosurePanel, Label, Switch, Text, TextField } from 'react-aria-components';
 
 import { HelpTip } from '~/web/shared/HelpTip';
@@ -24,7 +25,8 @@ import { useRememberCounts, useRememberedCount } from '../remembered-counts';
 import { AddPhoneDialog } from './AddPhoneDialog';
 import { INSTANCE_COUNT_KEYS } from './count-keys';
 import { SharedBones } from './LinkSkeleton';
-import { type NameStatus, useNetworkName } from './network-name';
+import { useNetworkName } from './network-name';
+import type { NameStatus } from './network-name';
 import { useConfirmAuthority, useSetSharing, useSharing, useTrustOnThisMac } from './sharing-hooks';
 import { TrustMacDialog } from './TrustMacDialog';
 
@@ -59,25 +61,28 @@ const NameCheck: FC<{ status: NameStatus; onUse: (name: string) => void }> = ({
   status,
   onUse,
 }) => {
-  if (status.kind === 'invalid')
+  if (status.kind === 'invalid') {
     return (
       <span className="settings-share-check" data-tone="danger">
         Not a valid name
       </span>
     );
+  }
 
-  if (status.kind === 'available')
+  if (status.kind === 'available') {
     return (
       <span className="settings-share-check" data-tone="ok">
         <CircleCheck size={16} aria-hidden="true" />
         Available
       </span>
     );
+  }
 
   if (status.kind === 'checking') return <span className="settings-share-check">Checking…</span>;
 
-  if (status.kind === 'unchecked')
+  if (status.kind === 'unchecked') {
     return <span className="settings-share-check">Couldn't check the name</span>;
+  }
 
   const { suggestion } = status;
 

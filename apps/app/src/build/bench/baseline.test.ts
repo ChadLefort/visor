@@ -34,8 +34,9 @@ it('rejects different source trees', () => {
   for (const changed of [
     { ...run(), sourceFingerprint: 'other' },
     { ...run(), sha: 'other' },
-  ])
+  ]) {
     expect(() => combineRuns([first, changed])).toThrow('different source');
+  }
 });
 
 it('refuses incomplete metrics and changed measurement contracts', () => {

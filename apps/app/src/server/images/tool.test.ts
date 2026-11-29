@@ -54,8 +54,9 @@ test('reads the image from a stream, even split across chunks or only in the fin
       start(controller) {
         const bytes = new TextEncoder().encode(text);
 
-        for (let index = 0; index < bytes.length; index += 7)
+        for (let index = 0; index < bytes.length; index += 7) {
           controller.enqueue(bytes.slice(index, index + 7));
+        }
 
         controller.close();
       },

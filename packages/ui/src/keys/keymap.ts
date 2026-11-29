@@ -1,13 +1,5 @@
-import {
-  type Chord,
-  held,
-  isKeyName,
-  type KeyAction,
-  type Keybindings,
-  keyLabelOf,
-  keysOf,
-  parseSequence,
-} from '@visor/shared/keybindings';
+import { held, isKeyName, keyLabelOf, keysOf, parseSequence } from '@visor/shared/keybindings';
+import type { Chord, KeyAction, Keybindings } from '@visor/shared/keybindings';
 import { createStore, useStore } from 'zustand';
 
 const keymap = createStore<{ bindings: Keybindings; desktop: boolean }>()(() => ({
@@ -149,7 +141,7 @@ export const createKeyReader = <A extends KeyAction>(
   const find = (presses: readonly KeyPress[]) => {
     let started = false;
 
-    for (const action of typeof actions === 'function' ? actions() : actions)
+    for (const action of typeof actions === 'function' ? actions() : actions) {
       for (const chords of keysFor(action).map(parseSequence)) {
         if (!chords || chords.length < presses.length) continue;
 
@@ -159,6 +151,7 @@ export const createKeyReader = <A extends KeyAction>(
 
         started ||= fits;
       }
+    }
 
     return started ? 'pending' : undefined;
   };

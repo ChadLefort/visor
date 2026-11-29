@@ -8,12 +8,13 @@ import {
   androidLibraries,
   bunRuntime,
   desktopComponents,
-  type Entry,
   fonts,
   iosLibraries,
 } from './components';
+import type { Entry } from './components';
 import { readLicense } from './licenses';
-import { createInstall, type Platform, reachedPackages, type Shipped } from './packages';
+import { createInstall, reachedPackages } from './packages';
+import type { Platform, Shipped } from './packages';
 
 export type Download = {
   file: string;

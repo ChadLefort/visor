@@ -36,8 +36,9 @@ const projectsFolder = async () => {
 
   const hourAgo = new Date(Date.now() - 3_600_000);
 
-  for (const file of ['index', 'HEAD'])
+  for (const file of ['index', 'HEAD']) {
     await utimes(join(repository, '.git', 'worktrees', 'a', file), hourAgo, hourAgo);
+  }
 
   return { folder, repository, worktrees };
 };

@@ -1,11 +1,11 @@
 import {
-  type CalendarDate,
   CalendarDateTime,
   fromDate,
   getDayOfWeek,
   toCalendarDate,
   toZoned,
 } from '@internationalized/date';
+import type { CalendarDate } from '@internationalized/date';
 import type { MemoryReviewSettings } from '@visor/shared/memory';
 
 type When = Pick<MemoryReviewSettings, 'time' | 'days' | 'timeZone'>;

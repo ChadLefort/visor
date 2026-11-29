@@ -2,7 +2,8 @@ import type { GitFileChange, GitFileDiff, GitHunk } from '@visor/shared/git';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 
 import { pillsByCommit, readRefs } from './refs';
-import { type Git, READ_TIMEOUT_MS, readFilterOverrides } from './run';
+import { READ_TIMEOUT_MS, readFilterOverrides } from './run';
+import type { Git } from './run';
 import { CHANGE_KINDS, parseNumstat } from './status';
 
 export const PATCH = [
@@ -30,7 +31,7 @@ const parseHunks = (path: string, patch: string): Parsed => {
 
     const body = lines.slice(at, end);
 
-    while (body.length > 1 && body[body.length - 1] === '') body.pop();
+    while (body.length > 1 && body.at(-1) === '') body.pop();
 
     const text = body.join('\n');
     const [, oldStart, oldLines, newStart, newLines] = HUNK.exec(body[0]) ?? [];
@@ -63,8 +64,9 @@ const readFilePatch = async (git: Git, path: string, side: 'staged' | 'unstaged'
     );
 
     // --no-index exits 1 when the files differ, which a new file always does.
-    if (result.code !== 1)
+    if (result.code !== 1) {
       throw new WorkflowControlError('unavailable', "Git couldn't read that file.");
+    }
 
     return result.stdout;
   }
@@ -176,8 +178,9 @@ export const readCommitFile = async (git: Git, id: string, path: string) => {
   const commit = await readCommit(git, id);
   const file = commit.files.find((each) => each.path === path);
 
-  if (!file)
+  if (!file) {
     throw new WorkflowControlError('invalid-request', 'That commit does not change that file.');
+  }
 
   const base = await baseOf(git, commit.parents);
 

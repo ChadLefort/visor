@@ -106,8 +106,9 @@ export const showMore = async (page: Page) => {
 export const capture = async (page: Page, name: string) => {
   const directory = process.env.SIDEBAR_SCREENSHOT_DIR;
 
-  if (directory)
+  if (directory) {
     await page.screenshot({ path: `${directory}/${name}.png`, animations: 'disabled' });
+  }
 };
 
 export const attentionGeometry = (page: Page) =>

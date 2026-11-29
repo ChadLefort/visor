@@ -9,8 +9,10 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { afterWrites, type ApiEnv, jsonBody, paramOf, queryOf } from '~/lib/http/middleware.server';
-import { ok, panelFailure, type Panels, search, ticket } from '~/server/integrations/panel-http';
+import { afterWrites, jsonBody, paramOf, queryOf } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { ok, panelFailure, search, ticket } from '~/server/integrations/panel-http';
+import type { Panels } from '~/server/integrations/panel-http';
 
 import { JIRA_READ_FAILED } from './panel';
 
@@ -69,8 +71,9 @@ export const createJiraRoutes = (panels: Panels, wrote: () => void) => {
     .get('/jira/boards/search', search, async (c) => {
       const query = c.req.valid('query').q.trim();
 
-      if (!query || query.length > 100 || /\p{Cc}/u.test(query))
+      if (!query || query.length > 100 || /\p{Cc}/u.test(query)) {
         throw new WorkflowControlError('invalid-request', 'Search for up to 100 characters.');
+      }
 
       return c.json(await boards.search(query, c.req.raw.signal));
     })

@@ -61,8 +61,9 @@ export const CopilotDownload: FC<{ offerDownload?: boolean }> = ({ offerDownload
   const download = useDownloadCopilotServer();
   const state = server.data?.state;
 
-  if (state === 'downloading')
+  if (state === 'downloading') {
     return <Progress received={server.data?.received} total={server.data?.total} />;
+  }
 
   if (state === 'ready' && server.data?.downloaded) return <Remove />;
 

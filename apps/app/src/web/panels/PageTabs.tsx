@@ -1,5 +1,6 @@
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { type FC, type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import './assets/panels.css';
 

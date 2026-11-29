@@ -6,12 +6,13 @@ import {
   APNS_RELAY_CHALLENGE_PATH,
   APNS_RELAY_PUSH_PATH,
   APNS_RELAY_REGISTER_PATH,
-  type ApnsEnvironment,
 } from '@visor/shared/push';
+import type { ApnsEnvironment } from '@visor/shared/push';
 
 import { createTestAuthority } from './app-attest.fixture';
 import { credentialFor } from './credentials';
-import { createRelayHandler, type RateLimit, type RelayEnv } from './index';
+import { createRelayHandler } from './index';
+import type { RateLimit, RelayEnv } from './index';
 
 const allowAll: RateLimit = { limit: async () => ({ success: true }) };
 
@@ -31,7 +32,7 @@ const makeSigningEnv = async (): Promise<{ env: RelayEnv; publicKey: CryptoKey }
   const pkcs8 = await crypto.subtle.exportKey('pkcs8', pair.privateKey);
   const b64 = Buffer.from(pkcs8)
     .toString('base64')
-    .replace(/(.{64})/g, '$1\n');
+    .replaceAll(/(.{64})/g, '$1\n');
 
   return {
     env: {
@@ -40,7 +41,7 @@ const makeSigningEnv = async (): Promise<{ env: RelayEnv; publicKey: CryptoKey }
       APNS_TEAM_ID: 'N4VK8ABGJL',
       APNS_TOPIC: 'com.visor.ios',
       APP_ID: 'N4VK8ABGJL.com.visor.ios',
-      RELAY_SECRET: RELAY_SECRET,
+      RELAY_SECRET,
       IP_LIMIT: allowAll,
       TOKEN_LIMIT: allowAll,
     },
@@ -243,8 +244,9 @@ it('rejects invalid payloads, reports health, and returns 503 when secrets are m
 
   const token = 'ab'.repeat(32);
 
-  for (const missing of [{}, { ...env, RELAY_SECRET: '' }, { ...env, APP_ID: undefined }])
+  for (const missing of [{}, { ...env, RELAY_SECRET: '' }, { ...env, APP_ID: undefined }]) {
     expect((await handler.fetch(pushRequest(await alertTo(token)), missing)).status).toBe(503);
+  }
 
   const tooLarge = await handler.fetch(
     pushRequest(await alertTo(token, { enc: 'x'.repeat(8 * 1024) })),
@@ -262,8 +264,9 @@ it('rejects invalid payloads, reports health, and returns 503 when secrets are m
     await alertTo(token, { enc: undefined }),
     await alertTo(token, { enc: 'not base64url!' }),
     await alertTo(token, { type: 'background' }),
-  ])
+  ]) {
     expect((await handler.fetch(pushRequest(bad), env)).status).toBe(400);
+  }
 });
 
 it('returns 502 when Apple cannot be reached', async () => {
@@ -411,8 +414,9 @@ it('sends Apple only its own placeholder and the sealed alert, and takes nothing
     { payload: { aps: {} } },
     { path: '/development/PROJ-7' },
     { device: token },
-  ])
+  ]) {
     expect((await handler.fetch(pushRequest(await alertTo(token, extra)), env)).status).toBe(400);
+  }
 
   expect(apple.sent).toHaveLength(2);
 });
@@ -439,8 +443,9 @@ it('refuses a push without a credential this relay gave that phone, before Apple
     [{ ...(await activityTo(other, token)), device: other }, 401],
   ] as const;
 
-  for (const [body, status] of refused)
+  for (const [body, status] of refused) {
     expect((await handler.fetch(pushRequest(body), env)).status).toBe(status);
+  }
 
   expect(apple.sent).toEqual([]);
 });
@@ -464,10 +469,11 @@ it('forwards a Live Activity only as Visor makes one: known fields, within its l
 
   const end = { timestamp: 1, event: 'end', 'content-state': content, 'dismissal-date': 2 };
 
-  for (const aps of [start, end])
+  for (const aps of [start, end]) {
     expect(
       (await handler.fetch(pushRequest(await activityTo(activity, phone, aps)), env)).status,
     ).toBe(200);
+  }
 
   expect(apple.sent.map(({ body }) => body)).toEqual([{ aps: start }, { aps: end }]);
 
@@ -487,10 +493,11 @@ it('forwards a Live Activity only as Visor makes one: known fields, within its l
     { ...state({}), alert: { title: 'Surprise', body: 'Not on an update' } },
     { ...start, attributes: { url: 'https://elsewhere.example.com' } },
     { ...state({}), event: 'start' },
-  ])
+  ]) {
     expect(
       (await handler.fetch(pushRequest(await activityTo(activity, phone, aps)), env)).status,
     ).toBe(400);
+  }
 
   expect(apple.sent).toHaveLength(2);
 });
@@ -573,8 +580,9 @@ it('gives a phone that proves it is Visor a credential for its token, which its 
     await attested(fresh, { token: 'cd'.repeat(32) }),
     { ...(await attested(fresh)), environment: 'production' },
     { ...(await attested(fresh)), keyId: Buffer.alloc(32).toString('base64') },
-  ])
+  ]) {
     expect((await handler.fetch(registerRequest(body), env)).status).toBe(401);
+  }
 
   const late = await attested(await askChallenge());
 
@@ -586,8 +594,9 @@ it('gives a phone that proves it is Visor a credential for its token, which its 
     { ...(await attested(fresh)), attestation: 'not base64!' },
     { ...(await attested(fresh)), attestation: 'AAAAA' },
     { ...(await attested(fresh)), challenge: undefined },
-  ])
+  ]) {
     expect((await handler.fetch(registerRequest(body), env)).status).toBe(400);
+  }
 
   expect(apple.sent).toHaveLength(1);
 });

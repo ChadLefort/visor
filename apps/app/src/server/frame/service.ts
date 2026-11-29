@@ -1,29 +1,27 @@
 import { getLogger } from '@logtape/logtape';
 import { ARCHIVED_KEYS_MAX } from '@visor/shared/archive';
 import type { Dashboard } from '@visor/shared/dashboard';
-import {
-  FRAME_ALBUMS_MAX,
-  FRAME_LIMITS,
-  FRAME_RECENT_PHOTOS_NAME,
-  type FrameAlbum,
-  type FrameBrightness,
-  type FrameCallResult,
-  type FrameChat,
-  type FrameEntityCatalog,
-  type FrameForecast,
-  type FrameHistory,
-  type FrameHome,
-  type FrameHomeCall,
-  type FrameListening,
-  type FramePhotoChoice,
-  type FramePhotoChoices,
-  type FramePhotos,
-  type FramePhotoSource,
-  type FrameSettingsUpdate,
-  type FrameSettingsView,
-  type FrameTheme,
-  type FrameVoice,
-  type FrameWeather,
+import { FRAME_ALBUMS_MAX, FRAME_LIMITS, FRAME_RECENT_PHOTOS_NAME } from '@visor/shared/frame';
+import type {
+  FrameAlbum,
+  FrameBrightness,
+  FrameCallResult,
+  FrameChat,
+  FrameEntityCatalog,
+  FrameForecast,
+  FrameHistory,
+  FrameHome,
+  FrameHomeCall,
+  FrameListening,
+  FramePhotoChoice,
+  FramePhotoChoices,
+  FramePhotos,
+  FramePhotoSource,
+  FrameSettingsUpdate,
+  FrameSettingsView,
+  FrameTheme,
+  FrameVoice,
+  FrameWeather,
 } from '@visor/shared/frame';
 import type { FrameAuthorities } from '@visor/shared/frame-authorities';
 import type { FrameCameraChange, FrameRing } from '@visor/shared/frame-camera';
@@ -33,7 +31,8 @@ import type {
   FrameSensorHistory,
 } from '@visor/shared/frame-devices';
 import type { FrameIconName } from '@visor/shared/frame-icons';
-import { type FrameServers, NO_FRAME_SERVERS } from '@visor/shared/frame-servers';
+import { NO_FRAME_SERVERS } from '@visor/shared/frame-servers';
+import type { FrameServers } from '@visor/shared/frame-servers';
 import type { FrameVacuumMap, FrameVacuumUpkeep } from '@visor/shared/frame-vacuum';
 import type { LinkedNow, LinkMember } from '@visor/shared/link';
 import { dayOf, dayStart } from '@visor/shared/needs-you-calendar';
@@ -45,23 +44,25 @@ import { clip } from '~/server/chats/text';
 import type { SecretRows } from '~/server/database/secret-rows';
 import { createAnswerCache } from '~/server/needs/answers';
 
-import { createFrameActions, type FrameOperations } from './actions';
+import { createFrameActions } from './actions';
+import type { FrameOperations } from './actions';
 import { createFrameAppFile } from './app-file';
-import { createFrameAppUpdates, type FrameAppUpdates } from './app-update';
-import { authorityFingerprint, type FrameAuthoritiesSource, frameTrust } from './authorities';
+import { createFrameAppUpdates } from './app-update';
+import type { FrameAppUpdates } from './app-update';
+import { authorityFingerprint, frameTrust } from './authorities';
+import type { FrameAuthoritiesSource } from './authorities';
 import { badgeOf } from './badge';
-import {
-  type CameraCard,
-  cameraCards,
-  createFrameCameras,
-  type FrameCameraEventsSource,
-  type FrameCameraSource,
-} from './camera';
+import { cameraCards, createFrameCameras } from './camera';
+import type { CameraCard, FrameCameraEventsSource, FrameCameraSource } from './camera';
 import { readFrameChat } from './chat';
-import { createFrameHub, type FrameSources } from './hub';
-import { createFramePairings, type FrameLan } from './pairing';
-import { createFramePresence, type FramePresence } from './presence';
-import { createFrameSettings, type FrameSettingsStore } from './settings';
+import { createFrameHub } from './hub';
+import type { FrameSources } from './hub';
+import { createFramePairings } from './pairing';
+import type { FrameLan } from './pairing';
+import { createFramePresence } from './presence';
+import type { FramePresence } from './presence';
+import { createFrameSettings } from './settings';
+import type { FrameSettingsStore } from './settings';
 import { buildToday, frameChat, frameNeeds, linkedChatOf, unlistedTodoLinks } from './today';
 
 const logger = getLogger(['visor', 'frame']);
@@ -207,8 +208,9 @@ const createPhotoReader = (library: FramePhotoLibrary | undefined, now: () => nu
   });
 
   const load = async (photos: FramePhotoLibrary, source: FramePhotoSource) => {
-    if (source.kind === 'recent')
+    if (source.kind === 'recent') {
       return { album: FRAME_RECENT_PHOTOS_NAME, photos: await photos.recent() };
+    }
 
     const [albums, assets] = await Promise.all([photos.albums(), photos.assets(source.id)]);
     const name = albums.find((entry) => entry.id === source.id)?.name;
@@ -521,8 +523,9 @@ const ownerActions = (
     setup: async () => {
       const lan = dependencies.lan();
 
-      if (!lan)
+      if (!lan) {
         throw unavailable('Turn on Share on this network first, so the frame can reach Visor.');
+      }
 
       const [authority] = (await frameAuthorities(dependencies)).authorities;
 
@@ -558,8 +561,9 @@ const photoActions = (
   photo: async (id: string, signal?: AbortSignal, ifNoneMatch?: string | null) => {
     if (!library) throw unavailable('Connect Immich in Connectors first.');
 
-    if (!(await photos.shows((await settings.read()).source, id)))
+    if (!(await photos.shows((await settings.read()).source, id))) {
       throw new RequestError('not-found', 'That photo is not among the frame’s photos.');
+    }
 
     return library.photo(id, signal, ifNoneMatch);
   },
@@ -612,8 +616,9 @@ const cameraActions = (
   now: () => number,
 ) => {
   const onFrame = (entity: string) => {
-    if (!settings.cameras().includes(entity))
+    if (!settings.cameras().includes(entity)) {
       throw new RequestError('not-found', 'That camera is not on the frame.');
+    }
 
     if (!cameraEvents) throw unavailable(NO_HOME_ASSISTANT);
 

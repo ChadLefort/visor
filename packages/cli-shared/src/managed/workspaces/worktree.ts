@@ -7,8 +7,10 @@ import { execa } from 'execa';
 
 import { exists } from '../files';
 import { findGitDir } from '../git-dir';
-import { LOCKFILES, type PackageManager } from '../plan';
-import { ManagedError, type ManagedProvider } from '../provider';
+import { LOCKFILES } from '../plan';
+import type { PackageManager } from '../plan';
+import { ManagedError } from '../provider';
+import type { ManagedProvider } from '../provider';
 import { saveRouting, validateHost } from '../proxy/proxy';
 
 const git = async (cwd: string, args: string[]) =>
@@ -20,8 +22,9 @@ const refExists = (cwd: string, ref: string) =>
   );
 
 const defaultBranch = async (sourceRepo: string) => {
-  for (const branch of ['main', 'master'])
+  for (const branch of ['main', 'master']) {
     if (await refExists(sourceRepo, `refs/heads/${branch}`)) return branch;
+  }
 
   throw new ManagedError('The repository has no local main or master branch.');
 };
@@ -29,8 +32,9 @@ const defaultBranch = async (sourceRepo: string) => {
 const relative = (file: string) => {
   const path = normalize(file);
 
-  if (isAbsolute(path) || path.startsWith('..'))
+  if (isAbsolute(path) || path.startsWith('..')) {
     throw new ManagedError(`Setup files must stay inside the repository: ${file}`);
+  }
 
   return path;
 };
@@ -79,18 +83,20 @@ const install = async (workspace: string) => {
     const output: string[] = [];
     const child = spawn(command, args, { cwd: workspace, stdio: ['ignore', 'pipe', 'pipe'] });
 
-    for (const stream of [child.stdout, child.stderr])
+    for (const stream of [child.stdout, child.stderr]) {
       stream.on('data', (chunk: Buffer) => output.push(chunk.toString()));
+    }
 
     const code = await new Promise<number | null>((resolve, reject) => {
       child.once('error', reject);
       child.once('close', resolve);
     });
 
-    if (code !== 0)
+    if (code !== 0) {
       throw new ManagedError(
         `${command} ${args.join(' ')} failed:\n${output.join('').slice(-2000)}`,
       );
+    }
 
     return `${command} ${args.join(' ')}`;
   }
@@ -99,11 +105,13 @@ const install = async (workspace: string) => {
 const ensureWorktree = async (workspace: string, input: ManagedRequest<'prepare'>) => {
   const created = !(await exists(workspace));
 
-  if (!(await findGitDir(input.sourceRepo)))
+  if (!(await findGitDir(input.sourceRepo))) {
     throw new ManagedError(`${input.sourceRepo} isn't a Git repository.`);
+  }
 
-  if (!created && !(await findGitDir(workspace)))
+  if (!created && !(await findGitDir(workspace))) {
     throw new ManagedError(`${workspace} already exists and isn't a Git worktree.`);
+  }
 
   if (created) {
     await mkdir(input.root, { recursive: true });
@@ -127,8 +135,9 @@ const ensureWorktree = async (workspace: string, input: ManagedRequest<'prepare'
 export const prepare = async (provider: ManagedProvider, input: ManagedRequest<'prepare'>) => {
   validateHost(input.host);
 
-  if (!/^[\w.-]+$/.test(input.name))
+  if (!/^[\w.-]+$/.test(input.name)) {
     throw new ManagedError('Worktree names use letters, numbers, dots, dashes and underscores.');
+  }
 
   const setupFiles = [
     ...new Set(

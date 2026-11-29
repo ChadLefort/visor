@@ -1,4 +1,5 @@
-import { type HomeCard, type HomeCardKind, HomeCardKindSchema } from '@visor/shared/home-cards';
+import { HomeCardKindSchema } from '@visor/shared/home-cards';
+import type { HomeCard, HomeCardKind } from '@visor/shared/home-cards';
 import { toast } from '@visor/ui/toast';
 import { useEffect, useRef, useState } from 'react';
 import * as z from 'zod/mini';
@@ -9,14 +10,13 @@ import { useSettingChanges } from '~/web/settings/setting-changes';
 import {
   addCard,
   isDefault,
-  type NewCard,
-  type PlacedCard,
   placedCards,
   removeCard,
   reorderCard,
   restoreCard,
   sameCards,
 } from './home-edit';
+import type { NewCard, PlacedCard } from './home-edit';
 import { useKeepFocus } from './keep-focus';
 
 const cardTitle = (card: Pick<HomeCard, 'kind'>) => HOME_CARD_INFO[card.kind].title;

@@ -4,7 +4,8 @@ import { call } from '@visor/ui/api';
 import { Button, Input } from '@visor/ui/controls';
 import { hc } from 'hono/client';
 import { FolderGit2, FolderX, Pencil, Trash2 } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { FieldError, Label, Text, TextField } from 'react-aria-components';
 
 import type { RepositoriesApp } from '~/server/repositories/route';
@@ -14,7 +15,8 @@ import { RemoveProject } from '~/web/chats/projects/RemoveProject';
 import { useDashboardPart } from '~/web/data/dashboard';
 import { useRememberHeights } from '~/web/shared/remembered-heights';
 
-import { optionalText, type SettingsGroupProps } from './draft';
+import { optionalText } from './draft';
+import type { SettingsGroupProps } from './draft';
 import { ProjectRowBones, VisorInUseBones } from './ProjectSkeleton';
 import { useRememberCounts } from './remembered-counts';
 import { InlineBone } from './SettingsBones';
@@ -77,7 +79,7 @@ const ProviderBadge: FC<{ provider?: { id: string }; pending: boolean }> = ({
   provider,
   pending,
 }) => {
-  if (provider)
+  if (provider) {
     return (
       <span className="badge">
         <span className="provider-name" style={{ minWidth: `${PROVIDER_CHARS}ch` }}>
@@ -85,6 +87,7 @@ const ProviderBadge: FC<{ provider?: { id: string }; pending: boolean }> = ({
         </span>
       </span>
     );
+  }
 
   return pending ? (
     <span className="badge" aria-hidden="true">

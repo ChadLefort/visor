@@ -1,15 +1,13 @@
-import { BACKGROUND_CONTEXT, type Context, withAbortSignal } from '@earendil-works/chord/context';
-import {
-  type ConversationId,
-  defineTask,
-  type Harness,
-  type JsonObject,
-  LiveDoc,
-  NestedCallDoc,
-  type NestedToolExecutionResult,
-  type TaskId,
-  type ToolExecutionApi,
-  ToolTask,
+import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
+import type { Context } from '@earendil-works/chord/context';
+import { defineTask, LiveDoc, NestedCallDoc, ToolTask } from '@earendil-works/pi-durable';
+import type {
+  ConversationId,
+  Harness,
+  JsonObject,
+  NestedToolExecutionResult,
+  TaskId,
+  ToolExecutionApi,
 } from '@earendil-works/pi-durable';
 import { isRecord } from '@visor/shared/json-shape';
 
@@ -37,8 +35,9 @@ const block = (value: unknown): Content => {
 
   if (isImage(value)) return [{ type: 'image', data: value.data, mimeType: value.mimeType }];
 
-  if (isRecord(value) && value.type === 'text' && typeof value.text === 'string')
+  if (isRecord(value) && value.type === 'text' && typeof value.text === 'string') {
     return block(value.text);
+  }
 
   return value === undefined ? [] : [{ type: 'text', text: JSON.stringify(value) }];
 };
@@ -226,8 +225,9 @@ export const createMcpGate = ({
   ): Promise<McpToolResult> => {
     const running = identity.kind === 'chat' ? turn(chat) : undefined;
 
-    if (identity.kind === 'chat' && !running)
+    if (identity.kind === 'chat' && !running) {
       return failure("This chat's Antigravity turn has ended, so its tools have too.");
+    }
 
     const timeout = AbortSignal.timeout(timeoutMs);
     const ended = AbortSignal.any([signal, timeout]);

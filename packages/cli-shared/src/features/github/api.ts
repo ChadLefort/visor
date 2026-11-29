@@ -7,20 +7,23 @@ import {
   GITHUB_MERGEABLE,
   GITHUB_PULL_STATES,
   GITHUB_REVIEW_DECISIONS,
-  type GithubCheck,
-  type GithubCheckState,
-  type GithubJob,
   githubJob,
-  type GithubPull,
-  type GithubPullDetail,
-  type GithubRun,
   githubRun,
   parseActionRun,
   parseGithubCheck,
   splitRepository,
 } from '@visor/shared/github';
+import type {
+  GithubCheck,
+  GithubCheckState,
+  GithubJob,
+  GithubPull,
+  GithubPullDetail,
+  GithubRun,
+} from '@visor/shared/github';
 import { withStage } from '@visor/shared/github-stage';
-import { count, list, type Raw, record, strictShape, text } from '@visor/shared/json-shape';
+import { count, list, record, strictShape, text } from '@visor/shared/json-shape';
+import type { Raw } from '@visor/shared/json-shape';
 import { singleQuote } from '@visor/shared/shell-quote';
 
 export type GithubPullChecks = Pick<GithubPullDetail, 'pull' | 'checks'> & { changedFiles: number };

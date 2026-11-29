@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import { weatherNowVariant } from '@visor/shared/frame-cards';
 import { CloudOff } from 'lucide-react';
-import { type FC, lazy, Suspense } from 'react';
+import { lazy, Suspense } from 'react';
+import type { FC } from 'react';
 
 import { ReadingBones } from './home-bones';
 import { HOME_CARD_INFO } from './home-card-kinds';
@@ -43,12 +44,13 @@ export const WeatherCard: FC<{ connected: boolean }> = ({ connected }) => {
   const { title, icon } = HOME_CARD_INFO.weather;
   const waiting = connected && isPending;
 
-  if (waiting || !data)
+  if (waiting || !data) {
     return (
       <HomeCard title={title} icon={icon} busy={waiting} reading>
         {waiting ? <ReadingBones /> : <NoWeather connected={connected} />}
       </HomeCard>
     );
+  }
 
   const { icon: Condition, words } = weatherCondition(data.condition);
   const variant = weatherNowVariant(size);

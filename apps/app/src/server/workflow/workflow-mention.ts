@@ -6,17 +6,20 @@ import { hasStages, isChat } from '@visor/shared/types';
 import {
   enabledStages,
   storedWorkflowId,
-  type WorkflowChoice,
   workflowChoices,
-  type WorkflowConfig,
   workflowLookup,
-  type WorkflowSettings,
+} from '@visor/shared/workflow-config';
+import type {
+  WorkflowChoice,
+  WorkflowConfig,
+  WorkflowSettings,
 } from '@visor/shared/workflow-config';
 
 import type { ReadSettings } from '~/server/settings/repository';
 
 import { moveToWorkflow, workflowFixed } from './choose-workflow';
-import { ItemDoc, requireItem, type StoredItem } from './documents';
+import { ItemDoc, requireItem } from './documents';
+import type { StoredItem } from './documents';
 import type { Engine } from './engine';
 
 type WorkflowNote = Pick<SendNote, 'workflow' | 'asides'>;
@@ -113,8 +116,9 @@ export const applyWorkflowMention = async (
 
   const usable = item.sourceRepo && !item.plainFolder;
 
-  if (!usable && !changesNoFiles(workflowLookup(settings)(choice.id)))
+  if (!usable && !changesNoFiles(workflowLookup(settings)(choice.id))) {
     return noted(choice, 'needs-project');
+  }
 
   await startWorkflowStages(dependencies.engine, settings, item, choice);
 

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, type OpenFixture, scrollEnd, test } from '@visor/testing/browser.fixture';
+import { expect, scrollEnd, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 // Stays in a browser: a phone's conversation heading moves with real scrolling and layout.
 test.use({
@@ -47,8 +48,9 @@ test('a slim bar names the chat, with what else has news, and opens the navigati
 
   const block = heading(page).locator('.run-title[data-switch]');
 
-  for (const target of [block, page.getByRole('button', { name: 'Open navigation' })])
+  for (const target of [block, page.getByRole('button', { name: 'Open navigation' })]) {
     expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  }
 
   const box = await block.boundingBox();
 

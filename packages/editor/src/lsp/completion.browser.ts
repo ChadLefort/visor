@@ -20,7 +20,7 @@ const openCompletions = async (
   await page.clock.runFor(COMPLETION_SETTLES_MS);
 };
 
-for (const language of ['css', 'html'])
+for (const language of ['css', 'html']) {
   test(`${language} negotiates completions and inserts snippets with working tab stops`, async ({
     page,
     openFixture,
@@ -54,12 +54,13 @@ for (const language of ['css', 'html'])
       ),
     ).toBe(language === 'html');
   });
+}
 
 for (const [label, expected] of [
   ['literal', '$1'],
   ['defaults', 'default'],
   ['escaped', '${name} $1 } \\ #{literal}'],
-])
+]) {
   test(`completion ${label} preserves plain text and honors negotiated defaults`, async ({
     page,
     openFixture,
@@ -68,3 +69,4 @@ for (const [label, expected] of [
     await page.evaluate(`window.completionFixture.accept('${label}')`);
     expect(await page.evaluate('window.completionFixture.snapshot().text')).toBe(expected);
   });
+}

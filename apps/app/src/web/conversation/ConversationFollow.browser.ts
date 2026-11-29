@@ -245,7 +245,7 @@ for (const width of [390, 1280]) {
       ['a wheel a line at a time', 'lines'],
       ['a wheel a page at a time', 'pages'],
       ['a finger swiping up to the end and back down', 'swipe'],
-    ] as const)
+    ] as const) {
       test(`${name} stops following`, async ({ page }) => {
         await view(page).evaluate((element, how) => {
           const touch = (y: number) =>
@@ -261,7 +261,7 @@ for (const width of [390, 1280]) {
             element.dispatchEvent(
               new TouchEvent('touchmove', { touches: [touch(260)], bubbles: true }),
             );
-          } else
+          } else {
             element.dispatchEvent(
               new WheelEvent('wheel', {
                 deltaY: -1,
@@ -269,6 +269,7 @@ for (const width of [390, 1280]) {
                 bubbles: true,
               }),
             );
+          }
 
           element.scrollTop -= 60;
           document.querySelector<HTMLElement>('#grow')?.click();
@@ -278,6 +279,7 @@ for (const width of [390, 1280]) {
         await expect(page.locator('output')).toHaveText('Reading earlier');
         await expect(page.getByRole('button', { name: 'Jump to latest' })).toBeVisible();
       });
+    }
 
     test('keyboard scrolling up stops following', async ({ page }) => {
       await view(page).focus();

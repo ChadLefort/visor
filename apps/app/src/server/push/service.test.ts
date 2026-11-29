@@ -1,7 +1,8 @@
 import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
 import type { Dashboard } from '@visor/shared/dashboard';
-import { type ApnsRelayRequest, ApnsRelayRequestSchema } from '@visor/shared/push';
+import { ApnsRelayRequestSchema } from '@visor/shared/push';
+import type { ApnsRelayRequest } from '@visor/shared/push';
 import type { Ticket } from '@visor/shared/types';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
@@ -1055,8 +1056,9 @@ it('limits how many notices one linked instance has sent on each minute', async 
 
   const notice = (tag: string) => ({ title: 'Done', body: 'Ready', path: '/chat/chat-1', tag });
 
-  for (let sent = 0; sent < 30; sent++)
+  for (let sent = 0; sent < 30; sent++) {
     expect(await push.relay(mac, notice(`n${sent}`))).toBe(true);
+  }
 
   await expect(push.relay(mac, notice('flood'))).rejects.toMatchObject({ status: 503 });
   expect(apns.requests).toHaveLength(30);

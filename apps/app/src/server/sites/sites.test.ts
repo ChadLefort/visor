@@ -165,23 +165,27 @@ const chamberApi = Bun.serve({
     const { pathname } = new URL(request.url);
     const headers = cors(request);
 
-    if (request.method === 'OPTIONS')
+    if (request.method === 'OPTIONS') {
       return new Response(null, {
         status: 204,
         headers: { ...headers, 'Access-Control-Allow-Headers': 'content-type' },
       });
+    }
 
-    if (pathname === '/login')
+    if (pathname === '/login') {
       return new Response(null, {
         status: 204,
         headers: { ...headers, 'Set-Cookie': 'chamber-session=chell; Path=/; HttpOnly' },
       });
+    }
 
-    if (pathname === '/home')
+    if (pathname === '/home') {
       return new Response(null, { status: 303, headers: { Location: `${clientOrigin}/board` } });
+    }
 
-    if (pathname === '/open')
+    if (pathname === '/open') {
       return Response.json({ open: true }, { headers: { 'Access-Control-Allow-Origin': '*' } });
+    }
 
     return (request.headers.get('cookie') ?? '').includes('chamber-session=chell')
       ? Response.json({ subject: 'chell' }, { headers })

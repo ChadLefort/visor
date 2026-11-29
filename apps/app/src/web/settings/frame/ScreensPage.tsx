@@ -1,18 +1,19 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import {
-  type FrameCard,
-  type FrameCardKind,
-  FrameCardKindSchema,
-  type FrameEntityCatalog,
-  type FrameLayout,
-  type FrameScreen,
-  type FrameSettingsView,
+import { FrameCardKindSchema } from '@visor/shared/frame';
+import type {
+  FrameCard,
+  FrameCardKind,
+  FrameEntityCatalog,
+  FrameLayout,
+  FrameScreen,
+  FrameSettingsView,
 } from '@visor/shared/frame';
 import { packCards, tabCards } from '@visor/shared/frame-layout';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { ChevronLeft } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import * as z from 'zod/mini';
 
 import { AuthGate } from '~/web/auth/AuthGate';
@@ -40,7 +41,8 @@ import { SaveState } from './SaveState';
 import { ScreensSearchSchema } from './screens-search';
 import { ScreensSkeleton } from './ScreensSkeleton';
 import { ScreenStrip } from './ScreenStrip';
-import { firstPhoto, type FrameLive, useFrameStream } from './use-frame-stream';
+import { firstPhoto, useFrameStream } from './use-frame-stream';
+import type { FrameLive } from './use-frame-stream';
 import '~/web/settings/assets/settings.css';
 import './frame-settings.css';
 import './screens.css';
@@ -91,13 +93,14 @@ const Center: FC<CenterProps> = (props) => {
   const cards = screenCards(layout, screen, page);
   const packed = tab && area ? roomCards(tab, area, catalog) : undefined;
 
-  if (screen === NIGHT_SCREEN)
+  if (screen === NIGHT_SCREEN) {
     return (
       <section className="se-center" aria-label="Night on the frame">
         <FrameStage night>{null}</FrameStage>
         <p className="se-note">At night the frame shows only a dim clock.</p>
       </section>
     );
+  }
 
   return (
     <section className="se-center" aria-label={`${name} on the frame`}>
@@ -328,8 +331,9 @@ const Editor: FC<{ view: FrameSettingsView }> = ({ view }) => {
           onDrop={(kind, cell) => {
             const dropped = z.safeParse(FrameCardKindSchema, kind);
 
-            if (dropped.success && dropped.data !== 'entity' && dropped.data !== 'camera')
+            if (dropped.success && dropped.data !== 'entity' && dropped.data !== 'camera') {
               add({ kind: dropped.data }, cell);
+            }
           }}
         />
         <PickedPanel
@@ -354,12 +358,13 @@ const Loaded: FC = () => {
 
   if (view) return <Editor view={view} />;
 
-  if (settings.error)
+  if (settings.error) {
     return (
       <main className="se-page">
         <ErrorNotice retry={() => void settings.refetch()}>{errorText(settings.error)}</ErrorNotice>
       </main>
     );
+  }
 
   return <ScreensSkeleton bar={<TopBar />} />;
 };

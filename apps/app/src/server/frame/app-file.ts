@@ -4,7 +4,8 @@ import { join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 import { BoundedBodyError, pumpBounded } from '@visor/shared/bounded-body';
-import { FRAME_APK_MAX_BYTES, FRAME_APP_PACKAGE, type FrameApp } from '@visor/shared/frame-update';
+import { FRAME_APK_MAX_BYTES, FRAME_APP_PACKAGE } from '@visor/shared/frame-update';
+import type { FrameApp } from '@visor/shared/frame-update';
 import { RequestError } from '@visor/shared/responses';
 
 import { BODY_TIMEOUT, bodyDeadline } from '~/lib/http/response.server';
@@ -26,8 +27,9 @@ const sha256Of = async (path: string) => {
 const factsOf = async (path: string, sha256: string, size: number, at: Date): Promise<FrameApp> => {
   const facts = await readApk(apkFile(path));
 
-  if (facts.package !== FRAME_APP_PACKAGE)
+  if (facts.package !== FRAME_APP_PACKAGE) {
     throw new ApkError(`That APK is ${facts.package}, not the frame’s app, ${FRAME_APP_PACKAGE}.`);
+  }
 
   return {
     versionCode: facts.versionCode,
@@ -96,13 +98,15 @@ export const createFrameAppFile = (folder: string) => {
 
         await sink.end();
 
-        if (!size)
+        if (!size) {
           throw new RequestError('invalid-request', 'Send the APK’s bytes as the request body.');
+        }
 
         const app = await factsOf(part, hasher.digest('hex'), size, new Date());
 
-        if (!(await authorized().catch(() => false)))
+        if (!(await authorized().catch(() => false))) {
           throw new RequestError('authentication-required', 'Sign in before managing the frame.');
+        }
 
         await rename(part, path);
         known = undefined;
@@ -123,8 +127,9 @@ const uploadError = (error: unknown) => {
   if (error instanceof BoundedBodyError) {
     if (error.reason === 'timeout') return new RequestError('body-timeout', BODY_TIMEOUT);
 
-    if (error.reason === 'too-large')
+    if (error.reason === 'too-large') {
       return new RequestError('invalid-request', 'That file is larger than any frame app, 64 MB.');
+    }
 
     return new Error('Upload cancelled.');
   }

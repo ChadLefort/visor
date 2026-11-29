@@ -9,7 +9,8 @@ import { requireTestHome } from '@visor/testing/isolation';
 
 import { defaultSettings } from '~/server/settings/settings';
 
-import { type Config, resolveDatabase } from './config';
+import { resolveDatabase } from './config';
+import type { Config } from './config';
 
 let root: string | undefined;
 

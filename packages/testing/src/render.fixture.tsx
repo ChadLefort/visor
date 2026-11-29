@@ -1,4 +1,5 @@
-import { type Mock, spyOn } from 'bun:test';
+import { spyOn } from 'bun:test';
+import type { Mock } from 'bun:test';
 
 import { resetLocalTimeZone, setLocalTimeZone } from '@internationalized/date';
 import { User } from '@react-aria/test-utils';
@@ -85,10 +86,11 @@ const keepOffNetwork = () => {
   const happyDom: unknown = Reflect.get(window, 'happyDOM');
   const settings: unknown = isObject(happyDom) ? Reflect.get(happyDom, 'settings') : null;
 
-  if (!(isObject(settings) && 'navigation' in settings && 'fetch' in settings))
+  if (!(isObject(settings) && 'navigation' in settings && 'fetch' in settings)) {
     throw new Error(
       "happy-dom's settings aren't on window.happyDOM, so its own loads could reach the network.",
     );
+  }
 
   const { navigation, fetch: loads } = settings as HappyDomSettings;
 
@@ -163,8 +165,9 @@ export const renderComponent = (
     timeZone,
   }: RenderOptions = {},
 ) => {
-  if (typeof document === 'undefined')
+  if (typeof document === 'undefined') {
     throw new Error('A component test starts with a /** @vitest-environment happy-dom */ comment.');
+  }
 
   if (timeZone) setTestTimeZone(timeZone);
 

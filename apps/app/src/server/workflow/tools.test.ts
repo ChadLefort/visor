@@ -6,12 +6,10 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
-import { MemoryStorage, type ToolExecutionApi } from '@earendil-works/pi-durable';
-import {
-  DEFAULT_WORKFLOW,
-  type NamedWorkflow,
-  workflowLookup,
-} from '@visor/shared/workflow-config';
+import { MemoryStorage } from '@earendil-works/pi-durable';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
+import { DEFAULT_WORKFLOW, workflowLookup } from '@visor/shared/workflow-config';
+import type { NamedWorkflow } from '@visor/shared/workflow-config';
 
 import {
   createFixtureModels,
@@ -117,10 +115,11 @@ test('a sandboxed chat cannot list or prepare a workspace, which run on the host
       )[1],
       { branch: 'fix', services: [] },
     ],
-  ] as const)
+  ] as const) {
     await expect(tool.execute(args as never, api, BACKGROUND_CONTEXT)).rejects.toThrow(
       "A sandboxed chat can't prepare a workspace",
     );
+  }
 
   expect(asked).toEqual([]);
 });
@@ -169,10 +168,11 @@ const choosingAgent =
   (to: string, unlinked: string, results: string[]) => (transcript: TranscriptContext) => {
     const last = transcript.messages.findLast((message) => message.role !== 'system');
 
-    if (last?.role === 'toolResult' && last.toolName === 'tool_search')
+    if (last?.role === 'toolResult' && last.toolName === 'tool_search') {
       return fauxAssistantMessage(fauxToolCall('choose_project', { path: to }), {
         stopReason: 'toolUse',
       });
+    }
 
     if (last?.role === 'toolResult') {
       results.push(
@@ -199,8 +199,9 @@ test('a ticket whose key links several projects starts in the first, and its age
 
   cleanup.push(() => rm(root, { recursive: true, force: true }));
 
-  for (const folder of [site, api])
+  for (const folder of [site, api]) {
     await Bun.spawn(['git', 'init', '--quiet', folder], { env: process.env }).exited;
+  }
 
   const { options, faux } = createFixtureModels();
 
@@ -378,8 +379,10 @@ test.each([
   const modes: string[] = [];
   const results: string[] = [];
 
-  cleanup.push(() => rm(root, { recursive: true, force: true }));
-  cleanup.push(() => rm(`${root}.worktrees`, { recursive: true, force: true }));
+  cleanup.push(
+    () => rm(root, { recursive: true, force: true }),
+    () => rm(`${root}.worktrees`, { recursive: true, force: true }),
+  );
   await Bun.spawn(['git', 'init', '--quiet', root], { env: process.env }).exited;
 
   await Bun.write(join(root, 'package.json'), JSON.stringify({ name: 'site' }));
@@ -446,10 +449,11 @@ test.each([
     ].map((response) => (transcript: TranscriptContext) => {
       const last = transcript.messages.findLast((message) => message.role !== 'system');
 
-      if (last?.role === 'toolResult')
+      if (last?.role === 'toolResult') {
         results.push(
           last.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n'),
         );
+      }
 
       return response;
     }),

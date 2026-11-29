@@ -1,15 +1,13 @@
 import { useRouter } from '@tanstack/react-router';
 import { isEditable } from '@visor/ui/vim/keys';
-import {
-  type Dispatch,
-  type KeyboardEvent,
-  type RefObject,
-  type SetStateAction,
-  type TouchEvent,
-  useEffect,
-  useRef,
-  useState,
-  type WheelEvent,
+import { useEffect, useRef, useState } from 'react';
+import type {
+  Dispatch,
+  KeyboardEvent,
+  RefObject,
+  SetStateAction,
+  TouchEvent,
+  WheelEvent,
 } from 'react';
 
 import { markAppScroll } from '~/web/shared/layout/scroll-activity';
@@ -23,7 +21,7 @@ import { TOOL_BATCH } from './tools/tool-batches';
 // going, or the router putting back an old place, never stop it, and a wheel's small nudge is
 // pinned straight back.
 
-const BACK_KEYS = ['ArrowUp', 'PageUp', 'Home'];
+const BACK_KEYS = new Set(['ArrowUp', 'PageUp', 'Home']);
 
 /**
  * How far the wheel pulls up, in one go, before it's reading back. A trackpad's fingers can nudge
@@ -87,8 +85,9 @@ const scrollsUp = (target: EventTarget | null, viewport: HTMLElement) => {
   ) {
     const style = getComputedStyle(element);
 
-    if (!/auto|scroll/.test(style.overflowY) || element.scrollHeight <= element.clientHeight)
+    if (!/auto|scroll/.test(style.overflowY) || element.scrollHeight <= element.clientHeight) {
       continue;
+    }
 
     if (element.scrollTop > 0 || style.overscrollBehaviorY !== 'auto') return false;
   }
@@ -195,8 +194,9 @@ const useReadingEarlier = (
         target instanceof Element &&
         target !== element &&
         inEarlier(element, target)
-      )
+      ) {
         setFollowing(element, follow, false);
+      }
     };
 
     element.addEventListener('click', onClick, true);
@@ -319,7 +319,7 @@ const useOwnerScroll = (viewport: RefObject<HTMLDivElement | null>, follow: RefO
     // React Aria cancels the click a keyboard press on a button would make.
     if (event.key === 'Enter' || event.key === ' ') holdEarlierOpen(element, event.target, follow);
 
-    const back = BACK_KEYS.includes(event.key) || (event.key === ' ' && event.shiftKey);
+    const back = BACK_KEYS.has(event.key) || (event.key === ' ' && event.shiftKey);
 
     if (back && !isEditable(event.target) && scrollsUp(event.target, element)) stopFollowing();
   };
@@ -364,8 +364,9 @@ export const useConversationScroll = () => {
     const nudged = now - nudgedAt < NUDGE_MS;
 
     if (on && !atEnd(element) && !changed && !nudged) setFollowing(element, follow, false);
-    else if (!on && element.scrollTop > last.top && atLatest(element))
+    else if (!on && element.scrollTop > last.top && atLatest(element)) {
       setFollowing(element, follow, true);
+    }
 
     pin(element, follow, setLocation);
   };

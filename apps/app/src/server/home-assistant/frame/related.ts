@@ -1,7 +1,8 @@
 import type { FrameEntity } from '@visor/shared/frame';
 
 import type { LiveEntity } from '../live';
-import { deviceEntities, type Registry } from '../registry';
+import { deviceEntities } from '../registry';
+import type { Registry } from '../registry';
 import { kindOf } from './domains';
 import { entityName } from './entity';
 import { number, percent } from './values';

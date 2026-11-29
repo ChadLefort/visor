@@ -1,9 +1,7 @@
 import type { ScrollBoxRenderable } from '@opentui/core';
 import { usePane } from '@visor/cli-shared/app/pane';
-import {
-  getVimScrollAction,
-  type VimScrollAction,
-} from '@visor/cli-shared/utils/vim-scroll/actions';
+import { getVimScrollAction } from '@visor/cli-shared/utils/vim-scroll/actions';
+import type { VimScrollAction } from '@visor/cli-shared/utils/vim-scroll/actions';
 import { handleScrollAction } from '@visor/cli-shared/utils/vim-scroll/scroll';
 import { useRef } from 'react';
 

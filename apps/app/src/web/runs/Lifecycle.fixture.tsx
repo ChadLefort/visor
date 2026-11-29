@@ -1,4 +1,4 @@
-import { type Stage, type Ticket } from '@visor/shared/types';
+import type { Stage, Ticket } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 import { createRoot } from 'react-dom/client';
 
@@ -46,7 +46,7 @@ const sidebar = Number(params.get('sidebar') ?? 320);
 
 const element = document.getElementById('root');
 
-if (element)
+if (element) {
   createRoot(element).render(
     <div style={{ display: 'flex', minHeight: '100vh' }}>
       <aside aria-label="Sidebar" style={{ flex: `0 0 ${sidebar}px` }} />
@@ -55,3 +55,4 @@ if (element)
       </main>
     </div>,
   );
+}

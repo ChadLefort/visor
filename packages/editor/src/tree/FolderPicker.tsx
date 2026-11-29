@@ -2,7 +2,8 @@ import type { CodeFolder } from '@visor/shared/code/code';
 import { Button } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { ChevronDown } from 'lucide-react';
-import { type FC, useEffect } from 'react';
+import { useEffect } from 'react';
+import type { FC } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { workspace } from '../workspace/store';
@@ -20,8 +21,9 @@ export const FolderPicker: FC<FolderPickerProps> = ({ folders, value, onChange }
 
   // Kept for the picker's bone while the folders load next time.
   useEffect(() => {
-    if (label && workspace.getState().folderLabel !== label)
+    if (label && workspace.getState().folderLabel !== label) {
       workspace.setState({ folderLabel: label });
+    }
   }, [label]);
 
   return (

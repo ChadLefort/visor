@@ -1,18 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
-import {
-  type JiraComment,
-  type JiraIssueDetail,
-  type JiraPerson,
-  mentionMarkdown,
-} from '@visor/shared/jira-panel';
+import { mentionMarkdown } from '@visor/shared/jira-panel';
+import type { JiraComment, JiraIssueDetail, JiraPerson } from '@visor/shared/jira-panel';
 import { call } from '@visor/ui/api';
 import { JiraIcon } from '@visor/ui/BrandIcons';
 import { Button, CopyButton, RefreshButton } from '@visor/ui/controls';
 import { displayTime, relativeTime } from '@visor/ui/display-time';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Link2, Play, Reply } from 'lucide-react';
-import { type FC } from 'react';
+import type { FC } from 'react';
 
 import { useDashboardPart } from '~/web/data/dashboard';
 import { ticketPullsOptions } from '~/web/github/queries';

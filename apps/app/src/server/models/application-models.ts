@@ -3,16 +3,17 @@ import { getLogger } from '@logtape/logtape';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
-import { type AgentSettings, modelReference } from '@visor/shared/types';
+import { modelReference } from '@visor/shared/types';
+import type { AgentSettings } from '@visor/shared/types';
 
 import { gateImageTool } from '~/server/images/availability';
 import { modelOption } from '~/server/models/agent';
-import { type FastMode } from '~/server/models/fast-mode';
-import {
-  type ApplicationModels,
-  type ApplicationModelsOptions,
-  createApplicationModels,
-  type ModelLoadPhase,
+import type { FastMode } from '~/server/models/fast-mode';
+import { createApplicationModels } from '~/server/models/model-runtime';
+import type {
+  ApplicationModels,
+  ApplicationModelsOptions,
+  ModelLoadPhase,
 } from '~/server/models/model-runtime';
 import { logResponsePhases } from '~/server/models/response-phases';
 import { piPackages } from '~/server/models/settings/package-providers';
@@ -64,22 +65,25 @@ const resolveInitialAgentSettings = async (
   const { models, globalDefaults } = loaded;
   const { provider, modelId } = await startingModel(loaded, saved, availableModels);
 
-  if (!provider || !modelId)
+  if (!provider || !modelId) {
     throw new WorkflowControlError(
       'unavailable',
       'Configure an available live Pi model before starting a task.',
     );
+  }
 
   const registered = models.getModel(provider, modelId);
 
-  if (!registered)
+  if (!registered) {
     throw new WorkflowControlError('unavailable', 'The configured model is not registered.');
+  }
 
-  if (!(await availableModels(provider)).some((model) => model.id === modelId))
+  if (!(await availableModels(provider)).some((model) => model.id === modelId)) {
     throw new WorkflowControlError(
       'unavailable',
       'The configured model is unavailable. Configure its credentials in Pi.',
     );
+  }
 
   const levels = modelOption(registered).thinkingLevels;
 
@@ -90,8 +94,9 @@ const resolveInitialAgentSettings = async (
 
   const thinkingLevel = chooseThinkingLevel(levels, preferred);
 
-  if (thinkingLevel === undefined)
+  if (thinkingLevel === undefined) {
     throw new Error('The configured model has no supported thinking levels.');
+  }
 
   const fast = saved.fastMode;
 
@@ -114,11 +119,12 @@ const reloadModels = async (
     modelOptions,
   );
 
-  if (!runtimeLoaded(loaded))
+  if (!runtimeLoaded(loaded)) {
     throw new WorkflowControlError(
       'unavailable',
       loaded.configurationError ?? 'Unable to read global Pi model defaults.',
     );
+  }
 
   return loaded;
 };

@@ -1,4 +1,5 @@
-import { type Capabilities, SkillSlashOnlySchema } from '@visor/shared/capabilities';
+import { SkillSlashOnlySchema } from '@visor/shared/capabilities';
+import type { Capabilities } from '@visor/shared/capabilities';
 import { parseRequest } from '@visor/shared/responses';
 import {
   ModelLoginAnswerSchema,
@@ -7,9 +8,11 @@ import {
   SkillInstallSchema,
   ToolLinkInputSchema,
 } from '@visor/shared/setup';
-import { type Context, Hono } from 'hono';
+import { Hono } from 'hono';
+import type { Context } from 'hono';
 
-import { anyBody, type ApiEnv, jsonBody, parsedBody } from '~/lib/http/middleware.server';
+import { anyBody, jsonBody, parsedBody } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import type { createSetup } from '~/server/setup/setup';
 
 // What went wrong, like a sign-in the provider refused, is the owner's to read and fix.

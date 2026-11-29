@@ -10,7 +10,8 @@ import {
   SquareMousePointer,
   X,
 } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import { useTicketAction } from '~/web/runs/ticket-actions';
 

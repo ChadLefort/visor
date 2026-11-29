@@ -20,8 +20,9 @@ const ownerHome = async () => {
 
   roots.push(home);
 
-  for (const folder of ['homelab/.git', 'notes', '.ssh', '.config/visor', 'Library/Keychains'])
+  for (const folder of ['homelab/.git', 'notes', '.ssh', '.config/visor', 'Library/Keychains']) {
     await mkdir(join(home, folder), { recursive: true });
+  }
 
   await writeFile(join(home, 'notes', 'todo.md'), 'todo\n');
   await symlink(join(home, '.ssh'), join(home, 'keys'));
@@ -72,7 +73,7 @@ test.each(['~', '~/.ssh', '~/.config/visor', '/etc'])(
   'refuses %s in words that fit a chat or a project',
   async (path) => {
     const { rules } = await ownerHome();
-    const error = await checkOwnerFolder(path, rules).catch((cause: unknown) => cause);
+    const error = await checkOwnerFolder(path, rules).catch((error: unknown) => error);
 
     expect(error).toBeInstanceOf(Error);
     expect(String(error)).not.toMatch(/\bchat\b|inside your home folder/);

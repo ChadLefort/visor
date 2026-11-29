@@ -1,6 +1,7 @@
 import { isLocalHostname } from '@visor/shared/network-names';
 import { nearbyKey } from '@visor/shared/sharing';
-import { type Found, foundFrom } from '@visor/shared/sharing-adverts';
+import { foundFrom } from '@visor/shared/sharing-adverts';
+import type { Found } from '@visor/shared/sharing-adverts';
 
 // "12:00:00.000  Add  3  6 local.  _visor._tcp.  Lab Mac": the name is the rest of the row.
 export const browsedNames = (output: string) => [
@@ -19,7 +20,7 @@ export const lookedUpPairs = (output: string) => {
   const at = lines.findIndex((line) => line.includes('can be reached at'));
   const txt = at === -1 ? '' : (lines[at + 1] ?? '').trim();
 
-  return (txt.match(/(?:\\.|[^\s\\])+/g) ?? []).map((pair) => pair.replace(/\\(.)/g, '$1'));
+  return (txt.match(/(?:\\.|[^\s\\])+/g) ?? []).map((pair) => pair.replaceAll(/\\(.)/g, '$1'));
 };
 
 // avahi-browse -p prints "=;eth0;IPv4;Lab Mac;_visor._tcp;local;host.local;10.0.1.20;3141;"id=…" "v=1"".
@@ -37,7 +38,7 @@ export const avahiFound = (output: string) =>
     ].map((match) => match[1] ?? '');
 
     const found = foundFrom(
-      (fields[3] ?? '').replace(/\\(\d{3})/g, (_, code: string) =>
+      (fields[3] ?? '').replaceAll(/\\(\d{3})/g, (_, code: string) =>
         String.fromCharCode(Number(code)),
       ),
       pairs,

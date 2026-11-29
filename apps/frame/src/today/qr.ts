@@ -34,22 +34,23 @@ const utf8 = (text: string) => {
     let code = text.charCodeAt(at);
     const next = text.charCodeAt(at + 1);
 
-    if (code >= 0xd800 && code <= 0xdbff && next >= 0xdc00 && next <= 0xdfff) {
-      code = 0x10000 + ((code - 0xd800) << 10) + (next - 0xdc00);
+    if (code >= 0xd8_00 && code <= 0xdb_ff && next >= 0xdc_00 && next <= 0xdf_ff) {
+      code = 0x1_00_00 + ((code - 0xd8_00) << 10) + (next - 0xdc_00);
       at++;
-    } else if (code >= 0xd800 && code <= 0xdfff) code = 0xfffd;
+    } else if (code >= 0xd8_00 && code <= 0xdf_ff) code = 0xff_fd;
 
     if (code < 0x80) bytes.push(code);
-    else if (code < 0x800) bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
-    else if (code < 0x10000)
+    else if (code < 0x8_00) bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
+    else if (code < 0x1_00_00) {
       bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
-    else
+    } else {
       bytes.push(
         0xf0 | (code >> 18),
         0x80 | ((code >> 12) & 0x3f),
         0x80 | ((code >> 6) & 0x3f),
         0x80 | (code & 0x3f),
       );
+    }
   }
 
   return bytes;
@@ -103,7 +104,7 @@ const multiply = (x: number, y: number) => {
   let product = 0;
 
   for (let bit = 7; bit >= 0; bit--) {
-    product = (product << 1) ^ ((product >>> 7) * 0x11d);
+    product = (product << 1) ^ ((product >>> 7) * 0x1_1d);
     product ^= ((y >>> bit) & 1) * x;
   }
 
@@ -138,8 +139,9 @@ export const errorCodewords = (data: readonly number[], degree: number) => {
 
     result.push(0);
 
-    for (let at = 0; at < degree; at++)
+    for (let at = 0; at < degree; at++) {
       result[at] = (result[at] ?? 0) ^ multiply(by[at] ?? 0, factor);
+    }
   }
 
   return result;
@@ -166,8 +168,9 @@ const dataOf = (bytes: readonly number[], version: number) => {
 
   const codewords: number[] = [];
 
-  for (let at = 0; at < bits.length; at += 8)
+  for (let at = 0; at < bits.length; at += 8) {
     codewords.push(bits.slice(at, at + 8).reduce((byte, bit) => (byte << 1) | bit, 0));
+  }
 
   return codewords;
 };
@@ -191,12 +194,13 @@ const interleave = (data: readonly number[], version: number) => {
 
   const result: number[] = [];
 
-  for (let column = 0; column <= shortLength; column++)
+  for (let column = 0; column <= shortLength; column++) {
     for (const block of blocks) {
       const codeword = block[column];
 
       if (codeword !== undefined && codeword >= 0) result.push(codeword);
     }
+  }
 
   return result;
 };
@@ -205,16 +209,17 @@ export const formatBits = (mask: number) => {
   const data = (LEVEL_M << 3) | mask;
   let remainder = data;
 
-  for (let step = 0; step < 10; step++) remainder = (remainder << 1) ^ ((remainder >>> 9) * 0x537);
+  for (let step = 0; step < 10; step++) remainder = (remainder << 1) ^ ((remainder >>> 9) * 0x5_37);
 
-  return ((data << 10) | remainder) ^ 0x5412;
+  return ((data << 10) | remainder) ^ 0x54_12;
 };
 
 export const versionBits = (version: number) => {
   let remainder = version;
 
-  for (let step = 0; step < 12; step++)
-    remainder = (remainder << 1) ^ ((remainder >>> 11) * 0x1f25);
+  for (let step = 0; step < 12; step++) {
+    remainder = (remainder << 1) ^ ((remainder >>> 11) * 0x1f_25);
+  }
 
   return (version << 12) | remainder;
 };
@@ -239,15 +244,17 @@ class Grid {
 }
 
 const drawFinder = (grid: Grid, cx: number, cy: number) => {
-  for (let dy = -4; dy <= 4; dy++)
+  for (let dy = -4; dy <= 4; dy++) {
     for (let dx = -4; dx <= 4; dx++) {
       const x = cx + dx;
       const y = cy + dy;
       const distance = Math.max(Math.abs(dx), Math.abs(dy));
 
-      if (x >= 0 && x < grid.size && y >= 0 && y < grid.size)
+      if (x >= 0 && x < grid.size && y >= 0 && y < grid.size) {
         grid.set(x, y, distance !== 2 && distance !== 4);
+      }
     }
+  }
 };
 
 const drawFormat = (grid: Grid, mask: number) => {
@@ -306,12 +313,15 @@ const drawFunctions = (grid: Grid, version: number) => {
         (row === 0 && column === 0) ||
         (row === 0 && column === last) ||
         (row === last && column === 0)
-      )
+      ) {
         return;
+      }
 
-      for (let dy = -2; dy <= 2; dy++)
-        for (let dx = -2; dx <= 2; dx++)
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
           grid.set(x + dx, y + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+        }
+      }
     }),
   );
 
@@ -327,7 +337,7 @@ const drawCodewords = (grid: Grid, codewords: readonly number[]) => {
   for (let right = size - 1; right >= 1; right -= 2) {
     if (right === 6) right = 5;
 
-    for (let step = 0; step < size; step++)
+    for (let step = 0; step < size; step++) {
       for (let side = 0; side < 2; side++) {
         const x = right - side;
         const upward = ((right + 1) & 2) === 0;
@@ -338,6 +348,7 @@ const drawCodewords = (grid: Grid, codewords: readonly number[]) => {
         grid.dark[y * size + x] = (((codewords[bit >>> 3] ?? 0) >>> (7 - (bit & 7))) & 1) === 1;
         bit++;
       }
+    }
   }
 };
 
@@ -355,10 +366,13 @@ const MASKS: readonly ((x: number, y: number) => boolean)[] = [
 const applyMask = (grid: Grid, mask: number) => {
   const flips = MASKS[mask] ?? MASKS[0];
 
-  for (let y = 0; y < grid.size; y++)
-    for (let x = 0; x < grid.size; x++)
-      if (!grid.fixed[y * grid.size + x] && flips?.(x, y))
+  for (let y = 0; y < grid.size; y++) {
+    for (let x = 0; x < grid.size; x++) {
+      if (!grid.fixed[y * grid.size + x] && flips?.(x, y)) {
         grid.dark[y * grid.size + x] = !grid.dark[y * grid.size + x];
+      }
+    }
+  }
 };
 
 const N1 = 3;
@@ -424,7 +438,7 @@ const penaltyOf = (grid: Grid) => {
     penalty += linePenalty(size, (y) => grid.at(at, y));
   }
 
-  for (let y = 0; y < size - 1; y++)
+  for (let y = 0; y < size - 1; y++) {
     for (let x = 0; x < size - 1; x++) {
       const color = grid.at(x, y);
 
@@ -432,9 +446,11 @@ const penaltyOf = (grid: Grid) => {
         color === grid.at(x + 1, y) &&
         color === grid.at(x, y + 1) &&
         color === grid.at(x + 1, y + 1)
-      )
+      ) {
         penalty += N2;
+      }
     }
+  }
 
   const dark = grid.dark.filter(Boolean).length;
   const total = size * size;
@@ -443,8 +459,9 @@ const penaltyOf = (grid: Grid) => {
 };
 
 const versionFor = (count: number) => {
-  for (let version = 1; version <= MAX_VERSION; version++)
+  for (let version = 1; version <= MAX_VERSION; version++) {
     if (byteCapacity(version) >= count) return version;
+  }
 
   return undefined;
 };
@@ -494,13 +511,14 @@ export const qrFor = (text: string) => {
 export const describeQr = (code: QrCode) => {
   const rows: string[] = [];
 
-  for (let y = 0; y < code.size; y++)
+  for (let y = 0; y < code.size; y++) {
     rows.push(
       code.dark
         .slice(y * code.size, (y + 1) * code.size)
         .map((dark) => (dark ? '1' : '0'))
         .join(''),
     );
+  }
 
   return rows.join('\n');
 };

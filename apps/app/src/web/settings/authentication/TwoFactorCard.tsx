@@ -3,9 +3,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   CurrentPasswordSchema,
   TOTP_CODE_LENGTH,
-  type TwoFactorSetupResponse,
   TwoFactorVerifyTotpSchema,
 } from '@visor/shared/auth';
+import type { TwoFactorSetupResponse } from '@visor/shared/auth';
 import { errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button, Input } from '@visor/ui/controls';
@@ -14,7 +14,8 @@ import { draftForm, onDraftSubmit, resetDraft, submitDraft } from '@visor/ui/for
 import { PasswordField } from '@visor/ui/PasswordField';
 import { useCopy } from '@visor/ui/useCopy';
 import { Check, Copy, ShieldCheck, TriangleAlert } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Form, Label, Text, TextField } from 'react-aria-components';
 
 import {

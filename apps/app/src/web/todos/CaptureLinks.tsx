@@ -8,9 +8,11 @@ import type { LinkChoice } from '~/web/link-picker/link-choice';
 import { LinkPicker } from '~/web/link-picker/LinkPicker';
 import { linkedId } from '~/web/link-picker/offer';
 import { conversationChip, webLinkChip } from '~/web/planning/link-chip-data';
-import { type LinkChip, LinkChips } from '~/web/planning/LinkChips';
+import { LinkChips } from '~/web/planning/LinkChips';
+import type { LinkChip } from '~/web/planning/LinkChips';
 
-import { type CapturedLinks, capturedTicket } from './capture-links';
+import { capturedTicket } from './capture-links';
+import type { CapturedLinks } from './capture-links';
 import { projectName } from './todo-start';
 import { TodoProjectIcon } from './TodoProject';
 
@@ -67,8 +69,9 @@ const removed = (links: CapturedLinks, id: string, ticket?: string): CapturedLin
 
   if (kind === 'project') return { ...links, project: undefined };
 
-  if (kind === 'chat')
+  if (kind === 'chat') {
     return { ...links, conversationKeys: links.conversationKeys.filter((key) => key !== value) };
+  }
 
   return { ...links, urls: links.urls.filter((url) => url !== value) };
 };
@@ -78,8 +81,9 @@ const picked = (links: CapturedLinks, choice: LinkChoice): CapturedLinks => {
 
   if (choice.kind === 'project') return { ...links, project: choice.path };
 
-  if (choice.kind === 'chat')
+  if (choice.kind === 'chat') {
     return { ...links, conversationKeys: [...links.conversationKeys, choice.key] };
+  }
 
   return choice.kind === 'url' ? { ...links, urls: [...links.urls, choice.url] } : links;
 };

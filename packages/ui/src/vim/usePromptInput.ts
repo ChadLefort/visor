@@ -1,13 +1,8 @@
-import { type ClipboardEvent, type KeyboardEvent, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { ClipboardEvent, KeyboardEvent } from 'react';
 
-import {
-  type PromptAction,
-  promptKey,
-  type PromptKind,
-  type PromptMode,
-  promptSelection,
-  type PromptState,
-} from './prompt-keys';
+import { promptKey, promptSelection } from './prompt-keys';
+import type { PromptAction, PromptKind, PromptMode, PromptState } from './prompt-keys';
 
 type Snapshot = { text: string; cursor: number };
 
@@ -116,7 +111,7 @@ export const usePromptInput = (kind: PromptKind) => {
     event.preventDefault();
 
     const input = event.currentTarget;
-    const pasted = event.clipboardData.getData('text/plain').replace(/\r?\n/g, ' ');
+    const pasted = event.clipboardData.getData('text/plain').replaceAll(/\r?\n/g, ' ');
 
     if (!pasted || input.readOnly) return;
 

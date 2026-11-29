@@ -5,8 +5,8 @@ import {
   effectiveStages,
   RESEARCH_ONLY_WORKFLOW,
   withSplitLane,
-  type WorkflowStage,
 } from '@visor/shared/workflow-config';
+import type { WorkflowStage } from '@visor/shared/workflow-config';
 
 import { stageFork, stageSteps, withHiddenLane } from './stage-lanes';
 

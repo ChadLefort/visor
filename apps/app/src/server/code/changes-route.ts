@@ -1,10 +1,13 @@
 import { EDITOR_API_PATHS } from '@visor/shared/code/paths';
 import { SSE_EVENTS } from '@visor/shared/transport';
-import { type Context, Hono } from 'hono';
+import { Hono } from 'hono';
+import type { Context } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, queryOf } from '~/lib/http/middleware.server';
-import { ownedEventStream, type StreamHooks } from '~/lib/http/response.server';
+import { queryOf } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { ownedEventStream } from '~/lib/http/response.server';
+import type { StreamHooks } from '~/lib/http/response.server';
 
 import type { ChangeListener } from './folder-changes';
 import type { createCodeView } from './view';

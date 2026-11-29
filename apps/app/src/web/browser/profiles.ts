@@ -1,4 +1,5 @@
-import { isGeneralChat, type Ticket } from '@visor/shared/types';
+import { isGeneralChat } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { hasFields, isStringList, latest, persistedStore } from '@visor/ui/state/persisted';
 import { useStore } from 'zustand';
 
@@ -17,14 +18,14 @@ const fnv = (text: string, seed: number) => {
 
   for (const character of text) {
     hash ^= character.codePointAt(0) ?? 0;
-    hash = Math.imul(hash, 0x01000193) >>> 0;
+    hash = Math.imul(hash, 0x01_00_01_93) >>> 0;
   }
 
   return hash.toString(16).padStart(8, '0');
 };
 
 export const projectProfile = (path: string) =>
-  `${PROJECT_PROFILE}${fnv(path, 0x811c9dc5)}${fnv(path, 0x050c5d1f)}`;
+  `${PROJECT_PROFILE}${fnv(path, 0x81_1c_9d_c5)}${fnv(path, 0x05_0c_5d_1f)}`;
 
 export const browserProfile = (item: Ticket, projects: ReadonlySet<string>) => {
   if (isGeneralChat(item)) return GENERAL_PROFILE;
@@ -53,10 +54,11 @@ export const keepBrowserProfile = (key: string, profile: string) => {
 
   if (profile === ownProfile(key)) madeAt.set(key, Date.now());
 
-  if (profile === ownProfile(key) && !keys.includes(key))
+  if (profile === ownProfile(key) && !keys.includes(key)) {
     profiles.setState({ keys: [...keys, key] });
-  else if (profile.startsWith(PROJECT_PROFILE) && !projects.includes(profile))
+  } else if (profile.startsWith(PROJECT_PROFILE) && !projects.includes(profile)) {
     profiles.setState({ projects: [...projects, profile] });
+  }
 };
 
 export const useOwnProfileKeys = () => useStore(profiles, (state) => state.keys);

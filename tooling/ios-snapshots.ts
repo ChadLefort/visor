@@ -90,8 +90,9 @@ const run = (device: string, derived: string, update: boolean) => {
 
   if (!update && tested.exitCode !== 0) console.log(`The images that differ are in ${FAILURES}.`);
 
-  if (update)
+  if (update) {
     console.log(git(ROOT, ['status', '--short', '--', REFERENCES]) || 'No reference changed.');
+  }
 
   if (!update) return tested.exitCode;
 

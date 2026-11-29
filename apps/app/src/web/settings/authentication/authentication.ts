@@ -1,9 +1,9 @@
 import {
-  type AuthenticationMetadata,
   AuthenticationMetadataSchema,
   ChangePasswordSchema,
   PasswordSchema,
 } from '@visor/shared/auth';
+import type { AuthenticationMetadata } from '@visor/shared/auth';
 import { ApiError } from '@visor/ui/api';
 
 export type SetOwnerPassword = (password: string) => Promise<void>;
@@ -70,8 +70,8 @@ export const configureOwnerPassword = async (
     await setPassword(password);
 
     return { status: 'completed' };
-  } catch (cause) {
-    return authenticationFailure(cause);
+  } catch (error) {
+    return authenticationFailure(error);
   }
 };
 
@@ -83,15 +83,16 @@ export const changeOwnerPassword = async (
 ): Promise<AuthenticationActionResult> => {
   if (!canChangeOwnerPassword(metadata) || !changePassword) return { status: 'unavailable' };
 
-  if (!ChangePasswordSchema.safeParse({ currentPassword, newPassword }).success)
+  if (!ChangePasswordSchema.safeParse({ currentPassword, newPassword }).success) {
     return { status: 'invalid-password' };
+  }
 
   try {
     await changePassword(currentPassword, newPassword);
 
     return { status: 'completed' };
-  } catch (cause) {
-    return authenticationFailure(cause);
+  } catch (error) {
+    return authenticationFailure(error);
   }
 };
 
@@ -108,7 +109,7 @@ export const revokeOwnerLocalTrust = async (
     await revokeLocalTrust();
 
     return { status: 'completed' };
-  } catch (cause) {
-    return authenticationFailure(cause);
+  } catch (error) {
+    return authenticationFailure(error);
   }
 };

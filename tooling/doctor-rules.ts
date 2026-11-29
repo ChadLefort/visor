@@ -1,13 +1,12 @@
 import { readFileSync } from 'node:fs';
 
 import {
-  type Capability,
   RECOMMENDED_RULES,
-  type Rule,
   RULES,
   TANSTACK_QUERY_RULES,
   TANSTACK_START_RULES,
 } from 'oxlint-plugin-react-doctor';
+import type { Capability, Rule } from 'oxlint-plugin-react-doctor';
 import * as z from 'zod/mini';
 
 const BunfigSchema = z.object({ lint: z.object({ rules: z.record(z.string(), z.unknown()) }) });

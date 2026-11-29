@@ -1,32 +1,33 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import {
-  type HomeAssistantUpdate,
-  VOICE_PE_RING_DEFAULT,
-} from '@visor/shared/integrations/home-assistant';
+import { VOICE_PE_RING_DEFAULT } from '@visor/shared/integrations/home-assistant';
+import type { HomeAssistantUpdate } from '@visor/shared/integrations/home-assistant';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { type AgentSettings } from '@visor/shared/types';
+import type { AgentSettings } from '@visor/shared/types';
 
 import { readActiveTheme } from '~/server/appearance/appearance';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { startDailyChat } from '~/server/chats/daily';
 import type { ChatTurn } from '~/server/chats/turn';
-import { type HomeAssistantClient } from '~/server/home-assistant/client';
-import { type HomeAssistantConfigStore } from '~/server/home-assistant/config';
+import type { HomeAssistantClient } from '~/server/home-assistant/client';
+import type { HomeAssistantConfigStore } from '~/server/home-assistant/config';
 import { createForecastLease } from '~/server/home-assistant/frame/forecast-lease';
 import { openHomeAssistantFrame } from '~/server/home-assistant/frame/runtime';
-import { createHomeAssistantLive, type HomeAssistantLive } from '~/server/home-assistant/live';
-import { createHomeAssistantService, type LanAddress } from '~/server/home-assistant/service';
-import { createVoice, type HeardRequest } from '~/server/home-assistant/voice';
+import { createHomeAssistantLive } from '~/server/home-assistant/live';
+import type { HomeAssistantLive } from '~/server/home-assistant/live';
+import { createHomeAssistantService } from '~/server/home-assistant/service';
+import type { LanAddress } from '~/server/home-assistant/service';
+import { createVoice } from '~/server/home-assistant/voice';
+import type { HeardRequest } from '~/server/home-assistant/voice';
 import { createVoicePeSync } from '~/server/home-assistant/voice-pe';
 import { createHomeWeather } from '~/server/home-assistant/weather';
 import { configureModel } from '~/server/models/agent-model';
-import { type ApplicationModelState } from '~/server/models/application-models';
+import type { ApplicationModelState } from '~/server/models/application-models';
 import { FastDoc } from '~/server/models/fast-mode';
 import { requireAgentSettings } from '~/server/models/ticket-agent-settings';
-import { type UnattendedAgent } from '~/server/models/unattended-model';
+import type { UnattendedAgent } from '~/server/models/unattended-model';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import type { SettingsRepository } from '~/server/settings/repository';
-import { type Engine } from '~/server/workflow/engine';
+import type { Engine } from '~/server/workflow/engine';
 
 const context = BACKGROUND_CONTEXT;
 

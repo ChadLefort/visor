@@ -4,7 +4,8 @@ import { GithubCheckStateSchema } from '../github';
 import { JIRA_BROWSE_PATH } from '../jira-panel';
 import { CHAT_ID, isTaskKey, LOCAL_TASK_ID } from '../tasks/local-tasks';
 import { isIsoInstant } from '../wire';
-import { type ExternalLink, ExternalLinkSchema, plainText } from './external-links';
+import { ExternalLinkSchema, plainText } from './external-links';
+import type { ExternalLink } from './external-links';
 
 const identifier = plainText(200).check(z.minLength(1));
 const positiveId = z.int().check(z.gt(0));
@@ -141,7 +142,7 @@ export const CI_LOG_MAX_BYTES = 8 * 1024 * 1024;
 // Byte-order marks stay: like gh's, they start each step's section in the log.
 const logText = z.string().check(
   z.refine((value) => new TextEncoder().encode(value).byteLength <= CI_LOG_MAX_BYTES),
-  z.refine((value) => !/[\p{Cc}\p{Cf}]/u.test(value.replace(/[\n\t\uFEFF]/g, ''))),
+  z.refine((value) => !/[\p{Cc}\p{Cf}]/u.test(value.replaceAll(/[\n\t\uFEFF]/g, ''))),
 );
 
 export const CiLogViewSchema = z.discriminatedUnion('state', [
@@ -277,8 +278,9 @@ const linksWithoutIdentity = ({ github, repository, ci }: TicketExternalLinks) =
     repo === undefined ||
     !z.validate(repositoryName, repo) ||
     !isPositiveId(Number(match?.[2]))
-  )
+  ) {
     return false;
+  }
 
   return (
     onGithub(repository, repo, ['']) &&
@@ -293,8 +295,9 @@ const linksMatch = (links: TicketExternalLinks, ticketKey?: string) => {
     links.jira.state === 'available' &&
     (LOCAL_TASK_ID.test(links.ticketId) ||
       !jiraPathMatches(links.ticketId, new URL(links.jira.url).pathname))
-  )
+  ) {
     return false;
+  }
 
   const { identity } = links;
 

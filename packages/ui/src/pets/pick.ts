@@ -62,9 +62,9 @@ export const petFor = (provider: string | undefined, key: string): Pet | undefin
 
   if (!family) return undefined;
 
-  let hash = 2166136261;
+  let hash = 2_166_136_261;
 
-  for (const char of key) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  for (const char of key) hash = Math.imul(hash ^ char.charCodeAt(0), 16_777_619);
 
   const variants = PETS[family].variants;
 

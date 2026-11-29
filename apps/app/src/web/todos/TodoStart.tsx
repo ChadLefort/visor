@@ -1,9 +1,11 @@
 import type { Todo, TodoWork } from '@visor/shared/todo-list';
-import { isChat, stageNameOf, type Ticket } from '@visor/shared/types';
+import { isChat, stageNameOf } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { StatusIcon } from '@visor/ui/ui';
 import { Play } from 'lucide-react';
-import { type FC, type ReactNode, useId } from 'react';
+import { useId } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
 import { LinkedInstanceMark } from '~/web/instances/LinkedInstanceMark';
@@ -137,8 +139,9 @@ export const StartOrWork: FC<StartOrWorkProps> = ({
 
   if (work.state === 'unknown') return <UnknownChip on={work.on} />;
 
-  if (work.state === 'in-progress' || work.state === 'needs-you')
+  if (work.state === 'in-progress' || work.state === 'needs-you') {
     return <ProgressChip progress={work} conversations={conversations} onSelect={onSelect} />;
+  }
 
   return children;
 };

@@ -1,17 +1,20 @@
 import {
   FRAME_API_PATH,
-  type FrameForecast,
   FrameForecastSchema,
-  type FrameHistory,
   FrameHistorySchema,
-  type FrameHome,
   FrameHomeSchema,
-  type FramePhotos,
   FramePhotosSchema,
-  type FrameToday,
   FrameTodaySchema,
 } from '@visor/shared/frame';
-import { type FrameServers, FrameServersSchema } from '@visor/shared/frame-servers';
+import type {
+  FrameForecast,
+  FrameHistory,
+  FrameHome,
+  FramePhotos,
+  FrameToday,
+} from '@visor/shared/frame';
+import { FrameServersSchema } from '@visor/shared/frame-servers';
+import type { FrameServers } from '@visor/shared/frame-servers';
 import { useEffect, useState } from 'react';
 import * as z from 'zod/mini';
 

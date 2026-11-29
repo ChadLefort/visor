@@ -39,10 +39,10 @@ export const createBackendRestart = (options: {
 
     try {
       options.replace();
-    } catch (failure) {
+    } catch (error) {
       // The drain closed every listener, so a process that can't replace itself has nothing left to do.
       logger.fatal('Backend drained but could not replace itself: {reason}', {
-        reason: failure instanceof Error ? failure.message : 'unknown error',
+        reason: error instanceof Error ? error.message : 'unknown error',
       });
       (options.exit ?? process.exit)(1);
     }
@@ -53,8 +53,9 @@ export const createBackendRestart = (options: {
     request: (expected) => {
       if (!options.available()) throw new Error('Restart is unavailable in this build.');
 
-      if (expected !== bootId)
+      if (expected !== bootId) {
         throw new Error('This backend has changed. Refresh before restarting it.');
+      }
 
       if (restarting) return status();
 

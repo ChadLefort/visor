@@ -21,8 +21,9 @@ export const useFileChanges = (session: FileSession, folder: string, path: strin
   const heard = useEffectEvent(({ changed, removed, rescan }: CodeChanges) => {
     refreshDiagnostics(folder);
 
-    for (const changedPath of changed)
+    for (const changedPath of changed) {
       void client.invalidateQueries({ queryKey: codeFileOptions(folder, changedPath).queryKey });
+    }
 
     if (removed.includes(path)) fileRemoved(session);
 

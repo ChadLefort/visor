@@ -1,7 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import type { HomeCard } from '@visor/shared/home-cards';
 import type { ServersOverview } from '@visor/shared/integrations/beszel';
-import { expect, type OpenFixture, sheetSettled, test } from '@visor/testing/browser.fixture';
+import { expect, sheetSettled, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import { openSettings } from '~/web/settings/settings-layout.fixture';

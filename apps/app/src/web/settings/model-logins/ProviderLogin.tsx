@@ -6,7 +6,8 @@ import { MascotMark } from '@visor/ui/MascotMark';
 import { PasswordInput } from '@visor/ui/PasswordField';
 import { copyText } from '@visor/ui/useCopy';
 import { CircleCheck, Copy, ExternalLink, RotateCcw } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Label, TextField } from 'react-aria-components';
 
 import { useAnswerModelLogin, useCancelModelLogin, useStartModelLogin } from './api';
@@ -22,7 +23,7 @@ const AnswerForm: FC<{ prompt: NonNullable<ModelLoginState['prompt']> }> = ({ pr
   // A blank answer is allowed: Copilot asks for an Enterprise domain, blank for github.com.
   const send = () => answer.mutate(value.trim(), { onSuccess: () => setValue('') });
 
-  if (prompt.type === 'select')
+  if (prompt.type === 'select') {
     return (
       <div className="setup-choices" role="group" aria-label={prompt.message}>
         <p>{prompt.message}</p>
@@ -33,6 +34,7 @@ const AnswerForm: FC<{ prompt: NonNullable<ModelLoginState['prompt']> }> = ({ pr
         ))}
       </div>
     );
+  }
 
   return (
     // Not a form of its own: Settings shows this inside the settings form.
@@ -121,13 +123,14 @@ export const LoginPanel: FC<LoginPanelProps> = ({ login, name }) => {
   const start = useStartModelLogin();
   const key = login.method === 'api_key';
 
-  if (login.status === 'done')
+  if (login.status === 'done') {
     return (
       <p className="setup-banner" role="status">
         <CircleCheck size={18} aria-hidden="true" />
         {key ? `Saved your ${name} key.` : `Signed in to ${name}.`}
       </p>
     );
+  }
 
   return (
     <section className="setup-login" role="status" aria-label={`Signing in to ${name}`}>

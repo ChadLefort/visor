@@ -2,7 +2,8 @@ import { useTerminalDimensions } from '@opentui/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ToastDisplay } from '@visor/cli-shared/components/Toast';
 import { WhichKey } from '@visor/cli-shared/components/WhichKey';
-import { type ExitFn, ExitProvider } from '@visor/cli-shared/hooks/useExit';
+import { ExitProvider } from '@visor/cli-shared/hooks/useExit';
+import type { ExitFn } from '@visor/cli-shared/hooks/useExit';
 import { useSelectionClipboard } from '@visor/cli-shared/hooks/useSelectionClipboard';
 import { queryClient } from '@visor/cli-shared/query-client';
 import type { AppearanceClient } from '@visor/cli-shared/theme/appearance';
@@ -46,7 +47,7 @@ const UnknownView = () => {
 };
 
 const renderView = (views: ViewTable, view: View, context: AppViewContext) => {
-  if (view.name === 'section-menu')
+  if (view.name === 'section-menu') {
     return (
       <SectionEntries
         entries={sectionEntries(views, view.section)}
@@ -55,6 +56,7 @@ const renderView = (views: ViewTable, view: View, context: AppViewContext) => {
         initialRestore={context.restoredSelection}
       />
     );
+  }
 
   return renderWith(views, view, context) ?? <UnknownView />;
 };

@@ -29,11 +29,13 @@ const fixtureServer = () => {
         password: string;
       };
 
-      if (password !== PASSWORD)
+      if (password !== PASSWORD) {
         return Response.json({ error: 'Password is incorrect.' }, { status: 401 });
+      }
 
-      if (clients.some((client) => client.name === body.name))
+      if (clients.some((client) => client.name === body.name)) {
         return Response.json({ error: 'An MCP client is already named that.' }, { status: 400 });
+      }
 
       const client = { id: 'c-2', ...body, createdAt: 1_710_000_000_000 };
 

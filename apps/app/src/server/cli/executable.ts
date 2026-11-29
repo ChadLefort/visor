@@ -49,8 +49,9 @@ export const cliExecutable = (
   if (bundled) return join(bundled, 'visor');
 
   for (let root = from; ; root = dirname(root)) {
-    if (existsSync(join(root, 'apps', 'cli', 'package.json')))
+    if (existsSync(join(root, 'apps', 'cli', 'package.json'))) {
       return join(root, 'apps', 'cli', 'dist', 'visor');
+    }
 
     if (dirname(root) === root) break;
   }

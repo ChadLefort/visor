@@ -120,15 +120,17 @@ const startSharing = async (
 
   if (state.resource && Bun.deepEquals(state.options, validated)) return runtimeStatus(state);
 
-  if (state.resource)
+  if (state.resource) {
     throw new Error('Disable the current LAN sharing resource before enabling another.');
+  }
 
   await input.assertOwner();
 
   const metadata = await input.metadata();
 
-  if (!metadata.passwordConfigured)
+  if (!metadata.passwordConfigured) {
     throw new Error('Configure an owner password before enabling network access.');
+  }
 
   const files = validated.certificateFile !== undefined;
 

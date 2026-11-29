@@ -10,7 +10,8 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import type { Session } from '@visor/shared/auth';
-import { Children, type ComponentProps, isValidElement, type ReactNode } from 'react';
+import { Children, isValidElement } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { SignIn } from '~/web/auth/sign-in';
@@ -128,16 +129,17 @@ const authenticationActions = async (client: QueryClient) => {
       local: {} as SectionProps['local'],
     });
 
-    if (!isValidElement<{ children: ReactNode }>(workspace))
+    if (!isValidElement<{ children: ReactNode }>(workspace)) {
       throw new Error('Account settings did not render');
+    }
 
     const visit = (node: ReactNode) => {
       for (const child of Children.toArray(node)) {
         if (!isValidElement<{ children?: ReactNode }>(child)) continue;
 
-        if (child.type === AuthenticationSettings)
+        if (child.type === AuthenticationSettings) {
           actions = child.props as ComponentProps<typeof AuthenticationSettings>;
-        else visit(child.props.children);
+        } else visit(child.props.children);
       }
     };
 
@@ -159,8 +161,9 @@ const authenticationActions = async (client: QueryClient) => {
     </QueryClientProvider>,
   );
 
-  if (!actions?.onSetPassword || !actions.onChangePassword || !actions.onRevokeLocalTrust)
+  if (!actions?.onSetPassword || !actions.onChangePassword || !actions.onRevokeLocalTrust) {
     throw new Error('Authentication actions did not render');
+  }
 
   const { onSetPassword, onChangePassword, onRevokeLocalTrust } = actions;
 
@@ -204,7 +207,7 @@ const trackSettled = (action: Promise<unknown>) => {
   const result = action
     .then(
       () => ({ ok: true as const }),
-      (cause: unknown) => ({ ok: false as const, cause }),
+      (error: unknown) => ({ ok: false as const, cause: error }),
     )
     .then((value) => {
       state.settled = true;
@@ -247,13 +250,14 @@ for (const action of ['password', 'change', 'revoke'] as const) {
         expect(fetch).toHaveBeenCalledTimes(1);
         expect(fetch.mock.calls[0]?.[0]).toBe(authenticationPaths[action]);
 
-        if (action === 'change')
+        if (action === 'change') {
           expect(fetch.mock.calls[0]?.[1]?.body).toBe(
             JSON.stringify({
               currentPassword: 'fixture-current',
               newPassword: 'fixture-new-password',
             }),
           );
+        }
 
         expect(invalidate).toHaveBeenCalledTimes(1);
         expect(invalidate).toHaveBeenNthCalledWith(1, { queryKey: SESSION_KEY });
@@ -288,11 +292,13 @@ it('renders real owner metadata, each section on its page, and honest saved vers
 
   const account = await renderPage(owner);
 
-  for (const label of ['Fixture Owner', '@fixture-owner', 'Sign out', 'Sign-in'])
+  for (const label of ['Fixture Owner', '@fixture-owner', 'Sign out', 'Sign-in']) {
     expect(account).toContain(label);
+  }
 
-  for (const label of ['Models', 'Workflow', 'Projects', 'Browser extension', 'Advanced'])
+  for (const label of ['Models', 'Workflow', 'Projects', 'Browser extension', 'Advanced']) {
     expect(account).toContain(`>${label}</span>`);
+  }
 
   expect(account).toContain('ticket=PROJ-9');
   expect(account).toContain('sidebar=collapsed');

@@ -18,7 +18,6 @@ import {
   Keyboard,
   LayoutGrid,
   ListChecks,
-  type LucideIcon,
   MessageSquare,
   MessageSquarePlus,
   MoveHorizontal,
@@ -34,6 +33,7 @@ import {
   ToggleRight,
   TriangleAlert,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 export type KeyLook = { icon: LucideIcon; color: string };
 

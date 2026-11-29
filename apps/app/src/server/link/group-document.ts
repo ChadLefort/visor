@@ -10,13 +10,8 @@ import * as z from 'zod';
 import { AuthoritySchema } from '~/server/sharing/authority';
 import { LOCAL_HOSTNAME } from '~/server/sharing/rules';
 
-import {
-  PublicKeySchema,
-  SignatureSchema,
-  type SigningKeys,
-  signText,
-  textSigned,
-} from './signing';
+import { PublicKeySchema, SignatureSchema, signText, textSigned } from './signing';
+import type { SigningKeys } from './signing';
 
 export const linkOrigin = (url: unknown) => {
   const origin = typeof url === 'string' ? instanceOrigin(url) : undefined;
@@ -107,8 +102,9 @@ export const readGroup = (value: unknown): Group | undefined => {
     const body = BodySchema.safeParse(JSON.parse(signed.data.body));
     const urls = body.success ? body.data.members.map((member) => member.url) : [];
 
-    if (!body.success || new Set(urls).size !== urls.length || !urls.includes(body.data.master))
+    if (!body.success || new Set(urls).size !== urls.length || !urls.includes(body.data.master)) {
       return undefined;
+    }
 
     return {
       ...body.data,
@@ -123,12 +119,13 @@ export const readGroup = (value: unknown): Group | undefined => {
 export const canonical = (value: unknown): string => {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
 
-  if (value && typeof value === 'object')
+  if (value && typeof value === 'object') {
     return `{${Object.entries(value)
       .filter(([, item]) => item !== undefined)
       .toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       .map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`)
       .join(',')}}`;
+  }
 
   return JSON.stringify(value) ?? 'null';
 };
@@ -187,8 +184,9 @@ export const succeeds = (held: Group, next: Group) => {
       handoff.from !== leader.url ||
       !leader.key ||
       !textSigned(leader.key, handoffText(handoff), handoff.signature)
-    )
+    ) {
       return false;
+    }
 
     leader = { url: handoff.to, key: handoff.key };
 

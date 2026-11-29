@@ -321,8 +321,9 @@ test('a council the owner named says what Visor did, and the page reads the mess
   );
   expect(messageSendNote(text)).toEqual({ text: '@council:co-review all', ids: [] });
 
-  for (const outcome of ['missing', 'busy', 'empty'] as const)
+  for (const outcome of ['missing', 'busy', 'empty'] as const) {
     expect(withSendNote('x', { council: { name: 'co-review', outcome } })).toContain(
       'the co-review council',
     );
+  }
 });

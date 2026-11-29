@@ -1,7 +1,5 @@
-import {
-  type TerminalHarnessEvent,
-  TerminalHarnessEventSchema,
-} from '@visor/shared/terminal-harness';
+import { TerminalHarnessEventSchema } from '@visor/shared/terminal-harness';
+import type { TerminalHarnessEvent } from '@visor/shared/terminal-harness';
 import { SSE_EVENTS } from '@visor/shared/transport';
 
 import type { StreamEntries } from '~/web/data/event-stream';

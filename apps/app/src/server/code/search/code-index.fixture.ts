@@ -1,8 +1,10 @@
 import { realpathSync } from 'node:fs';
 
-import { FileFinder, type WatchBatchCallback, type WatchEvent } from '@ff-labs/fff-bun';
+import { FileFinder } from '@ff-labs/fff-bun';
+import type { WatchBatchCallback, WatchEvent } from '@ff-labs/fff-bun';
 
-import { type CodeIndex, type OpenCodeIndex, rescan } from './code-index';
+import { rescan } from './code-index';
+import type { CodeIndex, OpenCodeIndex } from './code-index';
 
 type FakeIndex = {
   root: string;

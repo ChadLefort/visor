@@ -31,8 +31,9 @@ export const decide = (
   const resting =
     memory.lastSentAt !== undefined && now - memory.lastSentAt < quietMinutes * MINUTE;
 
-  if (resting && !force && !news.some((signal) => signal.urgent))
+  if (resting && !force && !news.some((signal) => signal.urgent)) {
     return { action: 'hold' as const, ...remember, held: news };
+  }
 
   return { action: 'ask' as const, ...remember, held: [], news };
 };

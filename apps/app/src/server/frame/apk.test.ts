@@ -22,7 +22,7 @@ const bytesOf = async (name: string) =>
   new Uint8Array(await Bun.file(join(FIXTURES, name)).arrayBuffer());
 
 const refusal = async (bytes: Uint8Array) => {
-  const error = await readApk(apkBytes(bytes)).catch((caught: unknown) => caught);
+  const error = await readApk(apkBytes(bytes)).catch((error: unknown) => error);
 
   expect(error).toBeInstanceOf(ApkError);
 
@@ -57,8 +57,9 @@ describe('reading an APK', () => {
   test('refuses an APK cut short anywhere', async () => {
     const whole = await bytesOf('frame.apk');
 
-    for (const length of [whole.length - 1, whole.length - 100, 4096, 200])
+    for (const length of [whole.length - 1, whole.length - 100, 4096, 200]) {
       expect(await refusal(whole.subarray(0, length))).toBeString();
+    }
   });
 
   test('refuses an APK with no v2 signature, without reading past its block', async () => {

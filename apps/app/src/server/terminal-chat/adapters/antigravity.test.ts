@@ -138,8 +138,8 @@ describe('parseAntigravityTranscript', () => {
       {
         type: 'PLANNER_RESPONSE',
         model: 'gemini-4-neon-high',
-        input_tokens: 12000,
-        cache_read_tokens: 188000,
+        input_tokens: 12_000,
+        cache_read_tokens: 188_000,
         tool_calls: [{ name: 'read_file', args: { Path: '"/work/visor/package.json"' } }],
       },
       { type: 'GENERIC', status: 'DONE', content: '{"name":"visor"}' },
@@ -369,7 +369,7 @@ describe('Antigravity error steps and live settings model', () => {
     );
 
     const payloadWithWideVarints = concatBytes(
-      varintField(1, 0xffff_ffff_ffff_ffffn),
+      varintField(1, 0xff_ff_ff_ff_ff_ff_ff_ffn),
       lengthField(
         24,
         concatBytes(

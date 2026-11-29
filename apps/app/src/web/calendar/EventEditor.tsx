@@ -8,7 +8,8 @@ import { AgentRow } from '~/web/planning/AgentRow';
 import { DeleteEvent } from './DeleteEvent';
 import type { TodoChoice } from './event-draft';
 import { EventLinks, EventNotes, EventProperties, EventTitle } from './EventFields';
-import { type EventFormOptions, useEventForm } from './useEventForm';
+import { useEventForm } from './useEventForm';
+import type { EventFormOptions } from './useEventForm';
 
 type EventEditorProps = EventFormOptions & { todos: TodoChoice[]; conversations: Ticket[] };
 

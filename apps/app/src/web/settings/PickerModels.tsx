@@ -4,12 +4,14 @@ import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { Segment } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { type FC, useId, useState } from 'react';
+import { useId, useState } from 'react';
+import type { FC } from 'react';
 import { RadioGroup, Switch } from 'react-aria-components';
 
 import { useRememberHeights } from '~/web/shared/remembered-heights';
 
-import { type ProviderGroup, providerGroups, toggled, usePickerModels } from './picker-models';
+import { providerGroups, toggled, usePickerModels } from './picker-models';
+import type { ProviderGroup } from './picker-models';
 import { PickerModelsBones } from './PickerModelsSkeleton';
 import { useRememberCounts } from './remembered-counts';
 import { PanelFilter, SettingsPanel } from './SettingsPanel';

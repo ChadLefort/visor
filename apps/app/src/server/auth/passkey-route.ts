@@ -11,7 +11,8 @@ import { Hono } from 'hono';
 import type { PublicEnv } from '~/lib/http/middleware.server';
 import { json, readBody } from '~/lib/http/response.server';
 
-import { type Attempts, tooManyAttempts } from './attempts';
+import { tooManyAttempts } from './attempts';
+import type { Attempts } from './attempts';
 import { copySetCookies } from './cookie-utils';
 import { PASSKEY_ORIGIN_UNSUPPORTED } from './passkey-engine';
 import { confirmPassword } from './password-confirmation';
@@ -34,8 +35,9 @@ const resolvePasskeyOrigin = async (
       return { error: json(400, { error: PASSKEY_ORIGIN_UNSUPPORTED }) };
     }
 
-    if (!isPasskeyOriginSupported(normalized))
+    if (!isPasskeyOriginSupported(normalized)) {
       return { error: json(400, { error: PASSKEY_ORIGIN_UNSUPPORTED }) };
+    }
 
     if (!allowed.includes(normalized)) {
       return {
@@ -58,8 +60,9 @@ const resolvePasskeyOrigin = async (
 const passkeyErrorResponse = (response: Response, fallback: string) => {
   const headers = copySetCookies(response);
 
-  if (response.status >= 500)
+  if (response.status >= 500) {
     return json(500, { error: 'Passkey authentication is temporarily unavailable.' }, headers);
+  }
 
   return json(response.status === 401 ? 401 : 400, { error: fallback }, headers);
 };
@@ -75,8 +78,9 @@ const registrationOrigin = async (
   { auth, origins }: PasskeyRoute,
   requested: string | undefined,
 ) => {
-  if (!(await auth.session(request.headers, request.signal)))
+  if (!(await auth.session(request.headers, request.signal))) {
     return { error: json(401, { error: 'Sign in to register a passkey.' }) };
+  }
 
   return resolvePasskeyOrigin(requested, origins);
 };
@@ -84,8 +88,9 @@ const registrationOrigin = async (
 const handleRegisterOptions = async (request: Request, route: PasskeyRoute, address: string) => {
   const parsed = PasskeyStartRegisterSchema.safeParse(await readBody(request));
 
-  if (!parsed.success)
+  if (!parsed.success) {
     return json(400, { error: 'Provide your current password and a valid passkey name.' });
+  }
 
   const resolved = await registrationOrigin(request, route, parsed.data.origin);
 
@@ -116,8 +121,9 @@ const handleRegisterOptions = async (request: Request, route: PasskeyRoute, addr
 const handleRegisterVerify = async (request: Request, route: PasskeyRoute) => {
   const parsed = PasskeyVerifyRegisterSchema.safeParse(await readBody(request, 65_536));
 
-  if (!parsed.success)
+  if (!parsed.success) {
     return json(400, { error: 'Provide a valid passkey registration response.' });
+  }
 
   const resolved = await registrationOrigin(request, route, parsed.data.origin);
 
@@ -129,8 +135,9 @@ const handleRegisterVerify = async (request: Request, route: PasskeyRoute) => {
     request.signal,
   );
 
-  if (!result.response.ok || !result.passkey)
+  if (!result.response.ok || !result.passkey) {
     return passkeyErrorResponse(result.response, 'Passkey registration could not be verified.');
+  }
 
   return json(200, { passkey: result.passkey }, copySetCookies(result.response));
 };
@@ -156,8 +163,9 @@ const handleAuthenticateOptions = async (
     resolved.origin,
   );
 
-  if (!response.ok)
+  if (!response.ok) {
     return passkeyErrorResponse(response, 'Could not start passkey authentication.');
+  }
 
   return json(200, await response.json(), copySetCookies(response));
 };
@@ -195,8 +203,9 @@ export const createPasskeyRoutes = (route: PasskeyRoute, closeStreams: () => voi
 
   return new Hono<PublicEnv>()
     .get('/api/auth/passkey/list', async (c) => {
-      if (!(await auth.session(c.req.raw.headers, c.req.raw.signal)))
+      if (!(await auth.session(c.req.raw.headers, c.req.raw.signal))) {
         return json(401, { error: 'Sign in to view passkeys.' });
+      }
 
       return c.json({ passkeys: await auth.passkey.list(c.req.raw.signal) });
     })
@@ -205,8 +214,9 @@ export const createPasskeyRoutes = (route: PasskeyRoute, closeStreams: () => voi
     )
     .post('/api/auth/passkey/register/verify', (c) => handleRegisterVerify(c.req.raw, route))
     .patch('/api/auth/passkey/:id', async (c) => {
-      if (!(await auth.session(c.req.raw.headers, c.req.raw.signal)))
+      if (!(await auth.session(c.req.raw.headers, c.req.raw.signal))) {
         return json(401, { error: 'Sign in to rename a passkey.' });
+      }
 
       const parsed = PasskeyRenameSchema.safeParse(await readBody(c.req.raw));
 
@@ -223,8 +233,9 @@ export const createPasskeyRoutes = (route: PasskeyRoute, closeStreams: () => voi
       return c.json({ passkey });
     })
     .delete('/api/auth/passkey/:id', async (c) => {
-      if (!(await auth.session(c.req.raw.headers, c.req.raw.signal)))
+      if (!(await auth.session(c.req.raw.headers, c.req.raw.signal))) {
         return json(401, { error: 'Sign in to delete a passkey.' });
+      }
 
       const deleted = await auth.passkey.remove(
         c.req.param('id'),

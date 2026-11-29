@@ -7,7 +7,8 @@ import { LINK_VERSION } from '@visor/shared/link';
 import { certificateFingerprint, createAuthority } from '~/server/sharing/authority';
 
 import { inviteCode } from './config';
-import { createPairing, matchingCode, type PairingOptions } from './pairing';
+import { createPairing, matchingCode } from './pairing';
+import type { PairingOptions } from './pairing';
 import { UNCONSTRAINED_AUTHORITY } from './unconstrained-authority.fixture';
 
 const LAB = 'https://visor-lab.local:3141';
@@ -304,7 +305,7 @@ test('denying ends it on both sides, and it cannot be approved after', async () 
 });
 
 test('a request past its three minutes cannot be approved', async () => {
-  let clock = 1_000;
+  let clock = 1000;
   const toStudio: Wire = {};
   const toLab: Wire = {};
   const lab = side(LAB, labCa, 'Lab Mac', toStudio);
@@ -505,11 +506,12 @@ test('one request waits at a time: another Visor is turned away, and the same on
       client,
     );
 
-    if (answer.status === 200)
+    if (answer.status === 200) {
       await studio.pairing.receive(
         { step: 'reveal', id: (answer.body as { id: string }).id, nonce },
         client,
       );
+    }
 
     return answer;
   };

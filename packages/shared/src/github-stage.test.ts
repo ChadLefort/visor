@@ -15,8 +15,9 @@ test('a pull request reads in GitHub’s colors', () => {
 test('the state icon shows an open pull request blocked by conflicts, whatever its review', () => {
   const open = { state: 'open', draft: false } as const;
 
-  for (const review of ['approved', 'required', 'none', 'changes'] as const)
+  for (const review of ['approved', 'required', 'none', 'changes'] as const) {
     expect(pullIconStage({ ...open, review, mergeable: 'conflicting' })).toBe('stopped');
+  }
 
   expect(pullIconStage({ ...open, review: 'approved', mergeable: 'unknown' })).toBe('approved');
   expect(pullIconStage({ ...open, review: 'approved', mergeable: 'mergeable' })).toBe('approved');

@@ -164,7 +164,7 @@ test('negotiates background diagnostic refresh and acknowledges it across the se
 
     sent.push(message);
 
-    if (message.method === 'initialize')
+    if (message.method === 'initialize') {
       source?.emit(
         'message',
         JSON.stringify({
@@ -173,6 +173,7 @@ test('negotiates background diagnostic refresh and acknowledges it across the se
           result: { capabilities: { diagnosticProvider: {} } },
         }),
       );
+    }
 
     return Response.json({ ok: true });
   }) as unknown as typeof fetch;

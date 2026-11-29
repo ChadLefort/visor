@@ -7,7 +7,6 @@ import { useClock } from '../motion/useClock';
 import { CouncilCard } from './CouncilCard';
 import {
   CARD_AT,
-  type Line,
   LINES,
   lineStateAt,
   LOOP,
@@ -20,6 +19,7 @@ import {
   STAGES,
   TYPE_AT,
 } from './split-timeline';
+import type { Line } from './split-timeline';
 import { SplitCard } from './SplitCard';
 
 // Where the wires run, in percent of the fleet: from the MacBook's foot to the top of each machine.

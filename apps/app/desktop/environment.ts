@@ -4,12 +4,14 @@ import {
   volatileParts,
 } from '../src/server/local-backend/environment-changes';
 import {
-  type CopyRead,
   forgetEnvironmentCopy,
   readEnvironmentCopy,
-  type SavedEnvironment,
   saveEnvironmentCopy,
-  type SecretStore,
+} from '../src/server/local-backend/environment-copy';
+import type {
+  CopyRead,
+  SavedEnvironment,
+  SecretStore,
 } from '../src/server/local-backend/environment-copy';
 import { shellProblem } from '../src/server/local-backend/owner-environment';
 import type { LaunchEnvironment } from '../src/server/runtime/launch-timing';
@@ -170,9 +172,10 @@ export const forgetOnStop = <Application extends { stopBackend: () => Promise<vo
     const result = await forget();
 
     // The launcher has no log of its own; a copy left behind is used by the next launch.
-    if (result && !result.forgotten)
+    if (result && !result.forgotten) {
       warn(
         `Visor couldn't forget its copy of the login environment in the Keychain${result.code ? ` (${result.code})` : ''}.`,
       );
+    }
   },
 });

@@ -1,4 +1,5 @@
-import { MAX_VERDICT_REASON, MEMORY_VERDICTS, type MemoryVerdict } from '@visor/shared/memory';
+import { MAX_VERDICT_REASON, MEMORY_VERDICTS } from '@visor/shared/memory';
+import type { MemoryVerdict } from '@visor/shared/memory';
 import * as z from 'zod/mini';
 
 import type { ReviewMemory } from './task';
@@ -42,8 +43,8 @@ const cleanReason = (reason: unknown) =>
   typeof reason !== 'string'
     ? undefined
     : reason
-        .replace(/\p{Cc}/gu, ' ')
-        .replace(/\s+/g, ' ')
+        .replaceAll(/\p{Cc}/gu, ' ')
+        .replaceAll(/\s+/g, ' ')
         .trim()
         .slice(0, MAX_VERDICT_REASON)
         .trim();

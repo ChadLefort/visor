@@ -81,10 +81,10 @@ test('over SSH it packs the folder, then checks the config and replaces all but 
     'ssh',
     'ha',
     [
-      "test -f '/home/o'\\''neil/config/configuration.yaml'",
-      "mkdir -p '/home/o'\\''neil/config/custom_components/visor'",
-      "find '/home/o'\\''neil/config/custom_components/visor' -mindepth 1 -maxdepth 1 ! -name __pycache__ -exec rm -rf {} +",
-      "tar -xzf - -C '/home/o'\\''neil/config/custom_components'",
+      String.raw`test -f '/home/o'\''neil/config/configuration.yaml'`,
+      String.raw`mkdir -p '/home/o'\''neil/config/custom_components/visor'`,
+      String.raw`find '/home/o'\''neil/config/custom_components/visor' -mindepth 1 -maxdepth 1 ! -name __pycache__ -exec rm -rf {} +`,
+      String.raw`tar -xzf - -C '/home/o'\''neil/config/custom_components'`,
     ].join(' && '),
   ]);
 });

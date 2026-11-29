@@ -19,21 +19,23 @@ import {
   output,
   pageOf,
   Refused,
-  type Scope,
   screenParameter,
   withPage,
 } from './page';
+import type { Scope } from './page';
 import type { PaneRelay } from './relay/client';
 import { credentialsRefused } from './relay/tools';
 
 const CREDENTIAL_KEY = /^[A-Z][A-Z0-9_]*_(?:EMAIL|PASSWORD|USERNAME)$/;
 
 const credential = async ({ config, privateValues }: Scope, key: string) => {
-  if (!CREDENTIAL_KEY.test(key))
+  if (!CREDENTIAL_KEY.test(key)) {
     throw new Error('Credential keys end in _EMAIL, _PASSWORD or _USERNAME.');
+  }
 
-  if (!config.workspace)
+  if (!config.workspace) {
     throw new Error('Credential fill needs a working folder with .env.agent.local.');
+  }
 
   try {
     const root = await realpath(config.workspace);
@@ -46,12 +48,12 @@ const credential = async ({ config, privateValues }: Scope, key: string) => {
     try {
       const stat = await file.stat();
 
-      if (!stat.isFile() || stat.size > 65536) throw new Error('Invalid credential file.');
+      if (!stat.isFile() || stat.size > 65_536) throw new Error('Invalid credential file.');
 
-      const bytes = Buffer.alloc(65537);
+      const bytes = Buffer.alloc(65_537);
       const { bytesRead } = await file.read(bytes, 0, bytes.length, 0);
 
-      if (bytesRead > 65536) throw new Error('Credential file is too large.');
+      if (bytesRead > 65_536) throw new Error('Credential file is too large.');
 
       const value = parseEnv(bytes.subarray(0, bytesRead).toString('utf8'))[key];
 
@@ -101,10 +103,11 @@ export const credentialTool = (scope: Scope, relay?: PaneRelay) =>
   });
 
 const vaultOf = ({ config }: Scope) => {
-  if (!config.vault)
+  if (!config.vault) {
     throw new Error(
       'Vault logins only work in chats without a project, once Vaultwarden is set up under Connectors.',
     );
+  }
 
   return config.vault;
 };
@@ -218,8 +221,9 @@ export const saveLoginTool = (scope: Scope, relay?: PaneRelay) =>
         ),
       );
 
-      if (url.protocol !== 'https:' && !isLoopbackHost(url.hostname))
+      if (url.protocol !== 'https:' && !isLoopbackHost(url.hostname)) {
         throw new Error('Logins are only saved for sites served over HTTPS.');
+      }
 
       const saved = await vault.saveLogin({
         name: args.name,

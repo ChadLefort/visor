@@ -1,5 +1,6 @@
 import type { FrameEntity } from '@visor/shared/frame';
-import { type CardSize, stepButtons } from '@visor/shared/frame-cards';
+import { stepButtons } from '@visor/shared/frame-cards';
+import type { CardSize } from '@visor/shared/frame-cards';
 import type { FrameIconName } from '@visor/shared/frame-icons';
 
 import type { View } from '../active/view';

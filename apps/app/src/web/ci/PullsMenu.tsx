@@ -97,8 +97,9 @@ const usePullActions = (onRemove: (url: string) => void) => {
 
     const [, owner = '', repo = '', number = ''] = PULL_REQUEST_URL.exec(url) ?? [];
 
-    if (repo)
+    if (repo) {
       void navigate({ to: '/github/$owner/$repo/pull/$number', params: { owner, repo, number } });
+    }
   };
 };
 

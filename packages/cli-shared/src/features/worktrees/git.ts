@@ -6,7 +6,8 @@ import { basename, dirname, join } from 'node:path';
 import { getInstallCommand } from '@visor/cli-shared/managed/plan';
 import type { Worktree, WorktreeConfig } from '@visor/cli-shared/types/common';
 import type { Result } from '@visor/cli-shared/types/result';
-import { type ExecResult, runCapture } from '@visor/cli-shared/utils/shell';
+import { runCapture } from '@visor/cli-shared/utils/shell';
+import type { ExecResult } from '@visor/cli-shared/utils/shell';
 
 import { copySetupFiles } from './copy';
 

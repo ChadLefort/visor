@@ -26,8 +26,9 @@ afterEach(async () => {
 const tidyAgent = (results: string[]) => (transcript: TranscriptContext) => {
   const last = transcript.messages.findLast((message) => message.role !== 'system');
 
-  if (last?.role === 'toolResult' && last.toolName === 'tool_search')
+  if (last?.role === 'toolResult' && last.toolName === 'tool_search') {
     return fauxAssistantMessage(fauxToolCall('tidy_up', {}), { stopReason: 'toolUse' });
+  }
 
   if (last?.role === 'toolResult') {
     results.push(JSON.stringify(last.content));

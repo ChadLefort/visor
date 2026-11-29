@@ -7,7 +7,8 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { JsonObject, TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { DEFAULT_WORKFLOW, type NamedWorkflow } from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+import type { NamedWorkflow } from '@visor/shared/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
@@ -62,8 +63,9 @@ const choosingAgent = (heard: string[], results: string[]) => (transcript: Trans
 
   if (results.length === 2) return call('choose_workflow', { workflow: 'SPIKE' });
 
-  if (results.length === 3)
+  if (results.length === 3) {
     return call('stage_report', { stage: 'explore', outcome: 'completed', summary: 'Explored.' });
+  }
 
   if (results.length === 4) return call('choose_workflow', { workflow: 'default' });
 

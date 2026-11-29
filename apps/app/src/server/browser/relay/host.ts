@@ -1,25 +1,18 @@
 import { getLogger } from '@logtape/logtape';
 import { PANE_CHECK_WAIT_MS } from '@visor/shared/browser-pane-check';
 import type { PaneRefusal } from '@visor/shared/browser-pane-refusal';
-import {
-  PANE_OPERATIONS,
-  type PaneOperation,
-  type PaneResponse,
-} from '@visor/shared/browser-pane-relay';
+import { PANE_OPERATIONS } from '@visor/shared/browser-pane-relay';
+import type { PaneOperation, PaneResponse } from '@visor/shared/browser-pane-relay';
 import type { SettingsValues } from '@visor/shared/settings';
 import { LRUCache } from 'lru-cache';
 import type * as z from 'zod/mini';
 
 import { ResponseTooLarge } from '~/server/browser/cdp';
 import { createDesktopBrowsers } from '~/server/browser/desktop';
-import { type ResolveHost, resolveHost } from '~/server/browser/local-address';
-import {
-  newPageMemory,
-  offThisComputer,
-  type PageMemory,
-  type Scope,
-  webUrl,
-} from '~/server/browser/page';
+import { resolveHost } from '~/server/browser/local-address';
+import type { ResolveHost } from '~/server/browser/local-address';
+import { newPageMemory, offThisComputer, webUrl } from '~/server/browser/page';
+import type { PageMemory, Scope } from '~/server/browser/page';
 import { BrowserRefusal, replyTooLarge } from '~/server/browser/refusal';
 import type { LinkService } from '~/server/link/service';
 
@@ -62,8 +55,9 @@ const refusalOf = (error: unknown): PaneRefusal => {
 };
 
 const tooLarge = (operation: PaneOperation, reply: object) => {
-  if (Buffer.byteLength(JSON.stringify(reply)) > PANE_OPERATIONS[operation].responseLimit)
+  if (Buffer.byteLength(JSON.stringify(reply)) > PANE_OPERATIONS[operation].responseLimit) {
     throw replyTooLarge();
+  }
 };
 
 const partitionOf = (owner: Owner) =>

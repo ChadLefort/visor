@@ -44,11 +44,12 @@ const writeAgents = async (root: string) => {
     '---\ndescription: Project checks\n---\nCheck.',
   );
 
-  for (const [name, description, color, icon] of AGENTS)
+  for (const [name, description, color, icon] of AGENTS) {
     await writeFile(
       join(projectDirectory, `${name}.md`),
       `---\ndescription: ${description}\ncolor: ${color}\nicon: "${icon}"\n---\nHelp.`,
     );
+  }
 
   return globalDirectory;
 };
@@ -62,7 +63,7 @@ const test = base.extend<{ openMentions: () => Promise<void> }>({
 
       await use(async () => {
         await fakeBackend(page, async (request) => {
-          if (new URL(request.url).pathname.endsWith('/agent-definitions'))
+          if (new URL(request.url).pathname.endsWith('/agent-definitions')) {
             return Response.json(
               mentionAgentDefinitions(
                 await loadAgentCatalog(
@@ -71,6 +72,7 @@ const test = base.extend<{ openMentions: () => Promise<void> }>({
                 ),
               ),
             );
+          }
         });
         await openFixture(new URL('./Mentions.fixture.tsx', import.meta.url));
         await page.locator('.cm-content').focus();
@@ -298,7 +300,7 @@ const checkStartedCards = async (page: Page) => {
 for (const viewport of [
   { width: 1280, height: 900 },
   { width: 390, height: 844 },
-])
+]) {
   test.describe(`at ${viewport.width}px`, () => {
     test.use({ viewport, isMobile: viewport.width < 760 });
 
@@ -359,6 +361,7 @@ for (const viewport of [
       ).toBe(true);
     });
   });
+}
 
 test('a chat this conversation started on an instance shows as a chip once the caret leaves it', async ({
   page,
@@ -404,8 +407,9 @@ test('offers global and project definitions and a general helper, and renders a 
     'Start Reviewer, a new global subagent',
     'Start Project, a new project subagent',
     'Start a new subagent',
-  ])
+  ]) {
     await waitForOption(page, title);
+  }
 
   expect(
     await identity(
@@ -528,8 +532,9 @@ const scrollSettled = (page: Page, menuOf: Menu) =>
 
         const before = box?.scrollTop;
 
-        for (let frame = 0; frame < 3; frame++)
+        for (let frame = 0; frame < 3; frame++) {
           await new Promise((resolve) => requestAnimationFrame(resolve));
+        }
 
         return box?.scrollTop === before;
       }),
@@ -542,11 +547,12 @@ const dragUp = async (page: Page, from: { x: number; y: number }) => {
   try {
     await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
 
-    for (let step = 1; step <= 10; step++)
+    for (let step = 1; step <= 10; step++) {
       await session.send('Input.dispatchTouchEvent', {
         type: 'touchMove',
         touchPoints: [{ x: from.x, y: from.y - step * 15 }],
       });
+    }
 
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   } finally {
@@ -599,7 +605,7 @@ test.describe('on a phone', () => {
     await expect(content(page)).toHaveText('@');
   });
 
-  for (const menuOf of MENUS)
+  for (const menuOf of MENUS) {
     test(`a finger scrolls the ${menuOf.name} menu without picking a row, and a tap picks one`, async ({
       page,
       openMentions,
@@ -630,13 +636,14 @@ test.describe('on a phone', () => {
       await page.touchscreen.tap(tap.x, tap.y);
       await menuOf.picked(page);
     });
+  }
 });
 
-for (const menuOf of MENUS)
+for (const menuOf of MENUS) {
   for (const phone of [
     { width: 390, height: 844 },
     { width: 320, height: 568 },
-  ])
+  ]) {
     test.describe(`at ${phone.width}x${phone.height}`, () => {
       test.use({ viewport: phone });
 
@@ -691,6 +698,8 @@ for (const menuOf of MENUS)
         await expectMenuWithin(page, menuOf, visible);
       });
     });
+  }
+}
 
 const themeStyles = (themeId: string) => {
   const theme = BUILT_IN_THEMES.find((each) => each.id === themeId);
@@ -815,8 +824,8 @@ const capture = async (page: Page, name: string) => {
   });
 };
 
-for (const width of [1280, 390])
-  for (const themeId of ['one-dark', 'github-light'])
+for (const width of [1280, 390]) {
+  for (const themeId of ['one-dark', 'github-light']) {
     test.describe(`at ${width}px in ${themeId}`, () => {
       test.use({ viewport: { width, height: 900 } });
 
@@ -845,3 +854,5 @@ for (const width of [1280, 390])
         await expect(content(page)).toHaveText('@');
       });
     });
+  }
+}

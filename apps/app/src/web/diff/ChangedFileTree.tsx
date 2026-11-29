@@ -2,7 +2,8 @@ import type { FileDiffMetadata } from '@pierre/diffs';
 import type { GitStatus } from '@pierre/trees';
 import { FileTree, useFileTree } from '@pierre/trees/react';
 import { TREE_CSS } from '@visor/editor/tree/tree-css';
-import { type FC, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import type { FC } from 'react';
 
 const STATUS: Record<FileDiffMetadata['type'], GitStatus> = {
   new: 'added',

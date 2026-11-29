@@ -12,7 +12,7 @@ import { NewChatSplash } from './NewChatSplash';
 const icon = new URLSearchParams(location.search).get('icon') === 'code' ? 'code' : 'auto';
 const root = document.getElementById('root');
 
-if (root)
+if (root) {
   createRoot(root).render(
     <NewChatSplash
       hello="Evening, Chell"
@@ -23,3 +23,4 @@ if (root)
       }}
     />,
   );
+}

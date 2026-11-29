@@ -44,8 +44,9 @@ test('every bun run command the docs name is a script', async () => {
     for (const [, folder = '.', name = ''] of text.matchAll(COMMAND)) {
       const scripts = await scriptsIn(folder).catch((): string[] => []);
 
-      if (!scripts.includes(name))
+      if (!scripts.includes(name)) {
         missing.push(`${page}: bun run ${folder === '.' ? '' : `--cwd ${folder} `}${name}`);
+      }
     }
   }
 

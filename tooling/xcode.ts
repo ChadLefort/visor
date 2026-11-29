@@ -45,8 +45,9 @@ export const simctl = (args: string[]) => {
     stderr: 'pipe',
   });
 
-  if (ran.exitCode !== 0)
+  if (ran.exitCode !== 0) {
     throw new Error(`simctl ${args[0]} failed: ${ran.stderr.toString().trim()}`);
+  }
 
   return ran.stdout.toString().trim();
 };
@@ -70,9 +71,11 @@ export const pinnedRuntime = () =>
 export const swiftFiles = async (folders: readonly string[] = IOS_SWIFT_FOLDERS) => {
   const files: string[] = [];
 
-  for (const folder of folders)
-    for await (const file of new Bun.Glob('**/*.swift').scan({ cwd: `${ROOT}/${folder}` }))
+  for (const folder of folders) {
+    for await (const file of new Bun.Glob('**/*.swift').scan({ cwd: `${ROOT}/${folder}` })) {
       if (!file.startsWith('.build/')) files.push(`${folder}/${file}`);
+    }
+  }
 
   return files.sort();
 };

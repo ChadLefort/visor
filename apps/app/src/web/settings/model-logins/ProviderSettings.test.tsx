@@ -2,10 +2,8 @@
 import { expect, test } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
-import {
-  type ProviderUsageSnapshot,
-  providerUsageSnapshot,
-} from '@visor/shared/models/provider-usage';
+import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
+import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
@@ -56,7 +54,7 @@ test('Settings lists connected providers with their accounts, the rest as tiles,
     handleRequest: async (request) => {
       const { pathname } = new URL(request.url);
 
-      if (pathname === '/api/setup/models')
+      if (pathname === '/api/setup/models') {
         return Response.json({
           providers: [
             provider('claude-code', 'Claude Code'),
@@ -67,6 +65,7 @@ test('Settings lists connected providers with their accounts, the rest as tiles,
           ],
           models: [],
         });
+      }
 
       if (pathname === '/api/usage') return Response.json([codexUsage]);
 
@@ -98,11 +97,12 @@ test('Settings lists connected providers with their accounts, the rest as tiles,
 const copilotRequests = (sources: unknown, chosen: unknown[]) => async (request: Request) => {
   const { pathname } = new URL(request.url);
 
-  if (pathname === '/api/setup/models')
+  if (pathname === '/api/setup/models') {
     return Response.json({
       providers: [provider('github-copilot', 'GitHub Copilot', true)],
       models: [],
     });
+  }
 
   if (pathname === '/api/usage') return Response.json([]);
 

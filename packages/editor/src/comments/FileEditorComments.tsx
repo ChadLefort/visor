@@ -1,8 +1,10 @@
-import { type FC, useEffect } from 'react';
+import { useEffect } from 'react';
+import type { FC } from 'react';
 import { createPortal } from 'react-dom';
 
 import type { FileEditorStatus, FileSession } from '../file-editor/session';
-import { type AgentCard, type NativeComments, type SentCard, useEditorHost } from '../host';
+import { useEditorHost } from '../host';
+import type { AgentCard, NativeComments, SentCard } from '../host';
 import {
   closeComment,
   commentHost,
@@ -16,7 +18,8 @@ import {
   startChatFromComment,
 } from './file-comments';
 import { snippetLocation } from './review';
-import { type SentComment, usePendingSnippets } from './snippets';
+import { usePendingSnippets } from './snippets';
+import type { SentComment } from './snippets';
 import { markThreads } from './thread-markers';
 
 type CommentsProps = { session: FileSession; editing: FileEditorStatus['commenting'] };

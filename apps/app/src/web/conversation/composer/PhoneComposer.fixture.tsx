@@ -6,10 +6,8 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import {
-  type ProviderUsageSnapshot,
-  providerUsageSnapshot,
-} from '@visor/shared/models/provider-usage';
+import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
+import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { toast } from '@visor/ui/toast';
 import { Toasts } from '@visor/ui/Toasts';
@@ -103,11 +101,12 @@ const catalog = {
 client.setQueryData(modelCatalogKey('available'), catalog);
 client.setQueryData(modelCatalogKey('phone-chat'), catalog);
 
-if (params.has('catalog-error'))
+if (params.has('catalog-error')) {
   client
     .getQueryCache()
     .find({ queryKey: modelCatalogKey('phone-chat') })
     ?.setState({ status: 'error', error: new Error('The fixture refused it.'), errorUpdatedAt: 1 });
+}
 
 const ticket = {
   ...base.ticket,
@@ -207,7 +206,7 @@ await router.load();
 
 const container = document.getElementById('root');
 
-if (container)
+if (container) {
   createRoot(container).render(
     <PreferencesProvider>
       <QueryClientProvider client={client}>
@@ -217,3 +216,4 @@ if (container)
       </QueryClientProvider>
     </PreferencesProvider>,
   );
+}

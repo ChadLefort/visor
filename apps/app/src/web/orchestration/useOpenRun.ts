@@ -26,8 +26,9 @@ export const useOpenRun = () => {
     const path =
       instance.path ?? (instance.key && `/development/${encodeURIComponent(instance.key)}`);
 
-    if (path)
+    if (path) {
       void elsewhere.open(instance.name, () => switchInstance(instance.url, path, instance.name));
+    }
   };
 
   return { open, canOpen, opening: elsewhere.opening, unanswered: elsewhere.unanswered };

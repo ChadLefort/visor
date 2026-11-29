@@ -83,7 +83,7 @@ it('keeps remote snoozed summaries separate from Now and sends the owner to thei
             summary: 'Remote snoozed work',
             status: 'running',
             updatedAt: new Date().toISOString(),
-            snoozedUntil: new Date(Date.now() + 3600_000).toISOString(),
+            snoozedUntil: new Date(Date.now() + 3_600_000).toISOString(),
           },
         ],
       },

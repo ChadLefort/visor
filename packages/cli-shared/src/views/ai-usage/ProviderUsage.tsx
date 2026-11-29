@@ -81,7 +81,7 @@ const LimitRow = ({ limit, columns }: LimitRowProps) => {
 const ProviderState = ({ result, noted }: { result: ProviderResult; noted: boolean }) => {
   const hex = useHex();
 
-  if (result.status === 'error')
+  if (result.status === 'error') {
     return (
       <text fg={hex.error}>
         {result.signInRequired
@@ -89,6 +89,7 @@ const ProviderState = ({ result, noted }: { result: ProviderResult; noted: boole
           : `Usage unavailable${result.errorReason ? ' for now' : ''}: ${result.errorMessage ?? 'unknown error'}`}
       </text>
     );
+  }
 
   return result.limits.length || noted ? null : (
     <text fg={hex.muted}>{result.detail ?? 'No limits reported.'}</text>

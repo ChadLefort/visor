@@ -11,7 +11,8 @@ import {
 } from '../tab-commands';
 import { setWrapIn, wrapsIn } from './per-language';
 import type { FileSession } from './session';
-import { setViewPreference, type ViewPreference, viewPreference } from './view-preferences';
+import { setViewPreference, viewPreference } from './view-preferences';
+import type { ViewPreference } from './view-preferences';
 
 const toggle = (session: FileSession, preference: ViewPreference, name: string) => () => {
   const on = !viewPreference(preference);

@@ -157,8 +157,9 @@ export const startDemo = async (log: string[], options: DemoOptions = {}) => {
   const outcome = await waitForStartup(started.promise, child.exited);
 
   try {
-    if (outcome !== 'started' || child.exitCode !== null)
+    if (outcome !== 'started' || child.exitCode !== null) {
       throw new Error(`The demo didn't start on ${origin}:\n${log.slice(-40).join('\n')}`);
+    }
 
     return { origin, stop, rss: memory.rss };
   } catch (error) {

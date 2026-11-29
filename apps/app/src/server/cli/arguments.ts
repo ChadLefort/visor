@@ -1,4 +1,5 @@
-import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
+import { parseArgs } from 'node:util';
+import type { ParseArgsOptionsConfig } from 'node:util';
 
 type StrictArguments<T extends ParseArgsOptionsConfig> = {
   args: string[];
@@ -46,8 +47,9 @@ export const strictArguments = <T extends ParseArgsOptionsConfig>({
   if (
     new Set(names).size !== names.length ||
     values.some((value) => !value || /\p{Cc}/u.test(value))
-  )
+  ) {
     throw new Failure(invalid);
+  }
 
   return { values: parsed.values, positionals: parsed.positionals };
 };

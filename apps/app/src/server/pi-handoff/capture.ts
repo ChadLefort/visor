@@ -1,5 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
-import { AgentDoc, type ConversationId, type Harness } from '@earendil-works/pi-durable';
+import { AgentDoc } from '@earendil-works/pi-durable';
+import type { ConversationId, Harness } from '@earendil-works/pi-durable';
 import { RequestError } from '@visor/shared/responses';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { isChat } from '@visor/shared/types';
@@ -27,8 +28,9 @@ export const createPiForkCapture =
 
       const stored = await input.harness.snapshot(ItemDoc, id, input.context);
 
-      if (!stored?.item || stored.item.key !== ticketKey || stored.item.conversationId !== id)
+      if (!stored?.item || stored.item.key !== ticketKey || stored.item.conversationId !== id) {
         throw new Error('The ticket main conversation could not be verified.');
+      }
 
       const conversation = await input.harness.conversation(id, input.context);
 
@@ -36,8 +38,9 @@ export const createPiForkCapture =
 
       const agent = await input.harness.snapshot(AgentDoc, id, input.context);
 
-      if (!agent?.model || !agent.thinkingLevel)
+      if (!agent?.model || !agent.thinkingLevel) {
         throw new Error('The main conversation has no recorded model and thinking selection.');
+      }
 
       const source = await capturePiForkSource(
         conversation,

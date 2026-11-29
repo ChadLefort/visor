@@ -5,13 +5,15 @@ import {
   LINK_CHAT_PATH,
   LINK_CHATS_PATH,
   LINK_REPORT_PATH,
-  type LinkedChat,
   LinkedChatRequestSchema,
   LinkedChatsRequestSchema,
 } from '@visor/shared/link';
+import type { LinkedChat } from '@visor/shared/link';
 
-import { createSecretRows, type SecretRows } from '~/server/database/secret-rows';
-import { type LinkConfig, savedConfig } from '~/server/link/config';
+import { createSecretRows } from '~/server/database/secret-rows';
+import type { SecretRows } from '~/server/database/secret-rows';
+import { savedConfig } from '~/server/link/config';
+import type { LinkConfig } from '~/server/link/config';
 import { sealGroup } from '~/server/link/group-document';
 import { newSigningKeys, signedHeaders } from '~/server/link/signing';
 
@@ -19,7 +21,7 @@ const SELF = 'https://chell.aperture.example';
 export const PEER = { url: 'https://visor-glados.local:3141', name: 'GLaDOS' };
 const SELF_KEYS = newSigningKeys();
 const PEER_KEYS = newSigningKeys();
-const REPORT_DELAY = 4_000;
+const REPORT_DELAY = 4000;
 
 const LINK: LinkConfig = {
   self: SELF,

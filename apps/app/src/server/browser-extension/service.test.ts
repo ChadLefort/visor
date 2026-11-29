@@ -1,13 +1,13 @@
 import { expect, test } from 'bun:test';
 
 import {
-  type ExtensionCapture,
   ExtensionRelayAuthorizationSchema,
   ExtensionRelaySchema,
   LINK_EXTENSION_AUTHORIZE,
   LINK_EXTENSION_CAPTURE,
   LINK_EXTENSION_CONVERSATIONS,
 } from '@visor/shared/browser-extension';
+import type { ExtensionCapture } from '@visor/shared/browser-extension';
 import {
   LINK_EXTENSION_CONTROL_EXECUTE,
   LINK_EXTENSION_CONTROL_LIST,
@@ -19,7 +19,8 @@ import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
-import { type BrowserExtensionService, createBrowserExtension } from './service';
+import { createBrowserExtension } from './service';
+import type { BrowserExtensionService } from './service';
 
 const LOCAL = 'https://local.example';
 const REMOTE = 'https://remote.example';
@@ -89,23 +90,24 @@ const fixture = () => {
           const target = services.get(url);
           const headers = { url: origin, name: 'Fixture', key: 'fixture' };
 
-          if (!state.linked || !target || url === origin)
+          if (!state.linked || !target || url === origin) {
             throw new Error('Unlinked fixture target');
+          }
 
           let result: unknown;
 
-          if (path === LINK_EXTENSION_CONTROL_LIST)
+          if (path === LINK_EXTENSION_CONTROL_LIST) {
             result = await target.control.linkedList(headers, body);
-          else if (path === LINK_EXTENSION_CONTROL_EXECUTE)
+          } else if (path === LINK_EXTENSION_CONTROL_EXECUTE) {
             result = await target.control.linkedExecute(headers, body, signal);
-          else if (path === LINK_EXTENSION_CONVERSATIONS)
+          } else if (path === LINK_EXTENSION_CONVERSATIONS) {
             result = await target.linkedConversations(headers);
-          else if (path === LINK_EXTENSION_AUTHORIZE)
+          } else if (path === LINK_EXTENSION_AUTHORIZE) {
             result = await target.linkedAuthorize(
               headers,
               ExtensionRelayAuthorizationSchema.parse(body).authorization,
             );
-          else {
+          } else {
             const input = ExtensionRelaySchema.parse(body);
 
             result = await target.linkedCapture(
@@ -368,8 +370,9 @@ test('linked control never retries a mutation after losing its response', async 
     );
 
     f.state.afterRequest = (path) => {
-      if (path === LINK_EXTENSION_CONTROL_EXECUTE)
+      if (path === LINK_EXTENSION_CONTROL_EXECUTE) {
         throw new Error('Fixture dropped the response after execution');
+      }
     };
 
     const response = f.remote.control
@@ -468,8 +471,9 @@ test('control refuses unlinked destinations, missing conversations, malformed gr
       { origin: 'https://unlinked.example', key: generalTicket.key, approve: true },
       { origin: LOCAL, key: 'missing', approve: true },
       { origin: LOCAL, key: generalTicket.key, approve: false },
-    ])
+    ]) {
       await expect(f.local.control.grant('pairing', input, allowed)).rejects.toThrow();
+    }
 
     await f.local.control.grant(
       'pairing',

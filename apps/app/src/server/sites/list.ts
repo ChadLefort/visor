@@ -1,5 +1,6 @@
 import type { ManagedService } from '@visor/shared/managed-services';
-import { type Site, siteId } from '@visor/shared/sites';
+import { siteId } from '@visor/shared/sites';
+import type { Site } from '@visor/shared/sites';
 import type { Ticket } from '@visor/shared/types';
 
 import type { DevServer } from '~/server/browser/dev-servers';
@@ -98,8 +99,9 @@ const stoppedSites = (items: Ticket[], running: Set<string>) =>
     (item.services ?? []).flatMap(({ service, origin, local, kind }): Site[] => {
       const id = siteId(origin);
 
-      if (!id || kind === 'api' || running.has(id) || (local && running.has(siteId(local) ?? '')))
+      if (!id || kind === 'api' || running.has(id) || (local && running.has(siteId(local) ?? ''))) {
         return [];
+      }
 
       return [
         { id, title: service, localUrl: origin, running: false, ...ownerOf(item, service, local) },

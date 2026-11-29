@@ -18,13 +18,14 @@ it('validates the frozen public settings shape without accepting credential, sto
   expect(isSettingsValues({ ...settings, workflowDefaultMode: 'auto' })).toBe(true);
   expect(isSettingsValues({ ...settings, thinkingLevel: 'high' })).toBe(true);
 
-  for (const secret of ['password', 'token', 'database', 'authSecret', 'unrecognizedSetting'])
+  for (const secret of ['password', 'token', 'database', 'authSecret', 'unrecognizedSetting']) {
     expect(
       isSettingsSnapshot({
         ...settingsFixture,
         settings: { ...settings, [secret]: 'fixture-only' },
       }),
     ).toBe(false);
+  }
 
   for (const value of [
     null,
@@ -34,8 +35,9 @@ it('validates the frozen public settings shape without accepting credential, sto
     { ...settingsFixture, activeRevision: 5 },
     { ...settingsFixture, restartRequired: 'yes' },
     { ...settingsFixture, extra: true },
-  ])
+  ]) {
     expect(isSettingsSnapshot(value)).toBe(false);
+  }
 });
 
 it('rejects malformed numbers, permissions, paths and unsafe browser or public origins at the client boundary', () => {
@@ -43,9 +45,9 @@ it('rejects malformed numbers, permissions, paths and unsafe browser or public o
     { mode: 'auto' },
     { workflowDefaultMode: 'guided' },
     { port: Number.NaN },
-    { port: 65536 },
+    { port: 65_536 },
     { managedMaxWorkspaces: 17 },
-    { jiraIntervalMs: 14999 },
+    { jiraIntervalMs: 14_999 },
     { workspaceTools: 'true' },
     { localAutonomy: true },
     { skillsRoot: 'relative' },
@@ -56,12 +58,13 @@ it('rejects malformed numbers, permissions, paths and unsafe browser or public o
     { thinkingLevel: 'turbo' },
     { thinkingLevel: null },
     { managedSetupFiles: ['private-key'] },
-    { managedPortRange: { min: 55000, max: 56000 } },
+    { managedPortRange: { min: 55_000, max: 56_000 } },
     { origin: 'https://user:password@example.test' },
     { chromeEndpoint: 'https://remote.test' },
     { chromeEndpoint: 'http://127.0.0.1:9222/?token=fixture' },
-  ])
+  ]) {
     expect(isSettingsValues({ ...settings, ...patch })).toBe(false);
+  }
 
   expect(
     isSettingsValues({

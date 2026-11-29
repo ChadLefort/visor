@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import type { GitAuthorPerson, GitGraphRow, GitTarget } from '@visor/shared/git';
 import { Button } from '@visor/ui/controls';
 import { X } from 'lucide-react';
-import { type FC, type ReactNode, use, useState } from 'react';
+import { use, useState } from 'react';
+import type { FC, ReactNode } from 'react';
 import { ToggleButton } from 'react-aria-components';
 
 import { ToolbarEnd } from '~/web/diff/toolbar-end';

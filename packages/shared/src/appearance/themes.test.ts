@@ -13,8 +13,8 @@ import {
   parseAppearance,
   readablePalette,
   resolveTheme,
-  type Theme,
 } from './themes';
+import type { Theme } from './themes';
 
 const isCustomTheme = (value: unknown) => z.validate(CustomThemeSchema, value);
 
@@ -68,14 +68,16 @@ test('every built-in theme draws text that reads at AA on each surface, accent b
   for (const theme of BUILT_IN_THEMES) {
     const palette = readablePalette(theme);
 
-    for (const key of ['text', 'muted', 'dim', 'accent', 'yellow', 'red', 'string'] as const)
-      for (const surface of ['bg', 'sidebar', 'panel', 'panelDark'] as const)
+    for (const key of ['text', 'muted', 'dim', 'accent', 'yellow', 'red', 'string'] as const) {
+      for (const surface of ['bg', 'sidebar', 'panel', 'panelDark'] as const) {
         expect([theme.id, key, surface, contrast(palette[key], palette[surface]) >= 4.5]).toEqual([
           theme.id,
           key,
           surface,
           true,
         ]);
+      }
+    }
 
     expect([theme.id, contrast(onAccent(palette), palette.accent) >= 4.5]).toEqual([
       theme.id,

@@ -24,8 +24,9 @@ it('gives each provider setup can sign in to its own mark, unless it has no logo
   for (const [index, first] of marked.entries()) {
     expect(hasProviderMark(first)).toBe(true);
 
-    for (const second of marked.slice(index + 1))
+    for (const second of marked.slice(index + 1)) {
       expect(sharesProviderIcon(first, second)).toBe(false);
+    }
   }
 
   expect(hasProviderMark('radius')).toBe(false);

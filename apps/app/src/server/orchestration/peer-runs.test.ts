@@ -434,8 +434,9 @@ test('a released run never starts again as a run, nor goes with a later remove',
   peers.set(MAC, async (request) => {
     const body: unknown = request.method === 'POST' ? await request.clone().json() : undefined;
 
-    if (!first && body && typeof body === 'object' && 'action' in body && body.action === 'start')
+    if (!first && body && typeof body === 'object' && 'action' in body && body.action === 'start') {
       first = { url: request.url, body: { ...body } };
+    }
 
     return serve(request);
   });

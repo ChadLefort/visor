@@ -1,17 +1,14 @@
 import { afterEach, expect, it } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { CompactionEntry, type ConversationId, type Tx } from '@earendil-works/pi-durable';
+import { CompactionEntry } from '@earendil-works/pi-durable';
+import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { countCacheMisses } from '~/server/runtime/snapshot/session-usage';
 import { TRANSCRIPT_PAGE } from '~/server/runtime/snapshot/snapshot-messages';
-import {
-  type CountedApplication,
-  openCountedApplication,
-  seedChats,
-  seedTurns,
-} from '~/server/work-count.fixture';
+import { openCountedApplication, seedChats, seedTurns } from '~/server/work-count.fixture';
+import type { CountedApplication } from '~/server/work-count.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -143,11 +140,12 @@ const seedResponses = async ({ app }: CountedApplication, key: string, count: nu
   const id = await app.conversations.conversationId(key);
 
   await app.harness.commit(async (tx) => {
-    for (let turn = 0; turn < count; turn += 1)
+    for (let turn = 0; turn < count; turn += 1) {
       await tx.appendEntry(id, {
         kind: 'fixture.response',
         model: [response(turn % 3 === 0, turn)],
       });
+    }
   }, BACKGROUND_CONTEXT);
 };
 
@@ -158,9 +156,11 @@ const allResponses = async (tx: Tx, conversationId: ConversationId) => {
   do {
     const page = await tx.scanEntries({ conversationId, order: 'ascending' }, 500, cursor);
 
-    for (const entry of page.items)
-      for (const message of entry.model ?? [])
+    for (const entry of page.items) {
+      for (const message of entry.model ?? []) {
         if (message.role === 'assistant') usages.push(message.usage);
+      }
+    }
 
     cursor = page.next;
   } while (cursor);

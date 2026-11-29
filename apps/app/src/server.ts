@@ -51,8 +51,9 @@ const respond = async (request: Request, options: EntryOptions) => {
   const config = getRuntimeConfig();
 
   // The API checks its own Host, keys and Origin; only pages go through the checks below.
-  if (isApiPath(new URL(request.url).pathname))
+  if (isApiPath(new URL(request.url).pathname)) {
     return (await getRuntime()).api.fetch(request, clientAddress(request, options));
+  }
 
   const rejected = rejectUntrustedRequest(request, config);
 

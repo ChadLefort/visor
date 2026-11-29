@@ -1,13 +1,16 @@
 import { Debouncer } from '@tanstack/pacer/debouncer';
-import { type RouterHistory, useRouter } from '@tanstack/react-router';
+import { useRouter } from '@tanstack/react-router';
+import type { RouterHistory } from '@tanstack/react-router';
 import { isEditable } from '@visor/ui/vim/keys';
 import { ArrowLeft } from 'lucide-react';
-import { type RefObject, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import type { RefObject } from 'react';
 
 import { desktopBridge } from '~/web/shared/desktop-bridge';
 import { overSideScroller } from '~/web/shared/layout/side-scroller';
 
-import { type Swipe, swipeProgress, swipeStep } from './swipe';
+import { swipeProgress, swipeStep } from './swipe';
+import type { Swipe } from './swipe';
 import './assets/swipe.css';
 
 const showSwipe = (element: HTMLDivElement | null, swipe: Swipe | undefined) => {
@@ -69,8 +72,9 @@ const onKeyDown = (event: KeyboardEvent) => {
     event.isTrusted &&
     !event.defaultPrevented &&
     !isEditable(event.composedPath()[0] ?? null)
-  )
+  ) {
     event.preventDefault();
+  }
 };
 
 // Browsers walk history on the mouse's back and forward buttons and on a two-finger trackpad swipe;

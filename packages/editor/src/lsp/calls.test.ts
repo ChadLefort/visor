@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { type CallItem, callRows } from './calls';
+import { callRows } from './calls';
+import type { CallItem } from './calls';
 
 const place = (line: number, character = 0) => ({ line, character });
 

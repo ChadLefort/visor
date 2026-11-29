@@ -65,8 +65,9 @@ test('a reply arriving in small steps types on from where it was, what shows sta
 
   const words = REST.split(' ');
 
-  for (let count = 1; count <= words.length; count += 4)
+  for (let count = 1; count <= words.length; count += 4) {
     await streams(page, FIRST + words.slice(0, count).join(' '));
+  }
 
   await streams(page, WHOLE);
   await expect(partial(page)).toHaveText(WHOLE.trimEnd());
@@ -243,7 +244,7 @@ test.describe('the cursor', () => {
     await streams(page, code);
     await expect.poll(() => cursorPlace(page)).toMatchObject({ after: 'code', block: 'pre' });
     await expect(partial(page).locator('pre code')).toHaveText('const cake = false;');
-    expect(await partial(page).textContent()).not.toContain(String.fromCharCode(0xe000));
+    expect(await partial(page).textContent()).not.toContain(String.fromCharCode(0xe0_00));
   });
 
   test('leaves no trace in copied text', async ({ page }) => {
@@ -257,7 +258,7 @@ test.describe('the cursor', () => {
       return getSelection()?.toString() ?? '';
     });
 
-    expect(copied.replace(/\s+/g, ' ').trim()).toBe(LONG.replace(/\s+/g, ' ').trim());
+    expect(copied.replaceAll(/\s+/g, ' ').trim()).toBe(LONG.replaceAll(/\s+/g, ' ').trim());
   });
 
   test("blinks and goes as the greeting's caret does once the reply finishes", async ({ page }) => {

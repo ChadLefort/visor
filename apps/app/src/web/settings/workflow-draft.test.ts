@@ -28,7 +28,6 @@ import {
   setStageCouncil,
   setStageKind,
   setStageRule,
-  type StageDraft,
   stageTags,
   tidyStages,
   withWorkflows,
@@ -38,6 +37,7 @@ import {
   workflowId,
   workflowProblem,
 } from './workflow-draft';
+import type { StageDraft } from './workflow-draft';
 
 const draft = () => workflowDraft({ workflow: DEFAULT_WORKFLOW });
 const ids = (stages: readonly { id: string }[]) => stages.map((stage) => stage.id);

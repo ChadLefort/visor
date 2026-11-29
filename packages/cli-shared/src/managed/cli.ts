@@ -1,16 +1,14 @@
 import { join } from 'node:path';
 
-import {
-  type ManagedCommand as Command,
-  ManagedRequests as COMMANDS,
-  ManagedResults,
-} from '@visor/shared/managed-protocol';
+import { ManagedRequests as COMMANDS, ManagedResults } from '@visor/shared/managed-protocol';
+import type { ManagedCommand as Command } from '@visor/shared/managed-protocol';
 import * as z from 'zod/mini';
 
 import { errorMessage } from '../utils/error-message';
 import { containerCommand, containerExec, isContainer } from './containers/container';
 import { findGitDir } from './git-dir';
-import { hostRequired, ManagedError, type ManagedProvider } from './provider';
+import { hostRequired, ManagedError } from './provider';
+import type { ManagedProvider } from './provider';
 import { readRouting, validateHost } from './proxy/proxy';
 import { phone, restart, start, status, stop } from './workspaces/services';
 import { prepare } from './workspaces/worktree';
@@ -23,10 +21,11 @@ const planProblems = async (provider: ManagedProvider, sourceRepo: string) =>
 const assertPlanFits = async (provider: ManagedProvider, sourceRepo: string) => {
   const problems = await planProblems(provider, sourceRepo);
 
-  if (problems.length)
+  if (problems.length) {
     throw new ManagedError(
       `${provider.name}'s container plan no longer fits this repo:\n- ${problems.join('\n- ')}\nUpdate visor's ${provider.name} plan to match.`,
     );
+  }
 };
 
 const prepareWorkspace = async (provider: ManagedProvider, input: unknown) => {
@@ -35,25 +34,28 @@ const prepareWorkspace = async (provider: ManagedProvider, input: unknown) => {
 
   const container = await isContainer(target).catch(() => false);
 
-  if (container && parsed.mode === 'host')
+  if (container && parsed.mode === 'host') {
     throw new ManagedError(
       'This worktree was prepared in container mode and stays that way. Prepare it in container mode, or use another branch for a host worktree.',
     );
+  }
 
   if (container) parsed.mode = 'container';
 
-  if (parsed.mode === 'container' && !provider.container)
+  if (parsed.mode === 'container' && !provider.container) {
     throw new ManagedError(
       `${provider.name} does not support container workspaces. Prepare a host worktree instead.`,
     );
+  }
 
   if (
     parsed.mode === 'container' &&
     provider.hosts &&
     !parsed.host &&
     !(await readRouting(target).catch(() => undefined))
-  )
+  ) {
     throw hostRequired(provider);
+  }
 
   // A repo change that breaks the plan stops here, by name, rather than as a container failure.
   if (parsed.mode === 'container') await assertPlanFits(provider, parsed.sourceRepo);
@@ -85,13 +87,15 @@ const startWorkspace = async (provider: ManagedProvider, input: unknown) => {
 
   const saved = container ? 'container' : 'host';
 
-  if (parsed.mode && parsed.mode !== saved)
+  if (parsed.mode && parsed.mode !== saved) {
     throw new ManagedError(
       `This worktree was prepared in ${saved} mode, so it starts that way; omit mode or pass ${saved}.`,
     );
+  }
 
-  if (container && parsed.portRange)
+  if (container && parsed.portRange) {
     throw new ManagedError('Container ports are assigned by Docker; omit portRange.');
+  }
 
   return container
     ? containerCommand(provider, parsed.workspace, 'start', parsed.services, undefined, parsed.host)
@@ -101,10 +105,11 @@ const startWorkspace = async (provider: ManagedProvider, input: unknown) => {
 const restartWorkspace = async (provider: ManagedProvider, input: unknown) => {
   const parsed = COMMANDS.restart.parse(input);
 
-  if (await isContainer(parsed.workspace))
+  if (await isContainer(parsed.workspace)) {
     throw new ManagedError(
       'Managed restart is only available for host workspaces. Use managed stop and managed start for this container workspace.',
     );
+  }
 
   return restart(provider, parsed);
 };
@@ -145,8 +150,9 @@ export const runManagedCommand = async (
     input &&
     typeof input === 'object' &&
     'host' in input
-  )
+  ) {
     validateHost(input.host);
+  }
 
   switch (command) {
     case 'provider':
@@ -171,8 +177,9 @@ export const runManagedCommand = async (
     case 'phone': {
       const parsed = COMMANDS.phone.parse(input);
 
-      if (await isContainer(parsed.workspace))
+      if (await isContainer(parsed.workspace)) {
         throw new ManagedError("Phone mode isn't available for dev container worktrees yet.");
+      }
 
       return phone(provider, parsed);
     }
@@ -203,8 +210,9 @@ const readStdin = async () => {
 };
 
 const message = (error: unknown) => {
-  if (error instanceof z.core.$ZodError)
+  if (error instanceof z.core.$ZodError) {
     return `Invalid input: ${error.issues.map((issue) => issue.path.join('.') || issue.message).join(', ')}`;
+  }
 
   return errorMessage(error);
 };
@@ -230,8 +238,9 @@ export const runManaged = async (select: ProviderSelect, args: string[]) => {
   const [command] = args;
 
   try {
-    if (!command || !Object.hasOwn(COMMANDS, command) || args.length !== 1)
+    if (!command || !Object.hasOwn(COMMANDS, command) || args.length !== 1) {
       throw new ManagedError(`Usage: managed <${Object.keys(COMMANDS).join('|')}>`);
+    }
 
     const text = process.stdin.isTTY ? '' : await readStdin();
     const input: unknown = text.trim() ? JSON.parse(text) : {};
@@ -249,7 +258,7 @@ export const runManaged = async (select: ProviderSelect, args: string[]) => {
     return reply.ok ? 0 : 1;
   } catch (error) {
     if (command === 'exec') {
-      process.stderr.write(`${message(error).replace(/[\r\n]+/g, ' ')}\n`);
+      process.stderr.write(`${message(error).replaceAll(/[\r\n]+/g, ' ')}\n`);
 
       return 2;
     }

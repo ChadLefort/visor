@@ -30,20 +30,16 @@ import {
 } from '@visor/shared/frame-update';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { TODO_ID } from '@visor/shared/todo-list';
-import { type Context, Hono, type MiddlewareHandler } from 'hono';
+import { Hono } from 'hono';
+import type { Context, MiddlewareHandler } from 'hono';
 import { generateCookie, getCookie } from 'hono/cookie';
 import { createMiddleware } from 'hono/factory';
 import * as z from 'zod/mini';
 
-import {
-  type ApiEnv,
-  jsonBody,
-  noQuery,
-  paramOf,
-  type PublicEnv,
-  stillSignedIn,
-} from '~/lib/http/middleware.server';
-import { json, ownedEventStream, type StreamHooks } from '~/lib/http/response.server';
+import { jsonBody, noQuery, paramOf, stillSignedIn } from '~/lib/http/middleware.server';
+import type { ApiEnv, PublicEnv } from '~/lib/http/middleware.server';
+import { json, ownedEventStream } from '~/lib/http/response.server';
+import type { StreamHooks } from '~/lib/http/response.server';
 
 import { createFrameCameraRoutes } from './camera-route';
 import type { Frame } from './service';
@@ -311,8 +307,9 @@ export const createFrameClientRoutes = (
 };
 
 const frameOnly = createMiddleware<FrameEnv>(async (c, next) => {
-  if (c.get('device').startsWith(OWNER))
+  if (c.get('device').startsWith(OWNER)) {
     return json(403, { error: 'Only a paired frame downloads the frame app.' });
+  }
 
   await next();
 });

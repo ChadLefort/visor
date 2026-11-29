@@ -19,8 +19,9 @@ test('requests turn down names that could reach past their own chat or screen', 
   ).toBe(false);
   expect(accepts(click.request, { ...valid, node: 'e12' })).toBe(true);
 
-  for (const node of ['12', 'e', 'e1a', 'x12', 'e' + '1'.repeat(19)])
+  for (const node of ['12', 'e', 'e1a', 'x12', 'e' + '1'.repeat(19)]) {
     expect(accepts(click.request, { ...valid, node })).toBe(false);
+  }
 
   const conversations = Array.from({ length: 50 }, (_, index) => `chat-${index}`);
 

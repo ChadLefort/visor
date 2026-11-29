@@ -1,7 +1,8 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { linkedProjectKeys, ticketProjectKey } from '@visor/shared/jira-panel';
 import type { SettingsValues } from '@visor/shared/settings';
-import { preferredWork, type Todo, type TodoWork } from '@visor/shared/todo-list';
+import { preferredWork } from '@visor/shared/todo-list';
+import type { Todo, TodoWork } from '@visor/shared/todo-list';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -32,7 +33,7 @@ const todoProject = (todo: Pick<Todo, 'project' | 'ticket'>, jira: JiraProjects)
 const progressOptions = queryOptions({
   queryKey: PROGRESS_KEY,
   queryFn: ({ signal }) => call(todos.progress.$get(undefined, { init: { signal } })),
-  staleTime: 1_000,
+  staleTime: 1000,
   refetchInterval: 15_000,
   refetchOnWindowFocus: true,
   retry: false,
@@ -43,7 +44,7 @@ const progressOptions = queryOptions({
 const linkedOptions = queryOptions({
   queryKey: LINKED_PROGRESS_KEY,
   queryFn: ({ signal }) => call(todos.progress.linked.$get(undefined, { init: { signal } })),
-  staleTime: 1_000,
+  staleTime: 1000,
   refetchInterval: 15_000,
   refetchOnWindowFocus: true,
   retry: false,

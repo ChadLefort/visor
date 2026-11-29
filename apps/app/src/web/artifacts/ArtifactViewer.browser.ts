@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { ArtifactKind } from '@visor/shared/artifacts';
-import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { artifactResponse } from '~/server/workflow/artifacts';
 
@@ -71,7 +72,7 @@ const showsPage = async (page: Page) => {
 for (const [device, viewport] of [
   ['desktop', { width: 1280, height: 900 }],
   ['phone', { width: 390, height: 844 }],
-] as const)
+] as const) {
   test.describe(device, () => {
     test.use({ viewport });
 
@@ -108,3 +109,4 @@ for (const [device, viewport] of [
       ).toBeVisible();
     });
   });
+}

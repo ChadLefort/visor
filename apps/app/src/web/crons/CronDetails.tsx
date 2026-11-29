@@ -1,7 +1,8 @@
 import type { Cron } from '@visor/shared/crons';
 import { IconButton, Modal } from '@visor/ui/controls';
 import { X } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
 import { CronCard } from './CronCard';

@@ -1,8 +1,6 @@
 import type { fetchJobLog } from '@visor/cli-shared/features/github/api';
-import {
-  type GithubLogLine,
-  parseGithubLogLine,
-} from '@visor/cli-shared/features/github/log-parser';
+import { parseGithubLogLine } from '@visor/cli-shared/features/github/log-parser';
+import type { GithubLogLine } from '@visor/cli-shared/features/github/log-parser';
 import { useMemo } from 'react';
 
 export type VisibleGithubLogLine = GithubLogLine & {

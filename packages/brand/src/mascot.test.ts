@@ -1,7 +1,8 @@
 import { expect, it } from 'bun:test';
 
 import { MASCOT_REACH, READ_REACH } from './intro';
-import { MASCOT_PARTS, mascotGrid, type MascotTone, toneColor } from './mascot';
+import { MASCOT_PARTS, mascotGrid, toneColor } from './mascot';
+import type { MascotTone } from './mascot';
 
 const LENS = new Set<MascotTone | undefined>(['void', 'glowdim', 'glow', 'spec']);
 

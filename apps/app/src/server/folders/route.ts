@@ -1,9 +1,11 @@
 import { FolderPathSchema, FolderQuerySchema } from '@visor/shared/folders';
 import { Hono } from 'hono';
 
-import { type ApiEnv, queryOf } from '~/lib/http/middleware.server';
+import { queryOf } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 
-import { checkOwnerFolder, folderLabel, type FolderRules, suggestFolders } from './owner-folders';
+import { checkOwnerFolder, folderLabel, suggestFolders } from './owner-folders';
+import type { FolderRules } from './owner-folders';
 
 export const createFolderRoutes = (rules: () => FolderRules) =>
   new Hono<ApiEnv>()

@@ -16,7 +16,7 @@ const fakeLinks = async (page: Page, more = 0) => {
 
     asked.push(path);
 
-    if (path === '/api/jira/issues/board')
+    if (path === '/api/jira/issues/board') {
       return Response.json([
         {
           key: 'PROJ-5334',
@@ -37,14 +37,17 @@ const fakeLinks = async (page: Page, more = 0) => {
           updated: '2026-11-10T10:00:00.000Z',
         })),
       ]);
+    }
 
     if (path === '/api/calendar/sources') return Response.json({ events: [], home: [] });
 
-    if (path === '/api/github/tickets/PROJ-5011/pulls')
+    if (path === '/api/github/tickets/PROJ-5011/pulls') {
       return Response.json([ticketPull(1335, 'PROJ-5011-api'), ticketPull(1336, 'PROJ-5011-web')]);
+    }
 
-    if (path === '/api/github/pulls')
+    if (path === '/api/github/pulls') {
       return Response.json({ login: 'owner', authored: [], reviewing: [] });
+    }
 
     if (path.startsWith('/api/github')) return Response.json([]);
 
@@ -97,11 +100,12 @@ const expectRowsOnOneLine = async (page: Page) => {
 const shoot = async (page: Page, name: string) => {
   const folder = process.env.LINK_MENU_SCREENSHOTS;
 
-  if (folder)
+  if (folder) {
     await page.screenshot({
       path: `${folder}/todos-link-menu-${name}.png`,
       animations: 'disabled',
     });
+  }
 };
 
 test('links and unlinks with the keyboard while it stays open, and asks GitHub nothing', async ({
@@ -243,8 +247,9 @@ test.describe('on a tall window', () => {
       .locator('.link-picker-menu [role^="menuitem"]:not([aria-disabled="true"])')
       .last();
 
-    for (let step = 0; step < 30 && (await last.getAttribute('data-focused')) === null; step++)
+    for (let step = 0; step < 30 && (await last.getAttribute('data-focused')) === null; step++) {
       await page.keyboard.press('ArrowDown');
+    }
 
     await expect(last).toHaveAttribute('data-focused');
 

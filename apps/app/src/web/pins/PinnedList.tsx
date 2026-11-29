@@ -1,7 +1,8 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { Pin } from '@visor/shared/pins';
 import type { Project } from '@visor/shared/types';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { GridListItem } from 'react-aria-components';
 
 import { ChatItem } from '~/web/chats/ChatItem';

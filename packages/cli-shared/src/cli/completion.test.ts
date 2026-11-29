@@ -34,9 +34,9 @@ describe('completionScript', async () => {
   const script = await completionScript('shop', commands);
 
   it('describes each visible command and escapes descriptions', () => {
-    expect(script).toContain("'web:Web Client\\: dev \\[port\\]'");
+    expect(script).toContain(String.raw`'web:Web Client\: dev \[port\]'`);
     expect(script).toContain("'wt:Worktrees'");
-    expect(script).toContain("'test\\:unit:Unit tests'");
+    expect(script).toContain(String.raw`'test\:unit:Unit tests'`);
     expect(script).not.toContain("'secret:");
   });
 

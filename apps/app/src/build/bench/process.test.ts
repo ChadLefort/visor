@@ -59,8 +59,9 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     const output = await new Response(
       new ReadableStream({
         async start(controller) {
-          for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read())
+          for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
             controller.enqueue(chunk.value);
+          }
 
           controller.close();
         },

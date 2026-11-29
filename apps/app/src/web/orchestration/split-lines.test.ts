@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { SPLIT_LINE_LIMIT, type SplitLine } from '@visor/shared/orchestration';
+import { SPLIT_LINE_LIMIT } from '@visor/shared/orchestration';
+import type { SplitLine } from '@visor/shared/orchestration';
 
 import { addLine, changeLine, linesProblem, removeLine } from './split-lines';
 

@@ -1,11 +1,6 @@
 import { syntaxTree } from '@codemirror/language';
-import {
-  EditorState,
-  type Extension,
-  StateEffect,
-  StateField,
-  type Transaction,
-} from '@codemirror/state';
+import { EditorState, StateEffect, StateField } from '@codemirror/state';
+import type { Extension, Transaction } from '@codemirror/state';
 import { Vim } from '@replit/codemirror-vim';
 
 type Range = { from: number; to: number };
@@ -56,8 +51,9 @@ const tagAt = (state: EditorState, pos: number) => {
 };
 
 const nameIn = (tag: NonNullable<ReturnType<typeof tagAt>>) => {
-  for (let child = tag.firstChild; child; child = child.nextSibling)
+  for (let child = tag.firstChild; child; child = child.nextSibling) {
     if (TAG_NAME.test(child.name)) return child;
+  }
 
   return undefined;
 };
@@ -123,14 +119,16 @@ const copyToPartner = EditorState.transactionFilter.of((tr) => {
   const held = state.field(activePair, false);
   const pair = edit && (held ?? findPair(state, edit.from));
 
-  if (!edit || !pair || !NAME_TEXT.test(edit.insert))
+  if (!edit || !pair || !NAME_TEXT.test(edit.insert)) {
     return held ? [tr, { effects: setPair.of(null) }] : tr;
+  }
 
   const edited = inside(pair.open, edit) ? pair.open : pair.close;
   const other = edited === pair.open ? pair.close : pair.open;
 
-  if (!inside(edited, edit) || shiftsVimCursor(state, pair, tr, edit))
+  if (!inside(edited, edit) || shiftsVimCursor(state, pair, tr, edit)) {
     return held ? [tr, { effects: setPair.of(null) }] : tr;
+  }
 
   leaveMirrorOutOfRepeat(edit);
 

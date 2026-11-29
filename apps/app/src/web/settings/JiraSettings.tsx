@@ -1,6 +1,7 @@
 import { useIsMutating } from '@tanstack/react-query';
 import { boardWarnings, savedBoard } from '@visor/shared/jira-boards';
-import { type JiraBoard, linkedProjectKeys, orList } from '@visor/shared/jira-panel';
+import { linkedProjectKeys, orList } from '@visor/shared/jira-panel';
+import type { JiraBoard } from '@visor/shared/jira-panel';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { relativeTime } from '@visor/ui/display-time';
@@ -9,7 +10,8 @@ import { Bone, skeleton } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { ChevronDown, RefreshCw, TriangleAlert } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import {
   Label,
   ListBox,
@@ -124,10 +126,11 @@ const DefaultBoard: FC<SectionProps> = ({ value, unsaved, disabled }) => {
         selectedKey={current.id ?? null}
         isDisabled={disabled || unsaved || setDefault.isPending || !list.data}
         onSelectionChange={(key) => {
-          if (typeof key === 'number' && key !== current.id)
+          if (typeof key === 'number' && key !== current.id) {
             setDefault.mutate(key, {
               onError: (error) => toast.error("Couldn't change the default board", { error }),
             });
+          }
         }}
         data-setting-field
       >

@@ -1,11 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import {
-  type DocumentSymbol,
-  fileSymbolRows,
-  type ProjectSymbol,
-  projectSymbolRows,
-} from './symbols';
+import { fileSymbolRows, projectSymbolRows } from './symbols';
+import type { DocumentSymbol, ProjectSymbol } from './symbols';
 
 const at = (line: number, character: number) => ({ line, character });
 

@@ -8,7 +8,6 @@ import {
   Hash,
   Key,
   List,
-  type LucideIcon,
   Package,
   SquareFunction,
   Tag,
@@ -18,6 +17,7 @@ import {
   Wrench,
   Zap,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { FC } from 'react';
 
 type Look = { icon: LucideIcon; tone: 'function' | 'type' | 'shape' | 'list' | 'value' | 'other' };

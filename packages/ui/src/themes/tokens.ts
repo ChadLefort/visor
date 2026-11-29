@@ -1,10 +1,11 @@
-import { channels, mixHex, type Theme } from '@visor/shared/appearance/themes';
+import { channels, mixHex } from '@visor/shared/appearance/themes';
+import type { Theme } from '@visor/shared/appearance/themes';
 
 import { themeCss } from './css';
 
 type Rule = { prelude: string; body?: string; text: string };
 
-const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+const stripComments = (css: string) => css.replaceAll(/\/\*[\s\S]*?\*\//g, '');
 
 export const cssRules = (css: string) => {
   const result: Rule[] = [];
@@ -146,7 +147,7 @@ const plainHex = (css: string) =>
 
     if (full.length === 6) return color;
 
-    const alpha = Math.round((parseInt(full.slice(6), 16) / 255) * 1000) / 1000;
+    const alpha = Math.round((Number.parseInt(full.slice(6), 16) / 255) * 1000) / 1000;
 
     return `rgba(${channels(color).join(', ')}, ${alpha})`;
   });

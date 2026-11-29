@@ -17,7 +17,8 @@ import type { ChatTurn } from '~/server/chats/turn';
 import { MemoryDoc, verdictOf } from '~/server/memory/documents';
 
 import { reviewPrompt } from './prompt';
-import { createMemoryReviewTask, type MemoryReviewDependencies, type ReviewMemory } from './task';
+import { createMemoryReviewTask } from './task';
+import type { MemoryReviewDependencies, ReviewMemory } from './task';
 
 const context = BACKGROUND_CONTEXT;
 const cleanup: (() => Promise<void>)[] = [];

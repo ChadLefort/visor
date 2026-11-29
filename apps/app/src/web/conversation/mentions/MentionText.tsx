@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
-import { type FC, useContext } from 'react';
+import { useContext } from 'react';
+import type { FC } from 'react';
 
 import type { MentionChipProps } from '~/web/shared/markdown/Markdown';
 import { ToolFolder } from '~/web/shared/markdown/tool-folder';

@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { createModels, type RefreshModelsContext } from '@earendil-works/pi-ai/models';
+import { createModels } from '@earendil-works/pi-ai/models';
+import type { RefreshModelsContext } from '@earendil-works/pi-ai/models';
 import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import * as openai from '@earendil-works/pi-ai/providers/openai';
 import { AgentDoc, configure, MemoryStorage, UsageDoc } from '@earendil-works/pi-durable';
@@ -101,8 +102,8 @@ const inflateUsage = async (app: Application) => {
 
     if (!modelUsage) throw new Error('Missing fixture usage.');
 
-    modelUsage.input = 100000000;
-    modelUsage.output = 100000000;
+    modelUsage.input = 100_000_000;
+    modelUsage.output = 100_000_000;
   }, BACKGROUND_CONTEXT);
 };
 
@@ -148,17 +149,18 @@ it('offers the injected model and persists settings after Stop without another r
 
   const inflated = await app.conversations.snapshot(ticketInput.key);
 
-  expect(inflated.usage.input).toBe(100000000);
+  expect(inflated.usage.input).toBe(100_000_000);
   expect(inflated.agent.context.tokens).toBe(view.agent.context.tokens);
 
   for (const settings of [
     { ...fixtureSettings, provider: 'openai', modelId: 'gpt-6-sol' },
     { ...fixtureSettings, modelId: 'missing' },
     { ...fixtureSettings, thinkingLevel: 'turbo' },
-  ])
+  ]) {
     await expect(
       (async () => app.models.updateSettings(ticketInput.key, parseAgentSettings(settings)))(),
     ).rejects.toThrow();
+  }
 
   await expect(app.models.modelsForTicket('PROJ-9999')).rejects.toThrow('Ticket not found.');
   await app.conversations.stop(ticketInput.key);
@@ -171,13 +173,14 @@ it('keeps transcript display bounded while estimating the complete active contex
   const conversation = await conversationFor(app);
 
   await conversation.commit(async (tx) => {
-    for (let index = 0; index < 220; index++)
+    for (let index = 0; index < 220; index++) {
       await tx.appendEntry(conversation.id, {
         kind: 'fixture.transcript',
         model: [
           { role: 'user', content: `Entry ${index}: ${'context '.repeat(100)}`, timestamp: index },
         ],
       });
+    }
   }, BACKGROUND_CONTEXT);
 
   const view = await app.conversations.snapshot(ticketInput.key);
@@ -189,7 +192,7 @@ it('keeps transcript display bounded while estimating the complete active contex
 
 it('initializes a new reasoning-only model with its first supported thinking level', async () => {
   const real = openai.openaiProvider();
-  const faux = fauxProvider({ provider: 'openai', tokensPerSecond: 100000 });
+  const faux = fauxProvider({ provider: 'openai', tokensPerSecond: 100_000 });
 
   scriptOpenai(real, faux);
 
@@ -244,7 +247,7 @@ const liveSettings = { provider: 'openai', modelId: 'gpt-5', thinkingLevel: 'med
 
 const gatedOpenai = () => {
   const real = openai.openaiProvider();
-  const faux = fauxProvider({ provider: 'openai', tokensPerSecond: 100000 });
+  const faux = fauxProvider({ provider: 'openai', tokensPerSecond: 100_000 });
 
   const refresh = mock(async (context: RefreshModelsContext) => {
     expect(context.allowNetwork).toBe(false);
@@ -296,7 +299,7 @@ const expectPinnedUpdate = async (app: Application, requests: ScriptedRequest[])
   expect(after?.instructions).toEqual(before?.instructions);
 
   expect(choice).toMatchObject({
-    model: { id: 'gpt-5', contextWindow: 400000 },
+    model: { id: 'gpt-5', contextWindow: 400_000 },
     thinkingLevel: 'medium',
   });
   expect(requests).toEqual([{ model: 'gpt-4.1', thinking: undefined }]);
@@ -431,7 +434,7 @@ it('persists model and thinking changes after Stop without executing another req
   cleanups.push(() => rm(directory, { recursive: true, force: true }));
 
   const real = openai.openaiProvider();
-  const faux = fauxProvider({ provider: 'openai', tokensPerSecond: 100000 });
+  const faux = fauxProvider({ provider: 'openai', tokensPerSecond: 100_000 });
 
   const refreshes: boolean[] = [];
 

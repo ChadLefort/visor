@@ -68,9 +68,10 @@ const App = () => {
 
 const element = document.getElementById('root');
 
-if (element)
+if (element) {
   createRoot(element).render(
     <PreferencesProvider>
       <App />
     </PreferencesProvider>,
   );
+}

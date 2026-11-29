@@ -10,7 +10,9 @@ import { createFrameVoice, idleSatellite } from './voice';
 const cleanup: (() => unknown)[] = [];
 
 afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
+  for (const close of cleanup.splice(0).reverse()) {
+    await close();
+  }
 });
 
 const fixture = async () => {
@@ -30,8 +32,12 @@ const fixture = async () => {
   const voice = createFrameVoice({ live });
   let heard = 0;
 
-  cleanup.push(home.stop, live.close, voice.close);
-  cleanup.push(voice.subscribe(() => heard++));
+  cleanup.push(
+    home.stop,
+    live.close,
+    voice.close,
+    voice.subscribe(() => heard++),
+  );
   await eventually(() => live.connected());
 
   return { home, live, voice, heard: () => heard };

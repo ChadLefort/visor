@@ -2,7 +2,8 @@ import type { QueryClient } from '@tanstack/react-query';
 import type { CodeChanges } from '@visor/shared/code/code';
 import type { EditorSelection } from '@visor/shared/code/editor';
 import type { AgentComment, ResolvedComment, Ticket } from '@visor/shared/types';
-import { type ComponentType, createContext, type ReactNode, use } from 'react';
+import { createContext, use } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 
 import type { SentComment } from './comments/snippets';
 import type { EditorNavigation } from './file-editor/file-opener';

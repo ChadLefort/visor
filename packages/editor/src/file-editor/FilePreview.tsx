@@ -2,15 +2,8 @@ import { IconButton } from '@visor/ui/controls';
 import { createMotionReader } from '@visor/ui/vim/motions';
 import { scrollPage } from '@visor/ui/vim/regions';
 import { Eye } from 'lucide-react';
-import {
-  type FC,
-  type KeyboardEvent,
-  type MouseEvent,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { FC, KeyboardEvent, MouseEvent } from 'react';
 
 import { CodePicture } from '../browser/CodeImage';
 import { useEditorHost } from '../host';

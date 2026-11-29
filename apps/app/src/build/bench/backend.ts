@@ -7,7 +7,8 @@ import { freePort } from '~/lib/ports.server';
 import { connectBackend } from '~/server/local-backend/control';
 
 import { BUILD, root } from './build';
-import { measured, type Metric } from './metrics';
+import { measured } from './metrics';
+import type { Metric } from './metrics';
 import { ownChild } from './process';
 
 const RUNS = 7;

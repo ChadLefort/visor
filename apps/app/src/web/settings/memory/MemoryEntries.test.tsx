@@ -61,25 +61,28 @@ const open = async (memory: MemorySummary = BOT_NOTES, options: Options = {}) =>
     async (request) => {
       const { pathname } = new URL(request.url);
 
-      if (pathname === '/api/settings')
+      if (pathname === '/api/settings') {
         return Response.json({ ...settingsFixture, restartRequired: false });
+      }
 
       if (pathname === '/api/memory/overview') {
         sent.reads += 1;
 
         const answer = Response.json(overview);
 
-        if (options.forget)
+        if (options.forget) {
           update(
             memory.id,
             find(memory.id).entries.filter((each) => each.text !== options.forget),
           );
+        }
 
         return answer;
       }
 
-      if (options.refuse && request.method === 'POST')
+      if (options.refuse && request.method === 'POST') {
         return Response.json({ error: options.refuse }, { status: 400 });
+      }
 
       if (pathname === '/api/memory/entry') {
         const body = (await request.json()) as MemoryEntryChange;
@@ -281,7 +284,7 @@ for (const [id, readers] of [
     'Read by every chat, ticket and local task in /work/test-chamber and its worktrees.',
   ],
   ['projects', "Read by every project's chats, tickets and local tasks."],
-] as const)
+] as const) {
   it(`says who reads ${id}`, async () => {
     const memory = memoryOverview().memories.find((each) => each.id === id);
 
@@ -291,6 +294,7 @@ for (const [id, readers] of [
 
     expect(screen.getByText(/^Read by/).textContent).toBe(readers);
   });
+}
 
 it('an entry changed elsewhere says so in the server’s words and reads the memory again', async () => {
   const page = await open(BOT_NOTES, { forget: 'Atlas hosts the media stack.' });
@@ -313,13 +317,15 @@ it('while an entry is edited, the other rows, Add entry and the filter wait', as
   await press(page, 'Atlas hosts', 'Edit');
   await page.user.type(screen.getByRole('textbox', { name: 'Edit entry' }), ' Mostly.');
 
-  for (const button of within(entry('Cake orders')).getAllByRole<HTMLButtonElement>('button'))
+  for (const button of within(entry('Cake orders')).getAllByRole<HTMLButtonElement>('button')) {
     expect(button.disabled).toBe(true);
+  }
 
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Add entry' }).disabled).toBe(true);
 
-  for (const chip of screen.getAllByRole<HTMLInputElement>('radio'))
+  for (const chip of screen.getAllByRole<HTMLInputElement>('radio')) {
     expect(chip.closest('[data-disabled]') ?? chip.disabled).toBeTruthy();
+  }
 
   expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Edit entry' }).value).toBe(
     'Atlas hosts the media stack. Mostly.',

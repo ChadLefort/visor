@@ -5,14 +5,11 @@ import {
   FRAME_COOKIE,
   FRAME_PAGE_PATH,
   FrameBrightnessSchema,
-  type FrameHome,
-  type FrameHomeCall,
   FrameHomeCallSchema,
   FramePairSchema,
-  type FramePhotoChoices,
   FramePhotoChoiceSchema,
-  type FramePhotos,
 } from '@visor/shared/frame';
+import type { FrameHome, FrameHomeCall, FramePhotoChoices, FramePhotos } from '@visor/shared/frame';
 import type { FrameVacuumUpkeep } from '@visor/shared/frame-vacuum';
 
 import { createFakeRelay, ringEvent } from '../camera/relay.fixture';
@@ -85,8 +82,9 @@ const applyCall = (
     entities: home.entities.map((item) => {
       if (item.id !== entity) return item;
 
-      if (service === 'media_play_pause')
+      if (service === 'media_play_pause') {
         return { ...item, state: item.state === 'playing' ? 'paused' : 'playing' };
+      }
 
       const moved = service === 'set_cover_position' ? data?.position : undefined;
       const speed = service === 'set_percentage' ? data?.percentage : undefined;
@@ -175,8 +173,9 @@ export const startFrameServer = ({
           held = controller;
           streams.add(controller);
 
-          for (const [name, data] of Object.entries(sections))
+          for (const [name, data] of Object.entries(sections)) {
             controller.enqueue(event(name, data));
+          }
         },
         cancel() {
           if (held) streams.delete(held);
@@ -191,11 +190,11 @@ export const startFrameServer = ({
   const upkeepCall = ({ service, data }: FrameHomeCall) => {
     const { quiet, volume } = upkeepNow;
 
-    if (quiet && data?.part === quiet.id)
+    if (quiet && data?.part === quiet.id) {
       upkeepNow = { ...upkeepNow, quiet: { ...quiet, on: service === 'turn_on' } };
-    else if (volume && data?.part === volume.id && data.value !== undefined)
+    } else if (volume && data?.part === volume.id && data.value !== undefined) {
       upkeepNow = { ...upkeepNow, volume: { ...volume, value: data.value } };
-    else return false;
+    } else return false;
 
     return true;
   };
@@ -229,7 +228,7 @@ export const startFrameServer = ({
 
       const open = call.service === 'unlock' || call.service === 'open_cover';
 
-      if (call.service === 'alarm_disarm')
+      if (call.service === 'alarm_disarm') {
         return Response.json({
           status: 'confirm',
           confirm: token,
@@ -237,6 +236,7 @@ export const startFrameServer = ({
           body: 'Its sensors stop watching until someone arms it again.',
           label: 'Disarm',
         });
+      }
 
       return Response.json({
         status: 'confirm',
@@ -271,8 +271,9 @@ export const startFrameServer = ({
   const choosePhotos = (body: unknown) => {
     const parsed = FramePhotoChoiceSchema.safeParse(body);
 
-    if (!parsed.success || !photoChoices.connected)
+    if (!parsed.success || !photoChoices.connected) {
       return Response.json({ error: 'Bad choice' }, { status: 400 });
+    }
 
     const { source = photoChoices.source, order = photoChoices.order } = parsed.data;
 
@@ -289,8 +290,9 @@ export const startFrameServer = ({
     if (route === '/pair' && request.method === 'POST') {
       const parsed = FramePairSchema.safeParse(await request.json().catch(() => undefined));
 
-      if (!parsed.success || parsed.data.code !== FIXTURE_CODE)
+      if (!parsed.success || parsed.data.code !== FIXTURE_CODE) {
         return Response.json({ error: 'Unknown code' }, { status: 400 });
+      }
 
       isPaired = true;
 
@@ -304,14 +306,17 @@ export const startFrameServer = ({
       );
     }
 
-    if (!signedIn(request) && (!isPaired || cookieOf(request) !== TOKEN))
+    if (!signedIn(request) && (!isPaired || cookieOf(request) !== TOKEN)) {
       return Response.json({ error: 'Pair this frame' }, { status: 401 });
+    }
 
-    if (route === '/stream')
+    if (route === '/stream') {
       return refusing ? Response.json({ error: 'Restarting' }, { status: 503 }) : stream();
+    }
 
-    if (/^\/camera\/camera\.[a-z0-9_]+\/today$/.test(route))
+    if (/^\/camera\/camera\.[a-z0-9_]+\/today$/.test(route)) {
       return Response.json(fixtureCameraToday(clock()));
+    }
 
     const camera = /^\/camera\/camera\.[a-z0-9_]+\/settings$/.test(route)
       ? undefined
@@ -353,8 +358,9 @@ export const startFrameServer = ({
 
     if (route.startsWith('/home/media-queue/')) return Response.json(fixtureMediaQueue());
 
-    if (route.startsWith('/home/media-art/'))
+    if (route.startsWith('/home/media-art/')) {
       return new Response(ART, { headers: { 'content-type': 'image/svg+xml' } });
+    }
 
     if (route.startsWith('/photos/')) {
       const id = decodeURIComponent(route.slice('/photos/'.length));
@@ -371,10 +377,11 @@ export const startFrameServer = ({
       });
     }
 
-    if (route === '/photo-source' && request.method === 'GET')
+    if (route === '/photo-source' && request.method === 'GET') {
       return failing.delete(route)
         ? Response.json({ error: 'Unavailable' }, { status: 503 })
         : Response.json(photoChoices);
+    }
 
     if (request.method !== 'POST') return Response.json({ error: 'Not found' }, { status: 404 });
 
@@ -394,8 +401,9 @@ export const startFrameServer = ({
 
     if (route === '/photo-source') return choosePhotos(body);
 
-    if (route === `/chats/${FIXTURE_CHAT}/listen`)
+    if (route === `/chats/${FIXTURE_CHAT}/listen`) {
       return Response.json({ satellite: 'Kitchen Voice' });
+    }
 
     return Response.json({ ok: true });
   };

@@ -3,7 +3,7 @@ import { userInfo } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 
 import { hashKey } from '~/server/auth/key-hash';
-import { type LocalIdentity } from '~/server/auth/local-device';
+import type { LocalIdentity } from '~/server/auth/local-device';
 import { readOsIdentityProvider } from '~/server/auth/os-identity';
 import { localUsername } from '~/server/auth/policy';
 import { prepareLocalProfile } from '~/server/auth/profiles/prepared-profile';
@@ -17,8 +17,9 @@ export const prepareDesktopProfile = async (
     owner?: () => { username: string; name: string };
   } = {},
 ) => {
-  if (!isAbsolute(input.profilePath) || /\p{Cc}/u.test(input.profilePath))
+  if (!isAbsolute(input.profilePath) || /\p{Cc}/u.test(input.profilePath)) {
     throw new Error('Desktop requires an explicit absolute private profile directory.');
+  }
 
   const uid = process.getuid?.();
 

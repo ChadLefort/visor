@@ -20,8 +20,8 @@ import {
   FrameSettingsViewSchema,
   FrameSetupCreatedSchema,
   FrameSetupSchema,
-  type FrameToday,
 } from '@visor/shared/frame';
+import type { FrameToday } from '@visor/shared/frame';
 import { FrameAuthoritiesSchema } from '@visor/shared/frame-authorities';
 import { FRAME_ICON_NAMES } from '@visor/shared/frame-icon-names';
 import {
@@ -94,8 +94,9 @@ const start = async ({
     for (const [name, value] of [
       ['host', new URL(config.origin).host],
       ['origin', config.origin],
-    ] as const)
+    ] as const) {
       if (!headers.has(name)) headers.set(name, value);
+    }
 
     return api.fetch(new Request(`${config.origin}${path}`, { ...init, headers }));
   };
@@ -186,8 +187,9 @@ const firstSections = async (response: Response) => {
 
     text += decoder.decode(value, { stream: true });
 
-    for (const [, event = '', data = ''] of text.matchAll(/event: (\w+)\ndata: (.*)\n\n/g))
+    for (const [, event = '', data = ''] of text.matchAll(/event: (\w+)\ndata: (.*)\n\n/g)) {
       sections.set(event, JSON.parse(data));
+    }
   }
 
   await reader?.cancel();
@@ -375,8 +377,9 @@ describe('the frame API', () => {
     const owner = await f.signIn();
     const { cookie } = await pair(f, owner);
 
-    for (const path of ['/api/frame-settings', '/api/dashboard', '/api/todos'])
+    for (const path of ['/api/frame-settings', '/api/dashboard', '/api/todos']) {
       expect((await f.request(path, { headers: { cookie } })).status).toBe(401);
+    }
 
     expect((await f.request('/api/frame/stream')).status).toBe(401);
     expect((await f.request('/api/frame/needs/x', json({ action: 'done' }))).status).toBe(401);
@@ -640,20 +643,23 @@ describe('the frame API', () => {
 
       asked.push(pathname);
 
-      if (pathname === '/api/albums')
+      if (pathname === '/api/albums') {
         return Response.json([{ id: album, albumName: 'Wall', assetCount: 1 }]);
+      }
 
       if (pathname === `/api/albums/${album}`) return Response.json({ order: 'asc' });
 
-      if (pathname === '/api/search/metadata' && init?.method === 'POST')
+      if (pathname === '/api/search/metadata' && init?.method === 'POST') {
         return Response.json({ assets: { items: [{ id: shown, type: 'IMAGE' }], nextPage: null } });
+      }
 
       if (pathname === '/api/faces') return Response.json([]);
 
-      if (pathname.endsWith('/thumbnail'))
+      if (pathname.endsWith('/thumbnail')) {
         return previews
           ? new Response(encodePng(4, 4, () => [40, 80, 120, 255]))
           : new Response('{}', { status: 500 });
+      }
 
       return Response.json({});
     }) as typeof fetch;
@@ -713,8 +719,9 @@ describe('the frame API', () => {
     const immichFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const { pathname } = new URL(String(input));
 
-      if (pathname === '/api/albums')
+      if (pathname === '/api/albums') {
         return Response.json([{ id: album, albumName: 'Wall', assetCount: 1 }]);
+      }
 
       if (pathname === '/api/search/metadata' && init?.method === 'POST') {
         const body = JSON.parse(String(init.body)) as { albumIds?: string[] };
@@ -728,8 +735,9 @@ describe('the frame API', () => {
 
       if (pathname === '/api/faces') return Response.json([]);
 
-      if (pathname.endsWith('/thumbnail'))
+      if (pathname.endsWith('/thumbnail')) {
         return new Response(encodePng(4, 4, () => [40, 80, 120, 255]));
+      }
 
       return Response.json({});
     }) as typeof fetch;
@@ -881,8 +889,9 @@ describe('the frame API', () => {
         ...DEFAULT_FRAME_LAYOUT,
         tabs: [{ ...home, pages: [{ cards: [{ ...cards[0], steps }] }] }],
       })),
-    ])
+    ]) {
       expect((await save({ layout })).status).toBe(400);
+    }
 
     expect((await save({ pinned: ['light.a'] })).status).toBe(400);
   });
@@ -1012,12 +1021,13 @@ describe('updating the frame app', () => {
 
       text += decoder.decode(value, { stream: true });
 
-      for (const [, event = '', data = ''] of text.matchAll(/event: (\w+)\ndata: (.*)\n\n/g))
+      for (const [, event = '', data = ''] of text.matchAll(/event: (\w+)\ndata: (.*)\n\n/g)) {
         if (event === name) {
           await reader.cancel();
 
           return JSON.parse(data) as unknown;
         }
+      }
     }
 
     return undefined;

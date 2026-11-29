@@ -67,8 +67,9 @@ export const useProjectMenuShape = () => useStore(shape, (state) => state.projec
 
 export const useRememberProjectMenu = (menu: boolean | undefined) => {
   useEffect(() => {
-    if (menu !== undefined && shape.getState().projectMenu !== menu)
+    if (menu !== undefined && shape.getState().projectMenu !== menu) {
       shape.setState({ projectMenu: menu });
+    }
   }, [menu]);
 };
 
@@ -82,8 +83,9 @@ export const useRememberNeeds = (settled: NeedsShape | undefined) => {
 
     const { needs } = shape.getState();
 
-    if (needs.rows !== rows || needs.more !== more || needs.dismissed !== dismissed)
+    if (needs.rows !== rows || needs.more !== more || needs.dismissed !== dismissed) {
       shape.setState({ needs: { rows, more, dismissed } });
+    }
   }, [rows, more, dismissed]);
 };
 
@@ -95,7 +97,11 @@ const room = (element: Element) => {
 
   const { marginTop, marginBottom } = getComputedStyle(element);
 
-  return element.getBoundingClientRect().height + parseFloat(marginTop) + parseFloat(marginBottom);
+  return (
+    element.getBoundingClientRect().height +
+    Number.parseFloat(marginTop) +
+    Number.parseFloat(marginBottom)
+  );
 };
 
 // The heading's own words, without the count beside them, which can change by the next load.
@@ -150,7 +156,8 @@ export const readHeadedSections = (list: Element) =>
     const heading = section.querySelector(':scope > .ticket-heading');
 
     const below = heading
-      ? heading.getBoundingClientRect().bottom + parseFloat(getComputedStyle(heading).marginBottom)
+      ? heading.getBoundingClientRect().bottom +
+        Number.parseFloat(getComputedStyle(heading).marginBottom)
       : section.getBoundingClientRect().top;
 
     return {
@@ -187,8 +194,9 @@ export const useRememberLists = (
 
         const sections = read(content);
 
-        if (!sameSections(shape.getState().lists[view], sections))
+        if (!sameSections(shape.getState().lists[view], sections)) {
           shape.setState(({ lists }) => ({ lists: { ...lists, [view]: sections } }));
+        }
       });
     };
 

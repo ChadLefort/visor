@@ -7,8 +7,9 @@ import { isRunning, ownsProcess, readProcessOwner } from './process-owner';
 import { runCapture } from './shell';
 
 const detectProcessDetail = (fullCmd: string): string => {
-  if (fullCmd.indexOf('--inspect') !== -1 || fullCmd.indexOf('--debug') !== -1)
+  if (fullCmd.indexOf('--inspect') !== -1 || fullCmd.indexOf('--debug') !== -1) {
     return '(node debugger)';
+  }
 
   if (fullCmd.indexOf('vite') !== -1) return '(vite dev server)';
 
@@ -49,12 +50,12 @@ const EXCLUDED_PROCESSES = [
   // Visor's own app and backend, which a dev-server sweep must never take down: anything inside the
   // Mac app, and the backend's entry wherever the app is installed.
   /Visor[^/]*\.app\//,
-  new RegExp(`/${DESKTOP_RUNTIME.daemon.replaceAll('.', '\\.')}(?:\\s|$)`),
+  new RegExp(`/${DESKTOP_RUNTIME.daemon.replaceAll('.', String.raw`\.`)}(?:\\s|$)`),
 ];
 
 export const parseLsofOutput = (
   output: string,
-  matchers: string[] = ['vite', 'nest', '^node\\s'],
+  matchers: string[] = ['vite', 'nest', String.raw`^node\s`],
 ): RunningProcess[] => {
   const lines = output.split('\n').filter(Boolean);
   const processes: RunningProcess[] = [];
@@ -73,9 +74,9 @@ export const parseLsofOutput = (
     if (parts.length < 9) continue;
 
     const processName = parts[0];
-    const pid = parseInt(parts[1], 10);
+    const pid = Number.parseInt(parts[1], 10);
     const addrPort = parts[8];
-    const port = parseInt(addrPort.split(':').pop() || '', 10);
+    const port = Number.parseInt(addrPort.split(':').pop() || '', 10);
 
     if (Number.isNaN(port) || Number.isNaN(pid)) continue;
 
@@ -103,7 +104,7 @@ const parsePsOutput = (stdout: string) => {
 
     if (!match) continue;
 
-    const pid = parseInt(match[1], 10);
+    const pid = Number.parseInt(match[1], 10);
     const command = match[2].trim();
 
     if (!Number.isNaN(pid)) {
@@ -187,8 +188,9 @@ export const killProcess = async (pid: number): Promise<Result<{ method: string 
 
     await runCapture('kill', [signal, String(target)]);
 
-    if (await waitForExit(pid))
+    if (await waitForExit(pid)) {
       return { ok: true, data: { method: signal === '-9' ? 'force killed' : 'killed' } };
+    }
   }
 
   return { ok: false, error: `Failed to kill process ${pid}` };

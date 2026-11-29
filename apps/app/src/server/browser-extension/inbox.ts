@@ -3,10 +3,12 @@ import { createHash } from 'node:crypto';
 import {
   EXTENSION_LIMITS,
   EXTENSION_RECEIVER_POLICY,
-  type ExtensionAck,
-  type ExtensionDelivery,
   ExtensionDeliveryError,
-  type ExtensionReceiver,
+} from '@visor/shared/browser-extension';
+import type {
+  ExtensionAck,
+  ExtensionDelivery,
+  ExtensionReceiver,
 } from '@visor/shared/browser-extension';
 import { WorkflowControlError } from '@visor/shared/responses';
 
@@ -52,8 +54,9 @@ const receiverFor = (state: Inbox, sessionId: string, id: string) => {
 
   const receiver = state.receivers.get(id);
 
-  if (state.closed || !receiver || receiver.sessionId !== sessionId)
+  if (state.closed || !receiver || receiver.sessionId !== sessionId) {
     throw new ExtensionDeliveryError('receiverExpired');
+  }
 
   return receiver;
 };
@@ -93,23 +96,26 @@ const register = (
 
   const previous = state.receivers.get(input.id);
 
-  if (previous && previous.sessionId !== sessionId)
+  if (previous && previous.sessionId !== sessionId) {
     throw unavailable('That desktop receiver belongs to another session.');
+  }
 
-  if (!previous && state.receivers.size >= EXTENSION_LIMITS.receivers)
+  if (!previous && state.receivers.size >= EXTENSION_LIMITS.receivers) {
     throw unavailable('Too many Visor desktop windows are registered.');
+  }
 
   if (previous) {
     previous.expiresAt = state.now() + EXTENSION_RECEIVER_POLICY.leaseMs;
     previous.name = input.name;
     previous.authorized = authorized;
-  } else
+  } else {
     state.receivers.set(input.id, {
       ...input,
       sessionId,
       expiresAt: state.now() + EXTENSION_RECEIVER_POLICY.leaseMs,
       authorized,
     });
+  }
 };
 
 const poll = async (state: Inbox, sessionId: string, receiverId: string) => {
@@ -140,8 +146,9 @@ const acknowledge = async (state: Inbox, sessionId: string, ack: ExtensionAck) =
 
   if (acknowledged(state, sessionId, ack)) return;
 
-  if (!entry || entry.receiver !== receiver)
+  if (!entry || entry.receiver !== receiver) {
     throw unavailable('That capture is no longer waiting for this desktop window.');
+  }
 
   if (!(await check(state, entry))) {
     if (acknowledged(state, sessionId, ack)) return;
@@ -220,8 +227,9 @@ const deliver = async (
   authorized: () => Promise<boolean>,
   signal?: AbortSignal,
 ) => {
-  if (signal?.aborted || !(await authorized()))
+  if (signal?.aborted || !(await authorized())) {
     throw unavailable('The capture permission changed.');
+  }
 
   sweep(state);
 
@@ -229,11 +237,12 @@ const deliver = async (
   const receipt = state.receipts.get(capture.id);
   const previous = state.pending.get(capture.id);
 
-  if ((receipt && receipt.hash !== hash) || (previous && previous.hash !== hash))
+  if ((receipt && receipt.hash !== hash) || (previous && previous.hash !== hash)) {
     throw new WorkflowControlError(
       'stale',
       'A capture ID cannot be reused with different content or a different destination.',
     );
+  }
 
   if (receipt) return { id: capture.id, delivered: true as const };
 
@@ -246,8 +255,9 @@ const deliver = async (
   if (
     state.pending.size >= EXTENSION_LIMITS.pendingCaptures ||
     state.receipts.size + state.pending.size >= EXTENSION_RECEIVER_POLICY.receipts
-  )
+  ) {
     throw unavailable('Too many captures are waiting. Try again shortly.');
+  }
 
   if (signal?.aborted) throw unavailable('The capture was cancelled.');
 
@@ -286,8 +296,9 @@ export const createExtensionInbox = (now = Date.now) => {
       state.closed = true;
       state.receivers.clear();
 
-      for (const entry of state.pending.values())
+      for (const entry of state.pending.values()) {
         entry.finish(unavailable('Visor is shutting down.'));
+      }
 
       state.receipts.clear();
     },

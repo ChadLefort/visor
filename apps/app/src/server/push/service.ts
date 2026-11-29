@@ -4,18 +4,17 @@ import { getLogger } from '@logtape/logtape';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { Instance } from '@visor/shared/instances';
 import type { HeldReminders } from '@visor/shared/needs-you-calendar';
-import {
-  type ApnsActivity,
-  type ApnsActivityStart,
-  type ApnsEnvironment,
-  type ApnsRegister,
-  type ApnsRegistered,
-  PUSH_RELAY_PATH,
-  type PushDeviceView,
-  type PushNotice,
-  PushNoticeSchema,
-  type PushPresence,
-  type PushSettingsView,
+import { PUSH_RELAY_PATH, PushNoticeSchema } from '@visor/shared/push';
+import type {
+  ApnsActivity,
+  ApnsActivityStart,
+  ApnsEnvironment,
+  ApnsRegister,
+  ApnsRegistered,
+  PushDeviceView,
+  PushNotice,
+  PushPresence,
+  PushSettingsView,
 } from '@visor/shared/push';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 import { isRexNoticePath } from '@visor/shared/rex';
@@ -28,26 +27,15 @@ import { createRateLimit } from '~/server/runtime/rate-limit';
 
 import { createActivitySync } from './activities';
 import { createApnsRelaySender } from './apns';
-import {
-  type Alert,
-  alertMessage,
-  alertRequest,
-  noticeConversation,
-  relayedMessage,
-} from './apns-alerts';
-import {
-  type ApnsDevice,
-  type ApnsStartToken,
-  deviceFrom,
-  MAX_DEVICES,
-  parsePushConfig,
-  type PushConfig,
-  type PushSubscribe,
-} from './config';
+import { alertMessage, alertRequest, noticeConversation, relayedMessage } from './apns-alerts';
+import type { Alert } from './apns-alerts';
+import { deviceFrom, MAX_DEVICES, parsePushConfig } from './config';
+import type { ApnsDevice, ApnsStartToken, PushConfig, PushSubscribe } from './config';
 import { createPushKey } from './envelope';
 import { createNoticeWatch, nextNotice } from './notices';
 import { createPresence } from './presence';
-import { createVapidKeys, sendPush, type VapidKeys } from './web-push';
+import { createVapidKeys, sendPush } from './web-push';
+import type { VapidKeys } from './web-push';
 
 const logger = getLogger(['visor', 'push', 'service']);
 
@@ -127,8 +115,9 @@ type CredentialVerdict = { credential: string; refused: boolean };
 const judged = (phone: ApnsDevice, verdict: CredentialVerdict | undefined): ApnsDevice => {
   if (verdict?.credential !== phone.relayCredential) return phone;
 
-  if (verdict.refused)
+  if (verdict.refused) {
     return phone.credentialRefused ? phone : { ...phone, credentialRefused: true };
+  }
 
   if (!phone.credentialRefused) return phone;
 
@@ -224,11 +213,12 @@ const sendToDevices = async (state: PushState, payload: DevicePayload, path: str
     devices.flatMap((device, index) => (results[index] === 'gone' ? [device.endpoint] : [])),
   );
 
-  if (gone.size)
+  if (gone.size) {
     await save(state, {
       ...state.config,
       devices: state.config.devices.filter((device) => !gone.has(device.endpoint)),
     });
+  }
 };
 
 const sendToPhones = async (state: PushState, alert: Alert) => {
@@ -289,10 +279,11 @@ const forward = async ({ options }: PushState, notice: PushNotice) => {
     })
     .catch((error: unknown) => certificateError(error) ?? 'no answer');
 
-  if (failed)
+  if (failed) {
     logger.warning('A notification could not be forwarded to the leading instance: {reason}', {
       reason: failed,
     });
+  }
 };
 
 // Every notice leaves Visor for a push service, the relay, Apple or another instance, so what
@@ -359,11 +350,15 @@ const syncActivities = async (
       });
 
       // In another environment than its phone's, the credential can't have been for it.
-      if (activity.environment === phone.environment && (result === 'refused' || result === 'sent'))
+      if (
+        activity.environment === phone.environment &&
+        (result === 'refused' || result === 'sent')
+      ) {
         verdicts.set(phone.token, {
           credential: phone.relayCredential,
           refused: result === 'refused',
         });
+      }
 
       return result === 'refused' ? 'failed' : result;
     },
@@ -378,12 +373,13 @@ const syncActivities = async (
   );
 
   // Tokens registered while the pushes were out stay.
-  if (dropped.size)
+  if (dropped.size) {
     await save(state, {
       ...state.config,
       activities: state.config.activities.filter(({ token }) => !dropped.has(token)),
       activityStarts: state.config.activityStarts.filter(({ token }) => !dropped.has(token)),
     });
+  }
 };
 
 const snoozeEnds = (dashboard: Dashboard, now: number) =>
@@ -449,12 +445,14 @@ const poll = async (state: PushState) => {
     const seen = new Set([...quiet, ...state.presence.viewing()]);
     const notices = state.watch(dashboard, seen, now);
 
-    if (commits !== undefined)
+    if (commits !== undefined) {
       state.read = { commits, held, until: readAgainAt(dashboard, now, external) };
+    }
 
     // Forwarding starts whenever a link forms, so the first poll with someone listening takes stock.
-    if (state.listening)
+    if (state.listening) {
       await Promise.all(notices.map((notice) => notify(state, notice, dashboard)));
+    }
 
     await syncActivities(state, dashboard, now, seen);
 
@@ -509,8 +507,9 @@ const relay = async (state: PushState, url: string, input: unknown) => {
 
   state.relayLimits.set(instance.url, allowed);
 
-  if (!allowed())
+  if (!allowed()) {
     throw new RequestError('unavailable', 'Too many notifications. Try again in a minute.');
+  }
 
   const notice = masked(parseRequest(PushNoticeSchema, input, 'Send a title, body, path and tag.'));
 

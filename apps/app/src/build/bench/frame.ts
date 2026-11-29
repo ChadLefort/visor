@@ -2,7 +2,8 @@ import { chromeExecutable } from '@visor/testing/chrome';
 import * as z from 'zod/mini';
 
 import { root } from './build';
-import { type Kind, measured, type Metric } from './metrics';
+import { measured } from './metrics';
+import type { Kind, Metric } from './metrics';
 import { runChild } from './process';
 
 export const FRAME_TIMINGS_LINE = 'frame timings: ';

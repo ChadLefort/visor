@@ -3,11 +3,13 @@ import { defineTool } from '@earendil-works/pi-durable';
 import { int, obj, opt } from '@earendil-works/pi-schema';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
-import { DEVICE_BUTTONS, isDeviceScreen, type ScreenPoint } from '~/server/devices/screens';
+import { DEVICE_BUTTONS, isDeviceScreen } from '~/server/devices/screens';
+import type { ScreenPoint } from '~/server/devices/screens';
 import { sizedScreenshot } from '~/server/images/screenshot';
 import { textOutput } from '~/server/tools/text-output';
 
-import { logFailure, output, type Scope, screenParameter } from './page';
+import { logFailure, output, screenParameter } from './page';
+import type { Scope } from './page';
 
 // Simulators run outside the sandbox, so only a conversation outside it drives them.
 export const devicesOf = ({ devices, config }: Scope) => {
@@ -55,26 +57,30 @@ export const deviceScreenshot = async (scope: Scope, screen: string) => {
   };
 };
 
-export const pixel = (description: string) => opt(int({ minimum: 0, maximum: 16384, description }));
+export const pixel = (description: string) =>
+  opt(int({ minimum: 0, maximum: 16_384, description }));
 
 export const shownPoint = (scope: Scope, screen: string, x?: number, y?: number): ScreenPoint => {
-  if (x === undefined || y === undefined)
+  if (x === undefined || y === undefined) {
     throw new Error('A device takes x and y, in the pixels of its last screen_screenshot.');
+  }
 
   const size = scope.shown.get(screen);
 
   if (!size) throw new Error('Take a screen_screenshot of the device first, to point into.');
 
-  if (x > size.width || y > size.height)
+  if (x > size.width || y > size.height) {
     throw new Error(`That point is off the ${size.width} by ${size.height} screenshot.`);
+  }
 
   return { x: x / size.width, y: y / size.height };
 };
 
 // The tools only a device has. Each names its screen, so a page given by mistake says so.
 const deviceOnly = (scope: Scope, screen: string) => {
-  if (!isDeviceScreen(screen))
+  if (!isDeviceScreen(screen)) {
     throw new Error('That screen is a browser page, and this tool works on devices.');
+  }
 
   return devicesOf(scope);
 };

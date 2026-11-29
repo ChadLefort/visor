@@ -1,7 +1,8 @@
 import { DashboardSchema } from '@visor/shared/dashboard';
 import type { Page } from 'playwright';
 
-import { type Demo, type Shot, visible } from './shot';
+import { visible } from './shot';
+import type { Demo, Shot } from './shot';
 
 const media = (name: string) => `media/${name}.webp`;
 

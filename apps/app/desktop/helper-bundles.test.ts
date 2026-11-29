@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { capture } from '../src/server/processes/capture';
 import { compileLauncher } from './compile-launcher';
 import { finishMacHelperBundles } from './helper-bundles';
-import { type InfoPlist, readInfoPlist, writeInfoPlist } from './info-plist';
+import { readInfoPlist, writeInfoPlist } from './info-plist';
+import type { InfoPlist } from './info-plist';
 
 const variants = ['', ' (Alerts)', ' (GPU)', ' (Plugin)', ' (Renderer)'];
 
@@ -237,22 +238,26 @@ macTest(
   },
 );
 
-test.each([undefined, '', '..', '../outside.icns', '/tmp/outside.icns', 'nested\\\\icon.icns'])(
-  'rejects an unsafe parent icon name %j before changing helpers',
-  async (CFBundleIconFile) => {
-    const { app, frameworks } = await fixture();
+test.each([
+  undefined,
+  '',
+  '..',
+  '../outside.icns',
+  '/tmp/outside.icns',
+  String.raw`nested\\icon.icns`,
+])('rejects an unsafe parent icon name %j before changing helpers', async (CFBundleIconFile) => {
+  const { app, frameworks } = await fixture();
 
-    const info: InfoPlist = { ...mainInfo };
+  const info: InfoPlist = { ...mainInfo };
 
-    if (CFBundleIconFile === undefined) delete info.CFBundleIconFile;
-    else info.CFBundleIconFile = CFBundleIconFile;
+  if (CFBundleIconFile === undefined) delete info.CFBundleIconFile;
+  else info.CFBundleIconFile = CFBundleIconFile;
 
-    await expect(finishMacHelperBundles(app, info)).rejects.toThrow('local icon');
-    expect(await Bun.file(join(frameworks, 'bun Helper.app/Contents/Info.plist')).exists()).toBe(
-      false,
-    );
-  },
-);
+  await expect(finishMacHelperBundles(app, info)).rejects.toThrow('local icon');
+  expect(await Bun.file(join(frameworks, 'bun Helper.app/Contents/Info.plist')).exists()).toBe(
+    false,
+  );
+});
 
 test.each(['missing', 'symlink', 'hardlink', 'resource-file'])(
   'rejects a %s icon layout before changing helper metadata',
@@ -280,8 +285,9 @@ test.each(['missing', 'symlink', 'hardlink', 'resource-file'])(
       false,
     );
 
-    if (layout !== 'resource-file')
+    if (layout !== 'resource-file') {
       expect(await Bun.file(target).text()).toBe('must remain unchanged');
+    }
   },
 );
 
@@ -292,8 +298,9 @@ test.each(['all', 'renderer', 'unexpected'])(
 
     if (change === 'all') await rm(frameworks, { recursive: true });
 
-    if (change === 'renderer')
+    if (change === 'renderer') {
       await rm(join(frameworks, 'bun Helper (Renderer).app'), { recursive: true });
+    }
 
     if (change === 'unexpected') await mkdir(join(frameworks, 'bun Helper (Unknown).app'));
 

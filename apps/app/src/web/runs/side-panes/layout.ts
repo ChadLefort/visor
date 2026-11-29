@@ -1,6 +1,7 @@
 import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
 import type { Ticket } from '@visor/shared/types';
-import { createContext, type CSSProperties, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 
 import { useDesktopBrowser } from '~/web/browser/hooks';
 import { drawsHere } from '~/web/browser/views';
@@ -8,13 +9,8 @@ import { LEND_PANE, useBrowserVisibility } from '~/web/browser/visibility';
 import { CONVERSATION_ROOM } from '~/web/dashboard/resize/divider';
 import { useDeviceVisibility } from '~/web/devices/state';
 
-import {
-  fitPaneWidth,
-  SIDE_PANE_MIN,
-  type SidePaneKind,
-  sidePaneRoom,
-  useSidePaneWidth,
-} from './state';
+import { fitPaneWidth, SIDE_PANE_MIN, sidePaneRoom, useSidePaneWidth } from './state';
+import type { SidePaneKind } from './state';
 
 export type PaneSpace = { width?: number; max: number; expanded?: boolean };
 

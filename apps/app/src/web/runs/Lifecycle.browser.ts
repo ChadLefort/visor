@@ -74,7 +74,7 @@ const cases: RailCase[] = [
   },
 ];
 
-for (const { at, status = 'approval', sidebar, badges } of cases)
+for (const { at, status = 'approval', sidebar, badges } of cases) {
   test(`${status} badges at ${at} fit the rail beside a ${sidebar}px sidebar`, async ({
     page,
     openFixture,
@@ -89,3 +89,4 @@ for (const { at, status = 'approval', sidebar, badges } of cases)
     await expect(rail.locator('.stage-state')).toHaveText(badges);
     expect(await page.evaluate(railProblems)).toEqual([]);
   });
+}

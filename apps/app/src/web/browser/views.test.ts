@@ -15,8 +15,8 @@ import {
   openDesktopTab,
   signOutDesktopBrowser,
   syncDesktopBrowsers,
-  type ViewHandlers,
 } from './views';
+import type { ViewHandlers } from './views';
 import { defineFakeWebview } from './webview.fixture';
 
 const scripts = new Map<HTMLElement, string[]>();
@@ -702,7 +702,7 @@ it("cuts a rounded overlay's shape out of the view, so the page shows through it
 
   const wrong: string[] = [];
 
-  for (let x = box.left + 0.25; x < box.left + box.width; x += 0.5)
+  for (let x = box.left + 0.25; x < box.left + box.width; x += 0.5) {
     for (let y = box.top + 0.25; y < box.top + box.height; y += 0.5) {
       const distance = inCorner(x, y) ? nearest(x, y) : 0;
       const hole = covered(view.holes, x, y);
@@ -711,6 +711,7 @@ it("cuts a rounded overlay's shape out of the view, so the page shows through it
 
       if (distance >= radius + 1 && hole) wrong.push(`${x},${y} cut`);
     }
+  }
 
   expect(wrong).toEqual([]);
 });

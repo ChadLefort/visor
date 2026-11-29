@@ -1,6 +1,7 @@
 import { expect, it, mock } from 'bun:test';
 
-import { DEFAULT_JIRA_BOARD, type JiraBoard } from '@visor/shared/jira-panel';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
+import type { JiraBoard } from '@visor/shared/jira-panel';
 import type { CreateTicket } from '@visor/shared/types';
 
 import { refreshAssignedTickets, startAssignedTicket } from './intake';
@@ -73,10 +74,11 @@ it('refreshes only source candidates without invoking intake', async () => {
 it('rejects invalid or foreign keys before any external lookup', async () => {
   const { read, intake, signal } = fixture();
 
-  for (const key of ['OTHER-1234', 'PROJ-1234 --all', '../PROJ-1234', 'PROJ-'])
+  for (const key of ['OTHER-1234', 'PROJ-1234 --all', '../PROJ-1234', 'PROJ-']) {
     await expect(
       startAssignedTicket(key, intake, signal, read, DEFAULT_JIRA_BOARD),
     ).rejects.toThrow('Select an assigned PROJ ticket');
+  }
 
   expect(read).not.toHaveBeenCalled();
   expect(intake).not.toHaveBeenCalled();

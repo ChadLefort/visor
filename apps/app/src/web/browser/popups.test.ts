@@ -1,13 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import {
-  type FrameMessage,
-  frameReplyScript,
-  type OpenerFrame,
-  openerFrames,
-  pageMessage,
-  viewPreload,
-} from './popups';
+import { frameReplyScript, openerFrames, pageMessage, viewPreload } from './popups';
+import type { FrameMessage, OpenerFrame } from './popups';
 
 const AUTH = 'https://auth.test';
 const FRAME = `${AUTH}/__/auth/iframe?apiKey=key&appName=app`;

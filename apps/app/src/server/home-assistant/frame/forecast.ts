@@ -10,7 +10,8 @@ import { record } from '@visor/shared/json-shape';
 import { localDay, machineTimeZone } from '~/server/chats/day-chats';
 
 import type { HomeAssistantLive, LiveChange, LiveEntity } from '../live';
-import { type HomeSocket, text } from '../socket';
+import { text } from '../socket';
+import type { HomeSocket } from '../socket';
 import { number } from './values';
 import { createWatch } from './watch';
 

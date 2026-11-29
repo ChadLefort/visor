@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test';
 
-import { DEFAULT_JIRA_BOARD, type JiraBoard } from '@visor/shared/jira-panel';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
+import type { JiraBoard } from '@visor/shared/jira-panel';
 
-import { createJiraPanel, createJiraRest, JiraRefusal, type JiraRest } from './panel';
+import { createJiraPanel, createJiraRest, JiraRefusal } from './panel';
+import type { JiraRest } from './panel';
 
 const SITE = 'https://example.atlassian.net';
 
@@ -103,10 +105,10 @@ test('the board follows Jira’s pages past the first hundred issues', async () 
 test('search escapes text for JQL and jumps to keys', async () => {
   const { calls, panel } = fake(() => ({ issues: [] }));
 
-  await panel.search('say "hi" \\ there');
+  await panel.search(String.raw`say "hi" \ there`);
   await panel.search('proj-12');
   expect(calls.map((call) => (call.body as { jql: string }).jql)).toEqual([
-    'project = PROJ AND text ~ "say \\"hi\\" \\\\ there" ORDER BY updated DESC',
+    String.raw`project = PROJ AND text ~ "say \"hi\" \\ there" ORDER BY updated DESC`,
     'key = PROJ-12',
   ]);
   expect(() => panel.search('')).toThrow('Search for a key');

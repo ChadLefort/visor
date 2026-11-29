@@ -6,18 +6,8 @@ import { relativeTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { GripVertical } from 'lucide-react';
-import {
-  type CSSProperties,
-  type FC,
-  lazy,
-  type RefObject,
-  Suspense,
-  use,
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-} from 'react';
+import { lazy, Suspense, use, useEffect, useEffectEvent, useRef, useState } from 'react';
+import type { CSSProperties, FC, RefObject } from 'react';
 import {
   Button,
   Collection,
@@ -33,14 +23,19 @@ import { askVisor } from './ask-visor';
 import { AuthorAvatar } from './AuthorAvatar';
 import { CompareWithWorkingTree } from './compare-context';
 import type { GitActions } from './git-actions';
-import { type GraphFilters, graphQuery, graphStartsOver } from './git-api';
+import { graphQuery, graphStartsOver } from './git-api';
+import type { GraphFilters } from './git-api';
 import { GraphRowBones } from './GitSkeletons';
 import { LANE_WIDTH } from './graph-cell';
-import { GraphContext, type GraphContextValue, type GraphFocus, pointOf } from './graph-context';
-import { COMMIT_TYPE, type Dragged, joinDrops, reorderCommit, rowDrops } from './graph-drops';
+import { GraphContext, pointOf } from './graph-context';
+import type { GraphContextValue, GraphFocus } from './graph-context';
+import { COMMIT_TYPE, joinDrops, reorderCommit, rowDrops } from './graph-drops';
+import type { Dragged } from './graph-drops';
 import { commitMenu } from './graph-menus';
-import { type PopoverState, useGraphOffers } from './graph-offers';
-import { type GraphVariant, ROW_HEIGHT, variantFilters } from './graph-variant';
+import { useGraphOffers } from './graph-offers';
+import type { PopoverState } from './graph-offers';
+import { ROW_HEIGHT, variantFilters } from './graph-variant';
+import type { GraphVariant } from './graph-variant';
 import { GraphCell } from './GraphCell';
 import { RowPills } from './Pill';
 
@@ -177,12 +172,13 @@ const useCommitDrags = (
           ? reorderCommit(rows, graph.status, moved, String(target.key), target.dropPosition)
           : undefined;
 
-      if (action)
+      if (action) {
         graph?.offer({
           at: pointOf(rowElement(list.current, target.key)),
           title: `Move ${moved.slice(0, 7)}`,
           action,
         });
+      }
     },
     onItemDrop: ({ target }) => {
       const into = String(target.key);
@@ -313,7 +309,7 @@ const GraphRowItem: FC<GraphRowItemProps> = ({
       data-jump={jumped || undefined}
       data-context-menu
       onContextMenu={(event) => {
-        if (graph)
+        if (graph) {
           openMenu?.(
             event,
             commitMenu(
@@ -324,6 +320,7 @@ const GraphRowItem: FC<GraphRowItemProps> = ({
               compare && (() => compare(row.id)),
             ),
           );
+        }
       }}
     >
       <Button slot="drag" className="git-drag" aria-label={`Move ${row.short}`} isDisabled={!graph}>
@@ -382,8 +379,9 @@ type GraphEmptyProps = {
 const GraphEmpty: FC<GraphEmptyProps> = ({ graph, filters, variant }) => {
   if (graph.isPending) return <GraphRowBones variant={variant} />;
 
-  if (graph.error)
+  if (graph.error) {
     return <ErrorNotice retry={() => void graph.refetch()}>{errorText(graph.error)}</ErrorNotice>;
+  }
 
   return (
     <p className="git-note">

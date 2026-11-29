@@ -2,7 +2,8 @@ import { singleQuote } from '@visor/shared/shell-quote';
 
 import { has, spells } from './command-options';
 import { gitScripts } from './git-command';
-import { type ShellCommand, shellCommands } from './shell';
+import { shellCommands } from './shell';
+import type { ShellCommand } from './shell';
 
 type Wrapper = {
   values?: readonly string[];
@@ -20,9 +21,27 @@ const WRAPPERS: Record<string, Wrapper> = {
   time: { values: ['-f', '--format', '-o', '--output'] },
   sudo: {
     values: [
-      ...['-u', '--user', '-g', '--group', '-C', '--close-from', '-D', '--chdir', '--host'],
-      ...['-p', '--prompt', '-U', '--other-user', '-r', '--role', '-t', '--type'],
-      ...['-T', '--command-timeout', '-R', '--chroot'],
+      '-u',
+      '--user',
+      '-g',
+      '--group',
+      '-C',
+      '--close-from',
+      '-D',
+      '--chdir',
+      '--host',
+      '-p',
+      '--prompt',
+      '-U',
+      '--other-user',
+      '-r',
+      '--role',
+      '-t',
+      '--type',
+      '-T',
+      '--command-timeout',
+      '-R',
+      '--chroot',
     ],
   },
   doas: { values: ['-u', '-C'] },
@@ -32,8 +51,21 @@ const WRAPPERS: Record<string, Wrapper> = {
   stdbuf: { values: ['-i', '--input', '-o', '--output', '-e', '--error'] },
   xargs: {
     values: [
-      ...['-n', '--max-args', '-L', '--max-lines', '-P', '--max-procs', '-I', '-d', '--delimiter'],
-      ...['-E', '-s', '--max-chars', '-a', '--arg-file', '--process-slot-var'],
+      '-n',
+      '--max-args',
+      '-L',
+      '--max-lines',
+      '-P',
+      '--max-procs',
+      '-I',
+      '-d',
+      '--delimiter',
+      '-E',
+      '-s',
+      '--max-chars',
+      '-a',
+      '--arg-file',
+      '--process-slot-var',
     ],
   },
   ionice: { values: ['-c', '--class', '-n', '--classdata'] },
@@ -57,17 +89,22 @@ export const toolName = (word: string) => word.split('/').at(-1) ?? '';
 // Whether a wrapper's option takes the next word: one of its own, a long one by any unique prefix
 // without `=value`, or a bundle like `-nu` ending in one. Letters after it would be its value.
 const takesValue = (word: string, values: readonly string[]) => {
-  if (values.includes(word)) return true;
+  if (values.includes(word)) {
+    return true;
+  }
 
-  if (word.startsWith('--'))
+  if (word.startsWith('--')) {
     return (
       !word.includes('=') && values.some((value) => value.startsWith('--') && spells(word, value))
     );
+  }
 
-  if (!/^-[a-zA-Z]+$/.test(word)) return false;
+  if (!/^-[a-zA-Z]+$/.test(word)) {
+    return false;
+  }
 
   const options = new Set(values);
-  const first = [...word.slice(1)].findIndex((letter) => options.has(`-${letter}`));
+  const first = Array.from(word.slice(1)).findIndex((letter) => options.has(`-${letter}`));
 
   return first === word.length - 2;
 };
@@ -81,7 +118,9 @@ const pastWrapper = (words: string[], at: number) => {
 
     next += word !== '--' && takesValue(word, values) ? 2 : 1;
 
-    if (word === '--') break;
+    if (word === '--') {
+      break;
+    }
   }
 
   return next + leading;
@@ -110,15 +149,18 @@ const DIALECT = /[$`(){}\\=!^]/;
 export const dialectProblem = (tool: string, args: string[]) => {
   const [first, script] = args;
 
-  if (!FOREIGN_SHELLS.has(tool) && first !== undefined && !/^[-+]/.test(first)) return undefined;
+  if (!FOREIGN_SHELLS.has(tool) && first !== undefined && !/^[-+]/.test(first)) {
+    return undefined;
+  }
 
   if (
     !FOREIGN_SHELLS.has(tool) &&
     /^-[efilx]*c[efilx]*$/.test(first ?? '') &&
     script !== undefined &&
     !DIALECT.test(script)
-  )
+  ) {
     return undefined;
+  }
 
   return `${tool}, whose syntax isn't bash`;
 };
@@ -133,15 +175,25 @@ export const shellInput = (args: string[]): ShellInput => {
   for (let at = 0; at < args.length; at += 1) {
     const arg = args[at]!;
 
-    if (/^-[a-zA-Z]*c[a-zA-Z]*$/.test(arg)) return { script: args[at + 1] ?? '' };
+    if (/^-[a-zA-Z]*c[a-zA-Z]*$/.test(arg)) {
+      return { script: args[at + 1] ?? '' };
+    }
 
-    if (arg === '-') return 'input';
+    if (arg === '-') {
+      return 'input';
+    }
 
-    if (arg === '--') return input || args[at + 1] === undefined ? 'input' : 'file';
+    if (arg === '--') {
+      return input || args[at + 1] === undefined ? 'input' : 'file';
+    }
 
-    if (SHELL_VALUES.has(arg)) at += 1;
-    else if (/^-[a-zA-Z]*[si]/.test(arg)) input = true;
-    else if (!/^[-+]/.test(arg)) return input ? 'input' : 'file';
+    if (SHELL_VALUES.has(arg)) {
+      at += 1;
+    } else if (/^-[a-zA-Z]*[si]/.test(arg)) {
+      input = true;
+    } else if (!/^[-+]/.test(arg)) {
+      return input ? 'input' : 'file';
+    }
   }
 
   return 'input';
@@ -153,9 +205,13 @@ export const commandStart = (words: string[]) => {
   while (at < words.length) {
     const word = words[at]!;
 
-    if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(word)) at += 1;
-    else if (Object.hasOwn(WRAPPERS, toolName(word))) at = pastWrapper(words, at);
-    else break;
+    if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(word)) {
+      at += 1;
+    } else if (Object.hasOwn(WRAPPERS, toolName(word))) {
+      at = pastWrapper(words, at);
+    } else {
+      break;
+    }
   }
 
   return at;
@@ -177,13 +233,15 @@ export const commandWords = (words: string[]) => {
 };
 
 const foundScript = (words: string[]) =>
-  words.map((word) => singleQuote(word.replace(/\{[/.]*\}/g, FOUND))).join(' ');
+  words.map((word) => singleQuote(word.replaceAll(/\{[/.]*\}/g, FOUND))).join(' ');
 
 const FIND_EXEC = new Set(['-exec', '-execdir', '-ok', '-okdir']);
 
 const findScripts = (args: string[]) =>
   args.flatMap((arg, at) => {
-    if (!FIND_EXEC.has(arg)) return [];
+    if (!FIND_EXEC.has(arg)) {
+      return [];
+    }
 
     const end = args.findIndex((word, index) => index > at && (word === ';' || word === '+'));
 
@@ -202,7 +260,9 @@ const handedScripts = (words: string[]): string[] => {
   const [name = '', ...args] = commandWords(words);
   const tool = toolName(name);
 
-  if (tool === 'git') return gitScripts([name, ...args]);
+  if (tool === 'git') {
+    return gitScripts([name, ...args]);
+  }
 
   if (SHELLS.has(tool) || DIALECT_SHELLS.has(tool)) {
     const input = shellInput(args);
@@ -210,11 +270,17 @@ const handedScripts = (words: string[]): string[] => {
     return typeof input === 'object' ? [input.script] : [];
   }
 
-  if (name === 'eval') return [args.join(' ')];
+  if (name === 'eval') {
+    return [args.join(' ')];
+  }
 
-  if (name === 'trap') return args.filter((arg) => !arg.startsWith('-')).slice(0, 1);
+  if (name === 'trap') {
+    return args.filter((arg) => !arg.startsWith('-')).slice(0, 1);
+  }
 
-  if (tool === 'find') return findScripts(args);
+  if (tool === 'find') {
+    return findScripts(args);
+  }
 
   return tool === 'fd' ? fdScripts(args) : [];
 };
@@ -234,8 +300,9 @@ let last:
 // What a script hands on inherits its IFS, so loop values stop where one sets it. `assigns` binds
 // plain assignments too, which only the read-only check asks for.
 export const parsed = (script: string, loops = true, assigns = false): ShellCommand[] => {
-  if (last?.script === script && last.loops === loops && last.assigns === assigns)
+  if (last?.script === script && last.loops === loops && last.assigns === assigns) {
     return last.commands;
+  }
 
   const commands = shellCommands(script, loops, assigns).flatMap(
     expanded(loops && !/\bIFS\b/.test(script), assigns),

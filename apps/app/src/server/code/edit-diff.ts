@@ -1,15 +1,14 @@
 import { preloadMultiFileDiff, preloadPatchDiff } from '@pierre/diffs/ssr';
-import { type EditDiffView, editDiffViews } from '@visor/editor/code-view/edit-diff';
-import {
-  type EditDiffInput,
-  EditDiffInputSchema,
-  MAX_EDIT_DIFF_LENGTH,
-} from '@visor/shared/code/edit-diff';
+import { editDiffViews } from '@visor/editor/code-view/edit-diff';
+import type { EditDiffView } from '@visor/editor/code-view/edit-diff';
+import { EditDiffInputSchema, MAX_EDIT_DIFF_LENGTH } from '@visor/shared/code/edit-diff';
+import type { EditDiffInput } from '@visor/shared/code/edit-diff';
 import { EDITOR_API_PATHS } from '@visor/shared/code/paths';
 import { Hono } from 'hono';
 import { LRUCache } from 'lru-cache';
 
-import { type ApiEnv, jsonBody } from '~/lib/http/middleware.server';
+import { jsonBody } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 
 const render = async (view: EditDiffView) =>
   (view.kind === 'patch' ? await preloadPatchDiff(view) : await preloadMultiFileDiff(view))

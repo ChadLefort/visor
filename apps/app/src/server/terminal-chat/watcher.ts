@@ -1,4 +1,5 @@
-import { type FSWatcher, watch } from 'node:fs';
+import { watch } from 'node:fs';
+import type { FSWatcher } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 
 export type WatchTranscriptOptions = {

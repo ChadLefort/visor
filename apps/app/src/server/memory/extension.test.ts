@@ -6,7 +6,8 @@ import type { PromptInput, ToolExecutionApi } from '@earendil-works/pi-durable';
 import { ProjectsDoc } from '~/server/chats/projects';
 import { ItemDoc, ParentDoc } from '~/server/workflow/documents';
 
-import { entryHash, MemoryDoc, type MemoryState } from './documents';
+import { entryHash, MemoryDoc } from './documents';
+import type { MemoryState } from './documents';
 import { createMemoryExtension } from './extension';
 import type { MemoryStore } from './files';
 
@@ -77,8 +78,9 @@ test('personal prompts and tool execution agree for primary agents and subagents
         snapshot: async (doc: unknown, id: number) => {
           if (doc === ParentDoc && id === 2) return { owner: 1 };
 
-          if (doc === ItemDoc && id === 1)
+          if (doc === ItemDoc && id === 1) {
             return { item: { kind: 'chat', ...(personal ? {} : { sourceRepo: '/repo' }) } };
+          }
 
           return undefined;
         },
@@ -86,18 +88,19 @@ test('personal prompts and tool execution agree for primary agents and subagents
 
       const input = { conversationId: api.conversationId, read: api } as unknown as PromptInput;
 
-      for (const section of [persona, memory])
+      for (const section of [persona, memory]) {
         expect(Boolean(await section?.render(input, BACKGROUND_CONTEXT))).toBe(personal);
+      }
 
       expect(Boolean(await projectMemory?.render(input, BACKGROUND_CONTEXT))).toBe(!personal);
 
       const result = tool.execute({ query: 'fixture' }, api, BACKGROUND_CONTEXT);
 
-      if (personal)
+      if (personal) {
         await expect(result).resolves.toMatchObject({
           output: [{ type: 'text', text: 'No earlier chat mentions that.' }],
         });
-      else await expect(result).rejects.toThrow('only work in chats without a project');
+      } else await expect(result).rejects.toThrow('only work in chats without a project');
     }
   }
 });
@@ -106,7 +109,7 @@ const projectApi = (state?: Partial<MemoryState>, item: object = {}) =>
   ({
     conversationId: 1,
     snapshot: async (doc: unknown) => {
-      if (doc === ItemDoc)
+      if (doc === ItemDoc) {
         return {
           item: {
             kind: 'coding',
@@ -115,16 +118,18 @@ const projectApi = (state?: Partial<MemoryState>, item: object = {}) =>
             ...item,
           },
         };
+      }
 
       if (doc === ProjectsDoc) return { projects: { '/repo': { addedAt: '' } } };
 
-      if (doc === MemoryDoc)
+      if (doc === MemoryDoc) {
         return {
           disabled: [],
           verdicts: {},
           review: { revision: 0, seen: {}, runs: [] },
           ...state,
         };
+      }
 
       return undefined;
     },

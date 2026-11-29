@@ -1,8 +1,11 @@
 import { getLogger } from '@logtape/logtape';
-import { DEFAULT_LAUNCH_COLORS, type LaunchColors } from '@visor/shared/appearance/launch-colors';
-import { DEFAULT_WINDOW_LOOK, type WindowLook } from '@visor/shared/appearance/window-look';
+import { DEFAULT_LAUNCH_COLORS } from '@visor/shared/appearance/launch-colors';
+import type { LaunchColors } from '@visor/shared/appearance/launch-colors';
+import { DEFAULT_WINDOW_LOOK } from '@visor/shared/appearance/window-look';
+import type { WindowLook } from '@visor/shared/appearance/window-look';
 import type { PaneSeen } from '@visor/shared/browser-pane-check';
-import { DEFAULT_EDITOR_PREFERENCES, type EditorPreferences } from '@visor/shared/code/editor';
+import { DEFAULT_EDITOR_PREFERENCES } from '@visor/shared/code/editor';
+import type { EditorPreferences } from '@visor/shared/code/editor';
 import type { Instance, InstanceColor, InstanceIcon, InstanceList } from '@visor/shared/instances';
 
 import type { LaunchTiming } from '~/server/runtime/launch-timing';
@@ -10,7 +13,8 @@ import type { LaunchTiming } from '~/server/runtime/launch-timing';
 import { desktopInstances } from './instances';
 import type { DesktopInstance } from './interactions';
 import { launchPage } from './launch-page';
-import { createDesktopLifecycle, type DesktopLifetime } from './lifecycle';
+import { createDesktopLifecycle } from './lifecycle';
+import type { DesktopLifetime } from './lifecycle';
 import { classifyNavigation, ownedOrigin } from './navigation';
 import { createTrustedClaim } from './protocol';
 
@@ -202,8 +206,9 @@ export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
     look: setup.windowLook ?? DEFAULT_WINDOW_LOOK,
     editorPreferences: setup.editorPreferences ?? DEFAULT_EDITOR_PREFERENCES,
     saveEditorPreferences: async (preferences) => {
-      if (!setup.saveEditorPreferences)
+      if (!setup.saveEditorPreferences) {
         throw new Error('Update the desktop app to save editor preferences.');
+      }
 
       await setup.saveEditorPreferences(preferences);
     },

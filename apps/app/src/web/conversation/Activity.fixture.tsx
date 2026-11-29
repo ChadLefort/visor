@@ -26,11 +26,8 @@ import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import { TicketItem } from '~/web/tickets/TicketItem';
 import '~/web/shell/assets/sidebar.css';
 
-import {
-  type ActivityScenario,
-  activityScenarios,
-  activitySnapshot,
-} from './activity-data.fixture';
+import { activityScenarios, activitySnapshot } from './activity-data.fixture';
+import type { ActivityScenario } from './activity-data.fixture';
 import { Conversation } from './Conversation';
 
 const initial = activitySnapshot('thinking', new Date(Date.now() - 2000).toISOString());

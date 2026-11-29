@@ -6,9 +6,9 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { isChat } from '@visor/shared/types';
 
 import { noteOwnerLinks } from '~/server/chats/links';
-import { type ProjectActions } from '~/server/chats/projects';
+import type { ProjectActions } from '~/server/chats/projects';
 import { LocalTasksDoc } from '~/server/local-tasks/documents';
-import { type Engine } from '~/server/workflow/engine';
+import type { Engine } from '~/server/workflow/engine';
 
 const context = BACKGROUND_CONTEXT;
 
@@ -22,8 +22,9 @@ export const createFlowActions = (
   projects: ProjectActions,
 ) => ({
   moveToProject: async (key: string, { folder }: MoveToProjectInput) => {
-    if (!(await projects.readProjects()).some((project) => project.path === folder))
+    if (!(await projects.readProjects()).some((project) => project.path === folder)) {
       throw new WorkflowControlError('invalid-request', 'Choose one of your projects.');
+    }
 
     return engine.moveToProject(key, folder);
   },
@@ -42,8 +43,9 @@ export const createFlowActions = (
     engine.continueAsChat(key, async (tx) => {
       const { tasks } = await tx.doc(LocalTasksDoc, root.id);
 
-      for (const task of Object.values(tasks))
+      for (const task of Object.values(tasks)) {
         if ((task.ticketKey ?? task.id) === key) delete tasks[task.id];
+      }
     }),
 });
 

@@ -109,8 +109,9 @@ export const paneActions = (options: CodePanesOptions) => {
   const act =
     <Args extends unknown[]>(action: (acting: Acting, ...args: Args) => void) =>
     (...args: Args) => {
-      if (folder)
+      if (folder) {
         action({ ...options, folder, split: isMobile ? undefined : codeSplit(folder) }, ...args);
+      }
     };
 
   const focus = act(focusPane);

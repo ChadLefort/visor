@@ -25,8 +25,9 @@ export const gitIn = (checkout: string) => {
     });
 
   const failed = (result: GitResult) => {
-    if (result.overLimit)
+    if (result.overLimit) {
       return new WorkflowControlError('unavailable', 'Git answered with more than Visor reads.');
+    }
 
     return new WorkflowControlError(
       'unavailable',

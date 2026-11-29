@@ -7,7 +7,8 @@ import { json } from '~/lib/http/response.server';
 import { requestPolicy } from '~/server/auth/request-policy';
 
 import type { AgentMcp } from './agent-mcp';
-import { bearerToken, type McpTokens } from './tokens';
+import { bearerToken } from './tokens';
+import type { McpTokens } from './tokens';
 
 type Access = {
   origin: string;
@@ -17,8 +18,9 @@ type Access = {
 
 // A 2025 client is answered with an event stream, which is whole only once it has been read or dropped.
 const released = (response: Response, finish: (() => void) | undefined) => {
-  if (!finish || !response.body || response.headers.get('Content-Type') !== 'text/event-stream')
+  if (!finish || !response.body || response.headers.get('Content-Type') !== 'text/event-stream') {
     return response;
+  }
 
   const reader = response.body.getReader();
 
@@ -73,17 +75,19 @@ export const createMcpRoute = (mcp: AgentMcp, { origin, tokens, finish }: Access
 
     // Stateless, so a POST is all it answers. A 2025 client's GET for a stream of its own is turned
     // down the same with or without its token, which the LAN proxy passes on only with a POST.
-    if (pathname === AGENT_MCP_PATH && raw.method !== 'POST')
+    if (pathname === AGENT_MCP_PATH && raw.method !== 'POST') {
       return json(405, { error: 'Send MCP requests as POST.' }, { Allow: 'POST' });
+    }
 
     const identity = await tokens.identify(bearerToken(raw));
 
-    if (!identity)
+    if (!identity) {
       return json(
         401,
         { error: "Send one of Visor's MCP tokens as a Bearer token." },
         { 'WWW-Authenticate': 'Bearer' },
       );
+    }
 
     if (pathname !== AGENT_MCP_PATH) return json(404, { error: 'Not found.' });
 

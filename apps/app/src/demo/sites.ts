@@ -65,17 +65,21 @@ const redirect = (location: string, cookie?: string) =>
 const client = (api: () => string) => (request: Request) => {
   const url = new URL(request.url);
 
-  if (url.pathname === '/favicon.svg')
+  if (url.pathname === '/favicon.svg') {
     return new Response(ICON, { headers: { 'Content-Type': 'image/svg+xml' } });
+  }
 
-  if (url.pathname === '/assets/app.css')
+  if (url.pathname === '/assets/app.css') {
     return new Response(STYLE, { headers: { 'Content-Type': 'text/css' } });
+  }
 
-  if (url.pathname === '/assets/app.js')
+  if (url.pathname === '/assets/app.js') {
     return new Response(SCRIPT(api()), { headers: { 'Content-Type': 'text/javascript' } });
+  }
 
-  if (url.pathname === '/login' && request.method === 'POST')
+  if (url.pathname === '/login' && request.method === 'POST') {
     return redirect(`${url.origin}/`, `${SESSION}=chell; Path=/; SameSite=Lax`);
+  }
 
   if (url.pathname === '/logout') return redirect('/login', `${SESSION}=; Path=/; Max-Age=0`);
 
@@ -102,7 +106,7 @@ const apiServer = (client: () => string) =>
             }
           : { Vary: 'Origin' };
 
-      if (request.method === 'OPTIONS')
+      if (request.method === 'OPTIONS') {
         return new Response(null, {
           status: 204,
           headers: {
@@ -111,6 +115,7 @@ const apiServer = (client: () => string) =>
             'Access-Control-Allow-Headers': 'content-type',
           },
         });
+      }
 
       if (new URL(request.url).pathname === '/login') {
         const { subject } = (await request.json()) as { subject?: string };

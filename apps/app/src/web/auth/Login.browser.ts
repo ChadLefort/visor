@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 const wordmark = (page: Page) =>
   page.locator('.login-name').evaluate((name) => {
@@ -22,7 +23,7 @@ const openSignIn = async (page: Page, openFixture: OpenFixture, width: number) =
   await expect(page.locator('.login-name')).toHaveText('Visor');
 };
 
-for (const width of [390, 1280])
+for (const width of [390, 1280]) {
   test(`at ${width} pixels, the typed name keeps its blinking caret and sits in the middle`, async ({
     page,
     openFixture,
@@ -45,6 +46,7 @@ for (const width of [390, 1280])
 
     expect([...seen].sort()).toEqual(['0', '1']);
   });
+}
 
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });

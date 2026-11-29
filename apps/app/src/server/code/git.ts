@@ -55,8 +55,9 @@ export const readHeadText = async (folder: string, path: string): Promise<CodeHe
     throw gitBusy();
   }
 
-  if (read.stdout.subarray(0, BINARY_SNIFF_BYTES).includes(0))
+  if (read.stdout.subarray(0, BINARY_SNIFF_BYTES).includes(0)) {
     return { unavailable: 'This file was binary in HEAD, so it is not compared.' };
+  }
 
   return { text: decode(read.stdout) };
 };
@@ -73,8 +74,9 @@ const parseBlame = (output: string): CodeBlame => {
   const commit = COMMIT.exec(first)?.[1];
   const seconds = Number(field('author-time'));
 
-  if (!commit || !Number.isFinite(seconds))
+  if (!commit || !Number.isFinite(seconds)) {
     throw new WorkflowControlError('unavailable', 'Git returned an unexpected blame.');
+  }
 
   return {
     commit,
@@ -106,8 +108,9 @@ export const blameHeadLine = async (
 
   if ('failed' in size) throw blameFailure(size.failed, line);
 
-  if (Number(decode(size.stdout)) > MAX_FILE_BYTES)
+  if (Number(decode(size.stdout)) > MAX_FILE_BYTES) {
     throw new WorkflowControlError('invalid-request', OVER_LIMIT);
+  }
 
   const blame = await runGit(folder, [
     'blame',

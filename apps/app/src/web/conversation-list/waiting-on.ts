@@ -1,4 +1,5 @@
-import { remoteWaitingLabel, type Ticket } from '@visor/shared/types';
+import { remoteWaitingLabel } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 
 import { orchestratorReason } from '~/web/orchestration/runs';
 

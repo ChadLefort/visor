@@ -8,20 +8,19 @@ import {
   fauxToolCall,
 } from '@earendil-works/pi-ai/providers/faux';
 import {
-  type Conversation,
-  type ConversationId,
   createRegistry,
   defineExtension,
   defineTool,
-  type Extension,
   Harness,
   MemoryStorage,
 } from '@earendil-works/pi-durable';
+import type { Conversation, ConversationId, Extension } from '@earendil-works/pi-durable';
 import type { JsonRpcMessage } from '@earendil-works/pi-mcp';
 import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
 import { obj } from '@earendil-works/pi-schema';
 
-import { createMcpServers, type McpServerConfig } from '~/server/mcp/servers';
+import { createMcpServers } from '~/server/mcp/servers';
+import type { McpServerConfig } from '~/server/mcp/servers';
 
 import type { SpanHandle, SpanOptions } from './reporter';
 import { createRunStats, createRunStatsExtension, observeRunEnds, ownToolNames } from './run-stats';
@@ -282,18 +281,19 @@ const acmeServer = () => {
   server.onMessage((message) => {
     if (!('id' in message) || !('method' in message)) return;
 
-    if (message.method === 'initialize')
+    if (message.method === 'initialize') {
       reply(message.id, {
         protocolVersion: '2025-06-18',
         capabilities: { tools: {} },
         serverInfo: { name: 'acme', version: '1.0.0' },
       });
-    else if (message.method === 'tools/list')
+    } else if (message.method === 'tools/list') {
       reply(message.id, {
         tools: [{ name: 'lookup_payroll', inputSchema: { type: 'object', properties: {} } }],
       });
-    else if (message.method === 'tools/call')
+    } else if (message.method === 'tools/call') {
       reply(message.id, { content: [{ type: 'text', text: 'found' }] });
+    }
   });
   void server.start();
 

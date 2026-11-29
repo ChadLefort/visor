@@ -12,7 +12,8 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { ExternalLink as ExternalLinkIcon, RefreshCw, X } from 'lucide-react';
 import type * as React from 'react';
-import { type KeyboardEvent, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import {
   Dialog,
   Heading,
@@ -32,7 +33,8 @@ import { StepLog } from '~/web/github/StepLog';
 import { MobileJobHeading } from './MobileJobHeading';
 import { checksPreferences } from './preferences';
 import { pullLabel } from './pulls';
-import { ciJobsOptions, ciLogOptions, type CiTicketContext } from './queries';
+import { ciJobsOptions, ciLogOptions } from './queries';
+import type { CiTicketContext } from './queries';
 import '~/web/github/assets/checks.css';
 import './assets/ci.css';
 
@@ -262,8 +264,9 @@ const ChecksBody: React.FC<ChecksBodyProps> = ({ ticket, view, refresh, onRefres
 
   const selected = pickJob(all, chosen) ?? (mobile ? chosen : undefined);
 
-  if (!view.runs.length)
+  if (!view.runs.length) {
     return <p className="checks-empty">No workflow runs were reported for this pull request.</p>;
+  }
 
   return (
     <div

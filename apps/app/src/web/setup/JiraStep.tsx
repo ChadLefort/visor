@@ -12,7 +12,8 @@ import { JiraKeyProjects } from '~/web/settings/JiraKeyProjects';
 import '~/web/settings/assets/jira-settings.css';
 
 import { useRefreshBackend } from './api';
-import { JIRA_PARTS, type JiraSetup } from './jira-setup';
+import { JIRA_PARTS } from './jira-setup';
+import type { JiraSetup } from './jira-setup';
 import { JiraReady } from './JiraReady';
 import type { StepProps } from './steps';
 
@@ -78,12 +79,13 @@ const PickBoard: FC<{ jira: JiraSetup }> = ({ jira }) => {
 
   if (jira.boards.error) return <ErrorNotice>{errorText(jira.boards.error)}</ErrorNotice>;
 
-  if (!jira.boards.data?.boards.length)
+  if (!jira.boards.data?.boards.length) {
     return (
       <p className="setup-muted" role="status">
         Jira has no boards you can see. Make one in Jira, or skip and add it later in Settings.
       </p>
     );
+  }
 
   return (
     <RadioGroup

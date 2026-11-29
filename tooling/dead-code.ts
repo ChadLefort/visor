@@ -43,7 +43,8 @@ const checked = fallow(['dead-code', '--fail-on-issues', '--quiet']);
 const findings = checked.stdout.trim();
 
 if (findings) console.log(findings);
-else if (checked.exitCode === 0)
+else if (checked.exitCode === 0) {
   console.log(`No unused code in ${list.file_count} files, ${percent}% of them entry points.`);
+}
 
 process.exit(checked.exitCode);

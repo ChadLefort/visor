@@ -9,8 +9,10 @@ import { Icon } from '../ui/Icon';
 import { Mascot } from '../ui/Mascot';
 import { InstanceBadge } from './InstanceBadge';
 import { LinkCard } from './ItemModal';
-import { type QrCode, qrFor } from './qr';
-import { type OpenLink, Reply, type TappedLink } from './Reply';
+import { qrFor } from './qr';
+import type { QrCode } from './qr';
+import { Reply } from './Reply';
+import type { OpenLink, TappedLink } from './Reply';
 
 const POLL_MS = 5000;
 
@@ -113,20 +115,22 @@ const Mark = ({ size = 36 }: { size?: number }) => (
 type Message = FrameChat['messages'][number];
 
 const MessageRow = ({ message, onLink }: { message: Message; onLink: OpenLink }) => {
-  if (message.from === 'owner')
+  if (message.from === 'owner') {
     return (
       <li className="chat-owner">
         <Reply text={message.text} onLink={onLink} ground="bg" />
       </li>
     );
+  }
 
-  if (!message.instance)
+  if (!message.instance) {
     return (
       <li className="chat-visor">
         <Mark />
         <Reply text={message.text} onLink={onLink} />
       </li>
     );
+  }
 
   return (
     <li className="chat-visor">
@@ -214,15 +218,16 @@ const ChatFoot = ({
   gone: boolean | undefined;
   talk: ReturnType<typeof useListen>;
 }) => {
-  if (gone)
+  if (gone) {
     return (
       <p className="chat-bar chat-gone">
         This chat finished or moved on, so the frame no longer shows it.
       </p>
     );
+  }
 
   // Voice answers only this Visor's chats, so one on a linked instance is only read here.
-  if (chat?.on)
+  if (chat?.on) {
     return (
       <div className="chat-bar">
         <Icon name="lock" size={24} />
@@ -232,6 +237,7 @@ const ChatFoot = ({
         </div>
       </div>
     );
+  }
 
   return <TalkBar {...talk} ready={chat !== undefined} />;
 };

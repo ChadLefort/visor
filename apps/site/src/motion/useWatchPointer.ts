@@ -1,6 +1,8 @@
-import { type RefObject, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { RefObject } from 'react';
 
-import { type Look, lookToward } from '../mascot-look';
+import { lookToward } from '../mascot-look';
+import type { Look } from '../mascot-look';
 
 export const useWatchPointer = (box: RefObject<Element | null>, enabled: boolean) => {
   const [look, setLook] = useState<Look>();

@@ -1,21 +1,24 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import type { MemorySummary } from '@visor/shared/memory';
 import { ChevronLeft } from 'lucide-react';
-import { type FC, type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { FC, ReactNode } from 'react';
 import { Switch, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 
 import { usedBy } from './entries';
 import { flaggedCount } from './memory-words';
-import { type Editing, MemoryEntries } from './MemoryEntries';
+import { MemoryEntries } from './MemoryEntries';
+import type { Editing } from './MemoryEntries';
 import { MemoryMeter } from './MemoryMeter';
 
 const Readers: FC<{ memory: MemorySummary }> = ({ memory }) => {
-  if (memory.kind === 'project')
+  if (memory.kind === 'project') {
     return (
       <p className="settings-section-description">
         Read by every chat, ticket and local task in <code>{memory.id}</code> and its worktrees.
       </p>
     );
+  }
 
   return (
     <p className="settings-section-description">

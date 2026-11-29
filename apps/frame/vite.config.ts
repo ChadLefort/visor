@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 
 import { FRAME_PAGE_PATH } from '@visor/shared/frame';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig } from 'vite';
+import type { Plugin } from 'vite';
 
 import { scaleCss } from './build/scale.ts';
 import { frameTokensCss } from './build/tokens.ts';
@@ -35,12 +36,13 @@ const scale = (): Plugin => ({
 const licenses = (): Plugin => ({
   name: 'visor-frame-licenses',
   async generateBundle() {
-    for (const name of ['Roboto-OFL.txt', 'JetBrainsMono-OFL.txt'])
+    for (const name of ['Roboto-OFL.txt', 'JetBrainsMono-OFL.txt']) {
       this.emitFile({
         type: 'asset',
         fileName: name,
         source: await readFile(resolve(FONTS, name), 'utf8'),
       });
+    }
   },
 });
 

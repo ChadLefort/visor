@@ -36,7 +36,9 @@ setVimMode(true);
 editorSettings.setState({ inApp: true });
 
 window.addEventListener('keydown', (event) => {
-  if (!event.defaultPrevented && runShortcut(event)) event.preventDefault();
+  if (!event.defaultPrevented && runShortcut(event)) {
+    event.preventDefault();
+  }
 });
 
 Object.assign(window, { commandIds: () => available().map(({ id }) => id) });
@@ -70,8 +72,9 @@ const router = createRouter({
 // Its first load would otherwise remount all this once it's already being used.
 await router.load();
 
-const element = document.body.appendChild(document.createElement('main'));
+const element = document.createElement('main');
 
+document.body.append(element);
 element.style.cssText = 'display:flex;height:100vh';
 createRoot(element).render(
   <PreferencesProvider>

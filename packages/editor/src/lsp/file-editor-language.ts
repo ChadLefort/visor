@@ -1,4 +1,5 @@
-import { ChangeSet, type Text } from '@codemirror/state';
+import { ChangeSet } from '@codemirror/state';
+import type { Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 
 import { addLines } from '../comments/file-comments';
@@ -30,8 +31,9 @@ export const goToLocation = (session: FileSession, target: Omit<CodeLocation, 'e
     return;
   }
 
-  if (!session.navigation.openFile(target.path, target.line, target.column))
+  if (!session.navigation.openFile(target.path, target.line, target.column)) {
     session.announce(`Defined in ${target.path}`);
+  }
 };
 
 // Another file opens in the pane with the keys, so an answer that comes after they've left this one
@@ -104,8 +106,9 @@ export const findReferencesHere = async (session: FileSession) => {
       locations: found,
       onOpen: (target) => goToLocation(session, target),
     })
-  )
+  ) {
     session.announce(`${found.length} references`);
+  }
 };
 
 const planEdits = async (session: FileSession, doc: Text, all: FileEdits[]) => ({
@@ -130,8 +133,9 @@ const applyFileEdits = async (session: FileSession, view: EditorView, plan: Plan
   const { doc, here, ready, unreadable } = plan;
 
   // A tab left since keeps its old state, so that alone wouldn't show it.
-  if (!view.dom.isConnected || view.state.doc !== doc)
+  if (!view.dom.isConnected || view.state.doc !== doc) {
     return 'This file changed meanwhile, so nothing’s changed';
+  }
 
   const unsaved = ready.find(({ path }) => isDraftDirty(draftKey(session.folder, path)));
 
@@ -151,8 +155,9 @@ const applyFileEdits = async (session: FileSession, view: EditorView, plan: Plan
   // Undo would take typing done since with it. A formatter's lines on save are part of the change.
   const after = view.state.doc;
 
-  if (!typedSince && (after === edited || after.eq(session.saved)))
+  if (!typedSince && (after === edited || after.eq(session.saved))) {
     offerFileUndo(session, { others: writes.undoable(ready), before: doc, wasSaved }, after);
+  }
 
   return failed.length ? `Couldn't change ${failed.join(', ')}` : undefined;
 };
@@ -195,13 +200,14 @@ export const renameHere = async (session: FileSession) => {
       const edits = await renameEdits(view, session.folder, next);
 
       if (typeof edits === 'string') session.announce(edits);
-      else
+      else {
         await applyAndSay(
           session,
           view,
           await planEdits(session, doc, edits),
           edits.length > 1 ? `Renamed in ${edits.length} files` : 'Renamed',
         );
+      }
     },
   });
 };
@@ -255,9 +261,9 @@ export const organizeImportsHere = async (session: FileSession) => {
 
   const plan = await planEdits(session, doc, edits);
 
-  if (edits.length === 1 && alreadyOrganized(doc, plan.here))
+  if (edits.length === 1 && alreadyOrganized(doc, plan.here)) {
     session.announce('Imports are already organized');
-  else await applyAndSay(session, view, plan, 'Imports organized');
+  } else await applyAndSay(session, view, plan, 'Imports organized');
 };
 
 export const showSignatureHere = async (session: FileSession) => {

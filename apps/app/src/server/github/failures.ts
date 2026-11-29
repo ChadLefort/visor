@@ -43,11 +43,11 @@ export const githubReason = (said: string) => {
 
   const reason = line
     .replace(TOKEN, '')
-    .replace(/\s*\(?https?:\/\/[^\s)]*\)?/g, '')
-    .replace(/\s*\(HTTP \d{3}\)/g, '')
+    .replaceAll(/\s*\(?https?:\/\/[^\s)]*\)?/g, '')
+    .replaceAll(/\s*\(HTTP \d{3}\)/g, '')
     .replace(/\s*\(\w+(?:\.\w+)+\)$/, '')
     .replace(/^(?:(?:gh|GraphQL|HTTP \d{3}|failed to [\w ]+):\s*)+/i, '')
-    .replace(/\p{Cc}/gu, '')
+    .replaceAll(/\p{Cc}/gu, '')
     .trim();
 
   return reason.length > REASON_LENGTH ? `${reason.slice(0, REASON_LENGTH - 1)}…` : reason;

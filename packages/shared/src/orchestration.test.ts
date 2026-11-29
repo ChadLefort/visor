@@ -10,7 +10,8 @@ import {
   stoppedAfter,
   stopStages,
 } from './orchestration';
-import { DEFAULT_WORKFLOW, type NamedWorkflow, RESEARCH_ONLY_WORKFLOW } from './workflow-config';
+import { DEFAULT_WORKFLOW, RESEARCH_ONLY_WORKFLOW } from './workflow-config';
+import type { NamedWorkflow } from './workflow-config';
 
 const stage = (id: string, rules: Partial<NamedWorkflow['stages'][number]> = {}) => ({
   id,

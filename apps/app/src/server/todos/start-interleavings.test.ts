@@ -304,8 +304,9 @@ const unlink = async (world: World) => {
 
   const view = world.apps.tower.link.view();
 
-  if (view.linked && view.members.some(({ url }) => url === MAC))
+  if (view.linked && view.members.some(({ url }) => url === MAC)) {
     fail('Mac is still linked after Tower took it out');
+  }
 
   if (!world.away.has('mac')) peers.set(MAC, world.serve.mac);
 };
@@ -358,14 +359,16 @@ const quiesce = async (world: World) => {
   const tower = await readAll(world, 'tower');
   const mac = await readAll(world, 'mac');
 
-  if (JSON.stringify(tower) !== JSON.stringify(mac))
+  if (JSON.stringify(tower) !== JSON.stringify(mac)) {
     fail(`(e) synced records differ:\nTower ${tower.join('\n')}\nMac ${mac.join('\n')}`);
+  }
 
   await syncFrom(world, 'tower');
   await syncFrom(world, 'mac');
 
-  if (JSON.stringify(await readAll(world, 'tower')) !== JSON.stringify(tower))
+  if (JSON.stringify(await readAll(world, 'tower')) !== JSON.stringify(tower)) {
     fail('(e) syncing again changed the records');
+  }
 };
 
 const complete = async (world: World, step: Extract<Step, { do: 'complete' }>) => {
@@ -377,8 +380,9 @@ const complete = async (world: World, step: Extract<Step, { do: 'complete' }>) =
 
   const next = await openCopy(world, step.on, step.todo);
 
-  if (next)
+  if (next) {
     for (const said of wroteOn(world, step.on, todo.id)) wroteOn(world, step.on, next.id).add(said);
+  }
 };
 
 const touchRun = async (
@@ -489,8 +493,9 @@ const checkStarts = async (world: World, pressed: Awaited<ReturnType<typeof play
   // Staged work moves on by itself, so only a run still going after the press counts as beside it.
   const still = await stillGoing(world, pressed.before);
 
-  if (made.length && still.length)
+  if (made.length && still.length) {
     fail(`(a) a press started ${made[0]?.key} beside ${still.map(({ key }) => key)}`);
+  }
 
   for (const run of made) count(world, `started on ${run.side}`);
 
@@ -499,12 +504,15 @@ const checkStarts = async (world: World, pressed: Awaited<ReturnType<typeof play
 
 // (c): the owner's marker only where the owner last wrote those words.
 const checkOwner = async (world: World) => {
-  for (const side of SIDES)
-    for (const todo of await world.apps[side].todos.listTodos())
-      if (todo.ownerWrote && !wroteOn(world, side, todo.id).has(words(todo)))
+  for (const side of SIDES) {
+    for (const todo of await world.apps[side].todos.listTodos()) {
+      if (todo.ownerWrote && !wroteOn(world, side, todo.id).has(words(todo))) {
         fail(
           `(c) ${side} marks ${todo.id} as the owner's, but they didn't write "${words(todo)}" there`,
         );
+      }
+    }
+  }
 };
 
 const progressOn = (world: World, side: Side, id: string) =>
@@ -538,8 +546,9 @@ const checkProgress = async (world: World) => {
 
       const idle = progress && progress.state !== 'in-progress' && progress.state !== 'needs-you';
 
-      if (idle && (await stillGoing(world, [run])).length)
+      if (idle && (await stillGoing(world, [run])).length) {
         fail(`(d) ${side} runs ${run.key} for ${run.todo} but says ${progress.state}`);
+      }
 
       const [copy] = (await world.apps[asker].todos.findTodos([run.todo])).items;
 
@@ -552,10 +561,11 @@ const checkProgress = async (world: World) => {
         (await holds(world, asker, run.todo)) &&
         (await progressOn(world, asker, run.todo));
 
-      if (told && told.state === 'not-started' && (await stillGoing(world, [run])).length)
+      if (told && told.state === 'not-started' && (await stillGoing(world, [run])).length) {
         fail(
           `(d) ${asker} forwarded ${run.todo} to ${side}, which runs ${run.key}, but says not started`,
         );
+      }
     }
   }
 };
@@ -650,7 +660,7 @@ const SEEDS = (Bun.env.TODO_START_SEEDS ?? '20261117').split(',').map(Number);
 const RUNS = 6;
 const STEPS = 50;
 
-for (const seed of SEEDS)
+for (const seed of SEEDS) {
   test(`Start and sync hold their invariants through random interleavings, seed ${seed}`, async () => {
     const seen = new Map<string, number>();
 
@@ -670,9 +680,11 @@ for (const seed of SEEDS)
       'answered here',
       'answered there',
       'refused',
-    ])
+    ]) {
       expect(seen.get(outcome) ?? 0).toBeGreaterThan(0);
+    }
   }, 600_000);
+}
 
 test('a run here still answers once a finished one elsewhere is all the other copy names', async () => {
   await playAll('reduced: progress', [

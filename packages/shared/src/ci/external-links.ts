@@ -18,8 +18,9 @@ const isSafeExternalUrl = (value: string) => {
     !/^https:\/\/[^/@]+(?:\/|$)/.test(value) ||
     value.includes('/../') ||
     value.includes('/./')
-  )
+  ) {
     return false;
+  }
 
   const url = webUrl(value);
 
@@ -56,8 +57,9 @@ export const httpsUrl = (value: unknown) => {
     value.length > 2048 ||
     /[\s\p{Cc}\p{Cf}\\?#%]/u.test(value) ||
     !/^https:\/\/[^/@]+(?:\/|$)/.test(value)
-  )
+  ) {
     return undefined;
+  }
 
   try {
     const url = new URL(value);
@@ -72,8 +74,9 @@ export const httpsUrl = (value: unknown) => {
       !url.hostname.includes('.') ||
       value.includes('/../') ||
       value.includes('/./')
-    )
+    ) {
       return undefined;
+    }
 
     return url;
   } catch {
@@ -93,8 +96,9 @@ export const githubLink = (
       ? [identity.pr]
       : [identity.run, ...(identity.job !== undefined ? [identity.job] : [])];
 
-  if (!isGithubRepository(repo) || ids.some((id) => !Number.isSafeInteger(id) || id < 1))
+  if (!isGithubRepository(repo) || ids.some((id) => !Number.isSafeInteger(id) || id < 1)) {
     return unavailableLink('GitHub identity is unavailable.');
+  }
 
   const suffix =
     'pr' in identity
@@ -103,15 +107,17 @@ export const githubLink = (
 
   const paths = [`/${repo}${suffix}`];
 
-  if ('run' in identity && identity.job !== undefined)
+  if ('run' in identity && identity.job !== undefined) {
     paths.push(`/${repo}/runs/${identity.run}/jobs/${identity.job}`);
+  }
 
   if (
     !url ||
     url.hostname !== 'github.com' ||
     !paths.some((path) => url.pathname.toLowerCase() === path.toLowerCase())
-  )
+  ) {
     return unavailableLink('A matching GitHub URL was not observed.');
+  }
 
   return { state: 'available', url: url.href };
 };

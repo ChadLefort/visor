@@ -19,8 +19,9 @@ export const createGwsRunner =
   async (args, { cwd, signal } = {}) => {
     const executable = binary ?? which('gws');
 
-    if (!executable)
+    if (!executable) {
       throw new Error('Install the Google Workspace CLI (gws) on this machine first.');
+    }
 
     const token = await account.token(signal);
 
@@ -34,10 +35,11 @@ export const createGwsRunner =
       signal,
     });
 
-    if (code !== 0)
+    if (code !== 0) {
       throw new Error(
         (stderr.trim() || stdout.trim() || `gws exited ${code}.`).slice(0, ERROR_LIMIT),
       );
+    }
 
     return stdout.trim();
   };

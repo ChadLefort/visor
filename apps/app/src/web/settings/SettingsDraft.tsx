@@ -3,7 +3,8 @@ import type { Session } from '@visor/shared/auth';
 import type { SettingId, SettingsSnapshot } from '@visor/shared/settings';
 import { Button, Modal } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { type FC, type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { FC, ReactNode } from 'react';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
 import { useDesktopRestart } from '~/web/commands/useDesktopMenu';
@@ -11,7 +12,8 @@ import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
 
 import { draftOver, editedSettings } from './draft';
 import { SettingsDraftContext } from './draft-context';
-import { type SectionProps, SECTIONS } from './sections';
+import { SECTIONS } from './sections';
+import type { SectionProps } from './sections';
 import { applySettingChange, usePendingSettings } from './setting-changes';
 import { SettingsFileNotice } from './SettingsFileNotice';
 import { useSettingsEditor } from './useSettingsEditor';
@@ -190,8 +192,9 @@ const saveStatus = ({
 }: Pick<SaveBarProps, 'saving' | 'dirty' | 'unsaved' | 'saved' | 'restartRequired'>) => {
   if (saving) return 'Saving…';
 
-  if (dirty)
+  if (dirty) {
     return unsaved.length && unsaved.length < 4 ? `Unsaved: ${listed(unsaved)}` : 'Unsaved changes';
+  }
 
   if (!saved) return undefined;
 

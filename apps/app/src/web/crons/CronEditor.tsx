@@ -1,20 +1,15 @@
 import { DateFormatter } from '@internationalized/date';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { nextRuns } from '@visor/shared/cron-schedule';
-import {
-  type Cron,
-  type CronInput,
-  CronInputSchema,
-  type CronSchedule,
-  CronScheduleSchema,
-  SCRIPT_TIMEOUT_MINUTES,
-} from '@visor/shared/crons';
+import { CronInputSchema, CronScheduleSchema, SCRIPT_TIMEOUT_MINUTES } from '@visor/shared/crons';
+import type { Cron, CronInput, CronSchedule } from '@visor/shared/crons';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
 import { Input, Segment } from '@visor/ui/controls';
 import { draftForm, draftProblem } from '@visor/ui/form';
 import { FormModal } from '@visor/ui/FormModal';
 import { UnitNumberField } from '@visor/ui/UnitNumberField';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import {
   FieldError,
   Label,
@@ -36,7 +31,8 @@ import { browserTimeZone } from '~/web/shared/time-zone';
 import { CronContext } from './CronContext';
 import { DeleteCron } from './DeleteCron';
 import { useCronAction } from './hooks';
-import { draftFromSchedule, type ScheduleDraft, scheduleFromDraft } from './schedule-draft';
+import { draftFromSchedule, scheduleFromDraft } from './schedule-draft';
+import type { ScheduleDraft } from './schedule-draft';
 import { ScheduleFields } from './ScheduleFields';
 import { ScriptPicker } from './ScriptPicker';
 import './assets/crons.css';
@@ -118,13 +114,15 @@ const cronProblem = (draft: CronDraft, timeZone: string) => {
   if (
     draft.script &&
     !CronInputSchema.shape.scriptTimeoutMinutes.safeParse(draft.scriptTimeoutMinutes).success
-  )
+  ) {
     return 'Use whole minutes from 1 to 60 for the script time limit.';
+  }
 
   if (!validSchedule(draft.schedule)) return 'Finish the schedule.';
 
-  if (draft.enabled && !upcomingRuns(draft.schedule, timeZone, 1).length)
+  if (draft.enabled && !upcomingRuns(draft.schedule, timeZone, 1).length) {
     return 'Pick a time in the future.';
+  }
 
   return undefined;
 };

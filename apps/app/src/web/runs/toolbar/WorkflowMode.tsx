@@ -20,8 +20,9 @@ export const WorkflowModeMenuSection: FC<WorkflowModeProps> = ({ ticket, action 
     onSelectionChange={(keys) => {
       const [mode] = [...keys];
 
-      if ((mode === 'manual' || mode === 'auto') && mode !== ticket.mode)
+      if ((mode === 'manual' || mode === 'auto') && mode !== ticket.mode) {
         action.mutate({ action: 'mode', mode });
+      }
     }}
   >
     <Header>Workflow mode</Header>

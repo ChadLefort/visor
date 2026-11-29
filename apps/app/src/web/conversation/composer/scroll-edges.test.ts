@@ -13,8 +13,9 @@ const row = (content = 300) => {
 
   const geometry = { scrollLeft: 0, clientWidth: 100, scrollWidth: content };
 
-  for (const [name, value] of Object.entries(geometry))
+  for (const [name, value] of Object.entries(geometry)) {
     Object.defineProperty(element, name, { value, writable: true });
+  }
 
   return element;
 };

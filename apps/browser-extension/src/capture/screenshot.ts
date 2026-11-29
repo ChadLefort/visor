@@ -10,7 +10,8 @@ import * as z from 'zod/mini';
 import type { Binding } from '../protocol';
 import { cropElementImage } from './crop';
 import type { PickerResult } from './picker-result';
-import { sameViewport, type Viewport } from './viewport';
+import { sameViewport } from './viewport';
+import type { Viewport } from './viewport';
 
 export const pageSnapshot = (expectedOrigin: string, titleLimit: number) => {
   if (window !== window.top || location.origin !== expectedOrigin) {
@@ -121,21 +122,25 @@ export const createCapture = (api: Pick<typeof chrome, 'tabs' | 'scripting'>) =>
 
     assertAuthority();
 
-    if (viewport && !sameViewport(viewport, before))
+    if (viewport && !sameViewport(viewport, before)) {
       throw new Error('The page moved before capture. Try again.');
+    }
 
-    if (selection && !sameViewport(selection.viewport, before))
+    if (selection && !sameViewport(selection.viewport, before)) {
       throw new Error('The page moved after selection. Pick the element again.');
+    }
 
-    if (epoch(binding.tabId, tab.windowId) !== start)
+    if (epoch(binding.tabId, tab.windowId) !== start) {
       throw new Error('The source tab changed before capture. Try again.');
+    }
 
     const image = await api.tabs.captureVisibleTab(before.windowId, { format: 'png' });
 
     assertAuthority();
 
-    if (!image.startsWith('data:image/png;base64,'))
+    if (!image.startsWith('data:image/png;base64,')) {
       throw new Error('Chrome did not return a PNG screenshot.');
+    }
 
     const pixels = image.slice('data:image/png;base64,'.length);
     const cropped = selection ? await cropElementImage(pixels, before, selection.box) : undefined;

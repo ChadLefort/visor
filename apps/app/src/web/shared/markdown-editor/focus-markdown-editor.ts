@@ -1,6 +1,6 @@
 import type { EditorView } from '@codemirror/view';
 
-const FOCUS_WAIT_MS = 2_000;
+const FOCUS_WAIT_MS = 2000;
 
 const focusable = (view: EditorView) =>
   view.dom.isConnected && !view.dom.closest('[inert], [hidden]');
@@ -9,8 +9,9 @@ export const focusWhenMounted = (view: EditorView, { atEnd = false } = {}) => {
   const focus = () => {
     view.focus();
 
-    if (atEnd)
+    if (atEnd) {
       view.dispatch({ selection: { anchor: view.state.doc.length }, scrollIntoView: true });
+    }
   };
 
   if (focusable(view)) {

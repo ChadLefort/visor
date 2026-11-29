@@ -6,13 +6,8 @@ import {
   toCalendarDateTime,
   toZoned,
 } from '@internationalized/date';
-import {
-  type CalendarEvent,
-  type CalendarEventInput,
-  CalendarEventInputSchema,
-  CalendarLinksSchema,
-  type Reminder,
-} from '@visor/shared/calendar';
+import { CalendarEventInputSchema, CalendarLinksSchema } from '@visor/shared/calendar';
+import type { CalendarEvent, CalendarEventInput, Reminder } from '@visor/shared/calendar';
 import type { GoogleEventInput } from '@visor/shared/calendar-sources';
 import type { Todo } from '@visor/shared/todo-list';
 
@@ -143,8 +138,9 @@ const endProblem = (draft: EventDraft) => {
       : instant(draft.end, draft.timeZone) <= instant(draft.start, draft.timeZone),
   );
 
-  if (before === undefined)
+  if (before === undefined) {
     return draft.allDay ? undefined : 'Choose a time that exists in this time zone.';
+  }
 
   return before ? 'Ends before it starts.' : undefined;
 };

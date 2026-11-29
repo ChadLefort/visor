@@ -4,7 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { CalendarEvent } from '@visor/shared/calendar';
 import { MAX_LINKS } from '@visor/shared/links';
-import { type Todo, todoSeries } from '@visor/shared/todo-list';
+import { todoSeries } from '@visor/shared/todo-list';
+import type { Todo } from '@visor/shared/todo-list';
 import { JiraIcon } from '@visor/ui/BrandIcons';
 import { toast } from '@visor/ui/toast';
 import { CalendarDays } from 'lucide-react';
@@ -16,7 +17,8 @@ import type { LinkChoice } from '~/web/link-picker/link-choice';
 import { LinkPicker } from '~/web/link-picker/LinkPicker';
 import { linkedId } from '~/web/link-picker/offer';
 import { conversationChip, webLinkChip, webLinks } from '~/web/planning/link-chip-data';
-import { type LinkChip, LinkChips } from '~/web/planning/LinkChips';
+import { LinkChips } from '~/web/planning/LinkChips';
+import type { LinkChip } from '~/web/planning/LinkChips';
 
 import { projectName } from './todo-start';
 import type { TodoDraftProps } from './TodoEditorFields';
@@ -111,12 +113,12 @@ export const TodoLinks: FC<TodoLinksProps> = (props) => {
     if (kind === 'ticket') form.setFieldValue('ticket', undefined);
     else if (kind === 'project') form.setFieldValue('project', undefined);
     else if (kind === 'event') linkEvent(value, false);
-    else if (kind === 'chat')
+    else if (kind === 'chat') {
       form.setFieldValue(
         'conversationKeys',
         keys.filter((key) => key !== value),
       );
-    else form.setFieldValue('urlsText', urls.filter((url) => url !== value).join('\n'));
+    } else form.setFieldValue('urlsText', urls.filter((url) => url !== value).join('\n'));
   };
 
   const link = (choice: LinkChoice) => {
@@ -124,8 +126,9 @@ export const TodoLinks: FC<TodoLinksProps> = (props) => {
     else if (choice.kind === 'project') form.setFieldValue('project', choice.path);
     else if (choice.kind === 'event') linkEvent(choice.item.id, true);
     else if (choice.kind === 'chat') form.setFieldValue('conversationKeys', [...keys, choice.key]);
-    else if (choice.kind === 'url')
+    else if (choice.kind === 'url') {
       form.setFieldValue('urlsText', [...urls, choice.url].join('\n'));
+    }
   };
 
   return (

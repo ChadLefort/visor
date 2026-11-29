@@ -1,11 +1,13 @@
 import {
   nearUsageLimit,
-  type ProviderUsageErrorReason,
-  type ProviderUsageLimitKind,
-  type ProviderUsageShownAccount,
-  type ProviderUsageSnapshot,
   usageAccountLabel,
   usageWindowKind,
+} from '@visor/shared/models/provider-usage';
+import type {
+  ProviderUsageErrorReason,
+  ProviderUsageLimitKind,
+  ProviderUsageShownAccount,
+  ProviderUsageSnapshot,
 } from '@visor/shared/models/provider-usage';
 import { bankedLabel, usageStaleLabel, windowLabel } from '@visor/shared/models/usage-labels';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
@@ -208,7 +210,7 @@ type LimitsSummaryProps = { usage?: ProviderUsageSnapshot; peakIndex: number; st
 const LimitsSummary: React.FC<LimitsSummaryProps> = ({ usage, peakIndex, stale }) => {
   const meters = usage?.meters ?? [];
 
-  if (!meters.length)
+  if (!meters.length) {
     return (
       <>
         <span className="limits-summary">{limitsLabel(usage)}</span>
@@ -217,6 +219,7 @@ const LimitsSummary: React.FC<LimitsSummaryProps> = ({ usage, peakIndex, stale }
         </span>
       </>
     );
+  }
 
   return (
     <span className="limits-meter-group" aria-hidden="true">

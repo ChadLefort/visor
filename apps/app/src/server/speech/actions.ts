@@ -35,8 +35,9 @@ export const createSpeechActions = (speech: Speech) => ({
   transcribe: async ({ data }: { data: string }) => {
     const audio = Buffer.from(data, 'base64');
 
-    if (!audio.length || audio.length > MAX_RECORDING_BYTES)
+    if (!audio.length || audio.length > MAX_RECORDING_BYTES) {
       throw new WorkflowControlError('invalid-request', 'Send a recording up to 8 MB.');
+    }
 
     return speech.hear(audio).catch((error: unknown) => unavailable(error));
   },

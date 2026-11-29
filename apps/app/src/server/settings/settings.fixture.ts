@@ -1,19 +1,15 @@
-import { type Appearance, DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
-import {
-  type ChosenModels,
-  ChosenModelsSchema,
-  ModelReferenceSchema,
-} from '@visor/shared/models/model-preferences';
+import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
+import type { Appearance } from '@visor/shared/appearance/themes';
+import { ChosenModelsSchema, ModelReferenceSchema } from '@visor/shared/models/model-preferences';
+import type { ChosenModels } from '@visor/shared/models/model-preferences';
 import { RequestError } from '@visor/shared/responses';
-import { restartSettings, type SettingsValues } from '@visor/shared/settings';
+import { restartSettings } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings';
 import * as z from 'zod/mini';
 
 import type { ChosenModelRepository } from '~/server/models/settings/chosen-models';
-import {
-  FAVORITE_LIMIT,
-  type FavoriteRepository,
-  favoritesFull,
-} from '~/server/models/settings/favorites';
+import { FAVORITE_LIMIT, favoritesFull } from '~/server/models/settings/favorites';
+import type { FavoriteRepository } from '~/server/models/settings/favorites';
 
 import type { SettingsRepository } from './repository';
 import { parseSettings } from './settings';
@@ -88,8 +84,9 @@ export const createMemorySettings = ({
   return {
     read,
     update: async ({ revision, settings }) => {
-      if (revision !== saved.revision)
+      if (revision !== saved.revision) {
         throw new RequestError('settings-conflict', 'Settings changed. Reload before saving.');
+      }
 
       saved = { revision: revision + 1, settings: parseSettings(settings) };
 

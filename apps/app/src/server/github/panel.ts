@@ -5,37 +5,40 @@ import {
   GITHUB_REPOSITORY,
   GITHUB_REVIEW_DECISIONS,
   GITHUB_REVIEW_STATES,
-  type GithubComment,
   githubJob,
-  type GithubJobLog,
-  type GithubLabel,
-  type GithubLabelChange,
-  type GithubMerge,
-  type GithubMergeInput,
-  type GithubMergeMethod,
-  type GithubMergeResult,
-  type GithubPull,
-  type GithubPullDetail,
-  type GithubPulls,
-  type GithubPullsQuery,
-  type GithubRerunInput,
-  type GithubReviewer,
-  type GithubReviewerCandidate,
-  type GithubReviewerChange,
-  type GithubReviewInput,
-  type GithubRun,
   githubRun,
-  type GithubRunDetail,
-  type GithubStack,
-  type GithubStackPlace,
   parseGithubCheck,
   splitRepository,
   statusState,
   uniquePulls,
 } from '@visor/shared/github';
+import type {
+  GithubComment,
+  GithubJobLog,
+  GithubLabel,
+  GithubLabelChange,
+  GithubMerge,
+  GithubMergeInput,
+  GithubMergeMethod,
+  GithubMergeResult,
+  GithubPull,
+  GithubPullDetail,
+  GithubPulls,
+  GithubPullsQuery,
+  GithubRerunInput,
+  GithubReviewer,
+  GithubReviewerCandidate,
+  GithubReviewerChange,
+  GithubReviewInput,
+  GithubRun,
+  GithubRunDetail,
+  GithubStack,
+  GithubStackPlace,
+} from '@visor/shared/github';
 import { withStage } from '@visor/shared/github-stage';
 import { githubImageUrl } from '@visor/shared/images/github-images';
-import { count, list, type Raw, record, text } from '@visor/shared/json-shape';
+import { count, list, record, text } from '@visor/shared/json-shape';
+import type { Raw } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { GithubRepositories } from '@visor/shared/settings';
 import { LRUCache } from 'lru-cache';
@@ -44,26 +47,29 @@ import { createPromiseCache, memoPromise } from '~/server/cache/promises';
 import { AVATAR_HOST } from '~/server/git/avatar-keys';
 
 import { readActionRun, readActionRuns } from './actions';
-import { cleanJobLog, type GhCommand, runGh } from './commands';
+import { cleanJobLog, runGh } from './commands';
+import type { GhCommand } from './commands';
 import {
   failureMessage,
-  type FailureWording,
   GITHUB_CHANGE_FAILED,
   GITHUB_READ_FAILED,
   GithubFailure,
   githubReason,
 } from './failures';
+import type { FailureWording } from './failures';
 import { githubImageSources } from './image-sources';
 import { fetchGithubImage } from './images';
-import { createGithubFetch, type GithubFetch, readJobLog as readRestJobLog } from './rest';
+import { createGithubFetch, readJobLog as readRestJobLog } from './rest';
+import type { GithubFetch } from './rest';
 
 // gh errors can echo request details, so callers learn only what kind of failure it was, and for an
 // unrecognised one GitHub's own short reason.
 export class GithubError extends Error {}
 
 const githubError = (error: unknown, wording: FailureWording = {}) => {
-  if (error instanceof GithubFailure)
+  if (error instanceof GithubFailure) {
     return new GithubError(failureMessage(error, wording), { cause: error });
+  }
 
   // A change's failure may hold what was sent, so only a read's goes to the log.
   return wording.change
@@ -799,7 +805,7 @@ const review = (command: GhCommand, repository: string, number: number, input: G
   );
 
 const MERGE_WAIT_MS = 60_000;
-const MERGE_POLL_MS = 1_000;
+const MERGE_POLL_MS = 1000;
 
 const mergeAnswer = (value: unknown) => {
   const answer = record(value);
@@ -846,10 +852,11 @@ const merge = async (
     answer = mergeAnswer(await read(command, ['api', `${path}/${answer.uuid}`]));
   }
 
-  if (answer.status === 'failed')
+  if (answer.status === 'failed') {
     throw githubError(new GithubFailure('other', githubReason(answer.message) || undefined), {
       change: true,
     });
+  }
 
   return {
     status: answer.status === 'merged' || answer.status === 'enqueued' ? answer.status : 'pending',
@@ -1083,8 +1090,9 @@ export const createGithubPanel = (
       let attempt = 1;
       hadRequests && !answer.requested && attempt < SEARCH_ATTEMPTS;
       attempt += 1
-    )
+    ) {
       answer = await readReviewRequests(command, signal);
+    }
 
     hadRequests = answer.requested > 0;
 
@@ -1120,8 +1128,9 @@ export const createGithubPanel = (
   const shown = async <T>(repository: string, use: () => Promise<T>) => {
     const current = await scope();
 
-    if (current && !shows(current, await login(), repository))
+    if (current && !shows(current, await login(), repository)) {
       throw new GithubError(HIDDEN[current]);
+    }
 
     return use();
   };
@@ -1172,8 +1181,9 @@ export const createGithubPanel = (
     searchPulls: async (query: string, signal?: AbortSignal) => {
       const term = query.trim();
 
-      if (!term || term.length > 200 || /\p{Cc}/u.test(term))
+      if (!term || term.length > 200 || /\p{Cc}/u.test(term)) {
         throw new WorkflowControlError('invalid-request', 'Search for up to 200 characters.');
+      }
 
       const [account, current] = await Promise.all([accounts(), scope()]);
       const found = await searchPulls(command, term, account, signal);

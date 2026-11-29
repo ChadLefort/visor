@@ -1,13 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, mock, setSystemTime, vi } from 'bun:test';
 
-import {
-  SEQUENCE_TIMEOUT,
-  type SequenceBuffer,
-  WHICH_KEY_DELAY,
-} from '@visor/cli-shared/utils/keybind-sequences';
+import { SEQUENCE_TIMEOUT, WHICH_KEY_DELAY } from '@visor/cli-shared/utils/keybind-sequences';
+import type { SequenceBuffer } from '@visor/cli-shared/utils/keybind-sequences';
 import { createWhichKeySession } from '@visor/cli-shared/utils/which-key/session';
 
-const NOW = 1000000;
+const NOW = 1_000_000;
 
 const createRecorder = (options?: {
   onHide?: () => void;

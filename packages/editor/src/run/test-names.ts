@@ -74,8 +74,9 @@ const rustTestAt = (lines: readonly string[], at: number): TestName | undefined 
 
   if (!name) return undefined;
 
-  for (let above = at - 1; above >= 0 && /^\s*(?:#\[|\/\/)/.test(lines[above] ?? ''); above -= 1)
+  for (let above = at - 1; above >= 0 && /^\s*(?:#\[|\/\/)/.test(lines[above] ?? ''); above -= 1) {
     if (/#\[(?:\w+::)*test\b/.test(lines[above] ?? '')) return { parts: [name], group: false };
+  }
 
   return undefined;
 };

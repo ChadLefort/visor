@@ -1,4 +1,5 @@
-import { now, type Time, toCalendarDateTime } from '@internationalized/date';
+import { now, toCalendarDateTime } from '@internationalized/date';
+import type { Time } from '@internationalized/date';
 import { MAX_CRON_TIMES, MIN_INTERVAL_MINUTES } from '@visor/shared/crons';
 import { Button, IconButton, Segment } from '@visor/ui/controls';
 import { DatePickerField } from '@visor/ui/DatePickerField';
@@ -9,7 +10,8 @@ import { DateInput, DateSegment, Label, RadioGroup, TimeField } from 'react-aria
 
 import { DayPicker } from '~/web/shared/DayPicker';
 
-import { type ScheduleDraft, type ScheduleKind, timeRow } from './schedule-draft';
+import { timeRow } from './schedule-draft';
+import type { ScheduleDraft, ScheduleKind } from './schedule-draft';
 
 const KINDS: { id: ScheduleKind; label: string }[] = [
   { id: 'once', label: 'Once' },

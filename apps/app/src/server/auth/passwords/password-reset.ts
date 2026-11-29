@@ -8,8 +8,9 @@ import { readOwnerRow } from '../owner-store';
 import { storePasswordHash } from './password-hash';
 
 export const resetOwnerPassword = async (database: string, password: string) => {
-  if (!PasswordSchema.safeParse(password).success)
+  if (!PasswordSchema.safeParse(password).success) {
     throw new RequestError('invalid-request', `Password must be ${PASSWORD_LENGTH}.`);
+  }
 
   const store = await openOwnedStore({ database });
 

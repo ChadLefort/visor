@@ -1,12 +1,14 @@
 import { getLogger } from '@logtape/logtape';
 import { JIRA_KEY } from '@visor/shared/jira-panel';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { type ErrorHandler } from 'hono';
+import type { ErrorHandler } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, failure, paramOf, queryOf } from '~/lib/http/middleware.server';
+import { failure, paramOf, queryOf } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import { json } from '~/lib/http/response.server';
-import { type createGithubPanel, GithubError } from '~/server/github/panel';
+import { GithubError } from '~/server/github/panel';
+import type { createGithubPanel } from '~/server/github/panel';
 import type { createPullReview } from '~/server/github/pull-review';
 import type { JiraView } from '~/server/jira/board-reads';
 import type { JiraBoards } from '~/server/jira/boards';
@@ -40,11 +42,12 @@ export const panelFailure =
     if (error instanceof WorkflowControlError) return failure(error, c);
 
     if (error instanceof GithubError || error instanceof JiraError) {
-      if (error.cause)
+      if (error.cause) {
         getLogger(['visor', 'integrations', 'panel']).warn('{message}: {error}', {
           message: error.message,
           error: error.cause,
         });
+      }
 
       return json(502, { error: error.message });
     }

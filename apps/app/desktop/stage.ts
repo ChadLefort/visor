@@ -55,8 +55,9 @@ const mac = platform === 'macos-arm64';
 
 const into = process.argv[2];
 
-if (into !== undefined && (!isAbsolute(into) || (await readdir(into)).length))
+if (into !== undefined && (!isAbsolute(into) || (await readdir(into)).length)) {
   throw new Error('The stage takes an empty folder, by absolute path.');
+}
 
 const source = await realpath(resolve(import.meta.dir, '..'));
 const repository = await realpath(resolve(source, '../..'));
@@ -160,8 +161,9 @@ const builder = await createBuilder({
       name: 'visor-desktop-portable-manifest',
       enforce: 'post',
       transform(code, id) {
-        if (id.replace(/^\0/, '') === 'tanstack-start-manifest:v')
+        if (id.replace(/^\0/, '') === 'tanstack-start-manifest:v') {
           return stripRouteSourcePaths(code);
+        }
       },
     },
     {
@@ -177,8 +179,9 @@ const builder = await createBuilder({
             ),
           );
 
-        if (forbidden.length)
+        if (forbidden.length) {
           throw new Error('Private application code entered the desktop client.');
+        }
       },
     },
     externalizeServerPackages(HOST_PACKAGES, 'visor-desktop-host-packages'),
@@ -205,8 +208,9 @@ for (const environment of Object.values(builder.environments)) {
     ? environment.config.build.outDir
     : resolve(project, environment.config.build.outDir);
 
-  if (!target.startsWith(`${output}/`))
+  if (!target.startsWith(`${output}/`)) {
     throw new Error('Build output escaped the temporary staging project.');
+  }
 }
 
 await builder.buildApp();
@@ -273,8 +277,9 @@ await rm(ssrOutput, { recursive: true, force: true });
 for (const entry of RUNTIME_ENTRIES) {
   const destination = join(output, entry.output);
 
-  if (join(serverOutput, entry.generated) !== destination)
+  if (join(serverOutput, entry.generated) !== destination) {
     await rename(join(serverOutput, entry.generated), destination);
+  }
 }
 
 await stageNodeModules(repository, [serverOutput], output, [...HOST_PACKAGES, LANGUAGE_SERVER]);
@@ -295,8 +300,9 @@ const assertShipped = async (directory: string, what: string) => {
     for (const { path: imported } of scanner.scanImports(await Bun.file(path).text())) {
       const name = packageOf(imported);
 
-      if (name === undefined ? !/^[./]/.test(imported) : OPTIONAL_RUNTIME_IMPORTS.has(name))
+      if (name === undefined ? !/^[./]/.test(imported) : OPTIONAL_RUNTIME_IMPORTS.has(name)) {
         continue;
+      }
 
       try {
         Bun.resolveSync(imported, dirname(path));
@@ -313,8 +319,9 @@ for (const file of await inspectResources(serverOutput)) {
   if (
     file.path.endsWith('.js') &&
     (await Bun.file(join(serverOutput, file.path)).text()).includes(REACT_DEVELOPMENT)
-  )
+  ) {
     throw new Error(`${file.path} carries React's development build.`);
+  }
 }
 
 await Bun.write(join(project, STAGED.packageJson), '{"private":true,"type":"module"}\n');
@@ -339,13 +346,15 @@ if (mac) await signMacApp(app, { identity: signing });
 
 verifyRuntimeBytes(await Bun.file(join(binaries, 'bun')).bytes(), runtime);
 
-if (!Bun.deepEquals(await recordedRuntime(join(app, layout.resources)), runtime))
+if (!Bun.deepEquals(await recordedRuntime(join(app, layout.resources)), runtime)) {
   throw new Error("The app's build.json doesn't record the Bun it ships.");
+}
 
 // The native build gets the commit through its environment; a build that lost it on the way would
 // say no-commit in the About window and the log.
-if ((await recordedBuildVersion(join(app, layout.resources)))?.commit !== commit)
+if ((await recordedBuildVersion(join(app, layout.resources)))?.commit !== commit) {
   throw new Error("The app's build.json doesn't record the commit it was built from.");
+}
 
 const files = await inspectResources(app, [repository, workspace]);
 
@@ -354,26 +363,33 @@ const unexpected = mac
   ? /(?:\/Electron\.app\/|\/libcef\.|\.map$)/i
   : /(?:\/Electron\.app\/|\.map$)/i;
 
-if (files.some((file) => unexpected.test(file.path)))
+if (files.some((file) => unexpected.test(file.path))) {
   throw new Error('Unexpected browser runtime or source map in application.');
+}
 
-if (!files.some((file) => /client\/assets\/.*\.woff2$/.test(file.path)))
+if (!files.some((file) => /client\/assets\/.*\.woff2$/.test(file.path))) {
   throw new Error('Bundled fonts missing.');
+}
 
-if (!files.some((file) => /client\/assets\/worker-[^/]+\.js$/.test(file.path)))
+if (!files.some((file) => /client\/assets\/worker-[^/]+\.js$/.test(file.path))) {
   throw new Error('Production diff worker missing.');
+}
 
-if (!files.some((file) => file.path === `${layout.app}/${DESKTOP_RUNTIME.ssr}`))
+if (!files.some((file) => file.path === `${layout.app}/${DESKTOP_RUNTIME.ssr}`)) {
   throw new Error('Production SSR entry missing.');
+}
 
-if (!files.some((file) => /node-worker\.js$/.test(file.path)))
+if (!files.some((file) => /node-worker\.js$/.test(file.path))) {
   throw new Error('Production image worker missing.');
+}
 
-if (!files.some((file) => /photon_rs_bg\.wasm$/.test(file.path)))
+if (!files.some((file) => /photon_rs_bg\.wasm$/.test(file.path))) {
   throw new Error('Production image WASM missing.');
+}
 
-if ((await fingerprint()) !== before)
+if ((await fingerprint()) !== before) {
   throw new Error('Source production entry changed during staging.');
+}
 
 await writeStageManifest(artifact, { files });
 staged = true;

@@ -1,4 +1,5 @@
-import { getConsoleSink, type TextFormatter } from '@logtape/logtape';
+import { getConsoleSink } from '@logtape/logtape';
+import type { TextFormatter } from '@logtape/logtape';
 import { DEFAULT_REDACT_FIELDS, redactByField, redactByPattern } from '@logtape/redaction';
 import { SECRET_PATTERNS } from '@visor/shared/secret-text';
 

@@ -3,7 +3,8 @@ import type { JiraIssueDetail } from '@visor/shared/jira-panel';
 import { call } from '@visor/ui/api';
 import { IconButton } from '@visor/ui/controls';
 import { Pencil } from 'lucide-react';
-import { type ComponentProps, type FC, useState } from 'react';
+import { useState } from 'react';
+import type { ComponentProps, FC } from 'react';
 
 import { DescriptionEditor } from '~/web/panels/DescriptionEditor';
 import { Markdown } from '~/web/shared/markdown/Markdown';

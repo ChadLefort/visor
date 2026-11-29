@@ -13,7 +13,8 @@ import {
 } from './command-analysis';
 import { has, plainWords, setsShort, spells } from './command-options';
 import { GIT_SUBCOMMANDS, gitCommand } from './git-command';
-import { evaluatesValues, type ShellCommand } from './shell';
+import { evaluatesValues } from './shell';
+import type { ShellCommand } from './shell';
 import { parsed, toolName } from './shell-execution';
 
 type SedReader = { script: string; at: number };
@@ -309,16 +310,39 @@ const symbolicRefReads: Check = (args) =>
     : CAN_WRITE);
 
 const CONFIG_READS = [
-  ...['--get', '--get-all', '--get-regexp', '--get-urlmatch', '--get-color', '--get-colorbool'],
-  ...['-l', '--list'],
+  '--get',
+  '--get-all',
+  '--get-regexp',
+  '--get-urlmatch',
+  '--get-color',
+  '--get-colorbool',
+  '-l',
+  '--list',
 ];
 
 const CONFIG_READ: Grammar = {
   flags: [
-    ...['--global', '--system', '--local', '--worktree', '--show-origin', '--show-scope'],
-    ...['--name-only', '-z', '--null', '--bool', '--int', '--bool-or-int', '--path'],
-    ...['--expiry-date', '--no-type', '--includes', '--no-includes', '--all', '--regexp'],
-    ...['--fixed-value', ...CONFIG_READS],
+    '--global',
+    '--system',
+    '--local',
+    '--worktree',
+    '--show-origin',
+    '--show-scope',
+    '--name-only',
+    '-z',
+    '--null',
+    '--bool',
+    '--int',
+    '--bool-or-int',
+    '--path',
+    '--expiry-date',
+    '--no-type',
+    '--includes',
+    '--no-includes',
+    '--all',
+    '--regexp',
+    '--fixed-value',
+    ...CONFIG_READS,
   ],
   values: ['-f', '--file', '--blob', '--type', '--default', '--value', '--url'],
 };
@@ -594,8 +618,15 @@ const READ_ONLY: Record<string, Check> = {
   // -C compiles a magic file.
   file: writingOption(['--compile'], 'C', 'mfFeP'),
   find: writingOption([
-    ...['-delete', '-exec', '-execdir', '-ok', '-okdir'],
-    ...['-fprint', '-fprint0', '-fprintf', '-fls'],
+    '-delete',
+    '-exec',
+    '-execdir',
+    '-ok',
+    '-okdir',
+    '-fprint',
+    '-fprint0',
+    '-fprintf',
+    '-fls',
   ]),
   grep: READS,
   head: READS,
@@ -730,8 +761,22 @@ const ENV: Grammar = {
 const XARGS: Grammar = {
   flags: ['-0', '--null', '-r', '--no-run-if-empty', '-t', '--verbose', '-x', '--exit'],
   values: [
-    ...['-d', '--delimiter', '-n', '--max-args', '-L', '--max-lines', '-P', '--max-procs'],
-    ...['-I', '-J', '-R', '-E', '-s', '--max-chars', '-a', '--arg-file'],
+    '-d',
+    '--delimiter',
+    '-n',
+    '--max-args',
+    '-L',
+    '--max-lines',
+    '-P',
+    '--max-procs',
+    '-I',
+    '-J',
+    '-R',
+    '-E',
+    '-s',
+    '--max-chars',
+    '-a',
+    '--arg-file',
   ],
   attached: ['-i', '--replace', '-e', '--eof', '-l'],
   stops: true,
@@ -776,9 +821,21 @@ const SHELL_PATHS = new Set(['path', 'cdpath', 'fpath', 'manpath', 'module_path'
 
 // Capitalised variables that only choose colours, a time zone or a database connection.
 const HARMLESS = new Set([
-  ...['NO_COLOR', 'FORCE_COLOR', 'CLICOLOR', 'CLICOLOR_FORCE', 'COLUMNS', 'TZ'],
-  ...['PGHOST', 'PGPORT', 'PGUSER', 'PGPASSWORD', 'PGDATABASE', 'PGSSLMODE', 'PGAPPNAME'],
-  ...['GIT_TERMINAL_PROMPT', 'GIT_OPTIONAL_LOCKS'],
+  'NO_COLOR',
+  'FORCE_COLOR',
+  'CLICOLOR',
+  'CLICOLOR_FORCE',
+  'COLUMNS',
+  'TZ',
+  'PGHOST',
+  'PGPORT',
+  'PGUSER',
+  'PGPASSWORD',
+  'PGDATABASE',
+  'PGSSLMODE',
+  'PGAPPNAME',
+  'GIT_TERMINAL_PROMPT',
+  'GIT_OPTIONAL_LOCKS',
 ]);
 
 // A locale names files the system reads, so it's a plain name like `C` or `en_US.UTF-8`.
@@ -808,11 +865,12 @@ const commandRefusal = (command: ShellCommand): Refused | undefined => {
   const assignments = command.words.slice(0, start === -1 ? undefined : start);
   const [, name = ''] = ASSIGNMENT.exec(assignments.find(changesCommands) ?? '') ?? [];
 
-  if (name)
+  if (name) {
     return {
       words: [],
       reason: `sets ${name.length > 40 ? 'a variable' : name}, which can change what commands run: ${TRUSTED_NAMES}`,
     };
+  }
 
   return programRefusal({ ...command, words: command.words.slice(assignments.length) });
 };

@@ -31,7 +31,7 @@ export const ChatSidebarList = ({
 
   const chats = (dashboard.chats ?? []).filter((chat) => !excluded.has(chat.key));
 
-  if (view === 'chat')
+  if (view === 'chat') {
     return (
       <ChatList
         chats={chats}
@@ -40,6 +40,7 @@ export const ChatSidebarList = ({
         onSelect={onSelect}
       />
     );
+  }
 
   return (
     <ProjectList

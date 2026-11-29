@@ -32,8 +32,9 @@ test('bearer parsing keeps exact scheme and single non-whitespace token rules', 
     'Bearer abc def',
     'Bearer abc ',
     'Basic abc',
-  ])
+  ]) {
     expect(bearerKey(header)).toBeUndefined();
+  }
 
   expect(keyMatches(hashKey('abc'), 'abc')).toBe(true);
   expect(keyMatches('bad', 'abc')).toBe(false);

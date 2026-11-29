@@ -1,11 +1,13 @@
 import type { StageAgentProgress } from '@visor/shared/stage-agents';
-import { modelReference, stageNameOf, type TicketStage } from '@visor/shared/types';
+import { modelReference, stageNameOf } from '@visor/shared/types';
+import type { TicketStage } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { Button, Modal, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Brain, X } from 'lucide-react';
-import { type FC, type FormEvent, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { FC, FormEvent } from 'react';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
 import { useAuthenticated } from '~/web/auth/queries';

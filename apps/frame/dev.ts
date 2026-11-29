@@ -17,8 +17,9 @@ const server = startFrameServer({ dist, paired: false, port });
 server.push('night', { start: '23:00', end: '06:00' });
 
 // FRAME_DEV_WEATHER=celsius shows the Weather tab in Celsius, and =none its empty state.
-if (process.env.FRAME_DEV_WEATHER === 'celsius')
+if (process.env.FRAME_DEV_WEATHER === 'celsius') {
   server.push('weather', fixtureWeather(Date.now(), '°C'));
+}
 
 if (process.env.FRAME_DEV_WEATHER === 'none') server.push('weather', { hourly: [], daily: [] });
 
@@ -42,8 +43,9 @@ const exchange = [
 ] as const;
 
 const voice = setInterval(() => {
-  for (const [after, section] of exchange)
+  for (const [after, section] of exchange) {
     setTimeout(() => server.push('voice', { ...section, at: new Date().toISOString() }), after);
+  }
 }, 45_000);
 
 console.log(`Frame on ${server.url}#pair=${FIXTURE_CODE}`);

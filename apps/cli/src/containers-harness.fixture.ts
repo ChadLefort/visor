@@ -6,7 +6,8 @@ import { promisify } from 'node:util';
 
 import { execa } from 'execa';
 
-import { resultSchema, type Script } from './containers-steps.fixture';
+import { resultSchema } from './containers-steps.fixture';
+import type { Script } from './containers-steps.fixture';
 
 const exec = promisify(execFile);
 const DRIVER = resolve(__dirname, 'containers-driver.fixture.tsx');
@@ -42,8 +43,9 @@ export const createDevContainerSandbox = async () => {
   await git(repo, 'add', '.');
   await git(repo, 'commit', '--quiet', '-m', 'init');
 
-  for (const name of ['box', 'fresh', 'hosted'])
+  for (const name of ['box', 'fresh', 'hosted']) {
     await git(repo, 'worktree', 'add', '--quiet', '-b', name, join(root, name));
+  }
 
   const boxGit = (await git(join(root, 'box'), 'rev-parse', '--absolute-git-dir')).stdout.trim();
 

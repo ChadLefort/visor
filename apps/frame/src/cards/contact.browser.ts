@@ -2,12 +2,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { Page } from '@playwright/test';
-import {
-  DEFAULT_FRAME_LAYOUT,
-  FRAME_GRID,
-  type FrameCard,
-  type FrameEntity,
-} from '@visor/shared/frame';
+import { DEFAULT_FRAME_LAYOUT, FRAME_GRID } from '@visor/shared/frame';
+import type { FrameCard, FrameEntity } from '@visor/shared/frame';
 import { findSpot } from '@visor/shared/frame-layout';
 
 import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
@@ -119,21 +115,25 @@ const KINDS: readonly Kind[] = [
 
 const screensOf = (kind: Kind) => {
   const top = kind.idle ? 0 : 1;
-  const left = [...SIZES].sort(([aw, ah], [bw, bh]) => bw * bh - aw * ah);
+  let left = [...SIZES].sort(([aw, ah], [bw, bh]) => bw * bh - aw * ah);
   const screens: FrameCard[][] = [];
 
   while (left.length) {
     const cards: FrameCard[] = [];
+    const remaining: Size[] = [];
 
-    for (const [w, h] of [...left]) {
+    for (const [w, h] of left) {
       const spot = findSpot(cards, { w, h }, top);
 
-      if (!spot || spot.y + h > FRAME_GRID.rows) continue;
+      if (!spot || spot.y + h > FRAME_GRID.rows) {
+        remaining.push([w, h]);
+        continue;
+      }
 
       cards.push({ ...kind.card, id: `${w}x${h}`, ...spot, w, h });
-      left.splice(left.indexOf(left.find(([x, y]) => x === w && y === h) ?? [0, 0]), 1);
     }
 
+    left = remaining;
     screens.push(cards);
   }
 
@@ -177,8 +177,9 @@ const problems = (page: Page, selector: string, names: string, sizes: string[]) 
         for (let at = element.parentElement; at; at = at.parentElement) {
           const { overflowY } = getComputedStyle(at);
 
-          if (overflowY === 'auto' || overflowY === 'scroll' || at.matches('.widget-rows'))
+          if (overflowY === 'auto' || overflowY === 'scroll' || at.matches('.widget-rows')) {
             return at;
+          }
         }
 
         return undefined;
@@ -200,29 +201,37 @@ const problems = (page: Page, selector: string, names: string, sizes: string[]) 
         const controls: { element: Element; box: Box }[] = [];
 
         for (const element of card.querySelectorAll('*')) {
-          if (!shown(element) || element.parentElement?.closest('svg')) continue;
+          if (!shown(element) || element.parentElement?.closest('svg')) {
+            continue;
+          }
 
           const box = element.getBoundingClientRect();
           const list = scroller(element);
           const folded = list && card.contains(list) && outside(box, list.getBoundingClientRect());
 
-          if (!folded && outside(box, padding))
+          if (!folded && outside(box, padding)) {
             found.push(`${id}: ${label(element)} leaves the card`);
+          }
 
           if (element.matches('button, a[href], [role="slider"], label:has(input)')) {
-            if (!folded && (box.width < 47.5 || box.height < 47.5))
+            if (!folded && (box.width < 47.5 || box.height < 47.5)) {
               found.push(
                 `${id}: ${label(element)} is ${Math.round(box.width)} by ${Math.round(box.height)}`,
               );
+            }
 
-            if (!element.matches('.tile-tap, .weather-open')) controls.push({ element, box });
+            if (!element.matches('.tile-tap, .weather-open')) {
+              controls.push({ element, box });
+            }
           }
 
           const own = [...element.childNodes].filter(
             (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
           );
 
-          if (!own.length || folded) continue;
+          if (!own.length || folded) {
+            continue;
+          }
 
           const range = document.createRange();
 
@@ -235,7 +244,9 @@ const problems = (page: Page, selector: string, names: string, sizes: string[]) 
             getComputedStyle(element).textOverflow === 'ellipsis' &&
             element.scrollWidth > element.clientWidth + 1;
 
-          if (cut && !element.matches(names)) found.push(`${id}: ${label(element)} is cut short`);
+          if (cut && !element.matches(names)) {
+            found.push(`${id}: ${label(element)} is cut short`);
+          }
 
           // A big number's glyphs may stand past a tight line height; only lines past the box count.
           const spills =
@@ -243,8 +254,9 @@ const problems = (page: Page, selector: string, names: string, sizes: string[]) 
             glyphs.right > box.right + 1.5 ||
             glyphs.height > box.height + 0.5 * size;
 
-          if (!cut && spills && !element.matches(names))
+          if (!cut && spills && !element.matches(names)) {
             found.push(`${id}: ${label(element)} spills out of its box`);
+          }
 
           // The text's own lines; a name cut short is its box, since the range runs on unclipped.
           const text = cut
@@ -261,14 +273,17 @@ const problems = (page: Page, selector: string, names: string, sizes: string[]) 
 
         const all = [...texts, ...controls];
 
-        for (const [index, a] of all.entries())
-          for (const b of all.slice(index + 1))
+        for (const [index, a] of all.entries()) {
+          for (const b of all.slice(index + 1)) {
             if (
               !a.element.contains(b.element) &&
               !b.element.contains(a.element) &&
               overlap(a.box, b.box)
-            )
+            ) {
               found.push(`${id}: ${label(a.element)} overlaps ${label(b.element)}`);
+            }
+          }
+        }
       }
 
       return found;
@@ -307,7 +322,7 @@ const contactSheet = async (page: Page, shots: { size: string; png: Buffer }[]) 
   return png;
 };
 
-for (const kind of KINDS)
+for (const kind of KINDS) {
   test(`draws ${kind.name} cards whole at every size`, async ({ page, frame, openFrame }) => {
     test.setTimeout(120_000);
 
@@ -332,29 +347,35 @@ for (const kind of KINDS)
       });
 
       if (index === 0) {
-        if (kind.adds)
+        if (kind.adds) {
           frame.push('home', {
             ...fixtureHome(),
             entities: [...fixtureHome().entities, kind.adds],
           });
+        }
 
         await openFrame();
         await photoShown(page);
 
-        if (!kind.idle) await page.getByRole('button', { name: 'Show today' }).tap();
+        if (!kind.idle) {
+          await page.getByRole('button', { name: 'Show today' }).tap();
+        }
       }
 
       const sizes = cards.map(({ id }) => id);
 
       await expect(page.locator(cell)).toHaveCount(cards.length);
 
-      if (!kind.idle) await drawn(page, cell, cards.length);
+      if (!kind.idle) {
+        await drawn(page, cell, cards.length);
+      }
 
       await page.evaluate(() => document.fonts.ready);
       found.push(...(await problems(page, card, NAMES, sizes)));
 
-      for (const [at, element] of (await page.locator(cell).all()).entries())
+      for (const [at, element] of (await page.locator(cell).all()).entries()) {
         shots.push({ size: sizes[at] ?? '', png: await element.screenshot() });
+      }
     }
 
     const png = await contactSheet(page, shots);
@@ -369,6 +390,7 @@ for (const kind of KINDS)
 
     expect(found).toEqual([]);
   });
+}
 
 test("lays every small entity card's header out as the light card's", async ({
   page,
@@ -461,5 +483,7 @@ test("lays every small entity card's header out as the light card's", async ({
   expect(rows).toHaveLength(7);
   expect(track).toBeDefined();
 
-  for (const row of rows) expect(row).toEqual(track);
+  for (const row of rows) {
+    expect(row).toEqual(track);
+  }
 });

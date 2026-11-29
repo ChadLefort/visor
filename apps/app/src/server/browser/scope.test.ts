@@ -8,7 +8,8 @@ import type { Vault } from '~/server/vault/bitwarden';
 import { ItemDoc } from '~/server/workflow/documents';
 
 import { fakeApi, fakeChrome, stopFakeChromes } from './context.fixture';
-import { type DesktopBrowsers, PaneMissing } from './desktop';
+import { PaneMissing } from './desktop';
+import type { DesktopBrowsers } from './desktop';
 import { createChatPanes } from './panes';
 import type { RelayedPanes } from './relay/client';
 import { MAC, paneBrowser, relayedPanesFixture } from './relay/link.fixture';

@@ -1,9 +1,11 @@
-import { type BoardWarning, boardWarnings } from '@visor/shared/jira-boards';
+import { boardWarnings } from '@visor/shared/jira-boards';
+import type { BoardWarning } from '@visor/shared/jira-boards';
 import type { JiraBoard, JiraMapping } from '@visor/shared/jira-panel';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { TriangleAlert } from 'lucide-react';
-import { type FC, useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
+import type { FC } from 'react';
 
 import { END_STAGES, mappingCards, placeStatus, warningText, WORK_STAGES } from './mapping-lanes';
 import { MappingLane, UnmappedTray } from './MappingLane';

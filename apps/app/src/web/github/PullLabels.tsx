@@ -1,10 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { type GithubLabel, GithubLabelSchema, type GithubPullDetail } from '@visor/shared/github';
+import { GithubLabelSchema } from '@visor/shared/github';
+import type { GithubLabel, GithubPullDetail } from '@visor/shared/github';
 import { call } from '@visor/ui/api';
 import { IconButton, Input } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { Check, Settings } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import {
   Autocomplete,
   DialogTrigger,

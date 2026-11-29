@@ -18,7 +18,8 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 import { createTaskClock } from '~/server/runtime/task-clock.fixture';
 import type { Speech } from '~/server/speech/speech';
 
-import { type DiscordConfig, parseDiscordUpdate } from './config';
+import { parseDiscordUpdate } from './config';
+import type { DiscordConfig } from './config';
 import type {
   DiscordButton,
   DiscordChoice,
@@ -241,8 +242,9 @@ const textOf = (message: TranscriptContext['messages'][number]) =>
 const dinnerQuestion = (transcript: TranscriptContext) => {
   const last = transcript.messages.at(-1);
 
-  if (last?.role === 'user' && textOf(last) === 'Something vegetarian.')
+  if (last?.role === 'user' && textOf(last) === 'Something vegetarian.') {
     return fauxAssistantMessage('Lentil curry it is.');
+  }
 
   if (last?.role === 'toolResult') return fauxAssistantMessage('');
 

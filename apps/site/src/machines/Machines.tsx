@@ -1,4 +1,5 @@
-import { type CSSProperties, useRef } from 'react';
+import { useRef } from 'react';
+import type { CSSProperties } from 'react';
 
 import { Machine } from '../motion/Machine';
 import { TypedLine } from '../motion/TypedLine';

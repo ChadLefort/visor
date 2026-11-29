@@ -7,18 +7,15 @@ import { Spinner } from '@visor/cli-shared/components/Spinner';
 import { SuccessMessage } from '@visor/cli-shared/components/SuccessMessage';
 import type { DevWorktree } from '@visor/cli-shared/features/dev-containers/dev-containers';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
-import { type CliColors, useHex } from '@visor/cli-shared/theme/colors';
+import { useHex } from '@visor/cli-shared/theme/colors';
+import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { View } from '@visor/cli-shared/types/view';
 
 import { WorktreeCreate } from '../worktrees/create/WorktreeCreate';
 import { Endpoints, FailureDetails, Progress, Screen, useRetryKeys, WorktreeOption } from './parts';
-import {
-  ALL_SERVICES,
-  type DevContainersController,
-  NEW_WORKTREE,
-  useDevContainers,
-} from './useDevContainers';
+import { ALL_SERVICES, NEW_WORKTREE, useDevContainers } from './useDevContainers';
+import type { DevContainersController } from './useDevContainers';
 
 const MENU_KEYS = [
   { key: 'j/k', label: 'Move' },

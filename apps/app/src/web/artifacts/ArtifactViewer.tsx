@@ -1,6 +1,7 @@
 /* oxlint-disable react-doctor/only-export-components -- Kind icons and labels sit beside the viewer that defines them. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type ArtifactKind, artifactPath, type ArtifactSummary } from '@visor/shared/artifacts';
+import { artifactPath } from '@visor/shared/artifacts';
+import type { ArtifactKind, ArtifactSummary } from '@visor/shared/artifacts';
 import { ApiError, call, errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button, IconButton, Modal } from '@visor/ui/controls';
@@ -189,8 +190,9 @@ const ArtifactVersionPicker: React.FC<ArtifactVersionPickerProps> = ({
           disallowEmptySelection
           selectedKeys={version === undefined ? [] : [version]}
           onAction={(key) => {
-            if (typeof key === 'number' && key !== version)
+            if (typeof key === 'number' && key !== version) {
               onSelect({ id: artifact.id, version: key });
+            }
           }}
         >
           {artifact.versions.map((item, index) => (

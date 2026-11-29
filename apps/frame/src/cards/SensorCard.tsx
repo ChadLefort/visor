@@ -1,5 +1,6 @@
 import type { FrameEntity } from '@visor/shared/frame';
-import { type CardSize, sensorVariant } from '@visor/shared/frame-cards';
+import { sensorVariant } from '@visor/shared/frame-cards';
+import type { CardSize } from '@visor/shared/frame-cards';
 import { readingText } from '@visor/shared/frame-format';
 import type { FrameIconName } from '@visor/shared/frame-icons';
 

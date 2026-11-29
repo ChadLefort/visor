@@ -2,7 +2,8 @@ import type { PermissionRequest } from '@visor/shared/agent-access';
 import { conversationFolder } from '@visor/shared/code/file-mentions';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { StageAgentProgress } from '@visor/shared/stage-agents';
-import { type PendingMessage, supportsRepository } from '@visor/shared/types';
+import { supportsRepository } from '@visor/shared/types';
+import type { PendingMessage } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
@@ -18,7 +19,8 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
-import { type ReactNode, type RefObject, useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import type { ReactNode, RefObject } from 'react';
 
 import { ConnectedTab } from '~/web/browser/extension/ConnectedTab';
 import { useFolderComments } from '~/web/code/comment-threads';
@@ -61,11 +63,13 @@ import {
 import { QuestionPrompt } from './QuestionPrompt';
 import { QuoteProvider } from './QuoteContext';
 import { reviewFiles } from './review-threads/open-threads';
-import { createScrollKeys, isJump, type ScrollAction, stepOffset } from './scroll-keys';
+import { createScrollKeys, isJump, stepOffset } from './scroll-keys';
+import type { ScrollAction } from './scroll-keys';
 import { SuggestedReplies } from './SuggestedReplies';
 import { TimelineItems } from './TimelineItems';
 import { useConversationScroll } from './useConversationScroll';
-import { type Earlier, EARLIER_PLACEHOLDER, useEarlierScroll } from './useEarlierScroll';
+import { EARLIER_PLACEHOLDER, useEarlierScroll } from './useEarlierScroll';
+import type { Earlier } from './useEarlierScroll';
 import { useHidingHeading } from './useHidingHeading';
 import { WorkingMessage } from './WorkingMessage';
 import './assets/layout.css';
@@ -92,13 +96,18 @@ const scrollTimeline = (element: HTMLElement, action: Exclude<ScrollAction, 'bot
 
     const offset = stepOffset(element, items, action.startsWith('next'));
 
-    if (offset !== undefined) element.scrollBy({ top: offset });
+    if (offset !== undefined) {
+      element.scrollBy({ top: offset });
+    }
 
     return;
   }
 
-  if (action === 'top') element.scrollTo({ top: 0 });
-  else element.scrollBy({ top: scrollDistance(action, element.clientHeight) });
+  if (action === 'top') {
+    element.scrollTo({ top: 0 });
+  } else {
+    element.scrollBy({ top: scrollDistance(action, element.clientHeight) });
+  }
 };
 
 const useScrollKeys = (
@@ -110,7 +119,9 @@ const useScrollKeys = (
   const onScrollKey = (event: KeyboardEvent) => {
     const action = readScrollKey(event, viewport.current);
 
-    if (!action) return;
+    if (!action) {
+      return;
+    }
 
     event.preventDefault();
     scroll(action);
@@ -119,14 +130,14 @@ const useScrollKeys = (
   return { onScrollKey, resetScrollKeys: readScrollKey.reset };
 };
 
-const BACK_ACTIONS: ScrollAction[] = [
+const BACK_ACTIONS: ReadonlySet<ScrollAction> = new Set([
   'scroll-half-up',
   'scroll-page-up',
   'scroll-line-up',
   'top',
   'previous-item',
   'previous-section',
-];
+]);
 
 const useTimelineScroll = () => {
   const scrolling = useConversationScroll();
@@ -135,7 +146,9 @@ const useTimelineScroll = () => {
   const scroll = (action: ScrollAction) => {
     const element = viewport.current;
 
-    if (!element) return;
+    if (!element) {
+      return;
+    }
 
     if (action === 'bottom') {
       jumpToLatest();
@@ -143,7 +156,9 @@ const useTimelineScroll = () => {
       return;
     }
 
-    if (BACK_ACTIONS.includes(action) && element.scrollTop > 0) stopFollowing();
+    if (BACK_ACTIONS.has(action) && element.scrollTop > 0) {
+      stopFollowing();
+    }
 
     scrollTimeline(element, action);
   };
@@ -367,7 +382,7 @@ const EARLIER_ROWS = [
 ] as const;
 
 const EarlierMessages = ({ earlier }: { earlier: Earlier }) => {
-  if (earlier.error)
+  if (earlier.error) {
     return (
       <div className="earlier-failed">
         <ErrorNotice>{errorText(earlier.error)}</ErrorNotice>
@@ -376,8 +391,11 @@ const EarlierMessages = ({ earlier }: { earlier: Earlier }) => {
         </Button>
       </div>
     );
+  }
 
-  if (!earlier.more) return null;
+  if (!earlier.more) {
+    return null;
+  }
 
   return (
     <div
@@ -498,7 +516,9 @@ type PendingMessagesProps = {
 };
 
 const pendingText = ({ text, images }: PendingMessage) => {
-  if (text.trim()) return text;
+  if (text.trim()) {
+    return text;
+  }
 
   return images === 1 ? '1 image' : `${images} images`;
 };

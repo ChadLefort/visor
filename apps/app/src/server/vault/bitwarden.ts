@@ -5,7 +5,8 @@ import { capture } from '~/server/processes/capture';
 import { homeDirectory } from '~/server/runtime/home';
 import { searchPath, which } from '~/server/setup/search-path';
 
-import { type VaultConfig, vaultReady } from './config';
+import { vaultReady } from './config';
+import type { VaultConfig } from './config';
 
 const logger = getLogger(['visor', 'vault', 'bitwarden']);
 
@@ -169,10 +170,11 @@ export const createVault = ({ config, folder, binary }: VaultOptions): Vault => 
       signedIn = false;
     }
 
-    if (!signedIn)
+    if (!signedIn) {
       await bw(['login', '--apikey'], {
         env: { BW_CLIENTID: settings.clientId, BW_CLIENTSECRET: settings.clientSecret },
       });
+    }
 
     // The password reaches the CLI through its own environment only, never its arguments.
     const token = (
@@ -225,8 +227,9 @@ export const createVault = ({ config, folder, binary }: VaultOptions): Vault => 
       await bw(['list', 'collections', '--search', name]),
     ).find((item) => item.name === name);
 
-    if (!found?.id || !found.organizationId)
+    if (!found?.id || !found.organizationId) {
       throw new Error(`The agent can't see a collection named ${name}.`);
+    }
 
     return { organizationId: found.organizationId, collectionIds: [found.id] };
   };

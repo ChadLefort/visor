@@ -1,15 +1,19 @@
 import { randomBytes } from 'node:crypto';
 
-import { GIT_AVATAR_PATH, type GitAuthorPerson } from '@visor/shared/git';
+import { GIT_AVATAR_PATH } from '@visor/shared/git';
+import type { GitAuthorPerson } from '@visor/shared/git';
 
 import { memoPromise } from '~/server/cache/promises';
 import type { SecretRow } from '~/server/database/secret-rows';
 import type { GithubFetch } from '~/server/github/rest';
 
-import { type AvatarImageDependencies, createAvatarImages } from './avatar-images';
+import { createAvatarImages } from './avatar-images';
+import type { AvatarImageDependencies } from './avatar-images';
 import { hashOf, noreplyKey, toneOf } from './avatar-keys';
-import { createAvatarLookups, type Sighting } from './avatar-lookups';
-import { type AvatarRows, REFRESH_MS } from './avatar-rows';
+import { createAvatarLookups } from './avatar-lookups';
+import type { Sighting } from './avatar-lookups';
+import { REFRESH_MS } from './avatar-rows';
+import type { AvatarRows } from './avatar-rows';
 import type { Git } from './run';
 
 export type AvatarDependencies = AvatarImageDependencies & {
@@ -41,9 +45,11 @@ export const createAvatars = ({ rows, github, secret, ...images }: AvatarDepende
       const hashed = (email: string) => hashOf(key, email);
       const emails = new Map<string, string[]>();
 
-      for (const { email, commit } of sightings)
-        if (!noreplyKey(email))
+      for (const { email, commit } of sightings) {
+        if (!noreplyKey(email)) {
           emails.set(hashed(email), [...(emails.get(hashed(email)) ?? []), commit]);
+        }
+      }
 
       const known = new Map(
         (await rows.read([...emails.keys()])).map((row) => [row.emailHash, row]),

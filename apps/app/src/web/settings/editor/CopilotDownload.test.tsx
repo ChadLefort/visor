@@ -13,8 +13,9 @@ const backend = (failFirst = false) => {
   let downloads = 0;
 
   const handleRequest = async (request: Request) => {
-    if (new URL(request.url).pathname !== '/api/copilot-server')
+    if (new URL(request.url).pathname !== '/api/copilot-server') {
       return new Response(null, { status: 404 });
+    }
 
     if (request.method === 'DELETE') status = { state: 'missing' };
 

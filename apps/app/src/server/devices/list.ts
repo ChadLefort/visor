@@ -86,7 +86,7 @@ export const androidDevices = (avds: string[], running: { serial: string; avd?: 
   for (const avd of avds) {
     const id = `${AVD_PREFIX}${avd}`;
 
-    if (!running.some((device) => device.avd === avd) && DeviceIdSchema.safeParse(id).success)
+    if (!running.some((device) => device.avd === avd) && DeviceIdSchema.safeParse(id).success) {
       devices.push({
         id,
         name: avd.replaceAll('_', ' '),
@@ -94,6 +94,7 @@ export const androidDevices = (avds: string[], running: { serial: string; avd?: 
         version: 'Android',
         booted: false,
       });
+    }
   }
 
   return devices;

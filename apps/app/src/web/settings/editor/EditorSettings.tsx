@@ -1,17 +1,12 @@
 import { EditorIcon } from '@visor/editor/open-in/EditorIcon';
 import type { useEditorPreferences } from '@visor/editor/open-in/preferences';
 import { editorSettings } from '@visor/editor/settings/store';
-import {
-  type EditorHost,
-  type EditorId,
-  EditorIdSchema,
-  editorInfo,
-  EDITORS,
-} from '@visor/shared/code/editor';
+import { EditorIdSchema, editorInfo, EDITORS } from '@visor/shared/code/editor';
+import type { EditorHost, EditorId } from '@visor/shared/code/editor';
 import { errorText } from '@visor/ui/api';
 import { Input, Segment } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { type FC } from 'react';
+import type { FC } from 'react';
 import { Label, RadioGroup, Switch, TextField } from 'react-aria-components';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';

@@ -10,7 +10,7 @@ test('a drop says nothing for its first moments, then reconnecting, then offline
 });
 
 test('coming back to the screen gives the streams a moment to reconnect first', () => {
-  expect(connectionHealth({ downSince: 1_000, visibleSince: 60_000 }, 62_000)).toBe('live');
-  expect(connectionHealth({ downSince: 1_000, visibleSince: 60_000 }, 65_000)).toBe('reconnecting');
-  expect(connectionHealth({ downSince: 1_000, visibleSince: 60_000 }, 95_000)).toBe('offline');
+  expect(connectionHealth({ downSince: 1000, visibleSince: 60_000 }, 62_000)).toBe('live');
+  expect(connectionHealth({ downSince: 1000, visibleSince: 60_000 }, 65_000)).toBe('reconnecting');
+  expect(connectionHealth({ downSince: 1000, visibleSince: 60_000 }, 95_000)).toBe('offline');
 });

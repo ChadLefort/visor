@@ -16,12 +16,13 @@ export const createDemoGithub =
 
     if (!job) return new Response(null, { status: 404 });
 
-    if (match?.[2])
+    if (match?.[2]) {
       return new Response(
         job.steps
           .flatMap((step, index) => step.lines.map((line) => `${at(index, 1)} ${line}`))
           .join('\n'),
       );
+    }
 
     return Response.json({
       name: job.name,

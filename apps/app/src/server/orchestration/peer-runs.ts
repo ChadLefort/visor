@@ -3,12 +3,14 @@ import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import type { LinkMember } from '@visor/shared/link';
 import {
   LinkedRepositoryRequestSchema,
-  type LinkedRunBundleRequest,
   LinkedRunBundleRequestSchema,
-  type LinkedRunLook,
-  type LinkedRunReply,
-  type LinkedRunRequest,
   LinkedRunRequestSchema,
+} from '@visor/shared/linked-runs';
+import type {
+  LinkedRunBundleRequest,
+  LinkedRunLook,
+  LinkedRunReply,
+  LinkedRunRequest,
 } from '@visor/shared/linked-runs';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
@@ -27,27 +29,19 @@ import { projectWorkflowOf } from '~/server/chats/projects';
 import { repositoryIdentity } from '~/server/chats/repository-identity';
 import type { StartChat } from '~/server/chats/start-chat-tool';
 import { captureGit } from '~/server/processes/git';
-import {
-  BoardDoc,
-  ItemDoc,
-  requireItem,
-  type StoredItem,
-  ticketId,
-} from '~/server/workflow/documents';
+import { BoardDoc, ItemDoc, requireItem, ticketId } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
 
 import { runKey } from './documents';
 import { movingBundle } from './move-bundle';
-import { type FetchBundle, plainReason } from './peer-carry';
-import {
-  type CloneDependencies,
-  createPeerStarts,
-  type Peer,
-  type PeerStarts,
-  repositoryAnswer,
-} from './peer-starts';
+import { plainReason } from './peer-carry';
+import type { FetchBundle } from './peer-carry';
+import { createPeerStarts, repositoryAnswer } from './peer-starts';
+import type { CloneDependencies, Peer, PeerStarts } from './peer-starts';
 import { bundleReply } from './run-bundle';
-import { lookOf, type RunRead } from './run-report';
+import { lookOf } from './run-report';
+import type { RunRead } from './run-report';
 import { reopen, stopHere } from './runs';
 
 export type PeerRunDependencies = {
@@ -123,8 +117,9 @@ const startStaged = async (
 
   const { workflow, plan } = await runPlan(dependencies, request, project);
 
-  if (!plan.length)
+  if (!plan.length) {
     return refused("This instance's workflow for that project has no stages a run does.");
+  }
 
   const ticket = await dependencies.engine().admit(
     {
@@ -203,16 +198,18 @@ const start = async (
 
   if (found && isOwn(found.item, caller)) return { key: found.key };
 
-  if (found)
+  if (found) {
     return refused(
       `"${found.item.summary}" stands on its own here now, so it doesn't start again as a run. Start the split again for a new run.`,
     );
+  }
 
   const project = request.repository && (await dependencies.projectFor(request.repository));
   const cloning = Boolean(request.repository && !project);
 
-  if (cloning || request.carry)
+  if (cloning || request.carry) {
     return starts.begin(peerRunKey(caller, request), caller, request, cloning);
+  }
 
   // Stopped before it got here, or failed before: that try never starts after all.
   const replay = await starts.replay(peerRunKey(caller, request), request.attempt);
@@ -232,8 +229,9 @@ const startNow = (
     ? startPlain(dependencies, caller, request, project)
     : startStaged(dependencies, caller, request, project)
   ).catch((error: unknown) => {
-    if (error instanceof RequestError && error.code === 'invalid-request')
+    if (error instanceof RequestError && error.code === 'invalid-request') {
       return refused(plainReason(error, [project]));
+    }
 
     throw error;
   });
@@ -356,10 +354,11 @@ const actPending = async (
 ): Promise<LinkedRunReply | undefined> => {
   if (request.action === 'look') return starts.lookFor(key);
 
-  if (request.action === 'stop' || request.action === 'release')
+  if (request.action === 'stop' || request.action === 'release') {
     return (await starts.cancel(key, request.attempt))
       ? { key, ...(request.action === 'release' && request.remove ? { removed: true } : {}) }
       : undefined;
+  }
 
   return undefined;
 };
@@ -418,8 +417,9 @@ const bundleFor = async (
 
   if (!own.item.branch || !repository) return new Response(null, { status: 204 });
 
-  if ((await repositoryIdentity(repository)) !== request.repository)
+  if ((await repositoryIdentity(repository)) !== request.repository) {
     return json(409, { error: 'That run works in another repository.' });
+  }
 
   return bundleReply(repository, own.item.branch, Boolean(request.full), dependencies.temp);
 };
@@ -452,8 +452,9 @@ export const createPeerRuns = (dependencies: CloneDependencies) => {
       const reply = await (request.action === 'start'
         ? start(dependencies, starts, caller, request)
         : act(dependencies, starts, caller, request).catch((error: unknown) => {
-            if (error instanceof RequestError && error.code === 'not-found')
+            if (error instanceof RequestError && error.code === 'not-found') {
               return refused('That run is gone from this instance.');
+            }
 
             throw error;
           }));

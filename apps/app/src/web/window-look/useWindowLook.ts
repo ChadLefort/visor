@@ -1,4 +1,5 @@
-import { type WindowLook, WindowLookSchema } from '@visor/shared/appearance/window-look';
+import { WindowLookSchema } from '@visor/shared/appearance/window-look';
+import type { WindowLook } from '@visor/shared/appearance/window-look';
 import { useLayoutEffect } from 'react';
 import * as z from 'zod/mini';
 import { createStore, useStore } from 'zustand';

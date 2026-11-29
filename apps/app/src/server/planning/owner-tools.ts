@@ -1,15 +1,18 @@
 import type { Context } from '@earendil-works/chord/context';
-import { defineExtension, defineTool, type ToolExecutionApi } from '@earendil-works/pi-durable';
-import { obj, type Schema } from '@earendil-works/pi-schema';
+import { defineExtension, defineTool } from '@earendil-works/pi-durable';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
+import { obj } from '@earendil-works/pi-schema';
+import type { Schema } from '@earendil-works/pi-schema';
 import {
   CalendarDateSchema,
-  type CalendarEventInput,
   CalendarEventInputSchema,
   CalendarRangeSchema,
 } from '@visor/shared/calendar';
+import type { CalendarEventInput } from '@visor/shared/calendar';
 import type { CalendarSources } from '@visor/shared/calendar-sources';
 import { TimeZoneSchema } from '@visor/shared/crons';
-import { type Todo, TODO_ID, TodoInputSchema } from '@visor/shared/todo-list';
+import { TODO_ID, TodoInputSchema } from '@visor/shared/todo-list';
+import type { Todo } from '@visor/shared/todo-list';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import * as z from 'zod/mini';
 
@@ -19,7 +22,8 @@ import type { CalendarSourcesReader } from '~/server/calendar/sources';
 import { personalSection, requirePersonal } from '~/server/chats/capabilities';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { sandboxedConversation } from '~/server/sandbox/tools';
-import { createTodoActions, type TodoActions } from '~/server/todos/actions';
+import { createTodoActions } from '~/server/todos/actions';
+import type { TodoActions } from '~/server/todos/actions';
 import { textOutput } from '~/server/tools/text-output';
 import { ItemDoc } from '~/server/workflow/documents';
 
@@ -31,8 +35,9 @@ type CalendarTime = CalendarEventInput['time'];
 const requireOwnChat = async (api: ToolExecutionApi, context: Context) => {
   await requirePersonal(api, api.conversationId, WHAT, context);
 
-  if (await sandboxedConversation(api, context))
+  if (await sandboxedConversation(api, context)) {
     throw new Error("A sandboxed chat can't reach the owner's todos or calendar.");
+  }
 };
 
 export type OwnerPlanning = {

@@ -20,8 +20,9 @@ const open = (request = permission) => {
 
   const view = renderComponent(<PermissionPrompt ticketKey="PROJ-1" permission={request} />, {
     handleRequest: async (req) => {
-      if (req.method !== 'POST' || !req.url.endsWith('/api/tickets/PROJ-1/permission'))
+      if (req.method !== 'POST' || !req.url.endsWith('/api/tickets/PROJ-1/permission')) {
         return undefined;
+      }
 
       bodies.push(await req.json());
 

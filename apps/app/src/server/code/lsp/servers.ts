@@ -5,7 +5,7 @@ import { safeEnvironment } from '~/server/processes/environment';
 import { homeDirectory } from '~/server/runtime/home';
 import { absoluteFolders } from '~/server/setup/search-path';
 
-import { type LanguageServer } from './sessions';
+import type { LanguageServer } from './sessions';
 
 const typeScript = (): LanguageServer | undefined => {
   try {
@@ -93,7 +93,7 @@ const INSTALLED: Record<string, Installed> = {
   },
 };
 
-const CHECK_MS = 5_000;
+const CHECK_MS = 5000;
 
 const runs = async (
   executable: string,
@@ -148,7 +148,7 @@ const installed = async (entry: Installed, lookup: Lookup): Promise<LanguageServ
       ...toolchainOf(entry.toolchain ?? []),
     };
 
-    if (!entry.check || (await runs(executable, entry.check, env)))
+    if (!entry.check || (await runs(executable, entry.check, env))) {
       return {
         name: entry.name,
         provider: entry.provider,
@@ -156,6 +156,7 @@ const installed = async (entry: Installed, lookup: Lookup): Promise<LanguageServ
         command: [executable, ...args],
         env,
       };
+    }
   }
 
   return undefined;
@@ -182,8 +183,9 @@ export const languageServer = async (
 export const noServerReason = (language: string) => {
   if (language === 'typescript') return 'Visor’s TypeScript language server is missing.';
 
-  if (language === 'copilot')
+  if (language === 'copilot') {
     return 'Download the GitHub Copilot language server in Settings, Editor.';
+  }
 
   if (!Object.hasOwn(INSTALLED, language)) return undefined;
 

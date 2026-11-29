@@ -1,13 +1,8 @@
 import type { DateValue } from '@internationalized/date';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { FC } from 'react';
-import {
-  Calendar,
-  CalendarCell,
-  CalendarGrid,
-  type CalendarProps,
-  Heading,
-} from 'react-aria-components';
+import { Calendar, CalendarCell, CalendarGrid, Heading } from 'react-aria-components';
+import type { CalendarProps } from 'react-aria-components';
 
 import { Button } from './controls';
 

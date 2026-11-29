@@ -1,11 +1,5 @@
-import {
-  COUNCIL,
-  type Member,
-  memberStateAt,
-  REPORT_AT,
-  REVIEWERS,
-  WORKERS,
-} from './split-timeline';
+import { COUNCIL, memberStateAt, REPORT_AT, REVIEWERS, WORKERS } from './split-timeline';
+import type { Member } from './split-timeline';
 
 const done = (members: readonly Member[], t: number) =>
   `${members.filter((member) => memberStateAt(member, t) === 'Done').length} of ${members.length} done`;

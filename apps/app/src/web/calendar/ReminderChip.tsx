@@ -1,4 +1,5 @@
-import { type Reminder, REMINDER_LABELS, REMINDERS } from '@visor/shared/calendar';
+import { REMINDER_LABELS, REMINDERS } from '@visor/shared/calendar';
+import type { Reminder } from '@visor/shared/calendar';
 import { PropertyChip } from '@visor/ui/PropertyChip';
 import { Bell, BellOff } from 'lucide-react';
 import type { FC } from 'react';

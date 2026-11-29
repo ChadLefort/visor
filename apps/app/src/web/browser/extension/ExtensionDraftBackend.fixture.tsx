@@ -1,8 +1,10 @@
-import { ExtensionCapabilitySchema, type ExtensionCapture } from '@visor/shared/browser-extension';
+import { ExtensionCapabilitySchema } from '@visor/shared/browser-extension';
+import type { ExtensionCapture } from '@visor/shared/browser-extension';
 import { EXTENSION_CLIENT_PATH } from '@visor/shared/browser-extension-client';
 import { Hono } from 'hono';
 
-import { type ApiEnv, apiHeaders, failure } from '~/lib/http/middleware.server';
+import { apiHeaders, failure } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import {
   createExtensionClientRoutes,
   createExtensionOwnerRoutes,
@@ -59,8 +61,9 @@ export const extensionDraftBackend = (
     .onError(failure)
     .use(apiHeaders)
     .use('*', async (context, next) => {
-      if (context.req.header('cookie') !== OWNER_COOKIE)
+      if (context.req.header('cookie') !== OWNER_COOKIE) {
         return context.json({ error: 'Fixture owner required.' }, 401);
+      }
 
       context.set('session', {
         owner: { id: 'fixture-owner', username: 'fixture', name: 'Fixture owner' },
@@ -88,8 +91,12 @@ export const extensionDraftBackend = (
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
 
-    for (const [name, value] of Object.entries({ ...headers, 'Content-Type': 'application/json' }))
+    for (const [name, value] of Object.entries({
+      ...headers,
+      'Content-Type': 'application/json',
+    })) {
       request.headers.set(name, value);
+    }
 
     return handle(request);
   };

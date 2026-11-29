@@ -1,10 +1,7 @@
 import { join } from 'node:path';
 
-import {
-  DEFAULT_LAUNCH_COLORS,
-  type LaunchColors,
-  LaunchColorsSchema,
-} from '@visor/shared/appearance/launch-colors';
+import { DEFAULT_LAUNCH_COLORS, LaunchColorsSchema } from '@visor/shared/appearance/launch-colors';
+import type { LaunchColors } from '@visor/shared/appearance/launch-colors';
 import * as z from 'zod';
 
 import { writeFileAtomic } from '~/server/files/write-atomic';

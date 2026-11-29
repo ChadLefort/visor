@@ -1,4 +1,5 @@
-import { type DiscordUpdate, DiscordUpdateSchema } from '@visor/shared/integrations/discord';
+import { DiscordUpdateSchema } from '@visor/shared/integrations/discord';
+import type { DiscordUpdate } from '@visor/shared/integrations/discord';
 import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod';
 

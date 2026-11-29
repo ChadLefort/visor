@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import '@visor/ui/assets/styles/styles.css';
@@ -46,8 +47,9 @@ const Tree: FC = () => {
   );
 };
 
-const element = document.body.appendChild(document.createElement('main'));
+const element = document.createElement('main');
 
+document.body.append(element);
 element.style.cssText = 'display:flex;flex-direction:column;width:300px;height:100vh';
 createRoot(element).render(
   <QueryClientProvider client={client}>

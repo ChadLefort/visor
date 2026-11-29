@@ -11,8 +11,9 @@ export const WINDOWS_1252: FileEncoding = { label: 'windows-1252', name: 'Window
 /** A byte order mark says what a file is, and UTF-16 is full of NULs that would pass for binary. */
 export const markedEncoding = (bytes: Uint8Array): FileEncoding | undefined => {
   // UTF-32's little-endian mark starts the same way, and nothing here reads that.
-  if (bytes[0] === 0xff && bytes[1] === 0xfe && (bytes[2] !== 0 || bytes[3] !== 0))
+  if (bytes[0] === 0xff && bytes[1] === 0xfe && (bytes[2] !== 0 || bytes[3] !== 0)) {
     return { label: 'utf-16le', name: 'UTF-16 LE' };
+  }
 
   if (bytes[0] === 0xfe && bytes[1] === 0xff) return { label: 'utf-16be', name: 'UTF-16 BE' };
 };

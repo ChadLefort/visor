@@ -52,8 +52,9 @@ it('lets a client in by the token shown once, keeps only its hash, and stops at 
     'already exists',
   );
 
-  for (const wrong of [undefined, '', 'vmcp_', `${token}x`, token.slice(5)])
+  for (const wrong of [undefined, '', 'vmcp_', `${token}x`, token.slice(5)]) {
     expect(await tokens.identify(wrong)).toBeUndefined();
+  }
 
   expect(await tokens.clients.revoke('Claude Code')).toBe(true);
   expect(await tokens.identify(token)).toBeUndefined();

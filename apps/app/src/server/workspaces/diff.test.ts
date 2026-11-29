@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { commitScope } from '@visor/shared/diff-scopes';
-import { type Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 
 import { linkedWorktree, readWorkspaceDiff } from './diff';
 

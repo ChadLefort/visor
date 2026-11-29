@@ -2,7 +2,7 @@
 export const signature = (text: string) =>
   (
     [...text].reduce(
-      (hash, char) => Math.imul(hash ^ char.charCodeAt(0), 0x01000193),
-      0x811c9dc5,
+      (hash, char) => Math.imul(hash ^ char.charCodeAt(0), 0x01_00_01_93),
+      0x81_1c_9d_c5,
     ) >>> 0
   ).toString(36);

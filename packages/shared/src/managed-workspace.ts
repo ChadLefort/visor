@@ -11,8 +11,8 @@ export const workspaceHost = (
   return (
     branch
       .toLowerCase()
-      .replace(/[^a-z0-9-]+/g, '-')
+      .replaceAll(/[^a-z0-9-]+/g, '-')
       .slice(0, 63)
-      .replace(/^-+|-+$/g, '') || 'workspace'
+      .replaceAll(/^-+|-+$/g, '') || 'workspace'
   );
 };

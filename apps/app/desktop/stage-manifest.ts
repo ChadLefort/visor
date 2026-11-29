@@ -74,8 +74,9 @@ export const workspacePackages = async (project: string) => {
     for await (const manifest of new Bun.Glob(`${pattern}/package.json`).scan({ cwd: project })) {
       const data = await Bun.file(join(project, manifest)).json();
 
-      if (typeof data.name !== 'string' || !PACKAGE_NAME.test(data.name))
+      if (typeof data.name !== 'string' || !PACKAGE_NAME.test(data.name)) {
         throw new Error('Invalid workspace package name.');
+      }
 
       if (packages.has(data.name)) throw new Error(`Duplicate workspace: ${data.name}`);
 
@@ -129,8 +130,9 @@ export const runtimePackages = async (repository: string) => {
   for (const name of names) {
     const declared = declarations[name];
 
-    if (!declared || declared.startsWith('workspace:'))
+    if (!declared || declared.startsWith('workspace:')) {
       throw new Error(`Runtime package is not a declared dependency: ${name}`);
+    }
   }
 
   return names;

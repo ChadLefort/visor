@@ -57,8 +57,9 @@ markSent(
   { key: 'DEMO-1', summary: 'Fix the thing' },
 );
 
-const element = document.body.appendChild(document.createElement('main'));
+const element = document.createElement('main');
 
+document.body.append(element);
 createRoot(element).render(
   <PreferencesProvider>
     <QueryClientProvider client={client}>

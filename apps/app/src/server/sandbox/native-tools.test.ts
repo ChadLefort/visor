@@ -4,16 +4,12 @@ import { BACKGROUND_CONTEXT as CONTEXT } from '@earendil-works/chord/context';
 import { isRetryableAssistantError } from '@earendil-works/pi-ai';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/providers/faux';
-import {
-  type Conversation,
-  createRegistry,
-  Harness,
-  MemoryStorage,
-  ProviderDoc,
-} from '@earendil-works/pi-durable';
+import { createRegistry, Harness, MemoryStorage, ProviderDoc } from '@earendil-works/pi-durable';
+import type { Conversation } from '@earendil-works/pi-durable';
 
 import { refusalOf } from '~/server/models/refusal';
-import { ItemDoc, type StoredItem } from '~/server/workflow/documents';
+import { ItemDoc } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 
 import { createNativeToolsGate } from './native-tools';
 

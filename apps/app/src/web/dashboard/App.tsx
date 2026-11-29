@@ -1,4 +1,5 @@
-import { type QueryClient, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { createEditorNavigation } from '@visor/editor/file-editor/file-opener';
 import { EditorHostContext } from '@visor/editor/host';

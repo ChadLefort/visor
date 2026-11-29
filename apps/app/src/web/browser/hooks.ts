@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
+import { conversationsOf } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
 import type { Site } from '@visor/shared/sites';
 import { useEffect } from 'react';
 

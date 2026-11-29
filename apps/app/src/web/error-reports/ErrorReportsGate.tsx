@@ -1,5 +1,6 @@
 import { ClientOnly } from '@tanstack/react-router';
-import { type FC, lazy, Suspense } from 'react';
+import { lazy, Suspense } from 'react';
+import type { FC } from 'react';
 
 import { useSettings } from '~/web/settings/useSettings';
 

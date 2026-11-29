@@ -122,10 +122,11 @@ const SURFACES = [
   },
 ] as const;
 
-for (const { name, search, selectors } of SURFACES)
+for (const { name, search, selectors } of SURFACES) {
   test(`${name} keeps its skeleton's bars and rows when Git answers`, async ({
     page,
     openFixture,
   }) => {
     await expectStill(page, openFixture, search, selectors);
   });
+}

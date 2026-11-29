@@ -2,7 +2,8 @@ import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
 import type { CSSProperties, FC } from 'react';
 
 import { LANE_WIDTH } from './graph-cell';
-import { type GraphVariant, ROW_HEIGHT } from './graph-variant';
+import { ROW_HEIGHT } from './graph-variant';
+import type { GraphVariant } from './graph-variant';
 import './assets/git.css';
 
 export const IconSlot: FC = () => (

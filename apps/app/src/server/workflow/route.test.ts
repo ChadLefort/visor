@@ -7,7 +7,8 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import { mentionInstances, messageIntent } from '@visor/shared/mentions';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
-import { type SendNote, withSendNote } from '@visor/shared/send-notes';
+import { withSendNote } from '@visor/shared/send-notes';
+import type { SendNote } from '@visor/shared/send-notes';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
 import { createApiHandler } from '~/server/api';
@@ -260,17 +261,19 @@ test('a leading model switches the conversation first; one in passing is only na
             key: string,
             settings: { modelId: string; thinkingLevel: string },
           ) => {
-            if (settings.modelId === 'gone')
+            if (settings.modelId === 'gone') {
               throw new RequestError('invalid-request', 'Select an available registered model.');
+            }
 
             calls.push(`switch ${key} to ${settings.modelId}:${settings.thinkingLevel}`);
           },
           checkConversationModel: async () => {
-            if (refusedModel)
+            if (refusedModel) {
               throw new WorkflowControlError(
                 'unavailable',
                 'GPT-6 Luna is unavailable: OpenAI refused it (subscription). Pick another model.',
               );
+            }
           },
         },
         conversations: {

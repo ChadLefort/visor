@@ -14,7 +14,8 @@ import { dirname, join } from 'node:path';
 
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 
-import { type BackendClient, daemonFile } from './control';
+import { daemonFile } from './control';
+import type { BackendClient } from './control';
 import {
   backendEnvironment,
   ensureBackend,
@@ -28,7 +29,7 @@ const client: BackendClient = {
   origin: 'http://127.0.0.1:3141',
   instanceId: 'fixture',
   pid: process.pid,
-  claimSession: async () => ({ claim: 'private', expiresAt: Date.now() + 60000 }),
+  claimSession: async () => ({ claim: 'private', expiresAt: Date.now() + 60_000 }),
   shutdown: async () => {},
   share: async () => ({ state: 'off' as const }),
   unshare: async () => ({ state: 'off' as const }),

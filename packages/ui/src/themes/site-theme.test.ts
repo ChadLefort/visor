@@ -8,8 +8,9 @@ import { chosenTheme, siteTheme, siteThemeScript } from './site-theme';
 memoryStorage();
 
 afterEach(() => {
-  for (const name of ['window', 'document', 'CSSStyleSheet', 'matchMedia'])
+  for (const name of ['window', 'document', 'CSSStyleSheet', 'matchMedia']) {
     Reflect.deleteProperty(globalThis, name);
+  }
 });
 
 const page = (systemDark: boolean) => {

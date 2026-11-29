@@ -1,20 +1,14 @@
 import { Modal, ToggleIconButton } from '@visor/ui/controls';
 import { glide } from '@visor/ui/disclosure-motion';
 import { Maximize2, Minimize2 } from 'lucide-react';
-import {
-  type FC,
-  type KeyboardEvent,
-  type ReactNode,
-  type RefObject,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import type { FC, KeyboardEvent, ReactNode, RefObject } from 'react';
 import { useIsSSR } from 'react-aria';
 import { Dialog, ModalOverlay } from 'react-aria-components';
 import { createPortal } from 'react-dom';
 
-import { type EditorSave, onSaveKey } from './editor-save';
+import { onSaveKey } from './editor-save';
+import type { EditorSave } from './editor-save';
 
 const SCROLLERS = '.cm-scroller, .markdown-editor-preview';
 
@@ -104,9 +98,9 @@ const useMove = (
 
     // Moving the focused element blurs it. Going in, focus stays where it was, the button or the
     // text; coming back, it lands on the button that brought the editor here.
-    if (open && active instanceof HTMLElement && host.contains(active))
+    if (open && active instanceof HTMLElement && host.contains(active)) {
       active.focus({ preventScroll: true });
-    else focusButton(host);
+    } else focusButton(host);
   }, [open, host, scrolls, from, place, layer]);
 };
 

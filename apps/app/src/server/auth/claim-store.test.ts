@@ -4,7 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createClaimStore, verifyPkceS256 } from './claim-store';
 
 it('redeems issued claims once and rejects malformed, unknown, expired, and closed claims', () => {
-  let currentTime = 1_000;
+  let currentTime = 1000;
   const store = createClaimStore({ ttlMs: 30_000, now: () => currentTime });
 
   const claim = store.issue();
@@ -29,7 +29,7 @@ it('redeems issued claims once and rejects malformed, unknown, expired, and clos
 
 it('enforces bounded capacity and frees slots once expired claims are pruned', () => {
   let currentTime = 10_000;
-  const store = createClaimStore({ ttlMs: 5_000, maxOpen: 2, now: () => currentTime });
+  const store = createClaimStore({ ttlMs: 5000, maxOpen: 2, now: () => currentTime });
 
   const first = store.issue();
   const second = store.issue();
@@ -42,7 +42,7 @@ it('enforces bounded capacity and frees slots once expired claims are pruned', (
 
   expect(() => store.issue()).toThrow('capacity');
 
-  currentTime += 5_000;
+  currentTime += 5000;
 
   const fourth = store.issue();
 

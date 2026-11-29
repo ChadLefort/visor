@@ -14,8 +14,9 @@ export const useFrameInsets = () => {
 
       if (!insets) return;
 
-      for (const [side, value] of Object.entries(insets))
+      for (const [side, value] of Object.entries(insets)) {
         root.style.setProperty(`--frame-safe-${side}`, `${value}px`);
+      }
     };
 
     window.addEventListener('message', onMessage);

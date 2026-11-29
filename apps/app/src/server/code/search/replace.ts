@@ -1,9 +1,5 @@
-import {
-  applyCodeEdits,
-  type CodeFile,
-  type CodeReplaceFile,
-  type CodeReplaceResult,
-} from '@visor/shared/code/code';
+import { applyCodeEdits } from '@visor/shared/code/code';
+import type { CodeFile, CodeReplaceFile, CodeReplaceResult } from '@visor/shared/code/code';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import type { CodeFileSave } from '../files/files';
@@ -28,11 +24,13 @@ const replaceOne = async (
   if (!('text' in file)) return refused(path, 'failed', file.unavailable);
 
   // The offsets are about that revision, so anything else isn't the text they were worked out on.
-  if (file.revision !== revision)
+  if (file.revision !== revision) {
     return refused(path, 'changed', 'This file changed on disk since it was read.');
+  }
 
-  if ((edits.at(-1)?.to ?? 0) > file.text.length)
+  if ((edits.at(-1)?.to ?? 0) > file.text.length) {
     return refused(path, 'failed', 'Those edits go past the end of the file.');
+  }
 
   const saved = await save({ path, revision, text: applyCodeEdits(file.text, edits) });
 
@@ -40,8 +38,9 @@ const replaceOne = async (
 };
 
 const failure = (path: string, error: unknown) => {
-  if (!(error instanceof WorkflowControlError))
+  if (!(error instanceof WorkflowControlError)) {
     return refused(path, 'failed', 'Visor couldn’t save it.');
+  }
 
   return refused(path, error.code === 'stale' ? 'changed' : 'failed', error.message);
 };

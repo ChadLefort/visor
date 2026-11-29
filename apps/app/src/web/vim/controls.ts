@@ -88,9 +88,9 @@ export const moveInControls = (target: Element, { motion, count = 1 }: MotionKey
     const other = rows[clamp(row + step, rows.length)];
 
     next = current && other && nearestIn(other, current.rect);
-  } else if (vertical || motion === 'left' || motion === 'right')
+  } else if (vertical || motion === 'left' || motion === 'right') {
     next = order[clamp(at + step, order.length)];
-  else return false;
+  } else return false;
 
   next?.control.focus();
 

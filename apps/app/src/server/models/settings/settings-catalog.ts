@@ -5,7 +5,8 @@ import { getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
 import { getAgentDir, ModelRuntime } from '@earendil-works/pi-coding-agent';
 import { isRecord } from '@visor/shared/json-shape';
 import { isIdentifier } from '@visor/shared/models/model-preferences';
-import { type ModelOption, modelReference, THINKING_LEVELS } from '@visor/shared/types';
+import { modelReference, THINKING_LEVELS } from '@visor/shared/types';
+import type { ModelOption } from '@visor/shared/types';
 
 import { modelOption } from '../agent';
 import { readPiJson } from './global-settings-file';
@@ -32,8 +33,9 @@ const providerEntries = (
     definitions.length > 4096 ||
     !isRecord(overrides) ||
     Object.keys(overrides).length > 4096
-  )
+  ) {
     throw unavailable();
+  }
 
   const entries: unknown[] = [...definitions];
 
@@ -46,8 +48,9 @@ const providerEntries = (
   for (const [id, override] of Object.entries(overrides)) {
     if (!isIdentifier(id, 200) || !isRecord(override)) throw unavailable();
 
-    if (known.has(modelReference(provider, id)) || definedIds.has(id))
+    if (known.has(modelReference(provider, id)) || definedIds.has(id)) {
       entries.push({ ...override, id });
+    }
   }
 
   return entries;
@@ -117,8 +120,9 @@ export const configuredModelMetadata = (
 ): ModelOption[] => {
   if (input === undefined || (isRecord(input) && input.providers === undefined)) return [];
 
-  if (!isRecord(input) || !isRecord(input.providers) || Object.keys(input.providers).length > 256)
+  if (!isRecord(input) || !isRecord(input.providers) || Object.keys(input.providers).length > 256) {
     throw unavailable();
+  }
 
   const knownByReference = new Map(
     known.map((model) => [modelReference(model.provider, model.id), model]),
@@ -128,18 +132,20 @@ export const configuredModelMetadata = (
   let count = 0;
 
   for (const [provider, config] of Object.entries(input.providers)) {
-    if (!isIdentifier(provider, 100) || provider.includes('/') || !isRecord(config))
+    if (!isIdentifier(provider, 100) || provider.includes('/') || !isRecord(config)) {
       throw unavailable();
+    }
 
     for (const model of providerEntries(provider, config, knownByReference)) {
       if (!isRecord(model) || !isIdentifier(model.id, 200)) throw unavailable();
 
       if (model.type !== undefined && model.type !== 'chat') continue;
 
-      if (++count > 16384) throw new Error('Pi configured model metadata limit exceeded.');
+      if (++count > 16_384) throw new Error('Pi configured model metadata limit exceeded.');
 
-      if (model.reasoning !== undefined && typeof model.reasoning !== 'boolean')
+      if (model.reasoning !== undefined && typeof model.reasoning !== 'boolean') {
         throw capabilitiesUnavailable();
+      }
 
       addConfiguredModel(provider, model.id, model, knownByReference, result);
     }
@@ -174,8 +180,9 @@ export const readSettingsModelCatalog = async (
     known.map((model) => [modelReference(model.provider, model.id), modelOption(model)]),
   );
 
-  for (const model of configuredModelMetadata(readPiJson(join(agentDir, 'models.json')), known))
+  for (const model of configuredModelMetadata(readPiJson(join(agentDir, 'models.json')), known)) {
     models.set(modelReference(model.provider, model.id), model);
+  }
 
   return { models: [...models.values()] };
 };

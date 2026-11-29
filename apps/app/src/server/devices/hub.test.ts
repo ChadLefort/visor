@@ -2,7 +2,8 @@ import { afterEach, expect, test, vi } from 'bun:test';
 
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createHubSupervisor, type HubSupervisor } from './hub';
+import { createHubSupervisor } from './hub';
+import type { HubSupervisor } from './hub';
 
 const fixture = new URL('./hub.fixture.ts', import.meta.url).pathname;
 const opened: HubSupervisor[] = [];

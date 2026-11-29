@@ -2,7 +2,8 @@ import { join, resolve } from 'node:path';
 
 import * as z from 'zod/mini';
 
-import { measured, type Metric } from './metrics';
+import { measured } from './metrics';
+import type { Metric } from './metrics';
 import { runChild } from './process';
 
 export const root = resolve(import.meta.dir, '../../..');
@@ -143,8 +144,9 @@ export const measureBundle = async (): Promise<Metric[]> => {
   const manifest = ManifestSchema.parse(await Bun.file(join(client, '.vite/manifest.json')).json());
   const sizes: Sizes = new Map();
 
-  for await (const file of new Bun.Glob('assets/**/*.{js,css}').scan({ cwd: client }))
+  for await (const file of new Bun.Glob('assets/**/*.{js,css}').scan({ cwd: client })) {
     sizes.set(file, Bun.file(join(client, file)).size);
+  }
 
   return [
     ...pageBytes(manifest, sizes),

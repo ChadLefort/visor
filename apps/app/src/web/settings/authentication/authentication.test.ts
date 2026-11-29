@@ -1,6 +1,7 @@
 import { expect, it, mock } from 'bun:test';
 
-import { type AuthenticationMetadata, AuthenticationMetadataSchema } from '@visor/shared/auth';
+import { AuthenticationMetadataSchema } from '@visor/shared/auth';
+import type { AuthenticationMetadata } from '@visor/shared/auth';
 import { ApiError } from '@visor/ui/api';
 import * as z from 'zod/mini';
 
@@ -43,8 +44,9 @@ it('accepts exactly the three published nonsecret authentication fields, includi
     { ...local, authSource: undefined },
     { ...local, token: 'fixture-not-a-real-token' },
     { ...local, sessionId: 'private-fixture' },
-  ])
+  ]) {
     expect(isAuthenticationMetadata(malformed)).toBe(false);
+  }
 });
 
 it('uses the actual 12–128 password length bounds without trimming or changing the chosen password', async () => {

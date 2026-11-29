@@ -23,7 +23,7 @@ it('uses registered model capabilities rather than inventing thinking levels', (
   if (!plain || !reasoning) throw new Error('Missing pinned catalog fixture.');
 
   expect(modelOption(plain).thinkingLevels).toEqual(['off']);
-  expect(modelOption(plain).contextWindow).toBe(1047576);
+  expect(modelOption(plain).contextWindow).toBe(1_047_576);
   expect(modelOption(reasoning).thinkingLevels).toEqual(['minimal', 'low', 'medium', 'high']);
 });
 
@@ -35,8 +35,9 @@ it('validates untrusted settings without defaulting malformed values', () => {
     { provider: 'sdlc-demo', modelId: 'demo', thinkingLevel: 'turbo' },
     { provider: '', modelId: 'demo', thinkingLevel: 'off' },
     { provider: 'sdlc-demo', modelId: 3, thinkingLevel: 'off' },
-  ])
+  ]) {
     expect(() => parseAgentSettings(input)).toThrow('Provide provider');
+  }
 
   expect(
     parseAgentSettings({ provider: 'sdlc-demo', modelId: 'demo', thinkingLevel: 'off' }),
@@ -58,7 +59,7 @@ it('estimates public active context across compaction and reset, never cumulativ
     const kept = await conversation.commit(async (tx) => {
       await tx.appendEntry(conversation.id, {
         kind: 'fixture.old',
-        model: [{ role: 'user', content: 'old '.repeat(10000), timestamp: 1 }],
+        model: [{ role: 'user', content: 'old '.repeat(10_000), timestamp: 1 }],
       });
 
       return tx.appendEntry(conversation.id, {
@@ -81,7 +82,7 @@ it('estimates public active context across compaction and reset, never cumulativ
 
     const compacted = estimateActiveContext(await conversation.context(BACKGROUND_CONTEXT));
 
-    expect(before).toBeGreaterThan(10000);
+    expect(before).toBeGreaterThan(10_000);
     expect(compacted).toBeLessThan(30);
     await conversation.reset(undefined, BACKGROUND_CONTEXT);
     expect(estimateActiveContext(await conversation.context(BACKGROUND_CONTEXT))).toBe(0);

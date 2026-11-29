@@ -1,21 +1,15 @@
 import type { GithubPulls } from '@visor/shared/github';
-import {
-  HEARTBEAT_SOURCES,
-  type HeartbeatSettings,
-  type HeartbeatSource,
-} from '@visor/shared/heartbeat';
+import { HEARTBEAT_SOURCES } from '@visor/shared/heartbeat';
+import type { HeartbeatSettings, HeartbeatSource } from '@visor/shared/heartbeat';
 import type { Ticket } from '@visor/shared/types';
 
-import { aroundToday, type CalendarSourcesReader } from '~/server/calendar/sources';
+import { aroundToday } from '~/server/calendar/sources';
+import type { CalendarSourcesReader } from '~/server/calendar/sources';
 
-import { feedbackSignals, type FeedbackSources } from './feedback';
-import {
-  type CalendarEvent,
-  calendarSignals,
-  pullSignals,
-  type Signal,
-  ticketSignals,
-} from './signals';
+import { feedbackSignals } from './feedback';
+import type { FeedbackSources } from './feedback';
+import { calendarSignals, pullSignals, ticketSignals } from './signals';
+import type { CalendarEvent, Signal } from './signals';
 import type { Collected } from './task';
 
 const MINUTE = 60_000;

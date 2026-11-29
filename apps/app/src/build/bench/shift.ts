@@ -5,16 +5,10 @@ import type { Browser, BrowserContext, Page, Route } from 'playwright';
 import * as z from 'zod/mini';
 
 import { benchChrome, benchContext } from './browser';
-import { measured, type Metric } from './metrics';
-import {
-  type Part,
-  SHIFT_PAGES,
-  type ShiftPage,
-  type Size,
-  SIZES,
-  type Visit,
-  VISITS,
-} from './shift-pages';
+import { measured } from './metrics';
+import type { Metric } from './metrics';
+import { SHIFT_PAGES, SIZES, VISITS } from './shift-pages';
+import type { Part, ShiftPage, Size, Visit } from './shift-pages';
 
 // What a page shows before its data arrives: everything but the session and settings reads, which
 // the startup screen waits for before any page renders.
@@ -204,8 +198,8 @@ const warmUp = async (context: BrowserContext, shiftPage: ShiftPage, url: string
 const slug = (name: string) =>
   name
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
+    .replaceAll(/[^a-z0-9]+/g, '-')
+    .replaceAll(/^-|-$/g, '');
 
 export const screenshotPath = (
   directory: string,

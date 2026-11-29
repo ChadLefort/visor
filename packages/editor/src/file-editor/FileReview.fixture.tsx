@@ -47,7 +47,9 @@ stream.addEventListener('change', (event) => {
 
   changesHeard += 1;
 
-  for (const listener of listeners) listener(changes);
+  for (const listener of listeners) {
+    listener(changes);
+  }
 });
 
 const editorHost = createTestEditorHost({
@@ -66,7 +68,9 @@ const App = () => {
   Object.assign(window, { showFile: setFile });
 
   useEffect(() => {
-    if (file) openTab(FOLDER, file);
+    if (file) {
+      openTab(FOLDER, file);
+    }
   }, [file]);
 
   return (
@@ -83,8 +87,9 @@ const App = () => {
   );
 };
 
-const element = document.body.appendChild(document.createElement('main'));
+const element = document.createElement('main');
 
+document.body.append(element);
 element.style.cssText = 'display:flex;height:100vh';
 createRoot(element).render(
   <FixturePreferences>

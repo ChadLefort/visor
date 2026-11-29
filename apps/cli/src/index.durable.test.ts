@@ -51,8 +51,9 @@ describe.each(entries)('$entry', ({ entry }) => {
 
     const help = Bun.stripANSI(result.stdout);
 
-    for (const name of ['durable', 'auth', 'mcp'])
+    for (const name of ['durable', 'auth', 'mcp']) {
       expect(help).toMatch(new RegExp(`^\\s+${name}\\s+\\S.*visor ${name} --help`, 'm'));
+    }
 
     expect(await readdir(home)).not.toContain('.config');
   });

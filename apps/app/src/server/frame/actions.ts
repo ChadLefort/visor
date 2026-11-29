@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 
-import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
-import { needDismissal, type NeedDismissalInput } from '@visor/shared/needs-you-dismissals';
+import { conversationsOf } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
+import { needDismissal } from '@visor/shared/needs-you-dismissals';
+import type { NeedDismissalInput } from '@visor/shared/needs-you-dismissals';
 import { NEED_SNOOZE_SECONDS } from '@visor/shared/needs-you-rows';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import type { Ticket } from '@visor/shared/types';
@@ -65,23 +67,26 @@ const runAction = async (
   if (source.kind === 'agent') {
     if (action === 'approve') return operations.approve(source.ticket.key);
 
-    if (action === 'snooze')
+    if (action === 'snooze') {
       return operations.snooze(
         source.ticket.key,
         new Date(context.now() + NEED_SNOOZE_SECONDS * 1000).toISOString(),
       );
+    }
   }
 
   if (source.kind === 'item') {
     const { item } = source;
 
-    if (action === 'done' && item.target.kind === 'todo')
+    if (action === 'done' && item.target.kind === 'todo') {
       return setTodo(context, dashboard, item.target.id, true);
+    }
 
-    if (action === 'dismiss')
+    if (action === 'dismiss') {
       return operations.dismiss(
         needDismissal(item, 'dismiss', { now: context.now(), timeZone: context.timeZone() }),
       );
+    }
   }
 
   throw stale();
@@ -108,8 +113,9 @@ export const createFrameActions = (context: ActionContext) => ({
 
     if (!found) throw stale();
 
-    if (!found.need.actions.some((offered) => offered.id === action))
+    if (!found.need.actions.some((offered) => offered.id === action)) {
       throw new WorkflowControlError('invalid-request', 'This need does not offer that action.');
+    }
 
     await runAction(context, dashboard, found.source, action);
   },

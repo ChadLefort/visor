@@ -1,10 +1,11 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { type Ticket } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { Button, IconButton } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { toast } from '@visor/ui/toast';
 import { ArchiveRestore } from 'lucide-react';
-import { type FC, useEffect } from 'react';
+import { useEffect } from 'react';
+import type { FC } from 'react';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
@@ -55,21 +56,23 @@ export const ArchivedList: FC<ArchivedListProps> = ({ count, fold, selected, onS
   const { refetch } = list;
 
   useEffect(() => {
-    if (failed)
+    if (failed) {
       toast.error("Couldn't read archived conversations", {
         id: 'archived-list',
         error: failed,
         retry: () => void refetch(),
       });
+    }
   }, [failed, refetch]);
 
   const showMore = () => {
     void list.fetchNextPage().then((result) => {
-      if (result.isFetchNextPageError)
+      if (result.isFetchNextPageError) {
         toast.error("Couldn't show more archived conversations", {
           error: result.error,
           retry: showMore,
         });
+      }
     });
   };
 

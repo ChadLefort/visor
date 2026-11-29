@@ -430,7 +430,7 @@ const groupedSidebarDashboard = (): Dashboard => {
       {
         ...ticket('sleeping-chat', 'running'),
         kind: 'chat',
-        snoozedUntil: new Date(Date.now() + 3600_000).toISOString(),
+        snoozedUntil: new Date(Date.now() + 3_600_000).toISOString(),
       },
       { ...ticket('recent-chat', 'waiting'), kind: 'chat' },
       { ...ticket('project-chat', 'waiting'), kind: 'chat', repository: '/project' },
@@ -484,8 +484,9 @@ it('holds the lists back until Needs you has answered, so no chat moves up out o
   for (const path of ['/development', '/chat']) {
     const html = await renderSidebar(path, data, new QueryClient(), { answered: false });
 
-    for (const key of ['needs-owner', 'finished-chat', 'recent-chat'])
+    for (const key of ['needs-owner', 'finished-chat', 'recent-chat']) {
       expect(html).not.toContain(`class="ticket-summary">${key}</span>`);
+    }
 
     expect(html).toContain('aria-label="Loading');
   }

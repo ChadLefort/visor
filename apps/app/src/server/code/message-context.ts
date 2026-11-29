@@ -1,10 +1,7 @@
 import type { CodeFile } from '@visor/shared/code/code';
 import { fileContext } from '@visor/shared/code/file-context';
-import {
-  conversationFolder,
-  type FileMention,
-  MAX_FILE_CONTEXT_BYTES,
-} from '@visor/shared/code/file-mentions';
+import { conversationFolder, MAX_FILE_CONTEXT_BYTES } from '@visor/shared/code/file-mentions';
+import type { FileMention } from '@visor/shared/code/file-mentions';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { Ticket } from '@visor/shared/types';
 
@@ -20,8 +17,9 @@ export const withFolderFileContext = async (
 ) => {
   if (!input?.length) return content;
 
-  if (!folder || input.some((file) => file.folder !== folder))
+  if (!folder || input.some((file) => file.folder !== folder)) {
     throw invalid('The conversation folder changed. Remove these files and attach them again.');
+  }
 
   if (!read) throw invalid('File inclusion is unavailable for this chat.');
 
@@ -34,8 +32,9 @@ export const withFolderFileContext = async (
 
     size += Buffer.byteLength(file.text);
 
-    if (size > MAX_FILE_CONTEXT_BYTES)
+    if (size > MAX_FILE_CONTEXT_BYTES) {
       throw invalid('Attached file context exceeds 64 KB. Choose fewer or smaller files.');
+    }
 
     return { path: file.path, content: file.text };
   });

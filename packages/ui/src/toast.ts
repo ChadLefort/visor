@@ -64,8 +64,9 @@ class AppToastQueue extends ToastQueue<ToastView> {
   constructor() {
     super({ maxVisibleToasts: 3 });
 
-    if (typeof document !== 'undefined')
+    if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', () => this.runShown());
+    }
   }
 
   override add(view: ToastView) {
@@ -132,8 +133,9 @@ class AppToastQueue extends ToastQueue<ToastView> {
     const shown = new Set(this.visibleToasts.map(({ key }) => key));
     const waiting = this.held || pageHidden();
 
-    for (const [key, countdown] of this.countdowns)
+    for (const [key, countdown] of this.countdowns) {
       if (waiting || !shown.has(key)) countdown.hold();
+    }
 
     if (waiting) return;
 

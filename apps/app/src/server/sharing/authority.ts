@@ -3,11 +3,11 @@ import {
   createPrivateKey,
   createPublicKey,
   generateKeyPairSync,
-  type KeyObject,
   randomBytes,
   sign,
   X509Certificate,
 } from 'node:crypto';
+import type { KeyObject } from 'node:crypto';
 import { isIP } from 'node:net';
 
 import { PEM_MAX } from '@visor/shared/certificates';
@@ -86,7 +86,7 @@ const mask = (size: number, prefix: number) =>
   Uint8Array.from({ length: size }, (_, index) => {
     const bits = Math.min(8, Math.max(0, prefix - index * 8));
 
-    return (0xff00 >> bits) & 0xff;
+    return (0xff_00 >> bits) & 0xff;
   });
 
 /**
@@ -330,8 +330,9 @@ export const signServerCertificate = (
 };
 
 export const issueLeaf = (authority: KeyedCertificate, request: LeafRequest) => {
-  if (!LOCAL_HOSTNAME.test(request.hostname))
+  if (!LOCAL_HOSTNAME.test(request.hostname)) {
     throw new Error('A Visor certificate covers one .local name only.');
+  }
 
   return signServerCertificate(authority, request);
 };

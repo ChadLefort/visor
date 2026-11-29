@@ -35,25 +35,31 @@ if (options.help) {
 
   const watches = ['src/server', 'src/lib', '../../packages/shared/src'].map((path) =>
     watch(new URL(`../${path}`, import.meta.url), { recursive: true }, (_event, filename) => {
-      if (filename && !/\.(?:test|fixture)\.[^.]+$/.test(filename)) supervisor.changed();
+      if (filename && !/\.(?:test|fixture)\.[^.]+$/.test(filename)) {
+        supervisor.changed();
+      }
     }),
   );
 
   watches.push(
     watch(new URL('../', import.meta.url), (_event, filename) => {
-      if (filename === 'vite.config.ts') supervisor.changed();
+      if (filename === 'vite.config.ts') {
+        supervisor.changed();
+      }
     }),
-  );
-  watches.push(
     watch(new URL('./', import.meta.url), (_event, filename) => {
-      if (filename === 'dev-server.ts') supervisor.changed();
+      if (filename === 'dev-server.ts') {
+        supervisor.changed();
+      }
     }),
   );
 
   const input = createInterface({ input: process.stdin });
 
   input.on('line', (line) => {
-    if (line.trim() === 'r') supervisor.restart();
+    if (line.trim() === 'r') {
+      supervisor.restart();
+    }
   });
 
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
@@ -63,7 +69,9 @@ if (options.help) {
   try {
     process.exitCode = await supervisor.exited;
   } finally {
-    for (const watcher of watches) watcher.close();
+    for (const watcher of watches) {
+      watcher.close();
+    }
 
     input.close();
   }

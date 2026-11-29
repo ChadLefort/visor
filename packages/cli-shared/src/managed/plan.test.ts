@@ -215,8 +215,9 @@ describe('package upgrades', () => {
       }),
     );
 
-    if (manager === 'pnpm')
+    if (manager === 'pnpm') {
       writeFileSync(join(cwd, 'pnpm-workspace.yaml'), 'packages: [packages/*]');
+    }
 
     expect(getUpgradeCommand(cwd, 'typescript', '5.9.0', true)).toEqual<unknown>({
       command: manager,

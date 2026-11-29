@@ -1,4 +1,5 @@
-import { type HeldValue, splitChanges, type Stable } from '@visor/shared/snapshot-patch';
+import { splitChanges } from '@visor/shared/snapshot-patch';
+import type { HeldValue, Stable } from '@visor/shared/snapshot-patch';
 import { SSE_EVENTS } from '@visor/shared/transport';
 
 import { publicFailure } from '../public-error.server';
@@ -44,10 +45,10 @@ type StreamPump = {
 };
 
 /** Some of a view lives outside the Harness, like browser tabs and usage, so it's reread anyway. */
-const REFRESH_MS = 5_000;
+const REFRESH_MS = 5000;
 
 /** Sign-out closes streams at once; this catches a session that expires on its own. */
-const SESSION_CHECK_MS = 2_000;
+const SESSION_CHECK_MS = 2000;
 
 const STALL_MS = 30_000;
 
@@ -69,8 +70,9 @@ const enqueue = (pump: StreamPump, data: string) => {
   const queued = MAX_STREAM_BYTES - (pump.controller.desiredSize ?? MAX_STREAM_BYTES);
 
   if (queued > 0 && queued + chunk.byteLength > MAX_STREAM_BYTES) {
-    if (cleanupStream(pump))
+    if (cleanupStream(pump)) {
       pump.controller.error(new Error('Stream consumer is too slow. Reconnect to recover.'));
+    }
 
     return;
   }
@@ -146,15 +148,17 @@ const behind = (pump: StreamPump) => {
 
   pump.behindSince ??= Date.now();
 
-  if (Date.now() - pump.behindSince > STALL_MS && cleanupStream(pump))
+  if (Date.now() - pump.behindSince > STALL_MS && cleanupStream(pump)) {
     pump.controller.error(new Error('Stream consumer is too slow. Reconnect to recover.'));
+  }
 
   return true;
 };
 
 const heartbeat = (pump: StreamPump) => {
-  if (!behind(pump) && Date.now() - pump.wroteAt >= HEARTBEAT_MS)
+  if (!behind(pump) && Date.now() - pump.wroteAt >= HEARTBEAT_MS) {
     enqueue(pump, `event: ${SSE_EVENTS.ping}\ndata:\n\n`);
+  }
 };
 
 const sendUpdate = async (pump: StreamPump) => {
@@ -187,11 +191,12 @@ const failRead = async (pump: StreamPump, error: unknown) => {
   if (pump.closed) return;
 
   if (publicFailure(error).status === 404 || !(await pump.source.authorized())) pump.close();
-  else
+  else {
     enqueue(
       pump,
       `event: ${SSE_EVENTS.error}\ndata: {"error":"Snapshot unavailable; reconnect to recover."}\n\n`,
     );
+  }
 };
 
 const send = async (pump: StreamPump) => {

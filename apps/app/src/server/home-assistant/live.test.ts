@@ -1,15 +1,13 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { configure, getConfig, type LogRecord } from '@logtape/logtape';
+import { configure, getConfig } from '@logtape/logtape';
+import type { LogRecord } from '@logtape/logtape';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import {
-  FAKE_TOKEN,
-  type FakeHomeOptions,
-  startFakeHome,
-  startStalledHome,
-} from './fake-home.fixture';
-import { applyEntityEvent, createHomeAssistantLive, type LiveEntity, resolveAreas } from './live';
+import { FAKE_TOKEN, startFakeHome, startStalledHome } from './fake-home.fixture';
+import type { FakeHomeOptions } from './fake-home.fixture';
+import { applyEntityEvent, createHomeAssistantLive, resolveAreas } from './live';
+import type { LiveEntity } from './live';
 import { parseRegistry } from './registry';
 
 const cleanup: (() => unknown)[] = [];

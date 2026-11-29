@@ -6,7 +6,8 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';
 import { InstanceName } from '@visor/ui/InstanceMark';
 import { toast } from '@visor/ui/toast';
-import { type FC, type ReactNode, useId, useState } from 'react';
+import { useId, useState } from 'react';
+import type { FC, ReactNode } from 'react';
 import { Label, Switch, Text, TextField } from 'react-aria-components';
 
 import { CopyCode } from '~/web/shared/CopyCode';

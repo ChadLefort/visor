@@ -1,16 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createLink, useNavigate } from '@tanstack/react-router';
-import {
-  boardStatusNames,
-  JIRA_KEY,
-  type JiraIssue,
-  type JiraLane,
-  onLane,
-} from '@visor/shared/jira-panel';
+import { boardStatusNames, JIRA_KEY, onLane } from '@visor/shared/jira-panel';
+import type { JiraIssue, JiraLane } from '@visor/shared/jira-panel';
 import { reachableStatuses } from '@visor/shared/jira-reachable';
 import { errorText } from '@visor/ui/api';
 import { Link2, ListChecks } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { DropZone, isTextDropItem, Link as AriaLink, useDragAndDrop } from 'react-aria-components';
 
 import { BoardCardList, BoardMoveControls } from '~/web/board/BoardColumn';

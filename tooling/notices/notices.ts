@@ -42,7 +42,8 @@ if (import.meta.main) {
 
     console.log('The third-party notices are current.');
   } else {
-    for (const [path, text] of Object.entries(await noticeFiles()))
+    for (const [path, text] of Object.entries(await noticeFiles())) {
       await Bun.write(join(root, path), text);
+    }
   }
 }

@@ -1,4 +1,5 @@
-import { type ConversationId, defineDoc, type Tx } from '@earendil-works/pi-durable';
+import { defineDoc } from '@earendil-works/pi-durable';
+import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import type { ExternalLink } from '@visor/shared/ci/external-links';
 import type { CreateTicket } from '@visor/shared/types';
 
@@ -31,8 +32,9 @@ export const recordJiraAdmission = async (tx: Tx, owner: ConversationId, ticket:
     !link ||
     link.state !== 'available' ||
     jiraBrowseLink(ticket.key, { key: ticket.key, url: link.url }).state !== 'available'
-  )
+  ) {
     return;
+  }
 
   const doc = await tx.doc(JiraSourceLinkDoc, owner);
 

@@ -3,7 +3,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { temporaryFolder } from './profile.fixture';
-import { type Run, visorControl } from './visor';
+import { visorControl } from './visor';
+import type { Run } from './visor';
 
 const fakeRun = (answers: Record<string, number[]>, stdout = '') => {
   const ran: string[] = [];

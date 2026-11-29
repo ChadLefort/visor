@@ -6,7 +6,8 @@ import {
   startCompletion,
 } from '@codemirror/autocomplete';
 import { Prec } from '@codemirror/state';
-import { EditorView, keymap, type Rect, ViewPlugin } from '@codemirror/view';
+import { EditorView, keymap, ViewPlugin } from '@codemirror/view';
+import type { Rect } from '@codemirror/view';
 import { getCM } from '@replit/codemirror-vim';
 
 const INFO_WIDTH = 720;

@@ -17,11 +17,13 @@ export class DatabaseAccess {
   ): Promise<T> {
     if (this.closing) return Promise.reject(new Error('Database access is closed.'));
 
-    if (signal?.aborted)
+    if (signal?.aborted) {
       return Promise.reject(new DOMException('Database operation cancelled.', 'AbortError'));
+    }
 
-    if (!terminal && this.queue.length >= 1024)
+    if (!terminal && this.queue.length >= 1024) {
       return Promise.reject(new Error('Database access queue is full.'));
+    }
 
     return new Promise<T>((resolve, reject) => {
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -64,11 +66,12 @@ export class DatabaseAccess {
         this.queue.push(waiting);
         signal?.addEventListener('abort', abandon, { once: true });
 
-        if (!terminal)
+        if (!terminal) {
           timer = setTimeout(
             () => cancel(new Error('Database operation waited 30 seconds without admission.')),
             30_000,
           );
+        }
       }
     });
   }

@@ -1,8 +1,10 @@
-import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
 import { activeDismissals, undismissedNeeds } from '@visor/shared/needs-you-dismissals';
-import { type NeedRow, type Needs, NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you-rows';
+import { NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you-rows';
+import type { NeedRow, Needs } from '@visor/shared/needs-you-rows';
 import { priorityItems } from '@visor/shared/priority';
 import type { Todo } from '@visor/shared/todo-list';
 import { call } from '@visor/ui/api';
@@ -17,7 +19,8 @@ import { useHostPaused } from '~/web/instances/useHostPaused';
 import { useLinkedNow } from '~/web/instances/useInstances';
 import { browserTimeZone } from '~/web/shared/time-zone';
 import { useNow } from '~/web/shared/useNow';
-import { type AttentionItem, isRemote, linkedRowKey } from '~/web/tickets/attention';
+import { isRemote, linkedRowKey } from '~/web/tickets/attention';
+import type { AttentionItem } from '~/web/tickets/attention';
 
 import { useLinkedItems } from './linked-items';
 import { useDismissNeed } from './need-dismissals';
@@ -44,7 +47,7 @@ type Cached = ReturnType<typeof cachedParts>;
 
 const NO_CACHE: Cached = { waiting: [], dismissals: undefined, todos: undefined };
 
-const LOADING_REFRESH_MS = 2_000;
+const LOADING_REFRESH_MS = 2000;
 
 type Followed = { count: number; close: () => void };
 

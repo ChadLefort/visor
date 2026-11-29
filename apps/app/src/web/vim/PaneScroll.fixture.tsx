@@ -16,7 +16,8 @@ import {
 import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
 import { Button } from '@visor/ui/controls';
 import { setKeybindings } from '@visor/ui/keys/keymap';
-import { type CSSProperties, useState } from 'react';
+import { useState } from 'react';
+import type { CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
@@ -124,7 +125,7 @@ await router.load();
 
 const container = document.getElementById('root');
 
-if (container)
+if (container) {
   createRoot(container).render(
     <PreferencesProvider>
       <QueryClientProvider client={client}>
@@ -132,3 +133,4 @@ if (container)
       </QueryClientProvider>
     </PreferencesProvider>,
   );
+}

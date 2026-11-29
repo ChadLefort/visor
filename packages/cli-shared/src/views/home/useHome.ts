@@ -13,7 +13,8 @@ import type { NavigationRestore } from '@visor/cli-shared/types/common';
 import type { View } from '@visor/cli-shared/types/view';
 import { restoreIndex } from '@visor/cli-shared/utils/navigation-restore';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
-import { NEEDS_YOU_SHOWN, type NeedsYouItem, needsYouItems } from '@visor/shared/needs-you';
+import { NEEDS_YOU_SHOWN, needsYouItems } from '@visor/shared/needs-you';
+import type { NeedsYouItem } from '@visor/shared/needs-you';
 
 import { useAiUsageQuery } from '../ai-usage/useAiUsageQuery';
 import { jiraQuery, pullsQuery, worktreesQuery } from './home-data';
@@ -35,8 +36,9 @@ const homeSpacing = (height: number) => {
 const noJira = async () => ({ ok: true as const, data: [] });
 
 const targetView = ({ target }: NeedsYouItem, jira: AppDefinition['jira']): View | undefined => {
-  if (target.kind === 'pull')
+  if (target.kind === 'pull') {
     return { name: 'github-pr-detail', repo: target.repository, prNumber: target.number };
+  }
 
   if (target.kind === 'jira') return jira?.view(target.key);
 };

@@ -15,17 +15,19 @@ const FileView: FC<{ file: FileChip & { id: string } }> = ({ file }) => {
 
   const kind = mediaKind(file.name);
 
-  if (kind === 'video')
+  if (kind === 'video') {
     return (
       // oxlint-disable-next-line jsx-a11y/media-has-caption -- The owner's own clips have no captions to give.
       <video src={src} title={file.name} controls playsInline preload="metadata" />
     );
+  }
 
-  if (kind === 'audio')
+  if (kind === 'audio') {
     return (
       // oxlint-disable-next-line jsx-a11y/media-has-caption -- The owner's own clips have no captions to give.
       <audio src={src} title={file.name} controls preload="metadata" />
     );
+  }
 
   return (
     // oxlint-disable-next-line react-doctor/iframe-missing-sandbox -- A sandbox blocks the browser's PDF viewer; uploads are the owner's own files.

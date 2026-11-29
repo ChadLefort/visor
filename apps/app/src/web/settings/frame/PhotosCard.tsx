@@ -4,15 +4,14 @@ import {
   FRAME_PHOTO_SECONDS,
   FRAME_RECENT_PHOTOS,
   FRAME_RECENT_PHOTOS_NAME,
-  type FrameAlbum,
-  type FramePhotoSource,
-  type FrameSettingsView,
 } from '@visor/shared/frame';
+import type { FrameAlbum, FramePhotoSource, FrameSettingsView } from '@visor/shared/frame';
 import { errorText } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { ChevronDown, Image, Info, Minus, Plus } from 'lucide-react';
-import { type FC, useId } from 'react';
+import { useId } from 'react';
+import type { FC } from 'react';
 import {
   Button,
   Group,
@@ -138,11 +137,12 @@ const Seconds: FC<CardProps> = ({ view, change }) => (
     step={5}
     formatOptions={{ style: 'unit', unit: 'second', unitDisplay: 'narrow' }}
     onChange={(seconds) => {
-      if (Number.isFinite(seconds) && seconds !== view.photoSeconds)
+      if (Number.isFinite(seconds) && seconds !== view.photoSeconds) {
         change(
           { photoSeconds: Math.round(seconds) },
           `Each photo shows for ${Math.round(seconds)} s.`,
         );
+      }
     }}
   >
     <Label className="sp-label">Each photo</Label>

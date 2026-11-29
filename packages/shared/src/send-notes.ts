@@ -1,31 +1,37 @@
 import * as z from 'zod/mini';
 
 import { messageFileContext } from './code/file-context';
-import { COUNCIL_OUTCOMES, type CouncilOutcome } from './council';
-import { type HandOff, HandOffSchema } from './hand-offs';
+import { COUNCIL_OUTCOMES } from './council';
+import type { CouncilOutcome } from './council';
+import { HandOffSchema } from './hand-offs';
+import type { HandOff } from './hand-offs';
 import {
-  type AgentModel,
   AgentModelSchema,
   DelegationSchema,
-  type MentionAgentDefinition,
   MentionAgentDefinitionsSchema,
-  type MentionedAgent,
-  type MentionedModel,
-  type MentionSources,
   messageIntent,
   MessageMentionsSchema,
 } from './mentions';
+import type {
+  AgentModel,
+  MentionAgentDefinition,
+  MentionedAgent,
+  MentionedModel,
+  MentionSources,
+} from './mentions';
 import {
-  type AgentSettings,
   AgentSettingsSchema,
-  type ModelChoice,
-  type ModelOption,
   modelReference,
   parseModelReference,
-  type SendOutcome,
   SendOutcomeSchema,
-  type WORKFLOW_OUTCOMES,
   WorkflowNoteSchema,
+} from './types';
+import type {
+  AgentSettings,
+  ModelChoice,
+  ModelOption,
+  SendOutcome,
+  WORKFLOW_OUTCOMES,
 } from './types';
 
 const NOTE = 'Visor did this as the message was sent:';

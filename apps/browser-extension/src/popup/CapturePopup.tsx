@@ -18,7 +18,8 @@ import {
 } from 'lucide-react';
 import type { FC } from 'react';
 
-import { type Binding, conversationTitle } from '../protocol';
+import { conversationTitle } from '../protocol';
+import type { Binding } from '../protocol';
 import { AgentControl } from './AgentControl';
 import { ConversationChoice, InstanceChoice } from './ConversationChoice';
 import { PairingForm } from './PairingForm';
@@ -177,7 +178,7 @@ const CaptureDestination: FC<CaptureDestinationProps> = ({ capture, pairedOrigin
           receivers={conversations.receivers}
           disabled={busy || !source}
           connect={(target, receiverId) => {
-            if (source)
+            if (source) {
               command({
                 action: 'connect',
                 tabId: source.tabId,
@@ -185,6 +186,7 @@ const CaptureDestination: FC<CaptureDestinationProps> = ({ capture, pairedOrigin
                 key: target.key,
                 receiverId,
               });
+            }
           }}
         />
       )}
@@ -197,13 +199,14 @@ const CaptureDestination: FC<CaptureDestinationProps> = ({ capture, pairedOrigin
 };
 
 const CaptureBody: FC<CaptureDestinationProps> = ({ capture, pairedOrigin }) => {
-  if (capture.unavailable)
+  if (capture.unavailable) {
     return (
       <p className="source-unavailable" role="status">
         <Info size={18} aria-hidden="true" />
         <span>{capture.unavailable}</span>
       </p>
     );
+  }
 
   if (capture.state.binding) return <Connected capture={capture} />;
 

@@ -61,7 +61,7 @@ const ticketRead = (state: State, pathname: string) => {
 
   const common = { identity, observedAt: OBSERVED_AT };
 
-  if (pathname === '/api/tickets/PROJ-1/ci')
+  if (pathname === '/api/tickets/PROJ-1/ci') {
     return Response.json({
       ...common,
       state: 'ready',
@@ -71,8 +71,9 @@ const ticketRead = (state: State, pathname: string) => {
       pullRequestLink: link('pull/42'),
       repositoryLink: link(''),
     });
+  }
 
-  if (pathname.endsWith('/ci/runs/7/jobs'))
+  if (pathname.endsWith('/ci/runs/7/jobs')) {
     return Response.json({
       ...common,
       runId: 7,
@@ -95,9 +96,11 @@ const ticketRead = (state: State, pathname: string) => {
         },
       ],
     });
+  }
 
-  if (!pathname.endsWith('/ci/runs/7/jobs/9/log') && !pathname.endsWith('/ci/runs/7/jobs/10/log'))
+  if (!pathname.endsWith('/ci/runs/7/jobs/9/log') && !pathname.endsWith('/ci/runs/7/jobs/10/log')) {
     return undefined;
+  }
 
   if (state.failLog) return failedLog();
 
@@ -109,12 +112,13 @@ const ticketRead = (state: State, pathname: string) => {
     link: link(`actions/runs/7/job/${jobId}`),
   };
 
-  if (state.running)
+  if (state.running) {
     return Response.json({
       ...log,
       state: 'unavailable',
       reason: 'The log is ready when the job finishes.',
     });
+  }
 
   return Response.json({
     ...log,
@@ -127,7 +131,7 @@ const ticketRead = (state: State, pathname: string) => {
 const pullRead = (state: State, pathname: string) => {
   const steps = state.longLog ? LONG_STEPS : [{ name: 'Test', failed: true }];
 
-  if (pathname === '/api/github/runs/example/fixture/7')
+  if (pathname === '/api/github/runs/example/fixture/7') {
     return Response.json({
       run: {
         repository: 'example/fixture',
@@ -152,6 +156,7 @@ const pullRead = (state: State, pathname: string) => {
         },
       ],
     });
+  }
 
   if (pathname !== '/api/github/jobs/example/fixture/9/log') return undefined;
 

@@ -68,10 +68,11 @@ test('a run whose orchestrator is archived or gone keeps its own row', () => {
   const run = chat('tests', { runOf, status: 'running' });
   const archived = chat('loader', { archivedAt: '2026-11-12T10:00:00.000Z' });
 
-  for (const items of [[run], [archived, run]])
+  for (const items of [[run], [archived, run]]) {
     expect(sidebarItems(dashboard(items)).priority.working.map(({ key }) => key)).toEqual([
       'tests',
     ]);
+  }
 });
 
 test("a run here folds under its orchestrator's row from another instance, once that row names it", () => {

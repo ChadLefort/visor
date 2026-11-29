@@ -89,9 +89,11 @@ const createForecasts = (options: FakeHomeOptions) => {
     push: (type: FakeForecastType, forecast: Record<string, unknown>[]) => {
       forecasts[type] = forecast;
 
-      for (const [id, follower] of followers)
-        if (follower.type === type)
+      for (const [id, follower] of followers) {
+        if (follower.type === type) {
           follower.socket.send(JSON.stringify({ id, type: 'event', event: { type, forecast } }));
+        }
+      }
     },
     drop: (socket?: ServerWebSocket<unknown>) => {
       followers = new Map(
@@ -165,8 +167,9 @@ export const startFakeHome = (options: FakeHomeOptions = {}) => {
       return socket.close();
     }
 
-    if (message.type === 'ping')
+    if (message.type === 'ping') {
       return options.silent ? undefined : send(socket, { id: message.id, type: 'pong' });
+    }
 
     if (message.type === 'subscribe_entities') {
       entitiesIds.set(socket, message.id ?? 0);
@@ -177,8 +180,9 @@ export const startFakeHome = (options: FakeHomeOptions = {}) => {
 
     if (options.commands?.(message, (reply) => send(socket, reply))) return;
 
-    if (handleWeather(forecasts, socket, message, (value) => result(socket, message.id, value)))
+    if (handleWeather(forecasts, socket, message, (value) => result(socket, message.id, value))) {
       return;
+    }
 
     const answer = RESULTS[message.type ?? ''];
 
@@ -304,10 +308,11 @@ export const startStalledHome = ({ admit = false } = {}) => {
           `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`,
         );
 
-        if (admit)
+        if (admit) {
           socket.write(
             Buffer.concat([textFrame({ type: 'auth_required' }), textFrame({ type: 'auth_ok' })]),
           );
+        }
       },
     },
   });

@@ -7,7 +7,8 @@ import { LOOPBACK_HOSTS } from '@visor/shared/network';
 import escapeStringRegexp from 'escape-string-regexp';
 import { LRUCache } from 'lru-cache';
 
-import { type DeviceScreens, parseScreen } from '~/server/devices/screens';
+import { parseScreen } from '~/server/devices/screens';
+import type { DeviceScreens } from '~/server/devices/screens';
 import type { ShownSize } from '~/server/images/screenshot';
 import type { Config } from '~/server/runtime/config';
 import type { SandboxRule } from '~/server/sandbox/rules';
@@ -15,7 +16,6 @@ import { conversationEnvironment } from '~/server/sandbox/tools';
 import type { Vault } from '~/server/vault/bitwarden';
 
 import {
-  type Cdp,
   CommandFailed,
   CommandTimedOut,
   connect,
@@ -26,9 +26,12 @@ import {
   record,
   ResponseTooLarge,
 } from './cdp';
-import { isThisComputer, reachedHosts, type ResolveHost } from './local-address';
+import type { Cdp } from './cdp';
+import { isThisComputer, reachedHosts } from './local-address';
+import type { ResolveHost } from './local-address';
 import { BrowserRefusal } from './refusal';
-import { changedLines, formatTree, MAX_LINES, type Numbering } from './snapshot';
+import { changedLines, formatTree, MAX_LINES } from './snapshot';
+import type { Numbering } from './snapshot';
 
 export type OwnedPages = {
   list: () => Promise<Set<string>>;
@@ -74,7 +77,7 @@ export type ScopeState = PageMemory & {
 
 // Big documentation and app pages send several megabytes of accessibility tree.
 export const SNAPSHOT_BYTES = 32_000_000;
-const MAX_AX_NODES = 60000;
+const MAX_AX_NODES = 60_000;
 // Room for a large window's PNG before it's shrunk to what the model takes.
 export const SCREENSHOT_BYTES = 24_000_000;
 
@@ -122,24 +125,27 @@ export const webUrl = async (
 ) => {
   const url = new URL(value);
 
-  if (relayed && !(await offThisComputer(url.href, resolve)))
+  if (relayed && !(await offThisComputer(url.href, resolve))) {
     throw new BrowserRefusal(ADDRESS_REFUSED, { code: 'refused', reason: 'address' });
+  }
 
   const file = url.protocol === 'file:' && !sandboxed;
 
-  if (!file && !['http:', 'https:'].includes(url.protocol))
+  if (!file && !['http:', 'https:'].includes(url.protocol)) {
     throw new Error(
       sandboxed
         ? 'A sandboxed conversation opens only HTTP(S) addresses.'
         : 'Only HTTP(S) and file:// addresses open in the browser.',
     );
+  }
 
   return url;
 };
 
 const text = (value: unknown, limit = 2048) => {
-  if (typeof value !== 'string' || !value || value.length > limit || /\p{Cc}/u.test(value))
+  if (typeof value !== 'string' || !value || value.length > limit || /\p{Cc}/u.test(value)) {
     throw new Error('Invalid browser identifier or URL.');
+  }
 
   return value;
 };
@@ -148,10 +154,11 @@ const MAX_ADDRESS = 8192;
 
 // A page's own address, which a page can make as long as it likes.
 const address = (value: unknown) => {
-  if (typeof value === 'string' && value.length > MAX_ADDRESS)
+  if (typeof value === 'string' && value.length > MAX_ADDRESS) {
     throw new Error(
       `The page's address is longer than ${MAX_ADDRESS} characters, more than the screen tools read. Open a shorter address with screen_open.`,
     );
+  }
 
   return text(value, MAX_ADDRESS);
 };
@@ -265,8 +272,9 @@ const redactor = (privateValues: Set<string>, hiddenValues: string[] = []): Scru
     (a, b) => b.length - a.length,
   );
 
-  if (values.length > 512 || values.join('').length > 65536)
+  if (values.length > 512 || values.join('').length > 65_536) {
     throw new Error('Too many private field values to produce a safe snapshot.');
+  }
 
   const pattern = values.length
     ? new RegExp(values.map(escapeStringRegexp).join('|'), 'gu')
@@ -310,7 +318,7 @@ export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promis
 
   if (owned?.size === 0) return [];
 
-  const data = await metadata(endpoint, signal ?? AbortSignal.timeout(10000));
+  const data = await metadata(endpoint, signal ?? AbortSignal.timeout(10_000));
 
   if (!Array.isArray(data)) throw new Error('Invalid Chrome page list.');
 
@@ -357,15 +365,18 @@ export const withPage = async <T>(
 ) => {
   const page = (await pages(config, signal)).find((item) => item.id === pageId);
 
-  if (!page)
+  if (!page) {
     throw new BrowserRefusal(
       'Browser page not found. List this conversation’s screens with screen_list.',
       { code: 'not-found' },
     );
+  }
 
-  const cdp = await connect(page.debuggerUrl, signal ?? AbortSignal.timeout(10000), {
-    ...(maxBytes ? { maxBytes } : {}),
-  });
+  const cdp = await connect(
+    page.debuggerUrl,
+    signal ?? AbortSignal.timeout(10_000),
+    maxBytes ? { maxBytes } : {},
+  );
 
   try {
     const current = await frame(cdp);
@@ -390,17 +401,19 @@ export const safeUrl = (value: string) => {
 const navigationError = (error: unknown, url: string) => {
   const page = `The page at ${safeUrl(url)}`;
 
-  if (error instanceof CommandTimedOut && error.method === 'Page.navigate')
+  if (error instanceof CommandTimedOut && error.method === 'Page.navigate') {
     return new Error(
       `${page} took too long to start loading. The browser is open and the page may still load: find it with screen_list, then take a screen_snapshot or try screen_navigate again, and check the page’s server.`,
       { cause: error },
     );
+  }
 
-  if (error instanceof NavigationFailed)
+  if (error instanceof NavigationFailed) {
     return new Error(
       `${page} couldn't load${error.reason ? ` (${error.reason})` : ''}. The browser is open: check the page’s server, then try screen_navigate again on the page screen_list shows.`,
       { cause: error },
     );
+  }
 
   return error;
 };
@@ -468,8 +481,9 @@ const isolatedWorld = async (cdp: Cdp, frameId: string) => {
     typeof world.executionContextId !== 'number' ||
     !Number.isSafeInteger(world.executionContextId) ||
     world.executionContextId <= 0
-  )
+  ) {
     throw new Error('Invalid Chrome context.');
+  }
 
   return world.executionContextId;
 };
@@ -503,18 +517,20 @@ export const mutate = async (
     if (
       !observed ||
       !backendNodeId ||
-      Date.now() - observed.created > 120000 ||
+      Date.now() - observed.created > 120_000 ||
       !sameFrame(current, observed.frame)
-    )
+    ) {
       throw new BrowserRefusal('Stale browser node. Take a fresh snapshot.', STALE);
+    }
 
     const objectId = await isolatedObject(cdp, current.id, backendNodeId);
     const latest = await frame(cdp);
 
     await webUrl(latest.url, config);
 
-    if (!sameFrame(latest, observed.frame))
+    if (!sameFrame(latest, observed.frame)) {
       throw new BrowserRefusal('Page changed. Take a fresh snapshot.', STALE);
+    }
 
     const result = record(
       await cdp.send('Runtime.callFunctionOn', {
@@ -552,8 +568,9 @@ const hiddenContent = (tree: Record<string, unknown>[]) => {
     if (
       editable ||
       ['textbox', 'searchbox', 'combobox', 'spinbutton', 'slider'].includes(String(role))
-    )
+    ) {
       if (Array.isArray(ax.childIds)) descendants.push(...ax.childIds);
+    }
   }
 
   while (descendants.length) {
@@ -582,7 +599,7 @@ const pageNumbering = (
 ) => {
   const known = numbering.get(pageId);
 
-  if (known?.loaderId === current.loaderId && known.byBackend.size < 20000) return known;
+  if (known?.loaderId === current.loaderId && known.byBackend.size < 20_000) return known;
 
   const fresh: Numbering = { loaderId: current.loaderId, counter, byBackend: new Map() };
 
@@ -756,10 +773,11 @@ export const nodeParameter = str({ minLength: 1, maxLength: 100 });
 export const pageOf = (screen: string) => {
   const named = parseScreen(screen);
 
-  if (named.kind === 'device')
+  if (named.kind === 'device') {
     throw new Error(
       'That screen is a device, and this tool works on browser pages. A device takes screen_screenshot, screen_click, screen_type, screen_swipe and screen_press.',
     );
+  }
 
   return named.id;
 };

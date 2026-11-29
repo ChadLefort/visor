@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { requiresRepository, type Ticket } from '@visor/shared/types';
+import { requiresRepository } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import type * as React from 'react';
@@ -22,7 +23,7 @@ export const TicketRepository: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
 
   if (!requiresRepository(ticket)) return null;
 
-  if (ticket.workspace || !ticket.repository)
+  if (ticket.workspace || !ticket.repository) {
     return (
       <div className="context-property">
         <span>Project</span>
@@ -31,6 +32,7 @@ export const TicketRepository: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
         </span>
       </div>
     );
+  }
 
   return (
     <div className="field ticket-repository">

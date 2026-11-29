@@ -8,10 +8,12 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import type { Message } from '@visor/shared/types';
 
 import { generatedImagesFolder } from '~/server/images/folder';
-import { SplitDoc, type StoredRun } from '~/server/orchestration/documents';
+import { SplitDoc } from '~/server/orchestration/documents';
+import type { StoredRun } from '~/server/orchestration/documents';
 import type { Config } from '~/server/runtime/config';
 import { snapshotMessages } from '~/server/runtime/snapshot/snapshot-messages';
-import { removeMessageUploads, type Uploads } from '~/server/uploads/uploads';
+import { removeMessageUploads } from '~/server/uploads/uploads';
+import type { Uploads } from '~/server/uploads/uploads';
 import { ItemDoc } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
 
@@ -99,11 +101,12 @@ const refuseChangedRuns = (seen: readonly string[] | undefined, going: readonly 
       seen,
       going.map((run) => run.key),
     )
-  )
+  ) {
     throw new WorkflowControlError(
       'stale',
       'Its runs changed since you looked. Look again, then press Remove.',
     );
+  }
 };
 
 export const createChatRemoval = ({
@@ -143,11 +146,12 @@ export const createChatRemoval = ({
       });
     }
 
-    for (const run of going.filter((each) => !each.instance))
+    for (const run of going.filter((each) => !each.instance)) {
       await removeChat(run.key).catch(() => {
         logger.warning('Chat removal could not remove one of its runs.');
         stayed.push(`${run.title} couldn't be removed, so it stays here.`);
       });
+    }
 
     return stayed;
   };

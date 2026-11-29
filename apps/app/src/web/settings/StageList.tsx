@@ -1,10 +1,12 @@
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Plus } from 'lucide-react';
-import { type FC, useId } from 'react';
+import { useId } from 'react';
+import type { FC } from 'react';
 
 import { stageFork, stageSteps } from './stage-lanes';
-import { type StageDraft, stageLabel, stageTags } from './workflow-draft';
+import { stageLabel, stageTags } from './workflow-draft';
+import type { StageDraft } from './workflow-draft';
 
 type StageListProps = {
   stages: readonly StageDraft[];

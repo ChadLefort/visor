@@ -11,12 +11,13 @@ export const ProjectRowBones: FC<{ editable: boolean }> = ({ editable }) => {
   const count = useRememberedCount('projects', 1);
   const heights = useRememberedHeights('settings:projects');
 
-  if (!count)
+  if (!count) {
     return (
       <p className="repository-list-empty" {...skeleton('Loading projects')}>
         <Bone width="70%" />
       </p>
     );
+  }
 
   return (
     <ul className="repository-list" {...skeleton('Loading projects')}>

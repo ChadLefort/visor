@@ -5,10 +5,10 @@ import { runCapture } from '@visor/cli-shared/utils/shell';
 import {
   copilotBillingPath,
   parseUsageAccounts,
-  type ProviderUsageErrorReason,
   USAGE_ACCOUNTS_FILE,
   usageShare,
 } from '@visor/shared/models/provider-usage';
+import type { ProviderUsageErrorReason } from '@visor/shared/models/provider-usage';
 import { z } from 'zod';
 
 import { formatResetDate } from '../formatting';
@@ -80,17 +80,20 @@ const failed = (
 ): ProviderResult => ({ ...createProviderErrorResult(provider, message), ...extra });
 
 const readFailure = (organization: string, status: number) => {
-  if (status === 401)
+  if (status === 401) {
     return failed('Sign in to the GitHub CLI again with gh auth login.', { signInRequired: true });
+  }
 
-  if (status === 429)
+  if (status === 429) {
     return failed('GitHub is limiting reads for now.', { errorReason: 'rate-limited' });
+  }
 
-  if (status === 403 || status === 404)
+  if (status === 403 || status === 404) {
     return failed(
       `Your GitHub CLI login can't read ${organization}'s billing. Sign in as an owner or billing manager.`,
       { errorReason: 'provider-error' },
     );
+  }
 
   return failed('GitHub answered with an error.', { errorReason: 'provider-error' });
 };
@@ -163,13 +166,15 @@ export const readCopilotOrganizationUsage = async (
     return error instanceof Error ? error : new Error('The GitHub CLI could not be run.');
   });
 
-  if (login instanceof Error)
+  if (login instanceof Error) {
     return failed('The GitHub CLI could not be run.', { errorReason: 'provider-error' });
+  }
 
-  if (!login)
+  if (!login) {
     return failed('Sign in to the GitHub CLI with gh auth login to read organization usage.', {
       signInRequired: true,
     });
+  }
 
   const org = encodeURIComponent(organization);
 
@@ -183,8 +188,9 @@ export const readCopilotOrganizationUsage = async (
 
     const parsed = SummarySchema.safeParse(await summary.json());
 
-    if (!parsed.success)
+    if (!parsed.success) {
       return failed('Usage data unavailable.', { errorReason: 'provider-error' });
+    }
 
     return copilotOrganizationResult(organization, parsed.data, await readSeats(seats));
   } catch {

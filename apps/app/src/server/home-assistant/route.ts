@@ -1,8 +1,8 @@
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
 import { Hono } from 'hono';
 
-import type { PublicEnv } from '~/lib/http/middleware.server';
-import { type ApiEnv, parsedBody } from '~/lib/http/middleware.server';
+import type { ApiEnv, PublicEnv } from '~/lib/http/middleware.server';
+import { parsedBody } from '~/lib/http/middleware.server';
 import { readBody } from '~/lib/http/response.server';
 import { parseHomeAssistantUpdate } from '~/server/home-assistant/config';
 

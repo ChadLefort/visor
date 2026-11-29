@@ -130,10 +130,11 @@ export const fallbackSections = (target: EventTarget | null): ContextMenuItem[][
   const sections: ContextMenuItem[][] = [];
   const selected = window.getSelection()?.toString().trim();
 
-  if (selected)
+  if (selected) {
     sections.push([
       { id: 'copy', label: 'Copy', icon: Copy, shortcut: '⌘C', onAction: () => copy(selected) },
     ]);
+  }
 
   const link = target.closest('a[href]');
 

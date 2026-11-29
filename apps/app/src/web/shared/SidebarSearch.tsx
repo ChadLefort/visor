@@ -2,7 +2,8 @@ import { useCommands } from '@visor/ui/commands/registry';
 import { Button, Input } from '@visor/ui/controls';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { Search, X } from 'lucide-react';
-import { type FC, type FocusEvent, type Ref, use, useId, useRef, useState } from 'react';
+import { use, useId, useRef, useState } from 'react';
+import type { FC, FocusEvent, Ref } from 'react';
 import { SearchField } from 'react-aria-components';
 import { createPortal } from 'react-dom';
 

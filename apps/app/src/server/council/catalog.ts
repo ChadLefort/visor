@@ -8,12 +8,11 @@ import { isMissing } from '@visor/shared/fs-errors';
 
 import {
   DEFINITION_COUNT_LIMIT,
-  type DefinitionScope,
   loadDefinitions,
   readFrontmatter,
   readStampedFile,
-  type StampCache,
 } from '~/server/workflow/definition-catalog';
+import type { DefinitionScope, StampCache } from '~/server/workflow/definition-catalog';
 
 import { lineupOf } from './lineup';
 
@@ -47,10 +46,11 @@ export const parsePrompt = (content: string): ParsedPrompt => {
   if (read.kind === 'missing') return { kind: 'other' };
 
   // Front matter that doesn't parse is a council's only when it says so.
-  if (read.kind === 'malformed')
+  if (read.kind === 'malformed') {
     return /^bestOfN\s*:/m.test(read.yaml)
       ? { kind: 'problem', problem: "Its front matter isn't valid YAML." }
       : { kind: 'other' };
+  }
 
   if (!Object.hasOwn(read.frontmatter, 'bestOfN')) return { kind: 'other' };
 
@@ -87,8 +87,9 @@ async function* markdownFiles(
     if (!real) continue;
 
     if (entry.name.endsWith('.md')) yield { real, file: prefix + entry.name.slice(0, -3) };
-    else if (depth < MAX_DEPTH && (entry.isDirectory() || entry.isSymbolicLink()))
+    else if (depth < MAX_DEPTH && (entry.isDirectory() || entry.isSymbolicLink())) {
       yield* markdownFiles(real, walk, `${prefix}${entry.name}/`, depth + 1);
+    }
   }
 }
 
@@ -123,12 +124,13 @@ export const councilOf = (
   const { description } = parsed.fields;
   const described = typeof description === 'string' && description.trim() ? { description } : {};
 
-  if (!DEFINITION_NAME.test(name))
+  if (!DEFINITION_NAME.test(name)) {
     return {
       ...described,
       problem: 'Name its file with letters, digits, dots, dashes or underscores.',
       body: '',
     };
+  }
 
   try {
     return { ...described, lineup: lineupOf(parsed.fields.bestOfN, reviewer), body: parsed.body };

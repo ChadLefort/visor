@@ -113,25 +113,28 @@ const COPY_PROBLEMS = {
 } as const;
 
 const logLaunchEnvironment = ({ from, changes, shell, copy }: LaunchEnvironment) => {
-  if (changes)
+  if (changes) {
     logger.info(
       'The login environment changed since the last launch ({names}). This backend keeps the one it started with; restart it to apply the change.',
       { names: describeEnvironmentChanges(changes) },
     );
+  }
 
-  if (shell)
+  if (shell) {
     logger.warning(
       from === 'last launch'
         ? "Visor couldn't read the login shell behind the backend ({reason}), so the backend runs with the environment from an earlier launch. Each launch says so until a read succeeds."
         : "Visor couldn't read the login shell while the window opened ({reason}), so the backend read it itself.",
       { reason: describeShellProblem(shell) },
     );
+  }
 
-  if (copy)
+  if (copy) {
     logger.warning('{problem}{code}', {
       problem: COPY_PROBLEMS[copy.problem],
       code: copy.code ? ` ${copy.code}` : '',
     });
+  }
 };
 
 export const logLaunchTiming = (timing: LaunchTiming) => {

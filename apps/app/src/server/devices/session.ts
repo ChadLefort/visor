@@ -1,7 +1,9 @@
 import type { DeviceInput, DevicePlatform } from '@visor/shared/devices';
 
-import { type Hub, hubFetch } from './hub';
-import { androidMessage, IOS_TAG, iosMessage, parseScreen, type Screen } from './input';
+import { hubFetch } from './hub';
+import type { Hub } from './hub';
+import { androidMessage, IOS_TAG, iosMessage, parseScreen } from './input';
+import type { Screen } from './input';
 
 const decoder = new TextDecoder();
 
@@ -109,8 +111,9 @@ export const openSession = async ({ hub, platform, id, onClose }: SessionOptions
       return () => watchers.delete(onPacket);
     },
     requestKeyframe: () => {
-      if (platform === 'android' && socket.readyState === WebSocket.OPEN)
+      if (platform === 'android' && socket.readyState === WebSocket.OPEN) {
         socket.send(JSON.stringify({ type: 'reset-video', ack: false }));
+      }
     },
     close: () => socket.close(),
   };

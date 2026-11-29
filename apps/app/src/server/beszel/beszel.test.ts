@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { configure, getConfig, type LogRecord } from '@logtape/logtape';
+import { configure, getConfig } from '@logtape/logtape';
+import type { LogRecord } from '@logtape/logtape';
 import { FRAME_SYSTEMS_MAX, FrameServersSchema } from '@visor/shared/frame-servers';
 import { serverNeeds, ServersOverviewSchema } from '@visor/shared/integrations/beszel';
 import {
@@ -160,8 +161,9 @@ test('a server’s page has its charts and its containers, busiest first', async
     series.sent,
     series.read,
     series.write,
-  ])
+  ]) {
     expect(list).toHaveLength(61);
+  }
 
   expect(detail.containers[0]).toEqual({
     name: 'immich-machine-learning',

@@ -18,7 +18,7 @@ const glados: ModelOption = {
   provider: 'aperture',
   id: 'glados',
   name: 'GLaDOS',
-  contextWindow: 100000,
+  contextWindow: 100_000,
   thinkingLevels: ['off'],
 };
 
@@ -51,8 +51,9 @@ const heldStars = () => {
 
     bodies.push(await request.json());
 
-    if ((await new Promise<'ok' | 'fail'>((settle) => held.push(settle))) === 'fail')
+    if ((await new Promise<'ok' | 'fail'>((settle) => held.push(settle))) === 'fail') {
       return Response.json({ error: 'Favorite storage unavailable.' }, { status: 503 });
+    }
 
     favorites = ['aperture/glados'];
 

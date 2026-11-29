@@ -1,11 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import {
-  OVERVIEW_RANGES,
-  type ServerCard,
-  type ServerRange,
-  type ServersOverview,
-} from '@visor/shared/integrations/beszel';
+import { OVERVIEW_RANGES } from '@visor/shared/integrations/beszel';
+import type { ServerCard, ServerRange, ServersOverview } from '@visor/shared/integrations/beszel';
 import { formatPercent, formatUsage, statusText } from '@visor/shared/integrations/beszel-format';
 import { BeszelIcon } from '@visor/ui/BrandIcons';
 import { relativeTime } from '@visor/ui/display-time';
@@ -14,7 +10,8 @@ import { Bone, range, skeleton, wave } from '@visor/ui/Skeleton';
 import { hasFields, persistedStore } from '@visor/ui/state/persisted';
 import { Empty } from '@visor/ui/ui';
 import { ExternalLink, TriangleAlert } from 'lucide-react';
-import { type FC, useEffect } from 'react';
+import { useEffect } from 'react';
+import type { FC } from 'react';
 import { useStore } from 'zustand';
 
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
@@ -145,8 +142,9 @@ const useRememberedShape = (overview?: ServersOverview) => {
       systems !== undefined &&
       notices !== undefined &&
       (systems !== current.systems || notices !== current.notices)
-    )
+    ) {
       shownShape.setState({ systems, notices });
+    }
   }, [systems, notices]);
 
   return {
@@ -234,19 +232,21 @@ const ConnectorsLink: FC = () => (
 );
 
 const NoSystems: FC<{ overview: ServersOverview }> = ({ overview }) => {
-  if (overview.error)
+  if (overview.error) {
     return (
       <Empty title="Visor can't read Beszel" action={<ConnectorsLink />}>
         {overview.error}
       </Empty>
     );
+  }
 
-  if (!overview.connected)
+  if (!overview.connected) {
     return (
       <Empty title="Connect Beszel" action={<ConnectorsLink />}>
         Add your Beszel hub and an API token in Connectors, and its systems show here.
       </Empty>
     );
+  }
 
   return (
     <Empty title="No systems yet" action={overview.url && <OpenBeszel url={overview.url} />}>

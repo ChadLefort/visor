@@ -140,8 +140,9 @@ describe('visor shell', () => {
       for (const label of ['Start', 'Jira', 'Deploy']) expect(frame).not.toContain(label);
 
       // Claude Code's usage row needs macOS or its credentials file, so it isn't checked here.
-      for (const label of ['GitHub', 'Worktrees', 'AI usage', 'Tools', 'Codex'])
+      for (const label of ['GitHub', 'Worktrees', 'AI usage', 'Tools', 'Codex']) {
         expect(frame).toContain(label);
+      }
 
       expect(frame).toContain('visor#88');
     },

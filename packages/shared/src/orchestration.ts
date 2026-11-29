@@ -1,23 +1,17 @@
 import * as z from 'zod/mini';
 
-import {
-  LinkedWaitingSchema,
-  ModelChoiceSchema,
-  RUN_STATES,
-  RunPeerSchema,
-  type Ticket,
-} from './types';
+import { LinkedWaitingSchema, ModelChoiceSchema, RUN_STATES, RunPeerSchema } from './types';
+import type { Ticket } from './types';
 import {
   enabledStages,
   findStage,
   runStages,
   StageIdSchema,
   withSplitLane,
-  type WorkflowConfig,
   WorkflowIdSchema,
   workflowLookup,
-  type WorkflowSettings,
 } from './workflow-config';
+import type { WorkflowConfig, WorkflowSettings } from './workflow-config';
 
 export const SPLIT_LINE_LIMIT = 12;
 

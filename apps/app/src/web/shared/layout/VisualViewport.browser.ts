@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 // Stays in Chrome: it proves the visual viewport's sizes and the page's real scroll positions.
 
@@ -78,11 +79,11 @@ const assertAligned = async (page: Page, height: number) => {
   expect(
     await page.evaluate(() => {
       const shell = document.querySelector('.app-shell')?.getBoundingClientRect();
-      const offsetTop = window.visualViewport?.offsetTop ?? NaN;
+      const offsetTop = window.visualViewport?.offsetTop ?? Number.NaN;
 
       return {
-        top: (shell?.top ?? NaN) - offsetTop,
-        bottom: (shell?.bottom ?? NaN) - offsetTop,
+        top: (shell?.top ?? Number.NaN) - offsetTop,
+        bottom: (shell?.bottom ?? Number.NaN) - offsetTop,
         scrollY,
       };
     }),

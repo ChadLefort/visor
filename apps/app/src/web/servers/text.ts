@@ -1,6 +1,7 @@
-import { type ServerRange } from '@visor/shared/integrations/beszel';
+import type { ServerRange } from '@visor/shared/integrations/beszel';
 import { formatPercent, formatUsage } from '@visor/shared/integrations/beszel-format';
-import { DISK_WARN_PERCENT, type ServerSystem } from '@visor/shared/integrations/beszel-system';
+import { DISK_WARN_PERCENT } from '@visor/shared/integrations/beszel-system';
+import type { ServerSystem } from '@visor/shared/integrations/beszel-system';
 
 export const RANGE_LABELS: Record<ServerRange, string> = {
   '1h': '1 hour',
@@ -20,8 +21,9 @@ export const RANGE_SPANS: Record<ServerRange, string> = {
 
 export const systemNotices = (systems: readonly ServerSystem[]) =>
   systems.flatMap((system) => {
-    if (system.status === 'down')
+    if (system.status === 'down') {
       return [{ system, text: `${system.name} is down. Beszel has lost touch with it.` }];
+    }
 
     const disks = [
       ...(system.diskPercent >= DISK_WARN_PERCENT

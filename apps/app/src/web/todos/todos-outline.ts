@@ -67,8 +67,9 @@ export const rememberOutline = (list: HTMLElement | null) => {
   const observer = new ResizeObserver(() => {
     const lines = read(list);
 
-    if (JSON.stringify(lines) !== JSON.stringify(outline.getState().lines))
+    if (JSON.stringify(lines) !== JSON.stringify(outline.getState().lines)) {
       outline.setState({ lines });
+    }
   });
 
   observer.observe(list);

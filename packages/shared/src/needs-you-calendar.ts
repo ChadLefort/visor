@@ -1,9 +1,12 @@
 import * as z from 'zod/mini';
 
-import { DEFAULT_REMINDER, type Reminder, REMINDER_LABELS, REMINDER_MINUTES } from './calendar';
-import { calendarKey, type CalendarSources } from './calendar-sources';
+import { DEFAULT_REMINDER, REMINDER_LABELS, REMINDER_MINUTES } from './calendar';
+import type { Reminder } from './calendar';
+import { calendarKey } from './calendar-sources';
+import type { CalendarSources } from './calendar-sources';
 import type { Todo } from './todo-list';
-import { sidebarLayout, type ViewId, viewOn } from './views';
+import { sidebarLayout, viewOn } from './views';
+import type { ViewId } from './views';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -200,7 +203,7 @@ const eventWording = (event: Occurrence, start: number, minutes: number, timeZon
   const { time, calendar } = event;
   const soon = minutes > 0 ? `In ${duration(minutes)}` : undefined;
 
-  if (time.kind === 'all-day')
+  if (time.kind === 'all-day') {
     return {
       at: time.startDate,
       label: 'All day',
@@ -208,6 +211,7 @@ const eventWording = (event: Occurrence, start: number, minutes: number, timeZon
       reason: calendar,
       detail: `${shortDay(start, timeZone)}, all day · ${calendar}`,
     };
+  }
 
   const until = clock(Date.parse(time.end), timeZone);
 

@@ -12,7 +12,8 @@ import {
   MessageSquare,
   SquareKanban,
 } from 'lucide-react';
-import { type FC, type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { FC, ReactNode } from 'react';
 import {
   Autocomplete,
   Collection,
@@ -21,26 +22,19 @@ import {
   MenuItem,
   MenuSection,
   SearchField,
-  type Selection,
   Text,
 } from 'react-aria-components';
+import type { Selection } from 'react-aria-components';
 
 import { ProjectIcon } from '~/web/chats/projects/ProjectIcon';
 import { PullStatus } from '~/web/github/parts';
 import { JiraStatus } from '~/web/jira/JiraStatus';
 
 import type { LinkChoice, LinkKind, PullResult, TicketResult } from './link-choice';
-import { itemChoice, linkGroups, type LinkItem } from './link-groups';
-import {
-  type ChatResult,
-  type Linked,
-  linkedId,
-  linkNoun,
-  type LinkOffer,
-  linkPrompt,
-  offered,
-  type TodoResult,
-} from './offer';
+import { itemChoice, linkGroups } from './link-groups';
+import type { LinkItem } from './link-groups';
+import { linkedId, linkNoun, linkPrompt, offered } from './offer';
+import type { ChatResult, Linked, LinkOffer, TodoResult } from './offer';
 import { useLinkSearch } from './useLinkSearch';
 
 const pullName = ({ repository, number }: PullResult) =>

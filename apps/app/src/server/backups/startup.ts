@@ -3,27 +3,28 @@ import { statfs } from 'node:fs/promises';
 import { getLogger } from '@logtape/logtape';
 import type { BackupMade, BackupResult } from '@visor/shared/backups';
 import { knownCommit } from '@visor/shared/build-version';
-import { type Platform } from '@visor/shared/profile-files.node';
+import type { Platform } from '@visor/shared/profile-files.node';
 import { backupsFolder } from '@visor/shared/profile-folders.node';
 
 import { PROFILE_LOCK_STALE_MS, profileHeld } from '~/server/database/owned-store';
 import { sharedProfilePaths } from '~/server/database/profile-paths';
 import { configureLogging } from '~/server/logging/logging';
 
-import { type BackupPlace, createBackup, pruneAutomatic, removeUnfinished } from './backups';
+import { createBackup, pruneAutomatic, removeUnfinished } from './backups';
+import type { BackupPlace } from './backups';
 import { backupParts, copySize, piLeftOutNote } from './contents';
 import { piAgentFolder } from './place';
 import { restoreFromBackup, restoreSize } from './restore';
 import {
   clearPending,
   ensureBackupsFolder,
-  type Pending,
   readPending,
   readSettings,
   readState,
   writePending,
   writeState,
 } from './state';
+import type { Pending } from './state';
 
 const logger = getLogger(['visor', 'backend', 'backups']);
 
@@ -165,16 +166,19 @@ const report = async (result: BackupResult) => {
 const runAll = async (work: Work, pending: Pending | undefined, update: boolean) => {
   const results: BackupResult[] = [];
 
-  if (pending?.action === 'restore')
+  if (pending?.action === 'restore') {
     results.push(await attempt(work, 'restore', () => restore(work, pending.name)));
+  }
 
-  if (pending?.action === 'backup')
+  if (pending?.action === 'backup') {
     results.push(await attempt(work, 'backup', () => backUp(work, 'manual')));
+  }
 
   const backedUp = pending?.action === 'backup' && results[0]?.outcome === 'done';
 
-  if (update && !backedUp)
+  if (update && !backedUp) {
     results.push(await attempt(work, 'backup', () => backUp(work, 'update')));
+  }
 
   return results;
 };

@@ -1,7 +1,8 @@
 import type { McpServer } from '@agentclientprotocol/sdk/unstable';
 import type { Context } from '@earendil-works/chord/context';
 import type { JsonValue } from '@earendil-works/chord/json';
-import { defineTool, ProviderDoc, type ToolExecutionApi } from '@earendil-works/pi-durable';
+import { defineTool, ProviderDoc } from '@earendil-works/pi-durable';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { arr, obj, opt, str } from '@earendil-works/pi-schema';
 import { getLogger } from '@logtape/logtape';
 import type { TurnDetails, TurnStep } from '@visor/shared/agent-turn';
@@ -44,7 +45,7 @@ const merge = (steps: TurnStep[], event: Extract<TurnEvent, { type: 'tool' | 'pl
   const index = steps.findIndex((step) => step.type === 'tool' && step.id === event.id);
   const known = steps[index];
 
-  if (known?.type === 'tool')
+  if (known?.type === 'tool') {
     steps[index] = {
       ...known,
       title: event.title || known.title,
@@ -55,7 +56,7 @@ const merge = (steps: TurnStep[], event: Extract<TurnEvent, { type: 'tool' | 'pl
       input: event.input ?? known.input,
       edits: event.edits ?? known.edits,
     };
-  else steps.push({ ...event, kind: event.kind ?? 'other', status: event.status ?? 'pending' });
+  } else steps.push({ ...event, kind: event.kind ?? 'other', status: event.status ?? 'pending' });
 };
 
 export type TurnParts = {

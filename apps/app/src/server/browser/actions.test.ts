@@ -10,7 +10,8 @@ import { createBrowserActions, sharedDevServers } from './actions';
 import type { DesktopBrowsers } from './desktop';
 import type { DevServer } from './dev-servers';
 import { createChatPanes } from './panes';
-import { MAC, paneBrowser, type PaneCall, relayedPanesFixture } from './relay/link.fixture';
+import { MAC, paneBrowser, relayedPanesFixture } from './relay/link.fixture';
+import type { PaneCall } from './relay/link.fixture';
 
 afterEach(() => {
   setSystemTime();

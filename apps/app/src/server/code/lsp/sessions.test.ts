@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { languageServer } from './servers';
-import { type LspSessions } from './sessions';
+import type { LspSessions } from './sessions';
 import { createTrackedLspSessions } from './sessions.fixture';
 
 const cleanups: (() => Promise<unknown> | void)[] = [];
@@ -149,9 +149,9 @@ it('gets real type errors out of TypeScript’s own server', async () => {
     message: (reply) => {
       const parsed = JSON.parse(reply);
 
-      if (parsed.id !== undefined && parsed.method)
+      if (parsed.id !== undefined && parsed.method) {
         sessions.write(id, JSON.stringify({ jsonrpc: '2.0', id: parsed.id, result: null }));
-      else if (parsed.id !== undefined) replies.set(parsed.id, parsed);
+      } else if (parsed.id !== undefined) replies.set(parsed.id, parsed);
     },
     ended: () => {},
   });

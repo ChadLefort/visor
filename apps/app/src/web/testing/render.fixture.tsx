@@ -2,23 +2,22 @@ import { expect } from 'bun:test';
 
 import type { QueryClient } from '@tanstack/react-query';
 import {
-  type AnyRootRoute,
-  type AnyRoute,
   createMemoryHistory,
   createRootRoute,
   createRoute,
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import type { AnyRootRoute, AnyRoute } from '@tanstack/react-router';
 import { act, waitFor } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/dashboard';
 import {
   renderComponent,
-  type RenderOptions,
   restoreAfterTest,
   setTestTimeZone,
   testQueryClient,
 } from '@visor/testing/render.fixture';
+import type { RenderOptions } from '@visor/testing/render.fixture';
 import type { ReactElement } from 'react';
 
 import type { DesktopBrowserBridge } from '~/desktop/interactions';

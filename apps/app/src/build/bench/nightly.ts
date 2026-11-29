@@ -2,7 +2,8 @@ import { mkdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
 import { root } from './build';
-import { BASELINE, type Outcome, runBench } from './cli';
+import { BASELINE, runBench } from './cli';
+import type { Outcome } from './cli';
 import type { Change } from './compare';
 import { DEFAULT_HISTORY, historyValue, metricGroup, nightlyHistory } from './history';
 import { formatValue, table } from './metrics';
@@ -14,7 +15,7 @@ const compact = (value: string, limit: number) => {
   return `${value.slice(0, limit - 16)}\n[truncated]`;
 };
 
-const oneLine = (value: string) => value.replace(/\s+/g, ' ').trim();
+const oneLine = (value: string) => value.replaceAll(/\s+/g, ' ').trim();
 
 export const formatWarning = (status: string, reason: string) =>
   [
@@ -88,7 +89,7 @@ export const formatNightly = async (
     ),
   ].join(',');
 
-  const quotedBaseline = `'${baseline.replaceAll("'", "'\\''")}'`;
+  const quotedBaseline = `'${baseline.replaceAll("'", String.raw`'\''`)}'`;
 
   const report = [
     `Bench nightly: ${regressed.length ? `${regressed.length} regressed metric(s)` : outcome.status} at ${outcome.result.sha.slice(0, 12)}`,
@@ -106,7 +107,10 @@ export const formatNightly = async (
     'Metric meanings: docs/internal/bench.md',
   ].join('\n\n');
 
-  const path = join(dirname(history), `nightly-${outcome.result.date.replace(/[:.]/g, '-')}.txt`);
+  const path = join(
+    dirname(history),
+    `nightly-${outcome.result.date.replaceAll(/[:.]/g, '-')}.txt`,
+  );
 
   await mkdir(dirname(history), { recursive: true });
   await Bun.write(path, `${report}\n\nDemo startup log:\n${outcome.demoLog.join('\n')}\n`);
@@ -140,7 +144,7 @@ export const runNightly = async (args: string[]) => {
   return formatNightly(outcome, history, baseline, root);
 };
 
-if (import.meta.main)
+if (import.meta.main) {
   await withSignalCleanup(async () => {
     try {
       const report = await runNightly(process.argv.slice(2));
@@ -150,3 +154,4 @@ if (import.meta.main)
       console.log(formatWarning('failed', error instanceof Error ? error.message : String(error)));
     }
   });
+}

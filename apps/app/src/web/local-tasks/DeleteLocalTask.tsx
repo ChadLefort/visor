@@ -3,7 +3,8 @@ import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { IconButton } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Trash2 } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import { useDeleteLocalTask } from './hooks';
 import './assets/delete-task.css';
@@ -86,7 +87,7 @@ export const DeleteLocalTask: FC<DeleteLocalTaskProps> = ({
         error={actions.error}
         confirmDisabled={changed}
         onConfirm={() => {
-          actions.mutate({ revision: revision });
+          actions.mutate({ revision });
         }}
       >
         <p>Remove “{task.title}” from the sidebar? Running work stops; the worktree is kept.</p>

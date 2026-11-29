@@ -8,13 +8,8 @@ import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import type { JsonRpcMessage } from '@earendil-works/pi-mcp';
 import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
 
-import {
-  createMcpServers,
-  type McpServerConfig,
-  mcpToolName,
-  readMcpConfig,
-  toolExposure,
-} from './servers';
+import { createMcpServers, mcpToolName, readMcpConfig, toolExposure } from './servers';
+import type { McpServerConfig } from './servers';
 
 const folders: string[] = [];
 
@@ -31,13 +26,13 @@ const fakeServer = (tools: string[]) => () => {
   server.onMessage((message) => {
     if (!('id' in message) || !('method' in message)) return;
 
-    if (message.method === 'initialize')
+    if (message.method === 'initialize') {
       reply(message.id, {
         protocolVersion: '2025-06-18',
         capabilities: { tools: {} },
         serverInfo: { name: 'fake', version: '1.0.0' },
       });
-    else if (message.method === 'tools/list')
+    } else if (message.method === 'tools/list') {
       reply(message.id, {
         tools: tools.map((name) => ({
           name,
@@ -45,10 +40,11 @@ const fakeServer = (tools: string[]) => () => {
           inputSchema: { type: 'object', properties: { query: { type: 'string' } } },
         })),
       });
-    else if (message.method === 'tools/call')
+    } else if (message.method === 'tools/call') {
       reply(message.id, {
         content: [{ type: 'text', text: `called ${JSON.stringify(message.params)}` }],
       });
+    }
   });
   void server.start();
 

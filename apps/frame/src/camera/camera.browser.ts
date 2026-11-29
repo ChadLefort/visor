@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { DEFAULT_FRAME_LAYOUT, type FrameCard } from '@visor/shared/frame';
+import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame';
+import type { FrameCard } from '@visor/shared/frame';
 
 import { expect, FRAME_SCREEN, pauseClock, photoShown, test } from '../testing/frame.fixture';
 import type { FrameServer } from '../testing/server.fixture';
@@ -179,9 +180,9 @@ test('a big camera card plays while its tab shows and lets go 10 s after it hide
   await pauseClock(page);
   await page.getByRole('button', { name: 'Back to photos' }).tap();
   await expect(page.locator('.header')).toBeHidden();
-  await page.clock.runFor(9_000);
+  await page.clock.runFor(9000);
   expect(open(frame)).toHaveLength(1);
-  await page.clock.runFor(1_000);
+  await page.clock.runFor(1000);
   await expect.poll(() => open(frame).length).toBe(0);
   expect(frame.cameraSessions).toHaveLength(1);
 });

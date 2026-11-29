@@ -3,7 +3,8 @@ import { Button } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { Bone, range, skeleton } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
-import { type FC, useId, useState } from 'react';
+import { useId, useState } from 'react';
+import type { FC } from 'react';
 
 import { useRememberCounts, useRememberedCount } from '~/web/settings/remembered-counts';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
@@ -64,12 +65,13 @@ const ConnectedExtension: FC<ExtensionProps> = ({ pairing }) => {
 const ExtensionBones: FC = () => {
   const count = useRememberedCount('extensions', 0);
 
-  if (!count)
+  if (!count) {
     return (
       <p {...skeleton('Loading connected extensions')}>
         <Bone width="30%" />
       </p>
     );
+  }
 
   return (
     <ul className="settings-links" {...skeleton('Loading connected extensions')}>

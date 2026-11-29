@@ -29,8 +29,9 @@ export const materializeReleaseArchive = async (
       env: { ...env, PATH: `/opt/homebrew/bin:${SYSTEM_PATH}` },
     });
 
-    if (code !== 0)
+    if (code !== 0) {
       throw new Error(`Native release archive inspection failed: ${stderr.slice(0, 500)}`);
+    }
 
     return stdout;
   };
@@ -42,8 +43,9 @@ export const materializeReleaseArchive = async (
     paths.some(
       (path) => !path.startsWith(`${bundle}/`) || !allowedResourcePath(path.replace(/\/$/, '')),
     )
-  )
+  ) {
     throw new Error('Unsafe native release archive paths.');
+  }
 
   const types = (await inspect(['-tvf', archive])).trimEnd().split('\n');
 
@@ -58,10 +60,11 @@ export const materializeReleaseArchive = async (
     (entry) => !['-', 'd'].includes(entry[0] ?? '') && !allowedLink(entry),
   );
 
-  if (special.length)
+  if (special.length) {
     throw new Error(
       `Native release archive contains links or special files: ${special.slice(0, 10).join('; ')}`,
     );
+  }
 
   await inspect(['-xf', archive, '-C', destination, '--no-same-owner', '--no-same-permissions']);
 

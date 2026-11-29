@@ -16,7 +16,8 @@ import { useVimNavigation } from '~/web/vim/useVimNavigation';
 
 import type { LinkChoice } from './link-choice';
 import { LinkPicker } from './LinkPicker';
-import { type Linked, linkedValue, type LinkOffer } from './offer';
+import { linkedValue } from './offer';
+import type { Linked, LinkOffer } from './offer';
 
 import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
@@ -84,7 +85,7 @@ await router.load();
 
 const element = document.getElementById('root');
 
-if (element)
+if (element) {
   createRoot(element).render(
     <PreferencesProvider>
       <QueryClientProvider client={client}>
@@ -92,3 +93,4 @@ if (element)
       </QueryClientProvider>
     </PreferencesProvider>,
   );
+}

@@ -1,5 +1,7 @@
-import { type HomeCard, type HomeCardKind, homeCardsOf } from '@visor/shared/home-cards';
-import { type ViewId, viewOn } from '@visor/shared/views';
+import { homeCardsOf } from '@visor/shared/home-cards';
+import type { HomeCard, HomeCardKind } from '@visor/shared/home-cards';
+import { viewOn } from '@visor/shared/views';
+import type { ViewId } from '@visor/shared/views';
 
 import { useDashboardPart } from '~/web/data/dashboard';
 import { showSetting, usePendingSettings } from '~/web/settings/setting-changes';

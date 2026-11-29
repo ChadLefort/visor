@@ -7,8 +7,8 @@ import {
   TERMINAL_CHAT_EVENTS,
   TERMINAL_CHAT_LIMITS,
   TerminalChatKeyStepsSchema,
-  type TerminalChatSnapshot,
 } from '@visor/shared/terminal-chat';
+import type { TerminalChatSnapshot } from '@visor/shared/terminal-chat';
 import type { TerminalChatStatus } from '@visor/shared/terminal-harness';
 import { testQueryClient } from '@visor/testing/render.fixture';
 import { toastViews } from '@visor/ui/toast';
@@ -174,8 +174,9 @@ test('toggles into chat view, streams messages and tools, sends prompts, and swi
       handleRequest: async (request) => {
         const url = new URL(request.url);
 
-        if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST')
+        if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST') {
           return recordKeys(request, inputs);
+        }
       },
     },
   );
@@ -276,8 +277,9 @@ const openClaudeChat = async () => {
       handleRequest: async (request) => {
         const url = new URL(request.url);
 
-        if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST')
+        if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST') {
           return recordKeys(request, inputs);
+        }
       },
     },
   );
@@ -393,8 +395,9 @@ test('opens /models in terminal for OpenCode instead of sending an unsupported /
       handleRequest: async (request) => {
         const url = new URL(request.url);
 
-        if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST')
+        if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST') {
           return recordKeys(request, inputs);
+        }
       },
     },
   );
@@ -499,8 +502,9 @@ test('opens the terminal picker for a harness that cannot resume a session direc
       handleRequest: async (request) => {
         const url = new URL(request.url);
 
-        if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST')
+        if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST') {
           return recordKeys(request, inputs);
+        }
       },
     },
   );
@@ -857,11 +861,12 @@ test('restores the composer draft when sending a prompt fails and toasts termina
       handleRequest: (request) => {
         const url = new URL(request.url);
 
-        if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST')
+        if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST') {
           return new Response(JSON.stringify({ error: 'Terminal unavailable.' }), {
             status: 502,
             headers: { 'Content-Type': 'application/json' },
           });
+        }
       },
     },
   );

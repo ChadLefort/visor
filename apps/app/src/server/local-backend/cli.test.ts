@@ -332,13 +332,15 @@ test('sharing failures leave the backend running and report actionable recovery'
   for (const failure of ['discovery', 'control']) {
     const { client, dependencies } = cliFixture();
 
-    if (failure === 'discovery')
+    if (failure === 'discovery') {
       dependencies.discoverAddress.mockRejectedValue(new Error('offline'));
+    }
 
-    if (failure === 'control')
+    if (failure === 'control') {
       client.share = mock(async () => {
         throw new Error('Disable the current LAN sharing resource before enabling another.');
       });
+    }
 
     await expect(
       runBackendCli(['start', '--share', '--root', '/private/profile'], dependencies),

@@ -1,5 +1,7 @@
-import { createStore, type StoreApi } from 'zustand';
-import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
+import { createStore } from 'zustand';
+import type { StoreApi } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import type { StateStorage } from 'zustand/middleware';
 
 import { indexedDbStorage } from './indexeddb';
 

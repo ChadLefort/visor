@@ -1,4 +1,5 @@
-import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
 import {
   getAiUsageProviders,
   signedInPiUsageFamilies,
@@ -72,7 +73,7 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
     return map;
   }, new Map());
 
-  if (visor.data)
+  if (visor.data) {
     return {
       providers: visor.data.map((result) => ({
         id: result.id,
@@ -85,6 +86,7 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
       results: visor.data,
       refresh: () => queryClient.refetchQueries({ queryKey: ['ai-usage'], type: 'active' }),
     };
+  }
 
   const results = providers.flatMap((provider, index) => {
     const result = getProviderResult(provider, queries[index]);

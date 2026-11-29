@@ -3,14 +3,8 @@ import type { AgentStatus } from '@visor/shared/conversation';
 import { BRANCH_NAME } from '@visor/shared/github';
 import { findModel } from '@visor/shared/models/model-search';
 import { readThinkingCommand, SLASH_COMMANDS } from '@visor/shared/slash-commands';
-import {
-  hasRepository,
-  isChat,
-  type ModelOption,
-  stageNameOf,
-  type ThinkingLevel,
-  type Ticket,
-} from '@visor/shared/types';
+import { hasRepository, isChat, stageNameOf } from '@visor/shared/types';
+import type { ModelOption, ThinkingLevel, Ticket } from '@visor/shared/types';
 import { runCommand } from '@visor/ui/commands/registry';
 import { toast } from '@visor/ui/toast';
 
@@ -44,7 +38,7 @@ type CommandActions = {
 };
 
 const workflowCommands = (ticket: Ticket, actions: CommandActions): SlashCommand[] => {
-  if (isChat(ticket))
+  if (isChat(ticket)) {
     return ticket.repository && !ticket.workspace
       ? [
           {
@@ -52,14 +46,16 @@ const workflowCommands = (ticket: Ticket, actions: CommandActions): SlashCommand
             argument: '<branch>',
             description: 'Move this chat into its own worktree',
             run: (branch) => {
-              if (BRANCH_NAME.test(branch))
+              if (BRANCH_NAME.test(branch)) {
                 actions.send(
                   `Move into a worktree now: call prepare_workspace with branch "${branch}" and no services, then keep working there.`,
                 );
+              }
             },
           },
         ]
       : [];
+  }
 
   const auto = ticket.mode === 'auto';
 

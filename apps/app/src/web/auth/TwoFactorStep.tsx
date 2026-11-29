@@ -2,20 +2,19 @@ import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation } from '@tanstack/react-query';
 import {
   BACKUP_CODE_MAX_LENGTH,
-  type Session,
   TOTP_CODE_LENGTH,
   TRUST_DEVICE_DAYS,
-  type TwoFactorChallenge,
-  type TwoFactorMethod,
   TwoFactorVerifyBackupSchema,
   TwoFactorVerifyTotpSchema,
 } from '@visor/shared/auth';
+import type { Session, TwoFactorChallenge, TwoFactorMethod } from '@visor/shared/auth';
 import { errorText } from '@visor/ui/api';
 import { Button, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
 import { ArrowLeft, ArrowRight, Check, ShieldCheck } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Checkbox, Form, Label, Text, TextField } from 'react-aria-components';
 
 import { verifyTwoFactorBackupCode, verifyTwoFactorTotp } from './auth-client';

@@ -18,7 +18,7 @@ export const SSE_EVENTS = {
 } as const;
 
 export const SSE_STALE_MS = 15_000;
-export const SSE_BACKOFF_FIRST_MS = 1_000;
+export const SSE_BACKOFF_FIRST_MS = 1000;
 export const SSE_BACKOFF_MAX_MS = 30_000;
 
 export const VIEW_STREAMS = {

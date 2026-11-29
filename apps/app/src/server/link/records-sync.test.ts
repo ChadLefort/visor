@@ -52,7 +52,7 @@ type Node = {
 const group = () => {
   const nodes = new Map<string, Node>();
   const replies = { rewrite: (reply: unknown) => reply };
-  let clock = 1_000;
+  let clock = 1000;
 
   const fetcher = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(String(input));
@@ -60,8 +60,9 @@ const group = () => {
 
     if (!node?.online) throw new TypeError('fetch failed');
 
-    if (url.pathname === LINK_ACCEPT_PATH)
+    if (url.pathname === LINK_ACCEPT_PATH) {
       return Response.json(await node.service.accept(JSON.parse(String(init?.body))));
+    }
 
     const { caller, body } = receivedCall(node.service, input, init);
 
@@ -191,8 +192,9 @@ test('the newest edit wins everywhere, and a deletion stays deleted against a st
   macbook.copies.events.set('event-a', todo('event-a', 3, 'Standup, renamed'));
   await settle(imac, macbook);
 
-  for (const node of [tower, macbook, imac])
+  for (const node of [tower, macbook, imac]) {
     expect(titles(node, 'events')).toEqual({ 'event-a': 'Standup, moved' });
+  }
 
   imac.online = false;
   macbook.copies.events.set('event-a', { id: 'event-a', at: 9, deleted: true });
@@ -201,8 +203,9 @@ test('the newest edit wins everywhere, and a deletion stays deleted against a st
   imac.online = true;
   await settle(imac, macbook);
 
-  for (const node of [tower, macbook, imac])
+  for (const node of [tower, macbook, imac]) {
     expect(titles(node, 'events')).toEqual({ 'event-a': 'deleted' });
+  }
 });
 
 test('an instance that was offline settles its own changes and catches up when it returns', async () => {
@@ -273,11 +276,13 @@ test('large records travel a few at a time, each message within its size', async
 
   await tower.service.setSync({ todos: true });
 
-  for (let index = 0; index < 12; index += 1)
+  for (let index = 0; index < 12; index += 1) {
     tower.copies.todos.set(`todo-${index}`, todo(`todo-${index}`, 1, 'x'.repeat(1024 * 1024)));
+  }
 
-  for (let round = 0; round < 12 && macbook.copies.todos.size < 12; round += 1)
+  for (let round = 0; round < 12 && macbook.copies.todos.size < 12; round += 1) {
     await macbook.service.fire();
+  }
 
   expect(macbook.copies.todos.size).toBe(12);
 });
@@ -319,6 +324,7 @@ test('a record stamped far ahead is kept as of now, here and on the instance it 
   await settle(macbook, imac);
 
   // The clock these instances share counts up from a second past the epoch.
-  for (const node of [tower, imac])
+  for (const node of [tower, imac]) {
     expect(node.copies.todos.get('todo-ahead')?.at).toBeLessThan(10 * 60_000);
+  }
 });

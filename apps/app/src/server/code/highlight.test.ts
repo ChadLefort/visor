@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test';
 
 import { seedOf } from '@visor/editor/file-editor/file-syntax';
 import type { CodeFile } from '@visor/shared/code/code';
-import { type CodeHighlight, MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
+import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
+import type { CodeHighlight } from '@visor/shared/code/highlight';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
 
@@ -92,7 +93,7 @@ test('a file comes with its colors in the theme it names, laid over its own text
 
 test('a file not colored before is colored for it when there is time', async () => {
   const fresh = { ...onDisk, text: `${SOURCE}\n// colored on the way` };
-  const file = await withQuickColors(fresh, 'one-dark-pro', 5_000);
+  const file = await withQuickColors(fresh, 'one-dark-pro', 5000);
 
   expect('text' in file && file.highlight?.lines).toHaveLength(4);
 });

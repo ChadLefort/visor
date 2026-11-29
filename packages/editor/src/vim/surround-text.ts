@@ -1,4 +1,5 @@
-import { findBracket, findQuoted, findTextObject, type TextRange } from './vim-text-objects';
+import { findBracket, findQuoted, findTextObject } from './vim-text-objects';
+import type { TextRange } from './vim-text-objects';
 
 export type Delimiters = { open: string; close: string };
 

@@ -48,8 +48,9 @@ const renderNotifications = async (
       handleRequest: async (request) => {
         const { pathname } = new URL(request.url);
 
-        if (pathname === '/api/push')
+        if (pathname === '/api/push') {
           return Response.json(view(enabled, initial.apnsRelay ?? true, initial.forward));
+        }
 
         if (pathname === '/api/push/apns/enabled') {
           if (initial.fail) return Response.json({ error: 'Relay failed.' }, { status: 500 });

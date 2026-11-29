@@ -1,13 +1,11 @@
 import { getLogger } from '@logtape/logtape';
 import type { FrameLayout } from '@visor/shared/frame';
-import {
-  FRAME_CAMERA_LIMITS,
-  type FrameCameraCandidate,
-  type FrameCameraClosed,
-  type FrameCameraConfig,
-  type FrameCameraEvent,
-} from '@visor/shared/frame-camera';
+import { FRAME_CAMERA_LIMITS } from '@visor/shared/frame-camera';
 import type {
+  FrameCameraCandidate,
+  FrameCameraClosed,
+  FrameCameraConfig,
+  FrameCameraEvent,
   FrameCameras as FrameCamerasSection,
   FrameCameraToday,
   FrameRing,
@@ -46,10 +44,13 @@ export type FrameCameraEventsSource = {
 export const cameraCards = (layout: FrameLayout): CameraCard[] => {
   const cards = new Map<string, boolean>();
 
-  for (const tab of layout.tabs)
-    for (const card of tabCards(tab))
-      if (card.kind === 'camera' && card.entity)
+  for (const tab of layout.tabs) {
+    for (const card of tabCards(tab)) {
+      if (card.kind === 'camera' && card.entity) {
         cards.set(card.entity, (cards.get(card.entity) ?? false) || card.ring !== false);
+      }
+    }
+  }
 
   return [...cards].map(([entity, ring]) => ({ entity, ring }));
 };
@@ -80,12 +81,27 @@ const BACKLOG = 64;
 
 const unknownSession = () => new RequestError('not-found', 'That camera session has ended.');
 
-const openSession = (
-  device: string,
+const startSessionTimers = (
   { sessionMs, followMs }: Limits,
   timer: Timer,
-  onEnd: (id: string) => void,
+  isFollowed: () => boolean,
+  onExpire: (reason: Reason) => void,
 ) => {
+  const cancelExpiry = timer(() => onExpire('expired'), sessionMs);
+
+  const cancelUnfollowed = timer(() => {
+    if (!isFollowed()) {
+      onExpire('unfollowed');
+    }
+  }, followMs);
+
+  return () => {
+    cancelExpiry();
+    cancelUnfollowed();
+  };
+};
+
+const openSession = (device: string, limits: Limits, timer: Timer, onEnd: (id: string) => void) => {
   const id = crypto.randomUUID();
   const backlog: FrameCameraEvent[] = [];
   let sink: FrameCameraSink | undefined;
@@ -93,11 +109,12 @@ const openSession = (
   let ended = false;
 
   const end = (reason: Reason) => {
-    if (ended) return;
+    if (ended) {
+      return;
+    }
 
     ended = true;
-    cancelExpiry();
-    cancelUnfollowed();
+    cancelTimers();
     onEnd(id);
     offer?.close();
     sink?.send({ event: 'closed', data: { reason } });
@@ -105,11 +122,7 @@ const openSession = (
     logger.debug('A frame camera session ended: {reason}.', { reason });
   };
 
-  const cancelExpiry = timer(() => end('expired'), sessionMs);
-
-  const cancelUnfollowed = timer(() => {
-    if (!sink) end('unfollowed');
-  }, followMs);
+  const cancelTimers = startSessionTimers(limits, timer, () => Boolean(sink), end);
 
   return {
     id,
@@ -117,19 +130,31 @@ const openSession = (
     ended: () => ended,
     end,
     connect: (next: CameraOffer) => {
-      if (ended) next.close();
-      else offer = next;
+      if (ended) {
+        next.close();
+      } else {
+        offer = next;
+      }
     },
     deliver: (event: FrameCameraEvent) => {
-      if (event.event === 'closed') return end(event.data.reason);
+      if (event.event === 'closed') {
+        return end(event.data.reason);
+      }
 
-      if (ended) return;
+      if (ended) {
+        return;
+      }
 
-      if (sink) sink.send(event);
-      else if (backlog.length < BACKLOG) backlog.push(event);
+      if (sink) {
+        sink.send(event);
+      } else if (backlog.length < BACKLOG) {
+        backlog.push(event);
+      }
     },
     candidate: async (candidate: FrameCameraCandidate) => {
-      if (!offer || ended) throw unknownSession();
+      if (!offer || ended) {
+        throw unknownSession();
+      }
 
       await offer.candidate(candidate);
     },
@@ -150,10 +175,14 @@ const openSession = (
       sink = next;
       before?.end();
 
-      for (const event of backlog.splice(0)) next.send(event);
+      for (const event of backlog.splice(0)) {
+        next.send(event);
+      }
 
       return () => {
-        if (sink === next) end('closed');
+        if (sink === next) {
+          end('closed');
+        }
       };
     },
   };
@@ -180,16 +209,21 @@ export const createFrameCameras = ({
   const find = (device: string, id: string) => {
     const session = sessions.get(id);
 
-    if (!session || session.device !== device) throw unknownSession();
+    if (!session || session.device !== device) {
+      throw unknownSession();
+    }
 
     return session;
   };
 
   const check = async (entity: string) => {
-    if (!source) throw new WorkflowControlError('unavailable', 'Connect Home Assistant first.');
+    if (!source) {
+      throw new WorkflowControlError('unavailable', 'Connect Home Assistant first.');
+    }
 
-    if (!(await allowed(entity)))
+    if (!(await allowed(entity))) {
       throw new RequestError('not-found', 'That camera is not on the frame.');
+    }
 
     return source;
   };
@@ -198,12 +232,17 @@ export const createFrameCameras = ({
   const makeRoom = (device: string) => {
     const own = [...sessions.values()].filter((session) => session.device === device);
 
-    for (const session of own.slice(0, Math.max(0, own.length - settings.perFrame + 1)))
+    for (const session of own.slice(0, Math.max(0, own.length - settings.perFrame + 1))) {
       session.end('replaced');
+    }
   };
 
   const endAll = (which: (session: Session) => boolean) => {
-    for (const session of [...sessions.values()]) if (which(session)) session.end('closed');
+    for (const session of sessions.values()) {
+      if (which(session)) {
+        session.end('closed');
+      }
+    }
   };
 
   return {
@@ -226,7 +265,9 @@ export const createFrameCameras = ({
       }
 
       // Closed while Home Assistant was answering.
-      if (session.ended()) throw unknownSession();
+      if (session.ended()) {
+        throw unknownSession();
+      }
 
       return session.id;
     },

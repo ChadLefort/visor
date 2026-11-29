@@ -1,10 +1,11 @@
 export const passwordPrompt = (label: string): Promise<string> => {
   const input = process.stdin;
 
-  if (!input.isTTY || !process.stdout.isTTY)
+  if (!input.isTTY || !process.stdout.isTTY) {
     throw new Error(
       'A local TTY is required. Passwords are never accepted in arguments or environment variables.',
     );
+  }
 
   process.stdout.write(label);
   input.setRawMode(true);
@@ -37,9 +38,9 @@ export const passwordPrompt = (label: string): Promise<string> => {
           return;
         }
 
-        if (character === '\u007f' || character === '\b')
+        if (character === '\u007f' || character === '\b') {
           password = [...password].slice(0, -1).join('');
-        else if (!/\p{Cc}/u.test(character) && password.length < 129) password += character;
+        } else if (!/\p{Cc}/u.test(character) && password.length < 129) password += character;
       }
     };
 

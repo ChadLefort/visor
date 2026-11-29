@@ -13,7 +13,7 @@ const conversation = (partial: string) => ({
   messages,
   partial,
   tools: [],
-  usage: { input: 18_400, output: 1_250 },
+  usage: { input: 18_400, output: 1250 },
   status: 'running',
 });
 

@@ -16,12 +16,8 @@ import { NameInput } from '@visor/cli-shared/views/worktrees/NameInput';
 import { useResultStepKeyboard } from '@visor/cli-shared/views/worktrees/useResultStepKeyboard';
 import { useReducer } from 'react';
 
-import {
-  WorktreeBaseSourceSelect,
-  WorktreeRefSelect,
-  type WorktreeScope,
-  WorktreeSourceSelect,
-} from './source';
+import { WorktreeBaseSourceSelect, WorktreeRefSelect, WorktreeSourceSelect } from './source';
+import type { WorktreeScope } from './source';
 
 type Step =
   | 'source'

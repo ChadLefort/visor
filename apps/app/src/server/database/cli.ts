@@ -67,8 +67,9 @@ const journalTags = async () => {
     typeof journal !== 'object' ||
     !('entries' in journal) ||
     !Array.isArray(journal.entries)
-  )
+  ) {
     throw new DatabaseCliError('The migration journal is unreadable.');
+  }
 
   return journal.entries.map((entry: unknown) => {
     if (
@@ -77,8 +78,9 @@ const journalTags = async () => {
       !('tag' in entry) ||
       typeof entry.tag !== 'string' ||
       !/^\d{4}_\w+$/.test(entry.tag)
-    )
+    ) {
       throw new DatabaseCliError('The migration journal has an unexpected entry.');
+    }
 
     return entry.tag;
   });
@@ -136,10 +138,11 @@ const owned = async <T>(work: () => Promise<T>) => {
   try {
     return await work();
   } catch (error) {
-    if (lockHeld(error))
+    if (lockHeld(error)) {
       throw new DatabaseCliError(
         'A running backend owns this database. Stop it first with bun run backend:stop.',
       );
+    }
 
     throw error;
   }

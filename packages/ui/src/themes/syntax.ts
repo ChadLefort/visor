@@ -1,4 +1,5 @@
-import { type Scheme, SYNTAX_THEMES, type SyntaxTheme } from '@visor/shared/appearance/themes';
+import { SYNTAX_THEMES } from '@visor/shared/appearance/themes';
+import type { Scheme, SyntaxTheme } from '@visor/shared/appearance/themes';
 import { createStore, useStore } from 'zustand';
 
 import { themeCache } from './cache';

@@ -36,8 +36,9 @@ export const linkedProfileFields = ({ store, principal, rename, photo }: LinkedP
   name: {
     read: async () => principal.name,
     write: async (value: unknown) => {
-      if (typeof value !== 'string')
+      if (typeof value !== 'string') {
         throw new WorkflowControlError('invalid-request', 'A linked name has to be text.');
+      }
 
       await rename(value);
     },
@@ -51,8 +52,9 @@ export const linkedProfileFields = ({ store, principal, rename, photo }: LinkedP
     write: async (value: unknown) => {
       if (value === null) await photo.remove();
       else if (typeof value === 'string') await photo.write(Buffer.from(value, 'base64'));
-      else
+      else {
         throw new WorkflowControlError('invalid-request', 'A linked photo has to be base64 text.');
+      }
     },
   },
   password: {
@@ -63,8 +65,9 @@ export const linkedProfileFields = ({ store, principal, rename, photo }: LinkedP
     write: async (value: unknown, replaced?: unknown) => {
       const password = LinkedPasswordSchema.safeParse(value);
 
-      if (!password.success)
+      if (!password.success) {
         throw new WorkflowControlError('invalid-request', 'A linked password has to be a hash.');
+      }
 
       const { hash, changed } = password.data;
       const before = LinkedPasswordSchema.safeParse(replaced).data;

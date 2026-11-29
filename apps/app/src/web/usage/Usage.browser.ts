@@ -40,7 +40,7 @@ const loaded = async (page: Page) => {
 for (const [width, isMobile] of [
   [390, true],
   [1440, false],
-] as const)
+] as const) {
   test.describe(`at ${width}px`, () => {
     test.use({ viewport: { width, height: 900 }, isMobile });
 
@@ -154,6 +154,7 @@ for (const [width, isMobile] of [
       }
     });
   });
+}
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 900 }, isMobile: true });
@@ -174,8 +175,9 @@ test.describe('on a phone', () => {
         const edge = card.getBoundingClientRect();
         const provider = card.querySelector('.limits-provider');
 
-        if (provider && provider.getClientRects().length !== 1)
+        if (provider && provider.getClientRects().length !== 1) {
           found.push(`${provider.textContent} wraps`);
+        }
 
         for (const window of card.querySelectorAll('.limits-window')) {
           const parts = [
@@ -205,19 +207,24 @@ test.describe('on a phone', () => {
             };
           });
 
-          for (const { text, box } of parts)
-            if (box.left < edge.left || box.right > edge.right)
+          for (const { text, box } of parts) {
+            if (box.left < edge.left || box.right > edge.right) {
               found.push(`${text} leaves its card`);
+            }
+          }
 
-          for (const [index, a] of parts.entries())
-            for (const b of parts.slice(index + 1))
+          for (const [index, a] of parts.entries()) {
+            for (const b of parts.slice(index + 1)) {
               if (
                 a.box.left < b.box.right &&
                 b.box.left < a.box.right &&
                 a.box.top < b.box.bottom &&
                 b.box.top < a.box.bottom
-              )
+              ) {
                 found.push(`${a.text} runs into ${b.text}`);
+              }
+            }
+          }
         }
       }
 

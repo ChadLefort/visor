@@ -1,8 +1,10 @@
 import { join } from 'node:path';
 
-import { BUILD_COMMIT, type BuildVersion, BuildVersionSchema } from '@visor/shared/build-version';
+import { BUILD_COMMIT, BuildVersionSchema } from '@visor/shared/build-version';
+import type { BuildVersion } from '@visor/shared/build-version';
 
-import { capture, type CaptureOptions } from '../src/server/processes/capture';
+import { capture } from '../src/server/processes/capture';
+import type { CaptureOptions } from '../src/server/processes/capture';
 import { SYSTEM_PATH } from './identity';
 import type { InfoPlist } from './info-plist';
 import { readBuild } from './runtime-integrity';

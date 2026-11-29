@@ -1,4 +1,5 @@
-import { type ConversationId, defineDoc, type Tx } from '@earendil-works/pi-durable';
+import { defineDoc } from '@earendil-works/pi-durable';
+import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 

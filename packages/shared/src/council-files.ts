@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 
-import { COUNCIL_SOURCES, type CouncilLineup } from './council';
+import { COUNCIL_SOURCES } from './council';
+import type { CouncilLineup } from './council';
 import {
   DefinitionTextSchema,
   NewDefinitionNameSchema,

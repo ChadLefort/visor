@@ -5,11 +5,14 @@ import { linkedPullUrls } from '@visor/shared/dashboard';
 import { GIT_API_ROOT } from '@visor/shared/git';
 import { isLoopbackAddress } from '@visor/shared/network';
 import { isApiPath } from '@visor/shared/web-shell';
-import { type Context, Hono } from 'hono';
+import { Hono } from 'hono';
+import type { Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
 
-import { type ApiEnv, apiHeaders, failure, requestLog } from '~/lib/http/middleware.server';
-import { json, type StreamHooks } from '~/lib/http/response.server';
+import { apiHeaders, failure, requestLog } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { json } from '~/lib/http/response.server';
+import type { StreamHooks } from '~/lib/http/response.server';
 import { readSyntaxTheme } from '~/server/appearance/appearance';
 import { createAppearanceRoutes } from '~/server/appearance/route';
 import { createArchiveRoutes } from '~/server/archive/route';
@@ -44,7 +47,8 @@ import { createCodeRoutes } from '~/server/code/route';
 import { knownKey, TICKET } from '~/server/conversations/paths';
 import { createCouncilListRoutes } from '~/server/council/route';
 import { createCronRoutes } from '~/server/crons/route';
-import { createEvents, type Events } from '~/server/dashboard/events';
+import { createEvents } from '~/server/dashboard/events';
+import type { Events } from '~/server/dashboard/events';
 import { createDashboardRoutes } from '~/server/dashboard/route';
 import { createDeployRoutes } from '~/server/deploy/route';
 import { createDeviceRoutes } from '~/server/devices/route';
@@ -104,10 +108,11 @@ import { createTicketRoutes } from '~/server/workflow/route';
 import { createWorkspaceRoutes } from '~/server/workspaces/route';
 
 const discardBody = (request: Request) => {
-  if (request.body && !request.body.locked)
+  if (request.body && !request.body.locked) {
     void request.body.cancel().catch(() => {
       // A refused request may already have an aborted or closed body.
     });
+  }
 };
 
 type AuthRoutes = ReturnType<typeof createAuthRoutes>;

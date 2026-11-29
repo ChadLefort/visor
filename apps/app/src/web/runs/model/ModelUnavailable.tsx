@@ -3,7 +3,8 @@ import { Button } from '@visor/ui/controls';
 import { TriangleAlert } from 'lucide-react';
 import type { FC } from 'react';
 
-import { type ChosenModel, type Unavailable, useRetryModel } from './availability';
+import { useRetryModel } from './availability';
+import type { ChosenModel, Unavailable } from './availability';
 
 type RetryModelProps = { model: ChosenModel; unavailable: Unavailable };
 

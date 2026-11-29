@@ -2,7 +2,8 @@ import { Facet } from '@codemirror/state';
 import type { CodeEditorConfig } from '@visor/shared/code/code';
 
 import { editorSettings } from '../settings/store';
-import { fileIndent, type IndentRule } from './indent';
+import { fileIndent } from './indent';
+import type { IndentRule } from './indent';
 import { languageSettings, setLanguageSettings } from './language-settings';
 import { languageName } from './status';
 import { setViewPreference, viewPreference } from './view-preferences';

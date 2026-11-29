@@ -2,13 +2,14 @@ import type { FileDiffMetadata } from '@pierre/diffs';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
 import { isNamedScope } from '@visor/shared/diff-scopes';
-import { type DiffScope, type NamedDiffScope } from '@visor/shared/types';
+import type { DiffScope, NamedDiffScope } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { Bone } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { GitBranch, RefreshCw } from 'lucide-react';
-import { type FC, type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { sendToConversation } from '~/web/code/ask-agent';
 import { useSnapshot } from '~/web/data/snapshots';

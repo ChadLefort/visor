@@ -10,24 +10,26 @@ import { withJsonFileLock, writeJsonFile } from '@visor/cli-shared/utils/json-fi
 import { isListening, isPortFree, READY_TIMEOUT_MS } from '@visor/cli-shared/utils/ports';
 import {
   ownsProcess as alive,
-  type ProcessOwner as Owner,
   ProcessOwnerSchema,
   readProcesses,
   readProcessOwner,
 } from '@visor/cli-shared/utils/process-owner';
+import type { ProcessOwner as Owner } from '@visor/cli-shared/utils/process-owner';
 import type { ManagedRequest } from '@visor/shared/managed-protocol';
-import {
-  type ManagedEndpoint as Endpoint,
-  ManagedEndpointSchema,
-  type ManagedPhone as PhoneEndpoint,
+import { ManagedEndpointSchema } from '@visor/shared/managed-services';
+import type {
+  ManagedEndpoint as Endpoint,
+  ManagedPhone as PhoneEndpoint,
 } from '@visor/shared/managed-services';
 import { z } from 'zod';
 
 import { isContainer } from '../containers/container';
-import { type ContainerRun, runContainer } from '../containers/run';
+import { runContainer } from '../containers/run';
+import type { ContainerRun } from '../containers/run';
 import { exists, hasPackages } from '../files';
 import { planServices } from '../plan';
-import { type Launch, ManagedError, type ManagedProvider } from '../provider';
+import { ManagedError } from '../provider';
+import type { Launch, ManagedProvider } from '../provider';
 import {
   awaitRoutes,
   ensureProxy,
@@ -38,7 +40,8 @@ import {
   serviceOrigin,
   writeRoutes,
 } from '../proxy/proxy';
-import { type WorkspaceFiles, workspaceFiles } from '../workspace-files';
+import { workspaceFiles } from '../workspace-files';
+import type { WorkspaceFiles } from '../workspace-files';
 
 const RecordedSchema = z.object({ ...ManagedEndpointSchema.shape, ...ProcessOwnerSchema.shape });
 
@@ -76,7 +79,7 @@ const reservationsSchema = z.object({ reservations: z.array(reservationSchema) }
 type Reservation = z.infer<typeof reservationSchema>;
 
 const STOP_TIMEOUT_MS = 10_000;
-const PORT_RELEASE_TIMEOUT_MS = 2_000;
+const PORT_RELEASE_TIMEOUT_MS = 2000;
 
 const readState = async (files: WorkspaceFiles): Promise<State | undefined> =>
   readFile(files.state, 'utf8').then(
@@ -243,8 +246,9 @@ const stopProcesses = async (services: Recorded[]) => {
   for (
     const deadline = Date.now() + STOP_TIMEOUT_MS;
     (await running()).length > 0 && Date.now() < deadline;
-  )
+  ) {
     await sleep(200);
+  }
 
   await signal('SIGKILL');
 };
@@ -457,8 +461,9 @@ const restartPlan = async (
         !state.services.some(({ service }) => service === id) ||
         !provider.services.some(({ id: service }) => service === id),
     )
-  )
+  ) {
     throw new ManagedError('Restart requires service ids already recorded in this workspace.');
+  }
 
   const selected = state.services.filter(({ service }) => requested.has(service));
 
@@ -466,8 +471,9 @@ const restartPlan = async (
     ({ service }) => requested.has(service),
   );
 
-  if (selected.some(({ service }) => !launches.some((launch) => launch.service === service)))
+  if (selected.some(({ service }) => !launches.some((launch) => launch.service === service))) {
     throw new ManagedError('The provider cannot launch every requested service.');
+  }
 
   return { requested, selected, launches };
 };
@@ -480,8 +486,9 @@ const restartWorkspace = async (
 ) => {
   const state = await readState(files);
 
-  if (!state?.services.length)
+  if (!state?.services.length) {
     throw new ManagedError('No managed services are recorded. Use managed start first.');
+  }
 
   const { requested, selected, launches } = await restartPlan(provider, input, state);
   const self = await readProcessOwner(process.pid);
@@ -493,10 +500,11 @@ const restartWorkspace = async (
 
     const occupied = await occupiedPort(selected);
 
-    if (occupied)
+    if (occupied) {
       throw new ManagedError(
         `Port ${occupied.port} for ${occupied.service} is still in use. No unowned process was stopped; free the port before retrying.`,
       );
+    }
 
     await launchServices(input.workspace, files, state.services, launches, state, () =>
       reserveState(input.workspace, state, self),
@@ -547,8 +555,9 @@ const reserveState = (workspace: string, state: State, starting?: Owner) =>
   reserve(workspace, async (reserved) => {
     const records = [...state.services, ...(state.phone ?? [])];
 
-    if (records.some(({ port }) => reserved.has(port)))
+    if (records.some(({ port }) => reserved.has(port))) {
       throw new ManagedError('A recorded port is reserved by another workspace.');
+    }
 
     return {
       workspace,
@@ -626,8 +635,9 @@ const startPhone = async (
   const existing = state.phone?.find((item) => item.service === service);
 
   if (existing && (await serving(existing))) {
-    if (foreground)
+    if (foreground) {
       throw new ManagedError(`${service} phone mode is already running on port ${existing.port}.`);
+    }
 
     return { endpoint: phoneEndpoint(existing) };
   }

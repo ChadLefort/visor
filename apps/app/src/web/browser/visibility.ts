@@ -1,11 +1,8 @@
 import { toast } from '@visor/ui/toast';
 
 import { switchHome } from '~/web/instances/useInstances';
-import {
-  setSidePaneOpen,
-  type SidePaneVisibility,
-  useSidePaneOpen,
-} from '~/web/runs/side-panes/state';
+import { setSidePaneOpen, useSidePaneOpen } from '~/web/runs/side-panes/state';
+import type { SidePaneVisibility } from '~/web/runs/side-panes/state';
 import { useTicketAction } from '~/web/runs/ticket-actions';
 import { windowName } from '~/web/shared/desktop-bridge';
 

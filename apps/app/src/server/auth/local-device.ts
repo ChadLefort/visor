@@ -32,8 +32,9 @@ const identityFor = async (store: OwnedStore, ownerId: string, identity: LocalId
     identity.uid < 0 ||
     !/^[a-f0-9]{64}$/.test(identity.device) ||
     !isPrivate(file, 'file', identity.uid)
-  )
+  ) {
     throw new Error('The current OS owner cannot establish local device trust.');
+  }
 
   const profile = store.path;
   const ino = file.ino.toString();
@@ -55,8 +56,9 @@ export const parseCredential = (value: unknown) => {
     typeof value.key !== 'string' ||
     !/^[A-Za-z0-9_-]{64}$/.test(value.key) ||
     Object.keys(value).length !== 3
-  )
+  ) {
     throw new Error('Private device credential is invalid.');
+  }
 
   return { id: value.id, key: value.key };
 };
@@ -91,8 +93,9 @@ export const verifyLocalDevice = async (
       !binding?.enabled ||
       binding.identity !== identity ||
       !/^[a-f0-9]{64}$/.test(binding.keyHash)
-    )
+    ) {
       return null;
+    }
 
     if (!keyMatches(binding.keyHash, value.key)) return null;
 
@@ -116,15 +119,21 @@ const requireOwnedBinding = (
     !binding ||
     !/^[a-f0-9]{64}$/.test(binding.keyHash) ||
     !keyMatches(binding.keyHash, value.key)
-  )
+  ) {
     throw new Error('Existing device proof cannot be safely invalidated.');
+  }
 };
 
 const requireSameFile = async (path: string, before: BigIntStats, uid: number) => {
   const current = await lstat(path, { bigint: true });
 
-  if (current.dev !== before.dev || current.ino !== before.ino || !isPrivate(current, 'file', uid))
+  if (
+    current.dev !== before.dev ||
+    current.ino !== before.ino ||
+    !isPrivate(current, 'file', uid)
+  ) {
     throw new Error('Existing device proof changed during revocation.');
+  }
 };
 
 export const revokeCurrentDeviceCredential = async (

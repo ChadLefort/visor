@@ -280,7 +280,7 @@ it('reads only switch requests', () => {
 
   for (const next of [
     '//evil',
-    '/\\\\evil',
+    String.raw`/\\evil`,
     'https://evil.example',
     '/%2f%2fevil',
     '/chat/../api/auth/sign-out',
@@ -321,7 +321,7 @@ it('reads only whole insets', () => {
     undefined,
   );
   expect(framedInsets({ type: 'visor:frame-insets', insets: { top: 62 } })).toBeUndefined();
-  expect(framedInsets({ type: 'visor:frame-insets', insets: { ...insets, top: NaN } })).toBe(
+  expect(framedInsets({ type: 'visor:frame-insets', insets: { ...insets, top: Number.NaN } })).toBe(
     undefined,
   );
   expect(framedInsets({ type: 'other', insets })).toBeUndefined();

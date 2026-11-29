@@ -1,5 +1,7 @@
-import { type LaunchColors, LaunchColorsSchema } from '@visor/shared/appearance/launch-colors';
-import { type WindowLook, WindowLookSchema } from '@visor/shared/appearance/window-look';
+import { LaunchColorsSchema } from '@visor/shared/appearance/launch-colors';
+import type { LaunchColors } from '@visor/shared/appearance/launch-colors';
+import { WindowLookSchema } from '@visor/shared/appearance/window-look';
+import type { WindowLook } from '@visor/shared/appearance/window-look';
 import { BrowserPartitionSchema } from '@visor/shared/browser-partition';
 import { isLinkedSignInPage } from '@visor/shared/link';
 import type { ViewId } from '@visor/shared/views';
@@ -7,23 +9,27 @@ import { isItemPage, settingsPage } from '@visor/shared/web-shell';
 import * as z from 'zod';
 
 import {
-  type DesktopBridgeTokens,
   desktopInstancesDelivery,
   desktopInteractionDelivery,
   desktopLookDelivery,
 } from './interaction-preload';
+import type { DesktopBridgeTokens } from './interaction-preload';
 import {
-  type DesktopFrameButtons,
-  type DesktopInstance,
-  type DesktopNavigationTarget,
-  type DesktopNotificationPermission,
   DesktopNotificationSchema,
   FolderRequestSchema,
   FrameButtonsSchema,
   PaneHostRequestSchema,
 } from './interactions';
-import { type MacPermissionAction, MacPermissionRequestSchema } from './mac-permissions';
-import { type MenuKeys, MenuKeysSchema, MenuViewsSchema } from './menu';
+import type {
+  DesktopFrameButtons,
+  DesktopInstance,
+  DesktopNavigationTarget,
+  DesktopNotificationPermission,
+} from './interactions';
+import { MacPermissionRequestSchema } from './mac-permissions';
+import type { MacPermissionAction } from './mac-permissions';
+import { MenuKeysSchema, MenuViewsSchema } from './menu';
+import type { MenuKeys } from './menu';
 import { classifyNavigation } from './navigation';
 
 type NativeInteractionAdapter = {
@@ -248,8 +254,9 @@ const handleInteraction = (context: InteractionContext, kind: unknown, payload: 
 
       return;
     case 'launch-colors':
-      if (z.validate(LaunchColorsSchema, payload))
+      if (z.validate(LaunchColorsSchema, payload)) {
         adapter.setLaunchColors?.({ background: payload.background, accent: payload.accent });
+      }
 
       return;
     case 'restart':
@@ -274,8 +281,9 @@ const handleInteraction = (context: InteractionContext, kind: unknown, payload: 
       return;
     case 'external':
       // Only plain http(s) links to other sites, whatever the page sends.
-      if (classifyNavigation(payload, view.home) === 'external')
+      if (classifyNavigation(payload, view.home) === 'external') {
         adapter.openExternal?.(String(payload));
+      }
   }
 };
 

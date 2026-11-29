@@ -1,4 +1,5 @@
-import { createPhoneHost, type PhoneWindow } from './phone-host';
+import { createPhoneHost } from './phone-host';
+import type { PhoneWindow } from './phone-host';
 
 export const recordingPhone = (document?: Document) => {
   const told: unknown[] = [];

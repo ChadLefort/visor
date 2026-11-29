@@ -4,7 +4,8 @@ import { DEFAULT_MCP_TIER, McpClientNameSchema, McpTierSchema } from '@visor/sha
 import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
 import { PortSchema } from '@visor/shared/network';
 
-import { parseSharingOverrides, type SharingOptions } from '~/server/sharing/sharing-runtime';
+import { parseSharingOverrides } from '~/server/sharing/sharing-runtime';
+import type { SharingOptions } from '~/server/sharing/sharing-runtime';
 
 import { strictArguments } from '../cli/arguments';
 
@@ -69,20 +70,23 @@ const mcpArguments = (rest: string[]) => {
   const paths = { ...backendPaths(values), json: values.json === true };
   const [group, action, name, ...extra] = positionals;
 
-  if (group === 'status' && action === undefined)
+  if (group === 'status' && action === undefined) {
     return { ...paths, mcp: { action: 'status' } } as const;
+  }
 
   if (group !== 'token' || extra.length) throw new Error(MCP_USAGE);
 
-  if (action === 'list' && name === undefined)
+  if (action === 'list' && name === undefined) {
     return { ...paths, mcp: { action: 'list' } } as const;
+  }
 
   const named = McpClientNameSchema.safeParse(name);
 
   if (!named.success) throw new Error(MCP_USAGE);
 
-  if (action === 'revoke')
+  if (action === 'revoke') {
     return { ...paths, mcp: { action: 'revoke', name: named.data } } as const;
+  }
 
   const tier = McpTierSchema.safeParse(values.tier ?? DEFAULT_MCP_TIER);
 
@@ -95,8 +99,9 @@ const INVALID_OPTION = 'Unsupported or invalid backend option. Use --help for ac
 const UNKNOWN_OPTION = 'Unsupported backend option. Use --help for accepted arguments.';
 
 const backendPaths = ({ root, resources }: { root?: string; resources?: string }) => {
-  if ([root, resources].some((path) => path !== undefined && !isAbsolute(path)))
+  if ([root, resources].some((path) => path !== undefined && !isAbsolute(path))) {
     throw new Error('Backend paths must be absolute.');
+  }
 
   return { ...(root ? { root } : {}), ...(resources ? { resourcesPath: resources } : {}) };
 };

@@ -81,16 +81,25 @@ const readChurn = async (folder: string | undefined, paths: string[], signal?: A
 
   const result = await captureGit(
     [
-      ...['-c', 'core.quotePath=false', '-C', folder, 'log', '--since=6.months.ago'],
-      ...['--format=', '--name-only', '--', ...paths.slice(0, 200)],
+      '-c',
+      'core.quotePath=false',
+      '-C',
+      folder,
+      'log',
+      '--since=6.months.ago',
+      '--format=',
+      '--name-only',
+      '--',
+      ...paths.slice(0, 200),
     ],
     { timeout: 5000, signal },
   ).catch(() => undefined);
 
   if (!result?.ok) return counts;
 
-  for (const path of result.stdout.split('\n'))
+  for (const path of result.stdout.split('\n')) {
     if (path) counts.set(path, (counts.get(path) ?? 0) + 1);
+  }
 
   return counts;
 };

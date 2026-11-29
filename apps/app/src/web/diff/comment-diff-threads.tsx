@@ -18,8 +18,9 @@ export const shownLine = (
 ) => {
   if (!file) return undefined;
 
-  for (let line = last; line >= first; line -= 1)
+  for (let line = last; line >= first; line -= 1) {
     if (diffLineText(file, side, line) !== undefined) return line;
+  }
 
   return undefined;
 };

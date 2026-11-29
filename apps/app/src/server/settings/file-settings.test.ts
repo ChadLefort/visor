@@ -17,7 +17,8 @@ import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 
-import { createSettingsRepository, type SettingsRepository } from './repository';
+import { createSettingsRepository } from './repository';
+import type { SettingsRepository } from './repository';
 
 const cleanups: (() => Promise<void> | void)[] = [];
 
@@ -64,7 +65,7 @@ const stow = async (path: string, text: string) => {
 const editUntilHeard = async (
   repository: SettingsRepository,
   write: () => Promise<void>,
-  timeoutMs = 5_000,
+  timeoutMs = 5000,
 ) => {
   const deadline = Date.now() + timeoutMs;
   let heard = false;

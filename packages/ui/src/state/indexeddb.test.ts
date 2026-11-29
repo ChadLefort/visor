@@ -3,6 +3,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { IDBFactory } from 'fake-indexeddb';
 
 import { indexedDbStorage } from './indexeddb';
+import type * as IndexedDbModule from './indexeddb';
 
 const real = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB');
 
@@ -11,8 +12,11 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  if (real) Object.defineProperty(globalThis, 'indexedDB', real);
-  else Reflect.deleteProperty(globalThis, 'indexedDB');
+  if (real) {
+    Object.defineProperty(globalThis, 'indexedDB', real);
+  } else {
+    Reflect.deleteProperty(globalThis, 'indexedDB');
+  }
 });
 
 // What the store held before idb-keyval, written the way it wrote it.
@@ -57,12 +61,14 @@ test('without IndexedDB it keeps nothing and stays quiet', async () => {
   try {
     const { indexedDbStorage: bare } = (await import(
       `./indexeddb.ts?without=${Date.now()}`
-    )) as typeof import('./indexeddb');
+    )) as typeof IndexedDbModule;
 
     await bare.setItem('visor:code:workspace', 'saved');
     expect(await bare.getItem('visor:code:workspace')).toBeNull();
     await bare.removeItem('visor:code:workspace');
   } finally {
-    if (fake) Object.defineProperty(globalThis, 'indexedDB', fake);
+    if (fake) {
+      Object.defineProperty(globalThis, 'indexedDB', fake);
+    }
   }
 });

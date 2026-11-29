@@ -17,13 +17,13 @@ import {
 import {
   setHandsBackAfter,
   setStageKind,
-  type StageDraft,
   stageLabel,
   stagesBase,
   stagesOf,
-  type WorkflowSlot,
 } from './workflow-draft';
-import { type SetStages, useFieldError, type WorkflowForm } from './workflow-form';
+import type { StageDraft, WorkflowSlot } from './workflow-draft';
+import { useFieldError } from './workflow-form';
+import type { SetStages, WorkflowForm } from './workflow-form';
 
 const KINDS = [
   { id: 'work', label: 'The work itself' },

@@ -1,15 +1,14 @@
-import {
-  type Assignment,
-  type Command,
-  type CommandArgument,
-  type For,
-  forEachChild,
-  parse,
-  type Redirect,
-  type Statement,
-  type SyntaxNode,
-  type Word,
-  type WordPart,
+import { forEachChild, parse } from 'unbash';
+import type {
+  Assignment,
+  Command,
+  CommandArgument,
+  For,
+  Redirect,
+  Statement,
+  SyntaxNode,
+  Word,
+  WordPart,
 } from 'unbash';
 
 export type ShellCommand = {
@@ -144,8 +143,9 @@ const assigned = ({ command, background }: Statement, bindings: Bindings): Bindi
 
   const next = unbound(bindings, command);
 
-  if (background || command.type !== 'Command' || command.name || command.suffix.length)
+  if (background || command.type !== 'Command' || command.name || command.suffix.length) {
     return next;
+  }
 
   for (const item of command.prefix) {
     if (item.type !== 'Assignment') continue;
@@ -170,9 +170,9 @@ const loopBindings = ({ name, wordlist, body }: For, bindings: Bindings): Bindin
     values.length &&
     values.every((value) => PLAIN.test(value)) &&
     !setsVariable(body, name.value)
-  )
+  ) {
     next.set(name.value, values);
-  else next.delete(name.value);
+  } else next.delete(name.value);
 
   return next;
 };
@@ -189,13 +189,15 @@ const joined = (lists: readonly (readonly string[] | undefined)[]) =>
 const partValues = (part: WordPart, bindings: Bindings): readonly string[] | undefined => {
   if (part.type === 'Literal' || part.type === 'SingleQuoted') return [part.value];
 
-  if (part.type === 'DoubleQuoted')
+  if (part.type === 'DoubleQuoted') {
     return joined(part.parts.map((child) => partValues(child, bindings)));
+  }
 
   if (part.type === 'SimpleExpansion') return bindings?.get(part.text.slice(1));
 
-  if (part.type === 'ParameterExpansion' && !part.prefix && !part.index && !part.operation)
+  if (part.type === 'ParameterExpansion' && !part.prefix && !part.index && !part.operation) {
     return bindings?.get(part.parameter);
+  }
 
   return undefined;
 };

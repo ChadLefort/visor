@@ -63,9 +63,11 @@ export const sizeOf = async (path: string): Promise<number> => {
 export const copySize = async (parts: BackupPart[], folderOf: (part: BackupPart) => string) => {
   let total = 0;
 
-  for (const part of parts)
-    for (const entry of await entriesOf(folderOf(part), part))
+  for (const part of parts) {
+    for (const entry of await entriesOf(folderOf(part), part)) {
       total += await sizeOf(join(folderOf(part), entry));
+    }
+  }
 
   return total;
 };

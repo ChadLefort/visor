@@ -10,8 +10,9 @@ export const ownedOrigin = (value: string) => {
     url.username ||
     url.password ||
     url.href !== `${url.origin}/`
-  )
+  ) {
     throw new Error('Desktop requires an explicit loopback origin.');
+  }
 
   return url.origin;
 };
@@ -23,8 +24,9 @@ export const classifyNavigation = (
   if (typeof value !== 'string') return 'reject';
 
   for (const character of value) {
-    if (character.charCodeAt(0) <= 32 || character.charCodeAt(0) === 127 || character === '\\')
+    if (character.charCodeAt(0) <= 32 || character.charCodeAt(0) === 127 || character === '\\') {
       return 'reject';
+    }
   }
 
   const url = webUrl(value);

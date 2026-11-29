@@ -1,4 +1,5 @@
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { RenamedOwnerSchema } from '@visor/shared/auth';
 import { OkSchema } from '@visor/shared/responses';
 import { post, request } from '@visor/ui/api';

@@ -18,7 +18,8 @@ import {
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
-import { type FC, type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { FC, ReactNode } from 'react';
 import { Form } from 'react-aria-components';
 
 import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';

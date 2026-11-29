@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { FrameSettingsUpdateSchema } from '@visor/shared/frame';
-import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 import * as z from 'zod/mini';
 
 import {
@@ -11,11 +12,11 @@ import {
 } from '../settings-layout.fixture';
 import {
   frameBackend,
-  type FrameRefusals,
   frameSetup,
   frameView,
   fullHomeView,
 } from './frame-settings-backend.fixture';
+import type { FrameRefusals } from './frame-settings-backend.fixture';
 
 type Size = readonly [number, number];
 
@@ -352,7 +353,7 @@ for (const size of [
   [1290, 700],
   [1440, 900],
   [1920, 1080],
-] as const)
+] as const) {
   test(`Settings, Frame and Edit screens fit a ${size.join(' by ')} window`, async ({
     page,
     openFixture,
@@ -396,6 +397,7 @@ for (const size of [
     expect(Math.round(((stage?.width ?? 0) / (stage?.height ?? 1)) * 10)).toBe(16);
     expect(await noSidewaysScroll(page)).toBe(true);
   });
+}
 
 test("the Photos screen sets the cards' panels, previewed as they move", async ({
   page,
@@ -426,8 +428,9 @@ test("the Photos screen sets the cards' panels, previewed as they move", async (
   await expect(stage).toHaveAttribute('data-blur', '');
   await expect(stage).toHaveAttribute('style', /--fc-panel-blur: 24px/);
 
-  for (const update of saved)
+  for (const update of saved) {
     expect(z.safeParse(FrameSettingsUpdateSchema, update).success).toBe(true);
+  }
 });
 
 test("a vacuum's card shows its routines, or its buttons when picked", async ({
@@ -727,11 +730,12 @@ const touchDrag = async (page: Page, from: { x: number; y: number }, dx: number)
 
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(from.x) });
 
-  for (const step of [0.25, 0.5, 0.75, 1])
+  for (const step of [0.25, 0.5, 0.75, 1]) {
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchMove',
       touchPoints: point(from.x + dx * step),
     });
+  }
 
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 };
@@ -742,7 +746,7 @@ test.describe('on a phone', () => {
   for (const size of [
     [390, 844],
     [360, 780],
-  ] as const)
+  ] as const) {
     test(`Settings, Frame and Edit screens fit a ${size.join(' by ')} phone`, async ({
       page,
       openFixture,
@@ -797,6 +801,7 @@ test.describe('on a phone', () => {
         grid.getByRole('button', { name: /^Study desk, 5 by 2 cells at column 8, row 4/ }),
       ).toBeVisible();
     });
+  }
 });
 
 test('adds a page to a full Home, moves a card to it, and saves', async ({ page, openFixture }) => {
@@ -861,7 +866,7 @@ const unpaired: typeof frameView = {
 
 // On a phone the cards' sentences wrap by the fixture's own words, so only the bench, on the demo's
 // usual frame, checks that width.
-for (const [width, height] of [[1440, 900]] as const)
+for (const [width, height] of [[1440, 900]] as const) {
   test(`Settings, Frame keeps the wall, where it shows and each card in place while it loads, at ${width}px`, async ({
     page,
     openFixture,
@@ -885,3 +890,4 @@ for (const [width, height] of [[1440, 900]] as const)
       '.sp-card',
     ]);
   });
+}

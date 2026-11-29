@@ -6,7 +6,8 @@ import { hashPassword } from 'better-auth/crypto';
 import { eq } from 'drizzle-orm';
 import * as z from 'zod/mini';
 
-import { openOwnedStore, type OwnedStore } from '~/server/database/owned-store';
+import { openOwnedStore } from '~/server/database/owned-store';
+import type { OwnedStore } from '~/server/database/owned-store';
 import { owner, secrets, user } from '~/server/database/schema';
 import { createSqliteFacade } from '~/server/database/sqlite-facade';
 import { initializeSettings } from '~/server/settings/repository';
@@ -29,8 +30,9 @@ export const readOwnerRow = ({ db }: Pick<OwnedStore, 'db'>) =>
 const readOwner = (store: Pick<OwnedStore, 'db'>): OwnerPrincipal => {
   const row = readOwnerRow(store);
 
-  if (!row?.id || !row.username || !row.name)
+  if (!row?.id || !row.username || !row.name) {
     throw new Error('No configured owner. Run local owner setup before starting Visor.');
+  }
 
   return { id: row.id, username: row.username, name: row.name };
 };
@@ -38,8 +40,9 @@ const readOwner = (store: Pick<OwnedStore, 'db'>): OwnerPrincipal => {
 const readSecret = ({ db }: Pick<OwnedStore, 'db'>) => {
   const row = db.select().from(secrets).where(eq(secrets.name, 'betterAuth')).get();
 
-  if (!row || !/^[A-Za-z0-9_-]{64}$/.test(row.value))
+  if (!row || !/^[A-Za-z0-9_-]{64}$/.test(row.value)) {
     throw new Error('Private Better Auth configuration is missing. Run local owner setup.');
+  }
 
   return row.value;
 };
@@ -54,15 +57,20 @@ export const bootstrapOwner = async (
     !z.safeParse(PasswordSchema, input.password).success ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email) ||
     input.email.length > 254
-  )
+  ) {
     throw new Error(`Provide a valid username, name, email, and password (${PASSWORD_LENGTH}).`);
+  }
 
   const validatedSettings = parseSettings(initialSettings ?? defaultSettings());
   const store = await openOwnedStore({ database: profile.database, create: true });
 
   try {
-    if (store.db.select().from(user).limit(1).get() || store.db.select().from(owner).limit(1).get())
+    if (
+      store.db.select().from(user).limit(1).get() ||
+      store.db.select().from(owner).limit(1).get()
+    ) {
       throw new Error('An owner or existing account already exists. Owner setup is closed.');
+    }
 
     store.db
       .insert(secrets)

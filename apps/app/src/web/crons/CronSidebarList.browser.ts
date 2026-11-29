@@ -1,6 +1,6 @@
 import { expect, test } from '@visor/testing/browser.fixture';
 
-for (const density of ['comfortable', 'compact'])
+for (const density of ['comfortable', 'compact']) {
   test(`keeps each Bot conversation's metadata and title readable (${density})`, async ({
     page,
     openFixture,
@@ -26,3 +26,4 @@ for (const density of ['comfortable', 'compact'])
         .evaluateAll((rows) => rows.every((row) => row.getBoundingClientRect().width > 50)),
     ).toBe(true);
   });
+}

@@ -3,7 +3,8 @@ import { afterEach, expect, mock, test } from 'bun:test';
 import { setKeybindings } from '@visor/ui/keys/keymap';
 import type { KeyboardEvent } from 'react';
 
-import { draftSave, type EditorSave, onSaveKey } from './editor-save';
+import { draftSave, onSaveKey } from './editor-save';
+import type { EditorSave } from './editor-save';
 
 afterEach(() => setKeybindings({}));
 

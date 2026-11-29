@@ -37,8 +37,9 @@ const mendMessage = (message: Message): Message => {
   if (
     content.length === message.content.length &&
     content.every((block, index) => block === message.content[index])
-  )
+  ) {
     return message;
+  }
 
   return { ...message, content } as Message;
 };

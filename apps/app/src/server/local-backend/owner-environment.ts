@@ -1,10 +1,12 @@
-import { type ChildProcess, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { lstat, realpath } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import { finished } from 'node:stream/promises';
 
-import { SHELL_PROBLEMS, type ShellProblem } from '@visor/shared/background';
+import { SHELL_PROBLEMS } from '@visor/shared/background';
+import type { ShellProblem } from '@visor/shared/background';
 
 import { expandHome } from '~/server/files/paths';
 import { capture } from '~/server/processes/capture';
@@ -58,14 +60,15 @@ export const resolveOwnerAccount = async (): Promise<OwnerAccount> => {
 
   const platform = process.platform;
 
-  if (platform !== 'darwin' && platform !== 'linux')
+  if (platform !== 'darwin' && platform !== 'linux') {
     throw new Error('OS account lookup is unsupported.');
+  }
 
   const { ok, stdout } = await capture(
     platform === 'darwin'
       ? ['/usr/bin/dscacheutil', '-q', 'user', '-a', 'uid', String(uid)]
       : ['/usr/bin/getent', 'passwd', String(uid)],
-    { maxBuffer: 16384, timeout: 5000, env: { LC_ALL: 'C' } },
+    { maxBuffer: 16_384, timeout: 5000, env: { LC_ALL: 'C' } },
   );
 
   if (!ok) throw new Error('OS account lookup failed.');
@@ -73,17 +76,20 @@ export const resolveOwnerAccount = async (): Promise<OwnerAccount> => {
   const account = parseAccount(platform, stdout, uid);
   const home = account?.home;
 
-  if (!home || !isAbsolute(home) || /\p{Cc}/u.test(home))
+  if (!home || !isAbsolute(home) || /\p{Cc}/u.test(home)) {
     throw new Error('OS account home is invalid.');
+  }
 
-  if (!account.username || !ACCOUNT_NAME.test(account.username))
+  if (!account.username || !ACCOUNT_NAME.test(account.username)) {
     throw new Error('OS account name is invalid.');
+  }
 
   const canonical = await realpath(home);
   const info = await lstat(canonical);
 
-  if (canonical === '/' || !info.isDirectory() || info.uid !== uid)
+  if (canonical === '/' || !info.isDirectory() || info.uid !== uid) {
     throw new Error('OS account home is not owned.');
+  }
 
   const shell = account.shell && isAbsolute(account.shell) && !/\p{Cc}/u.test(account.shell);
 
@@ -121,8 +127,9 @@ const parseOwnerEnvironment = (bytes: Buffer, home: string) => {
     const index = entry.indexOf('=');
     const key = entry.slice(0, index);
 
-    if (index < 1 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || Object.hasOwn(env, key))
+    if (index < 1 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) || Object.hasOwn(env, key)) {
       return undefined;
+    }
 
     Object.defineProperty(env, key, {
       value: entry.slice(index + 1),
@@ -169,7 +176,7 @@ const watchEnvironmentShell = (
     reject(failure(problem));
   };
 
-  const timer = setTimeout(() => stop('timed out'), options.timeoutMs ?? 15000);
+  const timer = setTimeout(() => stop('timed out'), options.timeoutMs ?? 15_000);
   const output = child.stdio[3];
 
   if (!output || !('on' in output)) {

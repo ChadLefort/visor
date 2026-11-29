@@ -319,7 +319,7 @@ test('the retained tail is capped by bytes and lines and only shared commands en
   const f = await fixture();
 
   const shared = input(
-    "printf shared-marker; i=0; while [ $i -lt 3000 ]; do printf 'abcdefghijklmnopqrstuvwxyz0123456789\\n'; i=$((i+1)); done; printf tail-marker",
+    String.raw`printf shared-marker; i=0; while [ $i -lt 3000 ]; do printf 'abcdefghijklmnopqrstuvwxyz0123456789\n'; i=$((i+1)); done; printf tail-marker`,
   );
 
   const privateCommand = input('printf private-marker', false);

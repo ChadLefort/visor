@@ -1,9 +1,9 @@
-import {
-  type CommitChange,
-  type CommitPublication,
-  type ConversationId,
-  type Harness,
-  LiveDoc,
+import { LiveDoc } from '@earendil-works/pi-durable';
+import type {
+  CommitChange,
+  CommitPublication,
+  ConversationId,
+  Harness,
 } from '@earendil-works/pi-durable';
 
 export type CommitCounts = {
@@ -49,25 +49,30 @@ const countCommit = (commits: CommitCounts, { changes }: CommitPublication) => {
 
   if (settled) commits.settled++;
 
-  for (const change of changes)
-    if (change.type === 'conversation' && change.value.owner)
+  for (const change of changes) {
+    if (change.type === 'conversation' && change.value.owner) {
       commits.owners.set(change.value.id, change.value.owner.conversationId);
+    }
+  }
 
   const touched = new Set<ConversationId>();
 
-  for (const change of changes)
+  for (const change of changes) {
     for (
       let id = changedConversation(change);
       id !== undefined && !touched.has(id);
       id = commits.owners.get(id)
-    )
+    ) {
       touched.add(id);
+    }
+  }
 
   for (const id of touched) {
     commits.conversations.set(id, (commits.conversations.get(id) ?? 0) + 1);
 
-    if (settled)
+    if (settled) {
       commits.settledConversations.set(id, (commits.settledConversations.get(id) ?? 0) + 1);
+    }
   }
 };
 
@@ -128,8 +133,9 @@ export const conversationCache = <T>(commits: CommitCounts, maxAgeMs: number) =>
       get: (id) => {
         const entry = held.get(id);
 
-        if (!entry || entry.commits !== before.get(id) || at - entry.at >= maxAgeMs)
+        if (!entry || entry.commits !== before.get(id) || at - entry.at >= maxAgeMs) {
           return undefined;
+        }
 
         entry.read = Math.max(entry.read, read);
 

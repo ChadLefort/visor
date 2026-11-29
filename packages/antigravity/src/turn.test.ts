@@ -8,8 +8,10 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { AntigravityAcpConnection } from 'pi-antigravity-acp-provider/src/acp/connection.ts';
 import { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
 
-import { createLiveSessions, type LiveSessions } from './live';
-import { runTurn, type TurnEvent, type TurnRequest } from './turn';
+import { createLiveSessions } from './live';
+import type { LiveSessions } from './live';
+import { runTurn } from './turn';
+import type { TurnEvent, TurnRequest } from './turn';
 
 let folder = '';
 const lives: LiveSessions[] = [];

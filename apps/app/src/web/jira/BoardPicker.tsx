@@ -13,7 +13,8 @@ import { focusPane } from '@visor/ui/vim/regions';
 import { usePickerKeys } from '@visor/ui/vim/usePickerKeys';
 import { VimMode } from '@visor/ui/vim/VimMode';
 import { Check, ChevronDown } from 'lucide-react';
-import { type FC, type KeyboardEvent, useState } from 'react';
+import { useState } from 'react';
+import type { FC, KeyboardEvent } from 'react';
 import {
   DialogTrigger,
   GridList,

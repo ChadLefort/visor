@@ -22,8 +22,9 @@ export const desktopSessionPreload = (origin: string, launchShown?: number) => {
 export const desktopSessionDelivery = (origin: string, claim?: string) => {
   const exact = ownedOrigin(`${origin}/`);
 
-  if (claim !== undefined && !/^[A-Za-z0-9_-]{64}$/.test(claim))
+  if (claim !== undefined && !/^[A-Za-z0-9_-]{64}$/.test(claim)) {
     throw new Error('Desktop sign-in is unavailable.');
+  }
 
   // A page that read its session before this script could hold it back (Linux injects it late)
   // reloads once signed in, to show the signed-in app.

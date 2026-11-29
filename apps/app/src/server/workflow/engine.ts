@@ -1,47 +1,24 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import {
-  AgentDoc,
-  configure,
-  type Conversation,
-  type ConversationId,
-  InboxDoc,
-  type Tx,
-  type UserInput,
-} from '@earendil-works/pi-durable';
+import { AgentDoc, configure, InboxDoc } from '@earendil-works/pi-durable';
+import type { Conversation, ConversationId, Tx, UserInput } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import type { ItemLinks } from '@visor/shared/chats';
-import {
-  type CommentChange,
-  type RestoredMessage,
-  RestoredMessageSchema,
-} from '@visor/shared/conversation';
+import { RestoredMessageSchema } from '@visor/shared/conversation';
+import type { CommentChange, RestoredMessage } from '@visor/shared/conversation';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { parseRequest, RequestError, WorkflowControlError } from '@visor/shared/responses';
-import {
-  readSendMessage,
-  SEND_ENTRY,
-  sendEntry,
-  type SendNote,
-  withSendNote,
-} from '@visor/shared/send-notes';
+import { readSendMessage, SEND_ENTRY, sendEntry, withSendNote } from '@visor/shared/send-notes';
+import type { SendNote } from '@visor/shared/send-notes';
 import {
   acceptsFeedback,
-  type AgentSettings,
   isChat,
   isChatKind,
   isGeneralChat,
   requiresRepository,
-  type Stage,
-  type Ticket,
-  type WorkflowContext,
 } from '@visor/shared/types';
-import {
-  findStage,
-  firstStage,
-  stageNeedsApproval,
-  type WorkflowChoice,
-  type WorkflowStage,
-} from '@visor/shared/workflow-config';
+import type { AgentSettings, Stage, Ticket, WorkflowContext } from '@visor/shared/types';
+import { findStage, firstStage, stageNeedsApproval } from '@visor/shared/workflow-config';
+import type { WorkflowChoice, WorkflowStage } from '@visor/shared/workflow-config';
 import type { WorkflowMode } from '@visor/shared/workflow-policy';
 
 import { isArchived } from '~/server/archive/archive';
@@ -53,7 +30,8 @@ import { removeRunWorktrees } from '~/server/council/worktrees';
 import { configureModel } from '~/server/models/agent-model';
 import { FastDoc } from '~/server/models/fast-mode';
 import { providerTraits } from '~/server/models/provider-traits';
-import { SplitDoc, type StoredRun } from '~/server/orchestration/documents';
+import { SplitDoc } from '~/server/orchestration/documents';
+import type { StoredRun } from '~/server/orchestration/documents';
 import { splitStageNote } from '~/server/orchestration/stages';
 import { PlanningSourcesSchema } from '~/server/planning/sources';
 import type { FeatureContext } from '~/server/runtime/feature-context';
@@ -68,7 +46,6 @@ import {
   ItemDoc,
   releaseHoldTo,
   requireItem,
-  type StoredItem,
   textBlocks,
   ticketId,
   TodosDoc,
@@ -76,20 +53,21 @@ import {
   WORKFLOW_ENTRY,
   WorkspaceDoc,
 } from './documents';
+import type { StoredItem } from './documents';
 import { itemWorkflow } from './item-workflow';
 import { relinkTickets } from './linked-tickets';
 import { addPull, pullRequestsOf, removePull } from './pulls';
-import { type SendNow } from './send-now';
-import { createServiceStarts, type ServiceStarts } from './service-starts';
+import type { SendNow } from './send-now';
+import { createServiceStarts } from './service-starts';
+import type { ServiceStarts } from './service-starts';
 import {
   ARTIFACT_GUIDANCE,
   kickoffPrompt,
-  type ReadWorkflows,
   runKickoffPrompt,
-  type StageCouncil,
   stageInstructions,
   workflowContext,
 } from './transitions';
+import type { ReadWorkflows, StageCouncil } from './transitions';
 
 const logger = getLogger(['visor', 'workflow', 'engine']);
 
@@ -140,8 +118,9 @@ type Admission = {
 export type AdmissionLink = (tx: Tx, key: string) => Promise<void>;
 
 const whereToEdit = (mode: Ticket['workspaceMode'], plainFolder?: true) => {
-  if (plainFolder)
+  if (plainFolder) {
     return 'Edit directly in the working directory. It is not a git repository, so there are no worktrees: never call `prepare_workspace`.';
+  }
 
   return mode === 'worktree'
     ? 'Work in your own worktree. If it does not exist yet, call `prepare_workspace` with a short branch name before editing.'
@@ -459,14 +438,16 @@ const admit = async (
     existing &&
     (await harness.snapshot(ItemDoc, existing, context))?.item &&
     (await harness.commit((tx) => tx.submissionByRequest(existing, `kickoff:${existing}`), context))
-  )
+  ) {
     return harness.commit((tx) => readTicket(tx, existing, workflowOf), context);
+  }
 
-  if (requiresRepository(input) && !input.sourceRepo)
+  if (requiresRepository(input) && !input.sourceRepo) {
     throw new WorkflowControlError(
       'unavailable',
       'Choose a project before starting a coding task.',
     );
+  }
 
   const first = input.plan?.[0] ?? firstStage(workflow).id;
   const id = await createItem(options, root, input, { principal: owner, stage: first }, link);
@@ -477,7 +458,7 @@ const admit = async (
   const { kind } = input;
 
   if (isChatKind(kind)) {
-    if (!input.quiet)
+    if (!input.quiet) {
       await send(
         options,
         conversation,
@@ -487,7 +468,8 @@ const admit = async (
         input.images,
         kickoffNote ? await kickoffNote() : input.sendNote,
       );
-  } else
+    }
+  } else {
     await instruct(
       options,
       conversation,
@@ -513,6 +495,7 @@ const admit = async (
       workflowContext(first, input),
       input.images,
     );
+  }
 
   return harness.commit((tx) => readTicket(tx, id, workflowOf), context);
 };
@@ -676,11 +659,13 @@ const approve = async (options: EngineOptions, key: string, shown?: string) => {
   const conversation = await conversationFor(options, key);
   const item = (await options.harness().snapshot(ItemDoc, conversation.id, options.context))?.item;
 
-  if (item?.status !== 'approval')
+  if (item?.status !== 'approval') {
     throw new WorkflowControlError('stale', 'This ticket is not waiting for approval.');
+  }
 
-  if (shown !== undefined && shown !== item.stage)
+  if (shown !== undefined && shown !== item.stage) {
     throw new WorkflowControlError('stale', 'This ticket has moved on to another stage.');
+  }
 
   const { stage } = item;
   // Every move into approval records a result, so its time names this approval.
@@ -770,8 +755,9 @@ const withdraw = async (
     const index = inbox.items.findIndex((item) => String(item.id) === id && isOwnerMessage(item));
     const item = inbox.items[index];
 
-    if (!item || !isOwnerMessage(item))
+    if (!item || !isOwnerMessage(item)) {
       throw new WorkflowControlError('stale', 'Visor has already read that message.');
+    }
 
     await releaseHoldTo(tx, stored, { withdrawn: [item.id] });
 
@@ -829,13 +815,14 @@ const releaseRuns = async (
     }, options.context);
   }
 
-  if (split?.runs.length || split?.proposal)
+  if (split?.runs.length || split?.proposal) {
     await conversation.commit(async (tx) => {
       const stored = await tx.doc(SplitDoc, conversation.id);
 
       stored.runs = [];
       delete stored.proposal;
     }, options.context);
+  }
 
   return stayed;
 };
@@ -871,8 +858,9 @@ const moveToProject = async (options: EngineOptions, key: string, folder: string
   return conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
 
-    if (!isChat(item) || item.sourceRepo)
+    if (!isChat(item) || item.sourceRepo) {
       throw new WorkflowControlError('stale', 'Only a chat outside a project can move into one.');
+    }
 
     item.sourceRepo = folder;
     item.workspaceMode = 'folder';
@@ -990,14 +978,16 @@ const startStages = async (
   const { ticket, kind } = await conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
 
-    if (!isChat(item))
+    if (!isChat(item)) {
       throw new WorkflowControlError('stale', 'This chat has already started its stages.');
+    }
 
-    if (item.sourceRepo !== task.repository)
+    if (item.sourceRepo !== task.repository) {
       throw new WorkflowControlError(
         'invalid-request',
         "Set the card's repository to the chat's before starting it.",
       );
+    }
 
     const general = isGeneralChat(item);
     const staged = await stageChat(tx, conversation.id, item, task, first);

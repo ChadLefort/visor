@@ -9,7 +9,8 @@ import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { ItemDoc } from '~/server/workflow/documents';
 
 import { createGoogleAccount } from './account';
-import { applyGoogleUpdate, type GoogleCredentials } from './config';
+import { applyGoogleUpdate } from './config';
+import type { GoogleCredentials } from './config';
 import { createGwsRunner } from './gws';
 import { createGoogleExtension } from './tools';
 
@@ -247,8 +248,9 @@ test('a sandboxed chat keeps mail, calendar and tasks, with no file in or out', 
     ['calendar', '+agenda'],
     ['calendar', 'events', 'list', '--order-by', 'startTime'],
     ['tasks', 'tasklists', 'list'],
-  ])
+  ]) {
     expect(JSON.parse(await sandboxed(args))).toEqual({ args });
+  }
 
   for (const args of [
     ['drive', '+upload', './report.pdf'],
@@ -259,8 +261,9 @@ test('a sandboxed chat keeps mail, calendar and tasks, with no file in or out', 
     ['gmail', 'users', 'messages', 'get', '--output=/tmp/mail.eml'],
     ['gmail', 'users', 'messages', 'get', '-o/tmp/mail.eml'],
     ['gmail', 'users', 'drafts', 'create', '--upload', './draft.eml'],
-  ])
+  ]) {
     await expect(sandboxed(args)).rejects.toThrow('A sandboxed chat');
+  }
 });
 
 test('a token minted while the login is reset is never cached or handed out', async () => {

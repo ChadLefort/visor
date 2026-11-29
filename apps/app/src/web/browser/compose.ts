@@ -1,6 +1,7 @@
 import { ONE_DARK } from '@visor/shared/appearance/themes';
 import type { BrowserPick } from '@visor/shared/browser-pick';
-import { type ImageAttachment, MAX_IMAGE_LENGTH } from '@visor/shared/images/attachments';
+import { MAX_IMAGE_LENGTH } from '@visor/shared/images/attachments';
+import type { ImageAttachment } from '@visor/shared/images/attachments';
 
 import type { Mark } from './picks';
 

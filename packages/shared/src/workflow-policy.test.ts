@@ -1,11 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import {
-  DEFAULT_WORKFLOW,
-  type WorkflowConfig,
-  workflowLookup,
-  type WorkflowStage,
-} from './workflow-config';
+import { DEFAULT_WORKFLOW, workflowLookup } from './workflow-config';
+import type { WorkflowConfig, WorkflowStage } from './workflow-config';
 import {
   jiraHandoff,
   jiraWaitRestriction,

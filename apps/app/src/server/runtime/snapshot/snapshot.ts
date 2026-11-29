@@ -1,19 +1,13 @@
 import type { Models } from '@earendil-works/pi-ai/models';
-import {
-  type ConversationId,
-  InboxDoc,
-  type InboxItem,
-  LiveDoc,
-  type LiveState,
-  type Tx,
-} from '@earendil-works/pi-durable';
+import { InboxDoc, LiveDoc } from '@earendil-works/pi-durable';
+import type { ConversationId, InboxItem, LiveState, Tx } from '@earendil-works/pi-durable';
 import type { PermissionRequest } from '@visor/shared/agent-access';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { readSendMessage } from '@visor/shared/send-notes';
 import type { ShellCommand } from '@visor/shared/shell-command';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
-import { type LiveTool, type Message, type PendingMessage, type Ticket } from '@visor/shared/types';
+import type { LiveTool, Message, PendingMessage, Ticket } from '@visor/shared/types';
 import type { WorkflowOf } from '@visor/shared/workflow-config';
 
 import { readTurnPending, turnTools } from '~/server/antigravity/messages';
@@ -28,7 +22,8 @@ import { ArtifactsDoc, isOwnerMessage, TodosDoc, userText } from '~/server/workf
 import { AgentsDoc, agentStatus } from '~/server/workflow/subagents/documents';
 
 import { readSessionUsage } from './session-usage';
-import { snapshotMessages, TRANSCRIPT_PAGE, type TranscriptOptions } from './snapshot-messages';
+import { snapshotMessages, TRANSCRIPT_PAGE } from './snapshot-messages';
+import type { TranscriptOptions } from './snapshot-messages';
 
 const PAGE = TRANSCRIPT_PAGE;
 

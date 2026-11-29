@@ -8,11 +8,13 @@ import { VIM_ATTRIBUTE } from '@visor/ui/vim/dom';
 import { FitAddon, Ghostty, Terminal } from 'ghostty-web';
 import wasm from 'ghostty-web/ghostty-vt.wasm?url';
 import { RotateCcw } from 'lucide-react';
-import { type FC, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import type { FC } from 'react';
 
 import { useAppearance } from '~/web/themes/apply';
 
-import { type ShellRoutes, shellRoutes } from './api';
+import { shellRoutes } from './api';
+import type { ShellRoutes } from './api';
 import { openWebLinksOnly } from './terminal-links';
 import { TERMINAL_RESET } from './terminal-reset';
 
@@ -163,8 +165,8 @@ const startTerminal = (
 
     try {
       ({ folder } = await call(shell.open({ cols: terminal.cols, rows: terminal.rows })));
-    } catch (failure) {
-      failed(failure);
+    } catch (error) {
+      failed(error);
 
       return;
     }

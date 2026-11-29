@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test';
 
 import { describeSchedule, nextRun, nextRuns } from './cron-schedule';
 import fixtures from './cron-schedule.fixtures.json';
-import { type CronSchedule, CronScheduleSchema } from './crons';
+import { CronScheduleSchema } from './crons';
+import type { CronSchedule } from './crons';
 
 const iso = (dates: Date[]) => dates.map((date) => date.toISOString());
 

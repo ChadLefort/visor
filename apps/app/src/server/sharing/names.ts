@@ -8,7 +8,7 @@ import {
   shortNameFrom,
 } from '@visor/shared/network-names';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { type NameCheck } from '@visor/shared/sharing';
+import type { NameCheck } from '@visor/shared/sharing';
 
 import type { Mdns } from './mdns';
 
@@ -29,11 +29,12 @@ export const createNameCheck = (
   };
 
   return async (short: string): Promise<NameCheck> => {
-    if (!SHORT_NAME.test(short))
+    if (!SHORT_NAME.test(short)) {
       throw new WorkflowControlError(
         'invalid-request',
         'Use lower case letters, numbers and dashes.',
       );
+    }
 
     if (!(await taken(short))) return { available: true };
 

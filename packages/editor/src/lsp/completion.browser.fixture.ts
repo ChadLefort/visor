@@ -83,7 +83,7 @@ client.connect({
             ];
 
     queueMicrotask(() => {
-      for (const handler of handlers)
+      for (const handler of handlers) {
         handler(
           JSON.stringify({
             jsonrpc: '2.0',
@@ -94,6 +94,7 @@ client.connect({
                 : result,
           }),
         );
+      }
     });
   },
 });

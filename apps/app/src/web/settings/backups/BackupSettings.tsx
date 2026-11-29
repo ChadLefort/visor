@@ -10,7 +10,8 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { toast } from '@visor/ui/toast';
 import { UnitNumberField } from '@visor/ui/UnitNumberField';
 import { Archive } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Switch } from 'react-aria-components';
 
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
@@ -95,7 +96,7 @@ const ChoiceDialog: FC<ChoiceProps> = ({ choice, view, ask, onClose, onRestart }
 
   const asking = { pending: ask.isPending, error: ask.error, tone: 'primary' } as const;
 
-  if (choice?.kind === 'delete')
+  if (choice?.kind === 'delete') {
     return (
       <ConfirmDialog
         {...open}
@@ -111,8 +112,9 @@ const ChoiceDialog: FC<ChoiceProps> = ({ choice, view, ask, onClose, onRestart }
         <p>It can't be brought back.</p>
       </ConfirmDialog>
     );
+  }
 
-  if (choice?.kind === 'restore')
+  if (choice?.kind === 'restore') {
     return (
       <ConfirmDialog
         {...open}
@@ -132,6 +134,7 @@ const ChoiceDialog: FC<ChoiceProps> = ({ choice, view, ask, onClose, onRestart }
         </p>
       </ConfirmDialog>
     );
+  }
 
   return (
     <ConfirmDialog

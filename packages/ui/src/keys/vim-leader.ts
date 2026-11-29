@@ -1,8 +1,11 @@
-import { mappingKeys, type VimMapping } from '@visor/shared/code/vim-mappings';
-import { definition, type KeyAction, keyActions } from '@visor/shared/keybindings';
+import { mappingKeys } from '@visor/shared/code/vim-mappings';
+import type { VimMapping } from '@visor/shared/code/vim-mappings';
+import { definition, keyActions } from '@visor/shared/keybindings';
+import type { KeyAction } from '@visor/shared/keybindings';
 
 import { VIM_ATTRIBUTE, VIM_SELECTOR } from '../vim/dom';
-import { type KeyPress, keysFor, vimMappings } from './keymap';
+import { keysFor, vimMappings } from './keymap';
+import type { KeyPress } from './keymap';
 
 const LEADER = keyActions().filter((action) => definition(action).group === 'leader');
 

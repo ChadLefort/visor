@@ -21,7 +21,7 @@ export const MAX_MESSAGE = 200;
 const FILE_TYPES =
   'ts|tsx|js|jsx|mjs|cjs|json|jsonc|md|mdx|txt|log|yml|yaml|toml|env|ini|sh|zsh|py|rb|rs|go|java|kt|swift|c|h|cpp|css|scss|html|svg|sql|sqlite|db|lock|png|jpg|jpeg|gif|webp|pdf|zip|tar|gz|pem|key|crt';
 
-const PATH_TAIL = '[^\\s<>)\\]]';
+const PATH_TAIL = String.raw`[^\s<>)\]]`;
 
 const HEX = '[0-9a-fA-F]{1,4}';
 const IPV6 = `(?:(?:${HEX}:){7}${HEX}|(?:${HEX}(?::${HEX})*)?::(?:${HEX}(?::${HEX})*)?)`;
@@ -151,10 +151,11 @@ export const scrubReport = <Event extends ReportEvent>(event: Event): Event => {
     }
   }
 
-  if (contexts)
+  if (contexts) {
     event.contexts = Object.fromEntries(
       Object.entries(contexts).filter(([name]) => KEPT_CONTEXTS.includes(name)),
     );
+  }
 
   delete event.transaction;
   delete event.request;

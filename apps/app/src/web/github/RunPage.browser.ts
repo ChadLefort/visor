@@ -54,7 +54,7 @@ const PARTS = [
 
 const boxes = (page: Page) => pageBoxes(page, PARTS);
 
-for (const width of [1280, 390])
+for (const width of [1280, 390]) {
   test(`the run, then its failed step's log, land where the skeleton stood at ${width}px`, async ({
     page,
     openFixture,
@@ -86,8 +86,9 @@ for (const width of [1280, 390])
       log.resolve();
     }
   });
+}
 
-for (const width of [1280, 390])
+for (const width of [1280, 390]) {
   test(`a log that lands before its editor holds the log's room, so the jobs under it stay put, at ${width}px`, async ({
     page,
     openFixture,
@@ -118,3 +119,4 @@ for (const width of [1280, 390])
       editor.resolve();
     }
   });
+}

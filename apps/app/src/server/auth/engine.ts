@@ -1,14 +1,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-import {
-  type AuthenticationSource,
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
-  TRUST_DEVICE_DAYS,
-} from '@visor/shared/auth';
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, TRUST_DEVICE_DAYS } from '@visor/shared/auth';
+import type { AuthenticationSource } from '@visor/shared/auth';
 import { APIError, createAuthEndpoint } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
-import { betterAuth, type BetterAuthOptions } from 'better-auth/minimal';
+import { betterAuth } from 'better-auth/minimal';
+import type { BetterAuthOptions } from 'better-auth/minimal';
 import { twoFactor } from 'better-auth/plugins/two-factor';
 import { username } from 'better-auth/plugins/username';
 import { eq } from 'drizzle-orm';
@@ -19,7 +16,8 @@ import { sessionContext } from '~/server/database/schema';
 
 import { baseAuthOptions } from './engine-options';
 import { readPasswordHash } from './passwords/password-hash';
-import { type LocalOwnerName, SHORT_SESSION_LIFETIME_SECONDS } from './policy';
+import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
+import type { LocalOwnerName } from './policy';
 
 export type Authentication =
   | { kind: 'password' }
@@ -51,8 +49,9 @@ const sessionSource = (provenance: Authentication): AuthenticationSource => {
 
 const bootstrapEndpoint = (input: EngineInput) =>
   createAuthEndpoint('/durable-local-bootstrap', { method: 'POST' }, async (ctx) => {
-    if (!input.bootstrap || input.store.db.select().from(schema.user).limit(1).get())
+    if (!input.bootstrap || input.store.db.select().from(schema.user).limit(1).get()) {
       throw new APIError('FORBIDDEN');
+    }
 
     const owner = await ctx.context.internalAdapter.createUser(
       {
@@ -148,8 +147,9 @@ const assertSessionAllowed = (
   if (
     (provenance.kind === 'password' || provenance.kind === 'linked-claim') &&
     !readPasswordHash(input.store, ownerId)
-  )
+  ) {
     throw new APIError('UNAUTHORIZED');
+  }
 
   if (provenance.kind !== 'linked-claim') return;
 
@@ -201,8 +201,9 @@ const databaseHooks = (
   user: {
     create: {
       before: async () => {
-        if (!input.bootstrap || input.store.db.select().from(schema.user).limit(1).get())
+        if (!input.bootstrap || input.store.db.select().from(schema.user).limit(1).get()) {
           throw new APIError('FORBIDDEN');
+        }
       },
     },
   },

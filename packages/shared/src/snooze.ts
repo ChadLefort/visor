@@ -1,7 +1,8 @@
 import * as z from 'zod/mini';
 
 import { ticketNoticeId } from './notices';
-import { needsOwnerDecision, type TicketState } from './types';
+import { needsOwnerDecision } from './types';
+import type { TicketState } from './types';
 import { isIsoInstant } from './wire';
 
 export const SNOOZE_PRESETS = [
@@ -18,7 +19,7 @@ export const SNOOZE_MORNING_HOUR = 9;
 export const snoozeTime = (option: SnoozePreset, now = new Date()) => {
   const preset = SNOOZE_PRESETS.find(({ id }) => id === option);
 
-  if (preset && 'hours' in preset) return new Date(now.getTime() + preset.hours * 3600_000);
+  if (preset && 'hours' in preset) return new Date(now.getTime() + preset.hours * 3_600_000);
 
   const date = new Date(now);
 

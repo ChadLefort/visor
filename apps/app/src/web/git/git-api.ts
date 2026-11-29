@@ -1,15 +1,16 @@
-import { infiniteQueryOptions, type QueryClient, queryOptions } from '@tanstack/react-query';
-import {
-  GIT_ROUTES,
-  type GIT_SIDES,
-  type GitAction,
-  type GitActionRequest,
-  type GitAsk,
-  type GitAuthorsPage,
-  type GitCommitMessageRequest,
-  type GitGraphQuery,
-  type GitRefsPage,
-  type GitTarget,
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
+import { GIT_ROUTES } from '@visor/shared/git';
+import type {
+  GIT_SIDES,
+  GitAction,
+  GitActionRequest,
+  GitAsk,
+  GitAuthorsPage,
+  GitCommitMessageRequest,
+  GitGraphQuery,
+  GitRefsPage,
+  GitTarget,
 } from '@visor/shared/git';
 import { ApiError, request } from '@visor/ui/api';
 import type * as z from 'zod/mini';
@@ -26,8 +27,9 @@ const address = (path: string, target: GitTarget, query: Query = {}) => {
   for (const [name, value] of Object.entries(query)) {
     if (value === undefined) continue;
 
-    for (const item of typeof value === 'object' ? value : [value])
+    for (const item of typeof value === 'object' ? value : [value]) {
       params.append(name, String(item));
+    }
   }
 
   return `${path}?${params}`;

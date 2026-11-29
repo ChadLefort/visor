@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test';
 
 import { Text } from '@codemirror/state';
 
-import { coloredText, seedOf, syntaxDecorations, type SyntaxLine } from './file-syntax';
+import { coloredText, seedOf, syntaxDecorations } from './file-syntax';
+import type { SyntaxLine } from './file-syntax';
 
 const ranges = (doc: Text, lines: SyntaxLine[], foreground = '#D4D4D4') => {
   const found: [string, string | undefined][] = [];
@@ -59,7 +60,7 @@ test('ignores lines a stale result has beyond the end of the document', () => {
   ]);
 });
 
-test("stops a run at its line's end, where a Windows line's \\r would carry it on", () => {
+test(String.raw`stops a run at its line's end, where a Windows line's \r would carry it on`, () => {
   expect(ranges(Text.of(['ab', 'c']), [[[3, '#fff000']], [[2, '#fff000']]])).toEqual([
     ['ab', 'color:#fff000'],
     ['c', 'color:#fff000'],

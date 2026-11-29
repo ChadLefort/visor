@@ -43,11 +43,12 @@ const concat = (parts: Uint8Array[]) => {
 const nalUnits = (stream: Uint8Array) => {
   const starts: number[] = [];
 
-  for (let index = 0; index + 3 <= stream.length; index += 1)
+  for (let index = 0; index + 3 <= stream.length; index += 1) {
     if (stream[index] === 0 && stream[index + 1] === 0 && stream[index + 2] === 1) {
       starts.push(index + 3);
       index += 2;
     }
+  }
 
   return starts.map((start, index) => {
     const end = (starts[index + 1] ?? stream.length + 3) - 3;
@@ -125,8 +126,9 @@ export const createDemoDevices = (): Devices => {
     video: async (id, format) => {
       if (!find(id).booted) throw unavailable('The simulator is off. Boot it to see its screen.');
 
-      if (format === 'h264')
+      if (format === 'h264') {
         return { type: 'application/octet-stream', body: stillStream(await screenRecords()) };
+      }
 
       // The closing boundary after the frame tells the image it has the whole picture.
       const encoder = new TextEncoder();

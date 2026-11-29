@@ -46,8 +46,9 @@ const reading = ({ entity_id, state, attributes }: EntityState, units: HomeUnits
 
   if (unit) return `${state} ${unit}`;
 
-  if (entity_id.startsWith('climate.'))
+  if (entity_id.startsWith('climate.')) {
     return [state, ...climate(attributes, units.temperature)].filter(Boolean).join(', ');
+  }
 
   if (entity_id.startsWith('weather.')) {
     const temperature = degrees(

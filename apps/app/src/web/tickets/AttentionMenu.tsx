@@ -4,7 +4,8 @@ import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { UnansweredBeside } from '~/web/instances/InstanceUnanswered';
 
-import { type AttentionItem, isRemote, useOpenAttention } from './attention';
+import { isRemote, useOpenAttention } from './attention';
+import type { AttentionItem } from './attention';
 import { AttentionDetail } from './AttentionDetail';
 import { AttentionIcon } from './AttentionIcon';
 

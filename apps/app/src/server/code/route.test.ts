@@ -251,8 +251,9 @@ it('needs a signed-in owner, a folder it names and a whole request for each file
     [{ ...file, edits: [OLD, { from: 7, to: 8, text: 'overlaps' }] }],
     // What it never takes is a search to run over whatever's on disk.
     [{ path: 'src/one.ts', revision: current, query: 'old', replacement: 'fresh' }],
-  ])
+  ]) {
     expect((await send(bad)).status).toBe(400);
+  }
 
   expect(await readFile(join(repository, 'src/one.ts'), 'utf8')).toBe(before);
 });
@@ -325,8 +326,9 @@ it('reads only indexed files in folders the dashboard names, for a signed-in own
     '&path=src%2Fapp.ts&line=1.5',
     '&line=2',
     '&path=src%2Fapp.ts&line=1&line=2',
-  ])
+  ]) {
     expect(await read(`/api/code/editor-target?folder=${folder}${suffix}`)).toBe(400);
+  }
 
   expect(await read(`/api/code/editor-target?folder=${encodeURIComponent(tmpdir())}`)).toBe(400);
 
@@ -435,8 +437,9 @@ it('serves only listed pictures inside the folder, and nothing in them can run',
     '.env',
     '../../etc/hosts.png',
     'big.png',
-  ])
+  ]) {
     expect([path, (await image(path, cookie)).status]).toEqual([path, 400]);
+  }
 
   expect((await image('logo.png', cookie, tmpdir())).status).toBe(400);
 });
@@ -453,8 +456,9 @@ it('duplicates a listed file beside itself, never over what’s there', async ()
   expect((await duplicate('src/app.ts')).status).toBe(401);
   expect((await duplicate('src/app.ts', cookie, tmpdir())).status).toBe(400);
 
-  for (const path of ['.env', 'src/escape.ts', 'link.png', 'src', '../outside'])
+  for (const path of ['.env', 'src/escape.ts', 'link.png', 'src', '../outside']) {
     expect([path, (await duplicate(path, cookie)).status]).toEqual([path, 400]);
+  }
 
   expect(await (await duplicate('src/app.ts', cookie)).json()).toEqual({ path: 'src/app copy.ts' });
   await writeFile(join(repository, 'src/app copy.ts'), 'mine\n');
@@ -503,12 +507,14 @@ it('reads HEAD and blames a line only for indexed files, for a signed-in owner',
       `folder=${folder}&path=src%2Fapp.ts&path=.env`,
       `folder=${folder}`,
       `path=src%2Fapp.ts`,
-    ])
+    ]) {
       expect((await request(`/api/code/${route}?${query}${line}`, cookie)).status).toBe(400);
+    }
   }
 
-  for (const line of ['', '0', '-1', '1.5', '1,2', '--help', '2', '1&line=2'])
+  for (const line of ['', '0', '-1', '1.5', '1,2', '--help', '2', '1&line=2']) {
     expect((await request(`/api/code/blame?${app}&line=${line}`, cookie)).status).toBe(400);
+  }
 
   expect((await request(`/api/code/head?${app}`, cookie, { method: 'POST' })).status).toBe(404);
 });
@@ -860,8 +866,9 @@ it('answers what .editorconfig says about a file, and refuses anything else', as
     route(`&path=${encodeURIComponent(join(repository, '.env'))}`),
     route('&path=a&path=b'),
     `/api/code/editorconfig?folder=${encodeURIComponent(tmpdir())}&path=a.ts`,
-  ])
+  ]) {
     expect((await request(refused, cookie)).status).toBe(400);
+  }
 
   const posted = await request(route('&path=src%2Fapp.ts'), cookie, { method: 'POST' });
 

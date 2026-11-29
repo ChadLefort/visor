@@ -3,11 +3,8 @@ import { appendFile, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/prom
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
-  TERMINAL_CHAT_EVENTS,
-  type TerminalChatSnapshot,
-  TerminalChatSnapshotSchema,
-} from '@visor/shared/terminal-chat';
+import { TERMINAL_CHAT_EVENTS, TerminalChatSnapshotSchema } from '@visor/shared/terminal-chat';
+import type { TerminalChatSnapshot } from '@visor/shared/terminal-chat';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
 import { createRexBridge } from '~/server/rex/bridge';
@@ -15,7 +12,8 @@ import { rexFixture } from '~/server/rex/bridge.fixture';
 import { createRexRoutes } from '~/server/rex/route';
 import { createAgentLauncher } from '~/server/terminals/agents';
 import { createTerminalRoutes } from '~/server/terminals/route';
-import { parseLsofCwd, parseProcessTable, type Terminals } from '~/server/terminals/sessions';
+import { parseLsofCwd, parseProcessTable } from '~/server/terminals/sessions';
+import type { Terminals } from '~/server/terminals/sessions';
 
 import { encodePathSegment } from './normalize';
 import { assertSafeTranscriptFile, readBoundedTail } from './safe-fs';
@@ -33,7 +31,7 @@ const readSnapshots = async (
   response: Response,
   count: number,
   afterFirst?: () => Promise<void>,
-  timeoutMs = 5_000,
+  timeoutMs = 5000,
 ): Promise<TerminalChatSnapshot[]> => {
   const reader = response.body?.getReader();
   const snapshots: TerminalChatSnapshot[] = [];
@@ -45,8 +43,9 @@ const readSnapshots = async (
   const readChunk = async () => {
     const remaining = deadline - Date.now();
 
-    if (remaining <= 0)
+    if (remaining <= 0) {
       throw new Error(`Timed out waiting for ${count} terminal chat snapshot(s).`);
+    }
 
     let timer: ReturnType<typeof setTimeout> | undefined;
 

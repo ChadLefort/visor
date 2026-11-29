@@ -105,7 +105,7 @@ Object.assign(window, { pagesRouter: router });
 
 const container = document.getElementById('root');
 
-if (container)
+if (container) {
   createRoot(container).render(
     <PreferencesProvider>
       <QueryClientProvider client={client}>
@@ -113,3 +113,4 @@ if (container)
       </QueryClientProvider>
     </PreferencesProvider>,
   );
+}

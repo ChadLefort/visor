@@ -1,10 +1,10 @@
 import {
   commentItem,
   formatReviewItems,
-  type ReviewItem,
   snippetLocation,
   snippetMessage,
 } from '@visor/editor/comments/review';
+import type { ReviewItem } from '@visor/editor/comments/review';
 import type { CodeComment } from '@visor/shared/code/comments';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
 
@@ -50,6 +50,7 @@ export const feedbackMessage = ({ typed, note = '', comments = [], snippets = []
 };
 
 export const assertFitsMessage = (content: string) => {
-  if (content.length > MAX_MESSAGE_LENGTH)
+  if (content.length > MAX_MESSAGE_LENGTH) {
     throw new Error('That’s too much for one message. Remove a chip, or send less at once.');
+  }
 };

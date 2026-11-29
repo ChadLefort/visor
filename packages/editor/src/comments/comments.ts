@@ -1,5 +1,7 @@
-import { StateEffect, StateField, type Text } from '@codemirror/state';
-import { Decoration, type DecorationSet, EditorView, WidgetType } from '@codemirror/view';
+import { StateEffect, StateField } from '@codemirror/state';
+import type { Text } from '@codemirror/state';
+import { Decoration, EditorView, WidgetType } from '@codemirror/view';
+import type { DecorationSet } from '@codemirror/view';
 
 const remeasureComments = StateEffect.define<null>();
 
@@ -82,8 +84,9 @@ export const commentPlaces = StateField.define<DecorationSet>({
   update: (places, transaction) => {
     const effect = transaction.effects.find((item) => item.is(setCommentPlaces));
 
-    if (transaction.effects.some((item) => item.is(remeasureComments)))
+    if (transaction.effects.some((item) => item.is(remeasureComments))) {
       return withNewMeasure(places);
+    }
 
     if (!effect?.is(setCommentPlaces)) return places.map(transaction.changes);
 

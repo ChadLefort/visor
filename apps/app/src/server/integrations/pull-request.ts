@@ -6,19 +6,13 @@ import {
   OBJECT_ID,
   parsePullChecks,
   parseWorkflowRuns,
-  type PullCheck,
   WORKFLOW_RUN_FIELDS,
-  type WorkflowRun,
 } from '@visor/shared/github';
+import type { PullCheck, WorkflowRun } from '@visor/shared/github';
 import { strictShape, UNSAFE_NAME_CHARACTERS } from '@visor/shared/json-shape';
 
-import {
-  type Checkout,
-  type CommandRunner,
-  readTaskCheckout,
-  runBounded,
-  runInEnvironment,
-} from '~/server/github/commands';
+import { readTaskCheckout, runBounded, runInEnvironment } from '~/server/github/commands';
+import type { Checkout, CommandRunner } from '~/server/github/commands';
 
 export type PrBinding = {
   workspace: string;
@@ -99,8 +93,9 @@ const assertOrigin = async (checkout: Checkout, repo: string) => {
     /^(?:https:\/\/github\.com\/|git@github\.com:)([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?)(?:\.git)?$/,
   );
 
-  if (!match || match[1].toLowerCase() !== repo.toLowerCase())
+  if (!match || match[1].toLowerCase() !== repo.toLowerCase()) {
     throw new Error('The approved repository does not match this checkout origin.');
+  }
 };
 
 const GH_OUTPUT_LIMIT = 256 * 1024;
@@ -116,10 +111,11 @@ const createGh =
       limit: GH_OUTPUT_LIMIT,
     });
 
-    if (result.exitCode === null || !accepted.includes(result.exitCode) || result.truncated)
+    if (result.exitCode === null || !accepted.includes(result.exitCode) || result.truncated) {
       throw new Error(
         'GitHub observation unavailable, incomplete, or unauthorized. No repair was attempted.',
       );
+    }
 
     try {
       return JSON.parse(result.stdout) as unknown;
@@ -285,11 +281,13 @@ export const capturePullRequest = async (
   const gh = createGh(env, input.repo, checkout.cwd, context, run);
   const before = await viewPr(gh, input.repo, input.pr ? String(input.pr) : checkout.branch);
 
-  if (before.branch !== checkout.branch || before.crossRepository)
+  if (before.branch !== checkout.branch || before.crossRepository) {
     throw new PullRequestBranchError();
+  }
 
-  if (input.pr !== undefined && before.pr !== input.pr)
+  if (input.pr !== undefined && before.pr !== input.pr) {
     throw new Error('GitHub returned a different PR.');
+  }
 
   const selector = String(before.pr);
 

@@ -18,12 +18,14 @@ import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import * as z from 'zod';
 
-import { failure, type PublicEnv } from '~/lib/http/middleware.server';
+import { failure } from '~/lib/http/middleware.server';
+import type { PublicEnv } from '~/lib/http/middleware.server';
 import { json, readBody } from '~/lib/http/response.server';
 import { handleLinkedSignIn } from '~/server/auth/profiles/linked-sign-in-route';
 import type { ProfileAuthentication } from '~/server/auth/service';
 
-import { type Attempts, createAttempts, passwordAttempt, tooManyAttempts } from './attempts';
+import { createAttempts, passwordAttempt, tooManyAttempts } from './attempts';
+import type { Attempts } from './attempts';
 import { copySetCookies } from './cookie-utils';
 import { createOidcCrossSiteRoutes, createOidcRoutes } from './oidc-route';
 import { createPasskeyRoutes } from './passkey-route';
@@ -73,10 +75,11 @@ const setPassword = async (
     metadata.passwordConfigured ||
     metadata.authSource !== 'trusted-local' ||
     metadata.localTrust !== 'enabled'
-  )
+  ) {
     return json(409, {
       error: 'Password setup requires the verified local owner without an existing password.',
     });
+  }
 
   await auth.setPassword(request.headers, parsed.data.password);
 
@@ -117,8 +120,9 @@ const renameOwner = async (input: Record<string, unknown>, auth: ProfileAuthenti
 };
 
 const handleSetPassword = async (request: Request, auth: ProfileAuthentication) => {
-  if (!(await auth.session(request.headers, request.signal)))
+  if (!(await auth.session(request.headers, request.signal))) {
     return json(401, { error: 'Sign in to manage owner authentication.' });
+  }
 
   return setPassword(request, await readBody(request), auth);
 };
@@ -130,15 +134,17 @@ const handleChangePassword = async (
   attempts: Attempts,
   address: string,
 ) => {
-  if (!(await auth.session(request.headers, request.signal)))
+  if (!(await auth.session(request.headers, request.signal))) {
     return json(401, { error: 'Sign in to manage owner authentication.' });
+  }
 
   const change = ChangePasswordSchema.safeParse(await readBody(request));
 
-  if (!change.success)
+  if (!change.success) {
     return json(400, {
       error: `Provide your current password and a new password of ${PASSWORD_LENGTH}.`,
     });
+  }
 
   const key = passwordAttempt(address);
 
@@ -157,11 +163,13 @@ const handleRevokeLocalTrust = async (
   auth: ProfileAuthentication,
   closeStreams: () => void,
 ) => {
-  if (!(await auth.session(request.headers, request.signal)))
+  if (!(await auth.session(request.headers, request.signal))) {
     return json(401, { error: 'Sign in to manage owner authentication.' });
+  }
 
-  if (!z.validate(NoInputSchema, await readBody(request)))
+  if (!z.validate(NoInputSchema, await readBody(request))) {
     return json(400, { error: 'Local trust revocation takes no input.' });
+  }
 
   try {
     await auth.revokeLocalTrust(request.headers);
@@ -282,8 +290,9 @@ const readAuthMetadata = async (
   { auth, authenticated, publicOrigins }: AuthRouteContext,
   request: Request,
 ) => {
-  if (!(await authenticated(request)))
+  if (!(await authenticated(request))) {
     return json(401, { error: 'Sign in to view owner authentication.' });
+  }
 
   const [meta, trustedOrigins] = await Promise.all([
     auth.metadata(request.headers),

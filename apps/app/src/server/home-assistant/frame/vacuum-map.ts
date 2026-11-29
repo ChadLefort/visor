@@ -195,29 +195,32 @@ const toCells = (labels: Int16Array, width: number, height: number, size: number
   const cells = new Int16Array(columns * rows);
   const counts = new Map<number, number>();
 
-  for (let cy = 0; cy < rows; cy++)
+  for (let cy = 0; cy < rows; cy++) {
     for (let cx = 0; cx < columns; cx++) {
       counts.clear();
 
-      for (let y = cy * size; y < Math.min(height, (cy + 1) * size); y++)
+      for (let y = cy * size; y < Math.min(height, (cy + 1) * size); y++) {
         for (let x = cx * size; x < Math.min(width, (cx + 1) * size); x++) {
           const label = labels[y * width + x] ?? OUTSIDE;
           const kind = label === UNKNOWN ? WALL : label;
 
           counts.set(kind, (counts.get(kind) ?? 0) + 1);
         }
+      }
 
       let best = OUTSIDE;
       let most = 0;
 
-      for (const [kind, count] of counts)
+      for (const [kind, count] of counts) {
         if (count > most) {
           best = kind;
           most = count;
         }
+      }
 
       cells[cy * columns + cx] = best;
     }
+  }
 
   return { cells, columns, rows };
 };
@@ -262,13 +265,14 @@ const cropOf = (cells: Int16Array, columns: number, rows: number) => {
   let right = -1;
   let bottom = -1;
 
-  for (let i = 0; i < cells.length; i++)
+  for (let i = 0; i < cells.length; i++) {
     if (cells[i] !== OUTSIDE) {
       left = Math.min(left, i % columns);
       right = Math.max(right, i % columns);
       top = Math.min(top, Math.floor(i / columns));
       bottom = Math.max(bottom, Math.floor(i / columns));
     }
+  }
 
   return right < 0 ? undefined : { left, top, right, bottom };
 };
@@ -276,8 +280,9 @@ const cropOf = (cells: Int16Array, columns: number, rows: number) => {
 const labelSpot = (cells: Int16Array, columns: number, index: number) => {
   const own: Point[] = [];
 
-  for (let i = 0; i < cells.length; i++)
+  for (let i = 0; i < cells.length; i++) {
     if (cells[i] === index) own.push({ x: i % columns, y: Math.floor(i / columns) });
+  }
 
   if (!own.length) return undefined;
 

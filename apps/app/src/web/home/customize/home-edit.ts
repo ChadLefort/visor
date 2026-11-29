@@ -1,23 +1,15 @@
-import {
-  DEFAULT_HOME_CARDS,
-  HOME_CARDS_MAX,
-  HOME_GRID,
-  type HomeCard,
-  type HomeCardKind,
-  type HomeWeatherShows,
-} from '@visor/shared/home-cards';
+import { DEFAULT_HOME_CARDS, HOME_CARDS_MAX, HOME_GRID } from '@visor/shared/home-cards';
+import type { HomeCard, HomeCardKind, HomeWeatherShows } from '@visor/shared/home-cards';
 import {
   clampHomeBox,
   findSpot,
-  type HomeBox,
-  type HomeCardPreset,
   homeCardPresets,
   inReadingOrder,
   moveInReadingOrder,
   overlaps,
-  type PlacedHomeCard,
   placeHomeCards,
 } from '@visor/shared/home-grid';
+import type { HomeBox, HomeCardPreset, PlacedHomeCard } from '@visor/shared/home-grid';
 
 export const HOME_CARD_DRAG = 'application/x-visor-home-card';
 
@@ -38,8 +30,9 @@ export const isDefault = (cards: readonly HomeCard[]) => sameCards(cards, DEFAUL
 const clamped = (card: PlacedCard): PlacedCard => ({ ...card, ...clampHomeBox(card) });
 
 const pushedDown = (taken: readonly HomeBox[], card: HomeBox) => {
-  for (let y = card.y; y + card.h <= HOME_GRID.rows; y++)
+  for (let y = card.y; y + card.h <= HOME_GRID.rows; y++) {
     if (!taken.some((other) => overlaps(other, { ...card, y }))) return { x: card.x, y };
+  }
 
   return findSpot(taken, card);
 };
@@ -47,8 +40,9 @@ const pushedDown = (taken: readonly HomeBox[], card: HomeBox) => {
 export const settle = (cards: readonly PlacedCard[], fixed: PlacedCard): PlacedCard[] => {
   const kept: PlacedCard[] = [fixed];
 
-  for (const card of inReadingOrder(cards))
+  for (const card of inReadingOrder(cards)) {
     if (card.id !== fixed.id) kept.push({ ...card, ...pushedDown(kept, card) });
+  }
 
   return inReadingOrder(kept);
 };

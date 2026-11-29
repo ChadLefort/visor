@@ -28,8 +28,9 @@ test('a terminal stream nobody reads ends instead of piling up output', async ()
   let received = 0;
   const reader = response?.body?.getReader();
 
-  for (let chunk = await reader?.read(); chunk && !chunk.done; chunk = await reader?.read())
+  for (let chunk = await reader?.read(); chunk && !chunk.done; chunk = await reader?.read()) {
     received += chunk.value.byteLength;
+  }
 
   expect(received).toBeGreaterThan(0);
   expect(received).toBeLessThan(1.5 * 1024 * 1024);
@@ -50,7 +51,7 @@ test('a terminal stream ends once its session has expired', async () => {
 
     const reader = response?.body?.getReader();
 
-    vi.advanceTimersByTime(5_000);
+    vi.advanceTimersByTime(5000);
 
     expect((await reader?.read())?.done).toBe(true);
   } finally {

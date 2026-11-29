@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { coverPosition, FADE_MS, fitFor, type Focus, runSlideshow, type Slide } from './slideshow';
+import { coverPosition, FADE_MS, fitFor, runSlideshow } from './slideshow';
+import type { Focus, Slide } from './slideshow';
 
 class FakeClasses {
   readonly names = new Set<string>();

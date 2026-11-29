@@ -16,10 +16,11 @@ const finite = (value: unknown): value is number =>
 const credential = (value: unknown): value is Credential => {
   if (!isRecord(value)) return false;
 
-  if (value.type === 'oauth')
+  if (value.type === 'oauth') {
     return (
       typeof value.access === 'string' && typeof value.refresh === 'string' && finite(value.expires)
     );
+  }
 
   return (
     value.type === 'api_key' &&
@@ -34,7 +35,7 @@ const discoveryKey = (key: string | undefined, env: Record<string, string> | und
 
   let missing = false;
 
-  const value = key.replace(
+  const value = key.replaceAll(
     /\$(\$|!|\{[A-Za-z_][A-Za-z0-9_]*\}|[A-Za-z_][A-Za-z0-9_]*)/g,
     (_match, ref: string) => {
       if (ref === '$' || ref === '!') return ref;
@@ -77,8 +78,9 @@ export const createDiscoveryCredentials = (agentDir = getAgentDir()): Credential
 
     const data = readPiJson(path) ?? {};
 
-    if (!isRecord(data) || Object.keys(data).length > 256)
+    if (!isRecord(data) || Object.keys(data).length > 256) {
       throw new Error('Pi credentials are unavailable.');
+    }
 
     const entries: Record<string, Credential> = Object.create(null);
 
@@ -122,29 +124,33 @@ const cachedModel = (value: unknown): value is AnyModel => {
   if (
     !isRecord(value) ||
     !['id', 'name', 'api', 'provider', 'baseUrl'].every((key) => typeof value[key] === 'string')
-  )
+  ) {
     return false;
+  }
 
   if (
     !Array.isArray(value.input) ||
     !value.input.every((entry) => entry === 'text' || entry === 'image')
-  )
+  ) {
     return false;
+  }
 
   if (
     !isRecord(value.cost) ||
     !['input', 'output', 'cacheRead', 'cacheWrite'].every(
       (key) => isRecord(value.cost) && finite(value.cost[key]),
     )
-  )
+  ) {
     return false;
+  }
 
-  if (value.type === 'image')
+  if (value.type === 'image') {
     return (
       Array.isArray(value.output) &&
       value.output.includes('image') &&
       value.output.every((entry) => entry === 'text' || entry === 'image')
     );
+  }
 
   if (value.type === 'classifier') return finite(value.contextWindow) && value.contextWindow > 0;
 
@@ -161,8 +167,9 @@ const cachedModel = (value: unknown): value is AnyModel => {
 export const createDiscoveryModelsStore = (agentDir = getAgentDir()): ModelsStore => {
   const data = readPiJson(join(agentDir, 'models-store.json'), 8_388_608) ?? {};
 
-  if (!isRecord(data) || Object.keys(data).length > 256)
+  if (!isRecord(data) || Object.keys(data).length > 256) {
     throw new Error('Pi catalog cache is unavailable.');
+  }
 
   return {
     read: async (provider, options) => {
@@ -175,13 +182,14 @@ export const createDiscoveryModelsStore = (agentDir = getAgentDir()): ModelsStor
       if (
         !isRecord(entry) ||
         !Array.isArray(entry.models) ||
-        entry.models.length > 16384 ||
+        entry.models.length > 16_384 ||
         !entry.models.every(cachedModel) ||
         (entry.lastModified !== undefined && !finite(entry.lastModified)) ||
         (entry.checkedAt !== undefined && !finite(entry.checkedAt)) ||
         (entry.etag !== undefined && typeof entry.etag !== 'string')
-      )
+      ) {
         throw new Error('Pi catalog cache is unavailable.');
+      }
 
       return {
         models: structuredClone(entry.models),

@@ -3,7 +3,8 @@ import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import * as z from 'zod/mini';
 
-import { type ApiEnv, jsonBody, stillSignedIn } from '~/lib/http/middleware.server';
+import { jsonBody, stillSignedIn } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 
 import type { McpTokens } from './tokens';
 

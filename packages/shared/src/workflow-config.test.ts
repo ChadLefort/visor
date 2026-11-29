@@ -7,7 +7,6 @@ import {
   enabledStages,
   fallbackStageName,
   firstStage,
-  type NamedWorkflow,
   namedWorkflows,
   NamedWorkflowSchema,
   RESEARCH_ONLY_WORKFLOW,
@@ -22,13 +21,12 @@ import {
   WORKFLOW_LIMIT,
   WORKFLOW_SIZE_LIMIT,
   workflowChoices,
-  type WorkflowConfig,
   WorkflowConfigSchema,
   workflowLookup,
   WorkflowsSchema,
-  type WorkflowStage,
   worktreeStages,
 } from './workflow-config';
+import type { NamedWorkflow, WorkflowConfig, WorkflowStage } from './workflow-config';
 
 const ids = (stages: readonly { id: string }[]) => stages.map((stage) => stage.id);
 
@@ -103,11 +101,13 @@ test('a stage id is a slug, and names stay short and on one line', () => {
   const at = (change: Partial<WorkflowStage>) => problem(changed({ review: change }));
 
   // Publish goes back to review by id, so a valid new id on review fails there instead of on id.
-  for (const id of ['code-review', 'r2', 'a'.repeat(40)])
+  for (const id of ['code-review', 'r2', 'a'.repeat(40)]) {
     expect(at({ id })?.path, id).toEqual(['stages', 6, 'returnsTo']);
+  }
 
-  for (const id of ['Review', '2nd', '-review', 'code_review', 'a'.repeat(41), ''])
+  for (const id of ['Review', '2nd', '-review', 'code_review', 'a'.repeat(41), '']) {
     expect(at({ id })?.path, id).toEqual(['stages', 5, 'id']);
+  }
 
   expect(at({ name: '  Code review ' })).toBeUndefined();
   expect(parse(changed({ review: { name: '  Code review ' } })).data?.stages[5]?.name).toBe(
@@ -165,11 +165,12 @@ test('a stage goes back only to earlier stages that can change files, each once'
     message: 'List each stage once.',
   });
 
-  for (const returnsTo of [['publish'], ['review'], ['branch'], ['nowhere']])
+  for (const returnsTo of [['publish'], ['review'], ['branch'], ['nowhere']]) {
     expect(problem(changed({ review: { returnsTo } })), returnsTo[0]).toEqual({
       path: ['stages', 5, 'returnsTo'],
       message: 'A stage can only go back to an earlier stage that can change files.',
     });
+  }
 
   expect(problem(changed({ review: { returnsTo: ['reproduce'] } }))).toBeUndefined();
 });

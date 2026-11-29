@@ -5,7 +5,7 @@ import { readOnlyCommand, readOnlyRefusal } from './read-only-commands';
 const READ_ONLY = [
   'rg -n stage_report src > /tmp/hits.txt',
   'psql -Atc "select count(*) from users"',
-  'psql postgres://localhost/app -c "\\dt"',
+  String.raw`psql postgres://localhost/app -c "\dt"`,
   "psql --command='WITH x AS (SELECT 1) SELECT * FROM x'",
   'docker ps --format "{{.Names}}"',
   'docker --context colima container ls -a',
@@ -108,8 +108,8 @@ const READ_ONLY = [
   'nl -ba a',
   'readlink -f a',
   'realpath a',
-  'printf \'%s\\n\' "$x"',
-  "printf -- '-%s\\n' a",
+  String.raw`printf '%s\n' "$x"`,
+  String.raw`printf -- '-%s\n' a`,
   'du -sh src',
   'date +%Y-%m-%d',
   'date -u',
@@ -146,8 +146,8 @@ const WRITES = [
   'psql -c "DELETE FROM users"',
   'psql -c "select 1; drop table users"',
   "psql -c 'select * into backup from users'",
-  "psql -c '\\! rm -rf src'",
-  "psql -c '\\lo_import secrets'",
+  String.raw`psql -c '\! rm -rf src'`,
+  String.raw`psql -c '\lo_import secrets'`,
   'psql -c "\\d users\nDROP TABLE users"',
   'psql -f setup.sql',
   'psql -c "select 1" -o /tmp/out',
@@ -436,8 +436,9 @@ test('git plumbing reads and plain file checks count as read-only', () => {
     'nl -ba src/a.ts',
     'readlink node_modules/x',
     'test -f package.json && cat package.json',
-  ])
+  ]) {
     expect(readOnlyCommand(command)).toBe(true);
+  }
 });
 
 describe('why a command was refused', () => {

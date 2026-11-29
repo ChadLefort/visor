@@ -51,7 +51,7 @@ it('refuses unknown settings, relative paths, invalid endpoints and invalid stru
     { database: '/tmp/forged' },
     { workspace: '../outside' },
     { managedPortRange: { min: 1, max: 3 } },
-    { jiraIntervalMs: NaN },
+    { jiraIntervalMs: Number.NaN },
     { jiraProjects: { TEST: ['relative'] } },
     { jiraProjects: { TEST: [] } },
     { jiraProjects: { 'not a key': ['/Users/owner/site'] } },
@@ -64,7 +64,7 @@ it('refuses unknown settings, relative paths, invalid endpoints and invalid stru
     { chromeEndpoint: 'ws://localhost:80' },
     { chromeEndpoint: 'http://local\thost:80' },
     { chromeEndpoint: 'not a URL' },
-    { managedPortRange: { min: 46000, max: 45000 } },
+    { managedPortRange: { min: 46_000, max: 45_000 } },
     { instances: [{ name: 'Home', url: 'https://pi.example/path' }] },
     { projectChatRetentionDays: -1 },
   ]) {

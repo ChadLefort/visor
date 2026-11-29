@@ -39,7 +39,7 @@ const failure = (message: string): ToolExecutionResult => ({
 export type ShownSize = { width: number; height: number };
 
 export const decodable = ({ width, height }: ShownSize) =>
-  width > 0 && height > 0 && width <= 16384 && height <= 16384 && width * height <= 16_777_216;
+  width > 0 && height > 0 && width <= 16_384 && height <= 16_384 && width * height <= 16_777_216;
 
 export const jpegSize = (bytes: Buffer): ShownSize | undefined => {
   let at = 2;
@@ -50,9 +50,9 @@ export const jpegSize = (bytes: Buffer): ShownSize | undefined => {
     // Fill bytes and restart markers carry no length.
     if (marker === 0xff || (marker >= 0xd0 && marker <= 0xd7)) at += marker === 0xff ? 1 : 2;
     // C4, C8 and CC sit among the frame headers but aren't any.
-    else if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker))
+    else if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
       return { height: bytes.readUInt16BE(at + 5), width: bytes.readUInt16BE(at + 7) };
-    else if (marker === 0xd9 || marker === 0xda) return undefined;
+    } else if (marker === 0xd9 || marker === 0xda) return undefined;
     else at += 2 + bytes.readUInt16BE(at + 2);
   }
 
@@ -71,20 +71,23 @@ export const sizedScreenshot = async (
     bytes.length < 33 ||
     bytes.readUInt32BE(8) !== 13 ||
     bytes.toString('ascii', 12, 16) !== 'IHDR'
-  )
+  ) {
     return { result: failure(`${source} returned an invalid PNG.`) };
+  }
 
   const width = bytes.readUInt32BE(16);
   const height = bytes.readUInt32BE(20);
 
   // Bound decoded memory before handing an untrusted image to the decoder.
-  if (!decodable({ width, height }))
+  if (!decodable({ width, height })) {
     return { result: failure(`${source} returned unsupported image dimensions.`) };
+  }
 
   const prepared = await chatSizedImage(bytes, 'image/png', maxBytes);
 
-  if (!prepared)
+  if (!prepared) {
     return { result: failure(`${source} returned a PNG that is invalid or too large to show.`) };
+  }
 
   return {
     result: imageResult(prepared),

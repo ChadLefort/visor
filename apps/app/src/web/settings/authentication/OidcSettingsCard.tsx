@@ -7,9 +7,8 @@ import {
   OIDC_PRESETS,
   OidcConfigInputSchema,
   oidcPreset,
-  type OidcPresetId,
-  type OidcStatus,
 } from '@visor/shared/oidc';
+import type { OidcPresetId, OidcStatus } from '@visor/shared/oidc';
 import { errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button, Input } from '@visor/ui/controls';
@@ -17,7 +16,8 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { draftForm, onDraftSubmit } from '@visor/ui/form';
 import { PasswordField } from '@visor/ui/PasswordField';
 import { Check, ChevronDown, ExternalLink, Link2Off, Trash2 } from 'lucide-react';
-import { type CSSProperties, type FC, lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import type { CSSProperties, FC } from 'react';
 import {
   Checkbox,
   FieldError,

@@ -36,8 +36,9 @@ export const pageHeaders = (
 ) => {
   const headers = new Headers(source);
 
-  for (const [name, value] of Object.entries(securityHeaders(nonce, instances, reports)))
+  for (const [name, value] of Object.entries(securityHeaders(nonce, instances, reports))) {
     if (name !== 'Content-Security-Policy' || !headers.has(name)) headers.set(name, value);
+  }
 
   if (!headers.has('Cache-Control')) headers.set('Cache-Control', 'no-store');
 
@@ -68,8 +69,9 @@ export const localImage = async (path: string, within?: string) => {
     (within !== undefined && (await outside(path, within))) ||
     !(await file.exists()) ||
     file.size > 10 * 1024 * 1024
-  )
+  ) {
     return json(404, { error: 'That picture isn’t on this Mac.' });
+  }
 
   // A reply's picture can be rewritten in place, like each morning's doorbell frame.
   return new Response(file, {
@@ -96,8 +98,9 @@ const parseBody = (data: Uint8Array): Record<string, unknown> => {
     throw new RequestError('invalid-request', 'Expected valid JSON.');
   }
 
-  if (!value || typeof value !== 'object' || Array.isArray(value))
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new RequestError('invalid-request', 'Expected a JSON object.');
+  }
 
   return value as Record<string, unknown>;
 };
@@ -112,8 +115,9 @@ export const readBodyBytes = (
 
     if (error.reason === 'timeout') throw new RequestError('body-timeout', BODY_TIMEOUT);
 
-    if (error.reason === 'too-large')
+    if (error.reason === 'too-large') {
       throw new RequestError('invalid-request', 'Request is too large.');
+    }
 
     throw new Error('Request cancelled.');
   });
@@ -164,7 +168,7 @@ const eventStream = (
  * A ping that keeps a quiet stream open and tells the page it's still alive. Bun, and so the LAN
  * sharing proxy, drops a request that sends nothing for 10 seconds, so it comes well before that.
  */
-export const HEARTBEAT_MS = 5_000;
+export const HEARTBEAT_MS = 5000;
 
 const encoder = new TextEncoder();
 

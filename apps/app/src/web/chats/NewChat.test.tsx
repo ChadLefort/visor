@@ -28,19 +28,21 @@ const luna = {
 
 // The new chat's default is Luna, whose provider isn't signed in here.
 const unavailableModel = (path: string) => {
-  if (path === '/api/models/available')
+  if (path === '/api/models/available') {
     return Response.json({
       models: [luna, { ...luna, provider: 'anthropic', id: 'claude-opus-5-5', name: 'Opus' }],
       runnable: ['anthropic/claude-opus-5-5'],
       availability: 'available',
       workspace: { path: null, branch: null },
     });
+  }
 
-  if (path === '/api/chat-agent')
+  if (path === '/api/chat-agent') {
     return Response.json({
       settings: { provider: luna.provider, modelId: luna.id, thinkingLevel: 'high' },
       usage: { state: 'unavailable', account: null },
     });
+  }
 
   return undefined;
 };
@@ -77,12 +79,13 @@ const open = async ({
       handleRequest: async (request) => {
         const path = new URL(request.url).pathname;
 
-        if (path === '/api/session')
+        if (path === '/api/session') {
           return Response.json({
             authenticated: true,
             requiresAuth: true,
             owner: { id: 'owner', username: 'owner', name: 'Owner' },
           });
+        }
 
         if (path === '/api/chats' && request.method === 'POST') {
           bodies.push(await request.json());
@@ -249,8 +252,9 @@ const openProject = async (extra?: (path: string) => Response | undefined) => {
     answerApi: (path) => {
       if (path === '/api/repositories/worktrees') return Response.json(worktrees);
 
-      if (path === '/api/github/pulls')
+      if (path === '/api/github/pulls') {
         return new Promise<Response>((resolve) => pulls.push(resolve));
+      }
 
       return extra?.(path);
     },
@@ -602,8 +606,9 @@ const openGlobal = async (desktop?: Options['desktop']) => {
   const page = await open({
     ...(desktop ? { desktop } : {}),
     answerApi: (path, url) => {
-      if (path === '/api/folders')
+      if (path === '/api/folders') {
         return Response.json([{ path: '/home/owner/homelab', label: '~/homelab' }]);
+      }
 
       if (path !== '/api/folders/check') return undefined;
 

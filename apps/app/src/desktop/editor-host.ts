@@ -1,10 +1,5 @@
-import {
-  type EditorId,
-  type EditorPreferences,
-  EditorPreferencesSchema,
-  type EditorTarget,
-  EditorTargetSchema,
-} from '@visor/shared/code/editor';
+import { EditorPreferencesSchema, EditorTargetSchema } from '@visor/shared/code/editor';
+import type { EditorId, EditorPreferences, EditorTarget } from '@visor/shared/code/editor';
 import * as z from 'zod';
 
 import { desktopEditorDelivery } from './editor-preload';
@@ -75,8 +70,9 @@ const handleEditorRequest = async (
 
       return;
     case 'editor-save':
-      if (!z.validate(EditorPreferencesSchema, value))
+      if (!z.validate(EditorPreferencesSchema, value)) {
         throw new Error('Choose an editor and valid SSH host mappings.');
+      }
 
       state.saving = state.saving.catch(() => {}).then(() => options.save(value));
       await state.saving;
@@ -84,8 +80,9 @@ const handleEditorRequest = async (
 
       return;
     case 'editor-open':
-      if (!z.validate(EditorTargetSchema, value))
+      if (!z.validate(EditorTargetSchema, value)) {
         throw new Error('Choose a project and a file inside it.');
+      }
 
       if (state.opening) throw new Error('An editor is already opening. Wait and try again.');
 
@@ -115,8 +112,9 @@ export const createEditorHost = (options: EditorHostOptions) => {
     const { origin, client, id } = request.payload;
 
     const deliver: EditorDelivery = (result) => {
-      if (options.isOwnedView())
+      if (options.isOwnedView()) {
         options.execute(desktopEditorDelivery(origin, { client, id, ...result }));
+      }
     };
 
     void handleEditorRequest(options, state, request, deliver).catch((error: unknown) =>

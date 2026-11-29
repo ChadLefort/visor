@@ -2,9 +2,11 @@ import {
   PROVIDER_USAGE_ANSWER_MAX_BYTES,
   PROVIDER_USAGE_ERRORS,
   PROVIDER_USAGE_PROTOCOL_VERSION,
-  type ProviderUsageAccount,
   ProviderUsageAccountSchema,
-  type ProviderUsageRequest,
+} from '@visor/shared/models/provider-usage';
+import type {
+  ProviderUsageAccount,
+  ProviderUsageRequest,
 } from '@visor/shared/models/provider-usage';
 import * as z from 'zod';
 

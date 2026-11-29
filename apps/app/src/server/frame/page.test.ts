@@ -70,8 +70,9 @@ describe('the frame page', () => {
       '/frame/assets/link.txt',
       '/frame/assets/',
       '/frame/missing.js',
-    ])
+    ]) {
       expect((await get(path))?.status).toBe(404);
+    }
 
     expect((await get('/frame/%E0%A4%A'))?.status).toBe(400);
     expect((await get('/frame/', { method: 'POST' }))?.status).toBe(405);

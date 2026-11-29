@@ -1,4 +1,5 @@
-import { type NoticeTarget, notificationUrl } from '@visor/shared/notices';
+import { notificationUrl } from '@visor/shared/notices';
+import type { NoticeTarget } from '@visor/shared/notices';
 import { NOTIFICATION_ICON } from '@visor/shared/web-shell';
 
 import { desktopBridge } from '~/web/shared/desktop-bridge';

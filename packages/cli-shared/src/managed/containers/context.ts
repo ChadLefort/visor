@@ -2,7 +2,7 @@ import { execa } from 'execa';
 
 import { PROXY_NAME } from '../provider';
 
-const LOOK_MS = 5_000;
+const LOOK_MS = 5000;
 const REUSE_MS = 30_000;
 
 type Docker = (args: string[]) => Promise<{ stdout: string; exitCode: number }>;

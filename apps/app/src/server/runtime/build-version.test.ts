@@ -42,8 +42,9 @@ const resources = async (build?: unknown) => {
   roots.push(root);
   await mkdir(app, { recursive: true });
 
-  if (build !== undefined)
+  if (build !== undefined) {
     await Bun.write(join(root, 'Resources/build.json'), JSON.stringify(build));
+  }
 
   return app;
 };

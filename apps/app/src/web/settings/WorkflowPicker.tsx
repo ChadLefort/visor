@@ -5,17 +5,17 @@ import { Button, Input, SegmentTab } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { Copy, Pencil, Plus, Trash2 } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { DialogTrigger, FieldError, Label, TabList, TextField } from 'react-aria-components';
 
 import {
   addWorkflow,
   duplicateWorkflow,
-  type NamedWorkflowDraft,
   renameProblem,
   workflowFieldError,
-  type WorkflowSlot,
 } from './workflow-draft';
+import type { NamedWorkflowDraft, WorkflowSlot } from './workflow-draft';
 import type { WorkflowForm, WorkflowFormState } from './workflow-form';
 
 const KEYS = new Intl.ListFormat('en', { type: 'conjunction' });

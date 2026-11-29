@@ -1,13 +1,12 @@
 import type { Context } from '@earendil-works/chord/context';
-import {
-  type ConversationId,
-  defineDoc,
-  defineDocFamily,
-  type DocumentReader,
-  type InboxItem,
-  type SubmissionId,
-  type Tx,
-  type UserInput,
+import { defineDoc, defineDocFamily } from '@earendil-works/pi-durable';
+import type {
+  ConversationId,
+  DocumentReader,
+  InboxItem,
+  SubmissionId,
+  Tx,
+  UserInput,
 } from '@earendil-works/pi-durable';
 import type { ArtifactSummary } from '@visor/shared/artifacts';
 import { RequestError } from '@visor/shared/responses';
@@ -184,9 +183,7 @@ export const ParentDoc = defineDoc<{ owner?: ConversationId }>({
   version: 2,
   ...LATEST_DOC_OPTIONS,
   initial: () => ({}),
-  migrate: (value) => ({
-    ...(value.owner !== undefined ? { owner: value.owner as ConversationId } : {}),
-  }),
+  migrate: (value) => (value.owner !== undefined ? { owner: value.owner as ConversationId } : {}),
 });
 
 export const TodosDoc = defineDoc<{

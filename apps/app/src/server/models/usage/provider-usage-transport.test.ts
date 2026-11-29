@@ -3,10 +3,8 @@ import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
-  PROVIDER_USAGE_PROTOCOL_VERSION,
-  type ProviderUsageAccount,
-} from '@visor/shared/models/provider-usage';
+import { PROVIDER_USAGE_PROTOCOL_VERSION } from '@visor/shared/models/provider-usage';
+import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 
 import { OutdatedCliError, parseProviderUsageResponse } from './provider-usage-protocol';
 import { createProviderUsageTransport } from './provider-usage-transport';

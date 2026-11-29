@@ -1,20 +1,19 @@
 import type { Tx } from '@earendil-works/pi-durable';
 import { CALENDAR_EVENT_ID, CalendarEventSchema } from '@visor/shared/calendar';
-import { type Todo, TODO_ID, TodoSchema } from '@visor/shared/todo-list';
+import { TODO_ID, TodoSchema } from '@visor/shared/todo-list';
+import type { Todo } from '@visor/shared/todo-list';
 import { sameWords } from '@visor/shared/todo-start';
 import type * as z from 'zod/mini';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { EventMoved } from '~/server/calendar/actions';
-import {
-  CalendarDoc,
-  publicCalendarEvent,
-  type StoredCalendarEvent,
-} from '~/server/calendar/documents';
+import { CalendarDoc, publicCalendarEvent } from '~/server/calendar/documents';
+import type { StoredCalendarEvent } from '~/server/calendar/documents';
 import type { RecordStore, SyncRecord } from '~/server/link/record-store';
 import { isNewerRecord } from '~/server/link/records';
 import type { FeatureContext } from '~/server/runtime/feature-context';
-import { keepStarts, type StoredTodo, TodoListDoc } from '~/server/todos/documents';
+import { keepStarts, TodoListDoc } from '~/server/todos/documents';
+import type { StoredTodo } from '~/server/todos/documents';
 
 import { TombstonesDoc } from './tombstones';
 
@@ -211,8 +210,9 @@ const eventKind = (options: LinkedRecordsOptions): Kind<StoredCalendarEvent> => 
 
       (await doc(tx)).events[event.id] = { ...event, owner: { ...owner } };
 
-      if (before && options.onMoved && !Bun.deepEquals(before, event.time))
+      if (before && options.onMoved && !Bun.deepEquals(before, event.time)) {
         after.push(await options.onMoved(tx, event.id, before, event.time));
+      }
 
       return true;
     },

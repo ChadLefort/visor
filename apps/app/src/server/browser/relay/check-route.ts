@@ -8,8 +8,9 @@ import { Hono } from 'hono';
  */
 export const createPaneCheckRoutes = () =>
   new Hono().all(`${PANE_CHECK_PATH}/*`, (c) => {
-    if (c.req.method !== 'GET' || !paneCheckPathNonce(c.req.path))
+    if (c.req.method !== 'GET' || !paneCheckPathNonce(c.req.path)) {
       return c.body(null, 404, { 'Cache-Control': 'no-store' });
+    }
 
     return c.body(null, 204, { 'Cache-Control': 'no-store' });
   });

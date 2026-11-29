@@ -21,11 +21,12 @@ it('pages back through a conversation longer than the latest messages', async ()
     const conversation = await harness.root(BACKGROUND_CONTEXT);
 
     await conversation.commit(async (tx) => {
-      for (let index = 0; index < 450; index++)
+      for (let index = 0; index < 450; index++) {
         await tx.appendEntry(conversation.id, {
           kind: 'fixture.message',
           model: [{ role: 'user', content: `message ${index}`, timestamp: index }],
         });
+      }
     }, BACKGROUND_CONTEXT);
 
     const { id } = conversation;
@@ -65,12 +66,13 @@ it('reads persisted workflow metadata and leaves historical or invalid entries r
     const custom = workflowContext('code-review');
 
     await conversation.commit(async (tx) => {
-      for (const data of [null, { stage: 'Not A Stage' }, { stage: 7 }, workflow, custom])
+      for (const data of [null, { stage: 'Not A Stage' }, { stage: 7 }, workflow, custom]) {
         await tx.appendEntry(conversation.id, {
           kind: WORKFLOW_ENTRY,
           data,
           model: [{ role: 'user', content: 'Instructions with no headings', timestamp: 1 }],
         });
+      }
     }, BACKGROUND_CONTEXT);
 
     const { messages } = await conversation.commit(

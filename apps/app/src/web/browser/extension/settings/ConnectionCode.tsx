@@ -9,12 +9,13 @@ type ConnectionCodeProps = { code: string; expiresAt: number };
 export const ConnectionCode: FC<ConnectionCodeProps> = ({ code, expiresAt }) => {
   const expired = useExpired(expiresAt);
 
-  if (expired)
+  if (expired) {
     return (
       <p className="settings-section-description" role="status">
         This connection code has expired. Generate a new one to connect.
       </p>
     );
+  }
 
   return (
     <CopyCode

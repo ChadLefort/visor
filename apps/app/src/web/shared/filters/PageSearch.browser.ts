@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 // Desktop behaviour is in PageSearch.test.tsx; this keeps phone widths, sheets, layout and styles.
 
@@ -28,8 +29,9 @@ const tap = async (page: Page, selector: string) => {
         if (
           element.closest('[inert]') ||
           document.getAnimations().some((animation) => animation.playState === 'running')
-        )
+        ) {
           return false;
+        }
 
         const sheet = element.closest('.bottom-sheet');
 
@@ -119,11 +121,12 @@ const expandAndType = async (page: Page, docked = false) => {
   await focused(page);
 
   if (docked) await expect(page.locator(BAR)).toBeVisible();
-  else
+  else {
     await expect(page.locator('.conversation-search-input')).toHaveCSS(
       'transition-duration',
       /0\.18s/,
     );
+  }
 
   await page.keyboard.insertText('dialog');
   await expect.poll(async () => (await searchState(page)).q).toBe('dialog');
@@ -477,8 +480,8 @@ const checkRowHover = async (page: Page) => {
       const row = getComputedStyle(element);
 
       return (
-        parseFloat(row.borderTopLeftRadius) > 0 &&
-        parseFloat(row.borderBottomLeftRadius) > 0 &&
+        Number.parseFloat(row.borderTopLeftRadius) > 0 &&
+        Number.parseFloat(row.borderBottomLeftRadius) > 0 &&
         row.borderTopRightRadius === '0px' &&
         row.borderBottomRightRadius === '0px'
       );

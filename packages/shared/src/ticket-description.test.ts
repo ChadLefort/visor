@@ -57,8 +57,9 @@ it('recognizes only a validated ADF document and keeps the original JSON', () =>
     '{"type":"doc","version":1,"content":[null]}',
     '{"user":"literal JSON"}',
     '{"type":',
-  ])
+  ]) {
     expect(ticketDescription(input)).toEqual({ text: input });
+  }
 });
 
 it('bounds document traversal and preserves inline code and nested lists', () => {
@@ -117,9 +118,9 @@ it('escapes only what Markdown would read as formatting, so the text stays reada
   ).toBe(
     [
       "It's done (mostly). Use snake_case and 50% of #1, a+b = c!",
-      '1\\. not a list',
-      '\\- nor this, \\*nor\\* \\_that\\_ \\[x\\] a\\|b \\~c\\~ \\<tag> \\&amp;',
-      '## Issue \\#',
+      String.raw`1\. not a list`,
+      String.raw`\- nor this, \*nor\* \_that\_ \[x\] a\|b \~c\~ \<tag> \&amp;`,
+      String.raw`## Issue \#`,
     ].join('\n\n'),
   );
 });

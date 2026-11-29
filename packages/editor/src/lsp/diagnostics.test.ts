@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { type Diagnostic, forEachDiagnostic, setDiagnostics } from '@codemirror/lint';
+import { forEachDiagnostic, setDiagnostics } from '@codemirror/lint';
+import type { Diagnostic } from '@codemirror/lint';
 import { LSPClient } from '@codemirror/lsp-client';
 import { EditorState, Text } from '@codemirror/state';
 
@@ -116,8 +117,9 @@ test('an edit reaching outside the project, or making or moving files, is refuse
     }),
   ).toBeUndefined();
 
-  for (const kind of ['create', 'rename', 'delete'])
+  for (const kind of ['create', 'rename', 'delete']) {
     expect(fileEditsOf('/repo', { documentChanges: [inside, { kind }] })).toBeUndefined();
+  }
 
   expect(fileEditsOf('/repo', { changes: { 'file:///etc/hosts': [EDIT] } })).toBeUndefined();
 });

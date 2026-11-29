@@ -6,7 +6,7 @@ export type EditorKey = { keys: string; label: string; visual?: boolean };
 export const EDITOR_KEYS: readonly EditorKey[] = EDITOR_BINDINGS.map(
   ([keys, label, , , visual]) => ({
     keys: keys
-      .replace(
+      .replaceAll(
         /<([CA])-([^>]+)>/g,
         (_, modifier: string, key: string) =>
           `${modifier === 'C' ? 'Ctrl' : 'Alt'}-${key.length === 1 ? key.toUpperCase() : key}`,

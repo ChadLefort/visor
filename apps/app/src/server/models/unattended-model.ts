@@ -1,10 +1,5 @@
-import {
-  fallbackNote,
-  markFor,
-  missingReason,
-  type ModelFallback,
-  type ModelMark,
-} from '@visor/shared/models/model-availability';
+import { fallbackNote, markFor, missingReason } from '@visor/shared/models/model-availability';
+import type { ModelFallback, ModelMark } from '@visor/shared/models/model-availability';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { AgentSettings } from '@visor/shared/types';
@@ -71,11 +66,12 @@ export const requireRunnable = async (
 ) => {
   const checked = await check(state, Object.values((await availability.read()).marks), model);
 
-  if (!checked.ok)
+  if (!checked.ok) {
     throw new WorkflowControlError(
       'unavailable',
       `${named(state, model).name} is unavailable: ${checked.reason}. Pick another model.`,
     );
+  }
 
   return checked.settings;
 };
@@ -93,8 +89,9 @@ const checkDefault = async (
     throw error;
   });
 
-  if (!settings)
+  if (!settings) {
     return { ok: false, kind: 'missing', reason: missingReason(model?.provider ?? 'Its provider') };
+  }
 
   return check(state, marks, settings);
 };

@@ -6,11 +6,11 @@ import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import {
   CouncilReportSchema,
   LinkedWaitingSchema,
-  type Message,
   RUN_STATES,
   RunPeerSchema,
   WorkflowContextSchema,
 } from '@visor/shared/types';
+import type { Message } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
 import { turnMessages } from '~/server/antigravity/messages';
@@ -34,18 +34,20 @@ const assistantMessages = (
   { thinking = false }: TranscriptOptions,
 ) =>
   message.content.flatMap((block, index): Message[] => {
-    if (block.type === 'text')
+    if (block.type === 'text') {
       return [{ id: `${id}:${index}`, role: 'assistant', text: block.text }];
+    }
 
     // A redacted block holds only the provider's encrypted payload, so it has nothing to show.
-    if (block.type === 'thinking')
+    if (block.type === 'thinking') {
       return thinking && !block.redacted && block.thinking.trim()
         ? [{ id: `${id}:${index}`, role: 'assistant', text: '', thinking: block.thinking.trim() }]
         : [];
+    }
 
     if (block.type === 'toolCall' && block.name === TOOL_NAMES.antigravity) return [];
 
-    if (block.type === 'toolCall')
+    if (block.type === 'toolCall') {
       return [
         {
           id: `${id}:${index}`,
@@ -57,18 +59,20 @@ const assistantMessages = (
           toolArguments: JSON.stringify(block.arguments),
         },
       ];
+    }
 
     return [];
   });
 
 // Image data is returned separately, so tool output text only notes that an image was there.
 const messageText = (message: Exclude<ModelMessage, { role: 'system' | 'assistant' }>) => {
-  if (message.role === 'toolResult')
+  if (message.role === 'toolResult') {
     return JSON.stringify(
       message.content.map((block) =>
         block.type === 'image' ? { type: 'image', mimeType: block.mimeType } : block,
       ),
     );
+  }
 
   return userText(message.content);
 };
@@ -182,8 +186,9 @@ const modelMessages = (
 
   if (message.role === 'assistant') return assistantMessages(message, id, options);
 
-  if (message.role === 'toolResult' && message.toolName === TOOL_NAMES.antigravity)
+  if (message.role === 'toolResult' && message.toolName === TOOL_NAMES.antigravity) {
     return turnMessages(message.details, id);
+  }
 
   const raw = messageText(message);
   const text = message.role === 'user' && origin?.source === 'agent' ? reportBody(raw) : raw;

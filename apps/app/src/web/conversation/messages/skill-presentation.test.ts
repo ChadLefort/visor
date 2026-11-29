@@ -53,8 +53,9 @@ it('preserves malformed, non-leading, unsupported or oversized frontmatter as or
     '---\nname: jira\ndescription: *missing\n---\nBody',
     `---\nname: jira\ndescription: ${'x'.repeat(17_000)}\n---\nBody`,
     '---\nname: jira\nno closing delimiter',
-  ])
+  ]) {
     expect(skillDocument(text, yaml)).toBeUndefined();
+  }
 
   expect(
     skillDocument('---\r\nname: jira\r\ndescription: "Issue management"\r\n---\r\n# Body', yaml)

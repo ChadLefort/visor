@@ -2,7 +2,8 @@ import { expect, it } from 'bun:test';
 import { lstat, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { type PiForkInput, PiForkRejectionSchema, PiForkSchema } from '@visor/shared/pi-handoff';
+import { PiForkRejectionSchema, PiForkSchema } from '@visor/shared/pi-handoff';
+import type { PiForkInput } from '@visor/shared/pi-handoff';
 import * as z from 'zod';
 
 import { canRefreshPiForkAttempt, refreshPiForkAttempt } from '~/web/pi-handoff/attempt';

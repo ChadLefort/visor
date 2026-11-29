@@ -102,8 +102,9 @@ test.describe('the transcript', () => {
 
       Object.assign(window, { unclaimedPaneKeys: unclaimed });
       window.addEventListener('keydown', (event) => {
-        if (event.ctrlKey && 'hjkl'.includes(event.key) && !event.defaultPrevented)
+        if (event.ctrlKey && 'hjkl'.includes(event.key) && !event.defaultPrevented) {
           unclaimed.push(event.key);
+        }
       });
     });
     await page.keyboard.press('Control+j');

@@ -1,8 +1,10 @@
 import { Hono } from 'hono';
 import { etag } from 'hono/etag';
 
-import { type ApiEnv, parsedBody } from '~/lib/http/middleware.server';
-import { assertSafeBinding, type ProfileAuthentication } from '~/server/auth/service';
+import { parsedBody } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { assertSafeBinding } from '~/server/auth/service';
+import type { ProfileAuthentication } from '~/server/auth/service';
 
 import { parseSettingsUpdate } from './repository';
 import type { createSettingsFeature } from './runtime';

@@ -17,8 +17,10 @@ import {
 
 import { allCouncilsOptions } from '~/web/council/council-api';
 
-import { setStageCouncil, stagesBase, stagesOf, type WorkflowSlot } from './workflow-draft';
-import { type SetStages, useFieldError, type WorkflowForm } from './workflow-form';
+import { setStageCouncil, stagesBase, stagesOf } from './workflow-draft';
+import type { WorkflowSlot } from './workflow-draft';
+import { useFieldError } from './workflow-form';
+import type { SetStages, WorkflowForm } from './workflow-form';
 
 const NONE = ':none';
 

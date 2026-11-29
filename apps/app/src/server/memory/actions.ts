@@ -1,22 +1,22 @@
-import {
-  defaultMemoryReview,
-  entriesOf,
-  joinEntries,
-  type MemoryEntryChange,
-  type MemoryFiles,
-  type MemoryKeep,
-  type MemoryOverview,
-  type MemoryReviewInput,
-  type MemoryReviewView,
-  type MemorySwitch,
+import { defaultMemoryReview, entriesOf, joinEntries } from '@visor/shared/memory';
+import type {
+  MemoryEntryChange,
+  MemoryFiles,
+  MemoryKeep,
+  MemoryOverview,
+  MemoryReviewInput,
+  MemoryReviewView,
+  MemorySwitch,
 } from '@visor/shared/memory';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { Project } from '@visor/shared/types';
 
-import { MEMORY_LIMITS, type MemoryStore } from '~/server/memory/files';
+import { MEMORY_LIMITS } from '~/server/memory/files';
+import type { MemoryStore } from '~/server/memory/files';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 
-import { entryHash, entryView, forgetVerdicts, MemoryDoc, type MemoryState } from './documents';
+import { entryHash, entryView, forgetVerdicts, MemoryDoc } from './documents';
+import type { MemoryState } from './documents';
 import { memoriesOf } from './memories';
 
 type MemoryActionOptions = FeatureContext & {
@@ -46,7 +46,7 @@ const readOverview = async (options: MemoryActionOptions): Promise<MemoryOvervie
   const { files } = options;
   const state = await options.harness().snapshot(MemoryDoc, options.root().id, options.context);
 
-  // oxlint-disable-next-line react-doctor/no-json-parse-stringify-clone -- A plain JSON copy of the stored review.
+  // oxlint-disable-next-line react-doctor/no-json-parse-stringify-clone, unicorn/prefer-structured-clone -- A plain JSON copy of the stored review.
   const review: MemoryReviewView = JSON.parse(JSON.stringify(reviewView(state)));
 
   return {
@@ -78,7 +78,9 @@ const fileActions = (files: MemoryStore) => ({
       for (const file of ['soul', 'memory', 'user'] as const) {
         const text = input[file];
 
-        if (text !== undefined) await files.update(file, () => text);
+        if (text !== undefined) {
+          await files.update(file, () => text);
+        }
       }
     } catch (error) {
       throw invalid(error, 'Memory could not be saved.');
@@ -96,12 +98,15 @@ const changedEntries = (
 ) => {
   const next = text === undefined ? undefined : joinEntries([text]);
 
-  if (entry === undefined) return next && !entries.includes(next) ? [...entries, next] : entries;
+  if (entry === undefined) {
+    return next && !entries.includes(next) ? [...entries, next] : entries;
+  }
 
   const at = entries.indexOf(joinEntries([entry]));
 
-  if (at === -1)
+  if (at === -1) {
     throw new WorkflowControlError('stale', 'That entry changed since this page read it.');
+  }
 
   return next && !entries.some((other, index) => other === next && index !== at)
     ? entries.with(at, next)
@@ -110,15 +115,20 @@ const changedEntries = (
 
 const setSwitch = (state: MemoryState, { id, enabled }: MemorySwitch) => {
   if (id === undefined) {
-    if (enabled) delete state.off;
-    else state.off = true;
+    if (enabled) {
+      delete state.off;
+    } else {
+      state.off = true;
+    }
 
     return;
   }
 
   state.disabled = state.disabled.filter((other) => other !== id);
 
-  if (!enabled) state.disabled.push(id);
+  if (!enabled) {
+    state.disabled.push(id);
+  }
 };
 
 const keepEntry = (state: MemoryState, { id, entry }: MemoryKeep) => {
@@ -126,7 +136,9 @@ const keepEntry = (state: MemoryState, { id, entry }: MemoryKeep) => {
     ? state.verdicts[id]?.[entryHash(entry)]
     : undefined;
 
-  if (!stored) throw new WorkflowControlError('stale', 'That entry changed since it was reviewed.');
+  if (!stored) {
+    throw new WorkflowControlError('stale', 'That entry changed since it was reviewed.');
+  }
 
   stored.kept = true;
 };
@@ -136,8 +148,9 @@ export const createMemoryActions = (options: MemoryActionOptions) => {
   const overview = () => readOverview(options);
 
   const known = async (id: string) => {
-    if (!(await memoriesFor(options)).some((memory) => memory.id === id))
+    if (!(await memoriesFor(options)).some((memory) => memory.id === id)) {
       throw new WorkflowControlError('invalid-request', 'Choose one of your memories.');
+    }
   };
 
   const change = (update: (state: MemoryState) => void) =>
@@ -149,7 +162,9 @@ export const createMemoryActions = (options: MemoryActionOptions) => {
     ...fileActions(files),
     overview,
     switch: async (input: MemorySwitch) => {
-      if (input.id !== undefined) await known(input.id);
+      if (input.id !== undefined) {
+        await known(input.id);
+      }
 
       await change((state) => setSwitch(state, input));
 
@@ -161,7 +176,9 @@ export const createMemoryActions = (options: MemoryActionOptions) => {
       const saved = await files
         .update(id, (text) => joinEntries(changedEntries(entriesOf(text), entryChange)))
         .catch((error: unknown) => {
-          if (error instanceof WorkflowControlError) throw error;
+          if (error instanceof WorkflowControlError) {
+            throw error;
+          }
 
           throw invalid(error, 'Memory could not be saved.');
         });

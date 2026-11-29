@@ -3,7 +3,8 @@ import { parseRequest } from '@visor/shared/responses';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';
 
-import { type ApiEnv, jsonBody, paramOf, queryOf } from '~/lib/http/middleware.server';
+import { jsonBody, paramOf, queryOf } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import { remoteImageResponse } from '~/server/images/remote-image';
 
 import { AVATAR_KEY } from './avatar-keys';

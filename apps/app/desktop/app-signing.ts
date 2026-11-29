@@ -2,7 +2,8 @@ import { isAbsolute, join } from 'node:path';
 
 import { bundleLayout, DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
 
-import { type CodesignRun, signCode, type SigningIdentity, verifySignature } from './codesign';
+import { signCode, verifySignature } from './codesign';
+import type { CodesignRun, SigningIdentity } from './codesign';
 import { CEF_FRAMEWORK } from './framework-signing';
 import { MAC_HELPER_BUNDLES } from './helper-bundles';
 import { LOCAL_SIGNING_FIX, LOCAL_SIGNING_NAME } from './local-signing';
@@ -21,10 +22,11 @@ export const signingFromEnvironment = (
 
   if (hash === undefined && keychain === undefined) return undefined;
 
-  if (!hash || !/^[0-9A-F]{40}$/.test(hash) || !keychain || !isAbsolute(keychain))
+  if (!hash || !/^[0-9A-F]{40}$/.test(hash) || !keychain || !isAbsolute(keychain)) {
     throw new Error(
       `${IDENTITY_VARIABLE} and ${KEYCHAIN_VARIABLE} must name an identity together.`,
     );
+  }
 
   return { hash, keychain };
 };

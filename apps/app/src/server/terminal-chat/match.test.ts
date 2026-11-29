@@ -182,14 +182,14 @@ describe('createSessionMatcher', () => {
       id: 'sess-previous',
       filePath: '/tmp/home/.claude/projects/p/sess-previous.jsonl',
       createdAt: startedAtMs - 600_000,
-      updatedAt: startedAtMs + 2_000,
+      updatedAt: startedAtMs + 2000,
     };
 
     const newSession: TranscriptCandidate = {
       id: 'sess-fresh',
       filePath: '/tmp/home/.claude/projects/p/sess-fresh.jsonl',
-      createdAt: startedAtMs + 4_000,
-      updatedAt: startedAtMs + 4_000,
+      createdAt: startedAtMs + 4000,
+      updatedAt: startedAtMs + 4000,
     };
 
     let files: TranscriptCandidate[] = [oldSession];
@@ -288,14 +288,14 @@ describe('createSessionMatcher', () => {
       id: 'sess-busy',
       filePath: '/tmp/home/.claude/projects/p/sess-busy.jsonl',
       createdAt: startedAtMs - 600_000,
-      updatedAt: startedAtMs + 1_000,
+      updatedAt: startedAtMs + 1000,
     };
 
     const fresh: TranscriptCandidate = {
       id: 'sess-fresh',
       filePath: '/tmp/home/.claude/projects/p/sess-fresh.jsonl',
-      createdAt: startedAtMs + 4_000,
-      updatedAt: startedAtMs + 4_000,
+      createdAt: startedAtMs + 4000,
+      updatedAt: startedAtMs + 4000,
     };
 
     let files = [busy];
@@ -315,7 +315,7 @@ describe('createSessionMatcher', () => {
 
     expect((await matcher.resolve(pane)).state).toBe('waiting');
 
-    files = [{ ...busy, updatedAt: startedAtMs + 2_000 }];
+    files = [{ ...busy, updatedAt: startedAtMs + 2000 }];
 
     const stillWaiting = await matcher.resolve(pane);
 

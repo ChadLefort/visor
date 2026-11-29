@@ -1,7 +1,8 @@
 import { useBlocker } from '@tanstack/react-router';
 import { isEditable } from '@visor/ui/vim/keys';
 import { Search } from 'lucide-react';
-import { type RefObject, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import type { RefObject } from 'react';
 
 import { openCommandPalette } from '~/web/commands/CommandPalette';
 import { overSideScroller } from '~/web/shared/layout/side-scroller';
@@ -14,10 +15,10 @@ import {
   pullOpens,
   pullProgress,
   releaseOpens,
-  type SheetSide,
   sheetWidth,
   startsInside,
 } from './sheet-swipe';
+import type { SheetSide } from './sheet-swipe';
 
 type Gesture = {
   x: number;
@@ -162,8 +163,9 @@ const openFromPull = (bar: HTMLDivElement, dy: number) => {
     hidePalettePull(bar, false);
 
     void (overlay ? settled(overlay) : Promise.resolve()).then(() => {
-      for (const name of ['--palette-from-y', '--palette-from-scale', '--palette-from-opacity'])
+      for (const name of ['--palette-from-y', '--palette-from-scale', '--palette-from-opacity']) {
         root.removeProperty(name);
+      }
     });
   };
 
@@ -242,9 +244,9 @@ const releaseVelocity = (ended: Gesture, event: TouchEvent) =>
   ended.pulled / Math.max(1, event.timeStamp - ended.at);
 
 const releasePalette = (ended: Gesture, event: TouchEvent, bar: HTMLDivElement) => {
-  if (event.type === 'touchend' && pullOpens(ended.pulled, releaseVelocity(ended, event)))
+  if (event.type === 'touchend' && pullOpens(ended.pulled, releaseVelocity(ended, event))) {
     openFromPull(bar, ended.pulled);
-  else hidePalettePull(bar, true);
+  } else hidePalettePull(bar, true);
 };
 
 const releaseSheet = (
@@ -303,10 +305,11 @@ const usePageGestures = (
 
       gesture = undefined;
 
-      if (ended?.kind === 'palette' && paletteBar.current)
+      if (ended?.kind === 'palette' && paletteBar.current) {
         releasePalette(ended, event, paletteBar.current);
-      else if (preview.current && (ended?.kind === 'left' || ended?.kind === 'right'))
+      } else if (preview.current && (ended?.kind === 'left' || ended?.kind === 'right')) {
         releaseSheet(ended, ended.kind, event, preview.current);
+      }
     };
 
     return listenToTouches(window, {

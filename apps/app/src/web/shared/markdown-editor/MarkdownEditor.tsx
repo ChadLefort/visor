@@ -1,25 +1,24 @@
 import type { EditorView } from '@codemirror/view';
 import { useQuery } from '@tanstack/react-query';
 import { useFieldVim } from '@visor/editor/vim/useFieldVim';
-import { IMAGE_TYPES, type ImageAttachment, MAX_IMAGES } from '@visor/shared/images/attachments';
+import { IMAGE_TYPES, MAX_IMAGES } from '@visor/shared/images/attachments';
+import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { IconButton, SegmentTab } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { keyLabel, matchesAction, useKeybindings } from '@visor/ui/keys/keymap';
 import { MascotMark } from '@visor/ui/MascotMark';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useVimPreference } from '@visor/ui/vim/preference';
-import { VimMode, type VimModeName } from '@visor/ui/vim/VimMode';
+import { VimMode } from '@visor/ui/vim/VimMode';
+import type { VimModeName } from '@visor/ui/vim/VimMode';
 import { ImagePlus } from 'lucide-react';
-import {
-  type ComponentProps,
-  type FC,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useId,
-  useRef,
-  useState,
+import { useEffect, useId, useRef, useState } from 'react';
+import type {
+  ComponentProps,
+  FC,
+  KeyboardEvent as ReactKeyboardEvent,
+  ReactNode,
+  RefObject,
 } from 'react';
 import {
   FileTrigger,
@@ -38,12 +37,15 @@ import { Markdown } from '~/web/shared/markdown/Markdown';
 
 import { editorHeightProps, useEditorHeight } from './editor-height';
 import type { EditorSave } from './editor-save';
-import { type EditorFocus, EditorShell, FocusToggle } from './EditorFocus';
+import { EditorShell, FocusToggle } from './EditorFocus';
+import type { EditorFocus } from './EditorFocus';
 import { EditorResize } from './EditorResize';
 import { FocusSave, FocusSaveError } from './EditorSave';
 import { focusWhenMounted } from './focus-markdown-editor';
-import { type Format, FORMATS } from './formats';
-import { applyEdit, type Edit, editOf, insertText } from './markdown-editing';
+import { FORMATS } from './formats';
+import type { Format } from './formats';
+import { applyEdit, editOf, insertText } from './markdown-editing';
+import type { Edit } from './markdown-editing';
 import { MarkdownField } from './MarkdownField';
 import './assets/markdown-editor.css';
 
@@ -244,8 +246,8 @@ const useImageAttach = (
 
         return insertText(edit, `${spacer}${references}`);
       });
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The image could not be attached.');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'The image could not be attached.');
     }
   };
 
@@ -644,13 +646,14 @@ const EditorLayout: FC<EditorLayoutProps> = ({
     onStartWriting,
   });
 
-  if (compact)
+  if (compact) {
     return (
       <CompactEditorLayout
         {...{ bar, previewing, value, imagePolicy, vimAttributes, sized, write, attachments, keys }}
         onPreview={preview}
       />
     );
+  }
 
   return (
     <Tabs

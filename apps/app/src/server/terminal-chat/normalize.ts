@@ -1,19 +1,15 @@
 import { open } from 'node:fs/promises';
 
-import {
-  IMAGE_TYPES,
-  type ImageAttachment,
-  MAX_IMAGE_LENGTH,
-  MAX_IMAGES,
-} from '@visor/shared/images/attachments';
-import { isRecord, type Raw, text as rawText } from '@visor/shared/json-shape';
-import {
-  TERMINAL_CHAT_LIMITS,
-  type TerminalChatQuestion,
-  type TerminalChatQuestionItem,
-  type TerminalChatQuestionOption,
-  type TerminalChatQuestionSubmitMode,
-  TerminalChatSessionIdSchema,
+import { IMAGE_TYPES, MAX_IMAGE_LENGTH, MAX_IMAGES } from '@visor/shared/images/attachments';
+import type { ImageAttachment } from '@visor/shared/images/attachments';
+import { isRecord, text as rawText } from '@visor/shared/json-shape';
+import type { Raw } from '@visor/shared/json-shape';
+import { TERMINAL_CHAT_LIMITS, TerminalChatSessionIdSchema } from '@visor/shared/terminal-chat';
+import type {
+  TerminalChatQuestion,
+  TerminalChatQuestionItem,
+  TerminalChatQuestionOption,
+  TerminalChatQuestionSubmitMode,
 } from '@visor/shared/terminal-chat';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import type { LiveTool, Message } from '@visor/shared/types';
@@ -128,8 +124,9 @@ const parseInlineImageBlock = (block: Raw): ImageAttachment | undefined => {
     const mimeType = (rawText(source.media_type) || rawText(source.mimeType)).toLowerCase();
     const data = rawText(source.data).trim();
 
-    if (VALID_IMAGE_TYPES.has(mimeType) && data.length > 0 && data.length <= MAX_IMAGE_LENGTH)
+    if (VALID_IMAGE_TYPES.has(mimeType) && data.length > 0 && data.length <= MAX_IMAGE_LENGTH) {
       return { mimeType: mimeType as ImageAttachment['mimeType'], data };
+    }
 
     return undefined;
   }
@@ -377,7 +374,7 @@ export const readHeadLines = async (filePath: string, maxBytes = 16_384): Promis
 
 export const normalizeCwd = (cwd: string) => cwd.replace(/\/+$/, '') || '/';
 
-export const encodePathSegment = (cwd: string) => normalizeCwd(cwd).replace(/[/. \t]/g, '-');
+export const encodePathSegment = (cwd: string) => normalizeCwd(cwd).replaceAll(/[/. \t]/g, '-');
 
 export const extractTextBlocks = (content: unknown, types = new Set(['text'])): string => {
   if (typeof content === 'string') return content.trim();
@@ -400,7 +397,7 @@ export const sanitizeSessionId = (raw: string): string | undefined => {
 
   if (TerminalChatSessionIdSchema.safeParse(trimmed).success) return trimmed;
 
-  const cleaned = trimmed.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 128);
+  const cleaned = trimmed.replaceAll(/[^a-zA-Z0-9._-]/g, '_').slice(0, 128);
 
   return TerminalChatSessionIdSchema.safeParse(cleaned).success ? cleaned : undefined;
 };

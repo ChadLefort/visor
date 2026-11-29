@@ -7,14 +7,8 @@ import { ChevronsLeftRight, ChevronsRightLeft } from 'lucide-react';
 import { requestResult } from '../lsp/session-client';
 import { EXPAND_SELECTION, SHRINK_SELECTION } from '../tab-commands';
 import { leaveVisual, selectingLines } from '../vim/file-editor-vim';
-import {
-  largerSpan,
-  type ServerRange,
-  serverSpans,
-  smallerSpan,
-  type Span,
-  syntaxSpans,
-} from './selection-steps';
+import { largerSpan, serverSpans, smallerSpan, syntaxSpans } from './selection-steps';
+import type { ServerRange, Span } from './selection-steps';
 import type { FileSession } from './session';
 
 type Steps = { doc: Text; origin: number; spans: Span[] };
@@ -80,8 +74,9 @@ const stepSelection = async ({ view }: FileSession, direction: 'out' | 'in') => 
     spans: (await askServer(view, main.from)) ?? syntaxSpans(view.state, main),
   };
 
-  if (!view.dom.isConnected || view.state.doc !== doc || !view.state.selection.eq(selection))
+  if (!view.dom.isConnected || view.state.doc !== doc || !view.state.selection.eq(selection)) {
     return;
+  }
 
   kept.set(view, steps);
 

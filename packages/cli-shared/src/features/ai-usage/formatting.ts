@@ -1,4 +1,4 @@
-import { type CliColors } from '@visor/cli-shared/theme/colors';
+import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { usageResetLabel } from '@visor/shared/models/provider-usage';
 
 export const getUsageColor = (hex: CliColors, pct: number | null): string => {

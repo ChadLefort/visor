@@ -1,9 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
-import {
-  encodeQuestionAnswers,
-  type TerminalChatKeyStep,
-  type TerminalChatQuestion,
-} from '@visor/shared/terminal-chat';
+import { encodeQuestionAnswers } from '@visor/shared/terminal-chat';
+import type { TerminalChatKeyStep, TerminalChatQuestion } from '@visor/shared/terminal-chat';
 import { errorText } from '@visor/ui/api';
 import type { FC } from 'react';
 

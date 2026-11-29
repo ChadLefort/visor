@@ -83,11 +83,12 @@ const seedOwner = (connection: Database, password: string | null) => {
     { id: 'first', userId: 'owner' },
     { id: 'second', userId: 'owner' },
     { id: 'others', userId: 'other' },
-  ])
+  ]) {
     connection.run(
       `INSERT INTO durable_auth_session (id, expires_at, token, created_at, updated_at, user_id) VALUES (?, ?, ?, ?, ?, ?)`,
       [id, now + 60_000, `token-${id}`, now, now, userId],
     );
+  }
 };
 
 const contexts = (connection: Database) =>

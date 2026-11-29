@@ -4,7 +4,8 @@ import { expect, it } from 'bun:test';
 import { screen, waitFor } from '@testing-library/react';
 import type { SplitLine } from '@visor/shared/orchestration';
 import { testQueryClient } from '@visor/testing/render.fixture';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
 

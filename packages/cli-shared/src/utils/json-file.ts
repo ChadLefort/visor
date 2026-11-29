@@ -53,7 +53,7 @@ export const withJsonFileLock = async <T>(
         retries: 10,
         factor: 2,
         minTimeout: 20,
-        maxTimeout: 2_000,
+        maxTimeout: 2000,
         randomize: true,
       },
       onCompromised: (error) => {

@@ -34,8 +34,9 @@ const cropBounds = (pixels: Size, viewport: Size, box: Box) => {
   const right = Math.min(viewport.width, box.x + box.width) * scaleX;
   const bottom = Math.min(viewport.height, box.y + box.height) * scaleY;
 
-  if (right <= left || bottom <= top)
+  if (right <= left || bottom <= top) {
     throw new Error('The selected element is outside the visible page. Pick it again.');
+  }
 
   const x = Math.max(0, Math.floor(left));
   const y = Math.max(0, Math.floor(top));
@@ -44,8 +45,9 @@ const cropBounds = (pixels: Size, viewport: Size, box: Box) => {
   // Markup uses one density for both axes, including screenshot rounding at fractional zoom.
   const size = { width: width / scaleX, height: height / scaleX };
 
-  if (!ExtensionPickSchema.shape.size.safeParse(size).success)
+  if (!ExtensionPickSchema.shape.size.safeParse(size).success) {
     throw new Error('The visible selection is too small or too large. Pick another element.');
+  }
 
   return {
     x,
@@ -86,8 +88,9 @@ export const cropElementImage = async (image: string, viewport: Size, box: Box) 
 
     const blob = await canvas.convertToBlob({ type: 'image/png' });
 
-    if (blob.size > Math.floor(MAX_EXTENSION_IMAGE / 4) * 3)
+    if (blob.size > Math.floor(MAX_EXTENSION_IMAGE / 4) * 3) {
       throw new Error('The cropped screenshot is too large. Pick a smaller element.');
+    }
 
     return { image: await encodeScreenshot(blob), size: crop.size, box: crop.box };
   } finally {

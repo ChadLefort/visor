@@ -207,8 +207,9 @@ export const assertMeasurementContract = (result: Result) => {
 };
 
 export const assertMetricMetadata = (before: Metric, after: Metric) => {
-  if (before.kind !== after.kind || before.unit !== after.unit)
+  if (before.kind !== after.kind || before.unit !== after.unit) {
     throw new Error(
       `Metric metadata changed for ${after.name} (kind or unit). Remeasure the baseline and version the contract when changing measurements.`,
     );
+  }
 };

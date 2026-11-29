@@ -8,7 +8,8 @@ import lockfile from 'proper-lockfile';
 
 import { backupNames, createBackup, readBackups } from './backups';
 import { pretendPlace, put, read, temporaryHome } from './backups.fixture';
-import { backUpAtStart, type StartupBackups } from './startup';
+import { backUpAtStart } from './startup';
+import type { StartupBackups } from './startup';
 import { readPending, readState, writePending, writeSettings, writeState } from './state';
 
 const GB = 1024 ** 3;

@@ -1,11 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import {
-  CLI_CAPABILITIES_VERSION,
-  type CliCapabilities,
-  type CliCapability,
-} from '@visor/shared/cli-capabilities';
+import { CLI_CAPABILITIES_VERSION } from '@visor/shared/cli-capabilities';
+import type { CliCapabilities, CliCapability } from '@visor/shared/cli-capabilities';
 import { SquareTerminal } from 'lucide-react';
-import { type FC, useId } from 'react';
+import { useId } from 'react';
+import type { FC } from 'react';
 
 import type { CliInUse } from '~/server/cli/executable';
 import { installedToolsOptions } from '~/web/data/installed-tools';
@@ -82,11 +80,13 @@ const CliOffers: FC<{ answer: CliCapabilities }> = ({ answer }) => {
 const problemOf = (inUse: CliInUse, answer: CliCapabilities) => {
   if (inUse.problem) return inUse.problem;
 
-  if (answer.status === 'unsupported')
+  if (answer.status === 'unsupported') {
     return `It answers capabilities version ${answer.version}, and this Visor reads version ${CLI_CAPABILITIES_VERSION}, so none of its extras appear until one of them is updated.`;
+  }
 
-  if (answer.status === 'missing')
+  if (answer.status === 'missing') {
     return "It didn't answer visor capabilities, so none of its extras appear.";
+  }
 
   return undefined;
 };

@@ -1,13 +1,11 @@
-import {
-  CLI_CAPABILITIES_VERSION,
-  type CliCapabilitiesReply,
-  type CliCapability,
-} from '@visor/shared/cli-capabilities';
+import { CLI_CAPABILITIES_VERSION } from '@visor/shared/cli-capabilities';
+import type { CliCapabilitiesReply, CliCapability } from '@visor/shared/cli-capabilities';
 import type { SubCommandsDef } from 'citty';
 
 import type { AppDefinition } from '../app/definition';
 import type { EnvCheckGroup } from '../features/env-tools/env-files';
-import { type CliProviders, selectProvider } from '../managed/client';
+import { selectProvider } from '../managed/client';
+import type { CliProviders } from '../managed/client';
 import type { CliConfig } from '../types/config';
 import { forwardedCommand } from './forwarded';
 import type { CommandContext } from './program';

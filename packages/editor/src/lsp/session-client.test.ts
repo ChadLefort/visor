@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { type Transport } from '@codemirror/lsp-client';
+import type { Transport } from '@codemirror/lsp-client';
 
 import { requestResult, SessionClient } from './session-client';
 
@@ -66,7 +66,7 @@ test('keeps a server rejection distinct from a successful empty list', async () 
   const rejection = expect(failed).rejects.toMatchObject({ message: 'Index unavailable' });
 
   await Promise.resolve();
-  receive({ id: sent.at(-1)?.id, error: { code: -32603, message: 'Index unavailable' } });
+  receive({ id: sent.at(-1)?.id, error: { code: -32_603, message: 'Index unavailable' } });
   await rejection;
 });
 
@@ -118,7 +118,7 @@ test('a deadline cancels the wire request and a late response cannot revive it',
   client.disconnect();
 });
 
-for (const code of [-32800, -32801, -32802])
+for (const code of [-32_800, -32_801, -32_802]) {
   test(`a server error ${code} is a cancellation`, async () => {
     const { client, sent, receive } = connected({ hoverProvider: true });
 
@@ -131,6 +131,7 @@ for (const code of [-32800, -32801, -32802])
     expect(await result).toMatchObject({ ok: false, error: { kind: 'cancelled' } });
     client.disconnect();
   });
+}
 
 test('a deadline includes initialization and never sends an expired request', async () => {
   const { client, sent, ready } = connected({ hoverProvider: true }, false);

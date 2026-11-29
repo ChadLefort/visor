@@ -2,8 +2,10 @@ import { jiraInProgressJql } from '@visor/shared/jira-panel';
 import * as z from 'zod';
 
 import type { GhCommand } from '~/server/github/commands';
-import { type JiraReader, parseJiraIssues } from '~/server/jira/jira';
-import { JIRA_READ_FAILED, JiraNotFound, type JiraRest } from '~/server/jira/panel';
+import { parseJiraIssues } from '~/server/jira/jira';
+import type { JiraReader } from '~/server/jira/jira';
+import { JIRA_READ_FAILED, JiraNotFound } from '~/server/jira/panel';
+import type { JiraRest } from '~/server/jira/panel';
 
 import type { DemoJob } from './github';
 import {
@@ -386,8 +388,9 @@ const editLabels = (method: string, path = '', body?: string) => {
   const names = new Set(node.labels.nodes.map((label) => label.name));
   const input: unknown = method === 'POST' && body ? JSON.parse(body) : undefined;
 
-  if (input && typeof input === 'object' && 'labels' in input && Array.isArray(input.labels))
+  if (input && typeof input === 'object' && 'labels' in input && Array.isArray(input.labels)) {
     for (const name of input.labels) names.add(String(name));
+  }
 
   if (method === 'DELETE' && removed?.[2]) names.delete(decodeURIComponent(removed[2]));
 
@@ -406,15 +409,16 @@ const editDescription = (path = '', body?: string) => {
     typeof input === 'object' &&
     'body' in input &&
     typeof input.body === 'string'
-  )
+  ) {
     descriptions.set(Number(edited[1]), input.body);
+  }
 };
 
 const demoGraphql = (args: string[]) => {
   const query = args.find((arg) => arg.startsWith('query=')) ?? '';
   const number = args.find((arg) => arg.startsWith('number='));
 
-  if (query.includes('assignableUsers'))
+  if (query.includes('assignableUsers')) {
     return JSON.stringify({
       data: {
         repository: {
@@ -427,6 +431,7 @@ const demoGraphql = (args: string[]) => {
         },
       },
     });
+  }
 
   const thread = /^id=demo-thread-(\d+)$/.exec(args.find((arg) => arg.startsWith('id=')) ?? '');
 
@@ -436,7 +441,7 @@ const demoGraphql = (args: string[]) => {
     return JSON.stringify({ data: { resolveReviewThread: { thread: { isResolved: true } } } });
   }
 
-  if (thread?.[1])
+  if (thread?.[1]) {
     return JSON.stringify({
       data: {
         node: {
@@ -449,6 +454,7 @@ const demoGraphql = (args: string[]) => {
         },
       },
     });
+  }
 
   if (number) {
     const node = findPull(Number(number.slice(7)));
@@ -461,12 +467,13 @@ const demoGraphql = (args: string[]) => {
     });
   }
 
-  if (query.includes('review-requested'))
+  if (query.includes('review-requested')) {
     return JSON.stringify({ data: { search: { nodes: REVIEWING } } });
+  }
 
   const ticket = /^q="([^"]+)"/.exec(args.find((arg) => arg.startsWith('q=')) ?? '')?.[1];
 
-  if (ticket)
+  if (ticket) {
     return JSON.stringify({
       data: {
         search: {
@@ -476,6 +483,7 @@ const demoGraphql = (args: string[]) => {
         },
       },
     });
+  }
 
   return JSON.stringify({
     data: { viewer: { login: 'cjohnson', pullRequests: { nodes: AUTHORED } } },
@@ -485,15 +493,17 @@ const demoGraphql = (args: string[]) => {
 export const demoGh: GhCommand = async (args, options) => {
   if (args[0] === 'api' && args[1] === 'graphql') return demoGraphql(args);
 
-  if (args[0] === 'api' && /^repos\/[^/]+\/[^/]+\/labels\?/.test(args[1] ?? ''))
+  if (args[0] === 'api' && /^repos\/[^/]+\/[^/]+\/labels\?/.test(args[1] ?? '')) {
     return JSON.stringify(LABELS);
+  }
 
   if (
     args[0] === 'api' &&
     args[1] === '--method' &&
     editLabels(args[2] ?? '', args[3], options?.input)
-  )
+  ) {
     return '{}';
+  }
 
   if (args[0] === 'api' && args[2] === 'PATCH') {
     editDescription(args[3], options?.input);
@@ -505,8 +515,9 @@ export const demoGh: GhCommand = async (args, options) => {
 
   if (args[0] === 'pr' && args[1] === 'diff') return PATCH;
 
-  if (args[0] === 'run' && args[1] === 'list')
+  if (args[0] === 'run' && args[1] === 'list') {
     return JSON.stringify(args.includes(WEB) ? RUNS : []);
+  }
 
   if (args[0] === 'run' && args[1] === 'view') return JSON.stringify(runDetail(Number(args[2])));
 
@@ -644,8 +655,9 @@ const answer = (item: DemoIssue) => {
 };
 
 const typeFilter = (jql: string) => {
-  if (jql.includes('issuetype NOT IN subTaskIssueTypes()'))
+  if (jql.includes('issuetype NOT IN subTaskIssueTypes()')) {
     return (item: DemoIssue) => !isSubtask(item);
+  }
 
   if (jql.includes('issuetype IN subTaskIssueTypes()')) return isSubtask;
 
@@ -722,12 +734,13 @@ export const demoJiraRest: JiraRest = {
 
       if (key) return { issues: ISSUES.filter((item) => item.key === key).map(answer) };
 
-      if (text)
+      if (text) {
         return {
           issues: ISSUES.filter((item) => item.fields.summary.toLowerCase().includes(text)).map(
             answer,
           ),
         };
+      }
 
       return { issues: boardIssues(jql) };
     }
@@ -739,7 +752,7 @@ export const demoJiraRest: JiraRest = {
     if (moving) {
       const moved = ISSUES.find((item) => item.key === moving);
 
-      if (options.method !== 'POST')
+      if (options.method !== 'POST') {
         return {
           transitions: demoTransitions(moved?.fields.status.name ?? '').map(({ id, status }) => ({
             id,
@@ -747,6 +760,7 @@ export const demoJiraRest: JiraRest = {
             to: { name: status },
           })),
         };
+      }
 
       const status = demoTransitionStatus(
         String((options.body as { transition?: { id?: string } }).transition?.id),

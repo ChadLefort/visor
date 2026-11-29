@@ -3,10 +3,10 @@ import { readDurableCli } from '@visor/cli-shared/utils/durable-cli';
 import {
   isAppUsageFamily,
   providerUsageFamily,
-  type ProviderUsageSnapshot,
   ProviderUsageSnapshotSchema,
   usageAccountLabel,
 } from '@visor/shared/models/provider-usage';
+import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import * as z from 'zod/mini';
 
 import { switchedOff } from './providers';

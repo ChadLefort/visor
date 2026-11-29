@@ -71,8 +71,9 @@ beforeEach(async () => {
 });
 
 test('nothing starts or is reported until the server says reports are on', async () => {
-  for (const status of [undefined, { state: 'off' }, { state: 'unavailable' }] as const)
+  for (const status of [undefined, { state: 'off' }, { state: 'unavailable' }] as const) {
     await apply(status);
+  }
 
   await failQuery(new Error('boom'));
 

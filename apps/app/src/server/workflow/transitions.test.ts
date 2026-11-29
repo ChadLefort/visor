@@ -4,10 +4,9 @@ import { join } from 'node:path';
 import {
   DEFAULT_WORKFLOW,
   RESEARCH_ONLY_WORKFLOW,
-  type WorkflowConfig,
   workflowLookup,
-  type WorkflowStage,
 } from '@visor/shared/workflow-config';
+import type { WorkflowConfig, WorkflowStage } from '@visor/shared/workflow-config';
 
 import type { StoredItem } from './documents';
 import {
@@ -99,8 +98,9 @@ test('every skill the default stage prompts name ships with every release', asyn
 
   const repository = join(import.meta.dir, '../../../desktop/skills');
 
-  for (const name of new Set(named))
+  for (const name of new Set(named)) {
     expect(await Bun.file(join(repository, name, 'SKILL.md')).exists()).toBe(true);
+  }
 });
 
 test('each stage tells the agent what the workflow says for it', () => {

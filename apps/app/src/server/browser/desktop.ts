@@ -53,8 +53,9 @@ const listTargets = async (origin: URL, signal: AbortSignal): Promise<Target[]> 
       typeof page.title !== 'string' ||
       typeof page.url !== 'string' ||
       typeof page.webSocketDebuggerUrl !== 'string'
-    )
+    ) {
       return [];
+    }
 
     const favicon =
       typeof page.faviconUrl === 'string' && isPage(page.faviconUrl) ? page.faviconUrl : undefined;
@@ -227,13 +228,14 @@ const openPane = async (
 
   // Recorded before navigating, so a page that fails to load stays listed for the agent to retry,
   // and the window, seeing the tab has an address, leaves it off its start page.
-  if (current)
+  if (current) {
     browsers.set(owner, {
       ...current,
       tabs: current.tabs.map((tab) =>
         tab.id === tabId ? { ...tab, ...(url ? { url } : {}), targetId: target.id } : tab,
       ),
     });
+  }
 
   if (url) await navigate(target, url, pane, signal);
 
@@ -250,8 +252,9 @@ const changeTab = async (
 ) => {
   const entry = registry.browsers.get(owner);
 
-  if (!entry || !TAB_ID.test(tab) || !tab.startsWith(entry.id))
+  if (!entry || !TAB_ID.test(tab) || !tab.startsWith(entry.id)) {
     throw unknownTab('That tab is not part of this browser.');
+  }
 
   const known = entry.tabs.some((item) => item.id === tab);
 
@@ -264,12 +267,13 @@ const changeTab = async (
     const neighbor = tabs[Math.min(index, tabs.length - 1)];
 
     if (!neighbor) registry.browsers.delete(owner);
-    else
+    else {
       registry.browsers.set(owner, {
         ...entry,
         tabs,
         active: entry.active === tab ? neighbor.id : entry.active,
       });
+    }
 
     return;
   }
@@ -359,8 +363,9 @@ const frameMessage = async (
       targetOrigin(sender, deadline),
     );
 
-    if (verified !== origin || URL.parse(frame)?.origin !== verified)
+    if (verified !== origin || URL.parse(frame)?.origin !== verified) {
       return stopped('origin mismatch');
+    }
 
     const delivery = await step('delivering in the frame', deadline, () =>
       deliverInFrame(page.debuggerUrl, frame, verified, data, { signal: deadline, until }),

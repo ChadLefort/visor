@@ -2,7 +2,8 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { MemoryOverview } from '@visor/shared/memory';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { type FC, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FC } from 'react';
 import { Switch } from 'react-aria-components';
 
 import { useRememberHeights } from '~/web/shared/remembered-heights';
@@ -78,7 +79,7 @@ const MemoryView: FC<MemoryViewProps> = ({ saved, open, showFlagged, hold }) => 
 
   useRememberHeights(shapeOf(Boolean(memory)), view);
 
-  if (memory)
+  if (memory) {
     return (
       <div ref={setView} className="memory-settings">
         <MemoryPage
@@ -91,6 +92,7 @@ const MemoryView: FC<MemoryViewProps> = ({ saved, open, showFlagged, hold }) => 
         />
       </div>
     );
+  }
 
   return (
     <div ref={setView} className="memory-settings">

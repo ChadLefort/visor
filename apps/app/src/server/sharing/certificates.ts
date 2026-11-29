@@ -12,8 +12,8 @@ import {
   issueOwnLeaf,
   leafServes,
   newServerKey,
-  type ServerCertificate,
 } from './authority';
+import type { ServerCertificate } from './authority';
 
 const KeyedSchema = z.object({ certificate: z.string(), privateKey: z.string() });
 const LeafSchema = KeyedSchema.extend({ hostname: z.string() });
@@ -84,8 +84,9 @@ const serverFor = async (
   if (
     stored.leaf?.privateKey === key &&
     leafServes(stored.leaf, stored.authority.certificate, request)
-  )
+  ) {
     return stored.leaf;
+  }
 
   const leaf = { ...issueOwnLeaf(stored.authority, request, key), hostname };
 
@@ -114,8 +115,9 @@ const adoptGroup = async (
 
   if (!stored) throw new Error('This instance has no certificate authority.');
 
-  if (!leafServes(group.leaf, group.authority, { hostname: group.leaf.hostname, now: now() }))
+  if (!leafServes(group.leaf, group.authority, { hostname: group.leaf.hostname, now: now() })) {
     throw new Error("The group's certificate doesn't serve this instance.");
+  }
 
   await row.write({ ...stored, group });
 };

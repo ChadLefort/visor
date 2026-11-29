@@ -1,6 +1,6 @@
 import { createStore, useStore } from 'zustand';
 
-const AFTER_PRESS_MS = 1_000;
+const AFTER_PRESS_MS = 1000;
 
 export const SETTLE_MS = 600;
 

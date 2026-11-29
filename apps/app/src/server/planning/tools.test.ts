@@ -15,8 +15,9 @@ const apiFor = (sandboxed = false, child = false) =>
     snapshot: async (doc: unknown, id: string) => {
       if (doc === ParentDoc && id === 'child') return { owner: 'parent' };
 
-      if (doc === ItemDoc && id === 'parent')
+      if (doc === ItemDoc && id === 'parent') {
         return { item: { key: 'chat-current', owner, sandboxed } };
+      }
 
       return undefined;
     },

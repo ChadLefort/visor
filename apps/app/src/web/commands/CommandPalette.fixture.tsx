@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
-  type AnyRootRoute,
   createMemoryHistory,
   createRootRoute,
   createRoute,
@@ -9,6 +8,7 @@ import {
   RouterProvider,
   useRouterState,
 } from '@tanstack/react-router';
+import type { AnyRootRoute } from '@tanstack/react-router';
 import { FileSearch, TextSearch } from 'lucide-react';
 import { createRoot } from 'react-dom/client';
 

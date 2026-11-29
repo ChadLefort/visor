@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { type ReportEvent, scrubReport } from './error-report-scrub';
+import { scrubReport } from './error-report-scrub';
+import type { ReportEvent } from './error-report-scrub';
 import cases from './error-report-scrub.fixtures.json';
 
 const event = (): ReportEvent => ({
@@ -58,8 +59,9 @@ test('a report keeps the error and the system, and loses where the owner is and 
     'XYZ-123',
     'private words',
     "A person's Mac",
-  ])
+  ]) {
     expect(report).not.toContain(leak);
+  }
 
   expect(report).toContain('~/…/server.js');
 });

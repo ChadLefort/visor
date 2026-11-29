@@ -148,8 +148,9 @@ export const pocketInstant = (value: string) => Date.parse(value.replace(' ', 'T
 const refused = (status: number) => {
   if (status === 401 || status === 403) return new RequestError('unavailable', REFUSED);
 
-  if (status === 404)
+  if (status === 404) {
     return new RequestError('unavailable', "Beszel's API isn't at that address. Check it.");
+  }
 
   return undefined;
 };
@@ -204,11 +205,12 @@ const createBeszelTransport = (config: () => Promise<BeszelConfig>, fetchImpl: t
     // PocketBase reads a lapsed token as a guest's, whose lists are empty, so it's never sent.
     const expiry = tokenExpiry(token);
 
-    if (expiry && Date.parse(expiry) <= Date.now())
+    if (expiry && Date.parse(expiry) <= Date.now()) {
       throw new RequestError(
         'unavailable',
         `Beszel’s API token expired on ${expiry.slice(0, 10)}. Make a new one and save it under Bot, Connectors.`,
       );
+    }
 
     return { url, token };
   };
@@ -303,8 +305,9 @@ export const createBeszelClient = (
     stats: (type: RecordType, since: number, signal?: AbortSignal) =>
       stats(`type='${type}' && created>='${pocketTime(since)}'`, signal),
     systemStats: (system: string, type: RecordType, since: number, signal?: AbortSignal) => {
-      if (!BESZEL_ID.test(system))
+      if (!BESZEL_ID.test(system)) {
         throw new RequestError('not-found', 'Beszel has no such system.');
+      }
 
       return stats(
         `system='${system}' && type='${type}' && created>='${pocketTime(since)}'`,

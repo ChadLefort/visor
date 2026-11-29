@@ -1,6 +1,7 @@
 import { MAX_MESSAGE_LENGTH } from './messages';
 import type { Todo, TodoProgress } from './todo-list';
-import { isActiveTicket, needsOwner, type Ticket } from './types';
+import { isActiveTicket, needsOwner } from './types';
+import type { Ticket } from './types';
 
 // What Start runs and how a todo's work stands, which only the screens that start todos and the
 // server read. Apart from the todo itself, so pages that only show todos don't load them.
@@ -19,7 +20,7 @@ export const todoStartKind = (
   return todo.project || todo.start?.workflow ? 'project' : 'chat';
 };
 
-const words = (text: string) => text.replace(/\s+/g, ' ').trim();
+const words = (text: string) => text.replaceAll(/\s+/g, ' ').trim();
 
 export const sameWords = (a: Pick<Todo, 'title' | 'notes'>, b: Pick<Todo, 'title' | 'notes'>) =>
   words(a.title) === words(b.title) && words(a.notes) === words(b.notes);
@@ -44,16 +45,19 @@ export const todoStartRefusal = (
 ) => {
   if (todo.completedAt) return 'Reopen this todo before starting it.';
 
-  if (todoWorkOn(todo))
+  if (todoWorkOn(todo)) {
     return "This todo's staged work is on another linked instance. Start it there.";
+  }
 
   const kind = todoStartKind(todo);
 
-  if (projects && kind !== 'ticket' && todo.project && !projects.includes(todo.project))
+  if (projects && kind !== 'ticket' && todo.project && !projects.includes(todo.project)) {
     return "This todo's project isn't a project here. Choose another project.";
+  }
 
-  if (kind === 'chat' && todoMessage(todo).length > MAX_MESSAGE_LENGTH)
+  if (kind === 'chat' && todoMessage(todo).length > MAX_MESSAGE_LENGTH) {
     return `A chat's first message holds up to ${MAX_MESSAGE_LENGTH} characters. Shorten the notes.`;
+  }
 
   return undefined;
 };

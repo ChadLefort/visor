@@ -9,7 +9,7 @@ const serve = async (page: Page, theme?: string) => {
   await fakeBackend(page, (request) => {
     const { pathname, searchParams } = new URL(request.url);
 
-    if (pathname === '/api/code/folders')
+    if (pathname === '/api/code/folders') {
       return Response.json([
         {
           path: FOLDER,
@@ -18,11 +18,13 @@ const serve = async (page: Page, theme?: string) => {
           terminal: 'code-0123456789abcdef',
         },
       ]);
+    }
 
-    if (pathname === '/api/code/tree')
+    if (pathname === '/api/code/tree') {
       return Response.json({ files: [{ path: 'README.md' }], truncated: false });
+    }
 
-    if (pathname === '/api/code/file')
+    if (pathname === '/api/code/file') {
       return Response.json({
         path: 'README.md',
         size: 16,
@@ -36,6 +38,7 @@ const serve = async (page: Page, theme?: string) => {
           lines: [[[15, 1]], []],
         },
       });
+    }
 
     return undefined;
   });

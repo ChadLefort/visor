@@ -1,4 +1,5 @@
-import { type Dashboard, DashboardSchema } from '@visor/shared/dashboard';
+import { DashboardSchema } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
 import { INSTANCES_EVENT } from '@visor/shared/instances';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { dashboardEventsPath, VIEW_STREAMS } from '@visor/shared/transport';
@@ -10,7 +11,8 @@ import { useState } from 'react';
 
 import { useArchivedLookup, useArchivedRefresh } from '~/web/archive/archive';
 import { useSignOut } from '~/web/auth/useSignOut';
-import { type DesktopBrowser, useDesktopBrowser, useDesktopBrowserSync } from '~/web/browser/hooks';
+import { useDesktopBrowser, useDesktopBrowserSync } from '~/web/browser/hooks';
+import type { DesktopBrowser } from '~/web/browser/hooks';
 import { useCodeEverywhere, useCodeTerminal } from '~/web/code/hooks';
 import { useDesktopRestart } from '~/web/commands/useDesktopMenu';
 import { useDashboard } from '~/web/data/dashboard';

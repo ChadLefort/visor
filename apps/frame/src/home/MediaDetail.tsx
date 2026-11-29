@@ -53,8 +53,9 @@ const Track = ({
         onMove?.(at(event.currentTarget, event.clientX));
       }}
       onPointerMove={(event) => {
-        if (event.currentTarget.hasPointerCapture(event.pointerId))
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
           onMove?.(at(event.currentTarget, event.clientX));
+        }
       }}
       onPointerUp={(event) => onRelease?.(at(event.currentTarget, event.clientX))}
       onPointerCancel={() => onRelease?.(Math.round(value))}

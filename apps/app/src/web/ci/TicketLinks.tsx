@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { chatTickets } from '@visor/shared/chats';
 import { ticketPulls } from '@visor/shared/dashboard';
-import { isChat, type Ticket } from '@visor/shared/types';
+import { isChat } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { GithubIcon } from '@visor/ui/BrandIcons';
 import { Bone } from '@visor/ui/Skeleton';
 import { GitPullRequest, Hand, SquareArrowOutUpRight, SquareKanban } from 'lucide-react';
@@ -15,7 +16,8 @@ import { JiraStatus } from '~/web/jira/JiraStatus';
 import { issueOptions } from '~/web/jira/queries';
 import { useChatPlanningLinks } from '~/web/planning/chat-planning-links';
 
-import { type ChatLinkChanges, useChatLinkChanges } from './chat-links';
+import { useChatLinkChanges } from './chat-links';
+import type { ChatLinkChanges } from './chat-links';
 import { AddChatLink, ChatPlanningChips, Removable } from './ChatLinks';
 import { ChecksButton } from './ChecksDialog';
 import { jiraKeyOf, pullOf } from './link-targets';
@@ -71,7 +73,7 @@ const PullLink: React.FC<{ url: string; label: string }> = ({ url, label }) => {
 
   const pull = read.data?.pull;
 
-  if (!target)
+  if (!target) {
     return (
       <a className="button header-link" href={url} target="_blank" rel="noopener noreferrer">
         {isGithubUrl(url) ? (
@@ -82,6 +84,7 @@ const PullLink: React.FC<{ url: string; label: string }> = ({ url, label }) => {
         {label}
       </a>
     );
+  }
 
   return (
     <Link className="button header-link" to="/github/$owner/$repo/pull/$number" params={target}>

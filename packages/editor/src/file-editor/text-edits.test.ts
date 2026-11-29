@@ -56,10 +56,11 @@ const CASES: [string, string, string][] = [
   ['it ends empty', 'a\nb', ''],
 ];
 
-for (const [name, before, after] of CASES)
+for (const [name, before, after] of CASES) {
   test(`gets from one to the other when ${name}`, () => {
     expect(apply(before, after).result).toBe(after);
   });
+}
 
 test('the cursor stays with its code when lines change above it', () => {
   const before = 'import b;\nimport a;\n\nconst x = 1;';
@@ -77,5 +78,5 @@ test('changes far apart in a big file stay apart, so the cursor between them sta
 
   expect(result).toBe(after);
   expect(changes.mapPos(cursor)).toBe(after.indexOf('line 10000'));
-  expect(changes.touchesRange(cursor - 1_000, cursor + 1_000)).toBe(false);
+  expect(changes.touchesRange(cursor - 1000, cursor + 1000)).toBe(false);
 });

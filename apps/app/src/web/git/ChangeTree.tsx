@@ -26,9 +26,11 @@ type Entry = { side: GitSide; change: GitFileChange };
 const entries = (status: Pick<GitStatus, 'staged' | 'unstaged'>, compared: boolean) => {
   const all = new Map<string, Entry>();
 
-  for (const side of ['staged', 'unstaged'] as const)
-    for (const change of status[side])
+  for (const side of ['staged', 'unstaged'] as const) {
+    for (const change of status[side]) {
       all.set(compared ? change.path : `${SECTIONS[side]}/${change.path}`, { side, change });
+    }
+  }
 
   return all;
 };
@@ -36,13 +38,14 @@ const entries = (status: Pick<GitStatus, 'staged' | 'unstaged'>, compared: boole
 const placeOf = (path: string, files: Map<string, Entry>, compared: boolean) => {
   const file = files.get(path);
 
-  if (file)
+  if (file) {
     return {
       side: file.side,
       paths: [file.change.path],
       file: file.change.path,
       path: file.change.path,
     };
+  }
 
   const parts = path.replace(/\/$/, '').split('/');
   const side = !compared && parts[0] === SECTIONS.staged ? 'staged' : 'unstaged';

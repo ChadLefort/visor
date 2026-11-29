@@ -7,7 +7,8 @@ import type { AgentSettings } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
 import { toast } from '@visor/ui/toast';
-import { type FC, useEffect, useEffectEvent } from 'react';
+import { useEffect, useEffectEvent } from 'react';
+import type { FC } from 'react';
 import { DateInput, DateSegment, Form, Label, Switch, TimeField } from 'react-aria-components';
 
 import { VoiceModel } from '~/web/bot/VoiceModel';

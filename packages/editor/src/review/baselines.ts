@@ -1,4 +1,5 @@
-import { del, get, promisifyRequest, type UseStore } from 'idb-keyval';
+import { del, get, promisifyRequest } from 'idb-keyval';
+import type { UseStore } from 'idb-keyval';
 
 import { splitLines } from '../git/lines';
 

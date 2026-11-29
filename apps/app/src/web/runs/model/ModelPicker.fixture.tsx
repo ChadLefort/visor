@@ -35,21 +35,21 @@ const models: ModelOption[] = Array.from({ length: 180 }, (_, index) => ({
       : `model-${index}`,
   name: `Model ${index === 4 ? 2 : index} with a very long descriptive name${index === 100 ? ' and an extended deployment label that must remain available in its accessible name' : ''}`,
   thinkingLevels: index === 179 ? [] : ['off', 'high'],
-  contextWindow: 200000,
+  contextWindow: 200_000,
 }));
 
 const realisticModels: ModelOption[] = (
   [
-    ['anthropic', 'claude-opus-5-5', 'Claude Opus 5.5', 1000000],
-    ['anthropic', 'claude-sonnet-5-5', 'Claude Sonnet 5.5', 1000000],
-    ['openai', 'gpt-6-astra', 'GPT-6 Astra', 272000],
-    ['openai', 'gpt-6-luna', 'GPT-6 Luna', 272000],
-    ['openai', 'gpt-6.1-sol', 'GPT-6.1 Sol', 272000],
-    ['claude-code', 'claude-fable-5-1', 'Claude Fable 5.1', 1000000],
-    ['github-copilot', 'gpt-5.4', 'GPT-5.4', 272000],
-    ['openrouter', 'google/gemini-3.1-pro', 'Gemini 3.1 Pro', 1000000],
-    ['ollama', 'qwen3.5:9b', 'Qwen 3.5 9B', 128000],
-    ['openai', 'gpt-5.4-mini', 'GPT-5.4 Mini', 272000],
+    ['anthropic', 'claude-opus-5-5', 'Claude Opus 5.5', 1_000_000],
+    ['anthropic', 'claude-sonnet-5-5', 'Claude Sonnet 5.5', 1_000_000],
+    ['openai', 'gpt-6-astra', 'GPT-6 Astra', 272_000],
+    ['openai', 'gpt-6-luna', 'GPT-6 Luna', 272_000],
+    ['openai', 'gpt-6.1-sol', 'GPT-6.1 Sol', 272_000],
+    ['claude-code', 'claude-fable-5-1', 'Claude Fable 5.1', 1_000_000],
+    ['github-copilot', 'gpt-5.4', 'GPT-5.4', 272_000],
+    ['openrouter', 'google/gemini-3.1-pro', 'Gemini 3.1 Pro', 1_000_000],
+    ['ollama', 'qwen3.5:9b', 'Qwen 3.5 9B', 128_000],
+    ['openai', 'gpt-5.4-mini', 'GPT-5.4 Mini', 272_000],
   ] satisfies [string, string, string, number][]
 ).map(([provider, id, name, contextWindow]) => ({
   provider,
@@ -143,7 +143,7 @@ export const ModelPickerFixture = () => {
 
 const root = document.getElementById('root');
 
-if (root)
+if (root) {
   createRoot(root).render(
     <PreferencesProvider>
       <QueryClientProvider client={client}>
@@ -152,3 +152,4 @@ if (root)
       </QueryClientProvider>
     </PreferencesProvider>,
   );
+}

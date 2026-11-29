@@ -27,7 +27,7 @@ const refusalReply = (message: string, reason: string) => {
   const sent = JSON.parse(message) as { id?: number | string; method?: string };
 
   return sent.id !== undefined && sent.method
-    ? JSON.stringify({ jsonrpc: '2.0', id: sent.id, error: { code: -32602, message: reason } })
+    ? JSON.stringify({ jsonrpc: '2.0', id: sent.id, error: { code: -32_602, message: reason } })
     : undefined;
 };
 
@@ -129,10 +129,11 @@ let hiddenTimer: ReturnType<typeof setTimeout> | undefined;
 const stopWhileHidden = () => {
   clearTimeout(hiddenTimer);
 
-  if (document.hidden)
+  if (document.hidden) {
     hiddenTimer = setTimeout(() => {
       for (const server of servers.values()) server.end();
     }, IDLE_MS);
+  }
 };
 
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', stopWhileHidden);
@@ -160,8 +161,9 @@ export const holdLspClient = (
     release: () => {
       server.holders.delete(onStopped);
 
-      if (!server.holders.size && servers.get(key) === server)
+      if (!server.holders.size && servers.get(key) === server) {
         server.idle = setTimeout(server.end, IDLE_MS);
+      }
     },
   };
 };
@@ -170,6 +172,7 @@ export const stopLspServer = (folder: string, language: string) =>
   servers.get(`${folder}\0${language}`)?.end();
 
 export const refreshFolderDiagnostics = (folder: string) => {
-  for (const [key, server] of servers)
+  for (const [key, server] of servers) {
     if (key.startsWith(`${folder}\0`)) server.client.refreshDiagnostics();
+  }
 };

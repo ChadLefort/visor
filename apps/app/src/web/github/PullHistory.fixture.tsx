@@ -6,7 +6,6 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/components.css';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
-  type AnyRootRoute,
   createMemoryHistory,
   createRootRoute,
   createRoute,
@@ -15,6 +14,7 @@ import {
   RouterProvider,
   useRouterState,
 } from '@tanstack/react-router';
+import type { AnyRootRoute } from '@tanstack/react-router';
 import type { CliCapability } from '@visor/shared/cli-capabilities';
 import { createRoot } from 'react-dom/client';
 

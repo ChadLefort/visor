@@ -1,24 +1,20 @@
 import { useDebouncedState } from '@tanstack/react-pacer/debouncer';
 import { useQuery } from '@tanstack/react-query';
 import { codeSearchOptions } from '@visor/editor/queries';
-import { type FileMention, MAX_FILE_MENTIONS } from '@visor/shared/code/file-mentions';
-import { findMentions, type Mention, type MentionSources } from '@visor/shared/mentions';
+import { MAX_FILE_MENTIONS } from '@visor/shared/code/file-mentions';
+import type { FileMention } from '@visor/shared/code/file-mentions';
+import { findMentions } from '@visor/shared/mentions';
+import type { Mention, MentionSources } from '@visor/shared/mentions';
 import { MENTION_SEARCH_WAIT } from '@visor/shared/search';
 import { matchesAction } from '@visor/ui/keys/keymap';
-import {
-  type Dispatch,
-  type RefObject,
-  type SetStateAction,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import type { Dispatch, RefObject, SetStateAction } from 'react';
 
 import type { ComposerField } from '../composer/ComposerEditor';
-import { agentBefore, type MentionOption, mentionOptions, rankFiles } from './mention-options';
-import { bareMention, type MentionQuery, mentionQuery, replaceMentionQuery } from './mention-query';
+import { agentBefore, mentionOptions, rankFiles } from './mention-options';
+import type { MentionOption } from './mention-options';
+import { bareMention, mentionQuery, replaceMentionQuery } from './mention-query';
+import type { MentionQuery } from './mention-query';
 
 export type ComposerMentions = {
   folder?: string;

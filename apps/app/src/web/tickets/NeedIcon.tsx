@@ -50,8 +50,9 @@ export const NeedKindIcon: FC<NeedKindIconProps> = ({ kind, source, className })
 type NeedIconProps = { item: Pick<NeedsYouItem, 'kind' | 'target'>; className?: string };
 
 export const NeedIcon: FC<NeedIconProps> = ({ item: { kind, target }, className }) => {
-  if (target.kind === 'event' && target.calendar)
+  if (target.kind === 'event' && target.calendar) {
     return <CalendarMark calendar={target.calendar} className={className} />;
+  }
 
   return (
     <NeedKindIcon

@@ -4,11 +4,8 @@ import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import { storedHomeCards } from '@visor/shared/home-cards';
 import { isLoopbackHost } from '@visor/shared/network';
 import { RequestError } from '@visor/shared/responses';
-import {
-  settingsDefaults,
-  type SettingsValues,
-  SettingsValuesSchema,
-} from '@visor/shared/settings';
+import { settingsDefaults, SettingsValuesSchema } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings';
 import { isRailEntry, isViewId } from '@visor/shared/views';
 
 import { homeDirectory } from '~/server/runtime/home';
@@ -71,8 +68,9 @@ export const readStoredSettings = (input: unknown) => {
 
   const values: Record<string, unknown> = { ...input };
 
-  if (Array.isArray(values.sidebarOrder))
+  if (Array.isArray(values.sidebarOrder)) {
     values.sidebarOrder = values.sidebarOrder.filter(isRailEntry);
+  }
 
   if (Array.isArray(values.sidebarOff)) values.sidebarOff = values.sidebarOff.filter(isViewId);
 

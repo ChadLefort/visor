@@ -31,8 +31,9 @@ const current = async () =>
 if (!(await current())) {
   await resolveConfig({ root: app, configFile: viteConfig, configLoader: 'native' }, 'build');
 
-  if (!(await Bun.file(tree).exists()))
+  if (!(await Bun.file(tree).exists())) {
     throw new Error('The route generator ran but wrote no src/routeTree.gen.ts.');
+  }
 
   // The generator leaves an unchanged file alone, so its time is set to mark it current.
   const now = new Date();

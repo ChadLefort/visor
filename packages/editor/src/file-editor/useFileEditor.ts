@@ -164,8 +164,8 @@ export const useFileEditor = (options: Options) => {
       if ('text' in latest) reloadFile(session, latest);
 
       session.view?.focus();
-    } catch (failure) {
-      session.publish({ error: errorText(failure) });
+    } catch (error) {
+      session.publish({ error: errorText(error) });
     }
   };
 

@@ -3,7 +3,8 @@ import type { Instance } from '@visor/shared/instances';
 import type { LinkView } from '@visor/shared/link';
 import type { RunInstances } from '@visor/shared/orchestration';
 import type { SettingsValues } from '@visor/shared/settings';
-import { type Todo, TodoInputSchema, type TodoWork } from '@visor/shared/todo-list';
+import { TodoInputSchema } from '@visor/shared/todo-list';
+import type { Todo, TodoWork } from '@visor/shared/todo-list';
 import {
   TodoEditSchema,
   TodoMoveSchema,
@@ -205,8 +206,9 @@ export const todosBackend = (seed: TodosSeed = {}) => {
       return Response.json({ deleted: true });
     }
 
-    if (path.endsWith('/complete'))
+    if (path.endsWith('/complete')) {
       return replace({ ...found, revision: revision + 1, completedAt: '2099-07-14T10:00:00.000Z' });
+    }
 
     if (path.endsWith('/reopen')) {
       const { completedAt: _completedAt, ...reopened } = found;

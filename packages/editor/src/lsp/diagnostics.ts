@@ -1,5 +1,7 @@
-import { type Diagnostic, forEachDiagnostic, setDiagnostics } from '@codemirror/lint';
-import { type LSPClient, LSPPlugin } from '@codemirror/lsp-client';
+import { forEachDiagnostic, setDiagnostics } from '@codemirror/lint';
+import type { Diagnostic } from '@codemirror/lint';
+import { LSPPlugin } from '@codemirror/lsp-client';
+import type { LSPClient } from '@codemirror/lsp-client';
 import type { EditorState, Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 

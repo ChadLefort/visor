@@ -1,19 +1,18 @@
 import type { Context } from '@earendil-works/chord/context';
 import { StringEnum } from '@earendil-works/pi-ai';
-import {
-  type AgentChange,
-  AgentDoc,
-  type AgentState,
-  type ConversationId,
-  type ConversationOwnership,
-  defineTask,
-  defineTool,
-  type Tx,
+import { AgentDoc, defineTask, defineTool } from '@earendil-works/pi-durable';
+import type {
+  AgentChange,
+  AgentState,
+  ConversationId,
+  ConversationOwnership,
+  Tx,
 } from '@earendil-works/pi-durable';
 import { bool, obj, opt, str } from '@earendil-works/pi-schema';
 import type { SettingsValues } from '@visor/shared/settings';
 import { toolRegistration } from '@visor/shared/tool-catalog';
-import { hasStages, modelReference, type ThinkingLevel } from '@visor/shared/types';
+import { hasStages, modelReference } from '@visor/shared/types';
+import type { ThinkingLevel } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow-policy';
 
@@ -23,15 +22,13 @@ import { textOutput } from '~/server/tools/text-output';
 import { definitionScope } from '~/server/workflow/definition-catalog';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
 
-import { ParentDoc, readOwnedItem, type StoredItem } from '../documents';
+import { ParentDoc, readOwnedItem } from '../documents';
+import type { StoredItem } from '../documents';
 import { PRIMARY_ONLY } from '../primary-only';
-import {
-  type AgentDefinition,
-  loadAgentCatalog,
-  resolveAgentModel,
-  resolveRequestedModel,
-} from './agent-catalog';
-import { AGENT_REPORT_ENTRY, AgentsDoc, type StoredAgent } from './documents';
+import { loadAgentCatalog, resolveAgentModel, resolveRequestedModel } from './agent-catalog';
+import type { AgentDefinition } from './agent-catalog';
+import { AGENT_REPORT_ENTRY, AgentsDoc } from './documents';
+import type { StoredAgent } from './documents';
 import { answerText } from './ending';
 
 const ROLES = ['investigator', 'reviewer', 'implementer'] as const;
@@ -359,8 +356,9 @@ export const childModel = async (
 ) => {
   const thinkingLevel = (inherited?.thinkingLevel ?? 'medium') as ThinkingLevel;
 
-  if (requested)
+  if (requested) {
     return resolveRequestedModel(api, requested, definition?.thinking ?? thinkingLevel);
+  }
 
   const inheritedModel = inherited?.model
     ? {
@@ -379,7 +377,7 @@ export const childModel = async (
 
 const DELEGATE_PARAMETERS = obj({
   role: StringEnum(ROLES),
-  assignment: str({ minLength: 1, maxLength: 20000 }),
+  assignment: str({ minLength: 1, maxLength: 20_000 }),
   agent: opt(str({ minLength: 1, maxLength: 120 })),
   background: opt(bool()),
   model: opt(

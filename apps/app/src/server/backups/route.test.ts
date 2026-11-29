@@ -6,8 +6,10 @@ import { exists } from '@visor/shared/profile-files.node';
 import { backupsFolder } from '@visor/shared/profile-folders.node';
 import { Hono } from 'hono';
 
-import { type ApiEnv, failure } from '~/lib/http/middleware.server';
-import { type BackendRestart, createBackendRestart } from '~/server/local-backend/restart';
+import { failure } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { createBackendRestart } from '~/server/local-backend/restart';
+import type { BackendRestart } from '~/server/local-backend/restart';
 
 import { createBackup } from './backups';
 import { pretendPlace, put, temporaryHome } from './backups.fixture';
@@ -156,10 +158,11 @@ test('names, settings and a trial are checked before anything changes', async ()
   expect((await send('/backups/20261101-080000/restore', 'POST', { bootId })).status).toBe(404);
   expect((await send('/backups/20261101-080000', 'DELETE')).status).toBe(404);
 
-  for (const keep of [0, 21, 1.5])
+  for (const keep of [0, 21, 1.5]) {
     expect((await send('/backups/settings', 'PUT', { beforeUpdates: true, keep })).status).toBe(
       400,
     );
+  }
 
   expect((await send('/backups/settings', 'PUT', { beforeUpdates: false, keep: 5 })).status).toBe(
     200,

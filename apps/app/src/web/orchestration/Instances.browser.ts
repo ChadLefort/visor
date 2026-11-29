@@ -1,11 +1,6 @@
 import type { Page } from '@playwright/test';
-import {
-  expect,
-  fakeBackend,
-  type OpenFixture,
-  sheetSettled,
-  test,
-} from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { answerInstances } from './instances-data.fixture';
 
@@ -14,8 +9,9 @@ import { answerInstances } from './instances-data.fixture';
 
 const open = async (page: Page, openFixture: OpenFixture, search: string) => {
   await fakeBackend(page, async (request) => {
-    if (new URL(request.url).pathname.endsWith('/move'))
+    if (new URL(request.url).pathname.endsWith('/move')) {
       return Response.json({ error: 'GLaDOS is busy with another move.' }, { status: 409 });
+    }
 
     return answerInstances(request) ?? Response.json({ error: 'Not here.' }, { status: 404 });
   });
@@ -62,8 +58,9 @@ for (const width of [1280, 390]) {
       await expect(options.nth(3)).toHaveAttribute('aria-disabled', 'true');
       expect(await noSidewaysScroll(page)).toBe(true);
 
-      if (width < 760)
+      if (width < 760) {
         expect(Math.min(...(await heights(page, '[role=option]')))).toBeGreaterThanOrEqual(44);
+      }
 
       await options.nth(1).click();
       await expect(page.getByText('Studio uses its own workflow for this project.')).toBeVisible();
@@ -86,12 +83,13 @@ for (const width of [1280, 390]) {
       await expect(dialog.getByRole('radio')).toHaveCount(3);
       expect(await noSidewaysScroll(page)).toBe(true);
 
-      if (width < 760)
+      if (width < 760) {
         expect(
           Math.min(
             ...(await heights(page, '[role=alertdialog] .radio-row, [role=alertdialog] button')),
           ),
         ).toBeGreaterThanOrEqual(44);
+      }
 
       await dialog.locator('.radio-row', { hasText: 'Studio' }).click();
       await dialog.getByRole('button', { name: 'Move' }).click();

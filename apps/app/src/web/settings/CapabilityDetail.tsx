@@ -1,7 +1,8 @@
 import { IconButton } from '@visor/ui/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Lock, X } from 'lucide-react';
-import { type FC, useId } from 'react';
+import { useId } from 'react';
+import type { FC } from 'react';
 import { Switch } from 'react-aria-components';
 
 import type { CapabilityItem } from './capability-list';

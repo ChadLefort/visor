@@ -1,11 +1,8 @@
 import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
 import { loadConfig } from '~/server/runtime/config.fixture';
-import {
-  type CountedApplication,
-  openCountedApplication,
-  seedChats,
-} from '~/server/work-count.fixture';
+import { openCountedApplication, seedChats } from '~/server/work-count.fixture';
+import type { CountedApplication } from '~/server/work-count.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -33,10 +30,11 @@ const fullReread = async (counted: CountedApplication) => {
 };
 
 const archive = async (counted: CountedApplication, keys: string[]) => {
-  for (const key of keys)
+  for (const key of keys) {
     expect(
       (await counted.request('POST', '/api/conversations/archive', { key, archived: true })).status,
     ).toBe(200);
+  }
 };
 
 it('reads no conversation again while nothing has changed', async () => {

@@ -13,7 +13,8 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 import { BoardDoc, requireItem, WorkspaceDoc } from '~/server/workflow/documents';
 
 import { createWorkspaces, worktreeName } from './managed';
-import { createManagedCli, type ManagedCli, ManagedError } from './managed-cli';
+import { createManagedCli, ManagedError } from './managed-cli';
+import type { ManagedCli } from './managed-cli';
 
 const directories: string[] = [];
 const apps: Application[] = [];
@@ -83,8 +84,9 @@ const fakeCli = () => {
       urls: ['http://10.0.1.2:3100'],
     }),
     stop: async (workspace) => {
-      if (!(await isFolder(workspace)))
+      if (!(await isFolder(workspace))) {
         throw new ManagedError(`git rev-parse failed in ${workspace}`);
+      }
 
       calls.push(`stop ${workspace}`);
 
@@ -147,10 +149,11 @@ const openApp = async (parent: string, cli: ManagedCli) => {
 
     if (!id) throw new Error(`Missing ${key}.`);
 
-    if (workspace)
+    if (workspace) {
       await app.harness.commit(async (tx) => {
         Object.assign(await tx.doc(WorkspaceDoc, id), workspace);
       }, BACKGROUND_CONTEXT);
+    }
 
     return id;
   };

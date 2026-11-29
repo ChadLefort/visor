@@ -1,11 +1,8 @@
 import { TextAttributes } from '@opentui/core';
 import { paint, useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import {
-  getCompletions,
-  getGroupTitle,
-  type LeaderTree,
-} from '@visor/cli-shared/utils/keybind-sequences';
+import { getCompletions, getGroupTitle } from '@visor/cli-shared/utils/keybind-sequences';
+import type { LeaderTree } from '@visor/cli-shared/utils/keybind-sequences';
 
 type WhichKeyProps = {
   tree: LeaderTree;

@@ -1,15 +1,17 @@
 import type { HomeCard } from '@visor/shared/home-cards';
 import {
   clampHomeBox,
-  type HomeBox,
   homeBoxOf,
   inReadingOrder,
   phoneHeight,
   placeHomeCards,
 } from '@visor/shared/home-grid';
-import { type ComponentProps, type FC, type ReactNode, useState } from 'react';
+import type { HomeBox } from '@visor/shared/home-grid';
+import { useState } from 'react';
+import type { ComponentProps, FC, ReactNode } from 'react';
 
-import { HOME_GAP, HOME_ROW, HOME_WIDE, type HomeCardSize } from './home-card-size';
+import { HOME_GAP, HOME_ROW, HOME_WIDE } from './home-card-size';
+import type { HomeCardSize } from './home-card-size';
 
 // Before the grid is measured, as in a test without layout: Home's widest.
 const UNMEASURED = 1200;

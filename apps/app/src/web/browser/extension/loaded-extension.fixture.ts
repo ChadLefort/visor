@@ -9,7 +9,8 @@ import {
   pressAction,
 } from '@visor/browser-extension/loaded-extension.fixture';
 
-import { expect, type ExtensionDraft, test as base } from './extension-draft-page.fixture';
+import { expect, test as base } from './extension-draft-page.fixture';
+import type { ExtensionDraft } from './extension-draft-page.fixture';
 
 // The page the extension captures from, served apart from Visor and reached as `localhost`, so
 // only the toolbar's activeTab grant reaches it, never the fixture's loopback host permission.

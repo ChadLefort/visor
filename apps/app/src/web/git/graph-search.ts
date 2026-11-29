@@ -3,8 +3,10 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import type { GitGraphRow, GitTarget } from '@visor/shared/git';
 import { useState } from 'react';
 
-import { type GraphFilters, graphQuery } from './git-api';
-import { type GraphVariant, variantFilters } from './graph-variant';
+import { graphQuery } from './git-api';
+import type { GraphFilters } from './git-api';
+import { variantFilters } from './graph-variant';
+import type { GraphVariant } from './graph-variant';
 
 export const useGraphSearch = (target: GitTarget, base: GraphFilters, variant: GraphVariant) => {
   const [text, setText] = useState('');

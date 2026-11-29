@@ -2,7 +2,8 @@ import type { CDPSession, Page } from '@playwright/test';
 import { FRAME_BUILD_ENV } from '@visor/frame/browser-setup';
 import { expect, test as base } from '@visor/testing/browser.fixture';
 
-import { FIXTURE_CODE, type FrameServer, startFrameServer } from './server.fixture';
+import { FIXTURE_CODE, startFrameServer } from './server.fixture';
+import type { FrameServer } from './server.fixture';
 
 type Options = { pair?: boolean };
 
@@ -16,10 +17,11 @@ export const test = base.extend<{
   frame: async ({ page, now, timezoneId }, use) => {
     const dist = process.env[FRAME_BUILD_ENV];
 
-    if (!dist)
+    if (!dist) {
       throw new Error(
         `${FRAME_BUILD_ENV} isn't set: run the frame's tests through Playwright's config, whose global setup builds it.`,
       );
+    }
 
     // The harness answers /api/ with 404s for fixture pages; this stand-in answers the frame's.
     await page.unroute('**/api/**');

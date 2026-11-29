@@ -14,18 +14,20 @@ export const useNavigation = (initialView: View = { name: 'main-menu' }) => {
     { view: initialView, restore: restoreIndex(0) },
   ]);
 
-  const currentEntry = stack[stack.length - 1];
+  const currentEntry = stack.at(-1) ?? { view: initialView, restore: restoreIndex(0) };
   const currentView = currentEntry.view;
   const viewStack = stack.map((e) => e.view);
   const restoredSelection = currentEntry.restore;
 
   const push = useCallback((view: View, restore: NavigationRestore = restoreIndex(0)) => {
     setStack((prev) => {
-      const updated = [...prev];
+      const last = prev.at(-1);
 
-      updated[updated.length - 1] = { ...updated[updated.length - 1], restore };
+      if (!last) {
+        return [{ view, restore: restoreIndex(0) }];
+      }
 
-      return [...updated, { view, restore: restoreIndex(0) }];
+      return [...prev.slice(0, -1), { ...last, restore }, { view, restore: restoreIndex(0) }];
     });
   }, []);
 

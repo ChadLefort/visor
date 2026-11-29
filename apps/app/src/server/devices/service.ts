@@ -4,16 +4,20 @@ import * as z from 'zod/mini';
 
 import { memoPromise } from '~/server/cache/promises';
 
-import { createDeviceCatalog, type DeviceRunner, unavailable } from './catalog';
-import { createHubSupervisor, type Hub, hubFetch, type HubSupervisor, hubVersion } from './hub';
+import { createDeviceCatalog, unavailable } from './catalog';
+import type { DeviceRunner } from './catalog';
+import { createHubSupervisor, hubFetch, hubVersion } from './hub';
+import type { Hub, HubSupervisor } from './hub';
 import { AVD_PREFIX } from './list';
-import { type DeviceSession, openSession } from './session';
-import { type DeviceToolchain, findToolchain } from './toolchain';
+import { openSession } from './session';
+import type { DeviceSession } from './session';
+import { findToolchain } from './toolchain';
+import type { DeviceToolchain } from './toolchain';
 
 const logger = getLogger(['visor', 'devices']);
 
 const BOOT_TIMEOUT = 180_000;
-const LIST_REUSE_MS = 3_000;
+const LIST_REUSE_MS = 3000;
 /** serve-sim's AVCC tag for its JPEG seed, which comes before the H.264. */
 const SEED_TAG = 4;
 
@@ -34,12 +38,13 @@ const hubJson = async (hub: Hub, path: string, body: object) => {
 
   const result = HubResultSchema.safeParse(await response.json().catch(() => undefined));
 
-  if (!response.ok || !result.success || !result.data.ok)
+  if (!response.ok || !result.success || !result.data.ok) {
     throw unavailable(
       result.data?.error
         ? `The device hub could not do that: ${result.data.error}`
         : 'The device hub could not do that. Try again.',
     );
+  }
 
   return result.data;
 };
@@ -51,8 +56,9 @@ const attachHelper = async (hub: Hub, device: Device) => {
     `/vendor/serve-sim/api?device=${encodeURIComponent(device.id)}`,
   );
 
-  if ((await current.json().catch(() => null)) === null)
+  if ((await current.json().catch(() => null)) === null) {
     await hubJson(hub, '/vendor/serve-sim/grid/api/start', { udid: device.id });
+  }
 };
 
 const until = <T>(work: Promise<T>, signal?: AbortSignal) => {
@@ -272,8 +278,9 @@ const iosVideo = async (
     },
   );
 
-  if (!response.ok || !response.body)
+  if (!response.ok || !response.body) {
     throw unavailable('The simulator is not streaming. Try again.');
+  }
 
   // The helper hands a new viewer its cached keyframe, or none, and an idle encoder sends no other,
   // so live frames would land on a stale picture. A decoder that resets comes back as a new viewer.
@@ -421,9 +428,9 @@ export const createDevices = ({
 
         // serve-sim's own shutdown also drops its capture, which would otherwise outlive a reboot.
         if (!running) await catalog.shutdown(device);
-        else if (device.platform === 'ios')
+        else if (device.platform === 'ios') {
           await hubJson(running, '/vendor/serve-sim/grid/api/shutdown', { udid: id });
-        else await hubJson(running, '/api/devices/shutdown', { platform: 'android', id });
+        } else await hubJson(running, '/api/devices/shutdown', { platform: 'android', id });
       }),
     video: async (id: string, format: 'h264' | 'mjpeg', signal: AbortSignal) => {
       // Not the last listing: a simulator shut down since then must read as off.

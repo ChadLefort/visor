@@ -1,4 +1,5 @@
-import { type Appearance, parseAppearance, resolveTheme } from '@visor/shared/appearance/themes';
+import { parseAppearance, resolveTheme } from '@visor/shared/appearance/themes';
+import type { Appearance } from '@visor/shared/appearance/themes';
 import { create } from 'zustand';
 
 import { readDurableCli } from '../utils/durable-cli';

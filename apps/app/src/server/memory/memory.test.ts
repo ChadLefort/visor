@@ -137,10 +137,11 @@ test("chats without a project get the persona and the bot's memory, and project 
 const STALE = 'Tests run with test:old.';
 
 const projectReplies = (chat: string) => {
-  if (chat.includes('Memory review'))
+  if (chat.includes('Memory review')) {
     return fauxAssistantMessage(
       '```json\n[{"entry": 1, "verdict": "outdated", "reason": "No script is named test:old."}]\n```',
     );
+  }
 
   return chat.includes('Remember')
     ? fauxAssistantMessage(

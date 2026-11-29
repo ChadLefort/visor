@@ -4,13 +4,8 @@ import { languageServerReady } from '../file-editor/session';
 import type { FileSession } from '../file-editor/session';
 import { goToLocation } from '../lsp/file-editor-language';
 import { lspLanguage } from '../lsp/language';
-import {
-  followOutlineFile,
-  leaveOutlineFile,
-  type OutlineFile,
-  readOutline,
-  setOutline,
-} from './outline-feed';
+import { followOutlineFile, leaveOutlineFile, readOutline, setOutline } from './outline-feed';
+import type { OutlineFile } from './outline-feed';
 
 const startServer = async (session: FileSession) => {
   await languageServerReady(session);

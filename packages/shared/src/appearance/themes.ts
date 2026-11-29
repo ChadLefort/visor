@@ -463,7 +463,7 @@ export const resolveTheme = ({ theme: chosen, custom }: Appearance): Theme =>
   (BUILT_IN_THEMES[0] as Theme);
 
 export const channels = (hex: string) =>
-  [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
+  [1, 3, 5].map((index) => Number.parseInt(hex.slice(index, index + 2), 16));
 
 export const luminance = (hex: string) => {
   const [r = 0, g = 0, b = 0] = channels(hex).map((value) => {
@@ -574,7 +574,7 @@ export const terminalPalette = (
 });
 
 export const terminalVariable = (key: keyof TerminalPalette) =>
-  `--terminal-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
+  `--terminal-${key.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
 
 export const onAccent = (palette: Palette) =>
   [palette.bg, palette.text, '#ffffff'].reduce((best, color) =>

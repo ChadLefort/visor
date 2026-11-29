@@ -89,8 +89,9 @@ it('rejects malformed local credentials before opening the database', async () =
     { ...input, username: 'bad/user' },
     { ...input, name: '\nsecret' },
     { ...input, email: 'not-email' },
-  ])
+  ]) {
     await expect(bootstrapOwner(path, value)).rejects.toThrow('Provide a valid username');
+  }
 
   await expect(lstat(path.database)).rejects.toThrow();
 });

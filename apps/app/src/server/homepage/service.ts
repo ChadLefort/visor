@@ -1,11 +1,6 @@
 import type { HomepageStatus } from '@visor/shared/integrations/homepage';
-import {
-  hasStages,
-  isActiveTicket,
-  isChat,
-  needsOwnerDecision,
-  type Ticket,
-} from '@visor/shared/types';
+import { hasStages, isActiveTicket, isChat, needsOwnerDecision } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 
 import { bearerMatches, createBearerKey } from '~/server/auth/key-hash';
 import { localDay } from '~/server/chats/day-chats';

@@ -1,6 +1,7 @@
 import type { PiForkInput, PiForkPreparation } from '@visor/shared/pi-handoff';
 
-import { type PiForkArtifacts, PiForkRejected } from './artifacts';
+import { PiForkRejected } from './artifacts';
+import type { PiForkArtifacts } from './artifacts';
 import type { PiForkSource } from './context';
 
 // The existing authenticated HTTP boundary supplies ownerId, never a client-selected owner.

@@ -1,15 +1,16 @@
-import {
-  FRAME_PANEL,
-  type FrameCard,
-  type FrameCardKind,
-  type FrameEntityCatalog,
-  type FrameLayout,
-  type FrameScreen,
+import { FRAME_PANEL } from '@visor/shared/frame';
+import type {
+  FrameCard,
+  FrameCardKind,
+  FrameEntityCatalog,
+  FrameLayout,
+  FrameScreen,
 } from '@visor/shared/frame';
 import { entityDomain, tabCards } from '@visor/shared/frame-layout';
 import { Button } from '@visor/ui/controls';
 import { Check, ChevronDown, Trash2 } from 'lucide-react';
-import { type FC, useId, useState } from 'react';
+import { useId, useState } from 'react';
+import type { FC } from 'react';
 import {
   Button as AriaButton,
   Checkbox,
@@ -34,9 +35,9 @@ import {
   NIGHT_SCREEN,
   removeTab,
   screenCards,
-  type SystemName,
   withCards,
 } from './layout-editor';
+import type { SystemName } from './layout-editor';
 import { MoveToPage, TabPages } from './PageControls';
 import { LookSlider, NameField, StepsField } from './PanelFields';
 import { RoomIcons } from './RoomIcons';
@@ -103,18 +104,21 @@ const Remove: FC<{ label: string; onPress: () => void; disabled?: boolean }> = (
 const sizeHint = (card: FrameCard, screen: string) => {
   const look = cardLook(card);
 
-  if (look.startsWith('camera'))
+  if (look.startsWith('camera')) {
     return `From 4 by 3 it plays live video while ${screen} is on screen.`;
+  }
 
-  if (look.startsWith('climate'))
+  if (look.startsWith('climate')) {
     return 'From 6 wide, minus and plus; from 5 by 4, a dial with its modes.';
+  }
 
   if (look.startsWith('light')) return 'From 4 tall, a brightness bar beside it.';
 
   if (look.startsWith('sensor')) return 'From 5 wide, a graph of the last day.';
 
-  if (look.startsWith('weather'))
+  if (look.startsWith('weather')) {
     return 'From 4 by 3, the condition, high and low; from 6 tall, details.';
+  }
 
   if (look === 'list') return 'Taller shows more rows.';
 
@@ -213,7 +217,7 @@ const VacuumRow: FC<Omit<OptionProps, 'entityKind'>> = ({ card, shown, onChange 
 const CardOption: FC<OptionProps> = ({ card, entityKind, shown, onChange }) => {
   if (entityKind === 'vacuum') return <VacuumRow card={card} shown={shown} onChange={onChange} />;
 
-  if (isWeather(card.kind))
+  if (isWeather(card.kind)) {
     return (
       <Segmented
         label="Shows"
@@ -223,6 +227,7 @@ const CardOption: FC<OptionProps> = ({ card, entityKind, shown, onChange }) => {
         disabled={false}
       />
     );
+  }
 
   if (card.kind !== 'camera') return null;
 
@@ -253,8 +258,9 @@ const SystemField: FC<SystemProps> = ({ card, systems, onChange }) => (
     onSelectionChange={(key) => {
       const system = systems.find((item) => item.id === key);
 
-      if (system && system.id !== card.system)
+      if (system && system.id !== card.system) {
         onChange({ ...card, system: system.id }, `The card shows ${system.name} now.`);
+      }
     }}
   >
     <Label className="se-label">System</Label>
@@ -295,11 +301,12 @@ const SizeField: FC<SizeProps> = ({ card, shown, where, onChange }) => {
         onChange={(id) => {
           const next = presets.find((item) => item.id === id);
 
-          if (next)
+          if (next) {
             onChange(
               { ...card, w: next.w, h: next.h },
               `Made ${shown} ${next.label.toLowerCase()}.`,
             );
+          }
         }}
         disabled={false}
       />
@@ -560,8 +567,9 @@ const ScreenNote: FC<PanelProps> = ({ screen, layout, onLayout, onDraft }) => {
 export const PickedPanel: FC<PanelProps> = (props) => {
   if (props.card) return <CardPanel {...props} card={props.card} />;
 
-  if (props.screen === IDLE_SCREEN || props.screen === NIGHT_SCREEN)
+  if (props.screen === IDLE_SCREEN || props.screen === NIGHT_SCREEN) {
     return <ScreenNote {...props} />;
+  }
 
   return <TabPanel {...props} />;
 };

@@ -5,7 +5,8 @@ import { join } from 'node:path';
 
 import type { TerminalChatStatus } from '@visor/shared/terminal-harness';
 
-import { createTerminals, type Terminals } from './sessions';
+import { createTerminals } from './sessions';
+import type { Terminals } from './sessions';
 
 const view = (terminals: Terminals, id: string) => {
   let output = '';

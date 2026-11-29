@@ -1,14 +1,10 @@
 import { TODO_ID } from '@visor/shared/todo-list';
-import {
-  TodoDoneQuerySchema,
-  TodoLookupQuerySchema,
-  type TodoRevision,
-} from '@visor/shared/todo-requests';
+import { TodoDoneQuerySchema, TodoLookupQuerySchema } from '@visor/shared/todo-requests';
+import type { TodoRevision } from '@visor/shared/todo-requests';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';
 
 import {
-  type ApiEnv,
   noQuery,
   paramOf,
   parsedBody,
@@ -16,6 +12,7 @@ import {
   requestContext,
   stillSignedIn,
 } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import { json } from '~/lib/http/response.server';
 
 import type { TodoActions } from './actions';

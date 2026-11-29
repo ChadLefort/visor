@@ -1,14 +1,12 @@
 import { toggleFold, unfoldAll, unfoldCode } from '@codemirror/language';
 import type { EditorView } from '@codemirror/view';
-import { type CodeMirror, Vim } from '@replit/codemirror-vim';
+import { Vim } from '@replit/codemirror-vim';
+import type { CodeMirror } from '@replit/codemirror-vim';
 
 import { closeAllFolds, closeFold, lineAfterMove, rowOf } from '../file-editor/folds';
 import { filePath, setWrapIn, wrapsIn } from '../file-editor/per-language';
-import {
-  setViewPreference,
-  type ViewPreference,
-  viewPreference,
-} from '../file-editor/view-preferences';
+import { setViewPreference, viewPreference } from '../file-editor/view-preferences';
+import type { ViewPreference } from '../file-editor/view-preferences';
 
 type VimConnection = {
   viewOf: (cm: CodeMirror) => EditorView;

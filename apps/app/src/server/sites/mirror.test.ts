@@ -4,9 +4,11 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { configure, getConfig, type LogRecord } from '@logtape/logtape';
+import { configure, getConfig } from '@logtape/logtape';
+import type { LogRecord } from '@logtape/logtape';
 
-import { openMirror, type SiteHost, type SiteOrigins } from './mirror';
+import { openMirror } from './mirror';
+import type { SiteHost, SiteOrigins } from './mirror';
 import { createSiteTickets } from './tickets';
 
 type Seen = { url: string; method: string; headers: Headers; body: string };
@@ -19,8 +21,9 @@ const site = Bun.serve<undefined>({
   fetch: async (request, bun) => {
     if (
       bun.upgrade(request, { data: undefined, headers: { 'Sec-WebSocket-Protocol': 'vite-hmr' } })
-    )
+    ) {
       return undefined;
+    }
 
     seen.push({
       url: request.url,

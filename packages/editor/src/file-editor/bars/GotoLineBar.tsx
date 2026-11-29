@@ -1,12 +1,14 @@
 import { EditorView } from '@codemirror/view';
 import { IconButton, Input } from '@visor/ui/controls';
 import { Hash, X } from 'lucide-react';
-import { type FC, type KeyboardEvent, useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+import type { FC, KeyboardEvent } from 'react';
 import { Button, TextField } from 'react-aria-components';
 
 import { cursorPlace } from '../status';
 import { lineTarget, showGotoLine } from './goto-line';
-import { type EditorStateSource, focusOnOpen } from './react-bar';
+import { focusOnOpen } from './react-bar';
+import type { EditorStateSource } from './react-bar';
 
 type GotoLineBarProps = { view: EditorView; source: EditorStateSource };
 

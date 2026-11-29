@@ -45,10 +45,11 @@ const buildNativeEntry = (bunDirectory: string) => {
           build.onResolve(
             { filter: /(?:client|electrobun-host|owner-environment|environment-copy|launch)$/ },
             (args) => {
-              if (args.importer === main)
+              if (args.importer === main) {
                 return {
                   path: fileURLToPath(new URL('./startup-entry.fixture.ts', import.meta.url)),
                 };
+              }
             },
           );
         },

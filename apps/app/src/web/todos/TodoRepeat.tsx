@@ -39,12 +39,13 @@ const changeRecurrence = (next: string, due: string, onChange: TodoRepeatProps['
   if (!date) return;
 
   if (next === 'monthly') onChange({ kind: 'monthly', day: date.day, times: [time] });
-  else
+  else {
     onChange({
       kind: 'weekly',
       days: next === 'daily' ? EVERY_DAY : [getDayOfWeek(date, 'en-US')],
       times: [time],
     });
+  }
 };
 
 export const TodoRepeat: FC<TodoRepeatProps> = ({ value, due, timeZone, onChange, isDisabled }) => {

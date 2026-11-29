@@ -6,25 +6,21 @@ import type { ModelRef, ToolExecutionApi } from '@earendil-works/pi-durable';
 import { isMissing } from '@visor/shared/fs-errors';
 import type { MentionAgentDefinition } from '@visor/shared/mentions';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
-import { AGENT_COLORS, type AgentColor } from '@visor/shared/stage-agents';
+import { AGENT_COLORS } from '@visor/shared/stage-agents';
+import type { AgentColor } from '@visor/shared/stage-agents';
 import type { SubagentFolder } from '@visor/shared/subagent-files';
-import {
-  modelReference,
-  parseModelReference,
-  THINKING_LEVELS,
-  type ThinkingLevel,
-} from '@visor/shared/types';
+import { modelReference, parseModelReference, THINKING_LEVELS } from '@visor/shared/types';
+import type { ThinkingLevel } from '@visor/shared/types';
 
 import { modelOption } from '~/server/models/agent';
 import {
   DEFINITION_COUNT_LIMIT,
-  type DefinitionScope,
   latestByName,
   loadDefinitions,
   readFrontmatter,
   readStampedFile,
-  type StampCache,
 } from '~/server/workflow/definition-catalog';
+import type { DefinitionScope, StampCache } from '~/server/workflow/definition-catalog';
 
 export type AgentDefinition = {
   name: string;
@@ -47,8 +43,9 @@ const list = (value: unknown, field: string): string[] => {
   if (
     !Array.isArray(values) ||
     values.some((item) => typeof item !== 'string' || !item || item.length > 200)
-  )
+  ) {
     throw new Error(`Invalid agent ${field}.`);
+  }
 
   return values;
 };
@@ -56,8 +53,9 @@ const list = (value: unknown, field: string): string[] => {
 const text = (value: unknown, field: string): string | undefined => {
   if (value === undefined) return undefined;
 
-  if (typeof value !== 'string' || !value.trim() || value.length > 6000)
+  if (typeof value !== 'string' || !value.trim() || value.length > 6000) {
     throw new Error(`Invalid agent ${field}.`);
+  }
 
   return value;
 };
@@ -65,8 +63,9 @@ const text = (value: unknown, field: string): string | undefined => {
 type AgentFields = ReturnType<typeof parseFrontmatter>['frontmatter'];
 
 const checkEnabled = (name: string, fields: AgentFields) => {
-  if (fields.enabled !== undefined && typeof fields.enabled !== 'boolean')
+  if (fields.enabled !== undefined && typeof fields.enabled !== 'boolean') {
     throw new Error(`Invalid agent ${name} enabled flag.`);
+  }
 };
 
 export const parseAgentDefinition = (name: string, content: string): AgentDefinition => {
@@ -81,8 +80,9 @@ export const parseAgentDefinition = (name: string, content: string): AgentDefini
   const model = text(fields.model, 'model');
   const split = model?.indexOf('/') ?? -1;
 
-  if (model && (split < 1 || split === model.length - 1))
+  if (model && (split < 1 || split === model.length - 1)) {
     throw new Error(`Agent ${name} model must be provider/model-id.`);
+  }
 
   const thinking = THINKING_LEVELS.find((level) => level === fields.thinking);
   // Looks only: an unknown color or a long icon is ignored rather than disabling the agent.
@@ -91,8 +91,9 @@ export const parseAgentDefinition = (name: string, content: string): AgentDefini
   const icon =
     typeof fields.icon === 'string' && [...fields.icon].length <= 2 ? fields.icon : undefined;
 
-  if (fields.thinking !== undefined && thinking === undefined)
+  if (fields.thinking !== undefined && thinking === undefined) {
     throw new Error(`Invalid agent ${name} thinking level.`);
+  }
 
   checkEnabled(name, fields);
 
@@ -130,8 +131,9 @@ const readDirectory = async (directory: string): Promise<AgentDefinition[] | und
           () => true,
           () => false,
         )
-      )
+      ) {
         throw error;
+      }
 
       return undefined;
     }
@@ -143,16 +145,18 @@ const readDirectory = async (directory: string): Promise<AgentDefinition[] | und
     entry.name.endsWith('.md'),
   );
 
-  if (entries.length > DEFINITION_COUNT_LIMIT)
+  if (entries.length > DEFINITION_COUNT_LIMIT) {
     throw new Error(`Agent catalog exceeds ${DEFINITION_COUNT_LIMIT} definitions.`);
+  }
 
   const definitions: AgentDefinition[] = [];
 
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
     const target = await realpath(join(root, entry.name));
 
-    if (extname(target) !== '.md')
+    if (extname(target) !== '.md') {
       throw new Error(`Agent ${entry.name} must resolve to a regular Markdown definition.`);
+    }
 
     definitions.push(await readDefinition(entry.name.slice(0, -3), target));
   }
@@ -180,8 +184,9 @@ export const agentFolders = (global: GlobalAgentFolders, project?: string): Suba
 const readDirectories = async (directories: string[]) => {
   const definitions: AgentDefinition[] = [];
 
-  for (const directory of directories)
+  for (const directory of directories) {
     definitions.push(...((await readDirectory(directory)) ?? []));
+  }
 
   return [...latestByName(definitions).values()];
 };
@@ -227,13 +232,15 @@ export const resolveAgentModel = async (
   if (
     !registered ||
     !(await api.models.getAvailable(model.provider)).some((item) => item.id === model.modelId)
-  )
+  ) {
     throw new Error(
       `Agent ${definition.name} model ${modelReference(model.provider, model.modelId)} is unavailable.`,
     );
+  }
 
-  if (!modelOption(registered).thinkingLevels.includes(thinkingLevel))
+  if (!modelOption(registered).thinkingLevels.includes(thinkingLevel)) {
     throw new Error(`Agent ${definition.name} model does not support thinking ${thinkingLevel}.`);
+  }
 
   return { model, thinkingLevel };
 };
@@ -249,10 +256,11 @@ export const resolveRequestedModel = async (
 ) => {
   const parsed = parseModelReference(requested);
 
-  if (!parsed)
+  if (!parsed) {
     throw new Error(
       'Name the model as provider/model or provider/model:level, like anthropic/claude-opus-5-5:high.',
     );
+  }
 
   const registered = api.models.getModel(parsed.provider, parsed.modelId);
 
@@ -260,16 +268,18 @@ export const resolveRequestedModel = async (
     registered &&
     (await api.models.getAvailable(parsed.provider)).some((item) => item.id === parsed.modelId);
 
-  if (!registered || !available)
+  if (!registered || !available) {
     throw new Error(
       `${modelReference(parsed.provider, parsed.modelId)} isn't signed in here. Use one of the models your instructions list.`,
     );
+  }
 
   const levels = modelOption(registered).thinkingLevels;
   const thinkingLevel = parsed.thinkingLevel ?? chooseThinkingLevel(levels, inherited);
 
-  if (!thinkingLevel || !levels.includes(thinkingLevel))
+  if (!thinkingLevel || !levels.includes(thinkingLevel)) {
     throw new Error(`${registered.name} doesn't support thinking ${parsed.thinkingLevel}.`);
+  }
 
   return { model: { provider: parsed.provider, modelId: parsed.modelId }, thinkingLevel };
 };

@@ -1,11 +1,10 @@
 import { FRAME_PAGE_PATH } from '@visor/shared/frame';
-import {
-  type FrameCameraCandidate,
-  type FrameCameraClosed,
-  FrameCameraEntitySchema,
-  type FrameCameraEvent,
-  type FrameCameraEventName,
-  FrameCameraEvents,
+import { FrameCameraEntitySchema, FrameCameraEvents } from '@visor/shared/frame-camera';
+import type {
+  FrameCameraCandidate,
+  FrameCameraClosed,
+  FrameCameraEvent,
+  FrameCameraEventName,
 } from '@visor/shared/frame-camera';
 
 const CAMERA_PAGE_PATH = `${FRAME_PAGE_PATH}camera/`;
@@ -84,11 +83,12 @@ export const signal = (
 
       if (action.state === 'connected') return { state: { ...next, phase: 'playing' }, send: [] };
 
-      if (action.state === 'failed')
+      if (action.state === 'failed') {
         return {
           state: { ...next, phase: 'failed', error: 'The connection to the camera failed.' },
           send: [],
         };
+      }
 
       return { state: next, send: [] };
     }

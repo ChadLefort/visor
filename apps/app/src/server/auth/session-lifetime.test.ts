@@ -39,10 +39,10 @@ it('keeps password sessions for 30 days while allowing immediate sign-out', asyn
   if (!stored || !cookie) throw new Error('Missing password session fixture.');
 
   expect(stored.expiresAt.getTime() - stored.createdAt.getTime()).toBeGreaterThanOrEqual(
-    2592000000 - 1000,
+    2_592_000_000 - 1000,
   );
   expect(stored.expiresAt.getTime() - stored.createdAt.getTime()).toBeLessThanOrEqual(
-    2592000000 + 1000,
+    2_592_000_000 + 1000,
   );
 
   const headers = new Headers({ cookie: cookie.split(';')[0] });
@@ -102,7 +102,7 @@ it('keeps Mac sessions for 30 days without extending launch claims or weakening 
   const before = Date.now();
   const claim = await fixture.auth.issuePrivateClaim();
 
-  expect(claim.expiresAt - before).toBeLessThanOrEqual(31000);
+  expect(claim.expiresAt - before).toBeLessThanOrEqual(31_000);
   expect(claim.expiresAt).toBeGreaterThan(Date.now());
 
   const response = await fixture.auth.redeemPrivateClaim(claim.claim);
@@ -125,10 +125,10 @@ it('keeps Mac sessions for 30 days without extending launch claims or weakening 
   if (!stored) throw new Error('Missing Mac session fixture.');
 
   expect(stored.expiresAt.getTime() - stored.createdAt.getTime()).toBeGreaterThanOrEqual(
-    2592000000 - 1000,
+    2_592_000_000 - 1000,
   );
   expect(stored.expiresAt.getTime() - stored.createdAt.getTime()).toBeLessThanOrEqual(
-    2592000000 + 1000,
+    2_592_000_000 + 1000,
   );
 
   const headers = fixture.cookieHeaders(response);

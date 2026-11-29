@@ -92,7 +92,7 @@ const ArtifactFixture = ({ page }: { page: boolean }) => {
 type NavigationMenuExamplesProps = { mode: string };
 
 export const NavigationMenuExamples = ({ mode }: NavigationMenuExamplesProps) => {
-  if (mode === 'projects')
+  if (mode === 'projects') {
     return (
       <ProjectList
         projects={[{ name: 'Site', path: '/repos/site' }]}
@@ -101,6 +101,7 @@ export const NavigationMenuExamples = ({ mode }: NavigationMenuExamplesProps) =>
         onSelect={() => {}}
       />
     );
+  }
 
   if (mode === 'jira') return <JiraFixture />;
 
@@ -108,8 +109,9 @@ export const NavigationMenuExamples = ({ mode }: NavigationMenuExamplesProps) =>
 
   if (mode === 'deploy') return <DeployView />;
 
-  if (mode === 'artifact' || mode === 'artifact-page')
+  if (mode === 'artifact' || mode === 'artifact-page') {
     return <ArtifactFixture page={mode === 'artifact-page'} />;
+  }
 
   return null;
 };

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
+import { conversationsOf } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
 import { boardStatuses, orList } from '@visor/shared/jira-panel';
 import { call, errorText } from '@visor/ui/api';
 import { Button, IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls';

@@ -1,17 +1,15 @@
 import { createHash } from 'node:crypto';
 
-import {
-  canCombine,
-  type CombineRuns,
-  SPLIT_TITLE_LIMIT,
-  type SplitLine,
-} from '@visor/shared/orchestration';
+import { canCombine, SPLIT_TITLE_LIMIT } from '@visor/shared/orchestration';
+import type { CombineRuns, SplitLine } from '@visor/shared/orchestration';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { DEFAULT_WORKFLOW, withSplitLane } from '@visor/shared/workflow-config';
 
-import { SplitDoc, type StoredRun } from './documents';
+import { SplitDoc } from './documents';
+import type { StoredRun } from './documents';
 import { findRun } from './runs';
-import { recordLine, type SplitDependencies, startRecorded } from './split';
+import { recordLine, startRecorded } from './split';
+import type { SplitDependencies } from './split';
 import { combineGuidance } from './stages';
 
 // The same picks in the same order make the same line, so a retried Combine records and starts
@@ -54,16 +52,18 @@ const pickedRuns = (runs: readonly StoredRun[], names: readonly string[]) => {
 
     if (!run) throw invalid(`This chat has no run called ${name}.`);
 
-    if (!canCombine(run))
+    if (!canCombine(run)) {
       throw invalid(`"${run.title}" hasn't handed back a branch here to combine.`);
+    }
 
     return run;
   });
 
   if (picked.length < 2) throw invalid('Pick two runs or more to combine.');
 
-  if (new Set(picked.map((run) => run.project)).size > 1)
+  if (new Set(picked.map((run) => run.project)).size > 1) {
     throw invalid('Only runs in the same project combine into one stack.');
+  }
 
   return picked;
 };
@@ -79,8 +79,9 @@ export const combineRuns = async (
     .harness()
     .snapshot(SplitDoc, conversation.id, dependencies.context);
 
-  if (split?.mode !== 'chat')
+  if (split?.mode !== 'chat') {
     throw invalid("Only a chat's runs combine this way; staged work combines in its own stage.");
+  }
 
   const picked = pickedRuns(split.runs, input.runs);
   const id = combineId(picked);

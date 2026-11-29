@@ -39,8 +39,9 @@ export const useEarlierMessages = (snapshot: ConversationSnapshot) => {
   const [anchor, setAnchor] = useState<string>();
   const [kept, setKept] = useState<Kept>({ latest: snapshot.messages, slid: [] });
 
-  if (kept.latest !== snapshot.messages)
+  if (kept.latest !== snapshot.messages) {
     setKept(pages ? keepSlid(kept, snapshot.messages) : { latest: snapshot.messages, slid: [] });
+  }
 
   const earlier = useQuery({
     queryKey: ['earlier', key, anchor, pages],

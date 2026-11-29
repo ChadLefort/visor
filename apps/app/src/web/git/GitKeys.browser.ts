@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { gitBackend } from './git-backend.fixture';
 
@@ -157,7 +158,7 @@ test('in the Git window, Ctrl+H/L walk the files, the diff and Git beside them, 
 const codeBackend = async (request: Request) => {
   const { pathname, searchParams } = new URL(request.url);
 
-  if (pathname === '/api/code/folders')
+  if (pathname === '/api/code/folders') {
     return Response.json([
       {
         path: '/repo',
@@ -166,12 +167,14 @@ const codeBackend = async (request: Request) => {
         terminal: 'code-0123456789abcdef',
       },
     ]);
+  }
 
-  if (pathname === '/api/code/tree')
+  if (pathname === '/api/code/tree') {
     return Response.json({
       files: [{ path: 'src/app.ts' }, { path: 'README.md' }],
       truncated: false,
     });
+  }
 
   if (pathname === '/api/code/file') {
     const path = searchParams.get('path') ?? '';

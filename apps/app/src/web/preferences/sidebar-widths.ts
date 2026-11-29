@@ -1,9 +1,5 @@
-import {
-  clampSidebarWidth,
-  SIDEBAR_LIMITS,
-  type SidebarSide,
-  type SidebarWidths,
-} from '@visor/shared/appearance/sidebar-widths';
+import { clampSidebarWidth, SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
+import type { SidebarSide, SidebarWidths } from '@visor/shared/appearance/sidebar-widths';
 import { useStore } from 'zustand';
 
 import { layout } from './layout';

@@ -3,11 +3,13 @@ import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { ChevronDown, ListFilter } from 'lucide-react';
 import type { FC } from 'react';
-import { Header, type Key, Menu, MenuItem, MenuSection, MenuTrigger } from 'react-aria-components';
+import { Header, Menu, MenuItem, MenuSection, MenuTrigger } from 'react-aria-components';
+import type { Key } from 'react-aria-components';
 
 import { FilterOptionContent } from '~/web/shared/filters/FilterMenu';
 
-import { type CapabilityItem, type Scope, SCOPES, type Show, shows } from './capability-list';
+import { SCOPES, shows } from './capability-list';
+import type { CapabilityItem, Scope, Show } from './capability-list';
 
 type CapabilityMenuProps = {
   noun: string;

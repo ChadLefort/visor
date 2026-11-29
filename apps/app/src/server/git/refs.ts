@@ -2,7 +2,8 @@ import { realpath } from 'node:fs/promises';
 
 import type { GitPill, GitRef, GitRefsPage } from '@visor/shared/git';
 
-import { type Git, READ_TIMEOUT_MS } from './run';
+import { READ_TIMEOUT_MS } from './run';
+import type { Git } from './run';
 
 const KINDS = [
   ['refs/heads/', 'branch'],
@@ -79,14 +80,17 @@ export const pillsByCommit = ({ head, refs }: RefMap) => {
 
   if (head) add(head, { kind: 'head', name: 'HEAD' });
 
-  for (const kind of ['branch', 'remote', 'tag'] as const)
-    for (const ref of refs)
-      if (ref.kind === kind)
+  for (const kind of ['branch', 'remote', 'tag'] as const) {
+    for (const ref of refs) {
+      if (ref.kind === kind) {
         add(ref.target, {
           kind,
           name: ref.name,
           ...(ref.current ? { current: true } : {}),
         });
+      }
+    }
+  }
 
   return pills;
 };

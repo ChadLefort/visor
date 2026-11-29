@@ -17,7 +17,8 @@ import { PaneRefusedError } from '~/server/link/pane';
 import type { Vault } from '~/server/vault/bitwarden';
 import { ItemDoc } from '~/server/workflow/documents';
 
-import { MAC, paneBrowser, type PaneCall, PNG, relayedPanesFixture } from './link.fixture';
+import { MAC, paneBrowser, PNG, relayedPanesFixture } from './link.fixture';
+import type { PaneCall } from './link.fixture';
 
 const ADDRESS =
   "The pane on the other computer opens only web addresses, not that computer's files or its loopback addresses, so nothing happened.";
@@ -77,10 +78,11 @@ const textOf = (result: { output?: readonly { type: string; text?: string }[] })
 test('credentials are never filled in a pane on another computer, and nothing is sent', async () => {
   const { tools, calls } = relayedTools(() => ({}));
 
-  for (const name of ['screen_fill_credential', 'screen_fill_login', 'vault_save_login'])
+  for (const name of ['screen_fill_credential', 'screen_fill_login', 'vault_save_login']) {
     await expect(
       invoke(tools, name, { screen: 'page:T1', node: 'e1', key: 'PASSWORD', name: 'Example' }),
     ).rejects.toThrow("This chat's browser is the pane on Mac");
+  }
 
   expect(calls).toEqual([]);
 });
@@ -255,8 +257,8 @@ test("a JPEG past the PNG's size bound is turned down before it's decoded", asyn
     Buffer.from(await new Bun.Image(png).resize(width, 1).jpeg().bytes()).toString('base64');
 
   for (const [width, shown] of [
-    [16384, true],
-    [16385, false],
+    [16_384, true],
+    [16_385, false],
   ] as const) {
     const image = await jpegOf(width);
     const { tools } = relayedTools(() => ({ image, mimeType: 'image/jpeg', width, height: 1 }));
@@ -344,13 +346,15 @@ test("no tool of a chat whose pane is on another computer reaches this computer'
   } as unknown as Vault;
 
   const { panes, calls } = relayedPanesFixture((call) => {
-    if (call.operation === 'list')
+    if (call.operation === 'list') {
       return { pages: [{ screen: 'T1', url: 'https://example.com/' }] };
+    }
 
     if (call.operation === 'open') return { browser: paneBrowser(), screen: 'T1' };
 
-    if (call.operation === 'screenshot')
+    if (call.operation === 'screenshot') {
       return { image: PNG, mimeType: 'image/png', width: 1, height: 1 };
+    }
 
     return { text: 'done' };
   });

@@ -6,8 +6,10 @@ import type { InstanceList } from '@visor/shared/instances';
 
 import type { DesktopApplication } from '../src/desktop/host';
 import { shareBackend } from '../src/server/local-backend/cli';
-import { type BackendClient, connectBackend } from '../src/server/local-backend/control';
-import { type BackendLaunchOptions, ensureBackend } from '../src/server/local-backend/launch';
+import { connectBackend } from '../src/server/local-backend/control';
+import type { BackendClient } from '../src/server/local-backend/control';
+import { ensureBackend } from '../src/server/local-backend/launch';
+import type { BackendLaunchOptions } from '../src/server/local-backend/launch';
 
 export type DesktopBackendClient = DesktopApplication & { stopBackend: () => Promise<void> };
 
@@ -15,7 +17,9 @@ const claimBackend = (backend: BackendClient, current: () => Promise<BackendClie
   backend.claimSession().catch(async (error) => {
     const answering = await current();
 
-    if (!answering) throw error;
+    if (!answering) {
+      throw error;
+    }
 
     return answering.claimSession();
   });
@@ -78,12 +82,16 @@ export const startDesktopClient = async (
     followInstances: (changed) =>
       void followInstanceList(backend, current, () => attached, changed),
     claimSession: async () => {
-      if (!attached) throw new Error('Desktop is detached.');
+      if (!attached) {
+        throw new Error('Desktop is detached.');
+      }
 
       // oxlint-disable-next-line react-doctor/async-defer-await -- The second attached check must follow the claim, so a detach while it was pending still throws.
       const claim = await claimBackend(backend, current);
 
-      if (!attached) throw new Error('Desktop is detached.');
+      if (!attached) {
+        throw new Error('Desktop is detached.');
+      }
 
       return claim;
     },
@@ -91,19 +99,25 @@ export const startDesktopClient = async (
     // Visor leaves the backend running, so closing only detaches the window.
     close: async () => detach(),
     stopBackend: async () => {
+      let shutdownError: unknown;
+
       try {
         await backend.shutdown();
-      } catch (error) {
-        // Stopped or restarted outside the app, as with backend:stop, the backend this window
-        // started with is gone: stop whichever one answers now, and none answering is stopped.
-        const answering = await current().catch((failure: unknown) => {
-          throw new AggregateError([error, failure], 'Could not stop the backend.', {
-            cause: error,
-          });
-        });
 
-        await answering?.shutdown();
+        return;
+      } catch (error) {
+        shutdownError = error;
       }
+
+      // Stopped or restarted outside the app, as with backend:stop, the backend this window
+      // started with is gone: stop whichever one answers now, and none answering is stopped.
+      const answering = await current().catch((error: unknown) => {
+        throw new AggregateError([shutdownError, error], 'Could not stop the backend.', {
+          cause: shutdownError,
+        });
+      });
+
+      await answering?.shutdown();
     },
   };
 };

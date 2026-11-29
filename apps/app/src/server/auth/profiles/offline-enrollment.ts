@@ -4,19 +4,17 @@ import { isAbsolute, resolve } from 'node:path';
 
 import { isMissing } from '@visor/shared/fs-errors';
 
-import { openOwnedStore, type OwnedStore } from '~/server/database/owned-store';
+import { openOwnedStore } from '~/server/database/owned-store';
+import type { OwnedStore } from '~/server/database/owned-store';
 import { createSqliteFacade } from '~/server/database/sqlite-facade';
 import { privateFilePath, readPrivateFile } from '~/server/files/private-files';
 
-import {
-  type DeviceOptions,
-  enrollLocalDevice,
-  findBinding,
-  parseCredential,
-} from '../local-device';
+import { enrollLocalDevice, findBinding, parseCredential } from '../local-device';
+import type { DeviceOptions } from '../local-device';
 import { disableLocalTrust } from '../local-sessions';
 import { readOwnerRow } from '../owner-store';
-import { backupPinnedProfile, type ProfileBackup } from './profile-backup';
+import { backupPinnedProfile } from './profile-backup';
+import type { ProfileBackup } from './profile-backup';
 
 export type OfflineAuthorization = (action: {
   profile: string;
@@ -30,8 +28,9 @@ const openBackedUpProfile = async (input: {
   authorize: OfflineAuthorization;
   signal?: AbortSignal;
 }) => {
-  if (!isAbsolute(input.database) || !isAbsolute(input.backup))
+  if (!isAbsolute(input.database) || !isAbsolute(input.backup)) {
     throw new Error('Explicit absolute profile and backup paths are required.');
+  }
 
   const uid = process.getuid?.();
 
@@ -42,8 +41,9 @@ const openBackedUpProfile = async (input: {
 
   input.signal?.throwIfAborted();
 
-  if (!(await input.authorize({ profile: database, backup: destination })))
+  if (!(await input.authorize({ profile: database, backup: destination }))) {
     throw new Error('Offline owner operation was not authorized.');
+  }
 
   const identity = await input.device.identity();
 
@@ -70,10 +70,11 @@ const openBackedUpProfile = async (input: {
 const namedOwner = (store: OwnedStore) => {
   const principal = readOwnerRow(store);
 
-  if (!principal?.username)
+  if (!principal?.username) {
     throw new Error(
       'An existing named owner is required. Accounts cannot be automatically claimed.',
     );
+  }
 
   return { id: principal.id, username: principal.username, name: principal.name };
 };
@@ -95,8 +96,9 @@ const retireCredential = async (
   try {
     const text = await readPrivateFile(device.credential, uid);
 
-    if (!isOwnedCredential(store, text, ownerId))
+    if (!isOwnedCredential(store, text, ownerId)) {
       throw new Error('The credential path belongs to unknown private data.');
+    }
 
     const canonical = await privateFilePath(device.credential, uid);
     const retired = `${canonical}.revoked-${randomBytes(16).toString('hex')}`;

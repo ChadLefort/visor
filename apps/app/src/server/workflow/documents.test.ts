@@ -87,14 +87,16 @@ test('delegates read their owner’s item as it is now, whatever they saved them
 
   const read = {
     snapshot: async (doc: unknown, id: ConversationId) => {
-      if (doc === ParentDoc && id === child)
+      if (doc === ParentDoc && id === child) {
         return {
           owner,
           execution: { authority: { readOnly: true, guarded: true, sandboxed: true } },
         };
+      }
 
-      if (doc === ItemDoc && id === owner)
+      if (doc === ItemDoc && id === owner) {
         return { item: { kind: 'coding', stage, status: 'running', sandboxed: true } };
+      }
 
       return undefined;
     },

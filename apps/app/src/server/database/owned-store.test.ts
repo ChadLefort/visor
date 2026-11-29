@@ -1,4 +1,5 @@
-import { Database, type Statement } from 'bun:sqlite';
+import { Database } from 'bun:sqlite';
+import type { Statement } from 'bun:sqlite';
 import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { chmod, mkdtemp, rm } from 'node:fs/promises';
@@ -39,7 +40,7 @@ it('finalizes retained ORM and uncached native prepared statements before releas
   await reopened.close();
 });
 
-for (const mode of ['normal', 'failed-open'] as const)
+for (const mode of ['normal', 'failed-open'] as const) {
   it(`retains ownership when strict native close fails during ${mode} cleanup`, async () => {
     const root = await mkdtemp(join(tmpdir(), 'visor-close-failure-'));
 
@@ -100,6 +101,7 @@ for (const mode of ['normal', 'failed-open'] as const)
     expect(errors).toBe('');
     expect(output).toContain('strict-close-lock-retained');
   });
+}
 
 it('strictly closes statements retained during failed initialization before releasing ownership', async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-failed-open-'));

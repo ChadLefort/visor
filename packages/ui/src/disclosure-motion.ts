@@ -202,8 +202,9 @@ export const glide = (element: Element | null, before: DOMRect | undefined) => {
     before.height === after.height &&
     before.left === after.left &&
     before.top === after.top
-  )
+  ) {
     return;
+  }
 
   // A flex or grid item takes the animated size too, rather than its track's.
   run(element, [

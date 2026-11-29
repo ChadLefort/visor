@@ -1,7 +1,7 @@
 import { hashKey } from '~/server/auth/key-hash';
 import { capture } from '~/server/processes/capture';
 
-import { type LocalIdentity } from './local-device';
+import type { LocalIdentity } from './local-device';
 
 const macDeviceId = async () => {
   const { ok, stdout } = await capture(
@@ -33,8 +33,9 @@ const DEVICE_IDS: Partial<Record<NodeJS.Platform, () => Promise<string | undefin
 export const readOsIdentityProvider = async (): Promise<() => Promise<LocalIdentity>> => {
   const readDeviceId = DEVICE_IDS[process.platform];
 
-  if (!readDeviceId || !process.getuid)
+  if (!readDeviceId || !process.getuid) {
     throw new Error('Trusted local identity requires macOS or Linux.');
+  }
 
   let id: string | undefined;
 

@@ -1,8 +1,9 @@
 export const parseWebLaunchOptions = (args: string[]) => {
   if (args.length === 1 && args[0] === '--help') return { help: true, open: false };
 
-  if (args.length > 1 || (args.length === 1 && !['--open', '--no-open'].includes(args[0] ?? '')))
+  if (args.length > 1 || (args.length === 1 && !['--open', '--no-open'].includes(args[0] ?? ''))) {
     throw new Error('Use --open, --no-open or --help. Configure the listener in Visor Settings.');
+  }
 
   return { help: false, open: args[0] === '--open' };
 };

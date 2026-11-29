@@ -2,14 +2,8 @@ import { afterEach, expect, it } from 'bun:test';
 
 import { fixtureHome, fixtureToday } from '../testing/sections.fixture';
 import { createStore } from './store';
-import {
-  parseSection,
-  retryDelay,
-  SILENCE_MS,
-  startStream,
-  STREAM_URL,
-  type StreamDeps,
-} from './stream';
+import { parseSection, retryDelay, SILENCE_MS, startStream, STREAM_URL } from './stream';
+import type { StreamDeps } from './stream';
 
 class FakeSource {
   static opened: FakeSource[] = [];
@@ -54,7 +48,7 @@ const harness = (status: number | undefined = 200) => {
   FakeSource.opened = [];
 
   const timers: { run: () => void; ms: number; handle: Handle }[] = [];
-  let clock = 1_000;
+  let clock = 1000;
   const store = createStore({ connection: { state: 'connecting' } });
 
   const deps: StreamDeps = {
@@ -228,7 +222,7 @@ it('hands each doorbell ring to the store with when it was heard, even the same 
   const ring = { camera: 'camera.front_gate_doorbell', at: '2026-11-12T20:00:00.000Z' };
 
   source()?.send('ring', ring);
-  expect(store.get('ring')).toEqual({ ...ring, heard: 1_000 });
+  expect(store.get('ring')).toEqual({ ...ring, heard: 1000 });
 
   // Unlike a section, a ring that matches the last one is still a new press.
   tick(40_000);

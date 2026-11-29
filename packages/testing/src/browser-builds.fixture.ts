@@ -29,8 +29,9 @@ export const findFixturePages = async () => {
       .filter((line) => !/^\s*(?:\*|\/\/)/.test(line))
       .join('\n');
 
-    for (const [, page] of code.matchAll(PAGE))
+    for (const [, page] of code.matchAll(PAGE)) {
       if (page) pages.add(relative(ROOT, join(ROOT, dirname(file), page)));
+    }
   }
 
   return [...pages].toSorted();
@@ -49,9 +50,9 @@ const CUSTOM_MEDIA = new Map(
 
 export const expandMedia = (css: string) =>
   css
-    .replace(/@custom-media[^;]*;/g, '')
-    .replace(/@media[^{]+/g, (prelude) =>
-      prelude.replace(/\((--[\w-]+)\)/g, (name, bare: string) => CUSTOM_MEDIA.get(bare) ?? name),
+    .replaceAll(/@custom-media[^;]*;/g, '')
+    .replaceAll(/@media[^{]+/g, (prelude) =>
+      prelude.replaceAll(/\((--[\w-]+)\)/g, (name, bare: string) => CUSTOM_MEDIA.get(bare) ?? name),
     );
 
 const MEDIA_NAMES: BunPlugin = {
@@ -141,8 +142,9 @@ const buildPages = async (pages: string[], plugins: BunPlugin[], folder: string)
     throw: false,
   });
 
-  if (!success || !metafile)
+  if (!success || !metafile) {
     throw new Error([`Could not build ${pages.join(', ')}:`, ...logs.map(String)].join('\n'));
+  }
 
   const file = (path: string) => relative(outdir, join(outdir, path));
 
@@ -185,10 +187,11 @@ let manifest: Record<string, Built> | undefined;
 export const buildsFolder = () => {
   const folder = process.env[BUILDS_ENV];
 
-  if (!folder)
+  if (!folder) {
     throw new Error(
       `${BUILDS_ENV} isn't set: run the browser tests through Playwright's config, whose global setup builds the fixture pages.`,
     );
+  }
 
   return folder;
 };
@@ -202,10 +205,11 @@ export const builtPage = (entry: string): Built => {
   const page = relative(ROOT, entry);
   const built = manifest[page];
 
-  if (!built)
+  if (!built) {
     throw new Error(
       `${page} wasn't built before the run. Name it as \`new URL('./${page.split('/').at(-1)}', import.meta.url)\` in a *.browser.ts file or a *.fixture.ts helper, which is how the global setup finds the pages to build.`,
     );
+  }
 
   return built;
 };

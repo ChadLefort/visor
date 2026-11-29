@@ -232,7 +232,7 @@ test('prefers saved appearance, migrates local widths and accepts linked refresh
   await waitWidth(page, 'navigation', 378);
 });
 
-for (const newerWidth of [320, 220])
+for (const newerWidth of [320, 220]) {
   test(`preserves a newer width of ${newerWidth} while an older save settles`, async ({
     page,
     resize,
@@ -271,6 +271,7 @@ for (const newerWidth of [320, 220])
       newer.resolve();
     }
   });
+}
 
 test('recovers from a failed width save on the next linked refresh', async ({ page, resize }) => {
   const { state, refreshAppearance } = resize;

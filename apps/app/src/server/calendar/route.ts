@@ -6,11 +6,11 @@ import {
 import { GoogleEventInputSchema } from '@visor/shared/calendar-sources';
 import { parseRequest } from '@visor/shared/responses';
 import { TODO_ID } from '@visor/shared/todo-list';
-import { type Context, Hono } from 'hono';
+import { Hono } from 'hono';
+import type { Context } from 'hono';
 import * as z from 'zod/mini';
 
 import {
-  type ApiEnv,
   noQuery,
   paramOf,
   parsedBody,
@@ -18,6 +18,7 @@ import {
   requestContext,
   stillSignedIn,
 } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import { json } from '~/lib/http/response.server';
 
 import type { CalendarActions } from './actions';

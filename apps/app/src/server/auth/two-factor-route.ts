@@ -10,7 +10,8 @@ import { renderSVG } from 'uqr';
 import type { PublicEnv } from '~/lib/http/middleware.server';
 import { json, readBody } from '~/lib/http/response.server';
 
-import { type Attempts, passwordAttempt, tooManyAttempts } from './attempts';
+import { passwordAttempt, tooManyAttempts } from './attempts';
+import type { Attempts } from './attempts';
 import { copySetCookies } from './cookie-utils';
 import type { ProfileAuthentication } from './service';
 
@@ -27,35 +28,43 @@ const parseErrorCode = async (response: Response) => {
 const twoFactorErrorResponse = async (response: Response) => {
   const headers = copySetCookies(response);
 
-  if (response.status >= 500)
+  if (response.status >= 500) {
     return json(500, { error: 'Two-factor authentication is temporarily unavailable.' }, headers);
+  }
 
   const code = await parseErrorCode(response);
 
-  if (code === 'INVALID_PASSWORD')
+  if (code === 'INVALID_PASSWORD') {
     return json(401, { code: 'incorrect-password', error: 'Password is incorrect.' }, headers);
+  }
 
-  if (code === 'ACCOUNT_TEMPORARILY_LOCKED' || code === 'TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE')
+  if (code === 'ACCOUNT_TEMPORARILY_LOCKED' || code === 'TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE') {
     return json(429, { error: 'Too many failed verification attempts. Try again later.' }, headers);
+  }
 
-  if (code === 'INVALID_TWO_FACTOR_COOKIE')
+  if (code === 'INVALID_TWO_FACTOR_COOKIE') {
     return json(401, { error: 'Two-factor session expired. Sign in again.' }, headers);
+  }
 
-  if (code === 'CODE_ALREADY_USED')
+  if (code === 'CODE_ALREADY_USED') {
     return json(401, { error: 'That code was already used. Wait for the next one.' }, headers);
+  }
 
-  if (code === 'INVALID_CODE' || code === 'INVALID_BACKUP_CODE')
+  if (code === 'INVALID_CODE' || code === 'INVALID_BACKUP_CODE') {
     return json(401, { error: 'Invalid verification code.' }, headers);
+  }
 
-  if (code === 'TOTP_ALREADY_ENABLED')
+  if (code === 'TOTP_ALREADY_ENABLED') {
     return json(409, { error: 'Two-factor authentication is already enabled.' }, headers);
+  }
 
   if (
     code === 'TOTP_NOT_ENABLED' ||
     code === 'TWO_FACTOR_NOT_ENABLED' ||
     code === 'BACKUP_CODES_NOT_ENABLED'
-  )
+  ) {
     return json(400, { error: 'Two-factor authentication is not enabled.' }, headers);
+  }
 
   return json(
     response.status === 401 ? 401 : 400,
@@ -93,8 +102,9 @@ const handleSetup = async (
   { auth, attempts }: TwoFactorRoute,
   address: string,
 ) => {
-  if (!(await auth.session(request.headers, request.signal)))
+  if (!(await auth.session(request.headers, request.signal))) {
     return json(401, { error: 'Sign in to enable two-factor authentication.' });
+  }
 
   const parsed = TwoFactorPasswordSchema.safeParse(await readBody(request));
 
@@ -102,10 +112,11 @@ const handleSetup = async (
 
   const metadata = await auth.metadata(request.headers);
 
-  if (!metadata.passwordConfigured)
+  if (!metadata.passwordConfigured) {
     return json(409, {
       error: 'Configure an owner password before enabling two-factor authentication.',
     });
+  }
 
   const { response, limited } = await counted(attempts, passwordAttempt(address), () =>
     auth.setupTwoFactor(request.headers, parsed.data.password, request.signal),
@@ -117,8 +128,9 @@ const handleSetup = async (
 
   const data = (await response.json()) as { totpURI?: string; backupCodes?: string[] };
 
-  if (!data.totpURI || !Array.isArray(data.backupCodes))
+  if (!data.totpURI || !Array.isArray(data.backupCodes)) {
     return json(500, { error: 'Two-factor setup returned an incomplete response.' });
+  }
 
   return json(
     200,
@@ -176,8 +188,9 @@ const handleDisable = async (
   { auth, attempts, closeStreams }: TwoFactorRoute,
   address: string,
 ) => {
-  if (!(await auth.session(request.headers, request.signal)))
+  if (!(await auth.session(request.headers, request.signal))) {
     return json(401, { error: 'Sign in to disable two-factor authentication.' });
+  }
 
   const parsed = TwoFactorPasswordSchema.safeParse(await readBody(request));
 
@@ -201,8 +214,9 @@ const handleRegenerateBackupCodes = async (
   { auth, attempts }: TwoFactorRoute,
   address: string,
 ) => {
-  if (!(await auth.session(request.headers, request.signal)))
+  if (!(await auth.session(request.headers, request.signal))) {
     return json(401, { error: 'Sign in to regenerate backup codes.' });
+  }
 
   const parsed = TwoFactorPasswordSchema.safeParse(await readBody(request));
 
@@ -218,8 +232,9 @@ const handleRegenerateBackupCodes = async (
 
   const data = (await response.json()) as { backupCodes?: string[] };
 
-  if (!Array.isArray(data.backupCodes))
+  if (!Array.isArray(data.backupCodes)) {
     return json(500, { error: 'Backup codes could not be generated.' });
+  }
 
   return json(200, { backupCodes: data.backupCodes }, copySetCookies(response));
 };

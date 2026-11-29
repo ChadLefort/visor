@@ -53,7 +53,7 @@ const fakeHome = () => {
       auth: headers.get('authorization'),
     });
 
-    if (url.pathname === '/api/config')
+    if (url.pathname === '/api/config') {
       return Response.json({
         location_name: 'Home',
         version: '2026.9.4',
@@ -61,18 +61,20 @@ const fakeHome = () => {
         language: 'en',
         unit_system: { temperature: '°F' },
       });
+    }
 
     if (url.pathname === '/api/states') return Response.json([kitchen, hallway]);
 
     if (url.pathname === '/api/states/light.kitchen') return Response.json(kitchen);
 
-    if (url.pathname === '/api/services')
+    if (url.pathname === '/api/services') {
       return Response.json([
         {
           domain: 'light',
           services: { turn_on: { description: 'Turn on', fields: { brightness: {} } } },
         },
       ]);
+    }
 
     if (url.pathname === '/api/services/light/turn_on') {
       kitchen.state = 'on';
@@ -113,8 +115,9 @@ type Result = { tool: string; text: string; error: boolean };
 const checkStep = (transcript: TranscriptContext, results: Result[]) => {
   const last = transcript.messages.findLast((message) => message.role !== 'system');
 
-  if (last?.role === 'toolResult')
+  if (last?.role === 'toolResult') {
     results.push({ tool: last.toolName, text: textOf(last), error: last.isError });
+  }
 
   const step =
     CHECKS[transcript.messages.filter((message) => message.role === 'toolResult').length];
@@ -143,7 +146,7 @@ const openHomeApp = async (secrets: Record<string, unknown> = { 'home-assistant'
 
       if (asked && textOf(asked).includes('Check the house')) return checkStep(transcript, results);
 
-      if (last?.role === 'toolResult' && last.toolName === 'tool_search')
+      if (last?.role === 'toolResult' && last.toolName === 'tool_search') {
         return fauxAssistantMessage(
           fauxToolCall('home_assistant', {
             action: 'call_service',
@@ -153,15 +156,19 @@ const openHomeApp = async (secrets: Record<string, unknown> = { 'home-assistant'
           }),
           { stopReason: 'toolUse' },
         );
+      }
 
-      if (last?.role === 'toolResult')
+      if (last?.role === 'toolResult') {
         return fauxAssistantMessage('**Done.** The kitchen lights are on 💡');
+      }
 
-      if (last?.role === 'user' && textOf(last).includes('kitchen'))
+      if (last?.role === 'user' && textOf(last).includes('kitchen')) {
         return fauxAssistantMessage(LOAD, { stopReason: 'toolUse' });
+      }
 
-      if (last?.role === 'user' && textOf(last).includes('imparting'))
+      if (last?.role === 'user' && textOf(last).includes('imparting')) {
         return fauxAssistantMessage('What do you mean by “the imparting”?');
+      }
 
       return fauxAssistantMessage('- It is 68 degrees inside.\n- See [the dashboard](http://x).');
     }),

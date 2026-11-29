@@ -1,8 +1,5 @@
-import {
-  PANE_CHECK_WAIT_MS,
-  paneCheckNonce,
-  type PaneSeen,
-} from '@visor/shared/browser-pane-check';
+import { PANE_CHECK_WAIT_MS, paneCheckNonce } from '@visor/shared/browser-pane-check';
+import type { PaneSeen } from '@visor/shared/browser-pane-check';
 import * as z from 'zod/mini';
 
 /**
@@ -102,8 +99,9 @@ export const createPaneViews = ({
 
       burned.burn(nonce);
 
-      if (now() >= quietUntil)
+      if (now() >= quietUntil) {
         reporter.send({ nonce, view: id, partition: partitions.get(id) ?? null });
+      }
     },
   };
 };

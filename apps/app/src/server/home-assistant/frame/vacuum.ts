@@ -3,13 +3,8 @@ import { record } from '@visor/shared/json-shape';
 import { RequestError } from '@visor/shared/responses';
 
 import type { LiveEntity } from '../live';
-import {
-  deviceEntities,
-  domainOf,
-  type Registry,
-  type RegistryEntity,
-  shownOnDevice,
-} from '../registry';
+import { deviceEntities, domainOf, shownOnDevice } from '../registry';
+import type { Registry, RegistryEntity } from '../registry';
 import { mdiIcon } from './area-icons';
 import { entityName, shortName } from './entity';
 import type { DrawnMap } from './vacuum-map';
@@ -187,8 +182,9 @@ export const vacuumZoneCall = ({ entity, data = {} }: FrameHomeCall, drawn: Draw
 
   const [x1, y1, x2, y2] = data.zone;
 
-  if (Math.max(x1, x2) > drawn.map.width || Math.max(y1, y2) > drawn.map.height)
+  if (Math.max(x1, x2) > drawn.map.width || Math.max(y1, y2) > drawn.map.height) {
     throw invalid('Draw the area on the map.');
+  }
 
   const a = drawn.toVacuum(x1, y1);
   const b = drawn.toVacuum(x2, y2);
@@ -216,13 +212,15 @@ export const vacuumServiceCall = (
 
   switch (service) {
     case 'set_fan_speed':
-      if (!data.mode || !fields.fanSpeeds?.includes(data.mode))
+      if (!data.mode || !fields.fanSpeeds?.includes(data.mode)) {
         throw invalid('Choose one of its suction levels.');
+      }
 
       return { domain: 'vacuum', service, entity: vacuumId, data: { fan_speed: data.mode } };
     case 'clean_area':
-      if (!data.areas?.every((area) => fields.rooms?.some((room) => room.id === area)))
+      if (!data.areas?.every((area) => fields.rooms?.some((room) => room.id === area))) {
         throw invalid('Choose rooms Home Assistant maps for it.');
+      }
 
       return {
         domain: 'vacuum',
@@ -231,15 +229,17 @@ export const vacuumServiceCall = (
         data: { cleaning_area_id: data.areas },
       };
     case 'press':
-      if (!fields.routines?.some((routine) => routine.id === data.part))
+      if (!fields.routines?.some((routine) => routine.id === data.part)) {
         throw invalid('Choose one of its routines.');
+      }
 
       return { domain: 'button', service, entity: String(data.part), data: {} };
     case 'select_option': {
       const choice = fields.choices?.find((each) => each.id === data.part);
 
-      if (!choice || !data.mode || !choice.options.includes(data.mode))
+      if (!choice || !data.mode || !choice.options.includes(data.mode)) {
         throw invalid('Choose one of its options.');
+      }
 
       return { domain: 'select', service, entity: choice.id, data: { option: data.mode } };
     }
@@ -255,11 +255,13 @@ export const vacuumServiceCall = (
       const volume = vacuumVolume(vacuumId, home);
       const { value } = data;
 
-      if (!volume || volume.id !== data.part || value === undefined)
+      if (!volume || volume.id !== data.part || value === undefined) {
         throw invalid('Only its volume takes a value.');
+      }
 
-      if (value < volume.min || value > volume.max)
+      if (value < volume.min || value > volume.max) {
         throw invalid(`Choose a volume from ${volume.min} to ${volume.max}.`);
+      }
 
       return { domain: 'number', service, entity: volume.id, data: { value } };
     }

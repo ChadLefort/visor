@@ -1,7 +1,8 @@
 import { expect, it } from 'bun:test';
 
 import { parsePushConfig } from './config';
-import { createVapidKeys, fromBase64Url, sendPush, toBase64Url, type VapidKeys } from './web-push';
+import { createVapidKeys, fromBase64Url, sendPush, toBase64Url } from './web-push';
+import type { VapidKeys } from './web-push';
 
 const encoder = new TextEncoder();
 
@@ -138,9 +139,7 @@ it('keeps sending with a key stored as a JWK before web-push', async () => {
   const { vapid } = parsePushConfig({ vapid: { publicKey, privateKey: jwk }, devices: [] });
 
   expect(vapid).toEqual({ publicKey, privateKey: jwk.d ?? '' });
-  expect((await sendTo(await newBrowser(), { ...(vapid ? { keys: vapid } : {}) })).result).toBe(
-    'sent',
-  );
+  expect((await sendTo(await newBrowser(), vapid ? { keys: vapid } : {})).result).toBe('sent');
   expect(parsePushConfig({ vapid, devices: [] }).vapid).toEqual(vapid);
 });
 

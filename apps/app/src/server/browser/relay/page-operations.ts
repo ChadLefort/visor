@@ -1,10 +1,9 @@
 import {
   PANE_IMAGE_CHARS,
   PANE_SNAPSHOT_CHARS,
-  type PaneRequest,
-  type PaneResponse,
   SCREENSHOT_TYPES,
 } from '@visor/shared/browser-pane-relay';
+import type { PaneRequest, PaneResponse } from '@visor/shared/browser-pane-relay';
 
 import {
   capture,
@@ -12,12 +11,12 @@ import {
   navigatePage,
   pages,
   safeUrl,
-  type Scope,
   SCREENSHOT_BYTES,
   SNAPSHOT_BYTES,
   snapshotPage,
   withPage,
 } from '~/server/browser/page';
+import type { Scope } from '~/server/browser/page';
 import { replyTooLarge } from '~/server/browser/refusal';
 import { sizedScreenshot } from '~/server/images/screenshot';
 
@@ -79,8 +78,9 @@ export const screenshotScreen = async (
   const { result, size } = await sizedScreenshot(data, 'Chrome', PANE_IMAGE_CHARS);
   const image = result.output?.[0];
 
-  if (result.isError || image?.type !== 'image' || !size)
+  if (result.isError || image?.type !== 'image' || !size) {
     throw new Error('Chrome returned an unreadable screenshot.');
+  }
 
   const mimeType = SCREENSHOT_TYPES.find((type) => type === image.mimeType);
 

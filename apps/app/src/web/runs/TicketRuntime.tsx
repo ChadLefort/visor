@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { isChat, type Ticket } from '@visor/shared/types';
+import { isChat } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 

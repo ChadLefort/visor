@@ -1,11 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { formatBytes } from '@visor/shared/bytes';
-import {
-  SERVER_RANGES,
-  type ServerDetail,
-  type ServerRange,
-} from '@visor/shared/integrations/beszel';
+import { SERVER_RANGES } from '@visor/shared/integrations/beszel';
+import type { ServerDetail, ServerRange } from '@visor/shared/integrations/beszel';
 import {
   formatPercent,
   formatRate,
@@ -14,11 +11,12 @@ import {
   statusText,
   timeLabel,
 } from '@visor/shared/integrations/beszel-format';
-import { type ServerContainer } from '@visor/shared/integrations/beszel-system';
+import type { ServerContainer } from '@visor/shared/integrations/beszel-system';
 import { Button } from '@visor/ui/controls';
 import { Bone, skeleton } from '@visor/ui/Skeleton';
 import { ChevronLeft } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import { ChartSkeleton, LineChart } from './charts';
 import { RangePicker } from './parts';

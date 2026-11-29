@@ -3,7 +3,8 @@ import { mkdir, mkdtemp, readdir, rm, stat, utimes, writeFile } from 'node:fs/pr
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { configure, getConfig, type LogRecord } from '@logtape/logtape';
+import { configure, getConfig } from '@logtape/logtape';
+import type { LogRecord } from '@logtape/logtape';
 import { FRAME_LIMITS, FRAME_RECENT_PHOTOS } from '@visor/shared/frame';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
@@ -60,23 +61,27 @@ const fakeImmich = (options: { status?: number; preview?: Uint8Array<ArrayBuffer
 
     if (options.status) return new Response('{}', { status: options.status });
 
-    if (url.pathname === '/api/albums')
+    if (url.pathname === '/api/albums') {
       return Response.json([
         { id: ALBUM, albumName: 'Wall', assetCount: 3 },
         { id: asset(99), albumName: 'Beach', assetCount: 12 },
       ]);
+    }
 
-    if (url.pathname === `/api/albums/${ALBUM}`)
+    if (url.pathname === `/api/albums/${ALBUM}`) {
       return Response.json({ order: 'asc', assetCount: 5 });
+    }
 
     // Immich 2 and later list an album's photos only through search; it pages and filters by type.
-    if (url.pathname === '/api/search/metadata' && init?.method === 'POST')
+    if (url.pathname === '/api/search/metadata' && init?.method === 'POST') {
       return Response.json({
         assets: { items: assets.filter(({ type }) => type === 'IMAGE'), nextPage: null },
       });
+    }
 
-    if (url.pathname.endsWith('/thumbnail') && url.searchParams.get('size') === 'preview')
+    if (url.pathname.endsWith('/thumbnail') && url.searchParams.get('size') === 'preview') {
       return new Response(preview, { headers: { 'content-type': 'image/png' } });
+    }
 
     return new Response('{}', { status: 404 });
   }) as typeof globalThis.fetch;

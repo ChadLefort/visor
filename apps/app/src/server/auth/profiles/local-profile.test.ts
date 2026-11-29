@@ -127,15 +127,17 @@ it('answers beyond this machine only at an https address', () => {
     { host: '0.0.0.0', origin: 'http://192.0.2.10:4310' },
     { host: '0.0.0.0', origin: 'http://127.0.0.1:4310' },
     { host: '127.0.0.1', origin: 'http://visor.example.invalid' },
-  ])
+  ]) {
     expect(() => assertSafeBinding(binding, owner)).toThrow('https');
+  }
 
   for (const binding of [
     { host: '127.0.0.1', origin: 'http://127.0.0.1:4310' },
     { host: '0.0.0.0', origin: 'https://visor.example.invalid' },
     { host: '127.0.0.1', origin: 'https://visor.example.invalid' },
-  ])
+  ]) {
     expect(() => assertSafeBinding(binding, owner)).not.toThrow();
+  }
 });
 
 it('consumes a private capability once and creates a real persisted owner session with strict cookies', async () => {

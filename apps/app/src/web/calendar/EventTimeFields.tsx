@@ -1,4 +1,5 @@
-import { type DateValue, parseDate, parseDateTime } from '@internationalized/date';
+import { parseDate, parseDateTime } from '@internationalized/date';
+import type { DateValue } from '@internationalized/date';
 import { useSelector } from '@tanstack/react-form';
 import { DatePickerField } from '@visor/ui/DatePickerField';
 import { TimeZoneField } from '@visor/ui/TimeZoneField';

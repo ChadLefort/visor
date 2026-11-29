@@ -160,15 +160,17 @@ test('only councils count toward the limit, and a cut-off list says so', async (
   const { folders: paths } = await folders();
   const council = '---\nbestOfN: {}\n---\n$@';
 
-  for (let index = 0; index < 150; index++)
+  for (let index = 0; index < 150; index++) {
     await write(join(paths.piPrompts, `a${String(index).padStart(3, '0')}.md`), 'Plain.');
+  }
 
   await write(join(paths.piPrompts, 'zz.md'), council);
 
   expect((await loadCouncilCatalog(paths, {}, [])).map(({ name }) => name)).toEqual(['zz']);
 
-  for (let index = 0; index < 101; index++)
+  for (let index = 0; index < 101; index++) {
     await write(join(paths.profileCouncils, `c${String(index).padStart(3, '0')}.md`), council);
+  }
 
   const listed = await loadCouncilCatalog(paths, {}, []);
 

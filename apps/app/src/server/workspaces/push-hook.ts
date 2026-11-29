@@ -94,10 +94,11 @@ fi
 const git = async (worktree: string, args: string[]) => {
   const result = await captureGit(['-C', worktree, ...args], { timeout: 10_000 });
 
-  if (!result.ok)
+  if (!result.ok) {
     throw new ManagedError(
       `Visor couldn't add its pre-push hook to ${worktree}: git ${args.join(' ')} failed. ${result.stderr.trim()}`,
     );
+  }
 
   return result.stdout.trim();
 };

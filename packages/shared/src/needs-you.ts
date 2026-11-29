@@ -1,14 +1,13 @@
 import * as z from 'zod/mini';
 
-import { type GithubPull, type GithubPulls, pullId, pullTicket } from './github';
-import { boardStage, boardStatuses, type JiraBoard, type JiraIssue } from './jira-panel';
+import { pullId, pullTicket } from './github';
+import type { GithubPull, GithubPulls } from './github';
+import { boardStage, boardStatuses } from './jira-panel';
+import type { JiraBoard, JiraIssue } from './jira-panel';
 import { LinkMemberSchema } from './link';
 import { ModelFallbackSchema } from './models/model-availability';
-import {
-  calendarNeeds,
-  type CalendarNeedsInput,
-  CalendarNeedTargetSchema,
-} from './needs-you-calendar';
+import { calendarNeeds, CalendarNeedTargetSchema } from './needs-you-calendar';
+import type { CalendarNeedsInput } from './needs-you-calendar';
 
 type PullStanding = 'changes' | 'failing' | 'ready' | 'waiting' | 'draft' | 'closed';
 
@@ -206,12 +205,13 @@ const qaHandoff = (pulls: GithubPull[] | undefined): Handoff => {
 
   const blockers = findings(BLOCKERS, pulls);
 
-  if (blockers.length)
+  if (blockers.length) {
     return {
       state: 'merge-blocked',
       action: 'Unblock merge',
       reason: `QA passed · merge blocked: ${blockers.join(', ')}`,
     };
+  }
 
   const pending = findings(PENDING, pulls);
 
@@ -237,12 +237,13 @@ const jiraHandoff = (
 
   const changes = pulls.filter((pull) => pull.review === 'changes');
 
-  if (changes.length)
+  if (changes.length) {
     return {
       state: 'feedback',
       action: 'Address review feedback',
       reason: `Changes requested on ${which(changes)}`,
     };
+  }
 
   if (
     stage === 'review' &&
@@ -250,12 +251,13 @@ const jiraHandoff = (
       (pull) =>
         !pull.draft && pull.review === 'approved' && !FAILING.some(({ test }) => test(pull)),
     )
-  )
+  ) {
     return {
       state: 'ready-for-qa',
       action: `Move to ${boardStatuses(board, 'testing')[0] ?? 'QA'}`,
       reason: `${issue.status} · ${which(pulls)} approved`,
     };
+  }
 
   return undefined;
 };
@@ -269,7 +271,7 @@ const pullHandoff = (
   const changes = open.filter((pull) => pull.review === 'changes');
   const [pull] = [...broken, ...changes, ...pulls];
 
-  if (broken.length)
+  if (broken.length) {
     return {
       state: 'failing',
       action: broken.some((item) => item.checks === 'failed') ? 'Fix checks' : 'Resolve conflicts',
@@ -279,14 +281,16 @@ const pullHandoff = (
       ]),
       pull,
     };
+  }
 
-  if (changes.length)
+  if (changes.length) {
     return {
       state: 'feedback',
       action: 'Address review feedback',
       reason: `Changes requested on ${which(changes)}`,
       pull,
     };
+  }
 
   if (governed || !pulls.every((item) => pullStanding(item) === 'ready')) return undefined;
 
@@ -474,17 +478,20 @@ const versioned = (item: NeedsYouItem, pulls: ReadonlyMap<string, GithubPull>): 
 export const needsYouItems = ({ pulls, issues, board, shown, calendar }: NeedsYouInput) => {
   const rows = new Map(jiraEntries(issues ?? [], pulls?.authored, shown, board));
 
-  for (const { at, notify: _notify, ...need } of calendar ? calendarNeeds(calendar) : [])
+  for (const { at, notify: _notify, ...need } of calendar ? calendarNeeds(calendar) : []) {
     rows.set(need.id, { item: { ...need, pulls: [] }, since: at });
+  }
 
   // Until Jira is read, nothing says a ticket's PRs may merge; once it is, the board decides.
   const governs = (key: string) => !issues || issues.some((issue) => issue.key === key);
 
-  for (const group of authoredGroups(pulls?.authored ?? [], board))
+  for (const group of authoredGroups(pulls?.authored ?? [], board)) {
     if (!group.key || !shown.has(group.key)) addPullRow(rows, group, governs);
+  }
 
-  for (const group of reviewGroups(pulls?.reviewing ?? [], board))
+  for (const group of reviewGroups(pulls?.reviewing ?? [], board)) {
     if (!group.key || !shown.has(group.key)) addReviewRow(rows, group);
+  }
 
   const byId = new Map(
     [...(pulls?.authored ?? []), ...(pulls?.reviewing ?? [])].map((pull) => [pullId(pull), pull]),

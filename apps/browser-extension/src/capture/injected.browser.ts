@@ -26,8 +26,9 @@ const injectedScripts = () =>
       ),
     );
 
-    if (!success || picker === undefined || dom === undefined)
+    if (!success || picker === undefined || dom === undefined) {
       throw new Error('Fixture bundle failed');
+    }
 
     return { picker, dom };
   }));
@@ -147,7 +148,7 @@ test('keyboard activation picks the focused control without activating the page'
   await noDialog(page);
 });
 
-for (const outcome of ['confirmed', 'refused', 'transport failure'])
+for (const outcome of ['confirmed', 'refused', 'transport failure']) {
   test(`picker releases the page before delivery and reports ${outcome} without blocking or replaying`, async ({
     page,
   }) => {
@@ -190,6 +191,7 @@ for (const outcome of ['confirmed', 'refused', 'transport failure'])
 
     expect(await page.evaluate('sent')).toBe(1);
   });
+}
 
 test('a late picker injection expires against the worker deadline', async ({ page }) => {
   await openInjected(page, '<!doctype html><button>Public target</button>');
@@ -218,7 +220,7 @@ test('mouse selection restores the previous focus before delivery completes', as
   await expect(page.locator('#previous')).toBeFocused();
 });
 
-for (const input of ['Enter', 'click'])
+for (const input of ['Enter', 'click']) {
   test(`page ${input} works after selection while delivery is pending`, async ({ page }) => {
     await openInjected(
       page,
@@ -250,3 +252,4 @@ for (const input of ['Enter', 'click'])
     await noDialog(page);
     expect(await page.evaluate('sent')).toBe(1);
   });
+}

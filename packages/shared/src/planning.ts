@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 
-import { CALENDAR_EVENT_ID, type CalendarEvent } from './calendar';
+import { CALENDAR_EVENT_ID } from './calendar';
+import type { CalendarEvent } from './calendar';
 import { TODO_ID } from './todo-list';
 
 export const PlanningSourceSchema = z.discriminatedUnion('kind', [

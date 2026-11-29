@@ -1,11 +1,10 @@
 import {
   INSTANCE_COLORS,
   INSTANCE_ICONS,
-  type InstanceColor,
   instanceColor,
-  type InstanceIcon,
   InstanceIconSchema,
 } from '@visor/shared/instances';
+import type { InstanceColor, InstanceIcon } from '@visor/shared/instances';
 import { Button, Input } from '@visor/ui/controls';
 import { INSTANCE_ICON_LABELS } from '@visor/ui/instance-icons';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';

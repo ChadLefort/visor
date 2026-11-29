@@ -2,7 +2,8 @@ import type { CodeComment } from '@visor/shared/code/comments';
 import { latest } from '@visor/ui/state/persisted';
 import { useStore } from 'zustand';
 
-import { review, type ReviewDraft } from '~/web/shared/review/store';
+import { review } from '~/web/shared/review/store';
+import type { ReviewDraft } from '~/web/shared/review/store';
 
 const EMPTY: ReviewDraft = { note: '', comments: [] };
 

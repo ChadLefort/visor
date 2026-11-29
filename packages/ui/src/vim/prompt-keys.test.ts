@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { type PromptAction, promptKey, type PromptKind, type PromptState } from './prompt-keys';
+import { promptKey } from './prompt-keys';
+import type { PromptAction, PromptKind, PromptState } from './prompt-keys';
 
 const keys = (
   text: string,
@@ -125,12 +126,13 @@ it('passes Esc and Enter on from a plain field, so a search clears and a form su
 });
 
 it('keeps a plain field’s j, k, gg, G and q on its one line', () => {
-  for (const sequence of ['j', 'k', '3j', 'q'])
+  for (const sequence of ['j', 'k', '3j', 'q']) {
     expect(keys(' query', 3, split(sequence), 'field')).toMatchObject({
       cursor: 3,
       actions: [],
       passed: [],
     });
+  }
 
   expect(keys(' query', 3, ['ArrowDown', 'ArrowUp'], 'field')).toMatchObject({ actions: [] });
   expect(keys(' query', 4, split('gg'), 'field')).toMatchObject({ cursor: 1, actions: [] });

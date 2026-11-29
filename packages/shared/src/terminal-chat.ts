@@ -4,9 +4,11 @@ import { ContextSnapshotSchema } from './conversation';
 import { ProviderUsageSnapshotSchema } from './models/provider-usage';
 import { RexStatusSchema } from './rex';
 import { RexPromptIdSchema } from './rex-prompt';
-import { type TerminalChatInterrupt, TerminalChatInterruptSchema } from './terminal-harness';
+import { TerminalChatInterruptSchema } from './terminal-harness';
+import type { TerminalChatInterrupt } from './terminal-harness';
 import { AGENT_CLIS, CHAT_HARNESS_IDS, ChatHarnessSchema } from './terminals';
-import { LiveToolSchema, MessageSchema, type ThinkingLevel, ThinkingLevelSchema } from './types';
+import { LiveToolSchema, MessageSchema, ThinkingLevelSchema } from './types';
+import type { ThinkingLevel } from './types';
 
 export type TerminalChatHarness = z.infer<typeof ChatHarnessSchema>;
 
@@ -203,8 +205,9 @@ export const terminalThinkingCommand = (
 
   if (!typed) return { command: thinking.command };
 
-  if (thinking.levels.some((level) => level === typed))
+  if (thinking.levels.some((level) => level === typed)) {
     return { command: `${thinking.command} ${typed}` };
+  }
 
   return {
     error: thinking.levels.length

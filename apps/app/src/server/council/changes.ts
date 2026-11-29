@@ -7,13 +7,8 @@ import { worktreeFolderOf } from '~/server/chats/projects';
 import { ItemDoc } from '~/server/workflow/documents';
 
 import type { Runtime } from './coordinator';
-import {
-  CouncilDoc,
-  findRun,
-  readRun,
-  type StoredCouncilRun,
-  type StoredMember,
-} from './documents';
+import { CouncilDoc, findRun, readRun } from './documents';
+import type { StoredCouncilRun, StoredMember } from './documents';
 import type { CouncilDependencies } from './sources';
 import { createWorkerWorktree, installDependencies, measureWorker, workerPath } from './worktrees';
 
@@ -160,7 +155,8 @@ export const measureWorkers = async (runtime: Runtime, runId: string, context: C
   await runtime.commit(async (tx) => {
     const stored = findRun((await tx.doc(CouncilDoc, runtime.conversationId)).runs, runId);
 
-    for (const [index, change] of changes.entries())
+    for (const [index, change] of changes.entries()) {
       if (change && stored?.members[index]) Object.assign(stored.members[index], change);
+    }
   }, context);
 };

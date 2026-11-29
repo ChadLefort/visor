@@ -1,4 +1,5 @@
-import { type CronContext, CronContextSchema } from '@visor/shared/crons';
+import { CronContextSchema } from '@visor/shared/crons';
+import type { CronContext } from '@visor/shared/crons';
 import { parseRequest } from '@visor/shared/responses';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
@@ -9,11 +10,14 @@ import { pendingQuestion } from '~/server/chats/turn-end';
 import type { DiscordHome } from '~/server/discord/reply-task';
 import type { UnattendedAgent } from '~/server/models/unattended-model';
 import { requireProject } from '~/server/repositories/repositories';
-import { describeFailure, fenced, type Scripts } from '~/server/scripts/scripts';
+import { describeFailure, fenced } from '~/server/scripts/scripts';
+import type { Scripts } from '~/server/scripts/scripts';
 import type { Engine } from '~/server/workflow/engine';
 
-import { hasCronContext, type StoredCron } from './documents';
-import { AWAITING_ANSWER, OVERLAP, type StartCronChat } from './task';
+import { hasCronContext } from './documents';
+import type { StoredCron } from './documents';
+import { AWAITING_ANSWER, OVERLAP } from './task';
+import type { StartCronChat } from './task';
 
 // Nobody watches a scheduled run live, so the chat says where it came from and how to finish.
 const runNote = (name: string, follow?: boolean) =>
@@ -23,8 +27,9 @@ type ScriptRun = Awaited<ReturnType<Scripts['run']>>;
 
 // Like a Hermes pre-run script: its output comes first, and a failure is the model's to report.
 const scriptContext = (name: string, result: ScriptRun, timeoutMinutes?: number) => {
-  if (result.exitCode === 0 && !result.timedOut)
+  if (result.exitCode === 0 && !result.timedOut) {
     return `${name} ran just before this chat. Its output is current; use it before reaching for tools.\n\n${fenced(result.stdout)}`;
+  }
 
   const output = (result.stderr.trim() || result.stdout).trim();
 
@@ -134,8 +139,9 @@ const prepareCronChat = async (
   signal?.throwIfAborted();
 
   // A script that prints nothing is saying there's nothing to do this time.
-  if (script?.exitCode === 0 && !script.timedOut && !script.stdout.trim())
+  if (script?.exitCode === 0 && !script.timedOut && !script.stdout.trim()) {
     return { status: 'skipped' as const };
+  }
 
   const { agent, note } = await chooseAgent(options, cron, continuing);
 

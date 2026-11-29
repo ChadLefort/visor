@@ -58,8 +58,9 @@ const printSetupFiles = (root: string, agentDirs: string[]) => {
   section('\nSetup Files:');
   entry(ok(existsSync(join(root, 'AGENTS.md'))), 'AGENTS.md');
 
-  for (const dir of agentDirs)
+  for (const dir of agentDirs) {
     entry(ok(existsSync(join(root, dir, 'AGENTS.md'))), `${dir}/AGENTS.md`);
+  }
 };
 
 const printEnvFiles = (groups: EnvCheckGroup[]) => {

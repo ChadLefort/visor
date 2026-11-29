@@ -1,5 +1,6 @@
 import { usePickerKeys } from '@visor/ui/vim/usePickerKeys';
-import { type FC, type Key, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import type { FC, Key } from 'react';
 import { Autocomplete, ListBox, ListBoxItem } from 'react-aria-components';
 
 import { FinderOverlay, FinderPrompt } from '../finder/FinderParts';
@@ -7,7 +8,7 @@ import { useEditorHost } from '../host';
 import { CallPicker } from '../symbols/CallPicker';
 import { ReferencePicker } from '../symbols/LocationPicker';
 import { PlacePicker, ProjectSymbolPicker } from '../symbols/PlacePickers';
-import { type EditorDialog } from './file-opener';
+import type { EditorDialog } from './file-opener';
 import '../finder/assets/finder.css';
 
 type ActionPickerProps = {
@@ -73,7 +74,7 @@ export const EditorDialogs: FC = () => {
 
   useEffect(() => navigation.connectDialogs(setDialog), [navigation]);
 
-  if (dialog?.kind === 'actions')
+  if (dialog?.kind === 'actions') {
     return (
       <ActionPicker
         label={dialog.label ?? 'Code actions'}
@@ -81,6 +82,7 @@ export const EditorDialogs: FC = () => {
         onClose={close}
       />
     );
+  }
 
   const closingFirst =
     <T,>(onOpen: (target: T) => void) =>
@@ -89,24 +91,29 @@ export const EditorDialogs: FC = () => {
       onOpen(target);
     };
 
-  if (dialog?.kind === 'diff')
+  if (dialog?.kind === 'diff') {
     return (
       <Suspense fallback={null}>
         <DiffModal isOpen ticketKey={dialog.ticketKey} file={dialog.file} onOpenChange={close} />
       </Suspense>
     );
+  }
 
-  if (dialog?.kind === 'references')
+  if (dialog?.kind === 'references') {
     return <ReferencePicker {...dialog} onOpen={closingFirst(dialog.onOpen)} onClose={close} />;
+  }
 
-  if (dialog?.kind === 'places')
+  if (dialog?.kind === 'places') {
     return <PlacePicker {...dialog} onOpen={closingFirst(dialog.onOpen)} onClose={close} />;
+  }
 
-  if (dialog?.kind === 'calls')
+  if (dialog?.kind === 'calls') {
     return <CallPicker {...dialog} onOpen={closingFirst(dialog.onOpen)} onClose={close} />;
+  }
 
-  if (dialog?.kind === 'project-symbols')
+  if (dialog?.kind === 'project-symbols') {
     return <ProjectSymbolPicker {...dialog} onOpen={closingFirst(dialog.onOpen)} onClose={close} />;
+  }
 
   return null;
 };

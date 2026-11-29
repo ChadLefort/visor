@@ -1,5 +1,6 @@
 import type { EditorView } from '@codemirror/view';
-import { type CodeMirror, getCM, Vim } from '@replit/codemirror-vim';
+import { getCM, Vim } from '@replit/codemirror-vim';
+import type { CodeMirror } from '@replit/codemirror-vim';
 import { runCommand } from '@visor/ui/commands/registry';
 import type { VimModeName } from '@visor/ui/vim/VimMode';
 
@@ -22,7 +23,8 @@ import { EDITOR_BINDINGS } from './bindings';
 import { defineEditingKeys } from './editing';
 import type { PendingKeys } from './editor-keys';
 import { defineViewKeys } from './file-editor-vim-view';
-import { decoratePrompt, type VimPrompt } from './prompt';
+import { decoratePrompt } from './prompt';
+import type { VimPrompt } from './prompt';
 import { configureVim, connectVimEditor, viewOf, vimEditing, vimStateOf } from './setup';
 import { defineSurroundKeys } from './surround';
 import { highlightYank, yankHighlight } from './yank';
@@ -130,15 +132,17 @@ const defineBindings = () => {
     const name =
       typeof action === 'string' ? action : 'operator' in action ? action.operator : action[0];
 
-    if (command)
+    if (command) {
       Vim.defineAction(name, (cm: CodeMirror) =>
         afterKey(cm, () => {
           if (!runCommand(command[0]) && command[1]) handlers.get(viewOf(cm))?.say(command[1]);
         }),
       );
+    }
 
-    for (const context of contexts)
+    for (const context of contexts) {
       Vim.mapCommand(keys, operator ? 'operator' : 'action', name, {}, { context });
+    }
   }
 
   Vim.defineEx('bnext', 'bn', runAfterKey(NEXT_TAB));
@@ -156,8 +160,9 @@ const editFile = (cm: CodeMirror, params: { argString?: string }) => {
 
   afterKey(cm, () => {
     if (!path) handlers.get(view)?.say('Name a file to open');
-    else if (!handlers.get(view)?.navigation.openFile(path))
+    else if (!handlers.get(view)?.navigation.openFile(path)) {
       handlers.get(view)?.say(`${path} isn't a file in this project`);
+    }
   });
 };
 
@@ -167,8 +172,9 @@ const splitFile = (id: string) => (cm: CodeMirror, params: { argString?: string 
 
   afterKey(cm, () => {
     if (!runCommand(id)) handlers.get(view)?.say('Code has two panes at most');
-    else if (path && !handlers.get(view)?.navigation.openFile(path))
+    else if (path && !handlers.get(view)?.navigation.openFile(path)) {
       handlers.get(view)?.say(`${path} isn't a file in this project`);
+    }
   });
 };
 

@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, type Mock, mock } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
+import type { Mock } from 'bun:test';
 
 await mock.module('@visor/cli-shared/features/worktrees/git', () => ({
   validateWorktreeName: mock(),

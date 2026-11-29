@@ -1,13 +1,14 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import { notificationUrl } from '@visor/shared/notices';
-import {
-  APNS_ALERT_LIFETIME_S,
-  type ApnsAlertContent,
-  type ApnsCategory,
-  type ApnsRelayRequest,
-  type PushNotice,
+import { APNS_ALERT_LIFETIME_S } from '@visor/shared/push';
+import type {
+  ApnsAlertContent,
+  ApnsCategory,
+  ApnsRelayRequest,
+  PushNotice,
 } from '@visor/shared/push';
-import { needsOwnerDecision, type Ticket } from '@visor/shared/types';
+import { needsOwnerDecision } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 
 import type { ApnsDevice } from './config';
 import { sealAlert } from './envelope';

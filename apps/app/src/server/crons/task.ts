@@ -1,5 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
-import { defineTask, type TaskRuntime } from '@earendil-works/pi-durable';
+import { defineTask } from '@earendil-works/pi-durable';
+import type { TaskRuntime } from '@earendil-works/pi-durable';
 import { lateRunGrace, nextRun } from '@visor/shared/cron-schedule';
 import type { CronRun } from '@visor/shared/crons';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
@@ -7,7 +8,8 @@ import { newChatKey } from '@visor/shared/tasks/local-tasks';
 import type { AutomaticRunGate } from '~/server/automation/gate';
 import { abortTask } from '~/server/runtime/harness';
 
-import { type ChatState, CronsDoc, recordRun, runChat, type StoredCron } from './documents';
+import { CronsDoc, recordRun, runChat } from './documents';
+import type { ChatState, StoredCron } from './documents';
 
 /**
  * Starts a run's chat under the given key; the key stays the same if the run is retried. `at` is
@@ -114,8 +116,9 @@ const dueRun = async (
 ) => {
   const due = new Date(at).toISOString();
 
-  if (runtime.now() - at > lateRunGrace(cron.schedule))
+  if (runtime.now() - at > lateRunGrace(cron.schedule)) {
     return { run: { at: due, status: 'missed' as const } };
+  }
 
   const skip = await gate(`the ${cron.name} cron`);
 

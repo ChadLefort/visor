@@ -119,13 +119,14 @@ export const ChangesTab: FC<ChangesTabProps> = ({ status, run, onOpen, onHistory
   const { layout } = useStore(changesLayout);
   const paths = (side: GitSide) => status[side].map(({ path }) => path);
 
-  if (!status.staged.length && !status.unstaged.length)
+  if (!status.staged.length && !status.unstaged.length) {
     return (
       <NoChanges onHistory={onHistory}>
         This checkout matches its last commit
         {status.head && <span className="mono"> {status.head.slice(0, 7)}</span>}.
       </NoChanges>
     );
+  }
 
   return (
     <div className="git-changes" data-layout={layout} {...{ [VIM.pane]: true }}>

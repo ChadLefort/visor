@@ -1,14 +1,10 @@
 // oxlint-disable-next-line react-doctor/prefer-dynamic-import -- The composer is on screen at once, so CodeMirror loads eagerly.
-import {
-  Decoration,
-  type DecorationSet,
-  type EditorView,
-  ViewPlugin,
-  type ViewUpdate,
-  WidgetType,
-} from '@codemirror/view';
-import { findMentions, type Mention, type MentionSources } from '@visor/shared/mentions';
-import { createRoot, type Root } from 'react-dom/client';
+import { Decoration, ViewPlugin, WidgetType } from '@codemirror/view';
+import type { DecorationSet, EditorView, ViewUpdate } from '@codemirror/view';
+import { findMentions } from '@visor/shared/mentions';
+import type { Mention, MentionSources } from '@visor/shared/mentions';
+import { createRoot } from 'react-dom/client';
+import type { Root } from 'react-dom/client';
 
 import { InlineMention } from './InlineMention';
 
@@ -76,8 +72,9 @@ export const mentionChips = (sources: MentionSources) =>
     (view) => ({
       decorations: chips(view, sources),
       update(update: ViewUpdate) {
-        if (update.docChanged || update.selectionSet || update.focusChanged)
+        if (update.docChanged || update.selectionSet || update.focusChanged) {
           this.decorations = chips(update.view, sources);
+        }
       },
     }),
     { decorations: (plugin): DecorationSet => plugin.decorations },

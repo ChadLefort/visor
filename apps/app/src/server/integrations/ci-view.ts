@@ -3,7 +3,8 @@ import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/conte
 import type { ExecutionEnv, ShellExecOptions } from '@earendil-works/pi-durable/env';
 import { githubLink, repositoryLink, unavailableLink } from '@visor/shared/ci/external-links';
 import type { CiIdentity, CiJob, CiJobsView, CiLogView, CiView } from '@visor/shared/ci/view';
-import { ACTION_STEPS_LIMIT, type ActionJob, checkState } from '@visor/shared/github';
+import { ACTION_STEPS_LIMIT, checkState } from '@visor/shared/github';
+import type { ActionJob } from '@visor/shared/github';
 import { strictShape, UNSAFE_NAME_CHARACTERS } from '@visor/shared/json-shape';
 
 import { abortable } from '~/server/cache/promises';
@@ -12,20 +13,19 @@ import {
   CI_READ_DEADLINE_MS,
   cleanJobLog,
   COMMAND_OUTPUT_LIMIT,
-  type CommandRunner,
   runInEnvironment,
   withGhEnvironment,
 } from '~/server/github/commands';
+import type { CommandRunner } from '~/server/github/commands';
 
 import { createCiReadCache } from './ci-read-cache';
 import {
   capturePullRequest,
   captureRemotePullRequest,
-  type PrBinding,
-  type PrSnapshot,
   PullRequestBranchError,
   validatePrRequest,
 } from './pull-request';
+import type { PrBinding, PrSnapshot } from './pull-request';
 
 export type CiScope = {
   scopeId: string;
@@ -80,8 +80,9 @@ const { record, text } = strictShape(
 );
 
 const positive = (value: unknown): number => {
-  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1)
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1) {
     throw new CiViewError('invalid-request', 'CI IDs must be positive safe integers.');
+  }
 
   return value;
 };
@@ -168,8 +169,9 @@ const assertBounds = (cacheMs: number, deadlineMs: number) => {
     !Number.isFinite(deadlineMs) ||
     deadlineMs <= 0 ||
     deadlineMs > 120_000
-  )
+  ) {
     throw new Error('CI reads require bounded caching and total deadlines.');
+  }
 };
 
 const resolveOwned = async (
@@ -205,13 +207,15 @@ const resolve = async (
 ): Promise<CiScope> => {
   context.abortSignal?.throwIfAborted();
 
-  if (!ticketId || ticketId.length > 200 || /\p{Cc}/u.test(ticketId))
+  if (!ticketId || ticketId.length > 200 || /\p{Cc}/u.test(ticketId)) {
     throw new CiViewError('invalid-request', 'A ticket identity is required.');
+  }
 
   const scope = await resolveOwned(service, ticketId, context, pull);
 
-  if (!scope)
+  if (!scope) {
     throw new CiViewError('unavailable', 'No owned live PR binding is available for this ticket.');
+  }
 
   if (
     scope.ticketId !== ticketId ||
@@ -220,8 +224,9 @@ const resolve = async (
     !scope.attemptId ||
     !scope.ownerId ||
     !scope.binding.expectedBranch
-  )
+  ) {
     throw stale();
+  }
 
   validatePrRequest(scope.binding.repo, scope.binding.pr, scope.binding.expectedHead);
 
@@ -229,8 +234,9 @@ const resolve = async (
 };
 
 const sameScope = async (service: CiService, scope: CiScope, context: Context) => {
-  if (scopeKey(await resolve(service, scope.ticketId, context, scope.pull)) !== scopeKey(scope))
+  if (scopeKey(await resolve(service, scope.ticketId, context, scope.pull)) !== scopeKey(scope)) {
     throw stale();
+  }
 };
 
 type CommandOutput = { output: Buffer; stderrBytes: number; truncated: boolean };
@@ -300,8 +306,9 @@ const command = async (service: CiService, scope: CiScope, args: string[], conte
 
   context.abortSignal?.throwIfAborted();
 
-  if (!succeeded || collected.truncated || collected.stderrBytes > COMMAND_OUTPUT_LIMIT)
+  if (!succeeded || collected.truncated || collected.stderrBytes > COMMAND_OUTPUT_LIMIT) {
     throw invalid({ argv: args.slice(0, 2), succeeded, truncated: collected.truncated });
+  }
 
   return { text: new TextDecoder().decode(collected.output) };
 };
@@ -347,8 +354,9 @@ const verifyPr = async (service: CiService, scope: CiScope, context: Context) =>
     pr.isCrossRepository !== false ||
     pr.state !== 'OPEN' ||
     githubLink(pr.url, scope.binding.repo, { pr: scope.binding.pr }).state !== 'available'
-  )
+  ) {
     throw stale();
+  }
 };
 
 const viewState = (runs: number, checks: number): CiView['state'] => {
@@ -407,8 +415,9 @@ const captureSnapshot = async (service: CiService, scope: CiScope, signal: Abort
     captured.observedHead !== scope.binding.expectedHead ||
     captured.finalHead !== scope.binding.expectedHead ||
     captured.link?.state !== 'available'
-  )
+  ) {
     throw stale();
+  }
 
   await sameScope(service, scope, ctx);
 
@@ -449,8 +458,9 @@ const readRunAttempt = async (
     metadata.branch !== scope.binding.expectedBranch ||
     (observedAttempt !== undefined && attempt !== observedAttempt) ||
     githubLink(metadata.url, scope.binding.repo, { run: runId }).state !== 'available'
-  )
+  ) {
     throw stale();
+  }
 
   return attempt;
 };
@@ -517,8 +527,9 @@ const parseJob = (
     job.head !== scope.binding.expectedHead ||
     (job.attempt !== undefined && job.attempt !== attempt) ||
     link.state !== 'available'
-  )
+  ) {
     throw stale();
+  }
 
   seen.add(id);
 
@@ -536,8 +547,9 @@ const parseJob = (
 };
 
 const jobsState = (jobs: CiJob[], jobsTruncated: boolean): CiJobsView['state'] => {
-  if (jobsTruncated || jobs.some((job) => job.stepsTruncated || job.steps === null))
+  if (jobsTruncated || jobs.some((job) => job.stepsTruncated || job.steps === null)) {
     return 'partial';
+  }
 
   return jobs.length ? 'ready' : 'empty';
 };
@@ -556,8 +568,9 @@ const readJobs = async (
     !observed ||
     observed.head !== scope.binding.expectedHead ||
     observed.link?.state !== 'available'
-  )
+  ) {
     throw stale();
+  }
 
   // The run list gives the attempt, so the jobs read alongside the run and PR checks; each job
   // names its run, attempt and head, which parseJob holds to the observed ones.
@@ -649,30 +662,33 @@ const readLogView = async (
     link: job.link,
   };
 
-  if (!job.finished)
+  if (!job.finished) {
     return {
       ...common,
       state: 'unavailable',
       reason:
         'Logs are not available for this queued, running or unknown job. Open GitHub for live output.',
     };
+  }
 
   // Only expose the log after a fresh job read attests the same run attempt.
   const output = await readLogText(service, scope, jobId, signal).then(async (log) => {
     const after = await readJobs(service, scope, runId, readContext);
 
-    if (before.attempt !== after.attempt || !after.jobs.some((item) => item.id === jobId))
+    if (before.attempt !== after.attempt || !after.jobs.some((item) => item.id === jobId)) {
       throw stale();
+    }
 
     return log;
   });
 
-  if (output === undefined)
+  if (output === undefined) {
     return {
       ...common,
       state: 'unavailable',
       reason: 'GitHub job logs are unavailable or expired. Open the job on GitHub.',
     };
+  }
 
   return {
     ...common,

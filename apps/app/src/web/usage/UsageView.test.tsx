@@ -1,10 +1,10 @@
 import { expect, it } from 'bun:test';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  type ProviderUsageAccount,
-  type ProviderUsageSnapshot,
-  providerUsageSnapshot,
+import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
+import type {
+  ProviderUsageAccount,
+  ProviderUsageSnapshot,
 } from '@visor/shared/models/provider-usage';
 import { renderToStaticMarkup } from 'react-dom/server';
 

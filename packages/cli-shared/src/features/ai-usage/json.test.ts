@@ -1,10 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
-import {
-  type PiUsageFamily,
-  PROVIDER_USAGE_PROTOCOL_VERSION,
-} from '@visor/shared/models/provider-usage';
+import { PROVIDER_USAGE_PROTOCOL_VERSION } from '@visor/shared/models/provider-usage';
+import type { PiUsageFamily } from '@visor/shared/models/provider-usage';
 
 import type { UsageHost } from './pi-usage/host';
 import { fakeUsageHost } from './pi-usage/host.fixture';
@@ -267,8 +265,8 @@ describe('read-only usage JSON', () => {
           is_enabled: true,
           currency: 'USD',
           decimal_places: 2,
-          used_credits: 12000,
-          monthly_limit: 50000,
+          used_credits: 12_000,
+          monthly_limit: 50_000,
         },
       }),
     );
@@ -518,7 +516,7 @@ describe('bounded machine protocol', () => {
   });
 
   it('bounds response bytes, disables redirects and cancels body reads', async () => {
-    const fetch = mock().mockResolvedValue(new Response('x'.repeat(1048577)));
+    const fetch = mock().mockResolvedValue(new Response('x'.repeat(1_048_577)));
 
     await expect(
       createBoundedUsageFetch(signal(), fetch)('https://fixture.invalid'),

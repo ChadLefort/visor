@@ -1,6 +1,7 @@
 import type { HomeWeatherShows } from '@visor/shared/home-cards';
 import type { HomeCardPreset } from '@visor/shared/home-grid';
-import { viewById, type ViewId } from '@visor/shared/views';
+import { viewById } from '@visor/shared/views';
+import type { ViewId } from '@visor/shared/views';
 import { Button } from '@visor/ui/controls';
 import { ChevronDown, Trash2 } from 'lucide-react';
 import type { FC } from 'react';
@@ -16,7 +17,8 @@ import {
 
 import { Segmented } from '~/web/settings/frame/Segmented';
 
-import { type PlacedCard, presetOf } from './home-edit';
+import { presetOf } from './home-edit';
+import type { PlacedCard } from './home-edit';
 
 const SIZES = [
   { id: 'small', label: 'Small' },

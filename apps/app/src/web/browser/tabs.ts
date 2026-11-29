@@ -12,8 +12,8 @@ import {
   forgetDesktopTab,
   openDesktopTab,
   pageOpenedTabs,
-  type ViewHandlers,
 } from './views';
+import type { ViewHandlers } from './views';
 
 type TabChange = { action: 'add' | 'select' | 'close'; tab: string };
 
@@ -60,7 +60,7 @@ export const viewHandlers = (client: QueryClient): ViewHandlers => {
   const settle = (key: string, request: Promise<unknown>) => {
     clearPageTabFailure(key);
     void request
-      .catch((failure: unknown) => pageFailures.setState({ [key]: failure }))
+      .catch((error: unknown) => pageFailures.setState({ [key]: error }))
       .finally(() => refreshDashboard(client));
   };
 

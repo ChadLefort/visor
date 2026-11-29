@@ -1,4 +1,5 @@
-import { DIVIDER, type RailEntry, railOrder, viewById, type ViewId } from '@visor/shared/views';
+import { DIVIDER, railOrder, viewById } from '@visor/shared/views';
+import type { RailEntry, ViewId } from '@visor/shared/views';
 import { Button } from '@visor/ui/controls';
 import { GripVertical, Plus, X } from 'lucide-react';
 import type { FC, KeyboardEvent } from 'react';
@@ -14,7 +15,8 @@ import { VIEW_ICONS } from '~/web/views/view-icons';
 
 import type { SettingsGroupProps } from './draft';
 import { turnFailure, useSettingChanges } from './setting-changes';
-import { moveRow, type RailRow, railRows, shiftRow } from './sidebar-rows';
+import { moveRow, railRows, shiftRow } from './sidebar-rows';
+import type { RailRow } from './sidebar-rows';
 import './assets/sidebar-settings.css';
 
 type ViewRowProps = {

@@ -10,24 +10,28 @@ import {
   LINK_NOW_PATH,
   LINK_SYNC_PATH,
   LINK_VERSION,
-  type LinkedItem,
-  type LinkMember,
 } from '@visor/shared/link';
+import type { LinkedItem, LinkMember } from '@visor/shared/link';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { createLocalFixture } from '~/server/auth/local.fixture';
 import { AWAY_RETRY_MS } from '~/server/cache/away';
-import { createMemorySecretRows, type SecretRow } from '~/server/database/secret-rows';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import type { SecretRow } from '~/server/database/secret-rows';
 import { fakeInterval } from '~/server/interval.fixture';
 import { createAuthority } from '~/server/sharing/authority';
 
-import { type Field, parseShared } from './config';
-import { type LinkCaller, readGroup, sealGroup } from './group-document';
+import { parseShared } from './config';
+import type { Field } from './config';
+import { readGroup, sealGroup } from './group-document';
+import type { LinkCaller } from './group-document';
 import { receivedCall, sealedGroup, signedPost } from './link-state.fixture';
 import { BRIEF_CALL_MS } from './peer-call';
-import { createLinkService, type LinkService } from './service';
-import { newSigningKeys, type SigningKeys } from './signing';
+import { createLinkService } from './service';
+import type { LinkService } from './service';
+import { newSigningKeys } from './signing';
+import type { SigningKeys } from './signing';
 import type { FieldStore } from './trade';
 import { UNCONSTRAINED_AUTHORITY } from './unconstrained-authority.fixture';
 
@@ -75,7 +79,7 @@ const fetchFrom = (nodes: Map<string, Node>) =>
     const url = new URL(String(input));
     const node = nodes.get(url.origin);
 
-    if (node?.hold)
+    if (node?.hold) {
       await Promise.race([
         node.hold,
         new Promise((_resolve, reject) =>
@@ -84,11 +88,13 @@ const fetchFrom = (nodes: Map<string, Node>) =>
           }),
         ),
       ]);
+    }
 
     if (!node?.online) throw new TypeError('fetch failed');
 
-    if (url.pathname === LINK_ACCEPT_PATH)
+    if (url.pathname === LINK_ACCEPT_PATH) {
       return answer(() => node.service.accept(JSON.parse(String(init?.body))));
+    }
 
     node.received.push({ input: String(input), init });
 
@@ -108,7 +114,7 @@ const fetchFrom = (nodes: Map<string, Node>) =>
 
 const network = () => {
   const nodes = new Map<string, Node>();
-  let clock = 1_000;
+  let clock = 1000;
 
   const fetcher = fetchFrom(nodes);
 
@@ -255,7 +261,7 @@ const linkedTrio = async () => {
   for (const node of [macbook, imac]) {
     const { code } = await tower.service.invite({ origin: towerUrl });
 
-    await node.service.join({ code: code, origin: node.url });
+    await node.service.join({ code, origin: node.url });
   }
 
   await tower.tick();
@@ -454,7 +460,7 @@ test('a change anywhere reaches the rest through the leader, and an invite works
   const net = network();
   const stranger = await net.add('https://pi-other.example.com', 'Other');
 
-  await expect(stranger.service.join({ code: code, origin: stranger.url })).rejects.toThrow();
+  await expect(stranger.service.join({ code, origin: stranger.url })).rejects.toThrow();
 });
 
 test('with the leader away each keeps working, and the newer change wins when it’s back', async () => {
@@ -655,19 +661,22 @@ const every = (ms: number, until: number) =>
 const settled = (up: (at: number) => boolean, at: number) => {
   const lag = up(at) ? AWAY_RETRY_MS + BRIEF_CALL_MS : NOW_MS;
 
-  for (let past = Math.max(0, at - lag); past <= at; past += STEP_MS)
+  for (let past = Math.max(0, at - lag); past <= at; past += STEP_MS) {
     if (up(past) !== up(at)) return false;
+  }
 
   return true;
 };
 
 const expectRecovery = (up: (at: number) => boolean, found: Poll[], downs: number) => {
-  for (const poll of found)
-    if (settled(up, poll.at))
+  for (const poll of found) {
+    if (settled(up, poll.at)) {
       expect({ at: poll.at, back: poll.summary !== undefined }).toEqual({
         at: poll.at,
         back: up(poll.at),
       });
+    }
+  }
 
   expect(found.filter(({ waited }) => waited).length).toBeLessThanOrEqual(downs);
 };
@@ -842,7 +851,7 @@ test("a removed member's calls are refused, replayed or signed afresh, and it ca
   for (const node of [tower, macbook]) {
     const init = {
       method: 'POST',
-      headers: signedPost(imacKeys.self, node.url, LINK_SYNC_PATH, body, 5_000),
+      headers: signedPost(imacKeys.self, node.url, LINK_SYNC_PATH, body, 5000),
       body,
     };
 
@@ -865,12 +874,13 @@ test('a group the leader did not sign is not taken, even from a member, whatever
     version: Number.MAX_SAFE_INTEGER,
   });
 
-  for (const node of [macbook, tower])
+  for (const node of [macbook, tower]) {
     await node.service.receive(await callerOf(imac, 'iMac'), {
       version: LINK_VERSION,
       group: forged.signed,
       shared: {},
     });
+  }
 
   expect(macbook.service.view()).toMatchObject({ master: towerUrl });
   expect(members(macbook)).toEqual([towerUrl, macbookUrl, imacUrl]);

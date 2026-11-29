@@ -2,9 +2,11 @@ import * as z from 'zod/mini';
 
 import { isArchived } from './archive';
 import { conversationsOf } from './dashboard';
-import { type LinkedItem, LinkedItemSchema, type LinkedNow, LinkMemberSchema } from './link';
+import { LinkedItemSchema, LinkMemberSchema } from './link';
+import type { LinkedItem, LinkedNow } from './link';
 import { isSnoozed } from './notices';
-import { needsOwner, type Ticket, TICKET_KINDS, TicketSchema } from './types';
+import { needsOwner, TICKET_KINDS, TicketSchema } from './types';
+import type { Ticket } from './types';
 
 export const RemoteItemSchema = z.extend(LinkedItemSchema, {
   instance: LinkMemberSchema,

@@ -49,7 +49,7 @@ test('fresh native preparation defaults off and preserves the exact owner and pe
 
   await first.settings.update({
     revision: snapshot.revision,
-    settings: { ...snapshot.settings, port: 54321, origin: 'http://127.0.0.1:54321' },
+    settings: { ...snapshot.settings, port: 54_321, origin: 'http://127.0.0.1:54321' },
   });
   await first.close();
 
@@ -60,7 +60,7 @@ test('fresh native preparation defaults off and preserves the exact owner and pe
 
   cleanups.push(second.close);
   expect(second.auth.owner).toEqual(owner);
-  expect(second.configuration.port).toBe(54321);
+  expect(second.configuration.port).toBe(54_321);
   expect(await second.auth.metadata()).toEqual({
     passwordConfigured: false,
     localTrust: 'enabled',

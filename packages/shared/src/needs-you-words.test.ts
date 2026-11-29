@@ -5,7 +5,8 @@ import * as z from 'zod/mini';
 import { statusLine, waitingWords } from './needs-you-words';
 import type { RemoteItem } from './priority';
 import lines from './status-lines.fixtures.json';
-import { type Ticket, TicketSchema } from './types';
+import { TicketSchema } from './types';
+import type { Ticket } from './types';
 
 const ticket = (fields: Partial<Ticket> = {}): Ticket => ({
   key: 'TEST-1',

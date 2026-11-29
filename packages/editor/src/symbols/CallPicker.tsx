@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { errorText } from '@visor/ui/api';
 import { Segment } from '@visor/ui/controls';
-import { type FC, type KeyboardEvent, useState } from 'react';
+import { useState } from 'react';
+import type { FC, KeyboardEvent } from 'react';
 import { RadioGroup } from 'react-aria-components';
 
 import type { PlaceRow } from '../file-editor/file-opener';

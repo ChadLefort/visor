@@ -39,7 +39,7 @@ export const uploadDsyms = async (
 if (import.meta.main) {
   const folder = process.argv[2];
 
-  if (!folder)
+  if (!folder) {
     console.log("Usage: bun run ios:dsyms <the archive's dSYMs folder, or the build products>");
-  else await uploadDsyms(resolve(folder));
+  } else await uploadDsyms(resolve(folder));
 }

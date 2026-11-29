@@ -1,18 +1,7 @@
-import {
-  type Extension,
-  Facet,
-  RangeSetBuilder,
-  StateEffect,
-  StateField,
-  type Text,
-} from '@codemirror/state';
-import {
-  Decoration,
-  type DecorationSet,
-  EditorView,
-  ViewPlugin,
-  type ViewUpdate,
-} from '@codemirror/view';
+import { Facet, RangeSetBuilder, StateEffect, StateField } from '@codemirror/state';
+import type { Extension, Text } from '@codemirror/state';
+import { Decoration, EditorView, ViewPlugin } from '@codemirror/view';
+import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import { Debouncer } from '@tanstack/pacer/debouncer';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import type { CodeHighlight } from '@visor/shared/code/highlight';
@@ -65,8 +54,9 @@ export const syntaxDecorations = (doc: Text, lines: SyntaxLine[], foreground: st
     for (const [length, color] of line) {
       const end = Math.min(at + length, to);
 
-      if (end > at && color && color.toLowerCase() !== foreground.toLowerCase())
+      if (end > at && color && color.toLowerCase() !== foreground.toLowerCase()) {
         builder.add(at, end, mark(color));
+      }
 
       at = end;
     }
@@ -179,8 +169,9 @@ export const colorCode = async (view: EditorView, code: Element, language?: stri
         span.textContent = line.slice(at, at + length);
         at += length;
 
-        if (color && color.toLowerCase() !== result.foreground.toLowerCase())
+        if (color && color.toLowerCase() !== result.foreground.toLowerCase()) {
           span.style.color = color;
+        }
 
         return span;
       });

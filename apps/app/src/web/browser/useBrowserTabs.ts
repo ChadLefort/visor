@@ -45,9 +45,7 @@ export const useBrowserTabs = (ticketKey: string, browser: Browser) => {
   const settle = (request: Promise<unknown>) => {
     setError(undefined);
     clearPageTabFailure(ticketKey);
-    void request
-      .catch((failure: unknown) => setError(failure))
-      .finally(() => refreshDashboard(client));
+    void request.catch((error: unknown) => setError(error)).finally(() => refreshDashboard(client));
   };
 
   const drop = (tab: string) => setAdded((current) => current.filter((id) => id !== tab));
@@ -66,9 +64,9 @@ export const useBrowserTabs = (ticketKey: string, browser: Browser) => {
       setAdded((current) => [...current, tab]);
       setChosen({ tab, over: serverActive });
       settle(
-        registerDesktopTab(ticketKey, tab).catch((failure: unknown) => {
+        registerDesktopTab(ticketKey, tab).catch((error: unknown) => {
           drop(tab);
-          throw failure;
+          throw error;
         }),
       );
     },

@@ -3,7 +3,8 @@ import { chmod, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { ghAt, type GhCommand } from './commands';
+import { ghAt } from './commands';
+import type { GhCommand } from './commands';
 import { createGithubPanel } from './panel';
 
 const node = (number: number, repository = 'example/site', state = 'SUCCESS') => ({
@@ -1045,8 +1046,9 @@ test('a description is written through the API, and can be emptied', async () =>
 
 test('runs come from the repositories of open pull requests, triggered by the owner', async () => {
   const { calls, panel } = fake((args) => {
-    if (query(args).includes('pullRequests(states: OPEN'))
+    if (query(args).includes('pullRequests(states: OPEN')) {
       return authored([node(1), node(2), node(5, 'example/api')]);
+    }
 
     if (args[0] === 'api') return requested([]);
 
@@ -1272,14 +1274,17 @@ test("the GitHub page shows only your own repositories, or only your organizatio
   const command: GhCommand = async (args) => {
     calls.push(args);
 
-    if (query(args).includes('pullRequests(states: OPEN'))
+    if (query(args).includes('pullRequests(states: OPEN')) {
       return JSON.stringify(authored([node(1, 'Owner/site'), node(2, 'acme/app')]));
+    }
 
-    if (query(args).includes('search('))
+    if (query(args).includes('search(')) {
       return JSON.stringify(requested([node(3, 'acme/api'), node(4, 'owner/tools')]));
+    }
 
-    if (query(args).includes('viewer { login }'))
+    if (query(args).includes('viewer { login }')) {
       return JSON.stringify({ data: { viewer: { login: 'owner' } } });
+    }
 
     return '[]';
   };
@@ -1461,7 +1466,7 @@ test('workflow re-runs use GitHub failed/all endpoints and recheck the latest ru
     code: 'stale',
   });
 
-  for (const id of [0, -1, NaN, Number.MAX_SAFE_INTEGER + 1]) {
+  for (const id of [0, -1, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
     await expect(panel.rerunRun('example/site', id, { mode: 'all' })).rejects.toMatchObject({
       code: 'invalid-request',
     });

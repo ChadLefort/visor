@@ -2,7 +2,8 @@ import { join, resolve } from 'node:path';
 
 import { Bench } from 'tinybench';
 
-import { measured, type Metric } from './metrics';
+import { measured } from './metrics';
+import type { Metric } from './metrics';
 
 const root = resolve(import.meta.dir, '../../../../..');
 
@@ -25,7 +26,9 @@ const loadBenchmarks = async () => {
   })) {
     const { benchmarks }: { benchmarks?: unknown } = await import(join(root, path));
 
-    if (!isBenchmarks(benchmarks)) throw new Error(`${path} must export a benchmarks record.`);
+    if (!isBenchmarks(benchmarks)) {
+      throw new Error(`${path} must export a benchmarks record.`);
+    }
 
     Object.assign(all, benchmarks);
   }
@@ -36,7 +39,9 @@ const loadBenchmarks = async () => {
 const runRound = async (benchmarks: Benchmarks) => {
   const bench = new Bench({ time: 500, warmupTime: 200 });
 
-  for (const [name, benchmark] of Object.entries(benchmarks)) bench.add(name, benchmark);
+  for (const [name, benchmark] of Object.entries(benchmarks)) {
+    bench.add(name, benchmark);
+  }
 
   await bench.run();
 
@@ -47,14 +52,17 @@ export const runMicroBenchmarks = async (): Promise<{ metrics: Metric[]; table: 
   const benchmarks = await loadBenchmarks();
   const rounds: Bench[] = [];
 
-  for (let round = 0; round < ROUNDS; round += 1) rounds.push(await runRound(benchmarks));
+  for (let round = 0; round < ROUNDS; round += 1) {
+    rounds.push(await runRound(benchmarks));
+  }
 
   const metrics = Object.keys(benchmarks).map((name) => {
     const p50s = rounds.map((bench) => {
       const result = bench.getTask(name)?.result;
 
-      if (result?.state !== 'completed')
+      if (result?.state !== 'completed') {
         throw new Error(`${name} didn't finish: ${result?.state}.`);
+      }
 
       return result.latency.p50;
     });
@@ -62,7 +70,7 @@ export const runMicroBenchmarks = async (): Promise<{ metrics: Metric[]; table: 
     return measured('micro', `micro: ${name}`, Math.min(...p50s) * 1000);
   });
 
-  const rows = rounds[rounds.length - 1].table().flatMap((row) => (row ? [row] : []));
+  const rows = (rounds.at(-1)?.table() ?? []).flatMap((row) => (row ? [row] : []));
 
   return { metrics, table: Bun.inspect.table(rows, { colors: false }) };
 };

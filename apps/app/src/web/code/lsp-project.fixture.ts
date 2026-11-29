@@ -99,8 +99,9 @@ export const lspProject = async ({ files, listed, copilot = false }: ProjectOpti
 
     await holdSaves.wait;
 
-    if (revision && revision !== (await fileAt(path)).revision)
+    if (revision && revision !== (await fileAt(path)).revision) {
       return Response.json({ error: 'This file changed on disk.' }, { status: 409 });
+    }
 
     await writeFile(join(folder, path), text);
 
@@ -114,11 +115,13 @@ export const lspProject = async ({ files, listed, copilot = false }: ProjectOpti
 
     if (pathname.startsWith('/api/code/lsp/')) return serveLsp(request);
 
-    if (pathname === '/api/code/tree')
+    if (pathname === '/api/code/tree') {
       return Response.json({ files: listed.map((path) => ({ path })), truncated: false });
+    }
 
-    if (pathname === '/api/code/file')
+    if (pathname === '/api/code/file') {
       return Response.json(await fileAt(searchParams.get('path') ?? ''));
+    }
 
     return undefined;
   };

@@ -57,7 +57,7 @@ afterEach(() => {
 });
 
 const LOOK_AGAIN: CodeChanges = { changed: [], removed: [], rescan: true };
-const LINGER_MS = 5_000;
+const LINGER_MS = 5000;
 
 const listen = (folder: string) => {
   const heard: CodeChanges[] = [];

@@ -1,4 +1,5 @@
-import { decodePng, type Rgba } from '~/server/images/png';
+import { decodePng } from '~/server/images/png';
+import type { Rgba } from '~/server/images/png';
 
 const SIDE = 64;
 const MAX_PIXELS = 64_000_000;
@@ -92,7 +93,7 @@ const backgroundColors = (image: Rgba, ring: number[]): Color[] => {
 const distance = (color: Color, background: Color[]) => {
   let least = Infinity;
 
-  for (const [index, from] of background.entries())
+  for (const [index, from] of background.entries()) {
     for (const to of background.slice(index)) {
       const span = to.map((channel, at) => channel - from[at]);
       const length = span.reduce((sum, value) => sum + value * value, 0);
@@ -108,6 +109,7 @@ const distance = (color: Color, background: Color[]) => {
         Math.hypot(...color.map((channel, at) => channel - from[at] - share * span[at])),
       );
     }
+  }
 
   return least;
 };
@@ -150,13 +152,14 @@ const eroded = (values: Float32Array, width: number) => {
     const y = Math.floor(at / width);
     let least = Infinity;
 
-    for (let dy = -1; dy <= 1; dy++)
+    for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         const nx = Math.min(Math.max(x + dx, 0), width - 1);
         const ny = Math.min(Math.max(y + dy, 0), height - 1);
 
         least = Math.min(least, values[ny * width + nx]);
       }
+    }
 
     return least;
   });

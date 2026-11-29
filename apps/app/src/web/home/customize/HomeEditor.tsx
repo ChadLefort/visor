@@ -1,6 +1,7 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { HomeCard } from '@visor/shared/home-cards';
-import { type FC, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
+import type { FC } from 'react';
 import * as z from 'zod/mini';
 
 import { useDashboard } from '~/web/data/dashboard';
@@ -8,10 +9,11 @@ import { hiddenBy, useHomeCards } from '~/web/home/home-layout';
 import { useViewsOff } from '~/web/views/useViews';
 
 import { useCardSources } from './card-sources';
-import { type CardChanges } from './CardSettings';
+import type { CardChanges } from './CardSettings';
 import { CustomizeHomeSearchSchema } from './customize-search';
 import { DesktopEditor } from './DesktopEditor';
-import { isDefault, type PlacedCard, showCard, showSystem, sizeCard } from './home-edit';
+import { isDefault, showCard, showSystem, sizeCard } from './home-edit';
+import type { PlacedCard } from './home-edit';
 import { PhoneEditor } from './PhoneEditor';
 import { TopBar } from './TopBar';
 import { cardName, useHomeEdits } from './use-home-edits';
@@ -44,8 +46,9 @@ const usePicked = () => {
   const navigate = useNavigate({ from: '/settings/home' });
 
   const pick = (card: string | undefined) => {
-    if (card !== search.card)
+    if (card !== search.card) {
       void navigate({ search: (previous) => ({ ...previous, card }), replace: true });
+    }
   };
 
   return { wanted: search.card, pick };

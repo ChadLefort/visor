@@ -31,7 +31,7 @@ vite      12347 user   24u  IPv4 0x1236  0t0  TCP *:5173 (LISTEN)`;
 
     expect(result).toHaveLength(3);
     expect(result[0].port).toBe(3000);
-    expect(result[0].pid).toBe(12345);
+    expect(result[0].pid).toBe(12_345);
     expect(result[0].process).toBe('node');
     expect(result[2].process).toBe('vite');
   });
@@ -41,7 +41,7 @@ vite      12347 user   24u  IPv4 0x1236  0t0  TCP *:5173 (LISTEN)`;
 ruby      12346 user   23u  IPv4 0x1235  0t0  TCP *:3001 (LISTEN)
 vite      12347 user   24u  IPv4 0x1236  0t0  TCP *:5173 (LISTEN)`;
 
-    const result = parseLsofOutput(output, ['vite', '^node\\s']);
+    const result = parseLsofOutput(output, ['vite', String.raw`^node\s`]);
 
     expect(result).toHaveLength(2);
     expect(result.find((p) => p.process === 'ruby')).toBeUndefined();
@@ -88,7 +88,7 @@ describe('filterByPortRange', () => {
   });
 
   it('returns all when range covers everything', () => {
-    const result = filterByPortRange(processes, { min: 1, max: 10000 });
+    const result = filterByPortRange(processes, { min: 1, max: 10_000 });
 
     expect(result).toHaveLength(4);
   });
@@ -312,7 +312,7 @@ describe('killProcess', () => {
 
     vi.useFakeTimers();
 
-    const completed = killProcess(12345);
+    const completed = killProcess(12_345);
 
     await advanceTime(0);
     expect(await completed).toEqual({ ok: true, data: { method: 'killed' } });
@@ -332,9 +332,9 @@ describe('killProcess', () => {
     });
 
     const { killProcess } = await import('@visor/cli-shared/utils/process');
-    const completed = killProcess(12345);
+    const completed = killProcess(12_345);
 
-    await advanceTime(2_000);
+    await advanceTime(2000);
     expect(await completed).toEqual({ ok: true, data: { method: 'force killed' } });
     expect(command.mock.calls.some(([, args]) => args[0] === '-9')).toBe(true);
   });
@@ -353,9 +353,9 @@ describe('killProcess', () => {
 
     vi.useFakeTimers();
 
-    const completed = killProcess(12345);
+    const completed = killProcess(12_345);
 
-    await advanceTime(1_000);
+    await advanceTime(1000);
     expect(await completed).toEqual({ ok: true, data: { method: 'killed' } });
     expect(command).toHaveBeenCalledTimes(1);
   });
@@ -369,9 +369,9 @@ describe('killProcess', () => {
     command.mockReset().mockResolvedValue({ exitCode: 0, stdout: '', stderr: '' });
 
     const { killProcess } = await import('@visor/cli-shared/utils/process');
-    const completed = killProcess(12345);
+    const completed = killProcess(12_345);
 
-    await advanceTime(3_000);
+    await advanceTime(3000);
     expect(await completed).toEqual({ ok: false, error: 'Failed to kill process 12345' });
   });
 });

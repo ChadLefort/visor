@@ -50,8 +50,9 @@ Bun.serve({
 `;
 
 afterEach(async () => {
-  for (const directory of directories.splice(0))
+  for (const directory of directories.splice(0)) {
     await rm(directory, { recursive: true, force: true });
+  }
 });
 
 const fixture = async ({ launches = false } = {}) => {

@@ -87,14 +87,17 @@ export const frameUpdateRefusal = (
 ): string | undefined => {
   if (!app) return 'Add the frame app’s APK first.';
 
-  if (frame.build === undefined || !frame.signer)
+  if (frame.build === undefined || !frame.signer) {
     return 'This frame hasn’t said which build it runs. Updates need the native app with updates, installed over USB once.';
+  }
 
-  if (frame.signer !== app.signer)
+  if (frame.signer !== app.signer) {
     return 'Android installs an update only when it’s signed with the same key as the app on the frame, and this APK isn’t.';
+  }
 
-  if (app.versionCode < frame.build)
+  if (app.versionCode < frame.build) {
     return 'This APK is older than the app on the frame, and Android won’t install an older version over a newer one.';
+  }
 
   if (app.versionCode === frame.build && !reinstall) return 'The frame already runs this version.';
 

@@ -99,7 +99,7 @@ const agent: AgentStatus = {
   model: { ...opus, provider: 'fixture', id: 'fixture', name: 'Fixture' },
   thinkingLevel: 'off',
   fast: false,
-  context: { tokens: 0, window: 10000, estimated: false },
+  context: { tokens: 0, window: 10_000, estimated: false },
   quota: { reason: 'Fixture' },
 };
 
@@ -277,9 +277,10 @@ const router = createRouter({
 await client.prefetchQuery(agentDefinitionsOptions(ticket.key));
 await router.load();
 
-if (root)
+if (root) {
   createRoot(root).render(
     <PreferencesProvider>
       <RouterProvider router={router} />
     </PreferencesProvider>,
   );
+}

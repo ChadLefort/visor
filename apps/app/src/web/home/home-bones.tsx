@@ -1,13 +1,8 @@
 import { Bone, lineWidth, range, wave } from '@visor/ui/Skeleton';
 import type { FC, ReactNode } from 'react';
 
-import {
-  type HomeRowKind,
-  inlineReading,
-  rowHeight,
-  rowsThatFit,
-  useHomeCardSize,
-} from './home-card-size';
+import { inlineReading, rowHeight, rowsThatFit, useHomeCardSize } from './home-card-size';
+import type { HomeRowKind } from './home-card-size';
 
 // Draws no icon, so cards sharing it don't change which pages Lucide's icons load with.
 

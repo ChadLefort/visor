@@ -39,8 +39,9 @@ const cleanup = () =>
     await rm(root, { recursive: true, force: true });
   })());
 
-for (const signal of ['SIGINT', 'SIGTERM'] as const)
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => void cleanup().finally(() => process.exit(0)));
+}
 
 try {
   const home = join(root, 'home');
@@ -208,8 +209,9 @@ try {
           (response) => response.ok,
           () => false,
         )
-      )
+      ) {
         return { endpoint };
+      }
 
       await Bun.sleep(250);
     }
@@ -341,8 +343,9 @@ try {
       trash: async (paths) => {
         await mkdir(join(root, 'trash'), { recursive: true });
 
-        for (const path of paths)
+        for (const path of paths) {
           await rename(path, join(root, 'trash', `${crypto.randomUUID()}-${basename(path)}`));
+        }
       },
       mdnsTools: demoMdnsTools,
       ...(linked ? { secrets: demoLinkedSecrets(profile.store) } : {}),
@@ -520,8 +523,9 @@ try {
 
   void mockupShared.then(() => demoIdle(app)).then(() => console.log(DEMO_IDLE));
 
-  if (open && !desktop)
+  if (open && !desktop) {
     Bun.spawn(['/usr/bin/open', origin], { stdout: 'ignore', stderr: 'ignore' });
+  }
 } catch (error) {
   await cleanup();
   throw error;

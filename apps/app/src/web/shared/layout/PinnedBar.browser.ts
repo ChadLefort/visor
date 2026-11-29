@@ -2,7 +2,8 @@ import { join } from 'node:path';
 
 import type { Locator, Page } from '@playwright/test';
 import type { SettingsSnapshot } from '@visor/shared/settings';
-import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import { openSettings } from '~/web/settings/settings-layout.fixture';
@@ -16,8 +17,9 @@ test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true
 const screenshot = async (page: Page, name: string) => {
   const directory = process.env.PHONE_COMPOSER_SCREENSHOT_DIR;
 
-  if (directory)
+  if (directory) {
     await page.screenshot({ path: join(directory, `${name}.png`), animations: 'disabled' });
+  }
 };
 
 const keyboard = async (page: Page, up: boolean) => {
@@ -47,10 +49,11 @@ const openHome = async (page: Page, openFixture: OpenFixture) => {
       return Response.json({ ...todo, id: 'todo-new', title }, { status: 201 });
     }
 
-    if (pathname === '/api/events')
+    if (pathname === '/api/events') {
       return new Response(new ReadableStream(), {
         headers: { 'content-type': 'text/event-stream' },
       });
+    }
 
     return Response.json({ error: 'No live APIs in this fixture' }, { status: 503 });
   });

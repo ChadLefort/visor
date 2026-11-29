@@ -1,5 +1,6 @@
 import { webUrl } from '@visor/shared/wire';
-import { type ILinkProvider, LinkDetector, OSC8LinkProvider, UrlRegexProvider } from 'ghostty-web';
+import { LinkDetector, OSC8LinkProvider, UrlRegexProvider } from 'ghostty-web';
+import type { ILinkProvider } from 'ghostty-web';
 
 type LinkTerminal = ConstructorParameters<typeof OSC8LinkProvider>[0] &
   ConstructorParameters<typeof UrlRegexProvider>[0];
@@ -16,8 +17,9 @@ const webOnly = (provider: ILinkProvider): ILinkProvider => ({
           {
             ...link,
             activate: (event: MouseEvent) => {
-              if (event.ctrlKey || event.metaKey)
+              if (event.ctrlKey || event.metaKey) {
                 window.open(url.href, '_blank', 'noopener,noreferrer');
+              }
             },
           },
         ];
@@ -34,8 +36,9 @@ const webOnly = (provider: ILinkProvider): ILinkProvider => ({
  * a custom protocol handler's, and it has no way to remove them, so the private detector goes.
  */
 export const openWebLinksOnly = (terminal: LinkTerminal) => {
-  if (!Reflect.has(terminal, 'linkDetector'))
+  if (!Reflect.has(terminal, 'linkDetector')) {
     throw new Error('ghostty-web changed; review openWebLinksOnly in terminal-links.ts.');
+  }
 
   const detector = new LinkDetector(terminal);
 

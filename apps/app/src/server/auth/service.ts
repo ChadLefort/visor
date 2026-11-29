@@ -1,12 +1,7 @@
 import { lstat } from 'node:fs/promises';
 
-import {
-  type AuthenticationMetadata,
-  type AuthenticationSource,
-  AuthenticationSourceSchema,
-  type AuthMethods,
-  isPasskeyOriginSupported,
-} from '@visor/shared/auth';
+import { AuthenticationSourceSchema, isPasskeyOriginSupported } from '@visor/shared/auth';
+import type { AuthenticationMetadata, AuthenticationSource, AuthMethods } from '@visor/shared/auth';
 import { isLoopbackHost } from '@visor/shared/network';
 import type { OidcConfigInput } from '@visor/shared/oidc';
 import { RequestError } from '@visor/shared/responses';
@@ -27,19 +22,20 @@ import {
 import { createSqliteFacade } from '~/server/database/sqlite-facade';
 
 import { createClaimStore, verifyPkceS256 } from './claim-store';
-import { type Authentication, createAuthEngine } from './engine';
+import { createAuthEngine } from './engine';
+import type { Authentication } from './engine';
 import { createLaunchClaims } from './launch/launch-claims';
-import {
-  type DeviceOptions,
-  revokeCurrentDeviceCredential,
-  verifyLocalDevice,
-} from './local-device';
+import { revokeCurrentDeviceCredential, verifyLocalDevice } from './local-device';
+import type { DeviceOptions } from './local-device';
 import { disableLocalTrust, forgetTrustedBrowsers, revokeNonLocalSessions } from './local-sessions';
-import { createOidcEngine, type OidcEngine } from './oidc-engine';
-import { createOidcStore, type OidcStore } from './oidc-store';
+import { createOidcEngine } from './oidc-engine';
+import type { OidcEngine } from './oidc-engine';
+import { createOidcStore } from './oidc-store';
+import type { OidcStore } from './oidc-store';
 import { createOwnerPhoto } from './owner-photo';
 import { readOwnerRow } from './owner-store';
-import { createPasskeyEngine, type PasskeyEngine } from './passkey-engine';
+import { createPasskeyEngine } from './passkey-engine';
+import type { PasskeyEngine } from './passkey-engine';
 import { passwordChanged, readPasswordHash } from './passwords/password-hash';
 import { validateLocalOwnerName } from './policy';
 import type { OwnerPrincipal, OwnerSession } from './principal';
@@ -63,17 +59,19 @@ export const assertSafeBinding = (
 
   if (isLoopbackHost(binding.host) && isLoopbackHost(hostname)) return;
 
-  if (protocol !== 'https:')
+  if (protocol !== 'https:') {
     throw new RequestError(
       'invalid-request',
       'Network access needs an https address. Put Visor behind an HTTPS reverse proxy, or share it on this network from Settings.',
     );
+  }
 
-  if (!metadata.passwordConfigured)
+  if (!metadata.passwordConfigured) {
     throw new RequestError(
       'invalid-request',
       'Configure an owner password before enabling network access.',
     );
+  }
 };
 
 type ProfileOptions = {
@@ -109,8 +107,9 @@ const readPrincipal = (store: OwnedStore) =>
   store.access.run(() => {
     const row = readOwnerRow(store);
 
-    if (!row?.username || !row.name)
+    if (!row?.username || !row.name) {
       throw new Error('A named owner must be configured before binding.');
+    }
 
     validateLocalOwnerName({ username: row.username, name: row.name });
 
@@ -122,8 +121,9 @@ const readAuthSecret = async (store: OwnedStore) => {
     () => store.db.select().from(secrets).where(eq(secrets.name, 'betterAuth')).get()?.value,
   );
 
-  if (!secret || !/^[A-Za-z0-9_-]{64}$/.test(secret))
+  if (!secret || !/^[A-Za-z0-9_-]{64}$/.test(secret)) {
     throw new Error('Private authentication configuration is missing.');
+  }
 
   return secret;
 };
@@ -148,8 +148,9 @@ const readOwnerSession = async (
   if (
     context.source === 'trusted-local' &&
     (cameOverNetwork(headers) || !context.deviceId || (await verify()) !== context.deviceId)
-  )
+  ) {
     return null;
+  }
 
   if (context.source === 'password' && !passwordConfigured()) return null;
 
@@ -331,12 +332,13 @@ const verifyTotpOnce = async (
 
   rememberUsedCode(store, principal.id, body.code);
 
-  if (before && twoFactorEnabled(context))
+  if (before && twoFactorEnabled(context)) {
     revokeNonLocalSessions(
       store,
       principal.id,
       ownerSessionIds(context).find((id) => !before.includes(id)),
     );
+  }
 
   return response;
 };
@@ -472,11 +474,12 @@ const setOwnerPassword = (context: AuthContext, headers: Headers, password: stri
   context.facade.transaction(async () => {
     const authenticated = await readOwnerSession(privileged(context), headers);
 
-    if (authenticated?.authSource !== 'trusted-local' || context.passwordConfigured())
+    if (authenticated?.authSource !== 'trusted-local' || context.passwordConfigured()) {
       throw new RequestError(
         'stale',
         'A verified local owner without a configured password is required.',
       );
+    }
 
     await context.engine.setPassword(headers, password);
   });
@@ -490,19 +493,21 @@ const changeOwnerPassword = (
   context.facade.transaction(async () => {
     const authenticated = await readOwnerSession(privileged(context), headers);
 
-    if (!authenticated || !context.passwordConfigured())
+    if (!authenticated || !context.passwordConfigured()) {
       throw new RequestError(
         'authentication-required',
         'Sign in with a configured owner password.',
       );
+    }
 
     try {
       await context.engine.changePassword(headers, currentPassword, newPassword);
     } catch (error) {
-      if (error instanceof APIError && error.body?.code === 'INVALID_PASSWORD')
+      if (error instanceof APIError && error.body?.code === 'INVALID_PASSWORD') {
         throw new RequestError('incorrect-password', 'Current password is incorrect.', {
           cause: error,
         });
+      }
 
       throw new RequestError('internal-error', 'Password could not be changed.', { cause: error });
     }
@@ -526,8 +531,9 @@ const revokeLocalTrust = async (context: AuthContext, headers: Headers) => {
   if (!device) throw new Error('Local device configuration is required to revoke trusted launch.');
 
   await context.facade.transaction(async () => {
-    if (!(await readOwnerSession(privileged(context), headers)))
+    if (!(await readOwnerSession(privileged(context), headers))) {
       throw new Error('An authenticated owner is required.');
+    }
 
     await revokeCurrentDeviceCredential(store, principal.id, device);
 

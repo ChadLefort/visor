@@ -7,7 +7,8 @@ import { useId, useState } from 'react';
 import { Toolbar } from 'react-aria-components';
 
 import type { useComposerDraft } from './composer/useComposerDraft';
-import { type SuggestedReplies as Suggestions, suggestedReplies } from './presentation';
+import { suggestedReplies } from './presentation';
+import type { SuggestedReplies as Suggestions } from './presentation';
 import './assets/suggested-replies.css';
 
 type Draft = ReturnType<typeof useComposerDraft>;
@@ -20,8 +21,9 @@ const ReplyChips: React.FC<ReplyChipsProps> = ({ suggestions, draft: { send, aut
   const [dismissed, setDismissed] = useState(false);
   const heading = useId();
 
-  if (dismissed || !authenticated || (send.variables?.requestId === requestId && !send.isError))
+  if (dismissed || !authenticated || (send.variables?.requestId === requestId && !send.isError)) {
     return null;
+  }
 
   // Headed by the question they answer, or plainly for replies offered before it was asked for.
   // The question is read as their description, as their name says what they are.

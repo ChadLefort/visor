@@ -98,13 +98,14 @@ const open = async (models = createFixtureModels()) => {
           doc.item.status = status;
           doc.item.kind = kind;
 
-          if (report)
+          if (report) {
             doc.item.results.push({
               stage: doc.item.stage,
               outcome: 'blocked',
               summary: 'New blocker',
               recordedAt: new Date().toISOString(),
             });
+          }
         }
       }, context);
     },
@@ -271,7 +272,7 @@ test('snooze persists on the owner, leaves workflow and unseen state alone, and 
   ]);
   await fixture.status(finished, 'completed', 'coding');
 
-  const customUntil = new Date(Date.now() + 5 * 86400_000).toISOString();
+  const customUntil = new Date(Date.now() + 5 * 86_400_000).toISOString();
 
   await snoozeConversation(fixture.app.context, { key: chat.key, until: customUntil });
 
@@ -300,7 +301,7 @@ test('new attention permanently breaks snooze, but the owner can snooze current 
 
   for (const status of ['blocked', 'approval'] as const) {
     await fixture.status(finished, 'running', 'coding');
-    await snoozeConversation(fixture.app.context, { key: chat.key, until: later(86400) });
+    await snoozeConversation(fixture.app.context, { key: chat.key, until: later(86_400) });
     await fixture.status(finished, status, 'coding');
     expect((await fixture.app.dashboard()).tickets[0]?.snoozedUntil).toBeUndefined();
     await fixture.status(finished, 'running', 'coding');
@@ -329,7 +330,7 @@ test('snooze validates times and never mutates a conversation owned by another i
   await expect(
     snoozeConversation(owner.app.context, {
       key: chat.key,
-      until: new Date(Date.now() + 3600_000).toISOString(),
+      until: new Date(Date.now() + 3_600_000).toISOString(),
     }),
   ).rejects.toThrow('Conversation not found');
   await expect(
@@ -425,11 +426,12 @@ test('a chat that ends asking the owner needs them until they answer, not until 
 
   const conversation = await fixture.app.harness.conversation(id, context);
 
-  for (let note = 0; note < 60; note += 1)
+  for (let note = 0; note < 60; note += 1) {
     await conversation?.submit(
       { type: 'write', entry: { kind: 'test.note', data: note } },
       context,
     );
+  }
 
   expect((await fixture.app.dashboard()).chats?.[0]?.question).toBe('Force push now?');
   await markCompletionViewed(fixture.app.context, {

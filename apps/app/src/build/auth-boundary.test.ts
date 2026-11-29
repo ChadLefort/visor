@@ -18,6 +18,7 @@ it('keeps the auth server, Drizzle schema, and owner secrets out of the browser 
     'drizzleAdapter',
     'node:crypto',
     'fixture-only-long-password',
-  ])
+  ]) {
     expect(source).not.toContain(marker);
+  }
 });

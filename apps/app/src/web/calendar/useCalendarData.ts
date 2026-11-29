@@ -1,21 +1,16 @@
 import { today } from '@internationalized/date';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { CalendarInfo } from '@visor/shared/calendar-sources';
-import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
+import { conversationsOf } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 
 import { useDashboard } from '~/web/data/dashboard';
 import { browserTimeZone } from '~/web/shared/time-zone';
 
 import { isShown, useHidden } from './calendar-filter';
-import {
-  type CalendarItem,
-  calendarItems,
-  calendarRange,
-  type CalendarView,
-  lookFinder,
-  selectedDate,
-} from './calendar-items';
+import { calendarItems, calendarRange, lookFinder, selectedDate } from './calendar-items';
+import type { CalendarItem, CalendarView } from './calendar-items';
 import { useCalendarEvent, useCalendarEvents, useCalendars } from './hooks';
 import { useReadable } from './useReadable';
 

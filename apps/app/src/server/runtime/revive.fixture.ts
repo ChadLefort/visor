@@ -1,10 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import {
-  DEFAULT_RESTART_LIMIT,
-  type Storage,
-  type StorageWrite,
-  type TaskId,
-} from '@earendil-works/pi-durable';
+import { DEFAULT_RESTART_LIMIT } from '@earendil-works/pi-durable';
+import type { Storage, StorageWrite, TaskId } from '@earendil-works/pi-durable';
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
 import { commitWrites } from '@earendil-works/pi-durable/testing';
 

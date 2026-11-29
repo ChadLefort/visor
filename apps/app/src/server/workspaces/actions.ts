@@ -1,14 +1,16 @@
 import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
-import { configure, type Conversation, type Harness } from '@earendil-works/pi-durable';
+import { configure } from '@earendil-works/pi-durable';
+import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import type { ConversationSnapshot, RepositoryInput } from '@visor/shared/conversation';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { isChat, requiresRepository, type Ticket } from '@visor/shared/types';
+import { isChat, requiresRepository } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 
 import { projectFolders } from '~/server/chats/projects';
 import { requireProject } from '~/server/repositories/repositories';
 import { ItemDoc, WorkspaceDoc } from '~/server/workflow/documents';
-import { type Engine } from '~/server/workflow/engine';
-import { type Workspaces } from '~/server/workspaces/managed';
+import type { Engine } from '~/server/workflow/engine';
+import type { Workspaces } from '~/server/workspaces/managed';
 
 const context = BACKGROUND_CONTEXT;
 
@@ -30,16 +32,18 @@ const setWorkspaceRuntime = async (
   await harness.commit(async (tx) => {
     const { item } = await tx.doc(ItemDoc, conversation.id);
 
-    if (!item || !isChat(item))
+    if (!item || !isChat(item)) {
       throw new WorkflowControlError(
         'invalid-request',
         'Only chats can change their workspace runtime.',
       );
+    }
 
     const workspace = await tx.doc(WorkspaceDoc, conversation.id);
 
-    if (item.workspace || workspace.workspace)
+    if (item.workspace || workspace.workspace) {
       throw new WorkflowControlError('stale', 'The worktree runtime is already fixed.');
+    }
 
     item.workspaceRuntime = mode;
     item.updatedAt = new Date().toISOString();
@@ -61,14 +65,16 @@ const setRepository = async (
   await harness.commit(async (tx) => {
     const { item } = await tx.doc(ItemDoc, conversation.id);
 
-    if (!item || !requiresRepository(item))
+    if (!item || !requiresRepository(item)) {
       throw new WorkflowControlError('invalid-request', 'Only coding tasks use a repository.');
+    }
 
-    if (item.workspace)
+    if (item.workspace) {
       throw new WorkflowControlError(
         'stale',
         'The worktree already exists, so the repository can no longer change.',
       );
+    }
 
     item.sourceRepo = path;
     await configure(tx, conversation.id, { cwd: path });

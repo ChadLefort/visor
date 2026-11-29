@@ -84,7 +84,8 @@ test.describe('on a phone', () => {
 
     const content = sidebarRoot(page).locator('.sidebar-route-content, .sidebar-priority');
 
-    for (const element of await content.all())
+    for (const element of await content.all()) {
       expect(await element.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    }
   });
 });

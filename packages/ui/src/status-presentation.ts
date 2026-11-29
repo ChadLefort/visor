@@ -3,11 +3,11 @@ import {
   AlertCircle,
   Check,
   LoaderCircle,
-  type LucideIcon,
   MessageCircleQuestion,
   ShieldCheck,
   Square,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 export const TICKET_STATUS = {
   running: { label: 'Running', icon: LoaderCircle },

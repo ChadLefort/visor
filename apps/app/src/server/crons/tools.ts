@@ -1,7 +1,9 @@
 import { defineExtension, defineTool } from '@earendil-works/pi-durable';
-import { obj, type Schema } from '@earendil-works/pi-schema';
+import { obj } from '@earendil-works/pi-schema';
+import type { Schema } from '@earendil-works/pi-schema';
 import { describeSchedule } from '@visor/shared/cron-schedule';
-import { type Cron, CRON_ID, CronInputSchema, SCRIPT_TIMEOUT_MINUTES } from '@visor/shared/crons';
+import { CRON_ID, CronInputSchema, SCRIPT_TIMEOUT_MINUTES } from '@visor/shared/crons';
+import type { Cron } from '@visor/shared/crons';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import * as z from 'zod/mini';
 
@@ -159,7 +161,7 @@ const saveTool = (crons: CronActions) =>
       // A sandboxed chat's crons work in the sandbox too, so it can't schedule its way out.
       const sandboxed = await sandboxedConversation(api, context);
 
-      if (!id)
+      if (!id) {
         return textOutput(
           cronLines(
             await crons.createCron(parseCronInput(merged({}, fields, sandboxed)), undefined, {
@@ -167,6 +169,7 @@ const saveTool = (crons: CronActions) =>
             }),
           ),
         );
+      }
 
       const current = (await crons.listCrons()).find((cron) => cron.id === id);
 
@@ -174,10 +177,11 @@ const saveTool = (crons: CronActions) =>
 
       // Switching alone goes the way the cron's own toggle does, so a sandboxed chat can turn off
       // any cron without pulling it into the sandbox.
-      if (fields.enabled !== undefined && Object.keys(fields).length === 1)
+      if (fields.enabled !== undefined && Object.keys(fields).length === 1) {
         return textOutput(
           cronLines(await crons.setCronEnabled(id, { enabled: fields.enabled }, { sandboxed })),
         );
+      }
 
       return textOutput(
         cronLines(

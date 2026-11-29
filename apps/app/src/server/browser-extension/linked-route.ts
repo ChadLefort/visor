@@ -11,7 +11,8 @@ import { EXTENSION_LINK_OPERATIONS } from '@visor/shared/browser-extension-linke
 import { Hono } from 'hono';
 
 import { noQuery } from '~/lib/http/middleware.server';
-import { linked, type LinkedEnv } from '~/server/link/middleware';
+import { linked } from '~/server/link/middleware';
+import type { LinkedEnv } from '~/server/link/middleware';
 
 import { deliveryFailure } from './delivery-error';
 import { operationBody } from './route';

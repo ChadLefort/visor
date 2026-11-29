@@ -2,7 +2,8 @@ import { isEditable } from '@visor/ui/vim/keys';
 
 import { overSideScroller } from '~/web/shared/layout/side-scroller';
 
-import { classify, releaseOpens, type SheetSide } from './sheet-swipe';
+import { classify, releaseOpens } from './sheet-swipe';
+import type { SheetSide } from './sheet-swipe';
 
 type Drag = {
   x: number;

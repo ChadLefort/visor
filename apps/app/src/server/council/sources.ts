@@ -1,18 +1,22 @@
 import type { Models } from '@earendil-works/pi-ai';
-import { AgentDoc, type AgentState, type ConversationId } from '@earendil-works/pi-durable';
+import { AgentDoc } from '@earendil-works/pi-durable';
+import type { AgentState, ConversationId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import type { CouncilLineup, CouncilSlot } from '@visor/shared/council';
 import type { SettingsValues } from '@visor/shared/settings';
 import { modelReference } from '@visor/shared/types';
 
 import type { FeatureContext } from '~/server/runtime/feature-context';
-import { type DefinitionScope, definitionScope } from '~/server/workflow/definition-catalog';
+import { definitionScope } from '~/server/workflow/definition-catalog';
+import type { DefinitionScope } from '~/server/workflow/definition-catalog';
 import { ItemDoc } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
-import { type AgentDefinition, loadAgentCatalog } from '~/server/workflow/subagents/agent-catalog';
+import { loadAgentCatalog } from '~/server/workflow/subagents/agent-catalog';
+import type { AgentDefinition } from '~/server/workflow/subagents/agent-catalog';
 import { childModel } from '~/server/workflow/subagents/delegation';
 
-import { type CouncilFolders, loadCouncilCatalog } from './catalog';
+import { loadCouncilCatalog } from './catalog';
+import type { CouncilFolders } from './catalog';
 
 const logger = getLogger(['visor', 'council']);
 

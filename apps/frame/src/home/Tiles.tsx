@@ -1,5 +1,6 @@
 import type { FrameEntity } from '@visor/shared/frame';
-import { type CardSize, climateVariant, lightVariant } from '@visor/shared/frame-cards';
+import { climateVariant, lightVariant } from '@visor/shared/frame-cards';
+import type { CardSize } from '@visor/shared/frame-cards';
 import type { FrameIconName } from '@visor/shared/frame-icons';
 import { dimmable } from '@visor/shared/frame-lights';
 

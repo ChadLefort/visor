@@ -1,7 +1,8 @@
 import type { GoogleSettingsView, GoogleUpdate } from '@visor/shared/integrations/google';
 
 import type { GoogleAccount } from './account';
-import { applyGoogleUpdate, type GoogleConfigStore } from './config';
+import { applyGoogleUpdate } from './config';
+import type { GoogleConfigStore } from './config';
 
 type GoogleServiceOptions = { config: GoogleConfigStore; account: GoogleAccount };
 

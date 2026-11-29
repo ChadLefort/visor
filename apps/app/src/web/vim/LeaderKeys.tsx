@@ -2,7 +2,8 @@ import { useCommands, useRegisteredCommands } from '@visor/ui/commands/registry'
 import { useKeybindings } from '@visor/ui/keys/keymap';
 import { WhichKey } from '@visor/ui/vim/WhichKey';
 import { Keyboard } from 'lucide-react';
-import { type FC, lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import type { FC } from 'react';
 
 import { SHOW_KEYS } from './command-ids';
 import { leaderEntries } from './leader-entries';

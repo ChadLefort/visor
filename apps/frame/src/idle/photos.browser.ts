@@ -161,8 +161,9 @@ test('never shows a photo that has not loaded, and skips one that fails', async 
 
           if (style.display === 'none' || style.visibility !== 'visible') continue;
 
-          if (!image.complete || image.naturalWidth === 0)
+          if (!image.complete || image.naturalWidth === 0) {
             seen.push(image.getAttribute('src') ?? '(none)');
+          }
         }
       }
 

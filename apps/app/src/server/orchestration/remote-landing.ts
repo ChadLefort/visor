@@ -7,9 +7,11 @@ import type { LinkedRunBundleRequest } from '@visor/shared/linked-runs';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { captureGit } from '~/server/processes/git';
-import { ItemDoc, type StoredItem } from '~/server/workflow/documents';
+import { ItemDoc } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 
-import { SplitDoc, type StoredRun } from './documents';
+import { SplitDoc } from './documents';
+import type { StoredRun } from './documents';
 import { landBundle } from './run-bundle';
 import type { RunLook } from './run-report';
 import type { RunWatchInput } from './split';
@@ -26,8 +28,8 @@ export type LandingDependencies = {
 const slug = (branch: string) =>
   branch
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replaceAll(/[^a-z0-9]+/g, '-')
+    .replaceAll(/^-+|-+$/g, '')
     .slice(0, 60) || 'run';
 
 const freeName = async (repository: string, base: string) => {
@@ -86,10 +88,11 @@ export const fetchAndLand = async (
       );
 
       // Nothing past the base is no commits; nothing at all for the whole branch is wrong.
-      if (!sent)
+      if (!sent) {
         return full
           ? { refused: 'It sent nothing for the whole branch.' }
           : { empty: true as const };
+      }
 
       const landing = await landBundle({ repository, file, branch, local });
 
@@ -130,8 +133,9 @@ export const landRemote = async (
 
   if (!item || !run || !repository) return look;
 
-  if (run.landed === look.head)
+  if (run.landed === look.head) {
     return { ...look, branch: run.branch ?? look.branch, landed: look.head };
+  }
 
   // A run moving brings its branch here once, as the move goes on; landing it on every look meanwhile
   // would land it again under a new name each time.
@@ -153,8 +157,9 @@ export const landRemote = async (
       : refusedLook(look, landing.refused);
   } catch (error) {
     // The other instance refused it, as one too large to take, rather than being slow or away.
-    if (error instanceof WorkflowControlError && error.code === 'invalid-request')
+    if (error instanceof WorkflowControlError && error.code === 'invalid-request') {
       return refusedLook(look, error.message);
+    }
 
     return unlanded(
       look,

@@ -13,7 +13,8 @@ import { ScopeChanges } from './ChangesTab';
 import type { GitSide } from './git-api';
 import type { GitView } from './git-views';
 import { GitEmpty } from './GitEmpty';
-import { GitPanel, type GitPanelTab, GitTab } from './GitPanel';
+import { GitPanel, GitTab } from './GitPanel';
+import type { GitPanelTab } from './GitPanel';
 import { TreeBones } from './GitSkeletons';
 import { ScopePicker } from './ScopePicker';
 
@@ -45,15 +46,17 @@ const ScopeFiles: FC<ScopeFilesProps> = ({ ticketKey, scope, onOpen }) => {
 
   if (diff.isPending) return <TreeBones label="Reading the diff" />;
 
-  if (diff.error)
+  if (diff.error) {
     return <ErrorNotice retry={() => void diff.refetch()}>{errorText(diff.error)}</ErrorNotice>;
+  }
 
-  if (diff.data && !diff.data.snapshot.available)
+  if (diff.data && !diff.data.snapshot.available) {
     return (
       <GitEmpty icon={GitCommitHorizontal} title="Can't compare">
         <p>{diff.data.snapshot.reason}</p>
       </GitEmpty>
     );
+  }
 
   return (
     <ScopeChanges

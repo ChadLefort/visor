@@ -1,5 +1,6 @@
 import { useRouter } from '@tanstack/react-router';
-import { type FC, type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import type { FC, RefObject } from 'react';
 
 import { closeOpenSheets } from '~/web/dashboard/sheet/sheet-registry';
 
@@ -34,8 +35,9 @@ const useFrameMessages = (url: string | undefined, instances: Instances) => {
   // A frame's own insets are always zero, so it's told this app's once it asks, and again whenever
   // they change.
   const sendInsets = useEffectEvent(() => {
-    if (url && frame.current?.contentWindow && insets.current)
+    if (url && frame.current?.contentWindow && insets.current) {
       frame.current.contentWindow.postMessage(insetsMessage(measureInsets(insets.current)), url);
+    }
   });
 
   const onMessage = useEffectEvent((event: MessageEvent) => {

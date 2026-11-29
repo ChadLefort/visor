@@ -2,7 +2,8 @@ import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { type VoiceClip, VoiceClipSchema } from '@visor/shared/speech';
+import { VoiceClipSchema } from '@visor/shared/speech';
+import type { VoiceClip } from '@visor/shared/speech';
 import { UPLOAD_ID } from '@visor/shared/uploads';
 
 /**

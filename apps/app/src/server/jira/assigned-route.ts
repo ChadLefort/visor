@@ -1,16 +1,17 @@
-import { JIRA_KEY, type JiraBoard } from '@visor/shared/jira-panel';
-import {
-  CreateTicketSchema,
-  type WorkspaceRuntime,
-  WorkspaceRuntimeInputSchema,
-} from '@visor/shared/types';
-import { type Context, Hono } from 'hono';
+import { JIRA_KEY } from '@visor/shared/jira-panel';
+import type { JiraBoard } from '@visor/shared/jira-panel';
+import { CreateTicketSchema, WorkspaceRuntimeInputSchema } from '@visor/shared/types';
+import type { WorkspaceRuntime } from '@visor/shared/types';
+import { Hono } from 'hono';
+import type { Context } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, jsonBody, noQuery, paramOf } from '~/lib/http/middleware.server';
+import { jsonBody, noQuery, paramOf } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import { JiraIntakeError, refreshAssignedTickets } from '~/server/jira/intake.ts';
 import type { JiraReader } from '~/server/jira/jira';
-import { startJiraTicket, type TicketAdmission } from '~/server/jira/runtime';
+import { startJiraTicket } from '~/server/jira/runtime';
+import type { TicketAdmission } from '~/server/jira/runtime';
 
 type AssignedJira = {
   createTicket: TicketAdmission;
@@ -25,8 +26,9 @@ const assignedRefresh = async (app: AssignedJira, c: Context<ApiEnv>) => {
     app.readAssignedJiraTickets(signal),
   );
 
-  if (!(await c.var.authorized()))
+  if (!(await c.var.authorized())) {
     return c.json({ error: 'Sign in to read assigned tickets.' }, 401);
+  }
 
   const started = await app.boardKeys();
 
@@ -56,8 +58,9 @@ const assigned = async <R>(c: Context<ApiEnv>, run: () => Promise<R>) => {
   try {
     return await run();
   } catch (error) {
-    if (!(await c.var.authorized()))
+    if (!(await c.var.authorized())) {
       return c.json({ error: 'Sign in to read or start assigned tickets.' }, 401);
+    }
 
     if (error instanceof JiraIntakeError) return c.json({ error: error.message }, error.status);
 

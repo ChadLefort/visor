@@ -4,7 +4,8 @@ import { instanceColor } from '@visor/shared/instances';
 import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
 import type { LinkedNow } from '@visor/shared/link';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
-import { type NeedDismissal, needDismissal } from '@visor/shared/needs-you-dismissals';
+import { needDismissal } from '@visor/shared/needs-you-dismissals';
+import type { NeedDismissal } from '@visor/shared/needs-you-dismissals';
 import { NeedRowSchema } from '@visor/shared/needs-you-rows';
 import * as z from 'zod/mini';
 
@@ -12,7 +13,8 @@ import { CLOCK, NOW, ticket, todo } from '~/server/frame/today.fixture';
 
 import { issue, jiraDashboard, pull, pulls } from './needs.fixture';
 import pageCases from './row-pages.fixtures.json';
-import { type Clock, needDismissals, needRow, needRows, type NeedsInput } from './rows';
+import { needDismissals, needRow, needRows } from './rows';
+import type { Clock, NeedsInput } from './rows';
 
 const STUDIO = { url: 'https://studio.example.test', name: 'Studio' };
 

@@ -30,8 +30,9 @@ const createFrameListen = (live: HomeAssistantLive, client: HomeAssistantClient,
   const listen = async (chat: string): Promise<FrameListening> => {
     const satellite = idleSatellite(live);
 
-    if (!satellite)
+    if (!satellite) {
       throw new WorkflowControlError('unavailable', 'No voice satellite is free to listen.');
+    }
 
     unlisten(chat);
     follows.set(chat, voice.follow(chat));

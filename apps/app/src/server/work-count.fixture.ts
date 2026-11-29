@@ -1,5 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { MemoryStorage, type Storage } from '@earendil-works/pi-durable';
+import { MemoryStorage } from '@earendil-works/pi-durable';
+import type { Storage } from '@earendil-works/pi-durable';
 
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { parseNewChat } from '~/server/chats/actions';
@@ -9,7 +10,7 @@ import {
   settleChat,
 } from '~/server/runtime/application.fixture';
 import type { Config } from '~/server/runtime/config';
-import { type ApplicationOptions } from '~/server/runtime/options';
+import type { ApplicationOptions } from '~/server/runtime/options';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 import { BoardDoc } from '~/server/workflow/documents';
 
@@ -46,13 +47,14 @@ const countStorage = (storage: Storage = new MemoryStorage()) => {
 
         const result: unknown = Reflect.apply(value, target, args);
 
-        if (property.startsWith('scan') && result instanceof Promise)
+        if (property.startsWith('scan') && result instanceof Promise) {
           void result.then(
             (page: unknown) => {
               if (isPage(page)) rows += page.items.length;
             },
             () => {},
           );
+        }
 
         return result;
       };

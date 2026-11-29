@@ -1,4 +1,5 @@
-import { type ContainerRun, CREDENTIALS_FILE } from './run';
+import { CREDENTIALS_FILE } from './run';
+import type { ContainerRun } from './run';
 
 // The stdin heartbeat survives Docker's missing signal forwarding, including a killed host process group.
 const SUPERVISE = `

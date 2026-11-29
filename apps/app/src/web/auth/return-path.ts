@@ -16,8 +16,9 @@ export const frameReturnPath = (search: string, origin: string) => {
     value.startsWith('//') ||
     value.includes('\\') ||
     SCHEME.test(value)
-  )
+  ) {
     return undefined;
+  }
 
   try {
     const url = new URL(value, origin);

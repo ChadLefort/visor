@@ -3,16 +3,14 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { LSPClient, type Transport } from '@codemirror/lsp-client';
-import { hintLabel, type InlayHint } from '@visor/editor/testing/lsp/inlay-hints.ts';
+import type { LSPClient, Transport } from '@codemirror/lsp-client';
+import { hintLabel } from '@visor/editor/testing/lsp/inlay-hints.ts';
+import type { InlayHint } from '@visor/editor/testing/lsp/inlay-hints.ts';
 import { SessionClient } from '@visor/editor/testing/lsp/session-client.ts';
-import {
-  type DocumentSymbol,
-  fileSymbolRows,
-  type ProjectSymbol,
-  projectSymbolRows,
-} from '@visor/editor/testing/lsp/symbols.ts';
-import { fileEditsOf, type WorkspaceEdit } from '@visor/editor/testing/lsp/workspace-edit.ts';
+import { fileSymbolRows, projectSymbolRows } from '@visor/editor/testing/lsp/symbols.ts';
+import type { DocumentSymbol, ProjectSymbol } from '@visor/editor/testing/lsp/symbols.ts';
+import { fileEditsOf } from '@visor/editor/testing/lsp/workspace-edit.ts';
+import type { WorkspaceEdit } from '@visor/editor/testing/lsp/workspace-edit.ts';
 
 import { languageServer } from '~/server/code/lsp/servers';
 import { createLspSessions } from '~/server/code/lsp/sessions';
@@ -76,8 +74,9 @@ const makeProject = async () => {
     ['src/script.js', SCRIPT],
     ['node_modules/hidden-package/index.d.ts', HIDDEN_TYPES],
     ['node_modules/hidden-package/package.json', HIDDEN_PACKAGE],
-  ] as const)
+  ] as const) {
     await writeFile(join(folder, path), text);
+  }
 
   return folder;
 };

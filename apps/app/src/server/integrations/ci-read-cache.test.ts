@@ -5,7 +5,7 @@ import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/conte
 import { createCiReadCache } from './ci-read-cache';
 
 it('close drains cancelled producers even after their last caller evicts the cache entry', async () => {
-  const cache = createCiReadCache<string>(1000, 10000);
+  const cache = createCiReadCache<string>(1000, 10_000);
   const entered = Promise.withResolvers<void>();
   const cleaning = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
@@ -84,7 +84,7 @@ it('reuses a settled read until it is refreshed or expires', async () => {
   vi.useFakeTimers();
   spyOn(performance, 'now').mockImplementation(() => Date.now());
 
-  const cache = createCiReadCache<string>(40, 10000);
+  const cache = createCiReadCache<string>(40, 10_000);
   const signal = new AbortController().signal;
   let loads = 0;
   const load = async () => `read ${++loads}`;
@@ -105,7 +105,7 @@ it('reuses a settled read until it is refreshed or expires', async () => {
 });
 
 it('shares one read between callers and keeps it going while any of them waits', async () => {
-  const cache = createCiReadCache<string>(1000, 10000);
+  const cache = createCiReadCache<string>(1000, 10_000);
   const release = Promise.withResolvers<void>();
   const first = new AbortController();
   let loads = 0;

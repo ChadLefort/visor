@@ -1,19 +1,23 @@
-import { type QueryClient, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { copyText } from '@visor/ui/useCopy';
-import { type FC, type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { cachedConversation, useArchiveConversations } from '~/web/archive/archive';
 import { ticketLinksOptions } from '~/web/ci/queries';
-import { BulkMenu, type BulkRequest } from '~/web/conversation-list/bulk';
+import { BulkMenu } from '~/web/conversation-list/bulk';
+import type { BulkRequest } from '~/web/conversation-list/bulk';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { useSnoozeConversations } from '~/web/notifications/snooze';
 import { SnoozeDialog } from '~/web/notifications/SnoozeDialog';
 import { useSetPins } from '~/web/pins/hooks';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
-import { bulkMenuSections, type Picked, pickedItems } from './menu';
+import { bulkMenuSections, pickedItems } from './menu';
+import type { Picked } from './menu';
 import { RemoveSelected } from './RemoveSelected';
 
 type BulkDialog = { kind: 'snooze' | 'remove'; items: readonly Picked[]; current: string };

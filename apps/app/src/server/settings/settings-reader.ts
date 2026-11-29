@@ -1,18 +1,19 @@
-import { type Stats } from 'node:fs';
+import type { Stats } from 'node:fs';
 import { lstat, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 import {
-  type Appearance,
   AppearanceSchema,
   DEFAULT_APPEARANCE,
   parseAppearance,
 } from '@visor/shared/appearance/themes';
+import type { Appearance } from '@visor/shared/appearance/themes';
 import { isRecord } from '@visor/shared/json-shape';
 import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
-import { type SettingsFile, settingsFileProblem } from '@visor/shared/settings-file';
+import { settingsFileProblem } from '@visor/shared/settings-file';
+import type { SettingsFile } from '@visor/shared/settings-file';
 import { eq } from 'drizzle-orm';
 import * as z from 'zod/mini';
 
@@ -21,12 +22,12 @@ import { settings } from '~/server/database/schema';
 
 import {
   CONFIG_VERSION,
-  type ConfigContents,
   ConfigFileError,
   parseConfig,
   problemAt,
   readConfigFile,
 } from './config-file';
+import type { ConfigContents } from './config-file';
 import { readLocalFile, writeLocalFile } from './local-file';
 import { CONFIG_FILE, LOCAL_FILE } from './machine-settings';
 import { splitSettings } from './scope';
@@ -87,20 +88,22 @@ const valuesOf = (contents: ConfigContents, text: string, local: Record<string, 
     }
   })();
 
-  if (contents.appearance !== undefined && !isRecord(contents.appearance))
+  if (contents.appearance !== undefined && !isRecord(contents.appearance)) {
     throw problemAt(text, ['appearance'], '"appearance" must be an object.');
+  }
 
   const appearance = z.safeParse(AppearanceSchema, {
     ...DEFAULT_APPEARANCE,
     ...contents.appearance,
   });
 
-  if (!appearance.success)
+  if (!appearance.success) {
     throw problemAt(
       text,
       ['appearance', ...issuePath(appearance.error)],
       'Pick a theme there is, and give custom themes a name and full colors.',
     );
+  }
 
   return { settings: stored, appearance: appearance.data };
 };
@@ -187,8 +190,9 @@ const report = (
     previous?.message === problem.message &&
     previous.line === problem.line &&
     previous.column === problem.column
-  )
+  ) {
     return;
+  }
 
   logger.warning('Kept the last settings that read: {problem}', {
     problem: settingsFileProblem(describe(config, problem)),
@@ -213,8 +217,9 @@ const readFiles = async (place: SettingsPlace, previous: Loaded | undefined): Pr
     const file = await readConfigFile(config, uid);
 
     // A missing file on an existing profile may be mid-stow; keep last good values instead of resetting.
-    if (!file && saved)
+    if (!file && saved) {
       throw new ConfigFileError("It's missing. Visor keeps the last settings until it's back.");
+    }
 
     const text = file?.text ?? '';
     const contents = parseConfig(text);

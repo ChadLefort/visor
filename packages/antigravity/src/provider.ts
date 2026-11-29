@@ -153,10 +153,11 @@ export const antigravityProvider: Provider<'antigravity-acp'> = {
 
     const { ensureReady, provider } = await loadAntigravityBackend();
 
-    if (context.credential)
+    if (context.credential) {
       await ensureReady().catch((error: unknown) => {
         logger.warn("The Antigravity server couldn't be updated: {error}", { error });
       });
+    }
 
     await provider.refreshModels?.({
       ...context,

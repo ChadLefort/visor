@@ -6,7 +6,8 @@ import { WorkflowControlError } from '@visor/shared/responses';
 
 import { TombstonesDoc } from '~/server/planning/tombstones';
 
-import { bumpRevision, type StoredTodo } from './documents';
+import { bumpRevision } from './documents';
+import type { StoredTodo } from './documents';
 
 // The repeat's date after the completed occurrence's, from that occurrence alone, so every linked
 // instance that completes it makes the same next one however late. One completed overdue brings

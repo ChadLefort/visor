@@ -1,13 +1,10 @@
 import type { CronRun } from '@visor/shared/crons';
 import type { Dashboard } from '@visor/shared/dashboard';
-import { hasAnswered, needsOwnerDecision, type Ticket } from '@visor/shared/types';
+import { hasAnswered, needsOwnerDecision } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 
-import {
-  applyFilter,
-  countFilters,
-  type FilterDef,
-  includesText,
-} from '~/web/shared/filters/filters';
+import { applyFilter, countFilters, includesText } from '~/web/shared/filters/filters';
+import type { FilterDef } from '~/web/shared/filters/filters';
 
 export type CronConversation = { chat: Ticket; name: string; run?: CronRun };
 

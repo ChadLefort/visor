@@ -8,8 +8,9 @@ import { createJiraSiteReader, parseJiraLogin, parseJiraServer } from './site-me
 const directories: string[] = [];
 
 afterEach(async () => {
-  for (const directory of directories.splice(0))
+  for (const directory of directories.splice(0)) {
     await rm(directory, { recursive: true, force: true });
+  }
 });
 
 it('selects only one top-level server scalar and returns only its HTTPS origin', () => {
@@ -33,9 +34,10 @@ it('selects only one top-level server scalar and returns only its HTTPS origin',
     'server: *secret\nsecret: &secret https://jira.example.test',
     'server: [https://jira.example.test]',
     'server: |\n  https://jira.example.test',
-    `server: https://jira.example.test\n${'x'.repeat(65536)}`,
-  ])
+    `server: https://jira.example.test\n${'x'.repeat(65_536)}`,
+  ]) {
     expect(parseJiraServer(raw)).toBeUndefined();
+  }
 });
 
 it('never opens a default or real config and supports an injected reader', async () => {
@@ -102,7 +104,7 @@ it('reads only bounded temporary config files and fails closed on missing metada
   const read = createJiraSiteReader({ configPath: path });
 
   expect(await read()).toBe('https://jira.example.test');
-  await writeFile(path, 'server: https://jira.example.test\n' + 'x'.repeat(65536));
+  await writeFile(path, 'server: https://jira.example.test\n' + 'x'.repeat(65_536));
   expect(await read()).toBeUndefined();
   expect(
     await createJiraSiteReader({ configPath: join(directory, 'missing.yml') })(),

@@ -2,13 +2,10 @@ import {
   APPLY_SLOT,
   COUNCIL_REVIEWER_LIMIT,
   COUNCIL_WORKER_LIMIT,
-  type CouncilLineup,
-  type CouncilMember,
-  type CouncilSlot,
-  type EditCouncil,
   EditCouncilSchema,
   slotId,
 } from '@visor/shared/council';
+import type { CouncilLineup, CouncilMember, CouncilSlot, EditCouncil } from '@visor/shared/council';
 
 export type Part = 'workers' | 'reviewers';
 

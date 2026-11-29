@@ -2,7 +2,8 @@ import { fileURLToPath } from 'node:url';
 
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import react from '@vitejs/plugin-react';
-import { type Connect, defineConfig, type Plugin, type UserConfig } from 'vite';
+import { defineConfig } from 'vite';
+import type { Connect, Plugin, UserConfig } from 'vite';
 
 import { cssOptions } from './src/build/css.ts';
 import { diffJavaScriptHighlighter, diffWorkerSingleCopy } from './src/build/diff-highlighter.ts';
@@ -11,10 +12,11 @@ import { reactCompilerOptions } from './src/build/react-compiler.ts';
 import { externalizeServerPackages, RESOURCE_PACKAGES } from './src/build/server-externals.ts';
 import { sqlText } from './src/build/sql-text.ts';
 import { textImports } from './src/build/text-imports.ts';
+import type * as RuntimeModule from './src/lib/runtime.server.ts';
 import { isLocalLaunchPath } from './src/server/auth/launch/local-launch-route.ts';
 import { rejectUntrustedRequest } from './src/server/auth/request-policy.ts';
 
-type Runtime = typeof import('./src/lib/runtime.server.ts');
+type Runtime = typeof RuntimeModule;
 
 type RuntimeConfig = ReturnType<Runtime['getRuntimeConfig']>;
 
@@ -29,10 +31,13 @@ const trustedRequestGate =
 
     const headers = new Headers({ host: request.headers.host ?? '' });
 
-    if (request.headers.origin) headers.set('origin', request.headers.origin);
+    if (request.headers.origin) {
+      headers.set('origin', request.headers.origin);
+    }
 
-    if (typeof request.headers['sec-fetch-site'] === 'string')
+    if (typeof request.headers['sec-fetch-site'] === 'string') {
       headers.set('sec-fetch-site', request.headers['sec-fetch-site']);
+    }
 
     const rejected = rejectUntrustedRequest(
       new Request(config.origin, { headers, method: request.method }),
@@ -56,7 +61,9 @@ const lifecyclePlugin = (
 ): Plugin => ({
   name: 'visor-lifecycle',
   configureServer(server) {
-    if (config) server.middlewares.use(trustedRequestGate(config));
+    if (config) {
+      server.middlewares.use(trustedRequestGate(config));
+    }
 
     runtime?.onRuntimeClose(() => server.close());
 
@@ -196,7 +203,7 @@ const CHUNK_GROUPS = [
     name: 'icons',
     test: /\/node_modules\/lucide-react\/dist\/esm\/icons\//,
     entriesAware: true,
-    entriesAwareMergeThreshold: 8_000,
+    entriesAwareMergeThreshold: 8000,
   },
 ];
 
@@ -205,7 +212,9 @@ const buildOptions = (): UserConfig['build'] => ({
     // What the React Compiler reports fails the build, since a component it can't compile is left
     // without its memoization. `bun run app:compiler` runs the same compiler over the same code.
     onLog(level, log, handler) {
-      if (log.plugin === 'vite:react-compiler') throw new Error(`React Compiler: ${log.message}`);
+      if (log.plugin === 'vite:react-compiler') {
+        throw new Error(`React Compiler: ${log.message}`);
+      }
 
       handler(level, log);
     },

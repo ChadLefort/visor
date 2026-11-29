@@ -1,20 +1,9 @@
-import {
-  FRAME_GRID,
-  FRAME_PANEL,
-  type FrameLayout,
-  type FrameWeatherNow,
-} from '@visor/shared/frame';
+import { FRAME_GRID, FRAME_PANEL } from '@visor/shared/frame';
+import type { FrameLayout, FrameWeatherNow } from '@visor/shared/frame';
 import { frameCondition } from '@visor/shared/frame-conditions';
 import type { FrameIconName } from '@visor/shared/frame-icons';
-import {
-  type CSSProperties,
-  type FC,
-  type ReactNode,
-  type Ref,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties, FC, ReactNode, Ref } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 
 import { useNow } from '~/web/shared/useNow';
@@ -134,7 +123,7 @@ const AreaChips: FC<{
     ...rooms,
   ];
 
-  if (!onArea)
+  if (!onArea) {
     return (
       <div className="frame-stage-chips" aria-hidden="true">
         {items.map((room) => (
@@ -145,6 +134,7 @@ const AreaChips: FC<{
         ))}
       </div>
     );
+  }
 
   return (
     <ToggleButtonGroup

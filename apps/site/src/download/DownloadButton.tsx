@@ -3,7 +3,8 @@ import { Download } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import { Link } from 'react-aria-components';
 
-import { detectPlatform, type Platform } from './platform';
+import { detectPlatform } from './platform';
+import type { Platform } from './platform';
 import type { Downloads } from './release';
 
 const LABEL: Record<Platform, string> = {

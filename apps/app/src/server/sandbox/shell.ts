@@ -9,7 +9,8 @@ import { canonicalPath } from '~/server/files/access';
 import { safeEnvironment } from '~/server/processes/environment';
 import { absoluteFolders } from '~/server/setup/search-path';
 
-import { compileSandboxRules, everCompiled, type SandboxRule } from './rules';
+import { compileSandboxRules, everCompiled } from './rules';
+import type { SandboxRule } from './rules';
 
 export type Sandbox =
   | {
@@ -46,8 +47,9 @@ const ownProcesses = (binary: string) => {
 };
 
 export const findSandbox = (platform: NodeJS.Platform = process.platform): Sandbox | undefined => {
-  if (platform === 'darwin')
+  if (platform === 'darwin') {
     return existsSync(SANDBOX_EXEC) ? { kind: 'seatbelt', binary: SANDBOX_EXEC } : undefined;
+  }
 
   if (platform !== 'linux') return undefined;
 
@@ -128,7 +130,8 @@ const bwrapArguments = (rules: readonly SandboxRule[], alone: readonly string[] 
   }),
 ];
 
-const sbplString = (value: string) => `"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
+const sbplString = (value: string) =>
+  `"${value.replaceAll('\\', String.raw`\\`).replaceAll('"', String.raw`\"`)}"`;
 
 // Seatbelt prefers narrower operations; naming all three lets later path rules win.
 const OPERATIONS = ['file*', 'file-read*', 'file-write*'] as const;

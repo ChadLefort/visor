@@ -4,19 +4,17 @@ import {
   count,
   DIRTY,
   dirty,
-  type Kind,
   localBranch,
   mergeConflicts,
   NO_EDITOR,
   operationBlocking,
   outcome,
   plan,
-  type PlanContext,
-  type Planner,
   plural,
   refusal,
   singleParent,
 } from './plan';
+import type { Kind, PlanContext, Planner } from './plan';
 
 const switchArgs = async (context: PlanContext, name: string) => {
   const found = context.refs.refs.find((ref) => ref.name === name);
@@ -48,8 +46,9 @@ export const checkout: Planner<Kind<'checkout'>> = async (context, { ref }) => {
 
   if (!target) return refusal(summary, `There's nothing called ${ref}.`);
 
-  if (target.branch?.current)
+  if (target.branch?.current) {
     return refusal(summary, `${target.branch.name} is checked out already.`);
+  }
 
   const elsewhere = checkedOutElsewhere(target.branch?.worktree);
 
@@ -81,13 +80,14 @@ export const revert: Planner<Kind<'revert'>> = async (context, { commit }) => {
 
   const checked = await singleParent(git, commit);
 
-  if ('error' in checked)
+  if ('error' in checked) {
     return refusal(
       summary,
       checked.error === 'merge'
         ? 'A merge commit can’t be reverted this way.'
         : `There's no commit ${short} here, or it has nothing before it.`,
     );
+  }
 
   return plan({
     summary,

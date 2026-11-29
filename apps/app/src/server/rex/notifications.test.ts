@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
 
 import type { PushNotice } from '@visor/shared/push';
-import { rexPaneKey, type RexSessions, type RexStatus } from '@visor/shared/rex';
+import { rexPaneKey } from '@visor/shared/rex';
+import type { RexSessions, RexStatus } from '@visor/shared/rex';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import type { RexPaneInfo, RexStatusListener } from './bridge';
@@ -254,7 +255,7 @@ test('notifies once per transition into blocked, skips seeded/viewed/transient b
       return false;
     },
     debounceMs: 15,
-    reconnectMs: 1_000,
+    reconnectMs: 1000,
   });
 
   const flushThroughMascot = async () => {

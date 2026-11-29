@@ -8,7 +8,8 @@ import type { BrowserContext, Page } from '@playwright/test';
 import { PopupResponseSchema } from '@visor/browser-extension/src/popup-protocol';
 import { EXTENSION_DELIVERY_ERRORS, ExtensionPickSchema } from '@visor/shared/browser-extension';
 
-import { expect, type Loaded, test } from './loaded-extension.fixture';
+import { expect, test } from './loaded-extension.fixture';
+import type { Loaded } from './loaded-extension.fixture';
 
 const button = (page: Page, label: string) =>
   page.getByRole('button', { name: label, exact: true });
@@ -105,8 +106,9 @@ const inspectCapture = async (desktop: Page, { source }: Loaded) => {
     const context = canvas.getContext('2d');
     const button = document.querySelector('#pick-me');
 
-    if (!context || !button)
+    if (!context || !button) {
       throw new Error('Capture inspection needs a canvas and source button.');
+    }
 
     context.drawImage(image, 0, 0);
 
@@ -271,7 +273,7 @@ loadedTest(
 test.describe('with loopback granted', () => {
   test.use({ grantFixtureHost: true });
 
-  for (const deviceScaleFactor of [1, 2])
+  for (const deviceScaleFactor of [1, 2]) {
     test.describe(`at DPR ${deviceScaleFactor}`, () => {
       test.use({ deviceScaleFactor });
 
@@ -337,8 +339,9 @@ test.describe('with loopback granted', () => {
             'Keep my unsent draft.',
           );
 
-          if (process.env.EXTENSION_FIXTURE_EVIDENCE === '1')
+          if (process.env.EXTENSION_FIXTURE_EVIDENCE === '1') {
             await saveEvidence(desktop, keyboardPopup, deviceScaleFactor);
+          }
 
           const beforeFull = await picks(desktop, '.map(pick => pick.id)');
 
@@ -381,6 +384,7 @@ test.describe('with loopback granted', () => {
         },
       );
     });
+  }
 
   loadedTest(
     'a code generated in Settings pairs and captures without changing the desktop receiver',
@@ -483,8 +487,9 @@ test.describe('with loopback granted', () => {
         document.querySelector('#pick-me')?.addEventListener('click', (event) => {
           const button = event.currentTarget;
 
-          if (button instanceof HTMLElement)
+          if (button instanceof HTMLElement) {
             button.dataset.clicks = String(Number(button.dataset.clicks ?? 0) + 1);
+          }
         });
       });
 

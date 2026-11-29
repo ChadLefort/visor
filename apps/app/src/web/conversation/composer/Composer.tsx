@@ -1,16 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePendingSnippets } from '@visor/editor/comments/snippets';
-import { conversationFolder, type FileMention } from '@visor/shared/code/file-mentions';
+import { conversationFolder } from '@visor/shared/code/file-mentions';
+import type { FileMention } from '@visor/shared/code/file-mentions';
 import type { AgentStatus } from '@visor/shared/conversation';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
-import { agentToken, type MessageIntent, messageIntent } from '@visor/shared/mentions';
+import { agentToken, messageIntent } from '@visor/shared/mentions';
+import type { MessageIntent } from '@visor/shared/mentions';
 import type { ShellCommand } from '@visor/shared/shell-command';
-import { isChat, type Ticket } from '@visor/shared/types';
+import { isChat } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
 import { useVimToggle } from '@visor/ui/vim/preference';
 import { Archive, ArchiveRestore } from 'lucide-react';
-import { type FormEvent, type ReactNode, useEffect } from 'react';
+import { useEffect } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 
 import { PickChips } from '~/web/browser/PickChips';
 import { pendingPicks, usePendingPicks } from '~/web/browser/picks';
@@ -120,8 +124,9 @@ const useComposerCommands = ({
       btw: (question) => btw.mutate(question),
       // A command's message is sent once, so it needs no retry id.
       send: (text) => {
-        if (text && authenticated && !send.isPending)
+        if (text && authenticated && !send.isPending) {
           send.mutate({ content: text, requestId: crypto.randomUUID(), images, fileMentions });
+        }
       },
       setThinking: (thinkingLevel) => picks.thinking(agent, thinkingLevel),
       thinkingShown,
@@ -129,7 +134,7 @@ const useComposerCommands = ({
       ...(toggleVim ? { toggleVim } : {}),
       voice,
       runSkill: (name, request) => {
-        if (authenticated && !send.isPending)
+        if (authenticated && !send.isPending) {
           send.mutate({
             content: `/skill:${name}${request ? ` ${request}` : ''}`,
             requestId: crypto.randomUUID(),
@@ -137,6 +142,7 @@ const useComposerCommands = ({
             fileMentions,
             picks: pendingPicks(ticket.key),
           });
+        }
       },
     },
     skills,
@@ -169,12 +175,13 @@ const stopControl = (
   busy: boolean,
   { command, stop, active }: ShellStopControl,
 ) => {
-  if (command && (active || !busy))
+  if (command && (active || !busy)) {
     return {
       onStop: () => stop.mutate(command.requestId),
       stopLabel: 'Stop command',
       isStopping: stop.isPending,
     };
+  }
 
   if (!busy) return undefined;
 

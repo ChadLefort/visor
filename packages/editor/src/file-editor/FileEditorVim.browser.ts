@@ -10,7 +10,9 @@ const promptBox = (page: Page) =>
     const input = box?.querySelector('input');
     const icon = box?.querySelector('.file-editor-prompt-icons');
 
-    if (!box || !editor || !input || !icon) return null;
+    if (!box || !editor || !input || !icon) {
+      return null;
+    }
 
     const { top, height } = box.getBoundingClientRect();
     const around = editor.getBoundingClientRect();
@@ -190,8 +192,9 @@ test('the editor sits on the same panel color as the Code view', async ({ page, 
   await openEditor();
   expect(
     await page.evaluate(() => {
-      const probe = document.body.appendChild(document.createElement('div'));
+      const probe = document.createElement('div');
 
+      document.body.append(probe);
       probe.style.background = 'var(--panel)';
 
       const panel = getComputedStyle(probe).backgroundColor;
@@ -213,7 +216,9 @@ test('Esc in normal mode stays in the file', async ({ page, openEditor }) => {
   await openEditor();
   await page.evaluate(() =>
     document.body.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') Object.assign(globalThis, { escaped: true });
+      if (event.key === 'Escape') {
+        Object.assign(globalThis, { escaped: true });
+      }
     }),
   );
   await page.keyboard.press('Escape');
@@ -295,8 +300,9 @@ test('which-key offers what can finish a half-typed command', async ({ page, ope
   await openEditor();
   await page.keyboard.type('g');
 
-  for (const key of ['d', 'c', 'g', 'u'])
+  for (const key of ['d', 'c', 'g', 'u']) {
     await expect(whichKey(page).getByText(key, { exact: true })).toBeVisible();
+  }
 
   await page.keyboard.press('Escape');
   await expect(whichKey(page)).toHaveCount(0);

@@ -58,7 +58,7 @@ export default defineConfig({
             cwd: 'apps/app',
             wait: { stdout: /^Storybook: (?<visor_e2e_storybook>http:\S+?)\/?$/m },
             reuseExistingServer: false,
-            gracefulShutdown: { signal: 'SIGTERM' as const, timeout: 5_000 },
+            gracefulShutdown: { signal: 'SIGTERM' as const, timeout: 5000 },
           },
         ]
       : []),

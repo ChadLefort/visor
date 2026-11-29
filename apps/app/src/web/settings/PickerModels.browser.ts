@@ -3,7 +3,8 @@ import type { ModelCatalog, ModelVisibility } from '@visor/shared/conversation';
 import type { ChosenModels } from '@visor/shared/models/model-preferences';
 import { isOffered } from '@visor/shared/models/model-preferences';
 import type { ModelOption } from '@visor/shared/types';
-import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
 import { openSettings } from './settings-layout.fixture';

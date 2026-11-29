@@ -1,29 +1,26 @@
 import { basename } from 'node:path';
 
-import {
-  type ImageAttachment,
-  ImageAttachmentSchema,
-  MAX_IMAGES,
-} from '@visor/shared/images/attachments';
+import { ImageAttachmentSchema, MAX_IMAGES } from '@visor/shared/images/attachments';
+import type { ImageAttachment } from '@visor/shared/images/attachments';
 import {
   ActionRowBuilder,
   AttachmentBuilder,
   ButtonBuilder,
-  type ButtonInteraction,
   ButtonStyle,
   ChannelType,
   Client,
   ComponentType,
   Events,
   GatewayIntentBits,
-  type Message,
   MessageFlags,
   Partials,
 } from 'discord.js';
+import type { ButtonInteraction, Message } from 'discord.js';
 import * as z from 'zod';
 
 import { readAccess } from '~/server/files/access';
-import { accessTo, type SandboxRule } from '~/server/sandbox/rules';
+import { accessTo } from '~/server/sandbox/rules';
+import type { SandboxRule } from '~/server/sandbox/rules';
 import type { Spoken } from '~/server/speech/speech';
 
 import type {
@@ -118,8 +115,9 @@ const settledRows = (interaction: ButtonInteraction, chosen: boolean) =>
 const textChannel = async (client: Client, id: string) => {
   const channel = await client.channels.fetch(id);
 
-  if (!channel?.isSendable() || !channel.isTextBased())
+  if (!channel?.isSendable() || !channel.isTextBased()) {
     throw new Error("Visor can't post in that Discord channel.");
+  }
 
   return channel;
 };
@@ -151,8 +149,12 @@ const inbound = async (client: Client, message: Message): Promise<DiscordInbound
 };
 
 const failedDownload = async (client: Client, message: Message, error: unknown) => {
-  if (message.channel.type !== ChannelType.DM && !message.mentions.users.has(client.user?.id ?? ''))
+  if (
+    message.channel.type !== ChannelType.DM &&
+    !message.mentions.users.has(client.user?.id ?? '')
+  ) {
     return;
+  }
 
   const reason = error instanceof Error ? error.message : 'Something went wrong.';
 
@@ -253,8 +255,9 @@ const sendVoice = async (
 const openThread = async (client: Client, channelId: string, name: string, messageId?: string) => {
   const channel = await client.channels.fetch(channelId);
 
-  if (channel?.type !== ChannelType.GuildText)
+  if (channel?.type !== ChannelType.GuildText) {
     throw new Error('Visor can only open threads in server text channels.');
+  }
 
   if (messageId) return (await (await channel.messages.fetch(messageId)).startThread({ name })).id;
 

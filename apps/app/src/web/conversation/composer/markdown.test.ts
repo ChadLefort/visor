@@ -13,7 +13,7 @@ const draw = (doc: string, cursor = doc.length) => {
   });
 
   // Creating a state parses only as far as a short time budget allows, which a busy machine can cut short.
-  ensureSyntaxTree(created, doc.length, 5_000);
+  ensureSyntaxTree(created, doc.length, 5000);
 
   const state = created.update({}).state;
   const drawn: string[] = [];

@@ -5,18 +5,20 @@ import {
   CodeCopySchema,
   CodeDoneSchema,
   CodeEditorConfigSchema,
-  type CodeFileSaveRequest,
   CodeFileSchema,
   CodeFoldersSchema,
-  type CodeGrepOptions,
   CodeHeadSchema,
   CodeLintReportSchema,
-  type CodeReplaceFile,
   CodeReplaceResultsSchema,
-  type CodeSearchMode,
   CodeSearchSchema,
   CodeTextFileSchema,
   CodeTreeSchema,
+} from '@visor/shared/code/code';
+import type {
+  CodeFileSaveRequest,
+  CodeGrepOptions,
+  CodeReplaceFile,
+  CodeSearchMode,
 } from '@visor/shared/code/code';
 import { editorApiPath } from '@visor/shared/code/paths';
 import { post, request } from '@visor/ui/api';
@@ -78,7 +80,7 @@ export const codeSearchOptions = (
     // Another folder's results would open the same path in this one.
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[2] === folder ? previous : undefined,
-    staleTime: 5_000,
+    staleTime: 5000,
     retry: false,
   });
 
@@ -95,7 +97,7 @@ export const codeFileOptions = (folder: string, path: string) =>
     queryKey: [...codeKeys.files(folder), path],
     queryFn: ({ signal }) => readCodeFile(folder, path, signal),
     placeholderData: keepPreviousData,
-    staleTime: 5_000,
+    staleTime: 5000,
     retry: false,
   });
 

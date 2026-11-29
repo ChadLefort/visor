@@ -1,11 +1,6 @@
 import { afterEach, expect, it } from 'bun:test';
-import {
-  createHash,
-  createSign,
-  generateKeyPairSync,
-  type KeyObject,
-  randomBytes,
-} from 'node:crypto';
+import { createHash, createSign, generateKeyPairSync, randomBytes } from 'node:crypto';
+import type { KeyObject } from 'node:crypto';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import { EMPTY_OIDC_STATUS } from '@visor/shared/oidc';

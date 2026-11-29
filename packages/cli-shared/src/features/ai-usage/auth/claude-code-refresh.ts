@@ -72,8 +72,9 @@ const saveRefresh = (
   if (
     current.claudeAiOauth.accessToken !== used.claudeAiOauth.accessToken ||
     current.claudeAiOauth.refreshToken !== used.claudeAiOauth.refreshToken
-  )
+  ) {
     return toLogin(current);
+  }
 
   // A refresh can rotate the refresh token, which signs Claude Code out unless it's written back.
   const next = {

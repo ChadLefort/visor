@@ -1,10 +1,11 @@
 import { createModels } from '@earendil-works/pi-ai/models';
-import {
-  type FauxModelDefinition,
-  fauxProvider,
-  type FauxResponseFactory,
+import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
+import type {
+  FauxModelDefinition,
+  FauxResponseFactory,
 } from '@earendil-works/pi-ai/providers/faux';
-import { type ProviderUsageAccount, usageResetLabel } from '@visor/shared/models/provider-usage';
+import { usageResetLabel } from '@visor/shared/models/provider-usage';
+import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 
 import type { ApplicationModelsOptions } from '~/server/models/model-runtime';
 import { usageAccountsPath } from '~/server/models/usage/copilot-source';

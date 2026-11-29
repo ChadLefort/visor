@@ -231,8 +231,9 @@ describe('Jira handoffs before QA', () => {
   });
 
   test('assignment alone and other statuses need nothing, nor does done work', () => {
-    for (const status of ['To Do', 'In Progress', 'In QA', 'Ready to Release'])
+    for (const status of ['To Do', 'In Progress', 'In QA', 'Ready to Release']) {
       expect(items([issue({ status })], [pull()])).toEqual([]);
+    }
 
     expect(items([issue({ statusCategory: 'done' })], [pull()])).toEqual([]);
     expect(items(undefined, undefined)).toEqual([]);

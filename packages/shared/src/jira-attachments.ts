@@ -2,7 +2,8 @@
 // attachment, and carries the file's name as `attrs.alt`. The issue's `attachment` field lists
 // each file's numeric id, name and type, so an image is the one attachment its name matches.
 import { RASTER_IMAGE_TYPES } from './images/local-images';
-import { isRecord, list, type Raw, record, text } from './json-shape';
+import { isRecord, list, record, text } from './json-shape';
+import type { Raw } from './json-shape';
 
 const ID = String.raw`\d{1,20}`;
 

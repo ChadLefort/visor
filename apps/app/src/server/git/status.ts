@@ -5,7 +5,8 @@ import type { GitFileChange, GitOperation, GitStatus } from '@visor/shared/git';
 
 import { defaultBranch } from '~/server/workspaces/git-policy';
 
-import { type Git, READ_TIMEOUT_MS, readFilterOverrides } from './run';
+import { READ_TIMEOUT_MS, readFilterOverrides } from './run';
+import type { Git } from './run';
 
 export const CHANGE_KINDS: Record<string, GitFileChange['change']> = {
   A: 'added',
@@ -52,12 +53,13 @@ const readHeader = (entries: Entries, fields: string[], upstream: { name?: strin
   if (header === 'branch.oid' && value[0] !== '(initial)') entries.head = value[0];
   else if (header === 'branch.head' && value[0] !== '(detached)') entries.branch = value.join(' ');
   else if (header === 'branch.upstream') upstream.name = value.join(' ');
-  else if (header === 'branch.ab' && upstream.name)
+  else if (header === 'branch.ab' && upstream.name) {
     entries.upstream = {
       name: upstream.name,
       ahead: Number(value[0].slice(1)),
       behind: Number(value[1].slice(1)),
     };
+  }
 };
 
 const readChanged = (entries: Entries, kind: string, fields: string[], oldPath?: string) => {

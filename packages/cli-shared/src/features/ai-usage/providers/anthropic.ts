@@ -1,9 +1,8 @@
 import { isRecord } from '@visor/shared/json-shape';
-import {
-  isUsageCurrency,
-  type ProviderUsageLimitAmount,
-  type ProviderUsageLimitKind,
-  usageShare,
+import { isUsageCurrency, usageShare } from '@visor/shared/models/provider-usage';
+import type {
+  ProviderUsageLimitAmount,
+  ProviderUsageLimitKind,
 } from '@visor/shared/models/provider-usage';
 
 import { accountNameOf, claudeCodeAccountName } from '../auth/account-name';
@@ -13,22 +12,22 @@ import {
   refreshClaudeKeychainToken,
 } from '../auth/anthropic';
 import {
-  type AnthropicUsageSlot,
   isAnthropicUsageFresh,
   readAnthropicUsageCache,
   recordAnthropicRateLimit,
   recordAnthropicSuccess,
 } from '../auth/anthropic-cache';
+import type { AnthropicUsageSlot } from '../auth/anthropic-cache';
 import { claudeCodeLoginExpiresSoon, refreshClaudeCodeLogin } from '../auth/claude-code-refresh';
 import { formatResetDate } from '../formatting';
 import { usageHost } from '../pi-usage/host';
 import type { UsageRequestOptions } from '../request';
 import {
-  type AiUsageProvider,
   createNotConfiguredResult,
   createProviderErrorResult,
   STATIC_USAGE_PROVIDERS,
 } from '../results';
+import type { AiUsageProvider } from '../results';
 import type { KeychainCredentials, ProviderResult, UsageLimit } from '../types';
 
 const BUCKETS: { key: string; label: string; windowMinutes?: number }[] = [
@@ -69,8 +68,9 @@ const extraUsageAmount = (
 ): ProviderUsageLimitAmount | undefined => {
   const { currency, decimal_places: places } = bucket;
 
-  if (!isUsageCurrency(currency) || typeof places !== 'number' || !/^[0-6]$/.test(String(places)))
+  if (!isUsageCurrency(currency) || typeof places !== 'number' || !/^[0-6]$/.test(String(places))) {
     return undefined;
+  }
 
   const scale = 10 ** places;
   const used = amountOf(bucket.used_credits);
@@ -305,7 +305,7 @@ const fetchPiUsage = async (options: UsageRequestOptions = {}): Promise<Provider
 
   if (pi === 'sign-in-required') return piSignInRequired();
 
-  if (pi === 'unreachable')
+  if (pi === 'unreachable') {
     return {
       ...createProviderErrorResult(
         STATIC_USAGE_PROVIDERS.anthropic,
@@ -313,6 +313,7 @@ const fetchPiUsage = async (options: UsageRequestOptions = {}): Promise<Provider
       ),
       errorReason: 'network',
     };
+  }
 
   if (!pi) return null;
 
@@ -497,15 +498,17 @@ const cachedUsage = async (
     return result;
   }
 
-  if (result.retryAfterSeconds !== undefined)
+  if (result.retryAfterSeconds !== undefined) {
     return rateLimitedUntil(
       slot,
       provider,
       recordAnthropicRateLimit(result.retryAfterSeconds, slot),
     );
+  }
 
-  if (result.status === 'error')
+  if (result.status === 'error') {
     return fromCache(slot, result.errorMessage ?? 'refresh failed') ?? result;
+  }
 
   return result;
 };

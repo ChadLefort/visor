@@ -1,8 +1,5 @@
-import {
-  FRAME_IDLE_AFTER_DEFAULT,
-  type FrameEntityCatalog,
-  type FrameSettingsView,
-} from '@visor/shared/frame';
+import { FRAME_IDLE_AFTER_DEFAULT } from '@visor/shared/frame';
+import type { FrameEntityCatalog, FrameSettingsView } from '@visor/shared/frame';
 import { centerOffset, tabCards } from '@visor/shared/frame-layout';
 import type { FC } from 'react';
 
@@ -20,7 +17,8 @@ import {
   showingText,
   tabAreas,
 } from './layout-editor';
-import { firstPhoto, type FrameLive } from './use-frame-stream';
+import { firstPhoto } from './use-frame-stream';
+import type { FrameLive } from './use-frame-stream';
 
 type WallProps = { view: FrameSettingsView; live: FrameLive };
 

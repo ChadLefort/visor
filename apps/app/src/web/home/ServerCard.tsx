@@ -12,7 +12,8 @@ import { ServerMeter } from '~/web/servers/ServerMeter';
 import { ConnectBeszel } from './ConnectBeszel';
 import { ServerBones } from './home-bones';
 import type { HomeCardInfo } from './home-card-kinds';
-import { type HomeCardSize, useHomeCardSize } from './home-card-size';
+import { useHomeCardSize } from './home-card-size';
+import type { HomeCardSize } from './home-card-size';
 import { homeServersOptions } from './home-servers';
 import { HomeCard, HomeEmpty } from './HomeCard';
 
@@ -48,7 +49,7 @@ const Foot: FC<{ system: System }> = ({ system }) => (
 );
 
 const Readings: FC<{ system: System; parts: ReturnType<typeof partsOf> }> = ({ system, parts }) => {
-  if (parts.line)
+  if (parts.line) {
     return (
       <p className="home-server-line">
         {readings(system).map(([label, percent]) => (
@@ -58,6 +59,7 @@ const Readings: FC<{ system: System; parts: ReturnType<typeof partsOf> }> = ({ s
         ))}
       </p>
     );
+  }
 
   return (
     <>
@@ -108,21 +110,23 @@ export const ServerCard: FC<ServerCardProps> = ({ system: id, info: { title, ico
   const size = useHomeCardSize();
   const overview = useQuery(homeServersOptions);
 
-  if (overview.isPending)
+  if (overview.isPending) {
     return (
       <HomeCard title={title} icon={icon} busy>
         <ServerBones />
       </HomeCard>
     );
+  }
 
   const shown = systemOf(overview, id);
 
-  if (!shown.system)
+  if (!shown.system) {
     return (
       <HomeCard title={title} icon={icon}>
         <HomeEmpty icon={icon} title={shown.title} detail={shown.detail} />
       </HomeCard>
     );
+  }
 
   const { system } = shown;
 

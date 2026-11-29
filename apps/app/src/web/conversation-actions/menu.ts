@@ -1,8 +1,10 @@
 import { isArchived } from '@visor/shared/archive';
-import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
+import { conversationsOf } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
 import { isSnoozed } from '@visor/shared/notices';
 import type { LocalTask } from '@visor/shared/tasks/local-tasks';
-import { isChat, type Ticket } from '@visor/shared/types';
+import { isChat } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import {
   AlarmClock,

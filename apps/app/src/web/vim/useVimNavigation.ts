@@ -16,7 +16,8 @@ import {
   vimKeyOwner,
 } from '@visor/ui/vim/dom';
 import { deepActiveElement, isEditable, pressMotion } from '@visor/ui/vim/keys';
-import { createMotionReader, type MotionKey } from '@visor/ui/vim/motions';
+import { createMotionReader } from '@visor/ui/vim/motions';
+import type { MotionKey } from '@visor/ui/vim/motions';
 import { useVimPreference } from '@visor/ui/vim/preference';
 import {
   focusPane,
@@ -178,8 +179,9 @@ const navigate = (event: KeyboardEvent, target: Element, readers: Readers) => {
 
   const motion = readers.motion(event);
 
-  if (motion === 'pending' || (motion && move(target, motion, { collection, controls, page })))
+  if (motion === 'pending' || (motion && move(target, motion, { collection, controls, page }))) {
     claim();
+  }
 };
 
 // Autocomplete forwards the prompt's keys to its list as synthetic events; only real presses are motions, or typing g, j or k in a picker would move it.
@@ -217,12 +219,13 @@ const readKey = (event: KeyboardEvent, target: Element, readers: Readers) => {
 
   // A Vim box in normal mode, like the composer, moves between panes as a Neovim window does. Only
   // a picker's prompt, above its own tabs, picks one; elsewhere H and L are Vim's.
-  if (isEditable(target))
+  if (isEditable(target)) {
     return Boolean(
       target.closest(VIM_NORMAL) &&
       (paneKey(event, target, readers) ||
         (target.closest(PROMPT_NORMAL) && tabKey(event, target, readers))),
     );
+  }
 
   navigate(event, target, readers);
 

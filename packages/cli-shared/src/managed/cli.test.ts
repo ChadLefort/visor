@@ -1,4 +1,5 @@
-import { beforeEach, expect, it, type Mock, mock, spyOn, vi } from 'bun:test';
+import { beforeEach, expect, it, mock, spyOn, vi } from 'bun:test';
+import type { Mock } from 'bun:test';
 
 await mock.module('./containers/container', () => ({
   containerCommand: mock(),
@@ -71,8 +72,9 @@ it('restarts recorded host services without preparing or starting another worksp
 });
 
 it('validates restart requests and refuses container restart before any lifecycle action', async () => {
-  for (const input of [{ workspace: 'relative' }, { workspace: '/ticket', services: [] }])
+  for (const input of [{ workspace: 'relative' }, { workspace: '/ticket', services: [] }]) {
     await expect(runManagedCommand(provider, 'restart', input)).rejects.toThrow();
+  }
 
   (isContainer as Mock<typeof isContainer>).mockResolvedValue(true);
   await expect(
@@ -169,11 +171,13 @@ it('validates exec argv and relative cwd before executing', async () => {
   await runManagedCommand(provider, 'exec', { workspace, argv, cwd: 'apps/web' });
   expect(containerExec).toHaveBeenCalledWith(provider, workspace, argv, 'apps/web');
 
-  for (const cwd of ['/tmp', '..', '../outside', 'apps/../../outside'])
+  for (const cwd of ['/tmp', '..', '../outside', 'apps/../../outside']) {
     await expect(runManagedCommand(provider, 'exec', { workspace, argv, cwd })).rejects.toThrow();
+  }
 
-  for (const args of [[], [''], ['node', '\0']])
+  for (const args of [[], [''], ['node', '\0']]) {
     await expect(runManagedCommand(provider, 'exec', { workspace, argv: args })).rejects.toThrow();
+  }
 });
 
 const invoke = async (

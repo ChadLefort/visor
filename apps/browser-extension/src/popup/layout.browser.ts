@@ -80,10 +80,11 @@ test('crowded popup keeps full accessible titles, bounded rows, and reachable ke
   ).toBe(true);
   expect(await page.evaluate(visibleEndpoint('first'))).toBe(true);
 
-  for (const title of CROWDED_TITLES)
+  for (const title of CROWDED_TITLES) {
     await expect(
       page.getByRole('radio', { name: title || 'Untitled conversation', exact: true }),
     ).toBeAttached();
+  }
 
   await screenshot(page, 'crowded-top');
   await page

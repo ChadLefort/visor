@@ -62,8 +62,9 @@ const check = async (options: HeartbeatServiceOptions) => {
   return root.commit(async (tx) => {
     const state = await tx.doc(HeartbeatDoc, root.id);
 
-    if (!state.settings)
+    if (!state.settings) {
       throw new WorkflowControlError('invalid-request', 'Save the heartbeat settings first.');
+    }
 
     state.revision++;
     state.owner = { ...owner };

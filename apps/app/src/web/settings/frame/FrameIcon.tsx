@@ -1,18 +1,20 @@
 import { frameCondition } from '@visor/shared/frame-conditions';
-import { FRAME_ICONS, type FrameIconElement, type FrameIconName } from '@visor/shared/frame-icons';
+import { FRAME_ICONS } from '@visor/shared/frame-icons';
+import type { FrameIconElement, FrameIconName } from '@visor/shared/frame-icons';
 import { backdropFor, backdropParts } from '@visor/shared/frame-weather';
 import { FRAME_WEATHER_COLORS } from '@visor/shared/frame-weather-colors';
 import {
   FRAME_WEATHER_GLYPH_PARTS,
   FRAME_WEATHER_GLYPHS,
 } from '@visor/shared/frame-weather-glyphs';
-import { createElement, type FC } from 'react';
+import { createElement } from 'react';
+import type { FC } from 'react';
 
 // SVG's attribute names as React spells them: `stroke-width` is `strokeWidth`.
 const reactProps = (attributes: Readonly<Record<string, string>>) =>
   Object.fromEntries(
     Object.entries(attributes).map(([name, value]) => [
-      name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()),
+      name.replaceAll(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()),
       value,
     ]),
   );

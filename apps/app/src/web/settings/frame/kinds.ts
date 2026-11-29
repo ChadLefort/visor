@@ -8,7 +8,6 @@ import {
   Gauge,
   Lightbulb,
   Lock,
-  type LucideIcon,
   ShieldCheck,
   Sparkles,
   Thermometer,
@@ -17,6 +16,7 @@ import {
   User,
   Video,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 type Kind = FrameEntityOption['kind'];
 

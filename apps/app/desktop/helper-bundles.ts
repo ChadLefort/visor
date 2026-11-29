@@ -7,7 +7,8 @@ import { isMissing } from '@visor/shared/fs-errors';
 
 import { assertBundleDirectory, inspectBundleFiles } from './bundle-files';
 import { adHocSign, verifySignature } from './codesign';
-import { type InfoPlist, readInfoPlist, writeInfoPlist } from './info-plist';
+import { readInfoPlist, writeInfoPlist } from './info-plist';
+import type { InfoPlist } from './info-plist';
 
 const MAC_HELPERS = [
   ['', 'helper'],

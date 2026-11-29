@@ -51,20 +51,23 @@ const quitApp = async ({ run, tick, say, app = APP }: Options) => {
   say('== asking Visor to quit');
   await run(['/usr/bin/osascript', '-e', `tell application id "${BUNDLE_ID}" to quit`]);
 
-  if (!(await waitFor(async () => !(await open()), 30, tick)))
+  if (!(await waitFor(async () => !(await open()), 30, tick))) {
     throw new Error('Visor is still open. Quit it, then run this again.');
+  }
 
   return true;
 };
 
 const stopService = async ({ run, say }: Options) => {
-  if (!(await succeeds(run, ['systemctl', '--user', 'is-active', '--quiet', SERVICE])))
+  if (!(await succeeds(run, ['systemctl', '--user', 'is-active', '--quiet', SERVICE]))) {
     return false;
+  }
 
   say(`== stopping the ${SERVICE} service (it finishes running work first)`);
 
-  if (!(await succeeds(run, ['systemctl', '--user', 'stop', SERVICE])))
+  if (!(await succeeds(run, ['systemctl', '--user', 'stop', SERVICE]))) {
     throw new Error(`systemctl --user stop ${SERVICE} failed. Stop it, then run this again.`);
+  }
 
   return true;
 };
@@ -75,10 +78,11 @@ const stopBackend = async ({ run, listening, tick, say, checkout }: Options) => 
   say('== stopping the backend (it finishes running work first)');
   await run([process.execPath, 'run', 'backend:stop'], checkout);
 
-  if (!(await waitFor(async () => !(await listening()), 90, tick)))
+  if (!(await waitFor(async () => !(await listening()), 90, tick))) {
     throw new Error(
       `The backend is still running on port ${BACKEND_PORT}. Stop it, then run this again.`,
     );
+  }
 
   return true;
 };
@@ -96,13 +100,14 @@ const serviceFolder = async (home: string) =>
     ?.trim();
 
 const runningBuild = async ({ platform, home, run, app = APP }: Options) => {
-  if (platform === 'darwin')
+  if (platform === 'darwin') {
     return knownCommit(
       plistValue(
         await readFile(join(app, 'Contents/Info.plist'), 'utf8').catch(() => ''),
         'CFBundleVersion',
       ),
     );
+  }
 
   const folder = await serviceFolder(home);
 
@@ -130,8 +135,9 @@ const startAgain = async ({ platform, run, say }: Options, { app, service, backe
 
   say(`== starting Visor again: ${command.join(' ')}`);
 
-  if (!(await succeeds(run, command)))
+  if (!(await succeeds(run, command))) {
     say(`   That failed, so Visor isn't running. Run it yourself: ${command.join(' ')}`);
+  }
 };
 
 export const visorControl = (options: Options): VisorControl => ({

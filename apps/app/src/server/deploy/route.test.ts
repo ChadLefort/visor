@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
-import { createDeploy, type DeployJson } from '~/server/deploy/deploy';
+import { createDeploy } from '~/server/deploy/deploy';
+import type { DeployJson } from '~/server/deploy/deploy';
 import { createDeployRoutes } from '~/server/deploy/route';
 
 const dispatch = {
@@ -18,8 +19,9 @@ const fixture = (available = true) => {
   const visor: DeployJson = async (request, onLine) => {
     requests.push(request);
 
-    if (request.action === 'plan')
+    if (request.action === 'plan') {
       onLine({ type: 'plan', dispatches: [], production: true, migrations: false });
+    }
 
     if (request.action === 'dispatch') {
       onLine({ type: 'result', index: 0, dispatch, status: 'dispatched', runId: 5 });
@@ -64,8 +66,9 @@ test('a plan passes a tidy selection to visor and refuses one it can’t send', 
     { groups: [{ tag: '', apps: ['db'] }], envs: ['qa'] },
     { groups: [{ tag: '1.0.0', apps: ['--repo=evil'] }], envs: ['qa'] },
     { groups: [{ tag: '1.0.0', apps: ['db'] }], envs: [] },
-  ])
+  ]) {
     expect((await routes.fetch(post('/api/deploy/plan', body))).status).toBe(400);
+  }
 
   expect(requests).toHaveLength(1);
 });

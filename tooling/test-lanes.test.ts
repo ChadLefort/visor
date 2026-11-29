@@ -42,8 +42,9 @@ it('leaves the heavy tests out of the main lane and runs only them in the heavy 
   // The command line replaces bunfig's patterns, so the main lane keeps them itself.
   expect(BUNFIG_IGNORED).toEqual(expect.arrayContaining(['.claude/**', '.cache/**', '**/dist/**']));
 
-  for (const pattern of BUNFIG_IGNORED)
+  for (const pattern of BUNFIG_IGNORED) {
     expect(main?.args).toContain(`--path-ignore-patterns=${pattern}`);
+  }
 
   expect(main?.args).toContain('--parallel=6');
   expect(heavy?.args).toContain('--parallel=2');
@@ -60,11 +61,12 @@ it('runs the component tests, and only them, compiled in a lane of their own', a
   expect(components.length).toBeGreaterThan(0);
   expect(components).not.toContain('tooling/test-lanes.test.ts');
 
-  for (const file of components)
+  for (const file of components) {
     expect([file, (await Bun.file(join(root, file)).text()).slice(0, 300)]).toEqual([
       file,
       expect.stringContaining(DOM_COMMENT),
     ]);
+  }
 
   const [main, compiled, heavy] = testLanes(6, [], components);
 

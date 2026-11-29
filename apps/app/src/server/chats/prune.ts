@@ -1,6 +1,7 @@
 import { stat } from 'node:fs/promises';
 
-import { type ConversationId, defineDoc, defineTask } from '@earendil-works/pi-durable';
+import { defineDoc, defineTask } from '@earendil-works/pi-durable';
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import { isMissing } from '@visor/shared/fs-errors';
 import type { SettingsValues } from '@visor/shared/settings';
@@ -12,7 +13,8 @@ import { readPinnedKeys } from '~/server/pins/pins';
 import { captureGit } from '~/server/processes/git';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { abortTask } from '~/server/runtime/harness';
-import { BoardDoc, ItemDoc, type StoredItem } from '~/server/workflow/documents';
+import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 
 import type { ChatTurn } from './turn';
 import { pendingQuestion } from './turn-end';
@@ -133,8 +135,9 @@ export const pruneChats = async (dependencies: ChatPruneDependencies, now = Date
       kept(chat) ||
       !expired(chat) ||
       !(await settled(key))
-    )
+    ) {
       continue;
+    }
 
     if (!chat.workspace || !(await uncommitted(chat.workspace))) candidates.push(chat);
   }
@@ -165,8 +168,9 @@ export const createChatPruner = (dependencies: ChatPruneDependencies) =>
       prune: async (task, runtime, context) => {
         const { checkpoint } = task.state;
 
-        if (checkpoint.at > runtime.now())
+        if (checkpoint.at > runtime.now()) {
           return runtime.sleepUntil(checkpoint.at, checkpoint, context);
+        }
 
         // A failed pass tries again next time; pruning never interrupts the app.
         await pruneChats(dependencies, runtime.now()).catch((error: unknown) => {

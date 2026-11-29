@@ -1,12 +1,13 @@
 import { release } from 'node:os';
 
 import { getLogger } from '@logtape/logtape';
+import type * as SentryBun from '@sentry/bun';
 import { REPORT_DATA_COLLECTION, scrubReport } from '@visor/shared/error-report-scrub';
 
 import { sampleTrace, scrubSpan } from './tracing';
 import { neverInferringIp } from './transport';
 
-type Sentry = typeof import('@sentry/bun');
+type Sentry = typeof SentryBun;
 
 type Span = ReturnType<Sentry['startInactiveSpan']>;
 
@@ -85,12 +86,16 @@ export const createErrorReporter = () => {
 
   const settle = async (reporting: Reporting | undefined) => {
     if (reporting) {
-      if (!running) await start(reporting);
+      if (!running) {
+        await start(reporting);
+      }
 
       return;
     }
 
-    if (!running) return;
+    if (!running) {
+      return;
+    }
 
     running = false;
     await sentry?.close();
@@ -109,7 +114,9 @@ export const createErrorReporter = () => {
     },
     running: () => running,
     startSpan: ({ name, op, attributes, under }: SpanOptions): SpanHandle | undefined => {
-      if (!running || !sentry) return undefined;
+      if (!running || !sentry) {
+        return undefined;
+      }
 
       const span = sentry.startInactiveSpan({
         name,
@@ -123,26 +130,35 @@ export const createErrorReporter = () => {
         span,
         set: (more) => span.setAttributes(more),
         end: (failed) => {
-          if (failed) span.setStatus({ code: 2, message: 'internal_error' });
+          if (failed) {
+            span.setStatus({ code: 2, message: 'internal_error' });
+          }
 
           span.end();
         },
       };
     },
     capture: ({ category, tags, level, template, error }: Report) => {
-      if (!running || !sentry) return;
+      if (!running || !sentry) {
+        return;
+      }
 
       const { captureException, captureMessage, withScope } = sentry;
 
       withScope((scope) => {
         scope.setTag('logger', category);
 
-        for (const [name, value] of Object.entries(tags ?? {})) scope.setTag(name, value);
+        for (const [name, value] of Object.entries(tags ?? {})) {
+          scope.setTag(name, value);
+        }
 
         scope.setLevel(level);
 
-        if (error) captureException(error);
-        else captureMessage(template);
+        if (error) {
+          captureException(error);
+        } else {
+          captureMessage(template);
+        }
       });
     },
   };

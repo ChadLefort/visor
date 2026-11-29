@@ -2,14 +2,8 @@ import { readFile, stat } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
-import {
-  defineDoc,
-  defineExtension,
-  type DocumentReader,
-  type PromptInput,
-  section,
-  type ToolExecutionApi,
-} from '@earendil-works/pi-durable';
+import { defineDoc, defineExtension, section } from '@earendil-works/pi-durable';
+import type { DocumentReader, PromptInput, ToolExecutionApi } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import { INSTRUCTIONS_LIMIT } from '@visor/shared/instructions';
 import { contains } from '@visor/shared/paths.node';
@@ -17,7 +11,8 @@ import { contains } from '@visor/shared/paths.node';
 import { refuseIgnored } from '~/server/code/files/code-access';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { canonicalPath } from '~/server/files/access';
-import { hiddenBy, type SandboxRule } from '~/server/sandbox/rules';
+import { hiddenBy } from '~/server/sandbox/rules';
+import type { SandboxRule } from '~/server/sandbox/rules';
 import { readOwnedItem } from '~/server/workflow/documents';
 
 const logger = getLogger(['visor', 'instructions']);
@@ -58,8 +53,9 @@ const exists = (path: string) =>
   );
 
 const instructionsIn = async (folder: string) => {
-  for (const name of PROJECT_INSTRUCTION_NAMES)
+  for (const name of PROJECT_INSTRUCTION_NAMES) {
     if (await isFile(join(folder, name))) return join(folder, name);
+  }
 
   return undefined;
 };
@@ -72,8 +68,9 @@ type Places = {
 export const projectRootOf = async (folder: string, { home, profile }: Places) => {
   if (contains(folder, home) || contains(profile, folder)) return undefined;
 
-  for (let at = resolve(folder); at !== dirname(at) && !contains(at, home); at = dirname(at))
+  for (let at = resolve(folder); at !== dirname(at) && !contains(at, home); at = dirname(at)) {
     if (await exists(join(at, '.git'))) return at;
+  }
 
   return resolve(folder);
 };
@@ -145,8 +142,9 @@ const readInstructions = async (
   try {
     const real = canonicalPath(join(root, path));
 
-    if (real === canonicalPath(globalFile) || (sandboxed && hiddenBy(rules, real)))
+    if (real === canonicalPath(globalFile) || (sandboxed && hiddenBy(rules, real))) {
       return undefined;
+    }
 
     const text = (await readFile(real, 'utf8')).trim();
 

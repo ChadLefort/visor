@@ -24,7 +24,7 @@ const margins = (png: Uint8Array) => {
     box.bottom = Math.max(box.bottom, y);
   };
 
-  for (let y = 0; y < width; y++)
+  for (let y = 0; y < width; y++) {
     for (let x = 0; x < width; x++) {
       const at = y * (width * 4 + 1) + 1 + x * 4;
 
@@ -32,9 +32,11 @@ const margins = (png: Uint8Array) => {
 
       grow(tile, x, y);
 
-      if (PANEL.some((value, channel) => Math.abs((rows[at + channel] ?? 0) - value) > 10))
+      if (PANEL.some((value, channel) => Math.abs((rows[at + channel] ?? 0) - value) > 10)) {
         grow(mark, x, y);
+      }
     }
+  }
 
   return {
     left: mark.left - tile.left,

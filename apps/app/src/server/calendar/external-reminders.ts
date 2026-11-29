@@ -1,10 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineDoc } from '@earendil-works/pi-durable';
-import {
-  type ExternalReminder,
-  ExternalReminderSchema,
-  type Reminder,
-} from '@visor/shared/calendar';
+import { ExternalReminderSchema } from '@visor/shared/calendar';
+import type { ExternalReminder, Reminder } from '@visor/shared/calendar';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 
 import { ownerOf } from '~/server/auth/owner';
@@ -64,11 +61,13 @@ const setReminder = async (
   return options.root().commit(async (tx) => {
     const { reminders } = await tx.doc(ExternalRemindersDoc, options.root().id);
 
-    if (reminders[id] && reminders[id].owner.id !== principal.id)
+    if (reminders[id] && reminders[id].owner.id !== principal.id) {
       throw new WorkflowControlError('invalid-request', 'Calendar event not found.');
+    }
 
-    for (const [key, stored] of Object.entries(reminders))
+    for (const [key, stored] of Object.entries(reminders)) {
       if (now - Date.parse(stored.at) > KEEP_MS) delete reminders[key];
+    }
 
     if (reminder) reminders[id] = { reminder, at, owner: { ...principal } };
     else delete reminders[id];

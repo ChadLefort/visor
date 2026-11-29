@@ -1,4 +1,5 @@
-import { DIFF_SCOPE, type DiffScope, type NamedDiffScope } from './types';
+import { DIFF_SCOPE } from './types';
+import type { DiffScope, NamedDiffScope } from './types';
 
 export const DIFF_SCOPES: readonly NamedDiffScope[] = ['working', 'branch', 'base'];
 

@@ -1,24 +1,20 @@
 import type { Context } from '@earendil-works/chord/context';
 import { StringEnum } from '@earendil-works/pi-ai';
-import {
-  configure,
-  type ConversationId,
-  defineTool,
-  type ToolExecutionApi,
-  type Tx,
-} from '@earendil-works/pi-durable';
+import { configure, defineTool } from '@earendil-works/pi-durable';
+import type { ConversationId, ToolExecutionApi, Tx } from '@earendil-works/pi-durable';
 import { arr, bool, obj, opt, str } from '@earendil-works/pi-schema';
 import { BRANCH_NAME, PULL_REQUEST_IN_TEXT } from '@visor/shared/github';
 import { JIRA_KEY } from '@visor/shared/jira-panel';
 import { toolRegistration } from '@visor/shared/tool-catalog';
-import { hasStages, isChat, type WorkspaceRuntime } from '@visor/shared/types';
+import { hasStages, isChat } from '@visor/shared/types';
+import type { WorkspaceRuntime } from '@visor/shared/types';
 import {
   MANAGED_RESTART_GUIDANCE,
   STAGE_ID,
   STAGE_ID_LIMIT,
   STAGE_LIMIT,
-  type WorkflowConfig,
 } from '@visor/shared/workflow-config';
+import type { WorkflowConfig } from '@visor/shared/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow-policy';
 
 import { cliExecutable } from '~/server/cli/executable';
@@ -35,17 +31,18 @@ import {
   readOwnedItem,
   readOwner,
   requireItem,
-  type StoredItem,
   TodosDoc,
   WorkspaceDoc,
 } from './documents';
+import type { StoredItem } from './documents';
 import type { Engine } from './engine';
 import { itemWorkflow } from './item-workflow';
 import { relinkTickets } from './linked-tickets';
 import { PRIMARY_ONLY, refuseSubagent } from './primary-only';
 import { switchPull } from './pulls';
 import { backgroundAgentsWorking, clearFinishedAgents } from './subagents/documents';
-import { type ReadWorkflows, recordStageReport, type StageMove } from './transitions';
+import { recordStageReport } from './transitions';
+import type { ReadWorkflows, StageMove } from './transitions';
 
 const text = (maxLength: number) => str({ minLength: 1, maxLength });
 
@@ -96,11 +93,12 @@ export const createStageReportTool = (readWorkflows: ReadWorkflows, engine: () =
 
         const working = await backgroundAgentsWorking(tx, api.conversationId);
 
-        if (working.length)
+        if (working.length) {
           return {
             reply: `Not recorded yet: ${working.join(', ')} ${working.length === 1 ? 'is' : 'are'} still working in the background. End your turn to wait; each report arrives as a message. Then report the stage.`,
             ends: false,
           };
+        }
 
         const reminder =
           args.outcome === 'completed'
@@ -140,8 +138,9 @@ const updateResourceLink = (item: StoredItem, args: LinkInput & { kind: 'url' | 
   if (kind === 'url') {
     const url = URL.parse(target);
 
-    if (!url || !['http:', 'https:'].includes(url.protocol))
+    if (!url || !['http:', 'https:'].includes(url.protocol)) {
       throw new Error('Give an http(s) URL.');
+    }
   } else if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(target)) {
     throw new Error('Give a Docker container or Compose project name.');
   }
@@ -158,8 +157,9 @@ const updateResourceLink = (item: StoredItem, args: LinkInput & { kind: 'url' | 
 const updateLink = (item: StoredItem, args: LinkInput) => {
   const { kind, target, title, remove } = args;
 
-  if (remove && (kind === 'ticket' || kind === 'pull_request'))
+  if (remove && (kind === 'ticket' || kind === 'pull_request')) {
     throw new Error('Only URL and container links can be removed with this tool.');
+  }
 
   if (kind === 'ticket') {
     if (!JIRA_KEY.test(target) || target.length > 40) throw new Error('Give a Jira ticket key.');
@@ -277,8 +277,9 @@ export const tidyUpTool = defineTool({
 // Preparing a workspace runs the managed CLI, the repository's Git hooks and its installs on the
 // host, outside the sandbox, so a sandboxed chat can't reach either tool.
 const refuseSandboxed = (item: { sandboxed?: boolean }) => {
-  if (item.sandboxed)
+  if (item.sandboxed) {
     throw new Error("A sandboxed chat can't prepare a workspace or its services.");
+  }
 };
 
 const listServicesTool = (workspaces: () => Workspaces) =>
@@ -295,8 +296,9 @@ const listServicesTool = (workspaces: () => Workspaces) =>
 
       refuseSandboxed(item);
 
-      if (item.plainFolder)
+      if (item.plainFolder) {
         throw new Error("This chat's folder isn't a git repository, so it has no worktrees.");
+      }
 
       const services = await workspaces().listServices(item.sourceRepo, context);
 
@@ -352,10 +354,11 @@ const chooseRuntime = (api: ToolExecutionApi, runtime: WorkspaceRuntime, context
     const current = workspace.mode ?? 'host';
 
     // A claim without a branch is a prepare that never finished, not a worktree.
-    if (workspace.workspace && workspace.branch && current !== runtime)
+    if (workspace.workspace && workspace.branch && current !== runtime) {
       throw new Error(
         `This worktree already runs on ${current === 'host' ? 'the host' : 'a dev container'}; its runtime is fixed once it exists.`,
       );
+    }
 
     item.workspaceRuntime = runtime;
   }, context);
@@ -400,8 +403,9 @@ const prepareWorkspaceTool = (
 
       refuseSandboxed(item);
 
-      if (item.plainFolder)
+      if (item.plainFolder) {
         throw new Error("This chat's folder isn't a git repository, so it has no worktrees.");
+      }
 
       const refusal = hasStages(item)
         ? stageRefusal(item, 'prepareWorkspace', itemWorkflow(await readWorkflows(), item))
@@ -447,23 +451,26 @@ const chooseProjectTool = (readSettings: ReadSettings, projectFolders: () => Pro
 
       const item = (await api.snapshot(ItemDoc, api.conversationId, context))?.item;
 
-      if (item?.source !== 'jira')
+      if (item?.source !== 'jira') {
         throw new Error('Only a Jira ticket chooses among the projects its key links.');
+      }
 
       const choices = ticketProjects(await readSettings(), item.key, await projectFolders());
 
-      if (!choices.includes(args.path))
+      if (!choices.includes(args.path)) {
         throw new Error(
           choices.length
             ? `Choose one of the projects ${item.key} links: ${choices.join(', ')}.`
             : `${item.key}'s Jira project links no projects now.`,
         );
+      }
 
       await api.commit(async (tx) => {
         const current = await requireItem(tx, api.conversationId);
 
-        if (current.workspace)
+        if (current.workspace) {
           throw new Error('The worktree already exists, so the repository can no longer change.');
+        }
 
         current.sourceRepo = args.path;
         await configure(tx, api.conversationId, { cwd: args.path });

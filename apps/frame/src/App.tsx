@@ -1,7 +1,8 @@
 import { FRAME_PAGE_PATH } from '@visor/shared/frame';
 import { useEffect, useState } from 'react';
 
-import { tabView, type View } from './active/view';
+import { tabView } from './active/view';
+import type { View } from './active/view';
 import { RingGate } from './camera/RingGate';
 import { useLayout } from './data/layout';
 import { store, useFrame } from './data/store';
@@ -111,8 +112,9 @@ export const App = () => {
 
   if (pairing === 'failed') return <PairScreen failed />;
 
-  if (connection.state === 'unpaired')
+  if (connection.state === 'unpaired') {
     return isKiosk() ? <PairScreen failed={false} /> : <SignInScreen />;
+  }
 
   // The dashboard renders once its code is in and stays mounted and laid out, invisible under the
   // photos while idle, so a tap only paints it. Nothing in it ticks faster than the minute, and an

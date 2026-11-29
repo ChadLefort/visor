@@ -1,12 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
-import {
-  type Cursor,
-  defineTool,
-  hook,
-  type HookApi,
-  section,
-  ToolTask,
-} from '@earendil-works/pi-durable';
+import { defineTool, hook, section, ToolTask } from '@earendil-works/pi-durable';
+import type { Cursor, HookApi } from '@earendil-works/pi-durable';
 import { arr, obj, opt, str } from '@earendil-works/pi-schema';
 import { TOOL_NAMES, toolRegistration } from '@visor/shared/tool-catalog';
 
@@ -27,10 +21,11 @@ export const suggestRepliesTool = defineTool({
   replay: 'safe',
   execute: async (args, api, context) => {
     // A subagent answers its primary, not the owner, so nobody would see them.
-    if ((await readOwner(api, api.conversationId, context)) !== api.conversationId)
+    if ((await readOwner(api, api.conversationId, context)) !== api.conversationId) {
       throw new Error(
         'Only the main conversation suggests replies. Put the choices in your report.',
       );
+    }
 
     const replies = new Set(args.replies.map((reply) => reply.trim().toLowerCase()));
 
@@ -57,13 +52,16 @@ const callingAnswer = async (callId: string, api: HookApi, context: Context) => 
   do {
     const page = await api.entries({ order: 'descending' }, 20, cursor, context);
 
-    for (const entry of page.items)
-      for (const message of entry.model ?? [])
+    for (const entry of page.items) {
+      for (const message of entry.model ?? []) {
         if (
           message.role === 'assistant' &&
           message.content.some((part) => part.type === 'toolCall' && part.id === callId)
-        )
+        ) {
           return message;
+        }
+      }
+    }
 
     cursor = page.next;
   } while (cursor);
@@ -79,8 +77,9 @@ export const suggestRepliesHook = hook(ToolTask, {
     if (call.name !== TOOL_NAMES.suggest_replies || call.parent) return undefined;
 
     // A subagent's call gets the tool's own refusal.
-    if ((await readOwner(api, api.conversationId, context)) !== api.conversationId)
+    if ((await readOwner(api, api.conversationId, context)) !== api.conversationId) {
       return undefined;
+    }
 
     const answer = await callingAnswer(call.id, api, context);
 

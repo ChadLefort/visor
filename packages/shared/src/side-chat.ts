@@ -1,9 +1,10 @@
 import { conversationFolder } from './code/file-mentions';
 import type { ConversationSnapshot } from './conversation';
-import { type Message, TICKET_KINDS } from './types';
+import { TICKET_KINDS } from './types';
+import type { Message } from './types';
 
 const RECENT = 12;
-const MESSAGE_LIMIT = 2_000;
+const MESSAGE_LIMIT = 2000;
 // Well inside a message's limit, with room for the lines around it.
 const RECENT_LIMIT = 12_000;
 

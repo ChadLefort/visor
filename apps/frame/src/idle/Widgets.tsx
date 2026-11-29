@@ -1,13 +1,14 @@
 import type { FrameCard, FrameToday } from '@visor/shared/frame';
 import {
-  type CardSize,
   eventsVariant,
   needsVariant,
   nowLook,
   titled,
   weatherNowVariant,
 } from '@visor/shared/frame-cards';
-import { type CSSProperties, type ReactNode, useId } from 'react';
+import type { CardSize } from '@visor/shared/frame-cards';
+import { useId } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import { fitted, gridArea, useLayout } from '../data/layout';
 import { useFrame } from '../data/store';
@@ -16,7 +17,8 @@ import { clockText, dateText, shortDateText, timeText, untilText } from '../time
 import { startsSoon, todaysEvents } from '../today/agenda';
 import { dueLineText } from '../today/due-line';
 import { InstanceBadge } from '../today/InstanceBadge';
-import { type CardLabel, CardTitle, NextUp } from '../today/TodayTab';
+import { CardTitle, NextUp } from '../today/TodayTab';
+import type { CardLabel } from '../today/TodayTab';
 import { conditionIcon, conditionTone, degrees, weatherSummary } from '../today/weather';
 import type { IconName } from '../ui/Icon';
 import { Mascot } from '../ui/Mascot';
@@ -135,8 +137,9 @@ const EventsCard = ({ size, label, style }: CardProps) => {
   const now = new Date(minute);
   const events = todaysEvents(useFrame('today')?.events ?? [], minute);
 
-  if (eventsVariant(size) === 'next')
+  if (eventsVariant(size) === 'next') {
     return <NextUp label={label} className="widget next-up" style={style} />;
+  }
 
   if (!events.length) return null;
 
@@ -207,7 +210,7 @@ const NeedsCard = ({ size, label, style }: CardProps) => {
 
   if (count < 1) return null;
 
-  if (needsVariant(size) === 'list')
+  if (needsVariant(size) === 'list') {
     return (
       <ListCard
         size={size}
@@ -221,6 +224,7 @@ const NeedsCard = ({ size, label, style }: CardProps) => {
         ))}
       </ListCard>
     );
+  }
 
   return (
     <div className="needs-pill" style={style}>

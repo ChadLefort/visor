@@ -1,7 +1,8 @@
 import * as z from 'zod/mini';
 
 import type { Dashboard } from './dashboard';
-import { type LinkedNow, LinkMemberSchema } from './link';
+import { LinkMemberSchema } from './link';
+import type { LinkedNow } from './link';
 import { NeedsYouItemSchema } from './needs-you';
 import { NeedDismissalInputSchema, NeedDismissalSchema } from './needs-you-dismissals';
 import { priorityItems, remoteItems, RemoteItemSchema } from './priority';

@@ -33,8 +33,9 @@ const fetchRelease = async (
       if (attempt === ATTEMPTS) throw error;
     }
 
-    if (response && !response.ok && ![408, 429, 500, 502, 503, 504].includes(response.status))
+    if (response && !response.ok && ![408, 429, 500, 502, 503, 504].includes(response.status)) {
       throw new Error(`Could not download agent-desktop release: HTTP ${response.status}.`);
+    }
 
     if (attempt === ATTEMPTS) throw new Error('Could not download agent-desktop release.');
 
@@ -52,8 +53,9 @@ export const stageAgentDesktop = async (
   const url = `https://github.com/vercel-labs/agent-desktop/releases/download/v${AGENT_DESKTOP.version}/agent-desktop-v${AGENT_DESKTOP.version}-aarch64-apple-darwin.tar.gz`;
   const bytes = await fetchRelease(url, download, wait);
 
-  if (sha256(bytes) !== AGENT_DESKTOP.sha256)
+  if (sha256(bytes) !== AGENT_DESKTOP.sha256) {
     throw new Error('agent-desktop release checksum mismatch.');
+  }
 
   await mkdir(bin, { recursive: true });
   await Bun.write(archive, bytes);
@@ -65,8 +67,9 @@ export const stageAgentDesktop = async (
       !listing.ok ||
       listing.stdout.trim().split('\n').sort().join('\n') !==
         `${DESKTOP_RUNTIME.helpers.agentDesktop}\n${DESKTOP_RUNTIME.helpers.agentDesktopMac}`
-    )
+    ) {
       throw new Error('Unexpected agent-desktop release archive.');
+    }
 
     const extracted = await capture(['/usr/bin/tar', '-xzf', archive, '-C', bin], {
       timeout: 10_000,

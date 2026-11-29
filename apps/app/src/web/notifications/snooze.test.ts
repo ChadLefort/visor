@@ -17,7 +17,7 @@ test('Snooze opens the picker; Unsnooze remains immediate', () => {
   expect(requests).toEqual([]);
 
   const unsnooze = snoozeMenuItem(
-    { key: 'PROJ-1', snoozedUntil: new Date(Date.now() + 3600_000).toISOString() },
+    { key: 'PROJ-1', snoozedUntil: new Date(Date.now() + 3_600_000).toISOString() },
     (request) => requests.push(request),
     openPicker,
   );

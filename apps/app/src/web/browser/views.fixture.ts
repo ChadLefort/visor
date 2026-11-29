@@ -7,8 +7,8 @@ import {
   openDesktopTab,
   placeDesktopBrowser,
   syncDesktopBrowsers,
-  type ViewHandlers,
 } from './views';
+import type { ViewHandlers } from './views';
 import { defineFakeWebview } from './webview.fixture';
 
 type Fixture = {

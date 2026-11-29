@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { CLOSE_OTHER_TABS, CLOSE_TAB } from '@visor/editor/testing/tab-commands.ts';
 import { definition, keyActions } from '@visor/shared/keybindings';
 import type { Command } from '@visor/ui/commands/registry';
-import { type KeyPress, setKeybindings } from '@visor/ui/keys/keymap';
+import { setKeybindings } from '@visor/ui/keys/keymap';
+import type { KeyPress } from '@visor/ui/keys/keymap';
 import { TextCursorInput } from 'lucide-react';
 
 import { FOCUS_COMPOSER, SHOW_KEYS } from './command-ids';

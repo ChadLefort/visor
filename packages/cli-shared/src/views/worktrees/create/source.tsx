@@ -5,7 +5,8 @@ import { ErrorMessage } from '@visor/cli-shared/components/ErrorMessage';
 import { FuzzySelect } from '@visor/cli-shared/components/FuzzySelect';
 import { Header } from '@visor/cli-shared/components/Header';
 import { SelectMenu } from '@visor/cli-shared/components/SelectMenu';
-import { type CliColors, useHex } from '@visor/cli-shared/theme/colors';
+import { useHex } from '@visor/cli-shared/theme/colors';
+import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 
 export type WorktreeScope = 'local' | 'origin';

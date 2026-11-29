@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { errorText } from '@visor/ui/api';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import type { PlaceRow } from '../file-editor/file-opener';
 import type { Row } from '../finder/FinderResults';

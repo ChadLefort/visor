@@ -9,8 +9,8 @@ import { WorkflowControlError } from './responses';
 import { isWebOrigin, WebUrlSchema } from './wire';
 
 export const CONTROL_LEASE_MS = 15_000;
-export const CONTROL_POLL_MS = 5_000;
-export const CONTROL_COMMAND_MS = 9_000;
+export const CONTROL_POLL_MS = 5000;
+export const CONTROL_COMMAND_MS = 9000;
 export const MAX_CONTROL_GRANTS = 20;
 export const MAX_CONTROL_IMAGE = 2_000_000;
 
@@ -42,8 +42,8 @@ export const EXTENSION_CONTROL_ACTIONS = {
   }),
   scroll: z.strictObject({
     type: z.literal('scroll'),
-    x: z.number().check(z.int(), z.minimum(-10000), z.maximum(10000)),
-    y: z.number().check(z.int(), z.minimum(-10000), z.maximum(10000)),
+    x: z.number().check(z.int(), z.minimum(-10_000), z.maximum(10_000)),
+    y: z.number().check(z.int(), z.minimum(-10_000), z.maximum(10_000)),
   }),
   navigate: z.strictObject({ type: z.literal('navigate'), url: pageUrl }),
   submit: z.strictObject({ type: z.literal('submit'), node }),

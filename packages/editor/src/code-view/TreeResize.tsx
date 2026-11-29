@@ -1,5 +1,6 @@
 import { clampSidebarWidth, SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
-import { type FC, type KeyboardEvent, type PointerEvent, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { FC, KeyboardEvent, PointerEvent } from 'react';
 
 const clampWidth = (width: number) => clampSidebarWidth('navigation', width + 60) - 60;
 
@@ -62,8 +63,9 @@ const useDividerResize = ({
 
     if (moved) onResizeEnd();
 
-    if (event.currentTarget.hasPointerCapture(event.pointerId))
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
+    }
   };
 
   return {

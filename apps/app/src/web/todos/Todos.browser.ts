@@ -4,7 +4,8 @@ import { expect, fakeBackend, test, typeSequence } from '@visor/testing/browser.
 import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
 
 import { todo } from './todo.fixture';
-import { todosBackend, type TodosSeed } from './todos-backend.fixture';
+import { todosBackend } from './todos-backend.fixture';
+import type { TodosSeed } from './todos-backend.fixture';
 
 // What the page does is in Todos.test.tsx; this is only its layout and Vim's pane moves.
 const open = async (
@@ -33,7 +34,7 @@ const grown = (dialog: Locator) =>
 for (const [width, isMobile] of [
   [390, true],
   [1280, false],
-] as const)
+] as const) {
   test.describe(`at ${width}px`, () => {
     test.use({ viewport: { width, height: 844 }, isMobile });
 
@@ -266,12 +267,14 @@ for (const [width, isMobile] of [
       expect(
         await title.evaluate((field) => ({
           whole: field.scrollHeight <= field.clientHeight && field.scrollWidth <= field.clientWidth,
-          lines: Math.round(field.clientHeight / parseFloat(getComputedStyle(field).lineHeight)),
+          lines: Math.round(
+            field.clientHeight / Number.parseFloat(getComputedStyle(field).lineHeight),
+          ),
         })),
       ).toEqual({ whole: true, lines: expect.any(Number) });
       expect(
         await title.evaluate(
-          (field) => field.clientHeight / parseFloat(getComputedStyle(field).lineHeight),
+          (field) => field.clientHeight / Number.parseFloat(getComputedStyle(field).lineHeight),
         ),
       ).toBeGreaterThan(1.5);
       await title.fill(`${long}!`);
@@ -303,6 +306,7 @@ for (const [width, isMobile] of [
       }
     });
   });
+}
 
 const spread = [
   { ...todo, title: 'First on the 14th', dueAt: '2099-07-14T09:00:00.000Z', timeZone: 'UTC' },
@@ -335,7 +339,11 @@ const ringOutside = (row: Locator) =>
 
     if (style.outlineStyle === 'none') throw new Error('The row shows no ring.');
 
-    const reach = Math.max(0, parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth));
+    const reach = Math.max(
+      0,
+      Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth),
+    );
+
     let clip = element.parentElement;
 
     while (clip && getComputedStyle(clip).overflow === 'visible') clip = clip.parentElement;
@@ -389,7 +397,8 @@ test("a long title stays on one line, and a row's date and Start sit in its midd
   expect(
     await title.evaluate((element) => ({
       lines: Math.round(
-        element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight),
+        element.getBoundingClientRect().height /
+          Number.parseFloat(getComputedStyle(element).lineHeight),
       ),
       cut: element.scrollWidth > element.clientWidth,
     })),
@@ -554,8 +563,9 @@ test('Start on a row is one press from the keyboard, and opens the chat it makes
     let step = 0;
     step < 4 && !(await start.evaluate((el) => el === document.activeElement));
     step++
-  )
+  ) {
     await page.keyboard.press('ArrowRight');
+  }
 
   await expect(start).toBeFocused();
   await settled(page);
@@ -584,8 +594,9 @@ test("a refused Start is reached by the row's arrow keys, read with its reason, 
     let step = 0;
     step < 4 && !(await start.evaluate((el) => el === document.activeElement));
     step++
-  )
+  ) {
     await page.keyboard.press('ArrowRight');
+  }
 
   await expect(start).toBeFocused();
   await expect(start).toHaveAttribute('aria-disabled', 'true');
@@ -622,8 +633,9 @@ test('with Vim on, j steps the rows with their Start, and l reaches Start for En
     let step = 0;
     step < 4 && !(await start.evaluate((el) => el === document.activeElement));
     step++
-  )
+  ) {
     await typeSequence(page, 'l');
+  }
 
   await expect(start).toBeFocused();
   await settled(page);
@@ -956,7 +968,7 @@ const reopenHeld = async (
 for (const [width, isMobile] of [
   [390, true],
   [1280, false],
-] as const)
+] as const) {
   test.describe(`loading at ${width}px`, () => {
     test.use({ viewport: { width, height: 844 }, isMobile });
 
@@ -1002,6 +1014,7 @@ for (const [width, isMobile] of [
       }
     });
   });
+}
 
 test('the first time, the list shows a usual day of bones and no empty state until it lands', async ({
   page,
@@ -1114,8 +1127,9 @@ test('the search and filter buttons work from the keyboard, and the list follows
     let step = 0;
     step < 2 && !(await when.evaluate((radio) => radio === document.activeElement));
     step += 1
-  )
+  ) {
     await page.keyboard.press('Tab');
+  }
 
   await expect(when).toBeFocused();
   await page.keyboard.press('ArrowRight');

@@ -49,8 +49,9 @@ const acquireLock = async (lock: string) => {
         if (!lost) await release();
       },
       assertHeld: () => {
-        if (lost)
+        if (lost) {
           throw new Error('The install lock was lost; nothing was replaced.', { cause: lost });
+        }
       },
     };
   } catch (error) {

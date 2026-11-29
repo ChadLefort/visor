@@ -4,7 +4,8 @@ import {
   createRouter,
   RouterContextProvider,
 } from '@tanstack/react-router';
-import { type FC, type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { FC, ReactNode } from 'react';
 
 export const PickerRouter: FC<{ children: ReactNode }> = ({ children }) => {
   const [router] = useState(() =>

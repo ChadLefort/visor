@@ -7,14 +7,11 @@ import type { AppDefinition } from '@visor/cli-shared/app/definition';
 import { sharedViews } from '@visor/cli-shared/app/views';
 import { AI_USAGE_DEFAULTS } from '@visor/cli-shared/features/ai-usage/config';
 import { managedClient } from '@visor/cli-shared/managed/client';
-import { type AppearanceClient, useThemeStore } from '@visor/cli-shared/theme/appearance';
+import { useThemeStore } from '@visor/cli-shared/theme/appearance';
+import type { AppearanceClient } from '@visor/cli-shared/theme/appearance';
 import { cliColors, currentColors, useHex } from '@visor/cli-shared/theme/colors';
-import {
-  type Appearance,
-  BUILT_IN_THEMES,
-  DEFAULT_APPEARANCE,
-  type Theme,
-} from '@visor/shared/appearance/themes';
+import { BUILT_IN_THEMES, DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
+import type { Appearance, Theme } from '@visor/shared/appearance/themes';
 import { act, useEffect } from 'react';
 
 const cleanups: (() => void)[] = [];

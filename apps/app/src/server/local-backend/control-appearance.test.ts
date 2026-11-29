@@ -3,12 +3,11 @@ import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import {
-  type Appearance,
   BUILT_IN_THEMES,
   DEFAULT_APPEARANCE,
   MAX_CUSTOM_THEMES,
-  type Theme,
 } from '@visor/shared/appearance/themes';
+import type { Appearance, Theme } from '@visor/shared/appearance/themes';
 
 import { connectBackend, startBackendControl } from './control';
 

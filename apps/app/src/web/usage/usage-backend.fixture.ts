@@ -1,8 +1,8 @@
-import {
-  type ProviderUsageAccount,
-  type ProviderUsageLimitKind,
-  type ProviderUsageSnapshot,
-  providerUsageSnapshot,
+import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
+import type {
+  ProviderUsageAccount,
+  ProviderUsageLimitKind,
+  ProviderUsageSnapshot,
 } from '@visor/shared/models/provider-usage';
 
 const OBSERVED = '2026-10-16T12:00:00.000Z';

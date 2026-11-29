@@ -9,7 +9,8 @@ import { Button } from '@visor/ui/controls';
 import { MascotMark } from '@visor/ui/MascotMark';
 import { toast } from '@visor/ui/toast';
 import { CircleCheck, MessageSquare, Reply } from 'lucide-react';
-import { type FC, type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { conversation, keyed } from '~/web/data/conversations';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
@@ -21,7 +22,6 @@ import { useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
 import { sendToConversation } from './ask-agent';
 import {
-  type AgentCommentChange,
   agentCommentChanges,
   AgentCommentChangeSchema,
   applyCommentChange,
@@ -29,6 +29,7 @@ import {
   resolvedStatus,
   takesReply,
 } from './comment-threads';
+import type { AgentCommentChange } from './comment-threads';
 import { openConversation } from './open-conversation';
 
 const Replies: FC<{ replies: ThreadReply[] }> = ({ replies }) =>

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
-import { HOME_GRID, type StoredHomeCard } from './home-cards';
+import { HOME_GRID } from './home-cards';
+import type { StoredHomeCard } from './home-cards';
 import {
   clampHomeBox,
   findSpot,
@@ -10,9 +11,9 @@ import {
   overlappingHomeCards,
   phoneHeight,
   phoneOrder,
-  type PlacedHomeCard,
   placeHomeCards,
 } from './home-grid';
+import type { PlacedHomeCard } from './home-grid';
 import fixtures from './home-grid.fixtures.json';
 
 const boxes = (cards: readonly PlacedHomeCard[]) =>
@@ -249,7 +250,7 @@ describe('moving in reading order', () => {
     const placed = placeHomeCards(mixed);
     const order = ids(inReadingOrder(placed));
 
-    for (const card of mixed)
+    for (const card of mixed) {
       for (let toIndex = -1; toIndex <= mixed.length; toIndex++) {
         const moved = moveInReadingOrder(mixed, card.id, toIndex);
         const from = order.indexOf(card.id);
@@ -271,6 +272,7 @@ describe('moving in reading order', () => {
           expect(box.y + box.h).toBeLessThanOrEqual(HOME_GRID.rows);
         }
       }
+    }
   });
 
   test('a list saved before the grid gets boxes in its new order', () => {
@@ -297,8 +299,9 @@ describe('the layouts the phone shares', () => {
   const stored = (cards: readonly object[]) => cards as StoredHomeCard[];
 
   test('place the same here', () => {
-    for (const { cards, placed } of fixtures.places)
+    for (const { cards, placed } of fixtures.places) {
       expect(boxes(phoneOrder(stored(cards)))).toEqual(placed);
+    }
   });
 
   test('move the same here', () => {

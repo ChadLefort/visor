@@ -1,9 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { createServer, type Server } from 'node:http';
+import { createServer } from 'node:http';
+import type { Server } from 'node:http';
 
 import type { ProviderAuthInteraction } from '@earendil-works/pi-ai';
 
-import { CLIENT_ID, requestTokens, type Send } from './tokens';
+import { CLIENT_ID, requestTokens } from './tokens';
+import type { Send } from './tokens';
 
 // Not pi-ai's openai-codex OAuth, though it's the same client: its errors can quote the token
 // response, it takes a pasted code with no state to check, and it asks for a login method first.
@@ -23,8 +25,9 @@ export const callbackCode = (input: string, state: string) => {
     url?.origin !== expected.origin ||
     url.pathname !== expected.pathname ||
     url.searchParams.get('state') !== state
-  )
+  ) {
     throw new Error(INVALID_CALLBACK);
+  }
 
   if (url.searchParams.has('error')) throw new Error('The image sign-in was declined.');
 

@@ -1,9 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  type EditorPreferences,
-  EditorPreferencesSchema,
-  InstalledEditorsSchema,
-} from '@visor/shared/code/editor';
+import { EditorPreferencesSchema, InstalledEditorsSchema } from '@visor/shared/code/editor';
+import type { EditorPreferences } from '@visor/shared/code/editor';
 import { useState } from 'react';
 import * as z from 'zod/mini';
 
@@ -34,8 +31,9 @@ export const useEditorQuery = () => {
       if (
         !z.validate(EditorPreferencesSchema, preferences) ||
         !z.validate(InstalledEditorsSchema, installed)
-      )
+      ) {
         throw new Error('Could not detect editors. Reopen Visor and try again.');
+      }
 
       return { preferences, installed };
     },
@@ -58,8 +56,9 @@ export const useEditorPreferences = () => {
   const validate = () => {
     if (!dirty || !value) return undefined;
 
-    if (!z.validate(EditorPreferencesSchema, prepared(value)))
+    if (!z.validate(EditorPreferencesSchema, prepared(value))) {
       return 'Enter a valid SSH alias and Herdr machine name.';
+    }
 
     if (!installed.includes(value.editor)) return 'Choose an installed editor.';
 
@@ -78,8 +77,9 @@ export const useEditorPreferences = () => {
     // The shared Save action must reach the native bridge before its user gesture expires.
     const result = await native.save(prepared(value));
 
-    if (!z.validate(EditorPreferencesSchema, result))
+    if (!z.validate(EditorPreferencesSchema, result)) {
       throw new Error('Visor returned invalid editor preferences.');
+    }
 
     await client.cancelQueries({ queryKey: KEY });
     client.setQueryData(KEY, { preferences: result, installed });

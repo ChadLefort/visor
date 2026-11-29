@@ -67,21 +67,24 @@ const runAgent = (transcript: TranscriptContext, asks?: string) => {
     last?.role === 'toolResult' &&
     last.toolName === 'stage_report' &&
     !textOf(last).includes('## Stage:')
-  )
+  ) {
     return fauxAssistantMessage('Handed back.');
+  }
 
-  if (last?.role === 'toolResult' && last.toolName === 'ask_question')
+  if (last?.role === 'toolResult' && last.toolName === 'ask_question') {
     return fauxAssistantMessage('Waiting for the answer.');
+  }
 
   const asked = transcript.messages.some(
     (message) => message.role === 'toolResult' && message.toolName === 'ask_question',
   );
 
-  if (asks && kickoff.includes(asks) && !asked)
+  if (asks && kickoff.includes(asks) && !asked) {
     return call('ask_question', {
       question: 'Which API version?',
       options: [{ label: 'v1' }, { label: 'v2' }],
     });
+  }
 
   const stage = currentStage(transcript);
 
@@ -99,17 +102,19 @@ const loopAgent = (transcript: TranscriptContext, stage: string | undefined, loa
     transcript.messages.at(-1) ?? { role: 'user', content: '', timestamp: 0 },
   );
 
-  if (stage === 'run' && lastText.includes('You came back to this stage'))
+  if (stage === 'run' && lastText.includes('You came back to this stage')) {
     return loaded
       ? call('message_run', { run: 'API part', message: 'Cover the empty case too.' })
       : call('tool_search', { query: 'message run' });
+  }
 
   const returned = transcript.messages.some(
     (message) => message.role === 'toolResult' && message.toolName === 'return_to_stage',
   );
 
-  if (stage === 'review' && !returned)
+  if (stage === 'review' && !returned) {
     return call('return_to_stage', { stage: 'run', reason: 'The API part misses the empty case.' });
+  }
 
   if (stage === 'publish') return fauxAssistantMessage('Stopping before publishing.');
 
@@ -134,11 +139,13 @@ const orchestratorAgent = (
   const told = owner && /^Tell (.+?): (.+)$/s.exec(textOf(owner));
 
   if (last?.role === 'toolResult' && last.toolName === 'tool_search') {
-    if (lastText.includes('message_run') && told)
+    if (lastText.includes('message_run') && told) {
       return call('message_run', { run: told[1] ?? '', message: told[2] ?? '' });
+    }
 
-    if (lastText.includes('message_run') && loop)
+    if (lastText.includes('message_run') && loop) {
       return call('message_run', { run: 'API part', message: 'Cover the empty case too.' });
+    }
 
     return call('propose_split', { lines: [...lines] });
   }
@@ -147,19 +154,22 @@ const orchestratorAgent = (
     last?.role === 'toolResult' &&
     ((last.toolName !== 'stage_report' && !(loop && last.toolName === 'return_to_stage')) ||
       lastText.includes('Not recorded'))
-  )
+  ) {
     return fauxAssistantMessage('Waiting.');
+  }
 
-  if (stage === 'research')
+  if (stage === 'research') {
     return call('stage_report', {
       stage,
       outcome: 'completed',
       summary: 'Two parts.',
       split: true,
     });
+  }
 
-  if (stage === 'split' || (!stage && lastText.startsWith('Split this')))
+  if (stage === 'split' || (!stage && lastText.startsWith('Split this'))) {
     return call('tool_search', { query: 'propose split' });
+  }
 
   const loaded = transcript.messages.some(
     (message) =>
@@ -168,8 +178,9 @@ const orchestratorAgent = (
       textOf(message).includes('message_run'),
   );
 
-  if (lastText.startsWith('Tell ') && told && loaded)
+  if (lastText.startsWith('Tell ') && told && loaded) {
     return call('message_run', { run: told[1] ?? '', message: told[2] ?? '' });
+  }
 
   if (lastText.startsWith('Tell ')) return call('tool_search', { query: 'message run' });
 
@@ -177,11 +188,13 @@ const orchestratorAgent = (
 
   if (looped) return looped;
 
-  if (loop && stage === 'run' && lastText.includes('You came back to this stage'))
+  if (loop && stage === 'run' && lastText.includes('You came back to this stage')) {
     return loopAgent(transcript, stage, loaded) ?? fauxAssistantMessage('Waiting.');
+  }
 
-  if (stage === 'run')
+  if (stage === 'run') {
     return call('stage_report', { stage, outcome: 'completed', summary: 'Every part is in.' });
+  }
 
   return fauxAssistantMessage('Carrying on later.');
 };
@@ -557,8 +570,9 @@ test('a Start that stopped halfway starts the rest on retry, and tells the agent
 
   await app.split.startSplit('PROJ-1');
 
-  for (const run of retried?.runs ?? [])
+  for (const run of retried?.runs ?? []) {
     expect(await item(app, run.key)).toMatchObject({ runOf: { key: 'PROJ-1' } });
+  }
 
   const { messages, ticket } = await app.conversations.snapshot('PROJ-1');
 

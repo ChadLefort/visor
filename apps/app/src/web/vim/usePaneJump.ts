@@ -1,5 +1,7 @@
-import { definition, type LeaderAction } from '@visor/shared/keybindings';
-import { type Command, useCommands } from '@visor/ui/commands/registry';
+import { definition } from '@visor/shared/keybindings';
+import type { LeaderAction } from '@visor/shared/keybindings';
+import { useCommands } from '@visor/ui/commands/registry';
+import type { Command } from '@visor/ui/commands/registry';
 import { MODAL, VIM_ATTRIBUTE } from '@visor/ui/vim/dom';
 import { takePendingJump } from '@visor/ui/vim/pending-jump';
 import { jumpToPane, visible } from '@visor/ui/vim/regions';

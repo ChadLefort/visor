@@ -1,5 +1,6 @@
 import { StateField } from '@codemirror/state';
-import { type Command, showPanel } from '@codemirror/view';
+import { showPanel } from '@codemirror/view';
+import type { Command } from '@codemirror/view';
 
 import { FindBar } from './FindBar';
 import { showGotoLine } from './goto-line';
@@ -22,10 +23,11 @@ export const gotoLineField = StateField.define<boolean>({
 
 export const openGotoLine: Command = (view) => {
   if (!view.state.field(gotoLineField, false)) view.dispatch({ effects: showGotoLine.of(true) });
-  else
+  else {
     view.dom
       .querySelector<HTMLInputElement>('[data-file-bar] input[aria-label="Go to line"]')
       ?.select();
+  }
 
   return true;
 };

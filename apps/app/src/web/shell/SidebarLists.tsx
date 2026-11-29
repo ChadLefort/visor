@@ -1,6 +1,8 @@
 import type { Dashboard } from '@visor/shared/dashboard';
-import { NEEDS_YOU_SHOWN, type NeedsYouItem } from '@visor/shared/needs-you';
-import { viewById, type ViewId } from '@visor/shared/views';
+import { NEEDS_YOU_SHOWN } from '@visor/shared/needs-you';
+import type { NeedsYouItem } from '@visor/shared/needs-you';
+import { viewById } from '@visor/shared/views';
+import type { ViewId } from '@visor/shared/views';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { List } from 'lucide-react';
 import { useState } from 'react';
@@ -80,11 +82,13 @@ const ScopedLists = (props: SidebarListsProps) => {
 
   if (props.view === 'bot') return <CronSidebarList {...props} excluded={props.attentionKeys} />;
 
-  if (props.view === 'jira')
+  if (props.view === 'jira') {
     return <JiraSidebarList handoffs={props.handoffs} onNavigate={props.onNavigate} />;
+  }
 
-  if (props.view === 'github')
+  if (props.view === 'github') {
     return <GithubSidebarList handoffs={props.handoffs} onNavigate={props.onNavigate} />;
+  }
 
   return <ConversationLists {...props} />;
 };
@@ -154,12 +158,13 @@ export const ListsSkeleton = ({ view }: { view: ViewId }) => {
   const sections = useListsShape(view);
   const heading = LIST_HEADINGS[view];
 
-  if (!sections)
+  if (!sections) {
     return (
       heading && (
         <SidebarListSkeleton label="Loading your lists" heading={heading} search={false} action />
       )
     );
+  }
 
   return sections.map((section, index) => (
     <SidebarListSkeleton

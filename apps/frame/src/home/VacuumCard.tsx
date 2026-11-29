@@ -5,9 +5,11 @@ import { runHomeCall } from '../data/actions';
 import { CardIcon, OwnerIcon } from '../ui/OwnerIcon';
 import { unavailable } from './entity';
 import { Robot } from './Robot';
-import { Action, CardHead, type SmallProps, SquareButton } from './SmallCards';
+import { Action, CardHead, SquareButton } from './SmallCards';
+import type { SmallProps } from './SmallCards';
 import { useHomeCall } from './useHomeCall';
-import { type VacuumPhase, vacuumPhase, vacuumStatus } from './vacuum';
+import { vacuumPhase, vacuumStatus } from './vacuum';
+import type { VacuumPhase } from './vacuum';
 
 export const RoutineButton = ({
   entity,

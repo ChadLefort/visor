@@ -1,14 +1,10 @@
 import { jiraImages } from './jira-attachments';
-import {
-  JIRA_KEY,
-  type JiraComment,
-  type JiraIssue,
-  type JiraIssueDetail,
-  type JiraPerson,
-  JiraStatusCategorySchema,
-} from './jira-panel';
-import { list, type Raw, record, text } from './json-shape';
-import { adfMarkdown, type AdfMarkdownOptions } from './ticket-description';
+import { JIRA_KEY, JiraStatusCategorySchema } from './jira-panel';
+import type { JiraComment, JiraIssue, JiraIssueDetail, JiraPerson } from './jira-panel';
+import { list, record, text } from './json-shape';
+import type { Raw } from './json-shape';
+import { adfMarkdown } from './ticket-description';
+import type { AdfMarkdownOptions } from './ticket-description';
 
 export const jiraName = (value: unknown) => text(record(value).name);
 

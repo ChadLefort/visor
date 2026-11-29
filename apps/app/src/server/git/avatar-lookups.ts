@@ -6,7 +6,8 @@ import { repositoryIdentity } from '~/server/chats/repository-identity';
 import type { GithubFetch } from '~/server/github/rest';
 
 import { keyOfAccount } from './avatar-keys';
-import { type AvatarRows, RETRY_MS } from './avatar-rows';
+import { RETRY_MS } from './avatar-rows';
+import type { AvatarRows } from './avatar-rows';
 
 const logger = getLogger(['visor', 'git', 'avatars']);
 

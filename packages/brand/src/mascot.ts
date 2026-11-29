@@ -31,24 +31,28 @@ const halfToBlack = (hex: string) =>
  * own CSS for both.
  */
 export const toneColor = (tone: MascotTone, glow: string, glowdim?: string) => {
-  if (tone === 'glow') return glow;
+  if (tone === 'glow') {
+    return glow;
+  }
 
-  if (tone === 'glowdim') return glowdim ?? halfToBlack(glow);
+  if (tone === 'glowdim') {
+    return glowdim ?? halfToBlack(glow);
+  }
 
   return MASCOT_STEEL[tone];
 };
 
 type Layer = { tone: MascotTone; d: string };
 
-const LENS: readonly MascotTone[] = ['void', 'glowdim', 'glow'];
-const PUPIL: readonly MascotTone[] = ['glowdim', 'glow'];
+const LENS: ReadonlySet<MascotTone> = new Set(['void', 'glowdim', 'glow']);
+const PUPIL: ReadonlySet<MascotTone> = new Set(['glowdim', 'glow']);
 
 export const MASCOT_PARTS = {
-  body: MASCOT_LAYERS.filter(({ tone }) => !LENS.includes(tone) && tone !== 'spec'),
-  lens: MASCOT_LAYERS.filter(({ tone }) => LENS.includes(tone))
+  body: MASCOT_LAYERS.filter(({ tone }) => !LENS.has(tone) && tone !== 'spec'),
+  lens: MASCOT_LAYERS.filter(({ tone }) => LENS.has(tone))
     .map(({ d }) => d)
     .join(''),
-  pupil: MASCOT_LAYERS.filter(({ tone }) => PUPIL.includes(tone)),
+  pupil: MASCOT_LAYERS.filter(({ tone }) => PUPIL.has(tone)),
   glint: MASCOT_LAYERS.filter(({ tone }) => tone === 'spec'),
 };
 
@@ -67,12 +71,15 @@ export const mascotGrid = (pupilX = 0, pupilY = 0) => {
   const lens = new Set(runs(MASCOT_PARTS.lens).map(([x, y]) => `${x},${y}`));
 
   const paint = (layers: readonly Layer[], dx = 0, dy = 0) => {
-    for (const { tone, d } of layers)
+    for (const { tone, d } of layers) {
       for (const [x, y] of runs(d)) {
         const row = grid[y + dy];
 
-        if (row && ((dx === 0 && dy === 0) || lens.has(`${x + dx},${y + dy}`))) row[x + dx] = tone;
+        if (row && ((dx === 0 && dy === 0) || lens.has(`${x + dx},${y + dy}`))) {
+          row[x + dx] = tone;
+        }
       }
+    }
   };
 
   paint(MASCOT_PARTS.body);
@@ -112,20 +119,24 @@ export const mascotSample = (
   const sum = [0, 0, 0];
   let covered = 0;
 
-  for (let y = Math.floor(top); y < Math.ceil(bottom); y++)
+  for (let y = Math.floor(top); y < Math.ceil(bottom); y++) {
     for (let x = Math.floor(left); x < Math.ceil(right); x++) {
       const tone = grid[y]?.[x];
 
-      if (!tone) continue;
+      if (!tone) {
+        continue;
+      }
 
       const share =
         (Math.min(right, x + 1) - Math.max(left, x)) * (Math.min(bottom, y + 1) - Math.max(top, y));
 
-      for (const [index, value] of channels(toneColor(tone, accent)).entries())
+      for (const [index, value] of channels(toneColor(tone, accent)).entries()) {
         sum[index] = (sum[index] ?? 0) + value * share;
+      }
 
       covered += share;
     }
+  }
 
   const area = (right - left) * (bottom - top);
 

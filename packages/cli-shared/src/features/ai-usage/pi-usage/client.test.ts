@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { requestUsage, type UsageChannel } from './client';
+import { requestUsage } from './client';
+import type { UsageChannel } from './client';
 
 type Offer = { respond: (result: unknown) => boolean; signal: AbortSignal; providerId: string };
 

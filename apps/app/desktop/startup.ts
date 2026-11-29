@@ -1,11 +1,7 @@
 import { resolve } from 'node:path';
 
-import {
-  attachDesktopHost,
-  type DesktopApplication,
-  type DesktopHost,
-  type DesktopWindowSetup,
-} from '../src/desktop/host';
+import { attachDesktopHost } from '../src/desktop/host';
+import type { DesktopApplication, DesktopHost, DesktopWindowSetup } from '../src/desktop/host';
 import type { createDesktopLifecycle } from '../src/desktop/lifecycle';
 
 export const desktopResourcesPath = (entryDirectory: string) => resolve(entryDirectory, '..');

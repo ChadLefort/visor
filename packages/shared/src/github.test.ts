@@ -2,7 +2,6 @@ import { expect, test } from 'bun:test';
 
 import {
   checkState,
-  type GithubCheck,
   githubJob,
   githubRun,
   parseActionJob,
@@ -10,6 +9,7 @@ import {
   parseGithubCheck,
   pullTicket,
 } from './github';
+import type { GithubCheck } from './github';
 
 test("a pull request's ticket comes from its branch, then its title", () => {
   const ticket = (branch: string, title: string) => pullTicket({ branch, title }, ['PROJ']);

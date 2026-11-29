@@ -23,8 +23,9 @@ const artifactRequest = (request: Request, state: FixtureState) => {
   const url = new URL(request.url);
 
   if (url.pathname === ARTIFACT_PATH) {
-    if (state.failArtifact)
+    if (state.failArtifact) {
       return Response.json({ error: 'Visor is restarting.' }, { status: 503 });
+    }
 
     return new Response(ARTIFACT_PAGE, { headers: { 'Content-Type': 'text/html' } });
   }
@@ -44,10 +45,11 @@ const instanceRequest = (url: URL, state: FixtureState) => {
     });
   }
 
-  if (url.pathname === '/api/link/sign-in')
+  if (url.pathname === '/api/link/sign-in') {
     return Response.json({ url: 'https://online.example.com/', from: url.origin });
+  }
 
-  if (url.pathname === '/api/link/now')
+  if (url.pathname === '/api/link/now') {
     return Response.json(
       ['online', 'offline'].map((name) => ({
         instance: { url: `https://${name}.example.com`, name },
@@ -55,11 +57,13 @@ const instanceRequest = (url: URL, state: FixtureState) => {
         error: `${name} didn't say what it has on.`,
       })),
     );
+  }
 };
 
 const projectRequest = (url: URL, state: FixtureState) => {
-  if (url.pathname === '/api/dashboard')
+  if (url.pathname === '/api/dashboard') {
     return Response.json({ ...dashboard, projects: [{ name: 'Site', path: '/repos/site' }] });
+  }
 
   if (url.pathname === '/api/projects') {
     state.additions++;
@@ -77,7 +81,7 @@ const projectRequest = (url: URL, state: FixtureState) => {
 };
 
 const deploymentRequest = (url: URL, state: FixtureState) => {
-  if (url.pathname === '/api/deploy/options')
+  if (url.pathname === '/api/deploy/options') {
     return Response.json({
       repo: 'owner/repo',
       tags: ['v2', 'v1'],
@@ -86,6 +90,7 @@ const deploymentRequest = (url: URL, state: FixtureState) => {
       production: [],
       kinds: {},
     });
+  }
 
   if (url.pathname === '/api/deploy/runs') return Response.json([]);
 
@@ -97,11 +102,12 @@ const deploymentRequest = (url: URL, state: FixtureState) => {
 };
 
 const jiraRequest = (url: URL) => {
-  if (url.pathname === '/api/jira/issues/PROJ-1/transitions')
+  if (url.pathname === '/api/jira/issues/PROJ-1/transitions') {
     return Response.json([
       { id: '21', name: 'Send to review', status: 'In Review' },
       { id: '31', name: 'Close', status: 'Done' },
     ]);
+  }
 };
 
 type Open = (entry: URL, options: { search: string }) => Promise<void>;
@@ -143,8 +149,9 @@ const fixture = async (
       response.ok() &&
       request.frame() !== page.mainFrame() &&
       new URL(request.url()).pathname === ARTIFACT_PATH
-    )
+    ) {
       state.pageLoads++;
+    }
   });
   await page.setViewportSize({ width, height: 844 });
   await openFixture(new URL('./InstanceSwitcher.fixture.tsx', import.meta.url), {
@@ -170,17 +177,19 @@ const versionLabelFits = (page: Page) =>
 
     if (!marker) return false;
 
-    if (heading)
+    if (heading) {
       return text.width > 80 && text.right <= marker.left && Math.abs(text.left - heading.left) < 1;
+    }
 
     return text.width > 80 && text.left >= marker.right;
   });
 
 const checkOfflineInstanceChoosable = async (page: Page) => {
-  for (const label of [PROBLEM_LABEL, 'Offline, Offline'])
+  for (const label of [PROBLEM_LABEL, 'Offline, Offline']) {
     await expect(
       page.locator(`[aria-label="${label}"]:not([aria-disabled="true"])`),
     ).toBeAttached();
+  }
 };
 
 const openFolders = async (page: Page) => {

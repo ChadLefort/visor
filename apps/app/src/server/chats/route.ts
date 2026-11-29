@@ -1,19 +1,17 @@
-import {
-  NewChatSchema,
-  type RemovableRuns,
-  type RemoveConversation,
-  RemoveConversationSchema,
-} from '@visor/shared/chats';
+import { NewChatSchema, RemoveConversationSchema } from '@visor/shared/chats';
+import type { RemovableRuns, RemoveConversation } from '@visor/shared/chats';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { sideChatContext } from '@visor/shared/side-chat';
 import { Hono } from 'hono';
 
-import { type ApiEnv, jsonBody } from '~/lib/http/middleware.server';
+import { jsonBody } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import { TICKET } from '~/server/conversations/paths';
 
-import { type ChatStarter, NEW_CHAT_ERROR } from './actions';
+import { NEW_CHAT_ERROR } from './actions';
+import type { ChatStarter } from './actions';
 
 export const createChatRoutes = (app: {
   createChat: ChatStarter;
@@ -47,8 +45,9 @@ export const createChatRemovalRoutes = (app: {
     .post(`${TICKET}/remove`, async (c) => {
       const body = RemoveConversationSchema.safeParse(await c.req.json().catch(() => ({})));
 
-      if (!body.success)
+      if (!body.success) {
         throw new WorkflowControlError('invalid-request', 'Say whether its runs go too.');
+      }
 
       const stayed = await app.remove(c.req.param('key'), body.data);
 

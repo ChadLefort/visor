@@ -9,14 +9,16 @@ import {
 } from '@visor/shared/jira-issues';
 import {
   JIRA_KEY,
-  type JiraBoard,
   jiraBoardJql,
   jiraBoardSubtasksJql,
-  type JiraDescriptionInput,
-  type JiraIssue,
-  type JiraIssueDetail,
   jiraProjectJql,
-  type JiraTransition,
+} from '@visor/shared/jira-panel';
+import type {
+  JiraBoard,
+  JiraDescriptionInput,
+  JiraIssue,
+  JiraIssueDetail,
+  JiraTransition,
 } from '@visor/shared/jira-panel';
 import { list, record, text } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
@@ -117,8 +119,9 @@ const request = async (
 
   if (response.status === 404) throw new JiraNotFound(JIRA_READ_FAILED);
 
-  if (response.status >= 400 && response.status < 500 && length <= MAX_REFUSAL)
+  if (response.status >= 400 && response.status < 500 && length <= MAX_REFUSAL) {
     throw new JiraRefusal(refusalReasons(await response.text()));
+  }
 
   if (!response.ok || length > MAX_JSON) throw new JiraError(JIRA_READ_FAILED);
 
@@ -167,8 +170,9 @@ const avatar = async (
   const { server, authorization } = await connection(options, signal);
   const target = URL.canParse(url) ? new URL(url) : undefined;
 
-  if (!target || target.protocol !== 'https:' || !avatarHost(target.host, server))
+  if (!target || target.protocol !== 'https:' || !avatarHost(target.host, server)) {
     throw new WorkflowControlError('invalid-request', 'That avatar address isn’t allowed.');
+  }
 
   const response = await run(target, {
     redirect: 'error',
@@ -183,8 +187,9 @@ const avatar = async (
 const rasterImage = async (response: Response | undefined, max: number): Promise<JiraImage> => {
   const image = await readImageResponse(response, max);
 
-  if (!image || !RASTER_IMAGE_TYPES.some((allowed) => allowed === image.type))
+  if (!image || !RASTER_IMAGE_TYPES.some((allowed) => allowed === image.type)) {
     throw new JiraError(JIRA_READ_FAILED);
+  }
 
   return { body: image.bytes, type: image.type };
 };
@@ -196,8 +201,9 @@ const attachment = async (
   id: string,
   signal?: AbortSignal,
 ) => {
-  if (!JIRA_ATTACHMENT_ID.test(id))
+  if (!JIRA_ATTACHMENT_ID.test(id)) {
     throw new WorkflowControlError('invalid-request', 'That attachment isn’t one Jira names.');
+  }
 
   const { server, authorization } = await connection(options, signal);
 
@@ -350,16 +356,17 @@ const readSubtasks = (panel: PanelContext, id?: number, signal?: AbortSignal) =>
 const searchIssues = (panel: PanelContext, query: string, signal?: AbortSignal) => {
   const term = query.trim();
 
-  if (!term || term.length > 200 || /\p{Cc}/u.test(term))
+  if (!term || term.length > 200 || /\p{Cc}/u.test(term)) {
     throw new WorkflowControlError(
       'invalid-request',
       'Search for a key or up to 200 characters of text.',
     );
+  }
 
   return read(async () => {
     const jql = JIRA_KEY.test(term.toUpperCase())
       ? `key = ${term.toUpperCase()}`
-      : `${jiraProjectJql(await panel.board())} AND text ~ "${term.replace(/["\\]/g, '\\$&')}" ORDER BY updated DESC`;
+      : `${jiraProjectJql(await panel.board())} AND text ~ "${term.replaceAll(/["\\]/g, String.raw`\$&`)}" ORDER BY updated DESC`;
 
     return search(panel.rest, jql, 40, signal);
   });
@@ -424,19 +431,21 @@ const describe = async (rest: JiraRest, key: string, { body, base }: JiraDescrip
     rest.request(`/issue/${key}?fields=${DESCRIPTION_FIELDS.join(',')}&expand=editmeta`),
   );
 
-  if (!descriptionEditable(current))
+  if (!descriptionEditable(current)) {
     throw new WorkflowControlError('stale', "Jira doesn't let you edit this description.");
+  }
 
   const { description, images } = issueDescription(current);
   const edit = descriptionEdit(description, images);
 
   if ('locked' in edit) throw new WorkflowControlError('stale', edit.locked);
 
-  if (edit.markdown !== base.trim())
+  if (edit.markdown !== base.trim()) {
     throw new WorkflowControlError(
       'stale',
       'The description changed in Jira since you started editing. Copy your text, then refresh to see theirs.',
     );
+  }
 
   try {
     await rest.request(`/issue/${key}`, {

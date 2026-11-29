@@ -2,14 +2,18 @@ import type { QueryClient } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
 import type { ErrorReportsStatus } from '@visor/shared/error-reports';
 
-let reporter: Promise<typeof import('./reporter')> | undefined;
+import type * as ReporterModule from './reporter';
+
+let reporter: Promise<typeof ReporterModule> | undefined;
 let stopListening: (() => void) | undefined;
 let generation = 0;
 let queue: Promise<void> = Promise.resolve();
 
 const listen = (client: QueryClient, router: AnyRouter, report: (error: unknown) => void) => {
   const onEvent = (event: { type: string; action?: { type: string; error?: unknown } }) => {
-    if (event.type === 'updated' && event.action?.type === 'error') report(event.action.error);
+    if (event.type === 'updated' && event.action?.type === 'error') {
+      report(event.action.error);
+    }
   };
 
   const stopQueries = client.getQueryCache().subscribe(onEvent);
@@ -32,7 +36,9 @@ const apply = async (
   client: QueryClient,
   router: AnyRouter,
 ) => {
-  if (current !== generation) return;
+  if (current !== generation) {
+    return;
+  }
 
   try {
     stopListening?.();
@@ -40,15 +46,21 @@ const apply = async (
 
     const on = status?.state === 'on';
 
-    if (on) reporter ??= import('./reporter');
+    if (on) {
+      reporter ??= import('./reporter');
+    }
 
     const loaded = await reporter;
 
-    if (!loaded || current !== generation) return;
+    if (!loaded || current !== generation) {
+      return;
+    }
 
     await loaded.applyStatus(status);
 
-    if (on && current === generation) stopListening = listen(client, router, loaded.report);
+    if (on && current === generation) {
+      stopListening = listen(client, router, loaded.report);
+    }
   } catch (error) {
     reporter = undefined;
     console.warn('Error reports could not load.', error);

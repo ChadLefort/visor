@@ -44,7 +44,7 @@ it('fails a body that goes quiet with a retryable timeout', async () => {
     QUIET,
   )('https://example.com');
 
-  const error = await response.text().catch((failure: unknown) => failure);
+  const error = await response.text().catch((error: unknown) => error);
 
   expect(error).toBeInstanceOf(Error);
   // The harness retries it like any other dropped connection.

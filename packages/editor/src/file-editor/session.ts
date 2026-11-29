@@ -1,7 +1,8 @@
 import { completionStatus } from '@codemirror/autocomplete';
 import { foldedRanges } from '@codemirror/language';
 import { Text, Transaction } from '@codemirror/state';
-import { EditorView, type ViewUpdate } from '@codemirror/view';
+import { EditorView } from '@codemirror/view';
+import type { ViewUpdate } from '@codemirror/view';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import type { CodeEditorConfig, CodeFile } from '@visor/shared/code/code';
 import { ApiError, errorText } from '@visor/ui/api';
@@ -34,10 +35,10 @@ import {
   linesOf,
   ownSaveEffect,
   reviewOf,
-  type ReviewStatus,
   reviewStatus,
   setReview,
 } from '../review/field';
+import type { ReviewStatus } from '../review/field';
 import { moveTabFiles } from '../tabs/code-tabs';
 import type { PendingKeys } from '../vim/editor-keys';
 import { connectVim, quitPane } from '../vim/file-editor-vim';
@@ -47,7 +48,6 @@ import { autosaveMode } from './autosave-mode';
 import {
   discardDraft,
   draftKey,
-  type FileUndo,
   keepDraft,
   keepSavedDraft,
   readDraft,
@@ -55,13 +55,13 @@ import {
   setDraftDirty,
   setDraftReviewing,
 } from './drafts';
+import type { FileUndo } from './drafts';
 import type { OtherFiles } from './file-edits';
 import type { EditorNavigation } from './file-opener';
 import type { SyntaxSeed } from './file-syntax';
 import { indentCompartment, SAMPLE_LINES } from './indent';
 import {
   enteredFile,
-  type Jump,
   jumpBack,
   jumpForward,
   leftFile,
@@ -69,6 +69,7 @@ import {
   sameJump,
   setWalking,
 } from './jumps';
+import type { Jump } from './jumps';
 import { noteLanguageSeen, subscribeLanguageSettings } from './language-settings';
 import { fileText, hasMixedEndings, usesCrlf } from './line-endings';
 import { formatsIn, indentFor } from './per-language';
@@ -80,13 +81,13 @@ import {
   fileEditorState,
   followViewOptions,
   fromDisk,
-  type JumpDirection,
   loadLanguage,
   lspFeatures,
   resetHistory,
   showSyntax,
   viewHandlers,
 } from './setup';
+import type { JumpDirection } from './setup';
 import { cursorPlace, indentText, languageName, selectionText } from './status';
 import { lineChanges } from './text-edits';
 import { bothPanes, isFromTwin, joinTwin, leaveTwin, passToTwin, stateFromTwin } from './twin';
@@ -314,14 +315,15 @@ export const moveToLine = (session: FileSession, line?: number) => {
 
   session.line = line;
 
-  if (line && session.view)
+  if (line && session.view) {
     goToLine(session.view, line, session.navigation.arrivalColumn(session.path, line));
+  }
 };
 
 const saveFailed = (session: FileSession, failure: unknown) => {
-  if (failure instanceof ApiError && failure.status === 409)
+  if (failure instanceof ApiError && failure.status === 409) {
     session.publish({ changedOnDisk: true, saving: false });
-  else session.publish({ error: errorText(failure), saving: false });
+  } else session.publish({ error: errorText(failure), saving: false });
 };
 
 const landOnSession = (
@@ -340,21 +342,24 @@ const landOnSession = (
     pane.status = { ...pane.status, gone: false };
   }
 
-  if (current.view?.state.doc === doc && !doc.eq(formatted))
+  if (current.view?.state.doc === doc && !doc.eq(formatted)) {
     current.view.dispatch({ changes: lineChanges(doc, formatted) });
+  }
 
   for (const pane of panes) pane.view?.dispatch({ effects: ownSaveEffect(pane.view.state) });
 
-  if (current.view)
+  if (current.view) {
     void writeBaseline(current.key, baselineOf(current.view.state, formatted).toString());
+  }
 
-  for (const pane of panes)
+  for (const pane of panes) {
     pane.publish({
       saving: false,
       changedOnDisk: false,
       message: 'Saved',
       dirty: !(pane.view?.state.doc ?? left).eq(formatted),
     });
+  }
 
   if (current.view) loadedLanguageServer()?.tellServerSaved(current.view);
 };
@@ -412,8 +417,8 @@ export const saveFile = async (
     landOnSession(current, doc, formatted, saved.revision, view.state.doc);
 
     if (current !== session) session.publish({ saving: false });
-  } catch (failure) {
-    saveFailed(session, failure);
+  } catch (error) {
+    saveFailed(session, error);
   }
 };
 
@@ -518,8 +523,8 @@ const saveFileAs = async (session: FileSession, path: string, { stay, forced }: 
       await moveOnToCopy(session, path);
       session.publish({ saving: false });
     }
-  } catch (failure) {
-    const reason = errorText(failure);
+  } catch (error) {
+    const reason = errorText(error);
 
     session.publish({
       saving: false,
@@ -619,9 +624,9 @@ export const followDisk = (session: FileSession, file: TextFile) => {
 
   if (file.revision === session.revision) return;
 
-  if (view.state.doc.eq(session.saved))
+  if (view.state.doc.eq(session.saved)) {
     reloadFile(session, file, arriving ? session.agent.running() : undefined);
-  else {
+  } else {
     refreshHead(view);
     session.publish({ changedOnDisk: true });
   }
@@ -731,8 +736,9 @@ const reportUpdate = (session: FileSession, update: ViewUpdate, events: SessionE
 
   passToTwin(session, update);
 
-  if (!update.docChanged && foldedRanges(update.startState) !== foldedRanges(update.state))
+  if (!update.docChanged && foldedRanges(update.startState) !== foldedRanges(update.state)) {
     queueMicrotask(() => placeComments(session));
+  }
 
   if (indent !== session.status.indent) session.publish({ indent });
 
@@ -769,8 +775,9 @@ const watchKeys = (session: FileSession, view: EditorView) => {
 
   const onEscape = (event: KeyboardEvent) => {
     // The comment box's own Esc closes it, which needs to reach React.
-    if (event.target instanceof Element && event.target.closest('[data-file-editor-comment]'))
+    if (event.target instanceof Element && event.target.closest('[data-file-editor-comment]')) {
       return;
+    }
 
     if (session.vim && event.key === 'Escape') event.stopPropagation();
   };
@@ -929,8 +936,9 @@ const saveOnLeaving = (session: FileSession, events: SessionEvents) => {
   if (
     autosaveMode() !== 'off' &&
     autosaveReadiness({ ...session, vim: false, typing: false }) === 'save'
-  )
+  ) {
     void saveKeptFile(session.folder, session.path).then(events.onSaved, () => {});
+  }
 };
 
 const startAutosaving = (session: FileSession, view: EditorView) => {
@@ -1051,8 +1059,9 @@ export const attachSession = (session: FileSession, parent: HTMLElement, events:
 
   if (twinView) goToCursorOf(view, twinView);
 
-  if (session.line)
+  if (session.line) {
     goToLine(view, session.line, session.navigation.arrivalColumn(session.path, session.line));
+  }
 
   return () => {
     leftFile(session.folder, cursorJump(session, view));

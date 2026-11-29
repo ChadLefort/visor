@@ -46,8 +46,9 @@ export const installPicker = (
       document.activeElement === overlay &&
       previousFocus instanceof HTMLElement &&
       previousFocus.isConnected
-    )
+    ) {
       previousFocus.focus({ preventScroll: true });
+    }
 
     overlay.remove();
     clearTimeout(timer);
@@ -180,8 +181,9 @@ export const installPicker = (
         !/^(a|abbr|article|aside|b|blockquote|br|button|code|dd|div|dl|dt|em|figcaption|figure|footer|h[1-6]|header|hr|i|img|label|li|main|nav|ol|p|pre|s|section|small|span|strong|sub|sup|table|tbody|td|th|thead|time|tr|u|ul)$/.test(
           node.localName,
         )
-      )
+      ) {
         return null;
+      }
 
       const bounds = window.__visorDomCapture?.bounds(node);
 
@@ -196,8 +198,9 @@ export const installPicker = (
             rect.left < bounds.right &&
             rect.top < bounds.bottom,
         )
-      )
+      ) {
         return null;
+      }
 
       const copy = document.createElement(node.localName);
 
@@ -206,7 +209,7 @@ export const installPicker = (
 
         const safe = clone(child, depth + 1);
 
-        if (safe) copy.appendChild(safe);
+        if (safe) copy.append(safe);
       }
 
       return copy;
@@ -263,8 +266,9 @@ export const installPicker = (
     ]) {
       const value = computed.getPropertyValue(name);
 
-      if (!/url\s*\(|https?:|data:/i.test(value))
+      if (!/url\s*\(|https?:|data:/i.test(value)) {
         styles[name] = value.slice(0, policy.limits.styleValue);
+      }
     }
 
     return styles;

@@ -3,7 +3,8 @@ import { afterEach, expect, test } from 'bun:test';
 import type { FrameRing } from '@visor/shared/frame-camera';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { changeHeard, FAKE_TOKEN, type FakeHomeOptions, startFakeHome } from '../fake-home.fixture';
+import { changeHeard, FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';
+import type { FakeHomeOptions } from '../fake-home.fixture';
 import { createHomeAssistantLive } from '../live';
 import { createCameraEvents } from './camera-events';
 

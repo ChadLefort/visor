@@ -8,9 +8,9 @@ import {
   DISK_FULL_PERCENT,
   ServerContainerSchema,
   ServerSeriesSchema,
-  type ServerSystem,
   ServerSystemSchema,
 } from './beszel-system';
+import type { ServerSystem } from './beszel-system';
 
 const id = z.string().check(z.minLength(1), z.maxLength(200));
 const text = z.string().check(z.maxLength(200));
@@ -121,8 +121,9 @@ export const serverAlerts = (
   systems.flatMap((system): ServerAlert[] => {
     const base = { system: system.id, name: system.name };
 
-    if (system.status === 'down')
+    if (system.status === 'down') {
       return [{ ...base, kind: 'down', since: since(`${system.id}:down`) }];
+    }
 
     const disks: { disk?: string; percent: number }[] = [
       { percent: system.diskPercent },

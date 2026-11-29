@@ -1,10 +1,7 @@
 import { join } from 'node:path';
 
-import {
-  DEFAULT_WINDOW_LOOK,
-  type WindowLook,
-  WindowLookSchema,
-} from '@visor/shared/appearance/window-look';
+import { DEFAULT_WINDOW_LOOK, WindowLookSchema } from '@visor/shared/appearance/window-look';
+import type { WindowLook } from '@visor/shared/appearance/window-look';
 import * as z from 'zod';
 
 import { writeFileAtomic } from '~/server/files/write-atomic';

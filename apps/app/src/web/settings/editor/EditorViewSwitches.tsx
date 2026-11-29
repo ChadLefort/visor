@@ -1,8 +1,5 @@
-import {
-  setViewPreference,
-  useViewPreference,
-  type ViewPreference,
-} from '@visor/editor/file-editor/view-preferences';
+import { setViewPreference, useViewPreference } from '@visor/editor/file-editor/view-preferences';
+import type { ViewPreference } from '@visor/editor/file-editor/view-preferences';
 import type { FC } from 'react';
 import { Switch } from 'react-aria-components';
 

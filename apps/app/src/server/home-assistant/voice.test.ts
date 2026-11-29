@@ -7,7 +7,8 @@ import { createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durab
 import { readSurfaceReplies } from '~/server/chats/surface-replies';
 import type { ChatTurn } from '~/server/chats/turn';
 
-import { createVoice, type VoiceOptions } from './voice';
+import { createVoice } from './voice';
+import type { VoiceOptions } from './voice';
 
 const waiting: ChatTurn = { status: 'running', messages: [] };
 

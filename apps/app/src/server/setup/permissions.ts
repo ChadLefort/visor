@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import type { PermissionCheck } from '@visor/shared/setup';
 
 import { homeDirectory } from '~/server/runtime/home';
-import { type MacDefaultRoute, readMacDefaultRoute } from '~/server/sharing/lan-address';
+import { readMacDefaultRoute } from '~/server/sharing/lan-address';
+import type { MacDefaultRoute } from '~/server/sharing/lan-address';
 
 const TCC = 'Library/Application Support/com.apple.TCC/TCC.db';
 
@@ -70,7 +71,7 @@ const localGateway = async () => {
     : undefined;
 };
 
-const NOT_ALLOWED = ['EHOSTUNREACH', 'EPERM', 'EACCES'];
+const NOT_ALLOWED = new Set(['EHOSTUNREACH', 'EPERM', 'EACCES']);
 
 // Knocks on the router: any answer, a refusal included, means macOS let the connection out. With
 // the permission off macOS fails it at once. The first check is what makes macOS ask, if it hasn't.
@@ -93,7 +94,7 @@ const reachesLocalNetwork = async () => {
     socket.once('timeout', () => finish());
     socket.once('error', (error: NodeJS.ErrnoException) => {
       if (error.code === 'ECONNREFUSED') finish(true);
-      else finish(NOT_ALLOWED.includes(error.code ?? '') ? false : undefined);
+      else finish(NOT_ALLOWED.has(error.code ?? '') ? false : undefined);
     });
   });
 };

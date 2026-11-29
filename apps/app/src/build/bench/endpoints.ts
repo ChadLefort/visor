@@ -6,7 +6,8 @@ import { refusingTools, testEnvironment } from '@visor/testing/isolation';
 import * as z from 'zod/mini';
 
 import { root } from './build';
-import { measured, type Metric } from './metrics';
+import { measured } from './metrics';
+import type { Metric } from './metrics';
 import { runChild } from './process';
 
 /**

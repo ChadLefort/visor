@@ -1,7 +1,5 @@
-import {
-  type PiUsageFamily,
-  PROVIDER_USAGE_LABELS as LABELS,
-} from '@visor/shared/models/provider-usage';
+import { PROVIDER_USAGE_LABELS as LABELS } from '@visor/shared/models/provider-usage';
+import type { PiUsageFamily } from '@visor/shared/models/provider-usage';
 
 import type { ProviderFamily, ProviderResult } from './types';
 

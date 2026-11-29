@@ -1,4 +1,5 @@
-import { type VaultUpdate, VaultUpdateSchema } from '@visor/shared/integrations/vault';
+import { VaultUpdateSchema } from '@visor/shared/integrations/vault';
+import type { VaultUpdate } from '@visor/shared/integrations/vault';
 import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod';
 

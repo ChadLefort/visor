@@ -28,8 +28,9 @@ const answer = (url: string) => {
   if (url === 'https://chatgpt.com/backend-api/wham/usage') return Response.json(codexUsage);
 
   // xAI turns its refresh down for good; GitHub can't be reached just now.
-  if (url.includes('/oauth/token') || url.includes('/oauth2/token'))
+  if (url.includes('/oauth/token') || url.includes('/oauth2/token')) {
     return Response.json({ error: 'invalid_grant' }, { status: 400 });
+  }
 
   if (url.includes('copilot_internal/v2/token')) throw new TypeError('fetch failed');
 
@@ -155,8 +156,9 @@ it("starts none of the owner's extensions or MCP servers, and leaves nothing in 
   ]).exited;
   expect(existsSync(mark('after'))).toBe(true);
 
-  for (const name of ['found', 'listed', 'mcp'])
+  for (const name of ['found', 'listed', 'mcp']) {
     expect(existsSync(join(folder, `ran-${name}`))).toBe(false);
+  }
 
   expect(await readdir(join(tmpdir(), 'visor-usage'))).toEqual([]);
 });

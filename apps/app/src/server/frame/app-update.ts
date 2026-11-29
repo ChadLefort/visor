@@ -1,9 +1,5 @@
-import {
-  type FrameApp,
-  type FrameUpdatePush,
-  frameUpdateRefusal,
-  type FrameUpdateReport,
-} from '@visor/shared/frame-update';
+import { frameUpdateRefusal } from '@visor/shared/frame-update';
+import type { FrameApp, FrameUpdatePush, FrameUpdateReport } from '@visor/shared/frame-update';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 
 import { securityHeaders } from '~/lib/http/response.server';
@@ -37,11 +33,12 @@ export const createFrameAppUpdates = (
       signal: AbortSignal,
       authorized: () => Promise<boolean>,
     ) => {
-      if (!file)
+      if (!file) {
         throw new WorkflowControlError(
           'unavailable',
           'Visor has no profile folder for the frame app.',
         );
+      }
 
       return file.save(body, signal, authorized);
     },
@@ -55,14 +52,16 @@ export const createFrameAppUpdates = (
       // The same version goes only as a reinstall, which the frame checks again.
       const push = pushOf(app, app.versionCode === frame.build);
 
-      if (!updates.send(device, push, frame.build))
+      if (!updates.send(device, push, frame.build)) {
         throw new WorkflowControlError('unavailable', 'The frame is offline.');
+      }
 
       return updates.of(device);
     },
     apk: async () => {
-      if (!file || !(await held()))
+      if (!file || !(await held())) {
         throw new RequestError('not-found', 'Visor holds no frame app.');
+      }
 
       return new Response(Bun.file(file.path), {
         headers: {

@@ -5,13 +5,8 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
-import {
-  AgentDoc,
-  configure,
-  type ConversationId,
-  LiveDoc,
-  MemoryStorage,
-} from '@earendil-works/pi-durable';
+import { AgentDoc, configure, LiveDoc, MemoryStorage } from '@earendil-works/pi-durable';
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { ConversationSnapshotSchema } from '@visor/shared/conversation';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod/mini';
@@ -163,8 +158,9 @@ const waitingPrimary =
 
     if (last?.role === 'toolResult' && last.toolName === 'delegate') return report;
 
-    if (last?.role === 'toolResult' && last.toolName === 'stage_report')
+    if (last?.role === 'toolResult' && last.toolName === 'stage_report') {
       return reply(said(last).includes('Not recorded') ? 'Waiting for the review.' : 'Done.');
+    }
 
     if (last?.role === 'user' && said(last).includes('Looks good to me.')) return report;
 
@@ -320,11 +316,13 @@ test('a report that came in while the primary worked holds the stage until it is
 
     if (last?.role === 'toolResult') replies.push(said(last));
 
-    if (last?.role === 'toolResult' && last.toolName === 'delegate')
+    if (last?.role === 'toolResult' && last.toolName === 'delegate') {
       return primary.reviewer(options?.signal).then(() => report);
+    }
 
-    if (last?.role === 'toolResult' && last.toolName === 'stage_report')
+    if (last?.role === 'toolResult' && last.toolName === 'stage_report') {
       return reply(said(last).includes('Not recorded') ? 'Reading the report.' : 'Done.');
+    }
 
     if (last?.role === 'user' && said(last).includes('Looks good to me.')) return report;
 
@@ -365,8 +363,9 @@ test('a report waiting when the owner stops the item is still there for their re
 
     const last = transcript.messages.at(-1);
 
-    if (last?.role === 'toolResult' && last.toolName === 'delegate')
+    if (last?.role === 'toolResult' && last.toolName === 'delegate') {
       return primary.reviewer(options?.signal).then(() => reply('Still going.'));
+    }
 
     return call('delegate', { role: 'reviewer', assignment: ASSIGNMENT, background: true });
   });
@@ -403,12 +402,13 @@ test.each([false, true])(
       if (first.includes('Check one detail.')) return reply('The detail checks out.');
 
       if (first.includes(ASSIGNMENT)) {
-        if (last?.role !== 'toolResult')
+        if (last?.role !== 'toolResult') {
           return call('delegate', {
             role: 'investigator',
             assignment: 'Check one detail.',
             background,
           });
+        }
 
         replies.push(said(last));
 
@@ -735,26 +735,29 @@ test.each([
       const last = transcript.messages.at(-1);
 
       if (first.includes('Write the file.')) {
-        if (last?.role !== 'toolResult')
+        if (last?.role !== 'toolResult') {
           return call('write', { path: 'delegated.txt', content: 'changed' });
+        }
 
         results.push(said(last));
 
         return reply('Written.');
       }
 
-      if (first.includes(ASSIGNMENT))
+      if (first.includes(ASSIGNMENT)) {
         return last?.role === 'toolResult'
           ? reply('Review done.')
           : call('delegate', { role: 'implementer', assignment: 'Write the file.' });
+      }
 
       if (last?.role === 'toolResult') return reply('Done.');
 
-      if (said(last).includes('Run the delegation.'))
+      if (said(last).includes('Run the delegation.')) {
         return call('delegate', {
           role: 'reviewer',
           assignment: nested ? ASSIGNMENT : 'Write the file.',
         });
+      }
 
       return reply('Ready.');
     });
@@ -936,11 +939,12 @@ test('the primary hears why a subagent stopped after three refused commands', as
 
 test('the primary hears that its subagent was stopped, with what it said before', async () => {
   const { heard, app } = await delegatedTurn((last, app, signal) => {
-    if (last?.role === 'user')
+    if (last?.role === 'user') {
       return fauxAssistantMessage(
         [fauxText('Reading the change first.'), fauxToolCall('bash', { command: 'ls' })],
         { stopReason: 'toolUse' },
       );
+    }
 
     const working = new Promise<Reply>((_resolve, reject) => {
       signal?.addEventListener('abort', () => reject(new Error('Aborted.')), { once: true });
@@ -992,15 +996,17 @@ test("a subagent's checklist leaves its primary's items in place", async () => {
   const { app } = await openApp((transcript) => {
     const last = transcript.messages.at(-1);
 
-    if (isReviewer(transcript))
+    if (isReviewer(transcript)) {
       return last?.role === 'user' ? call('checklist', step('theirs')) : reply('Reviewed.');
+    }
 
     if (last?.role === 'toolResult') replies.push(said(last));
 
     if (last?.role === 'user') return call('checklist', step('mine', 'completed'));
 
-    if (last?.role === 'toolResult' && last.toolName === 'checklist')
+    if (last?.role === 'toolResult' && last.toolName === 'checklist') {
       return call('delegate', { role: 'reviewer', assignment: ASSIGNMENT });
+    }
 
     return last?.role === 'toolResult' && last.toolName === 'delegate'
       ? call('stage_report', REPORT)

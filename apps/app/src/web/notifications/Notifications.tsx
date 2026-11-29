@@ -2,7 +2,8 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import type { NoticeTarget, TaskNotice } from '@visor/shared/notices';
 import { Button } from '@visor/ui/controls';
 import { Bell, CheckCheck, CircleAlert } from 'lucide-react';
-import { type FC, useRef } from 'react';
+import { useRef } from 'react';
+import type { FC } from 'react';
 import { Dialog, DialogTrigger, Heading, Popover, Switch } from 'react-aria-components';
 
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';

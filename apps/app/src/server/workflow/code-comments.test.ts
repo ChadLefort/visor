@@ -52,8 +52,9 @@ test('resolving the same id again stays one entry, keeping a reason unless there
 test('a looping agent stops at the limit, and running a call again adds nothing', () => {
   const stored = item();
 
-  for (let index = 0; index < MAX_AGENT_COMMENTS; index += 1)
+  for (let index = 0; index < MAX_AGENT_COMMENTS; index += 1) {
     addAgentComment(stored, comment(`c${index}`));
+  }
 
   addAgentComment(stored, comment('c0'));
   expect(stored.agentComments).toHaveLength(MAX_AGENT_COMMENTS);

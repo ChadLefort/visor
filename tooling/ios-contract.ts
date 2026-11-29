@@ -16,11 +16,11 @@ import { PERMISSION_DECLINE } from '@visor/shared/agent-access';
 import {
   BADGE_INK,
   BUILT_IN_THEMES,
-  type Palette,
   PALETTE_KEYS,
   readablePalette,
   terminalPalette,
 } from '@visor/shared/appearance/themes';
+import type { Palette } from '@visor/shared/appearance/themes';
 import {
   APP_URL_SCHEME,
   AUTH_ENDPOINTS,
@@ -174,7 +174,16 @@ const rexActions = () =>
 const pattern = (regex: RegExp) => `${regex.flags.includes('i') ? '(?i)' : ''}${regex.source}`;
 
 // Only how a call shows: what a conversation may use stays the server's business.
-const SHOWN = ['label', 'kind', 'icon', 'batch', 'role', 'standalone', 'hidden', 'attachment'];
+const SHOWN = new Set([
+  'label',
+  'kind',
+  'icon',
+  'batch',
+  'role',
+  'standalone',
+  'hidden',
+  'attachment',
+]);
 
 const jiraInterval = () => {
   const { minimum, maximum } = z.toJSONSchema(SETTINGS.jiraIntervalMs.schema);
@@ -253,7 +262,7 @@ const tools = () =>
   Object.fromEntries(
     Object.entries(TOOL_CATALOG).map(([name, info]) => [
       name,
-      Object.fromEntries(Object.entries(info).filter(([key]) => SHOWN.includes(key))),
+      Object.fromEntries(Object.entries(info).filter(([key]) => SHOWN.has(key))),
     ]),
   );
 

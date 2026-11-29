@@ -1,6 +1,7 @@
 import { runsWaitingReason } from './orchestration';
 import type { RemoteItem } from './priority';
-import { isChat, remoteWaitingLabel, stageNameOf, type Ticket } from './types';
+import { isChat, remoteWaitingLabel, stageNameOf } from './types';
+import type { Ticket } from './types';
 
 // A blocker a tool's failure made carries the harness's block for the model, like
 // "<harness>\n[error] Tool screen_open is not available\n</harness>"; people read just the words.

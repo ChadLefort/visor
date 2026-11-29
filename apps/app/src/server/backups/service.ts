@@ -8,13 +8,13 @@ import { backupFolder, deleteBackup, readBackups, refuseDuringTrial } from './ba
 import { isSharedProfile } from './place';
 import {
   clearPending,
-  type Pending,
   readPending,
   readSettings,
   readState,
   writePending,
   writeSettings,
 } from './state';
+import type { Pending } from './state';
 
 type BackupServiceOptions = {
   home: string;
@@ -33,14 +33,16 @@ const refuseRestart = async (home: string, status: BackendStatus, bootId: string
     );
   });
 
-  if (readPending(home, now) || status.restarting)
+  if (readPending(home, now) || status.restarting) {
     throw new RequestError(
       'stale',
       'Visor is already restarting for a backup or restore. Wait for it to come back.',
     );
+  }
 
-  if (bootId !== status.bootId)
+  if (bootId !== status.bootId) {
     throw new RequestError('stale', 'This backend has changed. Refresh before trying again.');
+  }
 };
 
 const SHOW_LAST_MS = 3 * 24 * 60 * 60 * 1000;
@@ -87,8 +89,9 @@ export const createBackupService = ({
   };
 
   const checkAvailable = () => {
-    if (!restart || !available())
+    if (!restart || !available()) {
       throw new RequestError('unavailable', 'Backups are unavailable on this backend.');
+    }
   };
 
   // The note goes first, so the start after the restart finds it; a refused restart takes it back.

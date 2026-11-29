@@ -17,8 +17,8 @@ const getNodeVersionStatus = (version: string, required: string | undefined): Di
     return { label: 'Node.js', status: 'ok', detail: version };
   }
 
-  const currentMajor = parseInt(version.replace('v', ''), 10);
-  const requiredMin = parseInt(required.replace('>=', ''), 10);
+  const currentMajor = Number.parseInt(version.replace('v', ''), 10);
+  const requiredMin = Number.parseInt(required.replace('>=', ''), 10);
 
   if (currentMajor < requiredMin) {
     return { label: 'Node.js', status: 'warn', detail: `${version} (requires >=${requiredMin})` };
@@ -57,13 +57,13 @@ const getBranchMatch = (branchLine: string) =>
 const getAheadCount = (branchLine: string) => {
   const match = branchLine.match(/ahead (\d+)/);
 
-  return match ? parseInt(match[1], 10) : 0;
+  return match ? Number.parseInt(match[1], 10) : 0;
 };
 
 const getBehindCount = (branchLine: string) => {
   const match = branchLine.match(/behind (\d+)/);
 
-  return match ? parseInt(match[1], 10) : 0;
+  return match ? Number.parseInt(match[1], 10) : 0;
 };
 
 const buildGitDetail = (branchLine: string, dirtyCount: number) => {

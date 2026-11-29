@@ -5,11 +5,11 @@ import type { BrowserFrameInput, BrowserTabInput } from '@visor/shared/conversat
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { disposeChromeContext } from '~/server/browser/context';
-import { type DesktopBrowsers } from '~/server/browser/desktop';
-import { type ChatPanes } from '~/server/browser/panes';
+import type { DesktopBrowsers } from '~/server/browser/desktop';
+import type { ChatPanes } from '~/server/browser/panes';
 import { captureView, pickElement } from '~/server/browser/pick';
 import { abortable, memoPromise } from '~/server/cache/promises';
-import { type Engine } from '~/server/workflow/engine';
+import type { Engine } from '~/server/workflow/engine';
 
 import { listDevServers } from './dev-servers';
 
@@ -17,7 +17,7 @@ const logger = getLogger(['visor', 'browser', 'actions']);
 
 const context = BACKGROUND_CONTEXT;
 
-const DEV_SERVERS_REUSE_MS = 3_000;
+const DEV_SERVERS_REUSE_MS = 3000;
 const DEV_SERVERS_TIMEOUT_MS = 10_000;
 
 type BrowserActionsOptions = {

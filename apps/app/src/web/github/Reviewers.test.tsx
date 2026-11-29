@@ -41,9 +41,9 @@ const reviewerBackend = () => {
 
     const change = (await request.json()) as GithubReviewerChange;
 
-    if (change.action === 'request')
+    if (change.action === 'request') {
       requested.set(change.login, { login: change.login, state: 'requested' });
-    else requested.delete(change.login);
+    } else requested.delete(change.login);
 
     return Response.json({ ok: true });
   };
@@ -161,8 +161,9 @@ const heldBackend = (initial: string[]) => {
 
     const change = (await request.json()) as GithubReviewerChange;
 
-    if ((await hold(`${change.action} ${change.login}`)) === 'fail')
+    if ((await hold(`${change.action} ${change.login}`)) === 'fail') {
       return Response.json({ error: 'Reviewer update failed.' }, { status: 502 });
+    }
 
     if (change.action === 'request') requested.add(change.login);
     else requested.delete(change.login);

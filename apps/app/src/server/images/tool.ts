@@ -12,7 +12,8 @@ import { TOOL_NAMES, toolRegistration } from '@visor/shared/tool-catalog';
 import type { SandboxRule } from '~/server/sandbox/rules';
 import { conversationEnvironment } from '~/server/sandbox/tools';
 
-import { type ImageAuth, readImageAuth } from './auth';
+import { readImageAuth } from './auth';
+import type { ImageAuth } from './auth';
 import { hasImageLogin } from './availability';
 import { requestImage } from './codex';
 import { chatSizedImage } from './screenshot';

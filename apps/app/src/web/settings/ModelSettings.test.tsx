@@ -15,7 +15,7 @@ const model: ModelOption = {
   id: 'reasoning-model',
   name: 'Reasoning model',
   thinkingLevels: ['off', 'high'],
-  contextWindow: 200000,
+  contextWindow: 200_000,
 };
 
 const render = (value: SettingsValues = settingsFixture.settings, disabled = false) => {

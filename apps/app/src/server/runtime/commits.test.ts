@@ -6,14 +6,8 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
-import {
-  type ConversationId,
-  createRegistry,
-  Harness,
-  LiveDoc,
-  MemoryStorage,
-  type TaskId,
-} from '@earendil-works/pi-durable';
+import { createRegistry, Harness, LiveDoc, MemoryStorage } from '@earendil-works/pi-durable';
+import type { ConversationId, TaskId } from '@earendil-works/pi-durable';
 
 import { ItemDoc } from '~/server/workflow/documents';
 
@@ -77,7 +71,7 @@ it("counts a reply's streaming text for its conversation but not as settled", as
 it('reuses a value until its conversation commits or it gets old', async () => {
   const { conversation, counts, note } = await openHarness();
   const { id } = conversation;
-  const reads = conversationCache<string>(counts, 5_000);
+  const reads = conversationCache<string>(counts, 5000);
 
   setSystemTime(new Date('2026-11-01T12:00:00Z'));
 
@@ -107,7 +101,7 @@ it('reuses a value until its conversation commits or it gets old', async () => {
 
 it('counts only what it kept up front, so anything new set after a commit is read again', async () => {
   const { conversation, counts, note } = await openHarness();
-  const reads = conversationCache<string>(counts, 5_000);
+  const reads = conversationCache<string>(counts, 5000);
   const fresh = 9001 as ConversationId;
   const quiet = 9002 as ConversationId;
 
@@ -130,7 +124,7 @@ it('counts only what it kept up front, so anything new set after a commit is rea
 
 it('drops what two reads in a row left alone, and shares the rest with a read under way', async () => {
   const { conversation, counts } = await openHarness();
-  const reads = conversationCache<string>(counts, 5_000);
+  const reads = conversationCache<string>(counts, 5000);
 
   reads().set(conversation.id, 'kept');
 

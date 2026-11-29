@@ -97,7 +97,7 @@ describe('appendHistory', () => {
       exitCode: 0,
     });
 
-    const raw = await readFile(historyFile(), 'utf-8');
+    const raw = await readFile(historyFile(), 'utf8');
     const parsed = JSON.parse(raw);
 
     expect(parsed).toHaveLength(1);
@@ -135,7 +135,7 @@ describe('appendHistory', () => {
     appendHistory('outside', {
       command: 'visor cmd-199',
       type: 'run',
-      timestamp: new Date(199000).toISOString(),
+      timestamp: new Date(199_000).toISOString(),
     });
 
     const result = loadHistory('outside');
@@ -145,13 +145,13 @@ describe('appendHistory', () => {
     appendHistory('outside', {
       command: 'visor cmd-200',
       type: 'run',
-      timestamp: new Date(200000).toISOString(),
+      timestamp: new Date(200_000).toISOString(),
     });
 
     const capped = loadHistory('outside');
 
     expect(capped).toHaveLength(200);
-    expect(capped[capped.length - 1].command).toBe('visor cmd-200');
+    expect(capped.at(-1)?.command).toBe('visor cmd-200');
     expect(capped[0].command).toBe('visor cmd-1');
   });
 });
@@ -166,16 +166,16 @@ describe('formatDuration', () => {
   it('returns seconds only when under a minute', () => {
     expect(formatDuration(1000)).toBe('1s');
     expect(formatDuration(5000)).toBe('5s');
-    expect(formatDuration(59000)).toBe('59s');
+    expect(formatDuration(59_000)).toBe('59s');
   });
 
   it('returns minutes and seconds', () => {
-    expect(formatDuration(60000)).toBe('1m 0s');
-    expect(formatDuration(90000)).toBe('1m 30s');
-    expect(formatDuration(135000)).toBe('2m 15s');
+    expect(formatDuration(60_000)).toBe('1m 0s');
+    expect(formatDuration(90_000)).toBe('1m 30s');
+    expect(formatDuration(135_000)).toBe('2m 15s');
   });
 
   it('handles large durations', () => {
-    expect(formatDuration(3600000)).toBe('60m 0s');
+    expect(formatDuration(3_600_000)).toBe('60m 0s');
   });
 });

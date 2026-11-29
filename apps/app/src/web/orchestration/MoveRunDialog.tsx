@@ -2,11 +2,13 @@ import type { Run } from '@visor/shared/orchestration';
 import type { Ticket } from '@visor/shared/types';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Monitor } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Label, Radio, RadioGroup } from 'react-aria-components';
 
 import { InstanceOption } from './InstancePicker';
-import { type InstanceChoice, useInstanceChoices } from './instances';
+import { useInstanceChoices } from './instances';
+import type { InstanceChoice } from './instances';
 import { useMoveRun } from './split-api';
 
 type MoveRunDialogProps = {

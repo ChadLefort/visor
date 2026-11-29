@@ -1,7 +1,8 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import { displayTime } from '@visor/ui/display-time';
 import { TICKET_STATUS } from '@visor/ui/status-presentation';
-import { type FC, useId, useState } from 'react';
+import { useId, useState } from 'react';
+import type { FC } from 'react';
 
 import { useArchivedLookup } from '~/web/archive/archive';
 import { chatMenu } from '~/web/chats/chat-menu';
@@ -14,7 +15,8 @@ import { SectionToggle } from '~/web/shared/SectionToggle';
 import { SidebarFilters, SidebarSearch } from '~/web/shared/SidebarSearch';
 import { SidebarListSkeleton } from '~/web/shell/SidebarListSkeleton';
 
-import { type CronConversation, cronRunChats, cronSidebar } from './sidebar-conversations';
+import { cronRunChats, cronSidebar } from './sidebar-conversations';
+import type { CronConversation } from './sidebar-conversations';
 
 type CronRowProps = { item: CronConversation; selected: boolean; onSelect: (key: string) => void };
 

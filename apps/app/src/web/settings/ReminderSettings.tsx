@@ -1,9 +1,5 @@
-import {
-  DEFAULT_REMINDER,
-  type Reminder,
-  REMINDER_LABELS,
-  REMINDERS,
-} from '@visor/shared/calendar';
+import { DEFAULT_REMINDER, REMINDER_LABELS, REMINDERS } from '@visor/shared/calendar';
+import type { Reminder } from '@visor/shared/calendar';
 import { Button } from '@visor/ui/controls';
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';

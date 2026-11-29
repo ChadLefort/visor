@@ -38,8 +38,9 @@ test('anything else stays plain code', () => {
     'const a = 1',
     'npm run build',
     'app',
-  ])
+  ]) {
     expect(resolve(text)).toBeUndefined();
+  }
 });
 
 test('only treats paths inside the project as project files', () => {

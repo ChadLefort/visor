@@ -51,8 +51,9 @@ export const oid = (dotted: string) => {
   for (const arc of rest) {
     const chunk = [arc & 0x7f];
 
-    for (let value = Math.floor(arc / 128); value > 0; value = Math.floor(value / 128))
+    for (let value = Math.floor(arc / 128); value > 0; value = Math.floor(value / 128)) {
       chunk.unshift((value & 0x7f) | 0x80);
+    }
 
     bytes.push(...chunk);
   }

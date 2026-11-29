@@ -1,11 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
-import {
-  definition,
-  keyActions,
-  type Keybindings,
-  parseKeybindings,
-} from '@visor/shared/keybindings';
+import { definition, keyActions, parseKeybindings } from '@visor/shared/keybindings';
+import type { Keybindings } from '@visor/shared/keybindings';
 import { call } from '@visor/ui/api';
 import { keysFor, setKeybindings } from '@visor/ui/keys/keymap';
 import { toast } from '@visor/ui/toast';

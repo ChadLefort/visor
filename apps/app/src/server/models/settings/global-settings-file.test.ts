@@ -106,7 +106,7 @@ it('rejects unsafe non-secret targets without relaxing credential/cache no-follo
     expect(readPiJson(settings)).toEqual({});
     fs.symlinkSync(target, join(home, 'auth.json'));
     expect(() => readPiJson(join(home, 'auth.json'))).toThrow('unavailable');
-    fs.writeFileSync(target, ' '.repeat(262145));
+    fs.writeFileSync(target, ' '.repeat(262_145));
     expect(() => readSettingsJson(settings)).toThrow('unavailable');
     fs.writeFileSync(target, '{');
     expect(() => readSettingsJson(settings)).toThrow('unavailable');

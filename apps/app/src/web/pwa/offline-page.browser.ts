@@ -29,10 +29,11 @@ const instances = () => {
     fetch: (request) => {
       if (state.offline) return new Response('Bad Gateway', { status: 503 });
 
-      if (new URL(request.url).pathname === '/sw.js')
+      if (new URL(request.url).pathname === '/sw.js') {
         return new Response(serviceWorker, {
           headers: { 'Content-Type': 'text/javascript', 'Service-Worker-Allowed': '/' },
         });
+      }
 
       return new Response(
         '<body>Online<script>navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready).then(() => document.body.dataset.ready = "true");</script></body>',

@@ -1,4 +1,5 @@
-import { MASCOT_PARTS, MASCOT_VIEW_BOX, type MascotTone, toneColor } from '@visor/brand/mascot';
+import { MASCOT_PARTS, MASCOT_VIEW_BOX, toneColor } from '@visor/brand/mascot';
+import type { MascotTone } from '@visor/brand/mascot';
 import { useId } from 'react';
 
 const fill = (tone: MascotTone) => toneColor(tone, 'var(--accent)', 'var(--accent-dim)');
@@ -13,7 +14,7 @@ const GLINT = paths(MASCOT_PARTS.glint);
 
 /** `size` should be a multiple of 64 (1:1 mark-to-screen pixels at DPR 1); voice screens animate `.mascot-pupil` inside the lens clip. */
 export const Mascot = ({ size, className }: { size: number; className?: string }) => {
-  const lens = `mascot-lens-${useId().replace(/[^\w-]/g, '')}`;
+  const lens = `mascot-lens-${useId().replaceAll(/[^\w-]/g, '')}`;
 
   return (
     <svg

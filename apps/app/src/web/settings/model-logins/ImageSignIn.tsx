@@ -1,4 +1,5 @@
-import { IMAGE_LOGIN, type ModelProvider } from '@visor/shared/setup';
+import { IMAGE_LOGIN } from '@visor/shared/setup';
+import type { ModelProvider } from '@visor/shared/setup';
 import { Button } from '@visor/ui/controls';
 import { Bone, skeleton } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';

@@ -2,7 +2,8 @@ import { SnapshotPatchSchema } from '@visor/shared/snapshot-patch';
 import * as z from 'zod/mini';
 
 import { PAGES } from './build';
-import { measured, median, type Metric, percentile } from './metrics';
+import { measured, median, percentile } from './metrics';
+import type { Metric } from './metrics';
 
 const pageHeaders = (origin: string) => ({ origin, 'sec-fetch-site': 'same-origin' });
 
@@ -132,8 +133,9 @@ type Timings = Awaited<ReturnType<typeof timeRequests>>;
 const timeRounds = async <Path extends string>(origin: string, paths: Path[], count: number) => {
   const rounds = new Map<Path, Timings[]>(paths.map((path) => [path, []]));
 
-  for (let round = 0; round < ROUNDS; round += 1)
+  for (let round = 0; round < ROUNDS; round += 1) {
     for (const path of paths) rounds.get(path)?.push(await timeRequests(origin, path, count));
+  }
 
   return (path: Path, statistic: (timings: Timings) => number) => {
     const samples = rounds.get(path) ?? [];

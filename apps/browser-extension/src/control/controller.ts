@@ -4,8 +4,8 @@ import {
   CONTROL_POLL_MS,
   CONTROL_TEXT_LIMIT,
   ExtensionControlCommandSchema,
-  type ExtensionControlOutput,
 } from '@visor/shared/browser-extension-control';
+import type { ExtensionControlOutput } from '@visor/shared/browser-extension-control';
 import * as z from 'zod/mini';
 
 import { prepareDomCapture } from '../capture/dom';
@@ -15,7 +15,8 @@ import type { Backend } from '../connection/backend';
 import type { ConnectionEntry, createConnections } from '../connection/bindings';
 import { logFailure } from '../log';
 import type { ControlState } from '../protocol';
-import { controlDom, type DomResult } from './dom';
+import { controlDom } from './dom';
+import type { DomResult } from './dom';
 import { controlImage } from './image';
 
 const DomResultSchema = z.strictObject({
@@ -53,8 +54,9 @@ export const createControl = (
   const assert = (grant: Grant) => {
     grant.assertPairing();
 
-    if (!grant.lease.current() || grant.controller.signal.aborted || grant.expires <= Date.now())
+    if (!grant.lease.current() || grant.controller.signal.aborted || grant.expires <= Date.now()) {
       throw new Error('Agent control is off. Enable it again in the popup.');
+    }
   };
 
   const revokeGrant = (grant: Grant) => {
@@ -152,8 +154,9 @@ export const createControl = (
 
     if (previous) return previous;
 
-    if (grant.dispatched.size >= MAX_DISPATCHED)
+    if (grant.dispatched.size >= MAX_DISPATCHED) {
       throw new Error('Control session limit reached. Enable control again.');
+    }
 
     const uncertain: ExtensionControlOutput = { type: 'error', code: 'uncertain' };
 
@@ -395,8 +398,9 @@ export const createControl = (
     const lease = authority.control(tabId);
     const entry = await connections.get(tabId);
 
-    if (!entry || !lease.current())
+    if (!entry || !lease.current()) {
       throw new Error('Connect this tab again before enabling control.');
+    }
 
     const grant: Grant = {
       entry,

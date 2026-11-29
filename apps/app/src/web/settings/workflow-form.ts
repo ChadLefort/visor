@@ -1,9 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import {
-  effectiveStages,
-  type WorkflowConfig,
-  type WorkflowStage,
-} from '@visor/shared/workflow-config';
+import { effectiveStages } from '@visor/shared/workflow-config';
+import type { WorkflowConfig, WorkflowStage } from '@visor/shared/workflow-config';
 import { draftForm, resetDraft } from '@visor/ui/form';
 import { toast } from '@visor/ui/toast';
 import { useEffect, useEffectEvent } from 'react';
@@ -11,18 +8,16 @@ import { useEffect, useEffectEvent } from 'react';
 import type { SectionProps } from './sections';
 import { useSaveSettings } from './useSettings';
 import {
-  type NamedWorkflowDraft,
   parseWorkflowDraft,
   savingProblem,
-  type StageDraft,
   stagesBase,
   stagesDraft,
   withWorkflows,
   workflowDraft,
   workflowFieldError,
   workflowProblem,
-  type WorkflowSlot,
 } from './workflow-draft';
+import type { NamedWorkflowDraft, StageDraft, WorkflowSlot } from './workflow-draft';
 
 // What Discard and the leave guard both read. `useForm`'s own `options` is a copy from the first
 // render, so it never sees what a save starts the form over from; the form's state does.

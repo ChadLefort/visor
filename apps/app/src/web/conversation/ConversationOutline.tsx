@@ -1,5 +1,6 @@
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { type FC, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FC } from 'react';
 
 import type { OutlineItem } from './outline';
 import './assets/outline.css';

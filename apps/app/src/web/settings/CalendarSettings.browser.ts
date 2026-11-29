@@ -31,8 +31,9 @@ test('rings a switch’s track for keyboard focus, not for a click', async ({
 
   const switchFocused = page.locator('.switch:focus-within');
 
-  for (let tabs = 0; tabs < 20 && !(await switchFocused.count()); tabs++)
+  for (let tabs = 0; tabs < 20 && !(await switchFocused.count()); tabs++) {
     await page.keyboard.press('Tab');
+  }
 
   expect(await trackOutline(page)).toBe('2px solid -2px');
 
@@ -41,7 +42,7 @@ test('rings a switch’s track for keyboard focus, not for a click', async ({
   expect(await trackOutline(page)).toBe('none');
 });
 
-for (const width of [1440, 390])
+for (const width of [1440, 390]) {
   test(`the calendars load into a bone each, grouped by source, without a shift at ${width}px`, async ({
     page,
     openFixture,
@@ -73,3 +74,4 @@ for (const width of [1440, 390])
     ]);
     await expect(rows.filter({ hasText: 'Cave' })).toHaveCount(1);
   });
+}

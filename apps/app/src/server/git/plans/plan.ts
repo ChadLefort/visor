@@ -1,7 +1,8 @@
 import type { GitAction, GitActionResult, GitPreview, GitStatus } from '@visor/shared/git';
 
 import type { RefEntry, RefMap } from '../refs';
-import { type Git, type GitResult, gitWords, READ_TIMEOUT_MS } from '../run';
+import { gitWords, READ_TIMEOUT_MS } from '../run';
+import type { Git, GitResult } from '../run';
 import { readOperation } from '../status';
 
 export type Kind<K extends GitAction['kind']> = Extract<GitAction, { kind: K }>;
@@ -76,12 +77,13 @@ export const outcome = async (
 
   const operation = await readOperation(context.git, await unmergedFiles(context.git));
 
-  if (operation?.conflicts.length)
+  if (operation?.conflicts.length) {
     return {
       outcome: 'stopped',
       message: `The ${operation.kind} stopped on ${operation.conflicts.length} conflicting ${operation.conflicts.length === 1 ? 'file' : 'files'}.`,
       operation,
     };
+  }
 
   const output = gitWords(result);
 

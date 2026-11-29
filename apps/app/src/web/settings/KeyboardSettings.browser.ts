@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
-import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
 
@@ -84,8 +85,9 @@ const scrollKeys = (page: Page, by: number) =>
   page.evaluate((distance) => {
     let scroller = document.querySelector('.keybind-groups');
 
-    while (scroller && scroller.scrollHeight <= scroller.clientHeight + 1)
+    while (scroller && scroller.scrollHeight <= scroller.clientHeight + 1) {
       scroller = scroller.parentElement;
+    }
 
     (scroller ?? document.scrollingElement)?.scrollBy(0, distance);
   }, by);

@@ -6,7 +6,8 @@ import type { CodeFile } from '@visor/shared/code/code';
 import { isMissing } from '@visor/shared/fs-errors';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { type Handle, openDirectory, readAccess } from '~/server/files/access';
+import { openDirectory, readAccess } from '~/server/files/access';
+import type { Handle } from '~/server/files/access';
 import { safeEnvironment } from '~/server/processes/environment';
 import { homeDirectory } from '~/server/runtime/home';
 
@@ -31,13 +32,13 @@ const PROBLEMS: Record<string, string> = {
 const explained = async <T>(change: () => Promise<T>) => {
   try {
     return await change();
-  } catch (failure) {
-    const { code } = failure as NodeJS.ErrnoException;
+  } catch (error) {
+    const { code } = error as NodeJS.ErrnoException;
     const problem = code && PROBLEMS[code];
 
     if (problem) throw invalid(problem);
 
-    throw failure;
+    throw error;
   }
 };
 
@@ -98,8 +99,9 @@ export const duplicateCodeFile = (folder: string, path: string) =>
 export const moveCodeEntry = (folder: string, from: string, to: string) =>
   oneAtATime(folder, () =>
     explained(async () => {
-      if (to === from || to.startsWith(`${from}${sep}`))
+      if (to === from || to.startsWith(`${from}${sep}`)) {
         throw invalid('Choose somewhere outside what’s moving.');
+      }
 
       const source = await codeEntry(folder, from);
       using directory = source.directory;
@@ -219,8 +221,9 @@ export const trashEmptyEntry = (folder: string, path: string, dataHome?: string)
 export const restoreCodeEntry = (folder: string, path: string, name: string, dataHome?: string) =>
   oneAtATime(folder, () =>
     explained(async () => {
-      if (!dataHome && process.platform === 'darwin')
+      if (!dataHome && process.platform === 'darwin') {
         throw invalid('This system’s Trash has no way back, so put it back from there.');
+      }
 
       const destination = await codeEntry(folder, path, 'file');
       using directory = destination.directory;
@@ -244,8 +247,9 @@ export const restoreCodeEntry = (folder: string, path: string, name: string, dat
           .toString()
           .split('\n')
           .includes(`Path=${encodedPath(join(folder, path))}`)
-      )
+      ) {
         throw unknown;
+      }
 
       using root = await openDirectory(trash);
       using files = root.child('files');

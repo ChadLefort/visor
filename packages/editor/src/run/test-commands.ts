@@ -2,7 +2,8 @@ import { isRecord, record } from '@visor/shared/json-shape';
 import { singleQuote } from '@visor/shared/shell-quote';
 import escapeStringRegexp from 'escape-string-regexp';
 
-import { testLanguage, type TestName } from './test-names';
+import { testLanguage } from './test-names';
+import type { TestName } from './test-names';
 
 const PLAIN = /^[\w@%+=:,./-]+$/;
 const CONTROL = /\p{Cc}/u;

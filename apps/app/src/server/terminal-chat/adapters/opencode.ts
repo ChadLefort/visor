@@ -1,8 +1,10 @@
 import type { Database } from 'bun:sqlite';
 import { join } from 'node:path';
 
-import { type ImageAttachment, MAX_IMAGES } from '@visor/shared/images/attachments';
-import { isRecord, type Raw, record, text } from '@visor/shared/json-shape';
+import { MAX_IMAGES } from '@visor/shared/images/attachments';
+import type { ImageAttachment } from '@visor/shared/images/attachments';
+import { isRecord, record, text } from '@visor/shared/json-shape';
+import type { Raw } from '@visor/shared/json-shape';
 import type { TerminalChatModel } from '@visor/shared/terminal-chat';
 
 import {
@@ -26,8 +28,8 @@ import {
   recordModel,
   recordThought,
   selectCandidatesForCwd,
-  type TranscriptParseState,
 } from './shared';
+import type { TranscriptParseState } from './shared';
 import type {
   ParsedTranscript,
   SessionTranscriptAdapter,

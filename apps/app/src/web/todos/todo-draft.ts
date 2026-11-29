@@ -1,4 +1,5 @@
-import { type Todo, type TodoInput, TodoInputSchema } from '@visor/shared/todo-list';
+import { TodoInputSchema } from '@visor/shared/todo-list';
+import type { Todo, TodoInput } from '@visor/shared/todo-list';
 
 import { tryParse } from '~/web/shared/try-parse';
 
@@ -50,15 +51,17 @@ export const todoDraftProblem = (draft: TodoDraft) => {
 
   const parsed = tryParse(() => TodoInputSchema.safeParse(todoInput(draft)));
 
-  if (!parsed)
+  if (!parsed) {
     return 'Choose a valid date, time and time zone. This time may be skipped or repeated by daylight saving.';
+  }
 
   if (parsed.success) return undefined;
 
   const field = parsed.error.issues[0]?.path[0];
 
-  if (field === 'urls')
+  if (field === 'urls') {
     return 'Use distinct http or https links, one per line, without usernames or passwords.';
+  }
 
   if (field === 'conversationKeys') return 'Choose up to 32 distinct conversations or tickets.';
 

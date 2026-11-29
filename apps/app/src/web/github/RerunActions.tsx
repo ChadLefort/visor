@@ -4,7 +4,8 @@ import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { ChevronDown, Play, RotateCcw } from 'lucide-react';
-import { type FC, type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { FC, ReactNode } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { github, pullsOptions, repositoryParam, runOptions, runsOptions } from './queries';

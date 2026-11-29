@@ -22,7 +22,8 @@ import {
   killProcess,
 } from '@visor/cli-shared/utils/process';
 import { parsePortRange } from '@visor/shared/network';
-import { type ArgsDef, type CommandDef, defineCommand, runMain, type SubCommandsDef } from 'citty';
+import { defineCommand, runMain } from 'citty';
+import type { ArgsDef, CommandDef, SubCommandsDef } from 'citty';
 
 import { errorMessage } from '../utils/error-message';
 import { completionScript } from './completion';
@@ -72,8 +73,9 @@ const createWorktree = async <Config extends CliConfig>(
     postInstall: rebuildAfterInstall(definition.maintenance),
   });
 
-  if (!result.success || !result.targetPath)
+  if (!result.success || !result.targetPath) {
     return fail(result.error ?? 'Worktree creation failed');
+  }
 
   await openWorkspace(result.targetPath, {
     startCommand: profile ? definition.worktree.startCommand?.(profile) : undefined,
@@ -142,8 +144,9 @@ const worktreeCommands = <Config extends CliConfig>(context: CommandContext<Conf
           Boolean(value),
         );
 
-        if (positionals.length === 0)
+        if (positionals.length === 0) {
           return context.openView({ name: 'worktree-create', autoStartProfile: profile });
+        }
 
         return exitWith(await createWorktree(context, positionals, profile));
       },
@@ -173,18 +176,20 @@ const killCommand = <Config extends CliConfig>(context: CommandContext<Config>) 
 
       const port = Number(args.port);
 
-      if (args.port !== 'all' && !Number.isInteger(port))
+      if (args.port !== 'all' && !Number.isInteger(port)) {
         return exitWith(fail(`Invalid port: ${args.port}`));
+      }
 
       const processes = await runningProcesses(context.config().process_matchers);
 
       const targets =
         args.port === 'all' ? processes : processes.filter((process) => process.port === port);
 
-      if (targets.length === 0)
+      if (targets.length === 0) {
         return exitWith(
           fail(args.port === 'all' ? 'No dev servers running' : `Nothing on port ${port}`),
         );
+      }
 
       const results = await Promise.all(
         targets.map(async (process) => ({ process, result: await killProcess(process.pid) })),
@@ -225,8 +230,9 @@ const portsCommand = <Config extends CliConfig>(context: CommandContext<Config>)
       const all = await runningProcesses(context.config().process_matchers);
       const processes = range ? filterByPortRange(all, range) : all;
 
-      if (processes.length === 0)
+      if (processes.length === 0) {
         console.log(`No dev servers running${args.range ? ` in range ${args.range}` : ''}`);
+      }
 
       for (const process of processes) console.log(formatProcess(process));
 

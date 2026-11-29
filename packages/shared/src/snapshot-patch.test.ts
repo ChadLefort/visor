@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
-import { applyPatch, type HeldValue, splitChanges } from './snapshot-patch';
+import { applyPatch, splitChanges } from './snapshot-patch';
+import type { HeldValue } from './snapshot-patch';
 import fixtures from './snapshot-patch.fixtures.json';
 
 type Value = Record<string, unknown> & { messages: unknown[] };
@@ -202,8 +203,9 @@ describe('applyPatch', () => {
       append(1, 'items'),
       { revision: 1, set: [] },
       { revision: 1, unset: 'usage' },
-    ])
+    ]) {
       expect(applyPatch(first, patch, 'messages')).toBeUndefined();
+    }
 
     expect(applyPatch({ messages: 'none' }, { revision: 1 }, 'messages')).toBeUndefined();
   });
@@ -235,8 +237,9 @@ it('rebuilds exactly the value sent, whatever changes in between', () => {
 
   for (const [index, update] of sendAll(values).entries()) {
     if (update.event !== 'patch') rebuilt = JSON.parse(update.data).value;
-    else if (update.data && rebuilt)
+    else if (update.data && rebuilt) {
       rebuilt = applyPatch(rebuilt, JSON.parse(update.data!), 'messages');
+    }
 
     expect(rebuilt).toEqual(values[index]);
   }
@@ -373,8 +376,9 @@ it('keeps settled messages by reference when only a text tail changes', () => {
 
 // The iPhone app's patcher runs the same cases, so the two can't drift apart.
 describe('applyPatch fixtures', () => {
-  for (const { name, base, patch, split, expected } of fixtures)
+  for (const { name, base, patch, split, expected } of fixtures) {
     it(name, () => {
       expect(applyPatch(base, patch, split) ?? null).toEqual(expected);
     });
+  }
 });

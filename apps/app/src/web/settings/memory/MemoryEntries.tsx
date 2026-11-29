@@ -1,9 +1,11 @@
-import { isFlagged, type MemoryEntry, type MemorySummary } from '@visor/shared/memory';
+import { isFlagged } from '@visor/shared/memory';
+import type { MemoryEntry, MemorySummary } from '@visor/shared/memory';
 import { Button } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Check, Plus, TriangleAlert } from 'lucide-react';
-import { type FC, type RefObject, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import type { FC, RefObject } from 'react';
 
 import { Markdown } from '~/web/shared/markdown/Markdown';
 
@@ -18,7 +20,7 @@ const VERDICTS = { outdated: 'Outdated.', repeated: 'Repeated.' } as const;
 
 // The review's reason is the model's own words, so it only ever shows as text.
 const EntryStatus: FC<{ entry: MemoryEntry }> = ({ entry }) => {
-  if (isFlagged(entry) && (entry.verdict === 'outdated' || entry.verdict === 'repeated'))
+  if (isFlagged(entry) && (entry.verdict === 'outdated' || entry.verdict === 'repeated')) {
     return (
       <p className="memory-entry-status" data-flagged>
         <TriangleAlert size={14} aria-hidden="true" />
@@ -27,19 +29,22 @@ const EntryStatus: FC<{ entry: MemoryEntry }> = ({ entry }) => {
         </span>
       </p>
     );
+  }
 
   if (entry.kept) return <p className="memory-entry-status">Kept by you</p>;
 
-  if (entry.verdict === 'current')
+  if (entry.verdict === 'current') {
     return (
       <p className="memory-entry-status">
         <Check size={14} aria-hidden="true" />
         Still true
       </p>
     );
+  }
 
-  if (entry.verdict === 'unknown')
+  if (entry.verdict === 'unknown') {
     return <p className="memory-entry-status">Can't tell from the code. Left as it is.</p>;
+  }
 
   return null;
 };

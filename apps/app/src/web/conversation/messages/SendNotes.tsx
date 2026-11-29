@@ -51,8 +51,9 @@ export const WorkflowNote: FC<WorkflowNoteProps> = ({ workflow: { id, name, outc
 
   if (outcome === 'kept') return <p className="switch-note">Its workflow can no longer change</p>;
 
-  if (outcome === 'needs-project')
+  if (outcome === 'needs-project') {
     return <p className="switch-note">{chip} needs a project here</p>;
+  }
 
   return <p className="switch-note">Now follows {chip}</p>;
 };

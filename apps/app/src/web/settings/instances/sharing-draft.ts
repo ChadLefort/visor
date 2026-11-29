@@ -22,14 +22,17 @@ export const useSharingDraft = () => {
     );
 
   const validate = () => {
-    if (edits.name !== undefined && !SHORT_NAME.test(edits.name))
+    if (edits.name !== undefined && !SHORT_NAME.test(edits.name)) {
       return 'Use lower case letters, numbers and dashes for the network name.';
+    }
 
-    if (edits.name !== undefined && checkedTaken(client, edits.name))
+    if (edits.name !== undefined && checkedTaken(client, edits.name)) {
       return 'That network name is taken. Pick one that shows Available.';
+    }
 
-    if (edits.address && !isOwnAddress(edits.address))
+    if (edits.address && !isOwnAddress(edits.address)) {
       return 'Enter the address as https:// and a host, like https://visor.home.lan.';
+    }
 
     return undefined;
   };

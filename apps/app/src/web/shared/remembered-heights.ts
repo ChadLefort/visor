@@ -48,8 +48,9 @@ export const useRememberHeights = (
       const heights = measured().map((row) => sizeOf(row));
       const { lists } = latest(rememberedHeights);
 
-      if (JSON.stringify(lists[list]) !== JSON.stringify(heights))
+      if (JSON.stringify(lists[list]) !== JSON.stringify(heights)) {
         rememberedHeights.setState({ lists: { ...lists, [list]: heights } });
+      }
     };
 
     const resized = new ResizeObserver(keep);

@@ -2,15 +2,20 @@ import { gitJumpCommands } from '@visor/editor/git-jump';
 import { useEditorLaunch } from '@visor/editor/open-in/useEditorLaunch';
 import { OPEN_GIT } from '@visor/editor/tab-commands';
 import { isArchived } from '@visor/shared/archive';
-import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
-import { hasRepository, isChat, type Ticket } from '@visor/shared/types';
-import { type Command, useCommands } from '@visor/ui/commands/registry';
+import { conversationsOf } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
+import { hasRepository, isChat } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
+import { useCommands } from '@visor/ui/commands/registry';
+import type { Command } from '@visor/ui/commands/registry';
 import { GitBranch, GitFork, Pencil } from 'lucide-react';
-import { type RefObject, use, useEffect, useRef, useState } from 'react';
+import { use, useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 
 import { archiveMenuItem, useArchiveConversations } from '~/web/archive/archive';
 import { useOpenCode } from '~/web/code/hooks';
-import { RunPanelContext, type RunPanelControl } from '~/web/runs/run-panel';
+import { RunPanelContext } from '~/web/runs/run-panel';
+import type { RunPanelControl } from '~/web/runs/run-panel';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
 const shownTitle = (key: string) =>
@@ -161,8 +166,9 @@ export const useToolbarVisibility = (ref: RefObject<HTMLDivElement | null>) => {
           current.focus === next.focus &&
           current.details === next.details &&
           current.terminal === next.terminal
-        )
+        ) {
           return current;
+        }
 
         return next;
       });

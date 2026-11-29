@@ -57,12 +57,13 @@ const stroke = (character: string): Stroke | undefined => {
 
   if (character === '\n') return { code: 'Enter', key: 'Enter', shift: false };
 
-  if (/^[a-z]$/i.test(character))
+  if (/^[a-z]$/i.test(character)) {
     return {
       code: `Key${character.toUpperCase()}`,
       key: character,
       shift: character !== character.toLowerCase(),
     };
+  }
 
   const shifted = SHIFTED.indexOf(character);
   const code = CODES[shifted === -1 ? PLAIN.indexOf(character) : shifted];
@@ -78,17 +79,19 @@ const press = (code: string, key: string): DeviceInput[] => [
 export const typedKeys = (text: string, platform: Device['platform']): DeviceInput[] => {
   const characters = [...text];
 
-  if (platform === 'android')
+  if (platform === 'android') {
     return characters.flatMap((character) =>
       character === '\n' ? press('Enter', 'Enter') : press('', character),
     );
+  }
 
   const untypable = characters.filter((character) => !stroke(character));
 
-  if (untypable.length)
+  if (untypable.length) {
     throw unavailable(
       `A simulator's keyboard can't type ${[...new Set(untypable)].join(' ')}. Type the rest, or paste it another way.`,
     );
+  }
 
   return characters.flatMap((character) => {
     const { code, key, shift } = stroke(character) as Stroke;
@@ -126,13 +129,15 @@ const swipeMoves = (from: ScreenPoint, to: ScreenPoint): DeviceInput[] =>
 const buttonInput = (button: DeviceButton, { platform }: Device): DeviceInput[] => {
   switch (button) {
     case 'rotate':
-      if (platform === 'android')
+      if (platform === 'android') {
         throw unavailable('An emulator rotates from its own controls, not from here.');
+      }
 
       return [{ type: 'rotate' }];
     case 'back':
-      if (platform === 'ios')
+      if (platform === 'ios') {
         throw unavailable('A simulator has no back button. Swipe from the left edge, or tap Back.');
+      }
 
       return press('Escape', 'Escape');
     case 'enter':

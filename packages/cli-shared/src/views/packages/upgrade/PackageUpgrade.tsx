@@ -46,8 +46,9 @@ const renderPackageSelectionListStep = ({
     );
   }
 
-  if (step === 'loading-detail')
+  if (step === 'loading-detail') {
     return <PackageUpgradeLoadingDetail packageName={state.selectedPkg?.name} />;
+  }
 };
 
 const renderPackageDetailStep = ({

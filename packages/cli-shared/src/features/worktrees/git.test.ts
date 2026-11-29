@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, type Mock, mock } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
+import type { Mock } from 'bun:test';
 
 const actualFs = { ...(await import('node:fs/promises')) };
 

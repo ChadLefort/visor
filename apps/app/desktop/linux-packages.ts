@@ -116,7 +116,7 @@ export const buildLinuxPackages = async ({ title, destination, run, ...files }: 
     await Bun.write(config, JSON.stringify(packageConfig({ ...files, entry })));
     await mkdir(built);
 
-    for (const packager of PACKAGERS)
+    for (const packager of PACKAGERS) {
       await run([
         nfpm,
         'package',
@@ -127,6 +127,7 @@ export const buildLinuxPackages = async ({ title, destination, run, ...files }: 
         '--target',
         `${built}/`,
       ]);
+    }
 
     const names = await readdir(built);
 

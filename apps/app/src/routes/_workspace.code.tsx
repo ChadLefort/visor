@@ -10,12 +10,13 @@ export const Route = createFileRoute('/_workspace/code')({
   beforeLoad: ({ search }) => {
     const last = lastCodeView();
 
-    if (!search.folder && !search.file && last)
+    if (!search.folder && !search.file && last) {
       throw redirect({
         to: '/code',
         search: (previous) => ({ ...previous, ...last }),
         replace: true,
       });
+    }
   },
   loader: async () => {
     await Promise.all([

@@ -1,9 +1,6 @@
 import { getLogger } from '@logtape/logtape';
-import {
-  APNS_RELAY_PUSH_PATH,
-  type ApnsRelayRequest,
-  ApnsRelayResponseSchema,
-} from '@visor/shared/push';
+import { APNS_RELAY_PUSH_PATH, ApnsRelayResponseSchema } from '@visor/shared/push';
+import type { ApnsRelayRequest } from '@visor/shared/push';
 
 import { unreachableReason } from '~/server/link/peer-call';
 
@@ -28,12 +25,13 @@ const logRefusal = (
   type: ApnsRelayRequest['type'],
   response: { status: number; reason?: string },
 ) => {
-  if (response.status !== 200)
+  if (response.status !== 200) {
     logger.warning('APNs refused a {type} push: {status} {reason}', {
       type,
       status: response.status,
       reason: response.reason ?? '',
     });
+  }
 };
 
 /**

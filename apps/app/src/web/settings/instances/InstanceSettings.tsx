@@ -1,4 +1,5 @@
-import { type Instance, MAX_INSTANCES } from '@visor/shared/instances';
+import { MAX_INSTANCES } from '@visor/shared/instances';
+import type { Instance } from '@visor/shared/instances';
 import { Button, IconButton, Input } from '@visor/ui/controls';
 import { Plus, X } from 'lucide-react';
 import type { FC } from 'react';

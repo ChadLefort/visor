@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
-import { needPage, type NeedsYouItem, type NeedsYouTarget } from '@visor/shared/needs-you';
+import { needPage } from '@visor/shared/needs-you';
+import type { NeedsYouItem, NeedsYouTarget } from '@visor/shared/needs-you';
 
 import { switchInstance } from '~/web/instances/useInstances';
 import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';

@@ -1,21 +1,18 @@
 import {
-  type InfiniteData,
   infiniteQueryOptions,
-  type QueryClient,
   useMutation,
   useQueries,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import {
-  ARCHIVED_KEYS_MAX,
-  type ArchivedPage,
-  type ArchiveRequest,
-  isArchived,
-} from '@visor/shared/archive';
+import type { InfiniteData, QueryClient } from '@tanstack/react-query';
+import { ARCHIVED_KEYS_MAX, isArchived } from '@visor/shared/archive';
+import type { ArchivedPage, ArchiveRequest } from '@visor/shared/archive';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
-import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
-import { isChat, type Ticket } from '@visor/shared/types';
+import { conversationsOf } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
+import { isChat } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
 import { hc } from 'hono/client';
@@ -74,8 +71,9 @@ const lookupQueries = (dashboard: Dashboard | undefined, keys: readonly string[]
   const missing = dashboard ? [...new Set(keys)].filter((key) => !open.has(key)).sort() : [];
   const chunks: string[][] = [];
 
-  for (let start = 0; start < missing.length; start += ARCHIVED_KEYS_MAX)
+  for (let start = 0; start < missing.length; start += ARCHIVED_KEYS_MAX) {
     chunks.push(missing.slice(start, start + ARCHIVED_KEYS_MAX));
+  }
 
   return chunks.map((chunk) => ({
     queryKey: [...ARCHIVED_KEY, 'keys', ...chunk],
@@ -108,8 +106,9 @@ export const useGoneConversations = (keys: readonly string[]) => {
   const asked = [...new Set(keys)].sort();
   const chunks: string[][] = [];
 
-  for (let start = 0; start < asked.length; start += ARCHIVED_KEYS_MAX)
+  for (let start = 0; start < asked.length; start += ARCHIVED_KEYS_MAX) {
     chunks.push(asked.slice(start, start + ARCHIVED_KEYS_MAX));
+  }
 
   return useQueries({
     queries: chunks.map((chunk) => ({

@@ -12,8 +12,10 @@ import {
 import { backupsFolder } from '@visor/shared/profile-folders.node';
 import { REPLACED, stamp } from '@visor/shared/profile-layout';
 
-import { backupFolder, type BackupPlace, refuseDuringTrial } from './backups';
-import { type BackupPart, backupParts, copySize, entriesOf, piLeftOut } from './contents';
+import { backupFolder, refuseDuringTrial } from './backups';
+import type { BackupPlace } from './backups';
+import { backupParts, copySize, entriesOf, piLeftOut } from './contents';
+import type { BackupPart } from './contents';
 
 type Move = { from: string; to: string };
 
@@ -38,8 +40,9 @@ const stage = async (place: BackupPlace, folder: string, part: BackupPart, aside
 
   const entries = await entriesOf(join(folder, part.at), part);
 
-  for (const entry of entries)
+  for (const entry of entries) {
     await cloneCopy(place.home, place.platform, join(folder, part.at, entry), join(staging, entry));
+  }
 
   return { part, staging, entries };
 };
@@ -50,11 +53,13 @@ const swap = async ({ part, staging, entries }: Staged, aside: string, journal: 
   const current = await entriesOf(part.live, part);
 
   for (const entry of new Set([...current, ...entries]).values()) {
-    if (current.includes(entry))
+    if (current.includes(entry)) {
       await journalled(journal, join(part.live, entry), join(aside, part.at, entry));
+    }
 
-    if (entries.includes(entry))
+    if (entries.includes(entry)) {
       await journalled(journal, join(staging, entry), join(part.live, entry));
+    }
   }
 
   await rmdir(staging).catch(() => {
@@ -71,18 +76,21 @@ const rollBack = async ({ moves, move }: Journal) => {
 };
 
 const keepStaged = async (staged: Staged[], aside: string) => {
-  for (const { part, staging } of staged)
-    if (await exists(staging))
+  for (const { part, staging } of staged) {
+    if (await exists(staging)) {
       await moveEntry(staging, join(aside, 'unfinished', part.at)).catch(() => {
         // Left where it is, beside the folder it was for.
       });
+    }
+  }
 };
 
 const heldParts = async (place: BackupPlace, folder: string) => {
   const parts: BackupPart[] = [];
 
-  for (const part of backupParts(place))
+  for (const part of backupParts(place)) {
     if (await isFolder(join(folder, part.at))) parts.push(part);
+  }
 
   return parts;
 };

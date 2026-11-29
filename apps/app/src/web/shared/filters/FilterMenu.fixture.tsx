@@ -83,9 +83,10 @@ export const FilterMenuFixture = () => {
 
 const root = document.getElementById('root');
 
-if (root)
+if (root) {
   createRoot(root).render(
     <PreferencesProvider>
       <FilterMenuFixture />
     </PreferencesProvider>,
   );
+}

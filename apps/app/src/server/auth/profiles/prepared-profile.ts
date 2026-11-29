@@ -28,11 +28,12 @@ const ensureLocalProfile = async (input: LocalProfileInput) => {
   } catch (error) {
     if (!isMissing(error)) throw error;
 
-    if (!input.freshOwner || !input.device)
+    if (!input.freshOwner || !input.device) {
       throw new Error(
         'Fresh local setup requires the explicit OS owner and private device credential location.',
         { cause: error },
       );
+    }
 
     await bootstrapLocalProfile({
       database: input.database,
@@ -66,8 +67,9 @@ export const prepareLocalProfile = async (input: LocalProfileInput) => {
 
     const metadata = await auth.metadata();
 
-    if (!metadata.passwordConfigured && metadata.localTrust !== 'enabled')
+    if (!metadata.passwordConfigured && metadata.localTrust !== 'enabled') {
       throw new Error('This passwordless profile requires explicit offline device recovery.');
+    }
 
     assertSafeBinding(configuration, metadata);
 

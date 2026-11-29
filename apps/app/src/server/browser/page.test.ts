@@ -15,7 +15,7 @@ test('a relayed pane opens only web addresses off this computer', async () => {
     'http://rebound.example:5173/',
   ]) {
     const error = await webUrl(address, { relayed: true, resolve }).catch(
-      (caught: unknown) => caught,
+      (error: unknown) => error,
     );
 
     expect(error).toBeInstanceOf(BrowserRefusal);
@@ -28,8 +28,9 @@ test('a relayed pane opens only web addresses off this computer', async () => {
 });
 
 test('without the relay, local files and loopback still open', async () => {
-  for (const address of ['file:///etc/hosts', 'http://127.0.0.1:3141/', 'http://app.localhost/'])
+  for (const address of ['file:///etc/hosts', 'http://127.0.0.1:3141/', 'http://app.localhost/']) {
     expect((await webUrl(address, {})).href).toBe(address);
+  }
 
   await expect(webUrl('file:///etc/hosts', { sandboxed: true })).rejects.toThrow(
     'A sandboxed conversation opens only HTTP(S) addresses.',

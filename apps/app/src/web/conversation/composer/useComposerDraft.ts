@@ -1,30 +1,27 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { pickMessage } from '@visor/shared/browser-pick';
 import type { CodeComment } from '@visor/shared/code/comments';
-import {
-  conversationFolder,
-  type FileMention,
-  FileMentionsSchema,
-} from '@visor/shared/code/file-mentions';
+import { conversationFolder, FileMentionsSchema } from '@visor/shared/code/file-mentions';
+import type { FileMention } from '@visor/shared/code/file-mentions';
 import type { RestoredMessage } from '@visor/shared/conversation';
 import type { HandOffInput } from '@visor/shared/hand-offs';
-import {
-  type ImageAttachment,
-  ImageAttachmentsSchema,
-  MAX_IMAGES,
-} from '@visor/shared/images/attachments';
+import { ImageAttachmentsSchema, MAX_IMAGES } from '@visor/shared/images/attachments';
+import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type { MessageMentions } from '@visor/shared/mentions';
 import type { AgentSettings, Ticket } from '@visor/shared/types';
-import { type UploadedFile, UploadedFileSchema, withFiles } from '@visor/shared/uploads';
+import { UploadedFileSchema, withFiles } from '@visor/shared/uploads';
+import type { UploadedFile } from '@visor/shared/uploads';
 import { call } from '@visor/ui/api';
 import { hasFields, isRecordOf, latest, persistedStore } from '@visor/ui/state/persisted';
-import { type RefObject, type SetStateAction, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { RefObject, SetStateAction } from 'react';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
 import { useAuthenticated } from '~/web/auth/queries';
 import { composePick } from '~/web/browser/compose';
-import { type PendingPick, pendingPicks, removePick } from '~/web/browser/picks';
+import { pendingPicks, removePick } from '~/web/browser/picks';
+import type { PendingPick } from '~/web/browser/picks';
 import { conversation, keyed } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 import { assertFitsMessage, feedbackMessage } from '~/web/shared/review/feedback';
@@ -88,8 +85,9 @@ const withPicks = async ({
   snippets = [],
   review,
 }: Message) => {
-  if (images.length + picks.length > MAX_IMAGES)
+  if (images.length + picks.length > MAX_IMAGES) {
     throw new Error(`Send up to ${MAX_IMAGES} images and picks at once.`);
+  }
 
   return {
     content: [
@@ -258,8 +256,9 @@ export const useComposerDraft = (ticket: Ticket) => {
       (!text && !attached && !picks.length && !snippets.length && !review?.comments.length) ||
       send.isPending ||
       !authenticated
-    )
+    ) {
       return;
+    }
 
     if (!requestId.current) requestId.current = crypto.randomUUID();
 

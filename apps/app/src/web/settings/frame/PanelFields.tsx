@@ -1,6 +1,7 @@
 import { FRAME_LIGHT_STEPS, FrameLightStepsSchema } from '@visor/shared/frame';
 import { Input } from '@visor/ui/controls';
-import { type FC, useId, useState } from 'react';
+import { useId, useState } from 'react';
+import type { FC } from 'react';
 import {
   Button,
   Group,

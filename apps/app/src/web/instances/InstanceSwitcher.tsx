@@ -5,12 +5,8 @@ import { ChevronsUpDown } from 'lucide-react';
 import type { FC } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
-import {
-  type InstanceChoice,
-  switchInstance,
-  useInstanceAvailability,
-  useLinkedNowErrors,
-} from './useInstances';
+import { switchInstance, useInstanceAvailability, useLinkedNowErrors } from './useInstances';
+import type { InstanceChoice } from './useInstances';
 
 import './assets/instances.css';
 
@@ -21,8 +17,9 @@ type Availability = ReturnType<typeof useInstanceAvailability>;
 const statusOf = (instance: InstanceChoice, availability: Availability, error?: string) => {
   if (availability.checking && !instance.current && !instance.local) return 'checking';
 
-  if (availability.instances.some((item) => item.url === instance.url))
+  if (availability.instances.some((item) => item.url === instance.url)) {
     return error ? 'problem' : 'online';
+  }
 
   if (availability.unavailable.some((item) => item.url === instance.url)) return 'offline';
 

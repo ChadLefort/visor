@@ -192,7 +192,7 @@ it("archives by the board's mapping, not by a status's name", () => {
       { name: 'QA', statuses: [{ id: '10003', name: 'Ready to Release' }] },
       { name: 'Release', statuses: [{ id: '10005', name: 'Released soon' }] },
     ],
-    stages: { 10003: 'testing', 10005: 'merged' },
+    stages: { 10_003: 'testing', 10_005: 'merged' },
   };
 
   const items = [

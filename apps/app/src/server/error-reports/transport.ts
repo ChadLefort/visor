@@ -1,6 +1,7 @@
+import type { makeFetchTransport } from '@sentry/bun';
 import { isRecord } from '@visor/shared/json-shape';
 
-type Transport = ReturnType<typeof import('@sentry/bun').makeFetchTransport>;
+type Transport = ReturnType<typeof makeFetchTransport>;
 
 type Envelope = Parameters<Transport['send']>[0];
 
@@ -13,9 +14,13 @@ const withoutIpInference = <E extends Envelope>(envelope: E): E => {
   for (const [header, item] of items) {
     const payload: unknown = item;
 
-    if (!isRecord(payload)) continue;
+    if (!isRecord(payload)) {
+      continue;
+    }
 
-    if (header.type === 'span') payload.ingest_settings = NEVER;
+    if (header.type === 'span') {
+      payload.ingest_settings = NEVER;
+    }
 
     if (header.type === 'event' || header.type === 'transaction') {
       const sdk = isRecord(payload.sdk) ? payload.sdk : {};

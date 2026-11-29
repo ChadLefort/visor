@@ -284,7 +284,7 @@ it('refuses a real build that carries two copies of React, and keeps the visor t
     await writeFile(outfile, 'the previous visor');
 
     const error = await buildCli({ entrypoint: await outsideEntry(root, true), outfile }).catch(
-      (caught: unknown) => caught,
+      (error: unknown) => error,
     );
 
     expect(error).toBeInstanceOf(Error);

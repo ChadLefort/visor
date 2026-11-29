@@ -1,10 +1,6 @@
 import type { ImageAttachment } from '@visor/shared/images/attachments';
-import {
-  toolDisplayInfo,
-  type ToolKind,
-  toolKind,
-  type ToolMetadata,
-} from '@visor/shared/tool-catalog';
+import { toolDisplayInfo, toolKind } from '@visor/shared/tool-catalog';
+import type { ToolKind, ToolMetadata } from '@visor/shared/tool-catalog';
 import type { LiveTool, Message, TicketStage } from '@visor/shared/types';
 import {
   Bot,
@@ -16,7 +12,6 @@ import {
   ImagePlus,
   ListChecks,
   LoaderCircle,
-  type LucideIcon,
   MessageCircleQuestion,
   PencilLine,
   Plug,
@@ -24,6 +19,7 @@ import {
   Terminal,
   Wrench,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type * as React from 'react';
 import { useState } from 'react';
 

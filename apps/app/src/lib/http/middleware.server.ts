@@ -29,8 +29,9 @@ export const apiHeaders = createMiddleware(async (c, next) => {
 
   const { headers } = c.res;
 
-  for (const [name, value] of Object.entries(securityHeaders()))
+  for (const [name, value] of Object.entries(securityHeaders())) {
     if (!headers.has(name)) headers.set(name, value);
+  }
 
   if (!headers.has('Cache-Control')) headers.set('Cache-Control', 'no-store');
 });
@@ -148,9 +149,10 @@ export const noQuery = (message: string) =>
 
 export const queryOf = <S extends z.core.$ZodType>(schema: S) =>
   sValidator('query', schema, (result) => {
-    if (!result.success)
+    if (!result.success) {
       throw new WorkflowControlError(
         'invalid-request',
         result.error[0]?.message ?? 'Provide a valid request.',
       );
+    }
   });

@@ -2,10 +2,12 @@ import {
   FRAME_PHOTO_ORDERS,
   FRAME_RECENT_PHOTOS,
   FRAME_RECENT_PHOTOS_NAME,
-  type FramePhotoChoice,
-  type FramePhotoChoices,
-  type FramePhotoOrder,
-  type FramePhotoSource,
+} from '@visor/shared/frame';
+import type {
+  FramePhotoChoice,
+  FramePhotoChoices,
+  FramePhotoOrder,
+  FramePhotoSource,
 } from '@visor/shared/frame';
 import { useEffect, useRef, useState } from 'react';
 
@@ -163,8 +165,9 @@ const SourceList = ({
   choices: FramePhotoChoices | 'failed' | undefined;
   onChoose: (choice: FramePhotoChoice) => void;
 }) => {
-  if (choices === 'failed')
+  if (choices === 'failed') {
     return <p style={look.MESSAGE}>Couldn’t reach Visor for the albums. Try again in a moment.</p>;
+  }
 
   if (!choices) return <div style={look.SOURCES} />;
 

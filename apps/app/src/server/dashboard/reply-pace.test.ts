@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { followReplyPace, type ReplyPace } from './reply-pace';
+import { followReplyPace } from './reply-pace';
+import type { ReplyPace } from './reply-pace';
 
 const follow = () => {
   let now = 0;

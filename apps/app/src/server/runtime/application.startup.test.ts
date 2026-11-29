@@ -101,7 +101,7 @@ test('turning Jira off stops the watcher a profile already has, and on starts it
       config: {
         ...loadConfig(),
         jiraEnabled: enabled,
-        jiraIntervalMs: 15000,
+        jiraIntervalMs: 15_000,
         jiraProjects: { PROJ: [root] },
         database: join(root, 'state.sqlite'),
       },

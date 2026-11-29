@@ -1,6 +1,7 @@
 import { createCipheriv, hkdfSync, randomBytes } from 'node:crypto';
 
-import { APNS_ENVELOPE_MAX, type ApnsAlertContent, PUSH_ENVELOPE } from '@visor/shared/push';
+import { APNS_ENVELOPE_MAX, PUSH_ENVELOPE } from '@visor/shared/push';
+import type { ApnsAlertContent } from '@visor/shared/push';
 
 import { clip } from '~/server/chats/text';
 

@@ -58,8 +58,9 @@ const usage: ProviderResult[] = [
 ];
 
 export const seedHome = (client: QueryClient) => {
-  for (const key of [['home'], ['ai-usage']])
+  for (const key of [['home'], ['ai-usage']]) {
     client.setQueryDefaults(key, { enabled: false, staleTime: Infinity });
+  }
 
   // No running Visor, so the TUI lists the accounts it reads itself.
   client.setQueryData(['ai-usage', 'visor'], null);

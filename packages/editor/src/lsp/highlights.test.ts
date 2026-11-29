@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test';
 
 import { Text } from '@codemirror/state';
 
-import { type Highlight, highlightMarks } from './highlights';
+import { highlightMarks } from './highlights';
+import type { Highlight } from './highlights';
 
 const at = (line: number, character: number) => ({ line, character });
 

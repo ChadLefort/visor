@@ -1,7 +1,8 @@
 import { afterEach, expect, setSystemTime, spyOn, test, vi } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
-import { type HeldValue, splitChanges } from '@visor/shared/snapshot-patch';
+import { splitChanges } from '@visor/shared/snapshot-patch';
+import type { HeldValue } from '@visor/shared/snapshot-patch';
 import * as z from 'zod/mini';
 
 import { openEventStream, refetchUnlessStreamed } from '~/web/data/event-stream';
@@ -110,7 +111,7 @@ test('a stream that looks open but has heard nothing for a while opens again', (
     document.dispatchEvent(new Event('visibilitychange'));
     expect(FakeSource.opened).toHaveLength(1);
 
-    setSystemTime(new Date(Date.now() + 6_000));
+    setSystemTime(new Date(Date.now() + 6000));
     document.dispatchEvent(new Event('visibilitychange'));
     expect(FakeSource.opened).toHaveLength(2);
     expect(statuses.at(-1)).toBe('reconnecting');

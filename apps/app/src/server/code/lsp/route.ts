@@ -2,11 +2,14 @@ import { CodeLspMessageSchema } from '@visor/shared/code/code';
 import { EDITOR_API_PATHS } from '@visor/shared/code/paths';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { SSE_EVENTS } from '@visor/shared/transport';
-import { type Context, Hono } from 'hono';
+import { Hono } from 'hono';
+import type { Context } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, jsonBody, paramOf } from '~/lib/http/middleware.server';
-import { type OwnedEvents, ownedEventStream, type StreamHooks } from '~/lib/http/response.server';
+import { jsonBody, paramOf } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { ownedEventStream } from '~/lib/http/response.server';
+import type { OwnedEvents, StreamHooks } from '~/lib/http/response.server';
 
 import type { createCodeView } from '../view';
 import { noServerReason } from './servers';
@@ -52,8 +55,9 @@ const openSession = (
     id = sessions.open(folder, server, {
       message: (text) => send(SSE_EVENTS.message, JSON.stringify(text)),
       ended: (exited) => {
-        if (exited)
+        if (exited) {
           send(SSE_EVENTS.unavailable, JSON.stringify({ reason: `The ${named(server)} stopped.` }));
+        }
 
         close();
       },
@@ -89,8 +93,9 @@ export const createLspRoutes = (
       const folder = c.req.query('folder') ?? '';
       const language = c.req.query('language') ?? '';
 
-      if (!(await code.folders()).some((item) => item.path === folder))
+      if (!(await code.folders()).some((item) => item.path === folder)) {
         throw invalid('Choose a project, repository or worktree.');
+      }
 
       const server = await find(language);
 
@@ -120,14 +125,16 @@ export const createLspRoutes = (
 
         const checked = await sessions.check(id, message, (file) => code.listed(folder, file));
 
-        if (checked === undefined)
+        if (checked === undefined) {
           throw invalid('That isn’t a file in this folder, or Git ignores it.');
+        }
 
-        if (!(await sessions.write(id, checked)))
+        if (!(await sessions.write(id, checked))) {
           return c.json(
             { error: 'That language server stopped before accepting the message.' },
             410,
           );
+        }
 
         return c.json({ ok: true });
       },

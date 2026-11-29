@@ -19,7 +19,8 @@ import { renderWebComponent } from '~/web/testing/render.fixture';
 import { PROGRESS_KEY } from './progress-cache';
 import { isHeld, releaseStarts, SETTLE_MS, startHolder } from './start-hold';
 import { todo } from './todo.fixture';
-import { todosBackend, type TodosSeed } from './todos-backend.fixture';
+import { todosBackend } from './todos-backend.fixture';
+import type { TodosSeed } from './todos-backend.fixture';
 import { todosRoutes, TodosShell } from './Todos.fixture';
 
 const SHOWN = '.todo-row, .todos-filtered-empty, .todo-group-empty, .todos-states-failed';
@@ -1547,7 +1548,7 @@ it('a refused Start holds the other Starts for a second, then one press sends on
   );
   await page.click(other());
   expect(startPaths(page)).toEqual(['/start']);
-  later(1_100);
+  later(1100);
   await page.click(other());
   await waitFor(() => expect(startPaths(page)).toEqual(['/start', '/start']));
 });

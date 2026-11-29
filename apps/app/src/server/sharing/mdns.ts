@@ -2,7 +2,8 @@ import { networkInterfaces } from 'node:os';
 
 import { getLogger } from '@logtape/logtape';
 import { HTTPS_SERVICE, VISOR_SERVICE } from '@visor/shared/network-names';
-import { type Found, foundFrom } from '@visor/shared/sharing-adverts';
+import { foundFrom } from '@visor/shared/sharing-adverts';
+import type { Found } from '@visor/shared/sharing-adverts';
 
 import { capture } from '~/server/processes/capture';
 import { searchPath } from '~/server/setup/search-path';
@@ -80,7 +81,7 @@ const txtPairs = (txt: Record<string, string>) =>
 const advertTxt = (advert: Advert) => txtPairs({ id: advert.id, ...advert.txt });
 
 // Text matched as itself in the POSIX extended regex pgrep takes.
-const literal = (text: string) => text.replaceAll(/[.[\]()*+?{}|^$\\]/g, '\\$&');
+const literal = (text: string) => text.replaceAll(/[.[\]()*+?{}|^$\\]/g, String.raw`\$&`);
 
 /**
  * Stops this user's publishers whose command line matches: a backend that dies without

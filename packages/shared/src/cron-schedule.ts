@@ -4,7 +4,6 @@
 // skipped time the jump moved past `after` is lost and a repeated hour's gone first copy comes
 // back. @internationalized/date resolves each wall-clock time in the cron's zone instead.
 import {
-  type CalendarDate,
   CalendarDateTime,
   endOfMonth,
   fromDate,
@@ -13,6 +12,7 @@ import {
   toCalendarDate,
   toZoned,
 } from '@internationalized/date';
+import type { CalendarDate } from '@internationalized/date';
 
 import type { CronSchedule } from './crons';
 

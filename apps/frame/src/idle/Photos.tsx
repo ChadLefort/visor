@@ -1,8 +1,10 @@
-import { type RefObject, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import type { RefObject } from 'react';
 
 import { photoUrl } from '../data/api';
 import { useFrame } from '../data/store';
-import { runSlideshow, type Slide, type Slideshow } from './slideshow';
+import { runSlideshow } from './slideshow';
+import type { Slide, Slideshow } from './slideshow';
 
 const SHORTEST_MS = 5000;
 

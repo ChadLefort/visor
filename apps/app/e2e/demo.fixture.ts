@@ -1,4 +1,5 @@
-import { type APIRequestContext, expect, type Page, test as base } from '@playwright/test';
+import { expect, test as base } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
 import { DashboardSchema } from '@visor/shared/dashboard';
 import { SettingsSnapshotSchema } from '@visor/shared/settings';
 import { failIfTouched } from '@visor/testing/isolation';

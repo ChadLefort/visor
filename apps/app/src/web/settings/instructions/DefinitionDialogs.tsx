@@ -1,5 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { DEFINITION_NAME, DEFINITION_NAME_ERROR } from '@visor/shared/definition-name';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Input } from '@visor/ui/controls';

@@ -57,6 +57,6 @@ const startFrame = (element: HTMLElement) => {
 };
 
 // A camera's live view is a page of its own, with its code split from the frame's.
-if (location.pathname.startsWith(`${FRAME_PAGE_PATH}camera/`))
+if (location.pathname.startsWith(`${FRAME_PAGE_PATH}camera/`)) {
   void import('./camera/show').then(({ showCamera }) => showCamera(root));
-else startFrame(root);
+} else startFrame(root);

@@ -1,11 +1,10 @@
 import { Link as RouterLink } from '@tanstack/react-router';
-import {
-  FRAME_LIMITS,
-  FRAME_PAGE_PATH,
-  type FrameDevice,
-  type FrameLayout,
-  type FrameSettingsView,
-  type FrameSetupCreated,
+import { FRAME_LIMITS, FRAME_PAGE_PATH } from '@visor/shared/frame';
+import type {
+  FrameDevice,
+  FrameLayout,
+  FrameSettingsView,
+  FrameSetupCreated,
 } from '@visor/shared/frame';
 import { errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
@@ -14,7 +13,8 @@ import { displayTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { useCopy } from '@visor/ui/useCopy';
 import { ChevronRight, Copy, Ellipsis, Globe, Mic, Monitor, Pencil } from 'lucide-react';
-import { type FC, Fragment, useState } from 'react';
+import { Fragment, useState } from 'react';
+import type { FC } from 'react';
 import {
   Dialog,
   Heading,
@@ -45,7 +45,7 @@ const FrameName: FC<{ device: FrameDevice }> = ({ device }) => {
     rename.mutate({ id: device.id, name: next }, { onSuccess: () => setName(undefined) });
   };
 
-  if (name === undefined)
+  if (name === undefined) {
     return (
       <span className="sp-where-name">
         {device.name}
@@ -61,6 +61,7 @@ const FrameName: FC<{ device: FrameDevice }> = ({ device }) => {
         </Button>
       </span>
     );
+  }
 
   return (
     <span className="sp-where-name">
@@ -229,8 +230,9 @@ export const WhereItShows: FC<{ view: FrameSettingsView }> = ({ view }) => (
 const SetupCode: FC<FrameSetupCreated> = ({ setup, expiresAt, command, ca }) => {
   const expired = useExpired(expiresAt);
 
-  if (expired)
+  if (expired) {
     return <p role="status">This setup code has expired. Make a new one to pair a frame.</p>;
+  }
 
   return (
     <div className="frame-setup">

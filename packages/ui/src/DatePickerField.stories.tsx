@@ -1,4 +1,5 @@
-import { type DateValue, parseDate } from '@internationalized/date';
+import { parseDate } from '@internationalized/date';
+import type { DateValue } from '@internationalized/date';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';

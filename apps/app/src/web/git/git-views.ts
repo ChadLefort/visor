@@ -28,8 +28,9 @@ export const parseGitView = (path: string): GitView | undefined => {
 
   if (kind === 'commit' && COMMIT_ID.test(tail)) return { kind: 'commit', id: tail };
 
-  if ((kind === 'staged' || kind === 'unstaged') && tail)
+  if ((kind === 'staged' || kind === 'unstaged') && tail) {
     return { kind: 'change', side: kind, path: tail };
+  }
 };
 
 export const gitTabLabel = (path: string) => {

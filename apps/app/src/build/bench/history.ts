@@ -5,7 +5,8 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import type { Change } from './compare';
-import { formatValue, type Metric, type Result, table } from './metrics';
+import { formatValue, table } from './metrics';
+import type { Metric, Result } from './metrics';
 
 export const DEFAULT_HISTORY = join(homedir(), '.local/share/pi-bench/history.sqlite');
 
@@ -20,11 +21,13 @@ export const metricGroup = (name: string) => {
 };
 
 const storedMetric = (metric: Metric) => {
-  if (metric.name.startsWith('idle: '))
+  if (metric.name.startsWith('idle: ')) {
     return { value: metric.value / 1024, unit: 'KB/min', scale: 1 / 1024 };
+  }
 
-  if (metric.kind === 'heap' || metric.kind === 'rss' || metric.kind === 'ios memory')
+  if (metric.kind === 'heap' || metric.kind === 'rss' || metric.kind === 'ios memory') {
     return { value: metric.value / 1024 ** 2, unit: 'MB', scale: 1 / 1024 ** 2 };
+  }
 
   return { value: metric.value, unit: metric.unit === 'B' ? 'bytes' : metric.unit, scale: 1 };
 };
@@ -41,8 +44,9 @@ export const historyValue = (value: number, unit: string) => {
     unit === 'count' ||
     unit === 'score' ||
     unit === 'ms/s'
-  )
+  ) {
     return formatValue(value, unit);
+  }
 
   return String(value);
 };

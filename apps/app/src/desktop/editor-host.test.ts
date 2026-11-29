@@ -44,8 +44,9 @@ test('editor bridge rejects forged tokens, unlisted origins and home/remote toke
     [tokens.home, away],
     [tokens.switching, home],
     [tokens.switching, 'https://evil.example'],
-  ])
+  ]) {
     receive({ token, kind: 'editor-open', payload: { ...payload, origin } });
+  }
 
   await tick();
   expect(opened).toEqual([]);

@@ -1,13 +1,12 @@
 import {
   EXTENSION_LIMITS,
-  type ExtensionCapture,
   ExtensionConversationsSchema,
-  type ExtensionDelivery,
   ExtensionInstanceListSchema,
   LINK_EXTENSION_AUTHORIZE,
   LINK_EXTENSION_CAPTURE,
   LINK_EXTENSION_CONVERSATIONS,
 } from '@visor/shared/browser-extension';
+import type { ExtensionCapture, ExtensionDelivery } from '@visor/shared/browser-extension';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
@@ -167,8 +166,9 @@ const capture = async (
     return response;
   }
 
-  if (state.relays.size >= EXTENSION_LIMITS.pendingCaptures)
+  if (state.relays.size >= EXTENSION_LIMITS.pendingCaptures) {
     throw new WorkflowControlError('unavailable', 'Too many captures are waiting.');
+  }
 
   const authorization = crypto.randomUUID();
 

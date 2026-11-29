@@ -69,13 +69,15 @@ const usageFetch =
   async (input, init) => {
     const url = String(input);
 
-    if (url === 'https://platform.claude.com/v1/oauth/token')
+    if (url === 'https://platform.claude.com/v1/oauth/token') {
       return fetch(claudeCodeTokenUrl, init);
+    }
 
     if (url !== usageUrl) throw new Error(`Unexpected ${url}`);
 
-    if (new Headers(init?.headers).get('Authorization') === `Bearer ${acceptedToken}`)
+    if (new Headers(init?.headers).get('Authorization') === `Bearer ${acceptedToken}`) {
       return Response.json({ five_hour: { utilization: 13 }, seven_day: { utilization: 2 } });
+    }
 
     onUnauthorized?.();
 
@@ -104,7 +106,7 @@ describe("Claude Code's file login refresh", () => {
     tokenRequests = [];
     tokenReply = {
       status: 200,
-      body: { access_token: 'next-access', refresh_token: 'next-refresh', expires_in: 28800 },
+      body: { access_token: 'next-access', refresh_token: 'next-refresh', expires_in: 28_800 },
     };
   });
 
@@ -153,7 +155,7 @@ describe("Claude Code's file login refresh", () => {
 
   it('refreshes after a 401 and keeps the refresh token when none comes back', async () => {
     writeCredentials('old-access', Date.now() + 3_600_000);
-    tokenReply.body = { access_token: 'next-access', expires_in: 28800 };
+    tokenReply.body = { access_token: 'next-access', expires_in: 28_800 };
 
     const result = await read('next-access');
 

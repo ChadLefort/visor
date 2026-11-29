@@ -36,8 +36,9 @@ export const createHold = (
       };
     },
     move: ({ id, x, y }: Touch) => {
-      if (held?.touch.id === id && Math.hypot(x - held.touch.x, y - held.touch.y) > SLOP_PX)
+      if (held?.touch.id === id && Math.hypot(x - held.touch.x, y - held.touch.y) > SLOP_PX) {
         cancel();
+      }
     },
     end: (id: number) => {
       if (held?.touch.id === id) cancel();

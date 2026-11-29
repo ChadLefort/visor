@@ -1,29 +1,29 @@
-import {
-  type AuthenticationMetadata,
-  AuthenticationMetadataSchema,
-  type AuthenticationSource,
-} from '@visor/shared/auth';
+import { AuthenticationMetadataSchema } from '@visor/shared/auth';
+import type { AuthenticationMetadata, AuthenticationSource } from '@visor/shared/auth';
 import { Button } from '@visor/ui/controls';
 import { Bone } from '@visor/ui/Skeleton';
 import { ChevronRight } from 'lucide-react';
-import { type FC, lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
+import type { FC } from 'react';
 import { Disclosure, DisclosurePanel } from 'react-aria-components';
 import * as z from 'zod/mini';
 
 import { useRememberCounts, useRememberedCount } from '../remembered-counts';
 import type { OidcReturnState } from '../routes';
 import {
-  type AuthenticationActionResult,
   canChangeOwnerPassword,
   canRevokeLocalTrust,
   canSetOwnerPassword,
-  type ChangeOwnerPassword,
   changeOwnerPassword,
   configureOwnerPassword,
   refreshAuthenticationMetadata,
-  type RevokeLocalTrust,
   revokeOwnerLocalTrust,
-  type SetOwnerPassword,
+} from './authentication';
+import type {
+  AuthenticationActionResult,
+  ChangeOwnerPassword,
+  RevokeLocalTrust,
+  SetOwnerPassword,
 } from './authentication';
 import { LocalTrustSettings } from './LocalTrustSettings';
 import { PasswordChange } from './PasswordChange';
@@ -97,23 +97,27 @@ const actionNotice = (
   result: AuthenticationActionResult['status'],
 ): Notice => {
   if (action === 'change-password') {
-    if (result === 'completed')
+    if (result === 'completed') {
       return { error: false, text: 'Password changed. Other signed-in sessions were signed out.' };
+    }
 
-    if (result === 'incorrect-password')
+    if (result === 'incorrect-password') {
       return { error: true, text: 'Current password is incorrect.' };
+    }
 
-    if (result === 'rate-limited')
+    if (result === 'rate-limited') {
       return { error: true, text: 'Too many attempts. Try again in a minute.' };
+    }
 
     return { error: true, text: 'Password could not be changed. Please try again.' };
   }
 
-  if (result !== 'completed')
+  if (result !== 'completed') {
     return {
       error: true,
       text: 'The change could not be confirmed. Refresh sign-in details before trying again.',
     };
+  }
 
   return {
     error: false,

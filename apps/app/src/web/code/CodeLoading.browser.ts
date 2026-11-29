@@ -80,7 +80,7 @@ const loaded = async (page: Page) => {
 for (const [width, isMobile] of [
   [390, true],
   [1440, false],
-] as const)
+] as const) {
   test.describe(`at ${width}px`, () => {
     test.use({ viewport: { width, height: 900 }, isMobile });
 
@@ -118,6 +118,7 @@ for (const [width, isMobile] of [
       }
     });
   });
+}
 
 test('with the tree hidden, the file takes the whole width while it loads, as it will', async ({
   page,

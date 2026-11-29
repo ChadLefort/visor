@@ -1,64 +1,38 @@
 import type { Context } from '@earendil-works/chord/context';
-import {
-  AssistantEntry,
-  type ConversationId,
-  type Cursor,
-  defineTask,
-  type TaskId,
-  ToolResultEntry,
-  type Tx,
-  UsageDoc,
-} from '@earendil-works/pi-durable';
-import {
-  APPLY_SLOT,
-  type CouncilMember,
-  type CouncilPhase,
-  type CouncilSlot,
-} from '@visor/shared/council';
+import { AssistantEntry, defineTask, ToolResultEntry, UsageDoc } from '@earendil-works/pi-durable';
+import type { ConversationId, Cursor, TaskId, Tx } from '@earendil-works/pi-durable';
+import { APPLY_SLOT } from '@visor/shared/council';
+import type { CouncilMember, CouncilPhase, CouncilSlot } from '@visor/shared/council';
 
 import { abortTask } from '~/server/runtime/harness';
 import { readTranscript } from '~/server/runtime/snapshot/snapshot';
 import {
   agentRecord,
   assign,
-  type ChildSpec,
   createChild,
   settleRecord,
   toolsFor,
 } from '~/server/workflow/subagents/delegation';
+import type { ChildSpec } from '~/server/workflow/subagents/delegation';
 import { AgentsDoc } from '~/server/workflow/subagents/documents';
 import { answerText } from '~/server/workflow/subagents/ending';
 
 import { memberRule, ownWorktree, withheldTools } from './access';
-import {
-  type CoordinatorInput,
-  type CoordinatorState,
-  isWorking,
-  type Runtime,
-  TERMINAL,
-} from './coordinator';
-import {
-  CouncilDoc,
-  findRun,
-  readRun,
-  type StoredCouncilRun,
-  type StoredMember,
-} from './documents';
+import { isWorking, TERMINAL } from './coordinator';
+import type { CoordinatorInput, CoordinatorState, Runtime } from './coordinator';
+import { CouncilDoc, findRun, readRun } from './documents';
+import type { StoredCouncilRun, StoredMember } from './documents';
 import {
   applierAssignment,
   compactDigest,
   reviewerAssignment,
   sharedTask,
   workerAssignment,
-  type WorkerOutput,
   workerPlace,
 } from './prompts';
-import {
-  type ConversationSources,
-  conversationSources,
-  type CouncilDependencies,
-  resolveSlot,
-} from './sources';
+import type { WorkerOutput } from './prompts';
+import { conversationSources, resolveSlot } from './sources';
+import type { ConversationSources, CouncilDependencies } from './sources';
 
 export type Role = CouncilMember['role'];
 
@@ -72,9 +46,10 @@ const memberStats = async (tx: Tx, child: ConversationId) => {
   do {
     const page = await tx.scanEntries({ conversationId: child }, 100, cursor);
 
-    for (const entry of page.items)
+    for (const entry of page.items) {
       if (AssistantEntry.is(entry)) turns++;
       else if (ToolResultEntry.is(entry)) tools++;
+    }
 
     cursor = page.next;
   } while (cursor);
@@ -106,12 +81,13 @@ export const MemberTask = defineTask<MemberInput, { phase: 'work' }, null>({
 
         const stored = findRun((await tx.doc(CouncilDoc, owner)).runs, run)?.members[member];
 
-        if (stored?.state === 'running')
+        if (stored?.state === 'running') {
           Object.assign(stored, await memberStats(tx, child), {
             state: answered ? 'done' : 'failed',
             endedAt: runtime.now(),
             ...(answered ? { output: text } : { error: text.slice(0, 2000) }),
           });
+        }
 
         return TERMINAL;
       }, context);
@@ -143,8 +119,9 @@ const assignmentOf = (
 ) => {
   if (member.role === 'worker') return workerAssignment(task, slot, run.request, digest);
 
-  if (member.role === 'apply')
+  if (member.role === 'apply') {
     return applierAssignment({ task, request: run.request }, members, slot);
+  }
 
   return reviewerAssignment(
     { task, request: run.request, ...(run.lineup.digest ? { digest } : {}) },
@@ -305,9 +282,10 @@ export const startRole = async (
 
     const ids: TaskId[] = [];
 
-    for (const plan of planned)
+    for (const plan of planned) {
       if ('spec' in plan) ids.push(await startMember(tx, runtime, stored, plan));
       else Object.assign(stored.members[plan.index]!, { state: 'failed', error: plan.error });
+    }
 
     return ids.length
       ? ({ status: 'waiting', checkpoint: next, on: ids, policy: 'allSettled' } as const)
@@ -319,13 +297,15 @@ export const settleRole = (runtime: Runtime, runId: string, role: Role, context:
   runtime.commit(async (tx) => {
     const run = findRun((await tx.doc(CouncilDoc, runtime.conversationId)).runs, runId);
 
-    for (const member of run?.members ?? [])
-      if (member.role === role && member.state === 'running')
+    for (const member of run?.members ?? []) {
+      if (member.role === role && member.state === 'running') {
         Object.assign(member, {
           state: 'failed',
           error: 'It stopped before it answered.',
           endedAt: runtime.now(),
         });
+      }
+    }
   }, context);
 
 export const answeredBy = (run: StoredCouncilRun, role: Role) =>

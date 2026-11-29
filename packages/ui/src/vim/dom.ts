@@ -86,8 +86,9 @@ export const isVimPane = (element: Element): boolean => {
 
   if (element.matches(MARKED)) return true;
 
-  if (element.matches(VIM_SELECTOR.list))
+  if (element.matches(VIM_SELECTOR.list)) {
     return !parent?.closest(`${MARKED}, ${VIM_SELECTOR.list}`);
+  }
 
   if (!element.matches(`${AREA}, ${WIDGET}`) || opaqueAround(parent)) return false;
 
@@ -122,8 +123,9 @@ export const POPOVER_LIST = '[data-trigger] [role="menu"], [data-trigger] [role=
 export const lightNode = (node: Node) => {
   let light = node;
 
-  for (let root = light.getRootNode(); root instanceof ShadowRoot; root = light.getRootNode())
+  for (let root = light.getRootNode(); root instanceof ShadowRoot; root = light.getRootNode()) {
     light = root.host;
+  }
 
   return light;
 };
@@ -142,8 +144,9 @@ export const vimKeyOwner = (target: Element): Element | undefined => {
         `${KEY_OVERLAY}, ${VIM_SELECTOR.scope}, ${VIM_SELECTOR.scroll}, ${VIM_SELECTOR.controls}, ${COLLECTION}`,
       ) ||
       isVimPane(element)
-    )
+    ) {
       return element;
+    }
 
     const root = element.getRootNode();
 

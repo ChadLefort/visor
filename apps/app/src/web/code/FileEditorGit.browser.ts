@@ -16,13 +16,14 @@ const gitMarks = (page: Page) =>
 
     const marks: Record<string, string> = {};
 
-    for (const name of ['added', 'changed', 'removed', 'removed-top'])
+    for (const name of ['added', 'changed', 'removed', 'removed-top']) {
       for (const mark of document.querySelectorAll(`.cm-git-${name}`)) {
         const { top } = mark.getBoundingClientRect();
         const number = numbers.find((item) => item.getBoundingClientRect().top === top);
 
         marks[number?.textContent ?? ''] = name;
       }
+    }
 
     return marks;
   });

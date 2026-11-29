@@ -2,23 +2,26 @@ import { isDiffScope, scopeCommit } from '@visor/shared/diff-scopes';
 import {
   GIT_DEFAULT_LANES,
   GIT_ROUTES,
-  type GitAction,
-  type GitActionRequest,
-  type GitActionResult,
   GitAuthorsPageSchema,
-  type GitCommitMessage,
   GitCommitSchema,
   GitFileDiffSchema,
   GitGraphPageSchema,
-  type GitGraphRow,
-  type GitPreview,
   GitPreviewSchema,
   GitRefsPageSchema,
-  type GitStatus,
   GitStatusSchema,
 } from '@visor/shared/git';
+import type {
+  GitAction,
+  GitActionRequest,
+  GitActionResult,
+  GitCommitMessage,
+  GitGraphRow,
+  GitPreview,
+  GitStatus,
+} from '@visor/shared/git';
 import fixtures from '@visor/shared/git.fixtures.json';
-import { type SettingsSnapshot, SettingsUpdateSchema } from '@visor/shared/settings';
+import { SettingsUpdateSchema } from '@visor/shared/settings';
+import type { SettingsSnapshot } from '@visor/shared/settings';
 import { DiffScopeSchema, WorkspaceDiffSchema } from '@visor/shared/types';
 
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
@@ -69,10 +72,11 @@ export const fixtureStatus = (overrides: Partial<GitStatus> = {}, stopped = fals
 const smallGraph = (url: URL) => {
   const query = url.searchParams.get('query');
 
-  if (query)
+  if (query) {
     return SHARED.searched.search?.matches.some(({ id }) => id.startsWith(query))
       ? SHARED.searched
       : { ...SHARED.graph, search: { total: 0, matches: [] } };
+  }
 
   if (url.searchParams.has('author')) return SHARED.byAuthor;
 
@@ -246,8 +250,9 @@ export const gitBackend = ({
 
     if (action.kind === 'unstage') status = moved(status, 'staged', paths);
 
-    if (action.kind === 'discard')
+    if (action.kind === 'discard') {
       status = { ...status, unstaged: status.unstaged.filter(({ path }) => !paths.includes(path)) };
+    }
 
     if (action.kind === 'commit') {
       if (commitResult && commitResult.outcome !== 'done') return commitResult;

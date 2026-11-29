@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 
-import { type KeyMatch, REX_ACTIONS } from './actions';
+import { REX_ACTIONS } from './actions';
+import type { KeyMatch } from './actions';
 
 const PREFIX = 'ctrl+b';
 

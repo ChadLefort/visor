@@ -2,7 +2,8 @@ import { readFile, realpath } from 'node:fs/promises';
 
 import { AGENT_MCP_SERVER } from '@visor/shared/agent-mcp';
 import { isMissing } from '@visor/shared/fs-errors';
-import { applyEdits, modify, parse, type ParseError } from 'jsonc-parser';
+import { applyEdits, modify, parse } from 'jsonc-parser';
+import type { ParseError } from 'jsonc-parser';
 import * as z from 'zod';
 
 import { writeFileAtomic } from '~/server/files/write-atomic';

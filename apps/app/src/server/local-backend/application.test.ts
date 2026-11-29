@@ -15,11 +15,8 @@ import { rejectUntrustedRequest } from '~/server/auth/request-policy';
 import { openOwnedStore } from '~/server/database/owned-store';
 import { framePageResponse } from '~/server/frame/page';
 
-import {
-  type DesktopServerEntry,
-  DesktopStartupCleanupError,
-  startDesktopApplication,
-} from './application';
+import { DesktopStartupCleanupError, startDesktopApplication } from './application';
+import type { DesktopServerEntry } from './application';
 
 const cleanups: (() => Promise<unknown>)[] = [];
 

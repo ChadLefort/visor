@@ -1,7 +1,8 @@
-import { createContext, type RefCallback } from 'react';
+import { createContext } from 'react';
+import type { RefCallback } from 'react';
 
 /** A private use character, so no reply has one of its own. */
-export const CURSOR_MARK = String.fromCharCode(0xe000);
+export const CURSOR_MARK = String.fromCharCode(0xe0_00);
 
 const BLOCK_MARKER = /^\s*([-*+]|\d+[.)]|#{1,6}|>)$/;
 

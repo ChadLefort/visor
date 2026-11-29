@@ -1,9 +1,11 @@
 import { MAX_PORT, MIN_MANAGED_PORT } from '@visor/shared/network';
 import { SETTINGS } from '@visor/shared/settings';
 import { UnitNumberField } from '@visor/ui/UnitNumberField';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
-import { changePortRange, portCount, portRangeProblem, type SettingsGroupProps } from './draft';
+import { changePortRange, portCount, portRangeProblem } from './draft';
+import type { SettingsGroupProps } from './draft';
 import { RangeField } from './RangeField';
 
 export const PortSettings: FC<SettingsGroupProps> = (group) => (

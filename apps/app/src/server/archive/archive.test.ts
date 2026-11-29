@@ -175,11 +175,12 @@ test("a chat another instance asked for waits while it's blocked, though it's ou
   await fixture.app.root.commit(async (tx) => {
     const doc = await tx.doc(ItemDoc, id);
 
-    if (doc.item)
+    if (doc.item) {
       doc.item.linkedFrom = {
         instance: { url: 'https://macbook.example.test', name: 'MacBook' },
         chat: { key: 'chat-origin', summary: 'Fix the login bug', path: '/chat/chat-origin' },
       };
+    }
   }, context);
   await fixture.status(key, 'blocked');
   expect(priorityItems(await fixture.app.dashboard()).waiting).toEqual([]);
@@ -356,11 +357,12 @@ test('an archived chat with a browser open on the desktop stays on the dashboard
   browsing.add(String(await fixture.app.conversations.conversationId(key)));
   await setArchived(fixture.app.context, { key, archived: true });
 
-  for (let read = 0; read < 2; read++)
+  for (let read = 0; read < 2; read++) {
     expect(await fixture.app.dashboard()).toMatchObject({
       chats: [{ key, archivedAt: expect.any(String), browser: { id: 'browser-1' } }],
       archivedCount: 1,
     });
+  }
 
   browsing.clear();
   expect(await fixture.app.dashboard()).toMatchObject({ chats: [], archivedCount: 1 });

@@ -1,14 +1,8 @@
-import { defineDoc, type TaskId } from '@earendil-works/pi-durable';
+import { defineDoc } from '@earendil-works/pi-durable';
+import type { TaskId } from '@earendil-works/pi-durable';
 import { describeSchedule } from '@visor/shared/cron-schedule';
-import {
-  type Cron,
-  type CronContext,
-  type CronEdit,
-  CronEditSchema,
-  CronEnabledSchema,
-  type CronInput,
-  CronInputSchema,
-} from '@visor/shared/crons';
+import { CronEditSchema, CronEnabledSchema, CronInputSchema } from '@visor/shared/crons';
+import type { Cron, CronContext, CronEdit, CronInput } from '@visor/shared/crons';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
@@ -37,7 +31,7 @@ export const publicCron = ({
   last: _last,
   ...cron
 }: StoredCron): Cron => ({
-  // oxlint-disable-next-line react-doctor/no-json-parse-stringify-clone -- The JSON round trip also drops undefined fields, so the result is plain JSON.
+  // oxlint-disable-next-line react-doctor/no-json-parse-stringify-clone, unicorn/prefer-structured-clone -- The JSON round trip also drops undefined fields, so the result is plain JSON.
   ...JSON.parse(JSON.stringify(cron)),
   summary: describeSchedule(cron.schedule),
 });
@@ -64,13 +58,16 @@ export const parseCronEdit = (input: unknown): CronEdit => {
 export const parseEnabled = (input: unknown) => parseRequest(CronEnabledSchema, input);
 
 export const requireCron = (cron: StoredCron | undefined, revision?: number) => {
-  if (!cron) throw new WorkflowControlError('stale', 'This cron no longer exists.');
+  if (!cron) {
+    throw new WorkflowControlError('stale', 'This cron no longer exists.');
+  }
 
-  if (revision !== undefined && cron.revision !== revision)
+  if (revision !== undefined && cron.revision !== revision) {
     throw new WorkflowControlError(
       'stale',
       'This cron changed since you opened it. Reopen it and try again.',
     );
+  }
 
   return cron;
 };
@@ -86,13 +83,17 @@ export const runChat = async (
   fresh: string,
   chatState: ChatState,
 ) => {
-  if (!cron.reuseChat) return { chat: fresh };
+  if (!cron.reuseChat) {
+    return { chat: fresh };
+  }
 
   const day = localDay(Date.parse(at), cron.timeZone);
   const { last } = cron;
   const today = cron.reuseChat === 'today';
 
-  if (!last || (today && last.day !== day)) return { chat: fresh, day };
+  if (!last || (today && last.day !== day)) {
+    return { chat: fresh, day };
+  }
 
   // Today's chat goes on after a clean run archived it, but not once the owner deleted it.
   const state = await chatState(last.chat);
@@ -105,6 +106,7 @@ export const recordRun = (cron: StoredCron, run: Cron['runs'][number], day?: str
   cron.runs = [run, ...cron.runs].slice(0, MAX_RUNS);
 
   // The next run can continue the chat this one started, which keeps the day it started on.
-  if (day && run.status === 'started' && run.chat && cron.last?.chat !== run.chat)
+  if (day && run.status === 'started' && run.chat && cron.last?.chat !== run.chat) {
     cron.last = { day, chat: run.chat };
+  }
 };

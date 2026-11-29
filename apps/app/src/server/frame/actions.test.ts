@@ -3,7 +3,8 @@ import { describe, expect, test } from 'bun:test';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { NeedDismissalInput } from '@visor/shared/needs-you-dismissals';
 
-import { createFrameActions, type FrameOperations } from './actions';
+import { createFrameActions } from './actions';
+import type { FrameOperations } from './actions';
 import { frameNeeds } from './today';
 import { CLOCK, dashboard, NOW, ticket, todo } from './today.fixture';
 

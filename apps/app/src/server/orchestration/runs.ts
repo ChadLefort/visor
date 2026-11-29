@@ -1,17 +1,20 @@
 import { randomUUID } from 'node:crypto';
 
-import { type Conversation, type TaskId, type Tx } from '@earendil-works/pi-durable';
+import type { Conversation, TaskId, Tx } from '@earendil-works/pi-durable';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { hasStages } from '@visor/shared/types';
 import { findStage, workflowLookup } from '@visor/shared/workflow-config';
 
-import { ItemDoc, requireItem, type StoredItem } from '~/server/workflow/documents';
+import { ItemDoc, requireItem } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
 import { moveItemToStage, stageInstructions } from '~/server/workflow/transitions';
 
-import { noteRuns, runCopy, SplitDoc, type StoredRun } from './documents';
+import { noteRuns, runCopy, SplitDoc } from './documents';
+import type { StoredRun } from './documents';
 import { askRemote, isRemote } from './remote-runs';
-import { type SplitDependencies, watchInput } from './split';
+import { watchInput } from './split';
+import type { SplitDependencies } from './split';
 
 const notARun = (name: string, runs: readonly StoredRun[]) =>
   new WorkflowControlError(
@@ -110,11 +113,12 @@ export const reopen = async (
 
 // Its watcher may be resting until its next look; a new one watches from the message on.
 const restWatcher = async (dependencies: SplitDependencies, run: StoredRun) => {
-  if (run.watcher)
+  if (run.watcher) {
     await dependencies
       .harness()
       .abortTask(Number(run.watcher) as TaskId, dependencies.context)
       .catch(() => undefined);
+  }
 };
 
 const markWorking = (dependencies: SplitDependencies, conversation: Conversation, run: StoredRun) =>
@@ -165,11 +169,12 @@ const sendThere = async (
     ? await askRemote(dependencies.peers, key, run, { action: 'message', message })
     : undefined;
 
-  if (answer && answer.kind !== 'answered')
+  if (answer && answer.kind !== 'answered') {
     throw new WorkflowControlError(
       answer.kind === 'away' ? 'unavailable' : 'invalid-request',
       answer.reason,
     );
+  }
 };
 
 /**
@@ -186,15 +191,17 @@ export const messageRun = async (
 ) => {
   const { conversation, run } = await requireRun(dependencies, key, name);
 
-  if (run.state === 'failed')
+  if (run.state === 'failed') {
     throw new WorkflowControlError('stale', `"${run.title}" never started.`);
+  }
 
   // Stopped is the owner's call: only their own message in its conversation brings it back.
-  if (run.state === 'stopped')
+  if (run.state === 'stopped') {
     throw new WorkflowControlError(
       'stale',
       `"${run.title}" was stopped. Only the owner can bring it back, by writing to it in its own conversation.`,
     );
+  }
 
   await sendToRun(dependencies, key, conversation, run, message);
 
@@ -252,10 +259,11 @@ export const dropMove = async (
   const unanswered = next && (await stopReplacement(dependencies, key, next));
 
   // Away, its instance may start it yet; the run says so rather than look settled.
-  if (unanswered)
+  if (unanswered) {
     await changeRun(dependencies, conversation, run, (stored) => {
       stored.note = stored.note ? `${stored.note} ${unanswered}` : unanswered;
     });
+  }
 };
 
 export const stopReplacement = async (
@@ -293,8 +301,9 @@ const stopWhereItRuns = async (dependencies: SplitDependencies, key: string, run
   if (isRemote(run)) {
     const answer = await askRemote(dependencies.peers, key, run, { action: 'stop' });
 
-    if (answer.kind === 'away')
+    if (answer.kind === 'away') {
       return `${run.instance.name} didn't answer, so it may still be running there; it counts as stopped here.`;
+    }
 
     // A refusal isn't a stop: say why, though it counts as stopped here.
     return answer.kind === 'refused'
@@ -308,8 +317,9 @@ const stopWhereItRuns = async (dependencies: SplitDependencies, key: string, run
     .then((found) => found.id)
     .catch(() => undefined);
 
-  if (id && (await dependencies.harness().snapshot(ItemDoc, id, dependencies.context))?.item)
+  if (id && (await dependencies.harness().snapshot(ItemDoc, id, dependencies.context))?.item) {
     await stopHere(dependencies, run.key);
+  }
 
   return undefined;
 };

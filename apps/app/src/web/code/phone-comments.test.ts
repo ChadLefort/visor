@@ -36,9 +36,10 @@ const cardsOf = ({ sent, agent }: FixtureCards) => ({
 });
 
 // The iPhone app decodes the same threads, and its tests order them.
-for (const { name, cards, threads } of fixtures)
+for (const { name, cards, threads } of fixtures) {
   test(`hands the app ${name}, labelled and saying which take a reply`, () => {
     expect(phoneThreads(cardsOf(cards as unknown as FixtureCards))).toEqual(
       threads as ReturnType<typeof phoneThreads>,
     );
   });
+}

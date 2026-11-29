@@ -3,18 +3,20 @@ import {
   FRAME_BRIGHTNESS_DEFAULT,
   FRAME_NIGHT_DEFAULT,
   FRAME_PHOTO_SECONDS,
-  type FrameBrightness,
   FrameBrightnessSchema,
-  type FrameCard,
-  type FrameLayout,
   FrameLayoutSchema,
-  type FrameNight,
   FrameNightSchema,
-  type FramePhotoOrder,
   FramePhotoOrderSchema,
-  type FramePhotoSource,
   FramePhotoSourceSchema,
-  type FrameSettingsUpdate,
+} from '@visor/shared/frame';
+import type {
+  FrameBrightness,
+  FrameCard,
+  FrameLayout,
+  FrameNight,
+  FramePhotoOrder,
+  FramePhotoSource,
+  FrameSettingsUpdate,
 } from '@visor/shared/frame';
 import type { FrameIconName } from '@visor/shared/frame-icons';
 import { pinnedEntities, tabCards, tidyLayout } from '@visor/shared/frame-layout';

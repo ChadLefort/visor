@@ -1,11 +1,11 @@
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
-import { type ModelLoginStatus } from '@visor/shared/setup';
+import type { ModelLoginStatus } from '@visor/shared/setup';
 import { ClaudeCodeIcon } from '@visor/ui/BrandIcons';
 import { IconButton } from '@visor/ui/controls';
 import { Loading } from '@visor/ui/ui';
 import { copyText } from '@visor/ui/useCopy';
 import { Copy } from 'lucide-react';
-import { type FC } from 'react';
+import type { FC } from 'react';
 
 import { ModelPicker } from '~/web/runs/model/ModelPicker';
 import type { SettingsGroupProps } from '~/web/settings/draft';

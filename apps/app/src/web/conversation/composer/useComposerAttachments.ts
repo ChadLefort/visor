@@ -1,6 +1,9 @@
-import { IMAGE_TYPES, type ImageAttachment, MAX_IMAGES } from '@visor/shared/images/attachments';
-import { formatSize, MAX_UPLOADS, type UploadedFile } from '@visor/shared/uploads';
-import { type Dispatch, type DragEvent, type SetStateAction, useState } from 'react';
+import { IMAGE_TYPES, MAX_IMAGES } from '@visor/shared/images/attachments';
+import type { ImageAttachment } from '@visor/shared/images/attachments';
+import { formatSize, MAX_UPLOADS } from '@visor/shared/uploads';
+import type { UploadedFile } from '@visor/shared/uploads';
+import { useState } from 'react';
+import type { Dispatch, DragEvent, SetStateAction } from 'react';
 
 import type { FileChip } from '~/web/shared/attachments/FileAttachments';
 import { droppedFiles, readImage } from '~/web/shared/attachments/images';
@@ -45,8 +48,8 @@ const useImageAttach = (images: ComposerImages | undefined, fail: (message: stri
       images.onChange((current) => [...current, ...read].slice(0, MAX_IMAGES));
 
       if (files.length > room) fail(`Attach up to ${MAX_IMAGES} images.`);
-    } catch (reason) {
-      fail(reason instanceof Error ? reason.message : 'The image could not be attached.');
+    } catch (error) {
+      fail(error instanceof Error ? error.message : 'The image could not be attached.');
     }
   };
 };
@@ -67,8 +70,8 @@ const useFileUpload = (files: ComposerFiles | undefined, fail: (message: string)
         chipKeys.set(saved, key);
         files?.onChange((current) => [...current, saved]);
       })
-      .catch((reason: unknown) =>
-        fail(reason instanceof Error ? reason.message : `${file.name} could not be attached.`),
+      .catch((error: unknown) =>
+        fail(error instanceof Error ? error.message : `${file.name} could not be attached.`),
       )
       .finally(() => setUploading((current) => current.filter((chip) => chip.key !== key)));
   };

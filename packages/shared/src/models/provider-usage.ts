@@ -131,8 +131,8 @@ const TextSchema = z
 
 export const usageText = (text: string) =>
   text
-    .replace(/[\p{Cc}\p{Cf}]+/gu, ' ')
-    .replace(/\s+/g, ' ')
+    .replaceAll(/[\p{Cc}\p{Cf}]+/gu, ' ')
+    .replaceAll(/\s+/g, ' ')
     .trim()
     .slice(0, MAX_TEXT);
 
@@ -206,8 +206,9 @@ export const formatUsageAmount = (
 
   if (unit === 'usd') return `$${value.toFixed(2)}`;
 
-  if (unit === 'currency')
+  if (unit === 'currency') {
     return currency ? `${number.format(value)} ${currency}` : number.format(value);
+  }
 
   return number.format(value);
 };

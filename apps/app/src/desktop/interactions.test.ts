@@ -186,8 +186,9 @@ test('a reminder opens its event or todo page, and only those pages', () => {
     'https://evil.invalid/calendar?x',
     '//evil.invalid',
     '/calendar',
-  ])
+  ]) {
     f.send('notify', { ...reminder, id: path, target: { path } });
+  }
 
   f.send('notify', reminder);
   expect(f.notified).toEqual([reminder.id]);
@@ -318,8 +319,9 @@ test('the host opens only listed instances', () => {
     adapter: { activate: () => {}, open: (url) => opened.push(url) },
   });
 
-  for (const payload of ['https://evil.invalid', 'https://visor-tower.example.com', 42])
+  for (const payload of ['https://evil.invalid', 'https://visor-tower.example.com', 42]) {
     host.receive({ token, kind: 'switch', payload });
+  }
 
   host.receive({ token: 'forged', kind: 'switch', payload: 'https://visor-tower.example.com' });
 
@@ -393,9 +395,10 @@ test('a Settings page goes along with only the setting it opens at, and nothing 
     '/settingsx',
     '/settings/Browser',
     '/settings/browser/linked',
-    '\\settings\\browser',
-  ])
+    String.raw`\settings\browser`,
+  ]) {
     expect(opens(page)).toBe('/');
+  }
 });
 
 test("only this Mac's page keeps launch colors, and only plain hex ones", () => {
@@ -832,8 +835,9 @@ test('the host opens only http(s) links to other sites, for any listed instance 
     'javascript:alert(1)',
     'https://user:secret@paperless.test/',
     `${origin}/settings`,
-  ])
+  ]) {
     host.receive({ token, kind: 'external', payload });
+  }
 
   expect(opened).toEqual(['https://paperless.test/documents/21', 'https://github.com/x']);
 });

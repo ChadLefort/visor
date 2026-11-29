@@ -1,5 +1,6 @@
 import { setDiagnostics } from '@codemirror/lint';
-import { EditorState, type Extension, StateEffect } from '@codemirror/state';
+import { EditorState, StateEffect } from '@codemirror/state';
+import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
@@ -149,7 +150,9 @@ const Editor = () => {
 const { told: toPhone, host: phoneHost } = recordingPhone();
 const phone = asked.has('phone');
 
-if (phone) document.documentElement.setAttribute('data-phone-host', '');
+if (phone) {
+  document.documentElement.setAttribute('data-phone-host', '');
+}
 
 Object.assign(window, { toPhone });
 
@@ -157,8 +160,9 @@ const host = phone
   ? { ...editorHost, surface: phoneEditor(client, () => {}, phoneHost).surface }
   : editorHost;
 
-const element = document.body.appendChild(document.createElement('main'));
+const element = document.createElement('main');
 
+document.body.append(element);
 element.style.cssText = 'display:flex;height:100vh';
 createRoot(element).render(
   <PreferencesProvider>

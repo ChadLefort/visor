@@ -1,5 +1,6 @@
 import { DEFAULT_REMINDER } from '@visor/shared/calendar';
-import { type FC, lazy } from 'react';
+import { lazy } from 'react';
+import type { FC } from 'react';
 
 import { useCalendars } from './hooks';
 import type { useCalendarData } from './useCalendarData';

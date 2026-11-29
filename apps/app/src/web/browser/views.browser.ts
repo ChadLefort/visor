@@ -1,7 +1,8 @@
 import type { Frame, Page } from '@playwright/test';
 import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
-import { type FrameSend, pageOrigin, postInFrame, topFrame } from '~/server/browser/frames';
+import { pageOrigin, postInFrame, topFrame } from '~/server/browser/frames';
+import type { FrameSend } from '~/server/browser/frames';
 
 import { bridgeViews } from './view-pages.fixture';
 
@@ -312,8 +313,9 @@ const deliverInFrames = async (page: Page, held = 0) => {
     // As the backend does: the popup's real origin, asked of its page, and the frame's.
     const sender = popup && (await withTarget(popup, pageOrigin));
 
-    if (!frame || sender !== origin || new URL(frame.url()).origin !== origin)
+    if (!frame || sender !== origin || new URL(frame.url()).origin !== origin) {
       return Response.json({ reply: null });
+    }
 
     const reply = await withTarget(frame, async (send) => {
       const top = await topFrame(send);

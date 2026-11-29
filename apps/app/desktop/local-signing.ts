@@ -159,8 +159,9 @@ const removeLocalIdentity = async (home: string, run: CommandRun) => {
 
   if (!(await exists(folder))) return false;
 
-  if (await exists(keychain))
+  if (await exists(keychain)) {
     await check(run, [SECURITY, 'delete-keychain', keychain], 'Deleting the keychain');
+  }
 
   await rm(folder, { recursive: true, force: true });
 
@@ -309,22 +310,26 @@ const describe = async (home: string, run: CommandRun) => {
 export const runLocalSigning = async (args: string[], home: string, run = runCommand(home)) => {
   const [action, ...rest] = args;
 
-  if (rest.length || (action !== undefined && action !== 'show' && action !== 'remove'))
+  if (rest.length || (action !== undefined && action !== 'show' && action !== 'remove')) {
     throw new Error(`Usage: ${LOCAL_SIGNING_COMMAND} [show | remove]`);
+  }
 
-  if (action === 'show')
+  if (action === 'show') {
     return (
       (await describe(home, run)) ??
       `No local signing identity on this Mac. \`${LOCAL_SIGNING_COMMAND}\` makes one.`
     );
+  }
 
-  if (action === 'remove')
+  if (action === 'remove') {
     return (await removeLocalIdentity(home, run))
       ? `Removed ${LOCAL_SIGNING_NAME}. Later installs are signed ad hoc, so macOS asks for Visor's permissions again after each build.`
       : 'No local signing identity to remove.';
+  }
 
-  if (!(await createLocalIdentity(home, run)))
+  if (!(await createLocalIdentity(home, run))) {
     return `${LOCAL_SIGNING_NAME} already exists on this Mac. \`${LOCAL_SIGNING_COMMAND} show\` describes it.`;
+  }
 
   return `Created ${LOCAL_SIGNING_NAME}.\n${await describe(home, run)}\nIts keychain isn't on your keychain search list; installs hand it to codesign by path. The next \`bun run desktop:install\` signs with it: macOS asks for Visor's permissions once more, then keeps them for later builds on this Mac.`;
 };

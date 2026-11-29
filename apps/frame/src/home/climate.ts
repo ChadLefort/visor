@@ -10,8 +10,8 @@ export const humanize = (name: string) => {
   if (known) return known;
 
   const words = name
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .replace(/[_-]+/g, ' ')
+    .replaceAll(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replaceAll(/[_-]+/g, ' ')
     .trim()
     .toLowerCase();
 
@@ -36,13 +36,15 @@ export const climateStatus = (entity: FrameEntity): ClimateStatus => {
   const target = degrees(entity.target);
   const to = target ? ` to ${target}` : '';
 
-  if (entity.state === 'off' || entity.hvacAction === 'off')
+  if (entity.state === 'off' || entity.hvacAction === 'off') {
     return { icon: 'power', tone: 'quiet', text: 'Off' };
+  }
 
   if (entity.hvacAction === 'heating') return { icon: 'flame', tone: 'heat', text: `Heating${to}` };
 
-  if (entity.hvacAction === 'cooling')
+  if (entity.hvacAction === 'cooling') {
     return { icon: 'snowflake', tone: 'cool', text: `Cooling${to}` };
+  }
 
   const mode = humanize(entity.state).toLowerCase();
 
@@ -73,8 +75,9 @@ export const choiceLayout = (labels: readonly string[], width: number) => {
   if (
     needed <= width &&
     labels.every((label) => !label.includes(' ') || segmentWidth(label) <= share)
-  )
+  ) {
     return { kind: 'segments' as const };
+  }
 
   return { kind: 'chips' as const, columns: labels.every((label) => label.length <= 10) ? 3 : 2 };
 };

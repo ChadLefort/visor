@@ -1,5 +1,6 @@
 import { Database } from 'bun:sqlite';
-import { type BigIntStats, constants } from 'node:fs';
+import { constants } from 'node:fs';
+import type { BigIntStats } from 'node:fs';
 import { lstat, mkdir, open, realpath } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 
@@ -8,7 +9,8 @@ import { isMissing } from '@visor/shared/fs-errors';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
 import lockfile from 'proper-lockfile';
 
-import { isPrivate, type PrivateKind } from '~/server/files/private-files';
+import { isPrivate } from '~/server/files/private-files';
+import type { PrivateKind } from '~/server/files/private-files';
 import { timeStartup } from '~/server/runtime/startup-timing';
 
 import { DatabaseAccess } from './access';
@@ -19,10 +21,11 @@ import { createSqliteFacade } from './sqlite-facade';
 const assertPrivate = async (path: string, kind: PrivateKind) => {
   const stat = await lstat(path, { bigint: true });
 
-  if (!isPrivate(stat, kind, process.getuid?.() ?? Number(stat.uid)))
+  if (!isPrivate(stat, kind, process.getuid?.() ?? Number(stat.uid))) {
     throw new Error(
       'Application storage must be private, singly linked, owned by this user, and not symlinked.',
     );
+  }
 
   return stat;
 };
@@ -92,8 +95,9 @@ const lockProfile = (
       compromised.abort(new Error('Exclusive application storage ownership was lost.'));
 
       if (input.onCompromised) input.onCompromised();
-      else if (state.published)
+      else if (state.published) {
         throw new Error('Exclusive application storage ownership was lost.');
+      }
     },
   });
 
@@ -137,8 +141,9 @@ const profileGuard =
       pinned.uid !== held.uid ||
       (pinned.mode & 0o077n) !== 0n ||
       (await realpath(path)) !== path
-    )
+    ) {
       throw new Error('Profile identity changed.');
+    }
 
     await assertPrivateSidecars(path);
     signal.throwIfAborted();
@@ -194,8 +199,9 @@ const acquireProfile = async (input: ProfileOwnershipOptions) => {
     const descriptor = file;
     const held = await descriptor.stat({ bigint: true });
 
-    if (held.dev !== before.dev || held.ino !== before.ino || held.nlink !== 1n)
+    if (held.dev !== before.dev || held.ino !== before.ino || held.nlink !== 1n) {
       throw new Error('Profile identity changed.');
+    }
 
     const guard = profileGuard(path, descriptor, held, signal, state);
 

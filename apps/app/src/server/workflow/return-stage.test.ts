@@ -10,7 +10,8 @@ import type { Application } from '~/server/runtime/application';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
-import { BoardDoc, requireItem, type StoredItem, WorkspaceDoc } from './documents';
+import { BoardDoc, requireItem, WorkspaceDoc } from './documents';
+import type { StoredItem } from './documents';
 
 const cleanup: (() => Promise<void>)[] = [];
 

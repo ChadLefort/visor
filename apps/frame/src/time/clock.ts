@@ -28,10 +28,11 @@ const schedule = () => {
 };
 
 // A frame that slept, or whose clock was set at boot, catches up when it shows the page again.
-if (typeof document !== 'undefined')
+if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && listeners.size) tick();
   });
+}
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);

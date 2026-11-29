@@ -1,18 +1,18 @@
 import { getLogger } from '@logtape/logtape';
-import {
-  GIT_LANE_COLORS,
-  GIT_SEARCH_MATCHES,
-  type GitGraphQuery,
-  type GitGraphSearch,
-} from '@visor/shared/git';
+import { GIT_LANE_COLORS, GIT_SEARCH_MATCHES } from '@visor/shared/git';
+import type { GitGraphQuery, GitGraphSearch } from '@visor/shared/git';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { defaultBranch } from '~/server/workspaces/git-policy';
 
-import { type CommitGraph, createCommitGraph, defaultCommitGraph } from './commit-graph';
-import { emptyLanes, type LaneState, layOut } from './layout';
-import { pillsByCommit, readRefs, type RefMap } from './refs';
-import { type Git, READ_TIMEOUT_MS } from './run';
+import { createCommitGraph, defaultCommitGraph } from './commit-graph';
+import type { CommitGraph } from './commit-graph';
+import { emptyLanes, layOut } from './layout';
+import type { LaneState } from './layout';
+import { pillsByCommit, readRefs } from './refs';
+import type { RefMap } from './refs';
+import { READ_TIMEOUT_MS } from './run';
+import type { Git } from './run';
 
 const logger = getLogger(['visor', 'git', 'graph']);
 
@@ -35,8 +35,9 @@ const named = (refs: RefMap, names: readonly string[]) =>
 
     const found = refs.refs.find((ref) => ref.name === name || ref.ref === name);
 
-    if (!found)
+    if (!found) {
       throw new WorkflowControlError('invalid-request', `There's no branch called ${name}.`);
+    }
 
     return { ref: found.ref, target: found.target };
   });
@@ -47,11 +48,12 @@ const listOf = (value: string | string[] | undefined) =>
 type Walk = { sets: string[]; names: string[] };
 
 const scopeTips = async (git: Git, refs: RefMap, { scope, remotes }: Settings) => {
-  if (scope === 'all')
+  if (scope === 'all') {
     return {
       sets: ['--branches', '--tags', ...(remotes ? ['--remotes'] : [])],
       names: refs.head ? ['HEAD'] : [],
     };
+  }
 
   const main = await defaultBranch(git.checkout);
   const local = main && refs.refs.find((entry) => entry.ref === `refs/heads/${main.name}`);
@@ -151,8 +153,9 @@ const search = async (
           (hash !== undefined && id.startsWith(hash)) ||
           name.toLowerCase().includes(wanted) ||
           email.toLowerCase().includes(wanted)
-        )
+        ) {
           byPerson.add(rows.length);
+        }
 
         rows.push(id);
       },
@@ -236,10 +239,11 @@ export const createGraphReader = (commitGraph: CommitGraph = createCommitGraph()
     const settings: Settings = known?.settings ?? asked;
     const offset = known?.offset ?? 0;
 
-    if (cursor === undefined)
+    if (cursor === undefined) {
       void commitGraph.start(git).catch((error: unknown) => {
         logger.debug('No commit-graph check: {error}', { error });
       });
+    }
 
     const state: LaneState = structuredClone(
       known?.state ?? emptyLanes(focusedTips(refs, settings)),

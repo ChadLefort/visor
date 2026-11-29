@@ -6,7 +6,7 @@ const titleSlug = (title: string) => {
   const words =
     title
       .normalize('NFKD')
-      .replace(/\p{M}/gu, '')
+      .replaceAll(/\p{M}/gu, '')
       .toLowerCase()
       .match(/[a-z0-9]+/g) ?? [];
 

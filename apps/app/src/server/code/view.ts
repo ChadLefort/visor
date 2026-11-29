@@ -7,13 +7,13 @@ import type {
 } from '@visor/shared/code/code';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { type ProjectActions } from '~/server/chats/projects';
+import type { ProjectActions } from '~/server/chats/projects';
 import type { CodeFileSave } from '~/server/code/files/files';
 import { codeFolderCheck, codeFolders } from '~/server/code/folders';
 import { readEditorConfig } from '~/server/code/lint-and-format/editorconfig';
-import { createCodeFinders } from '~/server/code/search/finders';
+import type { createCodeFinders } from '~/server/code/search/finders';
 import { readBoardItems } from '~/server/conversations/board-items';
-import { type CommitCounts } from '~/server/runtime/commits';
+import type { CommitCounts } from '~/server/runtime/commits';
 
 const searchCodeFolder = async (
   codeFinders: ReturnType<typeof createCodeFinders>,
@@ -37,7 +37,7 @@ type CodeViewDependencies = {
   tools: { codeFinders: ReturnType<typeof createCodeFinders> };
 };
 
-const CODE_FOLDERS_MS = 2_000;
+const CODE_FOLDERS_MS = 2000;
 
 const createCodeAccess = (
   core: CodeViewDependencies,
@@ -58,11 +58,12 @@ const createCodeAccess = (
 
   // The Code view reads only folders the dashboard already names, never an arbitrary path.
   const requireCodeFolder = async (folder: string) => {
-    if (!(await check.allowed(folder)))
+    if (!(await check.allowed(folder))) {
       throw new WorkflowControlError(
         'invalid-request',
         'Choose a project, repository or worktree.',
       );
+    }
 
     return folder;
   };

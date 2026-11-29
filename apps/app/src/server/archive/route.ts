@@ -1,12 +1,9 @@
-import {
-  type ArchivedPage,
-  type ArchivedQuery,
-  ArchivedQuerySchema,
-  ExistQuerySchema,
-} from '@visor/shared/archive';
+import { ArchivedQuerySchema, ExistQuerySchema } from '@visor/shared/archive';
+import type { ArchivedPage, ArchivedQuery } from '@visor/shared/archive';
 import { Hono } from 'hono';
 
-import { type ApiEnv, parsedBody, queryOf } from '~/lib/http/middleware.server';
+import { parsedBody, queryOf } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import { existingKeys } from '~/server/dashboard/board';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 

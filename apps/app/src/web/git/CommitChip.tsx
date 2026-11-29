@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@visor/ui/controls';
-import { type FC, lazy, type ReactNode, Suspense, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { commitRefQuery } from './commit-refs';
 

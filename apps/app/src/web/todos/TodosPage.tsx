@@ -1,13 +1,14 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { groupTodos } from '@visor/shared/todo-groups';
-import { type Todo } from '@visor/shared/todo-list';
+import type { Todo } from '@visor/shared/todo-list';
 import { todoConversationKeys } from '@visor/shared/todo-start';
 import type { Project } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { type FC, lazy, type ReactNode, Suspense, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { useConversationsWith } from '~/web/archive/archive';
 import { useDashboard } from '~/web/data/dashboard';
@@ -22,20 +23,15 @@ import { QuickCapture } from './QuickCapture';
 import { watchReflow } from './reflow-hold';
 import { useSettling } from './start-hold';
 import { dayLabel } from './todo-dates';
-import {
-  admit,
-  filterView,
-  groupByProject,
-  membership,
-  membershipKey,
-  type TodoFilters,
-} from './todo-filters';
+import { admit, filterView, groupByProject, membership, membershipKey } from './todo-filters';
+import type { TodoFilters } from './todo-filters';
 import { projectName } from './todo-start';
 import { useStateAnswers, useTicketProjects, useTodoStates } from './todo-state';
 import { CompletionStatus } from './TodoCompletion';
 import { GroupBy, TodoFilterBar } from './TodoFilterBar';
 import { TodoProjectIcon } from './TodoProject';
-import { TodoRows, type TodoRowsContext } from './TodoRows';
+import { TodoRows } from './TodoRows';
+import type { TodoRowsContext } from './TodoRows';
 import { rememberOutline, useOutline } from './todos-outline';
 import { TodosSkeleton } from './TodosSkeleton';
 import { useTodoFilters } from './useTodoFilters';
@@ -57,11 +53,12 @@ const useCompleted = (recent: readonly Todo[], total: number) => {
 
   const showMore = () => {
     void older.fetchNextPage().then((result) => {
-      if (result.isFetchNextPageError)
+      if (result.isFetchNextPageError) {
         toast.error("Couldn't show more completed todos", {
           error: result.error,
           retry: showMore,
         });
+      }
     });
   };
 
@@ -264,13 +261,14 @@ const HiddenByFilters: FC<TodoGroupsProps> = ({ page: { view, controls } }) => {
     </Button>
   );
 
-  if (!view.shown.length)
+  if (!view.shown.length) {
     return (
       <div className="filtered-empty todos-filtered-empty">
         <p>No open todos match these filters.</p>
         {clear}
       </div>
     );
+  }
 
   return view.hidden > 0 ? (
     <div className="filtered-empty todos-hidden">

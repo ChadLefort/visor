@@ -1,4 +1,4 @@
-import * as z from 'zod';
+import type * as z from 'zod';
 
 import type { SecretRow } from '~/server/database/secret-rows';
 

@@ -101,9 +101,9 @@ test.each(['off', 'disconnect', 'forget', 'permission', 'reconnect'] as const)(
     await entered.promise;
 
     if (action === 'off') await f.request(false);
-    else if (action === 'disconnect')
+    else if (action === 'disconnect') {
       await f.worker.handle({ action: 'disconnect', tabId: 1 }, f.popup);
-    else if (action === 'forget') await f.worker.handle({ action: 'forget' }, f.popup);
+    } else if (action === 'forget') await f.worker.handle({ action: 'forget' }, f.popup);
     else if (action === 'reconnect') await f.connect();
     else {
       f.state.granted = false;

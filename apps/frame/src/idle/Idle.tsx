@@ -1,4 +1,5 @@
-import { type CSSProperties, type PointerEvent, useRef } from 'react';
+import { useRef } from 'react';
+import type { CSSProperties, PointerEvent } from 'react';
 
 import { useLayout } from '../data/layout';
 import { useFrame } from '../data/store';

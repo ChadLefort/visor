@@ -5,7 +5,8 @@ import { serverNeeds } from '@visor/shared/integrations/beszel';
 import type { JiraBoard, JiraIssue } from '@visor/shared/jira-panel';
 import type { LinkedNow } from '@visor/shared/link';
 import { modelNeeds } from '@visor/shared/models/model-availability';
-import { byUrgency, needPage, type NeedsYouItem, needsYouItems } from '@visor/shared/needs-you';
+import { byUrgency, needPage, needsYouItems } from '@visor/shared/needs-you';
+import type { NeedsYouItem } from '@visor/shared/needs-you';
 import { calendarInput, isTimely } from '@visor/shared/needs-you-calendar';
 import {
   activeDismissals,
@@ -16,11 +17,14 @@ import {
   staleDismissals,
   undismissedNeeds,
 } from '@visor/shared/needs-you-dismissals';
-import { NEED_ACTIONS, type NeedAction, type NeedRow } from '@visor/shared/needs-you-rows';
+import { NEED_ACTIONS } from '@visor/shared/needs-you-rows';
+import type { NeedAction, NeedRow } from '@visor/shared/needs-you-rows';
 import { waitingWords } from '@visor/shared/needs-you-words';
-import { linkedPlace, priorityItems, type RemoteItem, remoteItems } from '@visor/shared/priority';
+import { linkedPlace, priorityItems, remoteItems } from '@visor/shared/priority';
+import type { RemoteItem } from '@visor/shared/priority';
 import type { Todo } from '@visor/shared/todo-list';
-import { isChat, stageNameOf, type Ticket } from '@visor/shared/types';
+import { isChat, stageNameOf } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 
 import { clip } from '~/server/chats/text';
 
@@ -200,7 +204,7 @@ const agentKind = (item: Ticket | RemoteItem): Kind => {
 const agentActions = (ticket: Ticket, answers: string[], max: number): Action[] => {
   const kind = agentKind(ticket);
 
-  if (kind === 'approval')
+  if (kind === 'approval') {
     return [
       {
         id: NEED_ACTIONS.approve,
@@ -209,8 +213,9 @@ const agentActions = (ticket: Ticket, answers: string[], max: number): Action[] 
       },
       SNOOZE,
     ];
+  }
 
-  if (kind === 'question')
+  if (kind === 'question') {
     return [
       ...answers.slice(0, MAX_ANSWERS).map((answer, index) => ({
         id: `${NEED_ACTIONS.reply}${index}`,
@@ -218,6 +223,7 @@ const agentActions = (ticket: Ticket, answers: string[], max: number): Action[] 
       })),
       SNOOZE,
     ];
+  }
 
   return [SNOOZE];
 };
@@ -304,14 +310,17 @@ export const needRow = (source: NeedEntry, answers: string[], clock: Clock): Nee
       ? { instance: withInstanceColor(source.need.instance) }
       : {}),
     actions: actions.map((action): NeedAction => {
-      if (action.id.startsWith(NEED_ACTIONS.reply))
+      if (action.id.startsWith(NEED_ACTIONS.reply)) {
         return { ...action, answer: offered[Number(action.id.slice(NEED_ACTIONS.reply.length))] };
+      }
 
-      if (action.id === NEED_ACTIONS.dismiss && source.kind === 'need')
+      if (action.id === NEED_ACTIONS.dismiss && source.kind === 'need') {
         return { ...action, dismissal: needDismissal(source.need, 'dismiss', clock) };
+      }
 
-      if (action.id === NEED_ACTIONS.approve && source.kind === 'item')
+      if (action.id === NEED_ACTIONS.approve && source.kind === 'item') {
         return { ...action, stage: source.item.stage };
+      }
 
       return action;
     }),

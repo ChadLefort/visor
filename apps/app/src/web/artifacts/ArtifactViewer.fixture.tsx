@@ -57,7 +57,7 @@ const client = new QueryClient({
 
 const root = document.getElementById('root');
 
-if (root)
+if (root) {
   createRoot(root).render(
     <PreferencesProvider>
       <QueryClientProvider client={client}>
@@ -65,3 +65,4 @@ if (root)
       </QueryClientProvider>
     </PreferencesProvider>,
   );
+}

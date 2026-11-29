@@ -1,6 +1,7 @@
 import { relinkedTickets } from '@visor/shared/chats';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
-import { type Dashboard, ticketPulls } from '@visor/shared/dashboard';
+import { ticketPulls } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
 import { PULL_REQUEST_URL } from '@visor/shared/github';
 import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';

@@ -1,4 +1,5 @@
-import { type BigIntStats, constants, type Stats } from 'node:fs';
+import { constants } from 'node:fs';
+import type { BigIntStats, Stats } from 'node:fs';
 import { lstat, mkdir, open, realpath, unlink } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
@@ -22,8 +23,9 @@ export const privateStat = async (path: string, kind: PrivateKind, uid: number) 
 };
 
 export const privateFilePath = async (path: string, uid: number, create = false) => {
-  if (!isAbsolute(path) || /\p{Cc}/u.test(path))
+  if (!isAbsolute(path) || /\p{Cc}/u.test(path)) {
     throw new Error('Provide an absolute private local path.');
+  }
 
   const root = dirname(resolve(path));
 
@@ -42,8 +44,9 @@ export const readPrivateFile = async (path: string, uid: number, limit = 8192) =
   try {
     const held = await handle.stat();
 
-    if (held.dev !== before.dev || held.ino !== before.ino || held.size > limit)
+    if (held.dev !== before.dev || held.ino !== before.ino || held.size > limit) {
       throw new Error('Private local authentication file changed or is too large.');
+    }
 
     const data = Buffer.alloc(limit + 1);
     const { bytesRead } = await handle.read(data, 0, data.length, 0);
@@ -54,8 +57,9 @@ export const readPrivateFile = async (path: string, uid: number, limit = 8192) =
       after.dev !== held.dev ||
       after.ino !== held.ino ||
       after.size !== held.size
-    )
+    ) {
       throw new Error('Private local authentication file changed or is too large.');
+    }
 
     return data.subarray(0, bytesRead).toString('utf8');
   } finally {
@@ -101,8 +105,9 @@ export const writePrivateFile = async (path: string, uid: number, contents: stri
     remove: async () => {
       const current = await privateStat(canonical, 'file', uid);
 
-      if (current.dev !== identity.dev || current.ino !== identity.ino)
+      if (current.dev !== identity.dev || current.ino !== identity.ino) {
         throw new Error('Private file identity changed.');
+      }
 
       await unlink(canonical);
       await syncPrivateParent(canonical);

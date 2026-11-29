@@ -1,7 +1,8 @@
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { StartupLoading } from '@visor/ui/ui';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import { resumeInstance, showInstance } from './frame';
 import { resumePage } from './recovery';
@@ -43,8 +44,9 @@ export const InstanceRecovery: FC<InstanceRecoveryProps> = ({ url, page, loading
   const open = async (target: string) => {
     setError('');
 
-    if (!(await switchInstance(target)))
+    if (!(await switchInstance(target))) {
       setError('That instance did not respond. Try another or retry.');
+    }
   };
 
   if (loading) return <StartupLoading label={`Connecting to ${name}`} quiet />;

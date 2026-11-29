@@ -2,13 +2,15 @@
 import { createExtensionControl } from '@visor/app/src/server/browser-extension/control';
 import { EXTENSION_CLIENT_OPERATIONS } from '@visor/shared/browser-extension-client';
 import {
-  type ExtensionControlAction,
   ExtensionControlGrantIdSchema,
   ExtensionControlGrantSchema,
-  type ExtensionControlOutput,
   ExtensionControlPollRequestSchema,
   ExtensionControlRefusedError,
   ExtensionControlResultSchema,
+} from '@visor/shared/browser-extension-control';
+import type {
+  ExtensionControlAction,
+  ExtensionControlOutput,
 } from '@visor/shared/browser-extension-control';
 
 type Endpoint = 'control-grant' | 'control-poll' | 'control-result' | 'control-revoke';
@@ -59,11 +61,12 @@ export const controlBroker = ({ now = Date.now }: { now?: () => number } = {}) =
 
     counts.set(endpoint, count);
 
-    for (const waiter of waiters.filter((entry) => entry.endpoint === endpoint))
+    for (const waiter of waiters.filter((entry) => entry.endpoint === endpoint)) {
       if (waiter.count <= count) {
         waiters.splice(waiters.indexOf(waiter), 1);
         waiter.resolve();
       }
+    }
   };
 
   const arrived = (endpoint: Endpoint, count = 1) =>

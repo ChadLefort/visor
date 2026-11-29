@@ -18,8 +18,9 @@ const visible = (panel: HTMLElement) => {
     document.visibilityState !== 'visible' ||
     !focused() ||
     !panel.checkVisibility({ visibilityProperty: true, opacityProperty: true })
-  )
+  ) {
     return false;
+  }
 
   const bounds = panel.getBoundingClientRect();
 
@@ -89,8 +90,15 @@ export const useConversationSeen = (snapshot: Pick<ConversationSnapshot, 'ticket
         '[data-conversation-panel]:not([data-conversation-skeleton])',
       );
 
-      if (disposed || pending || acknowledged.current.has(completion) || !panel || !visible(panel))
+      if (
+        disposed ||
+        pending ||
+        acknowledged.current.has(completion) ||
+        !panel ||
+        !visible(panel)
+      ) {
         return;
+      }
 
       pending = true;
       void call(api.conversations.seen.$post({ json: { key, completion } }))

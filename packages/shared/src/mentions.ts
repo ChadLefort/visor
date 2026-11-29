@@ -3,15 +3,10 @@ import * as z from 'zod/mini';
 import type { HandOffInput } from './hand-offs';
 import type { LinkMember, LinkView } from './link';
 import { chooseThinkingLevel } from './models/model-thinking';
-import { AGENT_COLORS, type StageAgentProgress, StageAgentProgressSchema } from './stage-agents';
-import {
-  type AgentSettings,
-  ModelChoiceSchema,
-  type ModelOption,
-  modelReference,
-  parseModelReference,
-  type ThinkingLevel,
-} from './types';
+import { AGENT_COLORS, StageAgentProgressSchema } from './stage-agents';
+import type { StageAgentProgress } from './stage-agents';
+import { ModelChoiceSchema, modelReference, parseModelReference } from './types';
+import type { AgentSettings, ModelOption, ThinkingLevel } from './types';
 import type { WorkflowChoice } from './workflow-config';
 
 export type MentionInstance = Pick<LinkMember, 'name' | 'url' | 'color' | 'icon'>;
@@ -69,8 +64,8 @@ export const instanceHandle = (name: string) =>
   name
     .trim()
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}._-]+/gu, '-')
-    .replace(/^-+|-+$/g, '');
+    .replaceAll(/[^\p{L}\p{N}._-]+/gu, '-')
+    .replaceAll(/^-+|-+$/g, '');
 
 export const mentionInstances = (view: LinkView): readonly MentionInstance[] =>
   view.linked ? view.members.filter((member) => member.url !== view.self) : [];
@@ -163,8 +158,9 @@ const resolveToken = (
       (item) => item.provider === parsed.provider && item.id === parsed.modelId,
     );
 
-  if (!model || (parsed.thinkingLevel && !model.thinkingLevels.includes(parsed.thinkingLevel)))
+  if (!model || (parsed.thinkingLevel && !model.thinkingLevels.includes(parsed.thinkingLevel))) {
     return undefined;
+  }
 
   return parsed.thinkingLevel
     ? ({ kind: 'model', model, thinkingLevel: parsed.thinkingLevel } as const)
@@ -324,8 +320,9 @@ const handsOff = (mention: Mention) =>
 const plainMention = (mention: Mention) => {
   if (mention.kind === 'instance') return mention.instance.name;
 
-  if (mention.kind === 'conversation')
+  if (mention.kind === 'conversation') {
     return `${mention.conversation.instance.name}'s chat "${mention.conversation.summary}"`;
+  }
 
   if (mention.kind === 'agent') return mention.agent.agentName ?? mention.agent.role;
 

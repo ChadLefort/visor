@@ -24,8 +24,9 @@ const activeSatellite = (live: Pick<HomeAssistantLive, 'entities'>) => {
     const phase = id.startsWith(SATELLITE) ? PHASES[entity.state] : undefined;
     const at = entity.changedAt ?? 0;
 
-    if (phase && (!active || at >= active.at))
+    if (phase && (!active || at >= active.at)) {
       active = { id, phase, name: entityName(id, entity.attributes), at };
+    }
   }
 
   return active;

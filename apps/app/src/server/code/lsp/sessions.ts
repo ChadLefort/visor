@@ -54,7 +54,7 @@ const laneOf = ({ provider, light }: LanguageServer): Lane =>
   provider === 'copilot' ? 'copilot' : light ? 'light' : 'heavy';
 
 // One that ignores being asked to stop would keep all of that memory.
-const KILL_AFTER_MS = 3_000;
+const KILL_AFTER_MS = 3000;
 
 const OPEN_IDLE_MS = 10 * 60_000;
 
@@ -76,7 +76,9 @@ const start = (folder: string, server: LanguageServer, listener: Listener): Sess
 
 const stop = ({ process }: Session) => {
   const timer = killWithGrace((signal) => {
-    if (signal === 'SIGTERM' || process.exitCode === null) process.kill(signal);
+    if (signal === 'SIGTERM' || process.exitCode === null) {
+      process.kill(signal);
+    }
   }, KILL_AFTER_MS);
 
   timer.unref();
@@ -108,7 +110,9 @@ const pipeSession = (session: Session) =>
         { signal: session.reading.signal },
       )
       .catch((error: unknown) => {
-        if (session.reading.signal.aborted) return;
+        if (session.reading.signal.aborted) {
+          return;
+        }
 
         logger.warn('Language server output stream failed for {server}: {error}', {
           server: session.server.name ?? session.server.command[0] ?? 'lsp',
@@ -131,7 +135,9 @@ export const createLspSessions = (limit = MAX_SESSIONS, idleMs = OPEN_IDLE_MS) =
   const end = (id: string, exited = false) => {
     const session = sessions.get(id);
 
-    if (!session) return;
+    if (!session) {
+      return;
+    }
 
     clearTimeout(session.idle);
     sessions.delete(id);
@@ -149,7 +155,9 @@ export const createLspSessions = (limit = MAX_SESSIONS, idleMs = OPEN_IDLE_MS) =
   const watch = async (id: string, session: Session) => {
     await pipeSession(session);
 
-    if (!sessions.has(id)) return;
+    if (!sessions.has(id)) {
+      return;
+    }
 
     crashes.exited(crashKey(session.folder, session.server), session.startedAt);
     end(id, true);
@@ -157,7 +165,9 @@ export const createLspSessions = (limit = MAX_SESSIONS, idleMs = OPEN_IDLE_MS) =
 
   return {
     open: (folder: string, server: LanguageServer, listener: Listener) => {
-      for (const id of evictedFor(sessions, server, limits)) end(id);
+      for (const id of evictedFor(sessions, server, limits)) {
+        end(id);
+      }
 
       const id = randomUUID();
       const session = start(folder, server, listener);
@@ -173,7 +183,9 @@ export const createLspSessions = (limit = MAX_SESSIONS, idleMs = OPEN_IDLE_MS) =
     write: async (id: string, text: string) => {
       const session = sessions.get(id);
 
-      if (!session) return false;
+      if (!session) {
+        return false;
+      }
 
       touch(id, session);
 
@@ -193,7 +205,9 @@ export const createLspSessions = (limit = MAX_SESSIONS, idleMs = OPEN_IDLE_MS) =
       sessions.get(id)?.check(text, listed),
     close: (id: string) => end(id),
     closeAll: () => {
-      for (const id of [...sessions.keys()]) end(id);
+      for (const id of sessions.keys()) {
+        end(id);
+      }
     },
   };
 };

@@ -16,7 +16,7 @@ export type OutlineItem = {
 };
 
 const preview = (text: string) => {
-  const line = text.replace(/\s+/g, ' ').trim();
+  const line = text.replaceAll(/\s+/g, ' ').trim();
 
   return line.length > 100 ? `${line.slice(0, 100)}…` : line || 'Empty message';
 };
@@ -24,18 +24,20 @@ const preview = (text: string) => {
 const userText = (message: string): string => {
   const picked = messagePicks(message);
 
-  if (picked.picks.length)
+  if (picked.picks.length) {
     return [
       picked.text && userText(picked.text),
       ...picked.picks.map((pick) => `🎯 ${pick.source ?? pick.selector ?? pick.page}`),
     ]
       .filter(Boolean)
       .join(' ');
+  }
 
   const { text, files } = messageFiles(message);
 
-  if (files.length)
+  if (files.length) {
     return [text, ...files.map((file) => `📎 ${file.name}`)].filter(Boolean).join(' ');
+  }
 
   const skill = skillInvocation(text);
 
@@ -53,7 +55,7 @@ export const conversationOutline = (
   messages.flatMap<OutlineItem>((message, index) => {
     const context = stageContext(message, stages);
 
-    if (context)
+    if (context) {
       return [
         {
           index,
@@ -61,6 +63,7 @@ export const conversationOutline = (
           label: `Workflow · ${context.stage}: ${preview(context.ticket)}`,
         },
       ];
+    }
 
     // Stage instructions show above; reports from background subagents aren't the owner's.
     if (message.role !== 'user' || message.source) return [];

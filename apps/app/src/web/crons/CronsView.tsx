@@ -9,7 +9,8 @@ import { toast } from '@visor/ui/toast';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Pencil, Plus, Search } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import { useDashboardPart } from '~/web/data/dashboard';
 import { FilterBar, FilteredEmpty } from '~/web/shared/filters/FilterChips';
@@ -23,7 +24,8 @@ import {
 import { browserTimeZone } from '~/web/shared/time-zone';
 
 import { CronCard, CronCardShell, CronSwitch } from './CronCard';
-import { CronEditor, type CronTemplate } from './CronEditor';
+import { CronEditor } from './CronEditor';
+import type { CronTemplate } from './CronEditor';
 import { CRON_FILTERS } from './filters';
 import { useCronAction } from './hooks';
 import { CRON_TEMPLATES } from './templates';

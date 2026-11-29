@@ -91,13 +91,14 @@ export const SkillsStep: FC<StepProps> = ({ value, onChange, disabled }) => {
   const checks = useSkillChecks();
   const skills = checks.data?.skills ?? [];
 
-  if (checks.data && skills.length === 0)
+  if (checks.data && skills.length === 0) {
     return (
       <p className="setup-banner">
         <CircleCheck size={18} aria-hidden="true" />
         Visor uses the skills in <code>{checks.data.folder}</code>. This copy has none to add.
       </p>
     );
+  }
 
   return (
     <>

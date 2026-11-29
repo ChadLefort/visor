@@ -81,8 +81,9 @@ test('only the covers, locks and fans that do more than their card have an arrow
     ['Front door', 1],
     ['Bedroom fan', 1],
     ['Ceiling fan', 1],
-  ] as const)
+  ] as const) {
     await expect(card(page, name).locator('.card-more')).toHaveCount(arrow);
+  }
 
   const fan = card(page, 'Bedroom fan');
 

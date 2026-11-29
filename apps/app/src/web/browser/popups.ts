@@ -328,8 +328,9 @@ export const pageMessage = (detail: unknown): PageMessage | undefined => {
     message.type !== POPUP_MESSAGE &&
     message.type !== OPENER_MESSAGE &&
     message.type !== FRAME_MESSAGE
-  )
+  ) {
     return message;
+  }
 
   const target = message.targetOrigin === '*' || isOrigin(message.targetOrigin);
   const limit = message.type === FRAME_MESSAGE ? MAX_FRAME_MESSAGE : MAX_MESSAGE;

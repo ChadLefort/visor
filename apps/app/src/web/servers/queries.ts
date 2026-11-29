@@ -1,5 +1,6 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
-import { BESZEL_POLL_MS, type ServerRange } from '@visor/shared/integrations/beszel';
+import { BESZEL_POLL_MS } from '@visor/shared/integrations/beszel';
+import type { ServerRange } from '@visor/shared/integrations/beszel';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 

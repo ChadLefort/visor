@@ -35,7 +35,7 @@ const SECTIONS = [
 
 test.use({ viewport: { width: 1280, height: 1100 } });
 
-for (const [section, title] of SECTIONS)
+for (const [section, title] of SECTIONS) {
   test(`Settings, ${title}`, async ({ page }) => {
     await visit(page, `/settings/${section}`);
 
@@ -52,3 +52,4 @@ for (const [section, title] of SECTIONS)
       panel.getByLabel('Browser address', { exact: true }),
     ]);
   });
+}

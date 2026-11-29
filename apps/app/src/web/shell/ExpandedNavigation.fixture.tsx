@@ -7,7 +7,8 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { type CSSProperties, useState } from 'react';
+import { useState } from 'react';
+import type { CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
@@ -192,7 +193,7 @@ await router.load();
 
 const element = document.getElementById('root');
 
-if (element)
+if (element) {
   createRoot(element).render(
     <PreferencesProvider>
       <QueryClientProvider client={client}>
@@ -200,3 +201,4 @@ if (element)
       </QueryClientProvider>
     </PreferencesProvider>,
   );
+}

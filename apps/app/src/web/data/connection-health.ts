@@ -4,7 +4,7 @@ import { createStore, useStore } from 'zustand';
 export type ConnectionHealth = 'live' | 'reconnecting' | 'offline';
 
 /** Most drops mend within a moment, like a phone waking or changing networks, so they say nothing. */
-const QUIET_MS = 4_000;
+const QUIET_MS = 4000;
 
 const OFFLINE_MS = 30_000;
 
@@ -37,10 +37,11 @@ export const reportStream = (id: string, down: boolean) => {
   else if (before > 0 && dropped.size === 0) clock.setState({ downSince: undefined });
 };
 
-if (typeof document !== 'undefined')
+if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') clock.setState({ visibleSince: Date.now() });
   });
+}
 
 export const useConnectionHealth = (): ConnectionHealth => {
   const downSince = useStore(clock, (state) => state.downSince);
@@ -50,7 +51,7 @@ export const useConnectionHealth = (): ConnectionHealth => {
   useEffect(() => {
     if (downSince === undefined) return;
 
-    const timer = setInterval(() => setNow(Date.now()), 1_000);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
 
     return () => clearInterval(timer);
   }, [downSince]);

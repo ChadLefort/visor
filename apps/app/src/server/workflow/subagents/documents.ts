@@ -1,12 +1,5 @@
-import {
-  type ConversationId,
-  defineDoc,
-  InboxDoc,
-  type TaskId,
-  type Tx,
-  UsageDoc,
-  type UsageState,
-} from '@earendil-works/pi-durable';
+import { defineDoc, InboxDoc, UsageDoc } from '@earendil-works/pi-durable';
+import type { ConversationId, TaskId, Tx, UsageState } from '@earendil-works/pi-durable';
 import type { StageAgentProgress } from '@visor/shared/stage-agents';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
@@ -30,14 +23,14 @@ export const AgentsDoc = defineDoc<{
 
 export const AGENT_REPORT_ENTRY = 'durable.agent-report';
 
-const LIVE_TASK = ['pending', 'running', 'waiting', 'sleeping'];
+const LIVE_TASK = new Set(['pending', 'running', 'waiting', 'sleeping']);
 
 export const agentWorking = async (tx: Tx, agent: Pick<StageAgentProgress, 'id' | 'status'>) => {
   if (agent.status !== 'running') return false;
 
   const task = await tx.task(Number(agent.id) as TaskId);
 
-  return Boolean(task && LIVE_TASK.includes(task.state.status));
+  return Boolean(task && LIVE_TASK.has(task.state.status));
 };
 
 /**
@@ -70,8 +63,9 @@ const addCounters = (total: Counters, usage: Readonly<Counters>) => {
   total.cacheWrite += usage.cacheWrite;
   total.totalTokens += usage.totalTokens;
 
-  if (usage.cacheWrite1h !== undefined)
+  if (usage.cacheWrite1h !== undefined) {
     total.cacheWrite1h = (total.cacheWrite1h ?? 0) + usage.cacheWrite1h;
+  }
 
   if (usage.reasoning !== undefined) total.reasoning = (total.reasoning ?? 0) + usage.reasoning;
 
@@ -83,13 +77,14 @@ const addCounters = (total: Counters, usage: Readonly<Counters>) => {
 };
 
 const addUsage = (total: UsageState, usage: Readonly<UsageState>) => {
-  for (const bucket of ['models', 'tools'] as const)
+  for (const bucket of ['models', 'tools'] as const) {
     for (const [key, counters] of Object.entries(usage[bucket])) {
       const known = Object.hasOwn(total[bucket], key) ? total[bucket][key] : undefined;
 
       if (known) addCounters(known, counters);
       else total[bucket][key] = { ...counters, cost: { ...counters.cost } };
     }
+  }
 };
 
 const foldRetired = async (tx: Tx, owner: ConversationId) => {
@@ -128,9 +123,11 @@ export const backgroundAgentsWorking = async (tx: Tx, owner: ConversationId) => 
   const names: string[] = [];
   const queued = await queuedReports(tx, owner);
 
-  for (const agent of Object.values((await tx.doc(AgentsDoc, owner)).agents))
-    if (agent.background && (queued.has(agent.id) || (await agentWorking(tx, agent))))
+  for (const agent of Object.values((await tx.doc(AgentsDoc, owner)).agents)) {
+    if (agent.background && (queued.has(agent.id) || (await agentWorking(tx, agent)))) {
       names.push(agent.agentName ?? `the ${agent.role}`);
+    }
+  }
 
   return names;
 };
@@ -142,8 +139,9 @@ export const readSubagentUsage = async (tx: Tx, owner: ConversationId) => {
   for (const id of [
     ...Object.values(agents).map((agent) => agent.conversationId),
     ...retired.slice(folded),
-  ])
+  ]) {
     usage.push(await tx.doc(UsageDoc, id));
+  }
 
   return usage;
 };

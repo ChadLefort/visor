@@ -1,6 +1,7 @@
 import type { Ticket } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
-import { type FC, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import type { FC } from 'react';
 
 import { useSidePaneLayout } from '~/web/runs/side-panes/layout';
 import { SidePane } from '~/web/runs/side-panes/SidePane';

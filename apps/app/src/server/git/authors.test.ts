@@ -15,8 +15,9 @@ const commitBy = (path: string, author: string, date: string) =>
 test('authors are listed by their latest commit, not by how many they made', async () => {
   const { path } = await makeRepo();
 
-  for (const day of ['01', '02', '03', '04', '05'])
+  for (const day of ['01', '02', '03', '04', '05']) {
     commitBy(path, 'Doug Rattmann <doug@aperture.example>', `2026-10-${day}T10:00:00Z`);
+  }
 
   commitBy(path, 'Cave Johnson <cave@aperture.example>', '2026-11-10T10:00:00Z');
   commitBy(path, 'Chell <chell@aperture.example>', '2026-11-20T10:00:00Z');

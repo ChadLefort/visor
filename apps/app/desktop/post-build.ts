@@ -2,7 +2,8 @@ import { chmodSync, copyFileSync, lstatSync, readFileSync, realpathSync } from '
 import { isAbsolute, join, relative, sep } from 'node:path';
 
 import { RELEASE_VERSION } from '@visor/shared/build-version';
-import { bundleLayout, DESKTOP_RUNTIME, type DesktopPlatform } from '@visor/shared/desktop-runtime';
+import { bundleLayout, DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
+import type { DesktopPlatform } from '@visor/shared/desktop-runtime';
 import { HTTPS_SERVICE, VISOR_SERVICE } from '@visor/shared/network-names';
 
 import {
@@ -25,18 +26,20 @@ const platform = `${process.env.ELECTROBUN_OS}-${process.env.ELECTROBUN_ARCH}`;
 const isDesktopPlatform = (value: string): value is DesktopPlatform =>
   value === 'macos-arm64' || value === 'linux-x64';
 
-if (!build || !isAbsolute(build) || !isDesktopPlatform(platform))
+if (!build || !isAbsolute(build) || !isDesktopPlatform(platform)) {
   throw new Error(
     'Native runtime replacement requires an explicit macOS arm64 or Linux x64 build.',
   );
+}
 
 const layout = bundleLayout(platform);
 
 const project = realpathSync(process.cwd());
 const local = relative(project, realpathSync(build));
 
-if (!local.startsWith(`${BUILD}${sep}`) || local.split(sep).includes('..'))
+if (!local.startsWith(`${BUILD}${sep}`) || local.split(sep).includes('..')) {
   throw new Error('Native build directory escapes the isolated project.');
+}
 
 const app = join(build, layout.bundle);
 
@@ -44,20 +47,23 @@ const binaries = join(app, layout.binaries);
 const resources = join(app, layout.resources);
 const runtime = join(project, STAGED.runtime, 'bun');
 
-if (!lstatSync(runtime).isFile() || lstatSync(runtime).isSymbolicLink())
+if (!lstatSync(runtime).isFile() || lstatSync(runtime).isSymbolicLink()) {
   throw new Error('Staged Bun must be a regular executable.');
+}
 
 const record = await recordedRuntime(join(project, STAGED.runtime));
 
 verifyRuntimeBytes(readFileSync(runtime), record);
 
-if ((await readBuild(resources)).mainProcess !== 'bun')
+if ((await readBuild(resources)).mainProcess !== 'bun') {
   throw new Error('Native build does not select Bun.');
+}
 
 const { version } = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8'));
 
-if (typeof version !== 'string' || !RELEASE_VERSION.test(version))
+if (typeof version !== 'string' || !RELEASE_VERSION.test(version)) {
   throw new Error("The app's package.json has no release version.");
+}
 
 const visorBuild = { version, commit: handedCommit(process.env[BUILD_COMMIT_VARIABLE]) };
 
@@ -75,8 +81,9 @@ const finishMacBundle = async () => {
   const info = await readInfoPlist(infoPlist);
   const identifier = info?.CFBundleIdentifier;
 
-  if (!info || typeof identifier !== 'string' || !identifier)
+  if (!info || typeof identifier !== 'string' || !identifier) {
     throw new Error('Native build has no bundle identifier.');
+  }
 
   const finished = {
     ...USAGE_REASONS,

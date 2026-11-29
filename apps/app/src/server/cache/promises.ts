@@ -34,13 +34,14 @@ export const createPromiseCache = <Key, Value>({
         if (!oldest.done) entries.delete(oldest.value);
       }
 
-      if (lastGood)
+      if (lastGood) {
         void entry.value.then(
           (value) => {
             entry.last = { value };
           },
           () => {},
         );
+      }
 
       if (!cacheErrors) {
         void entry.value.catch(() => {

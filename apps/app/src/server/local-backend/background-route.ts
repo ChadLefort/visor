@@ -1,12 +1,10 @@
-import {
-  BackgroundInputSchema,
-  type BackgroundStatus,
-  KeepEnvironmentInputSchema,
-} from '@visor/shared/background';
+import { BackgroundInputSchema, KeepEnvironmentInputSchema } from '@visor/shared/background';
+import type { BackgroundStatus } from '@visor/shared/background';
 import { Hono } from 'hono';
 
 import { readKeepEnvironment, writeKeepEnvironment } from '~/desktop/environment-setting';
-import { type ApiEnv, jsonBody } from '~/lib/http/middleware.server';
+import { jsonBody } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 
 import { forgetFromBackend } from './environment-copy';
 import { environmentNotice } from './environment-notice';
@@ -41,11 +39,12 @@ export const createBackgroundRoutes = () =>
       '/background',
       jsonBody(BackgroundInputSchema, { message: 'Say whether to run in the background.' }),
       async (c) => {
-        if (!(await loginAgent.status()).available)
+        if (!(await loginAgent.status()).available) {
           return c.json(
             { error: 'Only the desktop app’s backend can run in the background.' },
             404,
           );
+        }
 
         return c.json(
           await withEnvironment(await loginAgent.setEnabled(c.req.valid('json').enabled)),
@@ -60,8 +59,9 @@ export const createBackgroundRoutes = () =>
       async (c) => {
         const profile = launcherProfile();
 
-        if (!profile)
+        if (!profile) {
           return c.json({ error: 'Only the Mac app keeps a copy of the environment.' }, 404);
+        }
 
         const { keep } = c.req.valid('json');
 

@@ -2,11 +2,8 @@
 import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
 import { render } from '@testing-library/react';
-import {
-  type ProviderUsageAccount,
-  type ProviderUsageRead,
-  providerUsageSnapshot,
-} from '@visor/shared/models/provider-usage';
+import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
+import type { ProviderUsageAccount, ProviderUsageRead } from '@visor/shared/models/provider-usage';
 import { Dialog } from 'react-aria-components';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -20,7 +17,7 @@ const account: ProviderUsageAccount = {
   credentialSource: 'pi-oauth',
   status: 'success',
   observedAt: '2026-10-16T12:00:00.000Z',
-  cacheAgeMs: 12000,
+  cacheAgeMs: 12_000,
   stale: true,
   limits: [
     {
@@ -50,7 +47,7 @@ const usage: ProviderUsageRead = {
   family: 'openai-codex',
   label: 'Provider account limits',
   observedAt: '2026-10-16T12:00:00.000Z',
-  cacheAgeMs: 12000,
+  cacheAgeMs: 12_000,
   stale: true,
   account,
 };
@@ -160,8 +157,9 @@ it('shows window meters, readable resets and one line saying how old stale limit
     '↻ Oct 24, 9:47 AM',
     '↻ Oct 25, 1:00 PM',
     'Reset time unavailable',
-  ])
+  ]) {
     expect(html).toContain(text);
+  }
 
   expect(html.match(/role="meter"/g)).toHaveLength(2);
   expect(html.match(/Couldn’t refresh, showing limits from 12 min ago\./g)).toHaveLength(1);
@@ -286,7 +284,9 @@ it.each([
     expect(html).toContain('class="lucide lucide-clock"');
     expect(html).toContain('class="lucide lucide-chevron-down"');
     expect(html).toMatch(
-      new RegExp(`class="limits-meter-item"[^>]*style="color:${color.replace(/[()]/g, '\\$&')}"`),
+      new RegExp(
+        `class="limits-meter-item"[^>]*style="color:${color.replaceAll(/[()]/g, String.raw`\$&`)}"`,
+      ),
     );
     expect(html).toContain(`<span>${percent}%</span>`);
   },
@@ -407,8 +407,9 @@ it("shows a Claude Code account's Fable window beside its weekly one, and no res
     claudeCode([weekly, usageWindow('Fable Weekly limit', 63, '10-28 9:00 AM', 'model')]),
   );
 
-  for (const text of ['Fable Weekly', 'aria-valuetext="63% used"', '↻ Oct 28, 9:00 AM'])
+  for (const text of ['Fable Weekly', 'aria-valuetext="63% used"', '↻ Oct 28, 9:00 AM']) {
     expect(html).toContain(text);
+  }
 
   expect(html.match(/role="meter"/g)).toHaveLength(2);
   expect(html).not.toMatch(/banked|0 resets/i);

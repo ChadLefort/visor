@@ -16,8 +16,9 @@ const landedIn = async (page: Page, selector: string) => {
 
   await expect(page.locator('[data-vim-landed]')).toHaveCount(count);
 
-  for (let index = 0; index < count; index++)
+  for (let index = 0; index < count; index++) {
     await expect(parts.nth(index)).toHaveAttribute('data-vim-landed');
+  }
 };
 
 // The sidebar folds and unfolds with a short animation, which the press waits out.

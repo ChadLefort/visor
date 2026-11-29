@@ -14,7 +14,8 @@ import { certificateHostname, sharingTlsFiles } from '~/server/sharing/rules';
 import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-runtime';
 
 import { defaultBackendResources, installed, parseBackendArguments } from './arguments';
-import { type BackendClient, connectBackend } from './control';
+import { connectBackend } from './control';
+import type { BackendClient } from './control';
 import { ensureBackend } from './launch';
 import { runMcpCommand } from './mcp-cli';
 
@@ -204,8 +205,9 @@ const handleMissingBackend = (
     throw new BackendCliError('Start the private backend before enabling sharing.');
   }
 
-  if (['appearance', 'instances', 'usage', 'mcp'].includes(command))
+  if (['appearance', 'instances', 'usage', 'mcp'].includes(command)) {
     throw new BackendCliError('Visor backend is not running.');
+  }
 
   log('Visor backend is not running.');
 };

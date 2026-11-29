@@ -259,8 +259,9 @@ test('an agent writing over and over shows one review, with its elements staying
       barWentAway: false,
     });
     new MutationObserver(() => {
-      if (!document.querySelector('.file-review-bar'))
+      if (!document.querySelector('.file-review-bar')) {
         Object.assign(globalThis, { barWentAway: true });
+      }
     }).observe(document.body, { childList: true, subtree: true });
   });
 

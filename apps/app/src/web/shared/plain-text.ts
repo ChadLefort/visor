@@ -1,9 +1,9 @@
 export const plainText = (markdown: string) =>
   markdown
-    .replace(/```[\s\S]*?(```|$)/g, ' ')
-    .replace(/`([^`]*)`/g, '$1')
-    .replace(/^\s{0,3}(#{1,6}|[-*+]|\d+\.)\s+/gm, '')
-    .replace(/(\*\*|__)(.+?)\1/g, '$2')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/\s+/g, ' ')
+    .replaceAll(/```[\s\S]*?(```|$)/g, ' ')
+    .replaceAll(/`([^`]*)`/g, '$1')
+    .replaceAll(/^\s{0,3}(#{1,6}|[-*+]|\d+\.)\s+/gm, '')
+    .replaceAll(/(\*\*|__)(.+?)\1/g, '$2')
+    .replaceAll(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replaceAll(/\s+/g, ' ')
     .trim();

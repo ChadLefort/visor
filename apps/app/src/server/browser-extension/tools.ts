@@ -1,20 +1,17 @@
 import type { Context } from '@earendil-works/chord/context';
-import {
-  defineExtension,
-  defineTool,
-  section,
-  type ToolExecutionApi,
-  type ToolExecutionResult,
-} from '@earendil-works/pi-durable';
+import { defineExtension, defineTool, section } from '@earendil-works/pi-durable';
+import type { ToolExecutionApi, ToolExecutionResult } from '@earendil-works/pi-durable';
 import { obj } from '@earendil-works/pi-schema';
 import {
   EXTENSION_CONTROL_ACTIONS,
-  type ExtensionControlAction,
   ExtensionControlGrantIdSchema,
-  type ExtensionControlOutput,
   ExtensionControlOutputSchema,
   ExtensionControlRefusedError,
-  type ExtensionControlTab,
+} from '@visor/shared/browser-extension-control';
+import type {
+  ExtensionControlAction,
+  ExtensionControlOutput,
+  ExtensionControlTab,
 } from '@visor/shared/browser-extension-control';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import * as z from 'zod/mini';
@@ -143,10 +140,11 @@ const execute = async (
   } catch (error) {
     context.abortSignal?.throwIfAborted();
 
-    if (error instanceof ExtensionControlRefusedError)
+    if (error instanceof ExtensionControlRefusedError) {
       return failure(
         `Connected tab access was refused. ${error.message} Do not retry automatically.`,
       );
+    }
 
     return failure(ERRORS.uncertain);
   }

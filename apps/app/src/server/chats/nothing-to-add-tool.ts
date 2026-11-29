@@ -1,4 +1,5 @@
-import { AgentDoc, type ConversationId, defineTool, type Tx } from '@earendil-works/pi-durable';
+import { AgentDoc, defineTool } from '@earendil-works/pi-durable';
+import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { obj } from '@earendil-works/pi-schema';
 import { TOOL_NAMES, toolRegistration } from '@visor/shared/tool-catalog';
 
@@ -12,10 +13,11 @@ export const nothingToAddTool = defineTool({
   replay: 'safe',
   execute: async (_args, api, context) => {
     // A subagent's turn ends in its report, which its primary is waiting on.
-    if ((await readOwner(api, api.conversationId, context)) !== api.conversationId)
+    if ((await readOwner(api, api.conversationId, context)) !== api.conversationId) {
       throw new Error(
         'Only the main conversation ends a turn this way. End yours with your report.',
       );
+    }
 
     return {
       output: [{ type: 'text', text: 'Nothing shown. Stop here.' }],

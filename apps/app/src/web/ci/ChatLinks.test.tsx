@@ -3,7 +3,8 @@ import { afterEach, expect, it } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
 import type { CalendarEvent } from '@visor/shared/calendar';
-import { type LinkedPlanning, planningEvent } from '@visor/shared/planning';
+import { planningEvent } from '@visor/shared/planning';
+import type { LinkedPlanning } from '@visor/shared/planning';
 import type { Todo } from '@visor/shared/todo-list';
 import type { Ticket } from '@visor/shared/types';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
@@ -113,19 +114,21 @@ const linksChat = (body: unknown) => JSON.stringify(body).includes(`"conversatio
 const replanned = (current: LinkedPlanning, path: string, body: unknown): LinkedPlanning => {
   const id = path.split('/')[3];
 
-  if (path.startsWith('/api/todos/'))
+  if (path.startsWith('/api/todos/')) {
     return {
       ...current,
       todos: linksChat(body)
         ? [...current.todos, { id: id ?? '', title: 'Write release notes', completed: false }]
         : current.todos.filter((item) => item.id !== id),
     };
+  }
 
-  if (path.startsWith('/api/calendar/'))
+  if (path.startsWith('/api/calendar/')) {
     return {
       ...current,
       events: linksChat(body) ? current.events : current.events.filter((item) => item.id !== id),
     };
+  }
 
   return current;
 };
@@ -193,8 +196,9 @@ const openHeader = async ({
 
           posted.push({ path, body });
 
-          if (refuse)
+          if (refuse) {
             return Response.json({ error: 'The backend could not save it.' }, { status: 500 });
+          }
 
           linked = replanned(linked, path, body);
 
@@ -203,8 +207,9 @@ const openHeader = async ({
 
         if (path === `/api/planning/${KEY}`) return Response.json(linked);
 
-        if (path === '/api/todos/lookup')
+        if (path === '/api/todos/lookup') {
           return Response.json({ items: done ? [doneLongAgo] : [] });
+        }
 
         return path in answers
           ? Response.json(answers[path])

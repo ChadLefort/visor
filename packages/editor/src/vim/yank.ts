@@ -1,5 +1,6 @@
 import { StateEffect } from '@codemirror/state';
-import { Decoration, EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
+import { Decoration, EditorView, ViewPlugin } from '@codemirror/view';
+import type { ViewUpdate } from '@codemirror/view';
 import { Debouncer } from '@tanstack/pacer/debouncer';
 
 type Span = { from: number; to: number };
@@ -31,9 +32,11 @@ const highlights = ViewPlugin.define(
       update: (update: ViewUpdate) => {
         plugin.decorations = plugin.decorations.map(update.changes);
 
-        for (const transaction of update.transactions)
-          for (const effect of transaction.effects)
+        for (const transaction of update.transactions) {
+          for (const effect of transaction.effects) {
             if (effect.is(showHighlight)) plugin.decorations = show(effect.value);
+          }
+        }
       },
       destroy: hide.cancel,
     };

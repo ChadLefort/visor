@@ -48,8 +48,9 @@ export const colorTokens = (theme = DEFAULT_THEME) => {
     [...raw.keys()].map((name) => {
       const value = resolve(name);
 
-      if (!HEX.test(value) && !RGBA.test(value))
+      if (!HEX.test(value) && !RGBA.test(value)) {
         throw new Error(`Token ${name} is ${value}, neither six-digit hex nor rgba().`);
+      }
 
       return [name, value.toLowerCase()];
     }),

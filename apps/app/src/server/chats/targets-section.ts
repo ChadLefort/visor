@@ -1,5 +1,6 @@
 import { section } from '@earendil-works/pi-durable';
-import { modelReference, type ThinkingLevel } from '@visor/shared/types';
+import { modelReference } from '@visor/shared/types';
+import type { ThinkingLevel } from '@visor/shared/types';
 
 export type Targets = () => Promise<{
   instances: { name: string; online: boolean }[];

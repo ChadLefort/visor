@@ -1,7 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { GithubPulls } from '@visor/shared/github';
-import { DEFAULT_JIRA_BOARD, type JiraBoard, type JiraIssue } from '@visor/shared/jira-panel';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
+import type { JiraBoard, JiraIssue } from '@visor/shared/jira-panel';
 import type { LinkedNow } from '@visor/shared/link';
 import type { LinkedNeedsNow } from '@visor/shared/linked-needs';
 import { NEEDS_EVENT } from '@visor/shared/needs-you-rows';
@@ -73,8 +74,9 @@ const streamNeeds = (sources: Sources, timeZone: string | null) => {
           try {
             const data = JSON.stringify(await readNeeds(await sources(), timeZone));
 
-            if (data !== sent)
+            if (data !== sent) {
               controller.enqueue(encoder.encode(`event: ${NEEDS_EVENT}\ndata: ${data}\n\n`));
+            }
 
             sent = data;
           } catch (error) {

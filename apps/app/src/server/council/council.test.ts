@@ -74,37 +74,42 @@ const respond = (seen: string[]) => (transcript: TranscriptContext) => {
 
   const last = transcript.messages.at(-1);
 
-  if (asked.includes('[Final apply instructions]'))
+  if (asked.includes('[Final apply instructions]')) {
     return writeOnce(last, 'applied.txt', 'Applied the plan.');
+  }
 
-  if (asked.includes('[Worker outputs and worktree summaries]'))
+  if (asked.includes('[Worker outputs and worktree summaries]')) {
     return fauxAssistantMessage(REVIEW);
+  }
 
   if (asked.includes('Review request:')) {
     if (asked.includes('Fail on purpose')) return fauxAssistantMessage('');
 
-    if (asked.includes('Change the checkout'))
+    if (asked.includes('Change the checkout')) {
       return last?.role === 'toolResult'
         ? fauxAssistantMessage(`Tried: ${textOf(last)}`)
         : fauxAssistantMessage(fauxToolCall('bash', { command: 'git stash' }), {
             stopReason: 'toolUse',
           });
+    }
 
     if (asked.includes('Take your time')) return fauxAssistantMessage(SLOW.repeat(400));
 
-    if (asked.includes('Push the default branch'))
+    if (asked.includes('Push the default branch')) {
       return last?.role === 'toolResult'
         ? fauxAssistantMessage(`Tried: ${textOf(last)}`)
         : fauxAssistantMessage(fauxToolCall('bash', { command: 'git push origin main' }), {
             stopReason: 'toolUse',
           });
+    }
 
     if (asked.includes('Write the file')) return writeOnce(last, 'worker.txt', 'Wrote it.');
 
-    if (asked.includes('Say where you are'))
+    if (asked.includes('Say where you are')) {
       return last?.role === 'toolResult'
         ? fauxAssistantMessage(`At: ${textOf(last)}`)
         : fauxAssistantMessage(fauxToolCall('bash', { command: 'pwd' }), { stopReason: 'toolUse' });
+    }
 
     return fauxAssistantMessage(`Worker notes on ${asked.length} characters.`);
   }
@@ -370,9 +375,11 @@ test('a council runs its workers, then its reviewer on their answers, and report
     const names = Array.isArray(tools) ? tools : (tools?.remove ?? []);
 
     // Nor can they start a helper of their own, which wouldn't keep to the council's rules.
-    if (Array.isArray(tools))
+    if (Array.isArray(tools)) {
       expect(names.filter((name) => name === 'edit' || name === 'delegate')).toEqual([]);
-    else expect(names).toEqual(expect.arrayContaining(['edit', 'write', 'delegate', 'start_chat']));
+    } else {
+      expect(names).toEqual(expect.arrayContaining(['edit', 'write', 'delegate', 'start_chat']));
+    }
   }
 });
 
@@ -557,8 +564,9 @@ const withWorktree = async (app: Application, key: string, guarded = false) => {
   await app.harness.commit(async (tx) => {
     const { item } = await tx.doc(ItemDoc, id);
 
-    if (item)
+    if (item) {
       Object.assign(item, { workspace: repo, sourceRepo: repo, ...(guarded ? { guarded } : {}) });
+    }
   }, context);
 
   return {

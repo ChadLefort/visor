@@ -4,11 +4,11 @@ import {
   COMBINE_AT,
   COMBINED_AT,
   LINES,
-  type LineState,
   lineStateAt,
   progressAt,
   START_AT,
 } from './split-timeline';
+import type { LineState } from './split-timeline';
 
 const STATUS: Record<LineState, string> = {
   proposed: '',

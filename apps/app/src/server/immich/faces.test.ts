@@ -112,7 +112,7 @@ const fakeImmich = (
 
     if (url.pathname === `/api/albums/${ALBUM}`) return Response.json({ order: 'asc' });
 
-    if (url.pathname === '/api/search/metadata' && init?.method === 'POST')
+    if (url.pathname === '/api/search/metadata' && init?.method === 'POST') {
       return Response.json({
         assets: {
           items: [
@@ -127,6 +127,7 @@ const fakeImmich = (
           nextPage: null,
         },
       });
+    }
 
     if (url.pathname === '/api/faces') {
       const status = failing[id] || options.facesStatus;
@@ -136,8 +137,9 @@ const fakeImmich = (
       return Response.json(faces[id] ?? []);
     }
 
-    if (url.pathname === `/api/assets/${asset(2)}`)
+    if (url.pathname === `/api/assets/${asset(2)}`) {
       return Response.json({ id: asset(2), exifInfo: { orientation: '6' } });
+    }
 
     if (url.pathname === `/api/assets/${asset(3)}/thumbnail`) return new Response(catPhoto());
 

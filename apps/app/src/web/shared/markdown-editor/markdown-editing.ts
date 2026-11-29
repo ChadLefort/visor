@@ -22,12 +22,13 @@ export const wrapSelection = (
     selected &&
     text.slice(start - before.length, start) === before &&
     text.slice(end, end + after.length) === after
-  )
+  ) {
     return {
       text: text.slice(0, start - before.length) + selected + text.slice(end + after.length),
       start: start - before.length,
       end: end - before.length,
     };
+  }
 
   const inner = selected || placeholder;
 
@@ -83,8 +84,9 @@ const changeFor = (before: string, after: string) => {
     end < before.length - from &&
     end < after.length - from &&
     before[before.length - 1 - end] === after[after.length - 1 - end]
-  )
+  ) {
     end += 1;
+  }
 
   return { from, to: before.length - end, insert: after.slice(from, after.length - end) };
 };

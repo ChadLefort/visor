@@ -63,8 +63,9 @@ const copyRelFile = async (srcRepo: string, dstDir: string, relPath: string): Pr
 
     return { ok: true, data: undefined };
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'EEXIST')
+    if (error instanceof Error && 'code' in error && error.code === 'EEXIST') {
       return { ok: true, data: undefined };
+    }
 
     return { ok: false, error: `Failed to copy ${relPath}` };
   }

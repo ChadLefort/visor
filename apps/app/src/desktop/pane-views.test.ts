@@ -1,10 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import {
-  PANE_CHECK_PATH,
-  PANE_CHECK_WAIT_MS,
-  type PaneSeen,
-} from '@visor/shared/browser-pane-check';
+import { PANE_CHECK_PATH, PANE_CHECK_WAIT_MS } from '@visor/shared/browser-pane-check';
+import type { PaneSeen } from '@visor/shared/browser-pane-check';
 
 import { createPaneViews, PANE_SEEN_KEEP_MS } from './pane-views';
 
@@ -69,7 +66,7 @@ test('anything but a check address on this Mac is ignored', () => {
     check(nonce(1), 'http://127.0.0.1:3142'),
     detail(`${home}/api/pane-checks/${nonce(1)}`),
     detail(`${home}${PANE_CHECK_PATH}/${nonce(1)}/more`),
-    check(nonce(0xabc).toUpperCase()),
+    check(nonce(0xa_bc).toUpperCase()),
     check(nonce(1).slice(1)),
     check('g'.repeat(32)),
     'not json',
@@ -77,8 +74,9 @@ test('anything but a check address on this Mac is ignored', () => {
     JSON.stringify(null),
     { url: `${home}${PANE_CHECK_PATH}/${nonce(1)}` },
     undefined,
-  ])
+  ]) {
     panes.navigating(7, ignored);
+  }
 
   expect(reports).toEqual([]);
 

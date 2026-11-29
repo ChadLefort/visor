@@ -47,8 +47,9 @@ const runDevelopment = async (
     while (true) {
       const status = await state.child.exited;
 
-      if (status !== 0 || state.stopping || !state.restarting)
+      if (status !== 0 || state.stopping || !state.restarting) {
         return state.drainFailed ? 1 : status;
+      }
 
       dependencies.log('Development backend drained. Starting updated code.');
       state.restarting = false;

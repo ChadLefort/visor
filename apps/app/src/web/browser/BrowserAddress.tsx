@@ -1,10 +1,12 @@
 import { IconButton, Input } from '@visor/ui/controls';
 import { ArrowLeft, ArrowRight, RotateCw } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { ComboBox, Form, ListBox, ListBoxItem, Popover } from 'react-aria-components';
 
 import { Favicon } from './Favicon';
-import { addressHistory, matchingVisits, typedAddress, type Visit } from './history';
+import { addressHistory, matchingVisits, typedAddress } from './history';
+import type { Visit } from './history';
 
 const AddressSuggestions: FC = () => (
   <Popover className="popover browser-history" placement="bottom start">
@@ -88,8 +90,12 @@ export const BrowserAddress: FC<BrowserAddressProps> = ({
           onKeyDown={(event) => {
             // The suggestions are open while the field has focus, and the list keeps Enter for
             // itself; with none highlighted, Enter goes to what was typed.
-            if (event.key !== 'Enter' || event.currentTarget.getAttribute('aria-activedescendant'))
+            if (
+              event.key !== 'Enter' ||
+              event.currentTarget.getAttribute('aria-activedescendant')
+            ) {
               return;
+            }
 
             event.preventDefault();
             go(draft);

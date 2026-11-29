@@ -1,4 +1,5 @@
-import { PANE_CHECK_PATH, type PaneSeen } from '@visor/shared/browser-pane-check';
+import { PANE_CHECK_PATH } from '@visor/shared/browser-pane-check';
+import type { PaneSeen } from '@visor/shared/browser-pane-check';
 
 import { desktopBrowserMarker } from '~/server/browser/desktop';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
@@ -100,7 +101,7 @@ export const fakePane = (origin: string, seen: (report: PaneSeen) => void) => {
         socket.send(
           JSON.stringify(
             result === 'error'
-              ? { id: message.id, error: { code: -32000, message: 'Navigation failed.' } }
+              ? { id: message.id, error: { code: -32_000, message: 'Navigation failed.' } }
               : { id: message.id, result },
           ),
         );

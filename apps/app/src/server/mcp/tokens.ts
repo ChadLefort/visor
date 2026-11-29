@@ -1,7 +1,8 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
 import type { ConversationId } from '@earendil-works/pi-durable';
-import { type CreatedMcpClient, MCP_TOKEN_PREFIX, type McpClient } from '@visor/shared/agent-mcp';
+import { MCP_TOKEN_PREFIX } from '@visor/shared/agent-mcp';
+import type { CreatedMcpClient, McpClient } from '@visor/shared/agent-mcp';
 import { RequestError } from '@visor/shared/responses';
 import type { McpTier } from '@visor/shared/tool-catalog';
 
@@ -48,8 +49,9 @@ const mcpClients = (rows: McpClientRows, now: () => number) => ({
       lastUsedAt: null,
     };
 
-    if (!(await rows.insert(row)))
+    if (!(await rows.insert(row))) {
       throw new RequestError('invalid-request', `An MCP client named ${name} already exists.`);
+    }
 
     return { client: shown(row), token };
   },
@@ -67,8 +69,9 @@ export const createMcpTokens = (rows: McpClientRows, now: () => number = Date.no
 
     chats.delete(tokenHash);
 
-    if (conversationId !== undefined && hashes.get(conversationId) === tokenHash)
+    if (conversationId !== undefined && hashes.get(conversationId) === tokenHash) {
       hashes.delete(conversationId);
+    }
   };
 
   return {
@@ -101,8 +104,9 @@ export const createMcpTokens = (rows: McpClientRows, now: () => number = Date.no
 
       if (!client) return undefined;
 
-      if (now() - (client.lastUsedAt?.getTime() ?? 0) > USED_EVERY_MS)
+      if (now() - (client.lastUsedAt?.getTime() ?? 0) > USED_EVERY_MS) {
         await rows.update(client.id, { lastUsedAt: new Date(now()) });
+      }
 
       return { kind: 'client', client, tier: client.tier };
     },

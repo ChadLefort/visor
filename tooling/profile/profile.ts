@@ -6,7 +6,8 @@ import { BACKUPS_FOLDER, PI_AGENT, REPLACED, VISOR_PROFILE } from '@visor/shared
 
 import { ROOT } from '../repo';
 import { backup, listBackups, prune, restoreBackup } from './backups';
-import { PRACTICE_VISOR, type Profile } from './files';
+import { PRACTICE_VISOR } from './files';
+import type { Profile } from './files';
 import { restore, stash, status } from './fresh';
 import { backendListening, spawnRun, visorControl } from './visor';
 
@@ -36,8 +37,9 @@ export const parseCommand = (args: string[]): Command | undefined => {
   const [first, second, third, ...rest] = args;
 
   if (first === 'fresh' && rest.length === 0) {
-    if (second === 'stash' && (third === '--no-pi' || third === '--with-pi'))
+    if (second === 'stash' && (third === '--no-pi' || third === '--with-pi')) {
       return (profile) => stash(profile, third === '--no-pi' ? 'no-pi' : 'with-pi');
+    }
 
     if (third !== undefined) return undefined;
 
@@ -52,11 +54,13 @@ export const parseCommand = (args: string[]): Command | undefined => {
 
   if (args.length === 1 && first === 'backups') return listBackups;
 
-  if (args.length === 2 && first === 'restore' && second)
+  if (args.length === 2 && first === 'restore' && second) {
     return (profile) => restoreBackup(profile, second);
+  }
 
-  if (args.length === 3 && first === 'prune' && second === '--keep' && /^\d+$/.test(third ?? ''))
+  if (args.length === 3 && first === 'prune' && second === '--keep' && /^\d+$/.test(third ?? '')) {
     return (profile) => prune(profile, Number(third));
+  }
 
   return undefined;
 };
@@ -77,8 +81,9 @@ const accountHome = (platform: Platform) => {
   const home =
     platform === 'darwin' ? /^dir: (.+)$/m.exec(output)?.[1] : output.trim().split(':')[5];
 
-  if (exitCode !== 0 || !home || !isAbsolute(home))
+  if (exitCode !== 0 || !home || !isAbsolute(home)) {
     throw new Error("Couldn't look up your account's home.");
+  }
 
   return realpath(home);
 };
@@ -97,15 +102,17 @@ const checkedHome = async (platform: Platform, home: string | undefined, practic
     !isAbsolute(home) ||
     home === '/' ||
     !(await stat(home).catch(() => undefined))?.isDirectory()
-  )
+  ) {
     throw new Error("HOME isn't a folder.");
+  }
 
   const own = (await realpath(home)) === (await accountHome(platform));
 
   if (practice && own) throw new Error('A practice run needs HOME pointed at a pretend folder.');
 
-  if (!practice && !own)
+  if (!practice && !own) {
     throw new Error("HOME isn't your account's home. Use --practice to try this on a pretend one.");
+  }
 
   return home;
 };

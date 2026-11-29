@@ -3,7 +3,8 @@ import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 
 import { PaneMissing } from '~/server/browser/desktop';
 import { listedDevices } from '~/server/browser/device-tools';
-import { output, safeUrl, saveScreenshot, type Scope } from '~/server/browser/page';
+import { output, safeUrl, saveScreenshot } from '~/server/browser/page';
+import type { Scope } from '~/server/browser/page';
 import { pageScreen } from '~/server/devices/screens';
 import {
   chatSizedImage,
@@ -19,8 +20,9 @@ import type { PageOperation, PageRequest, PaneRelay } from './client';
 import { agentMessage } from './refusal-messages';
 
 export const told = (relay: PaneRelay, operation: PageOperation | 'open') => (error: unknown) => {
-  if (error instanceof PaneRefusedError)
+  if (error instanceof PaneRefusedError) {
     throw new Error(agentMessage(error.refusal, relay.host.name, operation), { cause: error });
+  }
 
   throw error;
 };

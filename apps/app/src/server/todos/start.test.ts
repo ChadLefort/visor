@@ -27,9 +27,9 @@ import {
   modelRequests,
   press,
   pressFailing,
-  type Started,
   TASK,
 } from './todos.fixture';
+import type { Started } from './todos.fixture';
 
 afterEach(closeTodos);
 
@@ -865,8 +865,9 @@ it('a finished run reads as finished only while the board still has it', async (
 
   await app.localTasks.deleteLocalTask(task?.id ?? '', { revision: task?.revision ?? 0 });
 
-  for (const todo of [ticket, staged])
+  for (const todo of [ticket, staged]) {
     expect(await progressOf(started, todo.id)).toEqual({ state: 'not-started' });
+  }
 });
 
 it('an old local task with no project runs as its card says, whatever project the todo links', async () => {
@@ -1019,10 +1020,11 @@ it('a start that succeeded answers success even when where it stands cannot be r
     get: (target, name) => {
       const value: unknown = Reflect.get(target, name, target);
 
-      if (name === 'commit' && ran)
+      if (name === 'commit' && ran) {
         return async () => {
           throw new Error('The read failed.');
         };
+      }
 
       return typeof value === 'function' ? value.bind(target) : value;
     },

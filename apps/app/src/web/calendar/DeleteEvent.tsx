@@ -2,7 +2,8 @@ import type { CalendarEvent } from '@visor/shared/calendar';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { IconButton } from '@visor/ui/controls';
 import { Trash2 } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import { useCalendarAction } from './hooks';
 

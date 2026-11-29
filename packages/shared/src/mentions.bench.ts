@@ -1,4 +1,5 @@
-import { type MentionSources, messageIntent } from './mentions';
+import { messageIntent } from './mentions';
+import type { MentionSources } from './mentions';
 import type { ModelOption } from './types';
 
 const model = (provider: string, id: string, name: string): ModelOption => ({

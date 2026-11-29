@@ -1,4 +1,5 @@
-import { DEFAULT_WORKFLOW, type WorkflowStage } from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+import type { WorkflowStage } from '@visor/shared/workflow-config';
 
 import { MASCOT_VIEW_BOX } from '../mascot';
 import { BRAND_COLORS } from '../palette';

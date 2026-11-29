@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
-import { attachDesktopHost, type DesktopApplication, type DesktopHost } from './host';
+import { attachDesktopHost } from './host';
+import type { DesktopApplication, DesktopHost } from './host';
 import { createDesktopLifecycle } from './lifecycle';
 import {
   classifyNavigation,
@@ -60,7 +61,7 @@ describe('desktop navigation', () => {
       'durable://claim',
       'https://user:secret@example.com/',
       '//example.com',
-      'https://example.com\\evil',
+      String.raw`https://example.com\evil`,
       'https://example.com/\n',
       undefined,
       {},
@@ -91,7 +92,9 @@ const failingLifecycle = (calls: string[], failure: string) => {
   const operation = (name: string) => {
     calls.push(name);
 
-    if (name === failure) throw new Error(name);
+    if (name === failure) {
+      throw new Error(name);
+    }
   };
 
   return createDesktopLifecycle(
@@ -153,7 +156,9 @@ describe('desktop lifecycle', () => {
     expect(lifetime.state).toBe('failed');
     expect(calls).not.toContain('quit');
 
-    if (failure !== 'release') expect(calls).not.toContain('release');
+    if (failure !== 'release') {
+      expect(calls).not.toContain('release');
+    }
   });
 });
 
@@ -188,7 +193,9 @@ test('claim is private, consumed before awaiting, and rejected during shutdown',
       return { claim: 'fixture-only' };
     },
     () => {
-      if (!running) throw new Error('closing');
+      if (!running) {
+        throw new Error('closing');
+      }
     },
   );
 
@@ -252,8 +259,7 @@ const fakeApplication = (calls: string[]) => ({
     calls.push('reject');
   },
   close: async () => {
-    calls.push('close');
-    calls.push('release');
+    calls.push('close', 'release');
   },
 });
 
@@ -307,7 +313,9 @@ test('Restart Backend stops it, then opens Visor again as the window quits; a fa
       stopBackend: async () => {
         calls.push('stop');
 
-        if (failing) throw new Error('drain failed');
+        if (failing) {
+          throw new Error('drain failed');
+        }
       },
     });
 

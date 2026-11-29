@@ -1,17 +1,20 @@
 import {
   DEFAULT_FRAME_LAYOUT,
-  type FrameEntityCatalog,
-  type FrameForecast,
-  type FrameHome,
   FrameLayoutSchema,
-  type FramePhotos,
   FrameRenameSchema,
   FrameSettingsUpdateSchema,
-  type FrameSettingsView,
-  type FrameToday,
+} from '@visor/shared/frame';
+import type {
+  FrameEntityCatalog,
+  FrameForecast,
+  FrameHome,
+  FramePhotos,
+  FrameSettingsView,
+  FrameToday,
 } from '@visor/shared/frame';
 import type { FrameServers } from '@visor/shared/frame-servers';
-import { type FrameApp, FrameUpdateSendSchema } from '@visor/shared/frame-update';
+import { FrameUpdateSendSchema } from '@visor/shared/frame-update';
+import type { FrameApp } from '@visor/shared/frame-update';
 import * as z from 'zod/mini';
 
 const layout = z.parse(FrameLayoutSchema, DEFAULT_FRAME_LAYOUT);
@@ -333,15 +336,17 @@ const answer = (
 
   if (path.endsWith('/frame-settings/entities')) return Response.json(frameCatalog);
 
-  if (path.endsWith('/frame-settings/albums'))
+  if (path.endsWith('/frame-settings/albums')) {
     return Response.json({ albums: [{ id: 'album-1', name: 'Family', count: 214 }] });
+  }
 
-  if (changing && refusals.saves && path.includes('/frame-settings'))
+  if (changing && refusals.saves && path.includes('/frame-settings')) {
     return refused(refusals.saves);
+  }
 
   if (path.endsWith('/frame-settings/setup')) return Response.json(frameSetup);
 
-  if (path.endsWith('/frame-settings') && request.method === 'POST')
+  if (path.endsWith('/frame-settings') && request.method === 'POST') {
     return request.json().then((body: unknown) => {
       const { source, ...update } = z.parse(FrameSettingsUpdateSchema, body);
       const { source: _source, ...immich } = view.immich;
@@ -357,17 +362,19 @@ const answer = (
 
       return Response.json(next);
     });
+  }
 
-  if (path.endsWith('/frame-settings/app') && request.method === 'POST')
+  if (path.endsWith('/frame-settings/app') && request.method === 'POST') {
     return request.arrayBuffer().then((body) => {
       saved.push({ uploaded: body.byteLength });
 
       // A ZIP starts with PK; anything else is refused as Visor refuses it.
-      if (new TextDecoder().decode(body.slice(0, 2)) !== 'PK')
+      if (new TextDecoder().decode(body.slice(0, 2)) !== 'PK') {
         return Response.json(
           { error: 'That file isn’t an APK: it isn’t a ZIP archive.' },
           { status: 400 },
         );
+      }
 
       const next = { ...view, app: { ...frameApp, size: body.byteLength } };
 
@@ -375,10 +382,11 @@ const answer = (
 
       return Response.json(next);
     });
+  }
 
   const updating = /\/frame-settings\/devices\/([^/]+)\/update$/.exec(path)?.[1];
 
-  if (updating && request.method === 'POST')
+  if (updating && request.method === 'POST') {
     return request.json().then((body: unknown) => {
       const { reinstall } = z.parse(FrameUpdateSendSchema, body);
       const app = view.app ?? frameApp;
@@ -406,6 +414,7 @@ const answer = (
 
       return Response.json(next);
     });
+  }
 
   if (path.endsWith('/frame-settings')) return Response.json(view);
 
@@ -416,14 +425,15 @@ const answer = (
     return Response.json({ ok: true });
   }
 
-  if (device && request.method === 'POST')
+  if (device && request.method === 'POST') {
     return request.json().then((body: unknown) => {
       saved.push(body);
 
       return Response.json({ ...frameView.devices[0], ...z.parse(FrameRenameSchema, body) });
     });
+  }
 
-  if (path.endsWith('/frame/stream'))
+  if (path.endsWith('/frame/stream')) {
     return new Response(
       [
         event('today', today),
@@ -434,9 +444,11 @@ const answer = (
       ].join(''),
       { headers: { 'content-type': 'text/event-stream' } },
     );
+  }
 
-  if (/\/frame\/photos\/photo-\d+$/.test(path))
+  if (/\/frame\/photos\/photo-\d+$/.test(path)) {
     return new Response(PHOTO, { headers: { 'content-type': 'image/svg+xml' } });
+  }
 
   // Settings' own requests go on to its fixture backend.
   return undefined;

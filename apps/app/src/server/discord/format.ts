@@ -22,7 +22,7 @@ const TABLE_SEPARATOR = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
 const cells = (row: string) =>
   row
     .trim()
-    .replace(/^\||\|$/g, '')
+    .replaceAll(/^\||\|$/g, '')
     .split('|')
     .map((cell) => cell.trim());
 
@@ -56,7 +56,7 @@ const formatLine = (line: string) => {
 
   return line
     .replace(LOCAL_IMAGE, '')
-    .replace(
+    .replaceAll(
       /!\[([^\]]*)\]\(([^)\s]+)\)/g,
       (_match, alt: string, url: string) => `[${alt || url}](${url})`,
     );
@@ -93,7 +93,7 @@ export const discordMarkdown = (text: string) => {
 
   return out
     .join('\n')
-    .replace(/\n{3,}/g, '\n\n')
+    .replaceAll(/\n{3,}/g, '\n\n')
     .trim();
 };
 
@@ -144,13 +144,14 @@ export const replyImages = (messages: Message[]) => {
 
   for (const line of text.split('\n')) {
     if (FENCE.test(line)) fenced = !fenced;
-    else if (!fenced)
+    else if (!fenced) {
       for (const [, path] of line.matchAll(LOCAL_IMAGE)) {
         // Markdown links escape spaces and the like, so `%20` in a path is a space on disk.
         const file = path && localImagePath(path);
 
         if (file) paths.add(file);
       }
+    }
   }
 
   return [...paths].slice(0, MAX_FILES);
@@ -162,8 +163,9 @@ export const voiceNotes = (messages: Message[]) =>
       message.toolName !== TOOL_NAMES.voice_note ||
       message.toolPhase !== 'result' ||
       message.error
-    )
+    ) {
       return [];
+    }
 
     const note = parseVoiceMessage(toolOutputText(message.text));
 

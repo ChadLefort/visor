@@ -1,6 +1,8 @@
-import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
+import { conversationsOf } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
 import type { LinkedItem, LinkedItems, LinkMember } from '@visor/shared/link';
-import { isChatKind, needsOwner, type Ticket } from '@visor/shared/types';
+import { isChatKind, needsOwner } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { itemPage } from '@visor/shared/web-shell';
 
 import { frameReadable } from '~/server/frame/readable';

@@ -69,8 +69,9 @@ test('every keyboard focus ring has rounded corners', async ({
   await openSettings(page, openFixture, '/settings/memory', (request) => {
     const { pathname } = new URL(request.url);
 
-    if (pathname === '/api/settings')
+    if (pathname === '/api/settings') {
       return Response.json({ ...settingsFixture, restartRequired: false });
+    }
 
     if (pathname === '/api/memory/overview') return Response.json(memoryOverview());
 

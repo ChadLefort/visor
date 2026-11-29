@@ -52,7 +52,7 @@ export const PiForkCommandSchema = z.strictObject({
     z.refine((cwd) => !cwd.includes('\0')),
   ),
   command: z.string().check(
-    z.maxLength(16384),
+    z.maxLength(16_384),
     z.refine((command) => !command.includes('\0')),
   ),
   contextOnly: z.literal(true),

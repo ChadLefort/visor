@@ -41,8 +41,8 @@ export const usePicker = (ticketKey: string) => {
       .then((pick) => {
         if (pick) addPick(ticketKey, pick);
       })
-      .catch((failure: unknown) => {
-        if (!abort.signal.aborted) setError(errorText(failure));
+      .catch((error: unknown) => {
+        if (!abort.signal.aborted) setError(errorText(error));
       })
       .finally(() => {
         controller.current = undefined;

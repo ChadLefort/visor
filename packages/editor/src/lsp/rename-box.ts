@@ -1,5 +1,6 @@
 import { StateEffect, StateField } from '@codemirror/state';
-import { EditorView, showTooltip, type Tooltip } from '@codemirror/view';
+import { EditorView, showTooltip } from '@codemirror/view';
+import type { Tooltip } from '@codemirror/view';
 
 const setBox = StateEffect.define<Tooltip | null>();
 
@@ -8,7 +9,9 @@ const box = StateField.define<Tooltip | null>({
   update: (tip, transaction) => {
     const set = transaction.effects.find((effect) => effect.is(setBox));
 
-    if (set?.is(setBox)) return set.value;
+    if (set?.is(setBox)) {
+      return set.value;
+    }
 
     return transaction.docChanged ? null : tip;
   },
@@ -44,8 +47,8 @@ type RenameBoxOptions = { name: string; pos: number; onRename: (name: string) =>
 
 export const openRenameBox = (view: EditorView, { name, pos, onRename }: RenameBoxOptions) => {
   const dom = document.createElement('div');
-  const input = dom.appendChild(document.createElement('input'));
-  const hint = dom.appendChild(document.createElement('div'));
+  const input = document.createElement('input');
+  const hint = document.createElement('div');
   let open = true;
 
   const close = () => {
@@ -54,6 +57,7 @@ export const openRenameBox = (view: EditorView, { name, pos, onRename }: RenameB
   };
 
   dom.className = 'cm-rename-box';
+  dom.append(input, hint);
   hint.className = 'cm-rename-hint';
   hint.textContent = 'Enter to rename, Esc to cancel';
   input.value = name;
@@ -63,7 +67,9 @@ export const openRenameBox = (view: EditorView, { name, pos, onRename }: RenameB
   input.size = Math.max(name.length + 8, 24);
 
   input.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' && event.key !== 'Escape') return;
+    if (event.key !== 'Enter' && event.key !== 'Escape') {
+      return;
+    }
 
     // Neither should reach Vim or the Code view, where Esc would leave.
     event.preventDefault();
@@ -74,13 +80,17 @@ export const openRenameBox = (view: EditorView, { name, pos, onRename }: RenameB
     close();
     view.focus();
 
-    if (event.key === 'Enter' && next && next !== name) onRename(next);
+    if (event.key === 'Enter' && next && next !== name) {
+      onRename(next);
+    }
   });
 
   // After the update that moved focus, and only if this box is still the one open.
   input.addEventListener('blur', () => {
     queueMicrotask(() => {
-      if (open && view.dom.isConnected) close();
+      if (open && view.dom.isConnected) {
+        close();
+      }
     });
   });
 

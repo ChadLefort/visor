@@ -1,13 +1,12 @@
 import { expect, test } from 'bun:test';
 
-import {
-  applyCodeEdits,
-  type CodeReplaceFile,
-  type CodeReplaceResult,
-} from '@visor/shared/code/code';
+import { applyCodeEdits } from '@visor/shared/code/code';
+import type { CodeReplaceFile, CodeReplaceResult } from '@visor/shared/code/code';
 
-import { applyReplace, outcomeText, type ReplaceAccess, undoReplace } from './replace-apply';
-import { type FilePick, pickedFiles, replaceRows } from './replace-plan';
+import { applyReplace, outcomeText, undoReplace } from './replace-apply';
+import type { ReplaceAccess } from './replace-apply';
+import { pickedFiles, replaceRows } from './replace-plan';
+import type { FilePick } from './replace-plan';
 
 const disk = (files: Record<string, string>, dirty: string[] = []) => {
   const revisions = new Map(Object.keys(files).map((path) => [path, 1]));
@@ -26,11 +25,13 @@ const disk = (files: Record<string, string>, dirty: string[] = []) => {
     isDirty: (path) => dirty.includes(path),
     write: async (changes: readonly CodeReplaceFile[]) =>
       changes.map(({ path, revision, edits }): CodeReplaceResult => {
-        if (revision !== `r${revisions.get(path)}`)
+        if (revision !== `r${revisions.get(path)}`) {
           return { path, ok: false, reason: 'changed', message: 'Changed.' };
+        }
 
-        if (path.endsWith('read-only.ts'))
+        if (path.endsWith('read-only.ts')) {
           return { path, ok: false, reason: 'failed', message: 'This file is read-only.' };
+        }
 
         files[path] = applyCodeEdits(files[path] ?? '', edits);
         revisions.set(path, (revisions.get(path) ?? 0) + 1);

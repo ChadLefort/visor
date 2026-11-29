@@ -6,7 +6,8 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { useRef, useState } from 'react';
 
-import { getNameInputAction, type NameInputMode } from './name-input-logic';
+import { getNameInputAction } from './name-input-logic';
+import type { NameInputMode } from './name-input-logic';
 
 export type NameInputProps = {
   defaultName: string;

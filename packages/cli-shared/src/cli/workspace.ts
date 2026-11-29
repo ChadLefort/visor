@@ -17,8 +17,8 @@ export type OpenOptions = {
 
 const sessionName = (dir: string) =>
   basename(dir.replace(/\/$/, ''))
-    .replace(/[^\w-]/g, '-')
-    .replace(/^-+|-+$/g, '') || 'worktree';
+    .replaceAll(/[^\w-]/g, '-')
+    .replaceAll(/^-+|-+$/g, '') || 'worktree';
 
 // Herdr answers with nested JSON; the first match of the field anywhere in it is the one created.
 const findField = (value: unknown, field: string): string => {

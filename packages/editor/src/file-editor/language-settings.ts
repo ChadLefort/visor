@@ -1,7 +1,8 @@
 import { latest, subscribeTo } from '@visor/ui/state/persisted';
 import { useStore } from 'zustand';
 
-import { editorSettings, type LanguageSettings } from '../settings/store';
+import { editorSettings } from '../settings/store';
+import type { LanguageSettings } from '../settings/store';
 
 export const languageSettings = () => editorSettings.getState().languages;
 

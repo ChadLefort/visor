@@ -7,7 +7,7 @@ import { isPrivateHost, reachedHosts, resolveHost } from '~/server/browser/local
 
 const MAX_BYTES = 262_144;
 const FETCH_MS = 3000;
-const REDIRECTS = [301, 302, 303, 307, 308];
+const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 const MAX_REDIRECTS = 3;
 
 export type RemoteImage = { bytes: ArrayBuffer; type: string };
@@ -66,7 +66,7 @@ export const fetchVetted = async (
   for (let redirects = 0; next && redirects <= MAX_REDIRECTS; redirects++) {
     const response = await send(next);
 
-    if (!response || !REDIRECTS.includes(response.status)) return response;
+    if (!response || !REDIRECTS.has(response.status)) return response;
 
     const location = response.headers.get('location');
 

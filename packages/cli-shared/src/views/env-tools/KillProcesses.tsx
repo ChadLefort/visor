@@ -32,13 +32,15 @@ export const KillProcesses = ({ onBack }: KillProcessesProps) => {
 
   if (loading) return <PaneLoader label="Scanning for processes..." />;
 
-  if (error)
+  if (error) {
     return (
       <ErrorMessage message={error.message} hint="Check that lsof is installed and accessible" />
     );
+  }
 
-  if (step === 'select')
+  if (step === 'select') {
     return <KillProcessesSelectStep processes={processes} onBack={onBack} onSelect={selectPid} />;
+  }
 
   if (step === 'confirm') {
     return (

@@ -34,8 +34,9 @@ const heldBackend = (initial: string[]) => {
   const handleRequest = async (request: Request) => {
     const url = new URL(request.url);
 
-    if (url.pathname === '/api/github/repos/owner/repository/labels')
+    if (url.pathname === '/api/github/repos/owner/repository/labels') {
       return Response.json(repositoryLabels);
+    }
 
     if (url.pathname === PULL) {
       const labels = repositoryLabels.filter(({ name }) => on.has(name));
@@ -49,8 +50,9 @@ const heldBackend = (initial: string[]) => {
 
     const change = (await request.json()) as GithubLabelChange;
 
-    if ((await hold(`${change.action} ${change.name}`)) === 'fail')
+    if ((await hold(`${change.action} ${change.name}`)) === 'fail') {
       return Response.json({ error: 'Label update failed.' }, { status: 502 });
+    }
 
     if (change.action === 'add') on.add(change.name);
     else on.delete(change.name);

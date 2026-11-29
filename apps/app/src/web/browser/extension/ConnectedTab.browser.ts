@@ -97,7 +97,7 @@ connectedTest(
 );
 
 // Well inside the extension's five-second lease poll, so only a pushed event could explain it.
-const PUSHED = { timeout: 2_000, useInnerText: true };
+const PUSHED = { timeout: 2000, useInnerText: true };
 
 connectedTest(
   'appears and goes as the stream says, and reads again when it reconnects',

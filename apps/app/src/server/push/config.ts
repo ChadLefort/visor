@@ -1,9 +1,11 @@
 import { instanceOrigin } from '@visor/shared/instances';
-import { type ApnsRegister, ApnsRegisterSchema, ApnsTokenSchema } from '@visor/shared/push';
+import { ApnsRegisterSchema, ApnsTokenSchema } from '@visor/shared/push';
+import type { ApnsRegister } from '@visor/shared/push';
 import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { fromBase64Url, type PushSubscription, type VapidKeys } from './web-push';
+import { fromBase64Url } from './web-push';
+import type { PushSubscription, VapidKeys } from './web-push';
 
 export type Device = PushSubscription & { origin: string; addedAt?: string };
 

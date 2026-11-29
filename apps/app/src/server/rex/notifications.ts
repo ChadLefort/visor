@@ -2,9 +2,11 @@ import { basename } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 import type { ApnsCategory, PushNotice } from '@visor/shared/push';
-import { rexNoticePath, rexPaneKey, type RexStatus } from '@visor/shared/rex';
+import { rexNoticePath, rexPaneKey } from '@visor/shared/rex';
+import type { RexStatus } from '@visor/shared/rex';
 import type { TerminalChatQuestion } from '@visor/shared/terminal-chat';
-import { TOOL_CATALOG, type ToolMetadata } from '@visor/shared/tool-catalog';
+import { TOOL_CATALOG } from '@visor/shared/tool-catalog';
+import type { ToolMetadata } from '@visor/shared/tool-catalog';
 import type { LiveTool } from '@visor/shared/types';
 
 import { clip } from '~/server/chats/text';
@@ -22,7 +24,7 @@ const DEFAULT_RECONNECT_MS = 10_000;
 const COMMAND_KEYS = ['command', 'CommandLine', 'cmd'] as const;
 const PATH_KEYS = ['path', 'file_path', 'Path', 'TargetFile', 'AbsolutePath'] as const;
 
-const singleLine = (text: string) => text.replace(/\s+/g, ' ').trim();
+const singleLine = (text: string) => text.replaceAll(/\s+/g, ' ').trim();
 
 const parseToolArgs = (raw: string): Record<string, unknown> | undefined => {
   if (!raw.trim()) return undefined;

@@ -54,13 +54,15 @@ const realRules = async ({ home, profile, within }: FolderRules) => ({
 // Inside home, hidden folders and ~/Library hold settings and secrets; outside it, the system's
 // folders are off limits. Home itself, and anything holding it or Visor's data, never is one.
 const refusal = (folder: string, rules: Awaited<ReturnType<typeof realRules>>) => {
-  if (contains(rules.profile, folder))
+  if (contains(rules.profile, folder)) {
     return "That's Visor's own data folder, so nothing works there.";
+  }
 
   if (rules.within && !contains(rules.within, folder)) return outsideOf(rules.within);
 
-  if (contains(folder, rules.home) || contains(folder, rules.profile))
+  if (contains(folder, rules.home) || contains(folder, rules.profile)) {
     return "Your home folder, or a folder that holds it or Visor's data, is too broad. Choose one inside it or elsewhere.";
+  }
 
   if (contains(rules.home, folder)) {
     const [first = ''] = relative(rules.home, folder).split(sep);
@@ -149,8 +151,9 @@ export const checkOwnerTarget = async (path: string, rules: FolderRules) => {
 
   const folder = join(real, ...missing);
 
-  if (!missing.length && !(await stat(folder)).isDirectory())
+  if (!missing.length && !(await stat(folder)).isDirectory()) {
     throw refused(`${path} isn't a folder.`);
+  }
 
   const reason = refusal(folder, await realRules(rules));
 

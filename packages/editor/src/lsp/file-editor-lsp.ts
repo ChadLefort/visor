@@ -1,25 +1,17 @@
-import { type Diagnostic, forEachDiagnostic, setDiagnostics } from '@codemirror/lint';
+import { forEachDiagnostic, setDiagnostics } from '@codemirror/lint';
+import type { Diagnostic } from '@codemirror/lint';
 import { LSPPlugin } from '@codemirror/lsp-client';
-import { StateEffect, StateField, type Text } from '@codemirror/state';
-import {
-  EditorView,
-  hoverTooltip,
-  showTooltip,
-  type Tooltip,
-  ViewPlugin,
-  type ViewUpdate,
-} from '@codemirror/view';
+import { StateEffect, StateField } from '@codemirror/state';
+import type { Text } from '@codemirror/state';
+import { EditorView, hoverTooltip, showTooltip, ViewPlugin } from '@codemirror/view';
+import type { Tooltip, ViewUpdate } from '@codemirror/view';
 import { Debouncer } from '@tanstack/pacer/debouncer';
 
 import type { PlaceRow } from '../file-editor/file-opener';
 import { whileVisible } from '../while-visible';
 import { lspCompletion } from './completion';
-import {
-  providerDiagnostics,
-  type ServerDiagnostic,
-  setChannel,
-  toDiagnostics,
-} from './diagnostics';
+import { providerDiagnostics, setChannel, toDiagnostics } from './diagnostics';
+import type { ServerDiagnostic } from './diagnostics';
 import { renderDocs } from './docs';
 import { docsBox, docsTheme } from './docs-box';
 import { lspHighlights } from './highlights';
@@ -27,7 +19,8 @@ import { lspInlayHints } from './inlay-hints';
 import { NO_SERVER } from './language';
 import { lspLint } from './lint';
 import { renameBox } from './rename-box';
-import { requestResult, SessionClient } from './session-client';
+import type { SessionClient } from './session-client';
+import { requestResult } from './session-client';
 import { askSignature, closeSignature, lspSignature } from './signature';
 
 const PULL_DELAY_MS = 300;
@@ -204,8 +197,9 @@ export const showHover = async (view: EditorView) => {
 
   const dom = await renderDocs(view, plugin.docToHTML(hover.contents, 'markdown'));
 
-  if (stillAt(view, doc, pos))
+  if (stillAt(view, doc, pos)) {
     view.dispatch({ effects: setKeyHover.of({ pos, create: () => ({ dom }) }) });
+  }
 
   return undefined;
 };

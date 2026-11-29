@@ -1,12 +1,13 @@
 import {
   canCombine,
   onInstance,
-  type Run,
   RUN_STATE_LABELS,
   runsWaitingReason,
   runWaitingWords,
 } from '@visor/shared/orchestration';
-import { isChat, type Ticket, type TicketStatus } from '@visor/shared/types';
+import type { Run } from '@visor/shared/orchestration';
+import { isChat } from '@visor/shared/types';
+import type { Ticket, TicketStatus } from '@visor/shared/types';
 
 type RunState = Run['state'];
 
@@ -77,8 +78,9 @@ export const runRowStatus = (run: Ticket): { status: TicketStatus; label?: strin
   const state = run.runOf?.state;
 
   // How it ended as a run says more than how its conversation went quiet.
-  if (state === 'handed-back' || state === 'stopped' || state === 'failed')
+  if (state === 'handed-back' || state === 'stopped' || state === 'failed') {
     return RUN_STATUS[state];
+  }
 
   if (run.question) return { status: 'waiting', label: 'Asked you' };
 

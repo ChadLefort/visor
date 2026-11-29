@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import { networkHostname } from '@visor/shared/network-names';
-import { type SharingView } from '@visor/shared/sharing';
-import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import type { SharingView } from '@visor/shared/sharing';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { openSettingsLayout } from '../settings-layout.fixture';
 
@@ -68,7 +69,7 @@ const openInstances = async (
 
     if (pathname === '/api/sharing' && request.method === 'GET') return Response.json(view);
 
-    if (pathname === '/api/sharing/name' && body?.name === 'attic')
+    if (pathname === '/api/sharing/name' && body?.name === 'attic') {
       return Response.json(
         {
           error:
@@ -77,8 +78,9 @@ const openInstances = async (
         },
         { status: 400 },
       );
+    }
 
-    if (pathname === '/api/sharing/name')
+    if (pathname === '/api/sharing/name') {
       return request.method === 'GET'
         ? Response.json(
             searchParams.get('name') === 'tower'
@@ -93,24 +95,27 @@ const openInstances = async (
               url: `https://${networkHostname(body.name)}:3141`,
             }),
           );
+    }
 
-    if (pathname === '/api/sharing/address')
+    if (pathname === '/api/sharing/address') {
       return Response.json(
         (view = {
           ...view,
           ...(body.address ? { ownAddress: body.address, url: body.address } : {}),
         }),
       );
+    }
 
     if (pathname === '/api/sharing/nearby') return Response.json(nearby);
 
-    if (pathname === '/api/sharing/phone')
+    if (pathname === '/api/sharing/phone') {
       return Response.json({
         url: `http://visor-loft.local:3140/phone?code=abcdefghijklmnop&ca=${sharing.authority}`,
         fingerprint: sharing.authority,
         until: Date.now() + 600_000,
         svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="5" height="5"/></svg>',
       });
+    }
 
     if (pathname === '/api/link') return Response.json({ linked: false });
 
@@ -120,10 +125,11 @@ const openInstances = async (
       return Response.json(pairing);
     }
 
-    if (pathname === '/api/link/pairing/match')
+    if (pathname === '/api/link/pairing/match') {
       return Response.json(
         (pairing = { outgoing: { ...outgoing, state: 'waiting' }, incoming: [] }),
       );
+    }
 
     return undefined;
   });
@@ -280,7 +286,7 @@ test('Nearby links a Visor once its owner confirms the code on both', async ({
 for (const [device, width] of [
   ['a phone', 390],
   ['a desktop', 1280],
-] as const)
+] as const) {
   test(`a Nearby row keeps its Link button in line with its text on ${device}`, async ({
     page,
     openFixture,
@@ -303,6 +309,7 @@ for (const [device, width] of [
     expect(button.x).toBeGreaterThanOrEqual(box.x);
     expect(button.x + button.width).toBeLessThanOrEqual(box.x + box.width);
   });
+}
 
 test('Add a phone shows a QR code, and the hint follows the phone', async ({
   page,

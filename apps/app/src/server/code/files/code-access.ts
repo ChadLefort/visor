@@ -77,8 +77,9 @@ export const codeEntry = async (
 
   if (!isCodePath(resolved)) throw invalid('Choose a file inside this folder.');
 
-  if ((await refuseIgnored(root, [access === 'folder' ? `${resolved}/` : resolved])).length)
+  if ((await refuseIgnored(root, [access === 'folder' ? `${resolved}/` : resolved])).length) {
     throw invalid('Git ignores that path, so the Code view wouldn’t show it.');
+  }
 
   try {
     return {
@@ -86,8 +87,9 @@ export const codeEntry = async (
       name: basename(target),
     };
   } catch (error) {
-    if (['ELOOP', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? ''))
+    if (['ELOOP', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? '')) {
       throw invalid('Choose a file inside this folder.');
+    }
 
     throw error;
   }
@@ -111,11 +113,13 @@ export const openCodeFile = async (
   } catch (error) {
     const { code } = error as NodeJS.ErrnoException;
 
-    if (code === 'ELOOP')
+    if (code === 'ELOOP') {
       throw invalid('This is a link to another file, so open that file instead.');
+    }
 
-    if (access === 'write' && (code === 'EACCES' || code === 'EPERM'))
+    if (access === 'write' && (code === 'EACCES' || code === 'EPERM')) {
       throw invalid('This file is read-only.');
+    }
 
     throw error;
   }

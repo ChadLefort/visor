@@ -3,7 +3,8 @@ import { STAGE_INSTRUCTIONS_LIMIT } from '@visor/shared/workflow-config';
 import { Button, IconButton, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { ArrowDown, ArrowUp, Check, Copy, Trash2 } from 'lucide-react';
-import { type FC, use, useId, useState } from 'react';
+import { use, useId, useState } from 'react';
+import type { FC } from 'react';
 import {
   FieldError,
   Label,
@@ -27,14 +28,13 @@ import {
   removeStage,
   returnChoices,
   setStageRule,
-  type StageDraft,
   stageLabel,
-  type StageRule,
   stagesBase,
   stagesOf,
-  type WorkflowSlot,
 } from './workflow-draft';
-import { type SetStages, useFieldError, type WorkflowForm } from './workflow-form';
+import type { StageDraft, StageRule, WorkflowSlot } from './workflow-draft';
+import { useFieldError } from './workflow-form';
+import type { SetStages, WorkflowForm } from './workflow-form';
 import { WorkflowSaveContext } from './workflow-save';
 
 type StageFormProps = {

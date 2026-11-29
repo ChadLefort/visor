@@ -45,8 +45,9 @@ export const createMacPermissions =
   (requestNetwork: (() => void) | undefined, executable = process.execPath, open = runOpen) =>
   async (input: MacPermissionAction) => {
     if (input.action === 'network') {
-      if (!requestNetwork)
+      if (!requestNetwork) {
         throw new Error('Local Network requests are unavailable. Reopen Visor and try again.');
+      }
 
       requestNetwork();
 

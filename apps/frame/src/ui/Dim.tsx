@@ -1,4 +1,5 @@
-import { type CSSProperties, useEffect } from 'react';
+import { useEffect } from 'react';
+import type { CSSProperties } from 'react';
 
 import { useFrame } from '../data/store';
 import { dimOpacity, screenLevel } from '../time/schedule';

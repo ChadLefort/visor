@@ -1,9 +1,6 @@
 import { useInputLockStore } from '@visor/cli-shared/utils/input-lock/store';
-import {
-  type LeaderTree,
-  processKeybind,
-  type SequenceBuffer,
-} from '@visor/cli-shared/utils/keybind-sequences';
+import { processKeybind } from '@visor/cli-shared/utils/keybind-sequences';
+import type { LeaderTree, SequenceBuffer } from '@visor/cli-shared/utils/keybind-sequences';
 import { createWhichKeySession } from '@visor/cli-shared/utils/which-key/session';
 import { useEffect, useRef } from 'react';
 

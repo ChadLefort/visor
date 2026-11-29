@@ -5,15 +5,16 @@ import type { LiveTool } from '@visor/shared/types';
 
 import { stripAnsiForMatch } from './match';
 
-const SCREEN_PROMPT_CHARS = 2_000;
+const SCREEN_PROMPT_CHARS = 2000;
 
 type PromptParts = { question?: TerminalChatQuestion; tools: readonly LiveTool[] };
 
 const parsedPrompt = ({ question, tools }: PromptParts) => {
-  if (question)
+  if (question) {
     return JSON.stringify(
       question.questions.map((item) => [item.question, item.options.map(({ label }) => label)]),
     );
+  }
 
   const tool = tools.at(-1);
 

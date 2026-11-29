@@ -317,7 +317,7 @@ test('one desktop window is automatic and needs no receiver picker', async ({
   expect(await commands(page)).toContainEqual(CONNECT);
 });
 
-for (const initial of ['missing', 'replaced'])
+for (const initial of ['missing', 'replaced']) {
   test(`destination discovery recovers a ${initial} desktop without refreshing or losing the conversation`, async ({
     page,
     openPopup,
@@ -345,3 +345,4 @@ for (const initial of ['missing', 'replaced'])
     await textAppears(page, 'Capture page');
     expect(await commands(page)).toContainEqual({ ...CONNECT, receiverId: receiver.id });
   });
+}

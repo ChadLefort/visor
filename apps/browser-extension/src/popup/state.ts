@@ -2,12 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { captureOrigin } from '@visor/shared/browser-extension';
 import { useEffect, useState } from 'react';
 
-import {
-  type ConnectionState,
-  POPUP_OPERATIONS,
-  type PopupReply,
-  type PopupRequest,
-} from '../popup-protocol';
+import { POPUP_OPERATIONS } from '../popup-protocol';
+import type { ConnectionState, PopupReply, PopupRequest } from '../popup-protocol';
 
 const ROOT = 'extension';
 
@@ -37,8 +33,9 @@ export const request = async <N extends PopupRequest['action']>(
     await chrome.runtime.sendMessage(command),
   );
 
-  if (!response.success)
+  if (!response.success) {
     throw new Error('Invalid extension reply. Reload the extension and try again.');
+  }
 
   if (!response.data.ok) throw new Error(response.data.error);
 
@@ -81,8 +78,9 @@ const useSourceTab = () => {
     };
 
     const removed = (tabId: number) => {
-      if (tabId === source?.tabId)
+      if (tabId === source?.tabId) {
         clear('The source tab closed. Open the extension on another page.');
+      }
     };
 
     const updated = (tabId: number, change: chrome.tabs.OnUpdatedInfo) => {
@@ -177,8 +175,9 @@ export const useCapture = (pairingId: string) => {
     onSuccess: (next, payload) => {
       client.setQueryData(stateKey, next);
 
-      if (payload.action === 'capture')
+      if (payload.action === 'capture') {
         setNotice('Capture added to draft. Review it in the desktop app before sending.');
+      }
 
       if (payload.action === 'pick') window.close();
     },

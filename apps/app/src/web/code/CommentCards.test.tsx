@@ -46,8 +46,9 @@ const heldComments = () => {
 
     const { action } = (await request.json()) as { action: 'resolve' | 'dismiss' };
 
-    if ((await new Promise<'ok' | 'fail'>((settle) => held.push(settle))) === 'fail')
+    if ((await new Promise<'ok' | 'fail'>((settle) => held.push(settle))) === 'fail') {
       return Response.json({ error: 'That comment is gone.' }, { status: 409 });
+    }
 
     state.dashboard =
       action === 'dismiss'

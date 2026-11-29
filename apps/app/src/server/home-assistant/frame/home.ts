@@ -1,12 +1,12 @@
-import {
-  FRAME_LIMITS,
-  type FrameCallResult,
-  type FrameEntity,
-  type FrameEntityCatalog,
-  type FrameHome,
-  type FrameHomeCall,
+import { FRAME_LIMITS } from '@visor/shared/frame';
+import type {
+  FrameCallResult,
+  FrameEntity,
+  FrameEntityCatalog,
+  FrameHome,
+  FrameHomeCall,
 } from '@visor/shared/frame';
-import { type FrameSensorDays, type FrameSensorHistory } from '@visor/shared/frame-devices';
+import type { FrameSensorDays, FrameSensorHistory } from '@visor/shared/frame-devices';
 import type { FrameIconName } from '@visor/shared/frame-icons';
 import { RequestError } from '@visor/shared/responses';
 
@@ -30,7 +30,8 @@ import {
   vacuumServiceCall,
   vacuumZoneCall,
 } from './vacuum';
-import { type DrawnMap, type MapAttributes, vacuumMap } from './vacuum-map';
+import { vacuumMap } from './vacuum-map';
+import type { DrawnMap, MapAttributes } from './vacuum-map';
 import { readVacuumUpkeep } from './vacuum-upkeep';
 import { createWatch } from './watch';
 
@@ -147,15 +148,17 @@ const runCall = async (
   drawn: (vacuumId: string) => Promise<DrawnMap>,
   call: FrameHomeCall,
 ): Promise<FrameCallResult> => {
-  if (!pinnedIds(options.pinned).includes(call.entity))
+  if (!pinnedIds(options.pinned).includes(call.entity)) {
     throw new RequestError('not-found', "That isn't pinned to the frame.");
+  }
 
   const entity = options.live.entities().get(call.entity);
 
   if (!entity) throw new RequestError('unavailable', "Home Assistant hasn't reported it yet.");
 
-  if (call.data?.members?.some((member) => !pinnedIds(options.pinned).includes(member)))
+  if (call.data?.members?.some((member) => !pinnedIds(options.pinned).includes(member))) {
     throw new RequestError('not-found', "Those speakers aren't all pinned to the frame.");
+  }
 
   checkCall(call, entity.attributes);
 
@@ -188,8 +191,9 @@ const pinnedOf = (
   kind: FrameEntity['kind'],
   what: string,
 ) => {
-  if (kindOf(entityId) !== kind || !pinnedIds(options.pinned).includes(entityId))
+  if (kindOf(entityId) !== kind || !pinnedIds(options.pinned).includes(entityId)) {
     throw new RequestError('not-found', `That ${what} isn't pinned to the frame.`);
+  }
 };
 
 const createVacuumMaps = (options: FrameHomeOptions) => {
@@ -201,8 +205,9 @@ const createVacuumMaps = (options: FrameHomeOptions) => {
     const imageId = vacuumMapImage(vacuumId, options.live);
     const image = imageId && options.live.entities().get(imageId);
 
-    if (!imageId || !image)
+    if (!imageId || !image) {
       throw new RequestError('not-found', "Home Assistant doesn't draw its map.");
+    }
 
     const kept = maps.get(imageId);
 
@@ -285,8 +290,9 @@ const readArt = async (
   const current = entity && frameEntity(speakerId, entity, undefined, undefined)?.mediaArt;
 
   // Only the artwork it shows now, so an old version's URL can't keep fetching.
-  if (!current || current !== version)
+  if (!current || current !== version) {
     throw new RequestError('not-found', 'That artwork is no longer playing.');
+  }
 
   return options.client.mediaArt(speakerId, signal);
 };

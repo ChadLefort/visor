@@ -1,18 +1,21 @@
 // oxlint-disable-next-line react-doctor/prefer-dynamic-import -- This module is the lazy chunk, loaded by LazyCodeField.
 import { Compartment } from '@codemirror/state';
 // oxlint-disable-next-line react-doctor/prefer-dynamic-import -- This module is the lazy chunk, loaded by LazyCodeField.
-import { type EditorView, type KeyBinding, lineNumbers } from '@codemirror/view';
+import { lineNumbers } from '@codemirror/view';
+import type { EditorView, KeyBinding } from '@codemirror/view';
 import { fileSyntax } from '@visor/editor/file-editor/file-syntax';
 import { useFieldVim } from '@visor/editor/vim/useFieldVim';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useVimPreference } from '@visor/ui/vim/preference';
 import { VimMode } from '@visor/ui/vim/VimMode';
-import { type FC, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
+import type { FC } from 'react';
 
 import { useTextEditor } from '~/web/shared/useTextEditor';
 
-import { CodeFieldLabel, type CodeFieldProps } from './code-field-parts';
+import { CodeFieldLabel } from './code-field-parts';
+import type { CodeFieldProps } from './code-field-parts';
 import './assets/code-field.css';
 
 const fieldKeys = (keys: readonly KeyBinding[]): readonly KeyBinding[] =>

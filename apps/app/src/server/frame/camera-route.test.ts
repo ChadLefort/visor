@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import { FRAME_CAMERA_LIMITS, type FrameCameraChange } from '@visor/shared/frame-camera';
+import { FRAME_CAMERA_LIMITS } from '@visor/shared/frame-camera';
+import type { FrameCameraChange } from '@visor/shared/frame-camera';
 import { eventually } from '@visor/testing/eventually.fixture';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 
-import { failure, type PublicEnv } from '~/lib/http/middleware.server';
+import { failure } from '~/lib/http/middleware.server';
+import type { PublicEnv } from '~/lib/http/middleware.server';
 import { createHomeCamera } from '~/server/home-assistant/camera';
 import { FAKE_ANSWER, FAKE_ICE, fakeCameras } from '~/server/home-assistant/camera.fixture';
 import { FAKE_TOKEN, startFakeHome } from '~/server/home-assistant/fake-home.fixture';
@@ -265,8 +267,9 @@ describe('the frame camera routes', () => {
       await expired.request(`/sessions/${session}/events`),
       3,
       (heard) => {
-        if (heard.length === 2)
+        if (heard.length === 2) {
           for (const limit of limits) if (limit.ms === FRAME_CAMERA_LIMITS.sessionMs) limit.run();
+        }
       },
     );
 

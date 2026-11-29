@@ -18,7 +18,9 @@ const SOURCES = new Bun.Glob('**/*.{ts,tsx}');
 const SITE_SOURCES = new Bun.Glob('**/*.{ts,tsx,astro}');
 
 const sourceFiles = (directory: string, glob = SOURCES) => {
-  if (!existsSync(directory)) return [];
+  if (!existsSync(directory)) {
+    return [];
+  }
 
   return [...glob.scanSync({ cwd: directory, dot: true })]
     .filter(
@@ -52,8 +54,9 @@ const manifestNames = (path: string) => {
 const TEST_FILE = /\.(test|stories|fixture|browser)\.tsx?$/;
 
 export const packageOf = (specifier: string) => {
-  if (/^(?:\.|\/|~\/)/.test(specifier) || specifier.startsWith('bun:') || isBuiltin(specifier))
+  if (/^(?:\.|\/|~\/)/.test(specifier) || specifier.startsWith('bun:') || isBuiltin(specifier)) {
     return undefined;
+  }
 
   const parts = specifier.split('?')[0]?.split('/') ?? [];
   const name = parts.slice(0, parts[0]?.startsWith('@') ? 2 : 1).join('/');
@@ -87,24 +90,27 @@ export const packageViolations = (root: string) => {
         if (
           specifier.startsWith('.') &&
           relative(directory, resolve(dirname(file), specifier)).startsWith('..')
-        )
+        ) {
           violations.push(`${at} reaches out of its package: ${specifier}`);
-        else if (
+        } else if (
           sibling &&
           sibling !== DESIGN_SYSTEM &&
           !(sibling === HARNESS && testOnly(at)) &&
           !PACKAGE_ORDER.some((item) => item === sibling && allowed.has(item))
-        )
+        ) {
           violations.push(`${at} imports a package above it: ${specifier}`);
-        else if (npm && !declared.has(npm) && !(TEST_FILE.test(file) && forTests.has(npm)))
+        } else if (npm && !declared.has(npm) && !(TEST_FILE.test(file) && forTests.has(npm))) {
           violations.push(`${at} imports ${npm}, which packages/${name} doesn't declare`);
+        }
       }
     }
   }
 
-  violations.push(...sharedRuntimeViolations(root));
-  violations.push(...siteViolations(root));
-  violations.push(...frameViolations(root));
+  violations.push(
+    ...sharedRuntimeViolations(root),
+    ...siteViolations(root),
+    ...frameViolations(root),
+  );
 
   for (const directory of ['apps', 'packages']) {
     for (const file of sourceFiles(join(root, directory))) {
@@ -116,7 +122,9 @@ export const packageViolations = (root: string) => {
           testAccessViolation(at, specifier) ??
           harnessViolation(at, specifier);
 
-        if (violation) violations.push(violation);
+        if (violation) {
+          violations.push(violation);
+        }
       }
     }
   }
@@ -131,13 +139,17 @@ const RUNTIME_USE = /\b(?:Buffer|Bun)\./;
 const sharedRuntimeViolations = (root: string) =>
   ['packages/shared/src', 'packages/brand/src'].flatMap((directory) =>
     sourceFiles(join(root, directory)).flatMap((file) => {
-      if (NODE_ONLY.test(file) || TEST_FILE.test(file) || file.endsWith('.bench.ts')) return [];
+      if (NODE_ONLY.test(file) || TEST_FILE.test(file) || file.endsWith('.bench.ts')) {
+        return [];
+      }
 
       const source = readFileSync(file, 'utf8');
       const at = relative(root, file);
       const node = importsOf(source).find((specifier) => specifier.startsWith('node:'));
 
-      if (node) return [`${at} imports ${node} but isn't named *.node.ts`];
+      if (node) {
+        return [`${at} imports ${node} but isn't named *.node.ts`];
+      }
 
       return RUNTIME_USE.test(source) ? [`${at} uses Buffer or Bun but isn't named *.node.ts`] : [];
     }),
@@ -157,16 +169,21 @@ const SITE = 'apps/site';
 export const siteImportViolation = (file: string, specifier: string, declared: Set<string>) => {
   const npm = packageOf(specifier);
 
-  if (specifier.startsWith('.') && !join(dirname(file), specifier).startsWith(`${SITE}/`))
+  if (specifier.startsWith('.') && !join(dirname(file), specifier).startsWith(`${SITE}/`)) {
     return `${file} reaches out of ${SITE}: ${specifier}`;
+  }
 
-  if (npm?.startsWith('@visor/') && !SITE_PACKAGES.has(npm))
+  if (npm?.startsWith('@visor/') && !SITE_PACKAGES.has(npm)) {
     return `${file} imports ${npm}; ${SITE} may only use @visor/design-system, @visor/ui, @visor/brand, @visor/shared and, in tests, @visor/testing`;
+  }
 
-  if (specifier.startsWith('astro:')) return undefined;
+  if (specifier.startsWith('astro:')) {
+    return undefined;
+  }
 
-  if (npm && !npm.startsWith('@visor/') && !declared.has(npm))
+  if (npm && !npm.startsWith('@visor/') && !declared.has(npm)) {
     return `${file} imports ${npm}, which ${SITE}/ doesn't declare`;
+  }
 
   return undefined;
 };
@@ -174,7 +191,9 @@ export const siteImportViolation = (file: string, specifier: string, declared: S
 const siteViolations = (root: string) => {
   const directory = join(root, SITE);
 
-  if (!existsSync(join(directory, 'package.json'))) return [];
+  if (!existsSync(join(directory, 'package.json'))) {
+    return [];
+  }
 
   const names = manifestNames(join(directory, 'package.json'));
   const declared = new Set([...names.runtime, ...names.tests]);
@@ -199,10 +218,13 @@ const FRAME = 'apps/frame';
 export const frameImportViolation = (file: string, specifier: string) => {
   const npm = packageOf(specifier);
 
-  if (!npm?.startsWith('@visor/') || npm === '@visor/frame' || FRAME_PACKAGES.has(npm))
+  if (!npm?.startsWith('@visor/') || npm === '@visor/frame' || FRAME_PACKAGES.has(npm)) {
     return undefined;
+  }
 
-  if (npm === '@visor/testing' && testOnly(file)) return undefined;
+  if (npm === '@visor/testing' && testOnly(file)) {
+    return undefined;
+  }
 
   return `${file} imports ${npm}; ${FRAME} may only use @visor/shared, @visor/brand and @visor/design-system`;
 };
@@ -258,7 +280,9 @@ const WORKSPACES: Record<string, string> = {
 const workspaceOf = (path: string) => /^(?:apps|packages)\/[^/]+/.exec(path)?.[0];
 
 const importTarget = (file: string, specifier: string) => {
-  if (specifier.startsWith('.')) return join(dirname(file), specifier);
+  if (specifier.startsWith('.')) {
+    return join(dirname(file), specifier);
+  }
 
   // Every workspace's `~/` is its own `src`.
   if (specifier.startsWith('~/')) {
@@ -269,7 +293,9 @@ const importTarget = (file: string, specifier: string) => {
 
   const npm = packageOf(specifier);
 
-  if (!npm?.startsWith('@visor/')) return undefined;
+  if (!npm?.startsWith('@visor/')) {
+    return undefined;
+  }
 
   return WORKSPACES[npm] ?? `packages/${npm.slice('@visor/'.length)}`;
 };
@@ -287,10 +313,14 @@ export const workspaceImportViolation = (file: string, specifier: string) => {
   const target = importTarget(file, specifier);
   const workspace = target === undefined ? undefined : workspaceOf(target);
 
-  if (!importer || !workspace || workspace === importer) return undefined;
+  if (!importer || !workspace || workspace === importer) {
+    return undefined;
+  }
 
   if (workspace.startsWith('apps/')) {
-    if (!importer.startsWith('apps/')) return `${file} imports an app: ${specifier}`;
+    if (!importer.startsWith('apps/')) {
+      return `${file} imports an app: ${specifier}`;
+    }
 
     // A test may load another app as it ships, like the app's tests with the real extension.
     return TEST_FILE.test(file) ? undefined : `${file} imports another app: ${specifier}`;
@@ -300,11 +330,13 @@ export const workspaceImportViolation = (file: string, specifier: string) => {
     CLI_CODE.has(importer) &&
     !CLI_PACKAGES.has(workspace) &&
     !(workspace === 'packages/testing' && TEST_FILE.test(file))
-  )
+  ) {
     return `${file} imports a package the CLI doesn't share, outside packages/shared and packages/brand: ${specifier}`;
+  }
 
-  if (!CLI_CODE.has(importer) && workspace === 'packages/cli-shared')
+  if (!CLI_CODE.has(importer) && workspace === 'packages/cli-shared') {
     return `${file} imports the CLI's code: ${specifier}`;
+  }
 
   return undefined;
 };

@@ -1,12 +1,13 @@
-import { JIRA_MAPPINGS, type JiraMapping } from '@visor/shared/jira-panel';
+import { JIRA_MAPPINGS } from '@visor/shared/jira-panel';
+import type { JiraMapping } from '@visor/shared/jira-panel';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Check, GripVertical, MoreHorizontal } from 'lucide-react';
-import { type FC, type KeyboardEvent, type ReactNode, useId } from 'react';
+import { useId } from 'react';
+import type { FC, KeyboardEvent, ReactNode } from 'react';
 import {
   DropIndicator,
-  type DropItem,
   GridList,
   GridListItem,
   isTextDropItem,
@@ -15,6 +16,7 @@ import {
   MenuTrigger,
   useDragAndDrop,
 } from 'react-aria-components';
+import type { DropItem } from 'react-aria-components';
 
 import { StatusMark } from '~/web/shared/StatusMark';
 
@@ -218,8 +220,9 @@ const pickUp = (event: KeyboardEvent<HTMLDivElement>) => {
 
   button.focus();
 
-  for (const type of ['keydown', 'keyup'])
+  for (const type of ['keydown', 'keyup']) {
     button.dispatchEvent(new globalThis.KeyboardEvent(type, { key: 'Enter', bubbles: true }));
+  }
 };
 
 const StatusList: FC<StatusListProps> = (props) => {

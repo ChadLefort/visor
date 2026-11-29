@@ -17,7 +17,7 @@ test("Bonjour browsing reads each name's TXT pairs, spaces escaped, asking each 
     run: async (command) => {
       asked.push(command);
 
-      if (command[1] === '-B')
+      if (command[1] === '-B') {
         return `Browsing for _visor._tcp
 DATE: ---Thu 20 Nov 2026---
 12:00:00.000  ...STARTING...
@@ -26,12 +26,13 @@ Timestamp     A/R    Flags  if Domain               Service Type         Instanc
 12:00:00.100  Add        2   6 local.               _visor._tcp.         Studio
 12:00:00.150  Add        2   6 local.               _visor._tcp.         Studio
 12:00:00.200  Rmv        0   6 local.               _visor._tcp.         Gone`;
+      }
 
       const id = command[2] === 'Studio' ? STUDIO : SELF;
 
       return `Lookup ${command[2]}._visor._tcp.local
 12:00:00.000  x._visor._tcp.local. can be reached at y.local.:3141 (interface 6)
- id=${id} v=1 url=https://visor-${id}.local:3141 name=${command[2]?.replace(' ', '\\ ')} icon=laptop ca=${CA}`;
+ id=${id} v=1 url=https://visor-${id}.local:3141 name=${command[2]?.replace(' ', String.raw`\ `)} icon=laptop ca=${CA}`;
     },
   });
 

@@ -2,7 +2,8 @@ import type { FileDiffMetadata } from '@pierre/diffs';
 import type { DiffScope } from '@visor/shared/types';
 import { useEffect, useEffectEvent } from 'react';
 
-import { type DiffComments, diffThreads, markedThreads } from './comment-diff-threads';
+import { diffThreads, markedThreads } from './comment-diff-threads';
+import type { DiffComments } from './comment-diff-threads';
 import type { PhoneDiff } from './phone-diff';
 
 type DiffState = {

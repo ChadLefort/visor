@@ -1,4 +1,5 @@
-import { type ImmichSettingsView, ImmichUpdateSchema } from '@visor/shared/integrations/immich';
+import { ImmichUpdateSchema } from '@visor/shared/integrations/immich';
+import type { ImmichSettingsView } from '@visor/shared/integrations/immich';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 import * as z from 'zod/mini';
 

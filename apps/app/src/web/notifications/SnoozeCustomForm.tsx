@@ -1,6 +1,7 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { Button, Input } from '@visor/ui/controls';
-import { type FC, useRef } from 'react';
+import { useRef } from 'react';
+import type { FC } from 'react';
 import { FieldError, Form, Label, Text, TextField } from 'react-aria-components';
 
 import { localDateTime, parseLocalSnooze } from './snooze-options';

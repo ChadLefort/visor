@@ -16,7 +16,8 @@ import { captureGit } from '~/server/processes/git';
 import type { Config } from '~/server/runtime/config';
 import { BoardDoc, ItemDoc, WorkspaceDoc } from '~/server/workflow/documents';
 
-import { type ManagedCli, managedCli, ManagedError } from './managed-cli';
+import { managedCli, ManagedError } from './managed-cli';
+import type { ManagedCli } from './managed-cli';
 import { installPushHook } from './push-hook';
 
 const logger = getLogger(['visor', 'workspaces', 'managed']);
@@ -157,8 +158,9 @@ const startServices = async (state: ManagedState, owner: ConversationId, context
   const { options } = state;
   const doc = await options.harness().snapshot(WorkspaceDoc, owner, context);
 
-  if (!doc?.sourceRepo || !doc.workspace || (!doc.services?.length && doc.mode !== 'container'))
+  if (!doc?.sourceRepo || !doc.workspace || (!doc.services?.length && doc.mode !== 'container')) {
     return { services: [], notes: [] };
+  }
 
   const cli = cliFor(options, doc.sourceRepo);
   const mode = doc.mode ?? 'host';
@@ -191,11 +193,13 @@ const phone = async (
   const { options } = state;
   const doc = await options.harness().snapshot(WorkspaceDoc, owner, context);
 
-  if (doc?.mode === 'container')
+  if (doc?.mode === 'container') {
     throw new ManagedError("Phone mode isn't available for dev container worktrees yet.");
+  }
 
-  if (!doc?.sourceRepo || !doc.workspace || !doc.branch)
+  if (!doc?.sourceRepo || !doc.workspace || !doc.branch) {
     throw new ManagedError('Prepare a host worktree before opening a client on your phone.');
+  }
 
   const cli = cliFor(options, doc.sourceRepo);
 
@@ -262,8 +266,9 @@ const removeUnfinished = async (
   if (
     (claimed.mode ?? 'host') === (item?.workspaceRuntime ?? 'host') &&
     (await canonical(claimed.workspace)) === (await canonical(target))
-  )
+  ) {
     return;
+  }
 
   const cli = cliFor(options, claimed.sourceRepo);
   const action = claimed.mode === 'container' ? cli.remove : cli.stop;
@@ -295,10 +300,11 @@ const prepareInput = async (
   const holder = await worktreeHolder(options, owner, join(root, name), context);
 
   // Sharing a checkout would mix two items' files, and removing one would stop the other's servers.
-  if (holder)
+  if (holder) {
     throw new ManagedError(
       `${holder} already has ${request.branch} checked out in its worktree. Pick another branch, or remove ${holder} first.`,
     );
+  }
 
   await removeUnfinished(options, owner, join(root, name), context);
 
@@ -412,8 +418,9 @@ const prepare = async (
 ) => {
   const existing = await state.options.harness().snapshot(WorkspaceDoc, owner, context);
 
-  if (!existing?.workspace || !existing.branch)
+  if (!existing?.workspace || !existing.branch) {
     return createWorktree(state, owner, request, progress, context);
+  }
 
   // A worktree made before Visor had its hook gets it the next time it's prepared.
   await installPushHook(existing.workspace, profilePaths(state.options.config.database).pushPasses);
@@ -434,11 +441,13 @@ const prepare = async (
 };
 
 const stopReason = (error: unknown) => {
-  if (error instanceof ManagedError && error.failure === 'timeout')
+  if (error instanceof ManagedError && error.failure === 'timeout') {
     return "The visor CLI didn't answer in time.";
+  }
 
-  if (!(error instanceof ManagedError) || error.failure !== 'refused')
+  if (!(error instanceof ManagedError) || error.failure !== 'refused') {
     return "Visor couldn't run the visor CLI.";
+  }
 
   const line = error.message.split('\n')[0]?.trim() ?? '';
 
@@ -502,7 +511,7 @@ const stop = async (
 
   // The CLI finds a workspace's servers, and a container's Compose project, through its Git
   // folder, so without one there's nothing to stop, and asking would only fail.
-  if (await isWorktree(doc.workspace))
+  if (await isWorktree(doc.workspace)) {
     await stopServices(
       state,
       owner,
@@ -510,6 +519,7 @@ const stop = async (
       remove,
       context,
     );
+  }
 
   await setServices(options, owner, []);
 };

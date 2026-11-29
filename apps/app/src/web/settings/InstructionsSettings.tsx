@@ -6,7 +6,8 @@ import type { SubagentFile, SubagentFiles } from '@visor/shared/subagent-files';
 import type { Project } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { type FC, type ReactNode, use, useEffect, useEffectEvent, useState } from 'react';
+import { use, useEffect, useEffectEvent, useState } from 'react';
+import type { FC, ReactNode } from 'react';
 import { Form } from 'react-aria-components';
 
 import { useDashboardPart } from '~/web/data/dashboard';

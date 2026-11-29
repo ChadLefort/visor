@@ -1,4 +1,5 @@
-import { type SentComment, useSentComments } from '@visor/editor/comments/snippets';
+import { useSentComments } from '@visor/editor/comments/snippets';
+import type { SentComment } from '@visor/editor/comments/snippets';
 import type { AgentCard, CommentThread, SentCard, ThreadReply } from '@visor/editor/host';
 import { conversationFolder } from '@visor/shared/code/file-mentions';
 import { conversationsOf } from '@visor/shared/dashboard';
@@ -35,13 +36,14 @@ export const applyCommentChange = <Conversation extends CommentFields>(
 ): Conversation => {
   if (conversation.key !== key) return conversation;
 
-  if (action === 'dismiss')
+  if (action === 'dismiss') {
     return {
       ...conversation,
       agentComments: conversation.agentComments?.filter((comment) => comment.id !== id),
       resolvedComments: conversation.resolvedComments?.filter((entry) => entry.id !== id),
       commentReplies: conversation.commentReplies?.filter((reply) => reply.to !== id),
     };
+  }
 
   if (conversation.resolvedComments?.some((entry) => entry.id === id)) return conversation;
 
@@ -83,7 +85,7 @@ export const takesReply = (by: ThreadReply['by'], thread: CommentThread, convers
 const QUOTE_LENGTH = 80;
 
 export const quoted = (text: string) => {
-  const line = text.replace(/\s+/g, ' ').trim();
+  const line = text.replaceAll(/\s+/g, ' ').trim();
 
   return line.length > QUOTE_LENGTH ? `${line.slice(0, QUOTE_LENGTH - 1)}…` : line;
 };

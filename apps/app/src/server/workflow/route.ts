@@ -15,19 +15,20 @@ import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
 import { mentionInstances } from '@visor/shared/mentions';
 import { agentMentionNote } from '@visor/shared/send-notes';
 import { ShellCommandInputSchema } from '@visor/shared/shell-command';
-import { type DiffScope, DiffScopeSchema } from '@visor/shared/types';
+import { DiffScopeSchema } from '@visor/shared/types';
+import type { DiffScope } from '@visor/shared/types';
 import { Hono } from 'hono';
 import { etag } from 'hono/etag';
 import * as z from 'zod';
 
 import {
-  type ApiEnv,
   jsonBody,
   paramOf,
   parsedBody,
   queryOf,
   stillSignedIn,
 } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import { withFileContext } from '~/server/code/message-context';
 import { TICKET } from '~/server/conversations/paths';
 import { createCouncilRoutes } from '~/server/council/route';

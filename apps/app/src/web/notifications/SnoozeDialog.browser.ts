@@ -136,7 +136,7 @@ const checkDesktop = async (page: Page) => {
   await expect(page.locator('.snooze-modal')).toHaveCount(0);
 };
 
-for (const reducedMotion of ['no-preference', 'reduce'] as const)
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   test.describe(`with reduced motion ${reducedMotion}`, () => {
     test.use({ reducedMotion });
 
@@ -166,3 +166,4 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const)
       await checkDesktop(page);
     });
   });
+}

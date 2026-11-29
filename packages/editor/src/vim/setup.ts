@@ -2,8 +2,10 @@ import { history } from '@codemirror/commands';
 import { syntaxTree } from '@codemirror/language';
 import { EditorState, Prec, Transaction } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
-import { type CodeMirror, getCM, Vim, vim } from '@replit/codemirror-vim';
-import { type Chord, held, parseSequence } from '@visor/shared/keybindings';
+import { getCM, Vim, vim } from '@replit/codemirror-vim';
+import type { CodeMirror } from '@replit/codemirror-vim';
+import { held, parseSequence } from '@visor/shared/keybindings';
+import type { Chord } from '@visor/shared/keybindings';
 import { chordMatches, isMac, keysFor } from '@visor/ui/keys/keymap';
 import { VIM_ATTRIBUTE } from '@visor/ui/vim/dom';
 import type { VimModeName } from '@visor/ui/vim/VimMode';
@@ -60,9 +62,11 @@ const defineTextObjects = () => {
     selectTextObject(cm, head, args as unknown as ObjectArgs),
   );
 
-  for (const object of TEXT_OBJECTS)
-    for (const inner of [false, true])
+  for (const object of TEXT_OBJECTS) {
+    for (const inner of [false, true]) {
       Vim.mapCommand(`${inner ? 'i' : 'a'}${object}`, 'motion', 'miniAi', { object, inner }, {});
+    }
+  }
 };
 
 const defineBackspace = () => {
@@ -207,8 +211,9 @@ const noteEdits = EditorView.updateListener.of((update) => {
 
   session.keyEdited = true;
 
-  if (update.transactions.some((transaction) => transaction.isUserEvent('input')))
+  if (update.transactions.some((transaction) => transaction.isUserEvent('input'))) {
     session.first = false;
+  }
 });
 
 // Moving the cursor isn't a step to undo in Vim, and in the history it would split a change in two.
@@ -222,8 +227,9 @@ const insertsJoin = EditorState.transactionFilter.of((transaction) => {
   if (!session.inserting || !transaction.isUserEvent('input')) return transaction;
 
   // Taken for typing, a completion that was just picked would open the menu again.
-  if (transaction.isUserEvent('input.type') || transaction.isUserEvent('input.complete'))
+  if (transaction.isUserEvent('input.type') || transaction.isUserEvent('input.complete')) {
     return transaction;
+  }
 
   return {
     changes: transaction.changes,

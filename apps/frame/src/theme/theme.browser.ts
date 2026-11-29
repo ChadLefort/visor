@@ -29,7 +29,7 @@ const contrast = (a: string, b: string) => {
 const style = (locator: Locator, property: 'color' | 'backgroundColor') =>
   locator.evaluate((element, name) => getComputedStyle(element)[name], property);
 
-for (const id of ['github-light', 'dracula'] as const)
+for (const id of ['github-light', 'dracula'] as const) {
   test(`follows Visor's theme live: ${id}`, async ({ page, frame, openFrame }) => {
     await openFrame();
     await photoShown(page);
@@ -72,6 +72,7 @@ for (const id of ['github-light', 'dracula'] as const)
 
     expect(ground).toEqual({ color: rgb(theme.tokens['bg-solid'] ?? ''), opacity: '0.74' });
   });
+}
 
 test('keeps the night clock near black in a light theme, with text that reads', async ({
   page,

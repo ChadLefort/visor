@@ -1,12 +1,9 @@
-import {
-  type FrameCallResult,
-  FrameCallResultSchema,
-  type FrameHomeCall,
-  framePath,
-} from '@visor/shared/frame';
+import { FrameCallResultSchema, framePath } from '@visor/shared/frame';
+import type { FrameCallResult, FrameHomeCall } from '@visor/shared/frame';
 
 import { FrameRequestError, post } from './api';
-import { type FrameStore, showNotice, store as frameStore } from './store';
+import { showNotice, store as frameStore } from './store';
+import type { FrameStore } from './store';
 import { visit } from './visits';
 
 const callHome = async (call: FrameHomeCall): Promise<FrameCallResult> => {
@@ -33,8 +30,9 @@ export const runHomeCall = async (
   try {
     const result = await callHome(call);
 
-    if (result.status === 'confirm' && sent === visit())
+    if (result.status === 'confirm' && sent === visit()) {
       store.set('confirm', { ...result, call, name });
+    }
 
     return true;
   } catch {

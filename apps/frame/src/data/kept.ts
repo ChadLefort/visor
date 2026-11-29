@@ -27,7 +27,7 @@ export const keptState = (now = Date.now()): Pick<FrameState, Kept> => {
 };
 
 export const keepState = (store: FrameStore) => {
-  for (const key of Object.keys(KEYS) as Kept[])
+  for (const key of Object.keys(KEYS) as Kept[]) {
     store.subscribe(key, () => {
       const value = store.get(key);
 
@@ -38,4 +38,5 @@ export const keepState = (store: FrameStore) => {
         // The store still holds it for now.
       }
     });
+  }
 };

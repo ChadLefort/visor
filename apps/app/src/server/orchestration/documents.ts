@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
-import { type ConversationId, defineDoc, type Tx } from '@earendil-works/pi-durable';
+import { defineDoc } from '@earendil-works/pi-durable';
+import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import type { Run, Split, SplitLine } from '@visor/shared/orchestration';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
@@ -63,7 +64,7 @@ export const SplitDoc = defineDoc<{
 
 export const RUN_REPORT_ENTRY = 'durable.run-report';
 
-const UNSETTLED_STATES: readonly Run['state'][] = ['working', 'waiting'];
+const UNSETTLED_STATES: ReadonlySet<Run['state']> = new Set(['working', 'waiting']);
 
 // Copies that hold none of a commit's own document objects, which can't be cloned. A model is the
 // only object either has inside it.
@@ -88,7 +89,9 @@ export const publicSplit = (split: {
   runs: StoredRun[];
   mode?: 'chat';
 }): Split | undefined => {
-  if (!split.proposal && !split.runs.length) return undefined;
+  if (!split.proposal && !split.runs.length) {
+    return undefined;
+  }
 
   return {
     mode: split.mode ?? 'orchestrator',
@@ -121,16 +124,18 @@ export const noteRuns = (item: StoredItem, runs: readonly StoredRun[]) => {
   const waiting = runs.filter((run) => run.state === 'waiting');
   const remote = runs.filter((run) => run.instance);
 
-  if (waiting.length)
+  if (waiting.length) {
     item.runsWaiting = waiting.map((run) => ({
       ...runRow(run),
       summary: run.title,
       kind: run.waiting ?? 'question',
       ...(run.waitingSince ? { since: run.waitingSince } : {}),
     }));
-  else delete item.runsWaiting;
+  } else {
+    delete item.runsWaiting;
+  }
 
-  if (remote.length)
+  if (remote.length) {
     item.runs = remote.map((run) => ({
       ...runRow(run),
       title: run.title,
@@ -138,11 +143,13 @@ export const noteRuns = (item: StoredItem, runs: readonly StoredRun[]) => {
       ...(run.waiting ? { waiting: run.waiting } : {}),
       ...(run.provider ? { provider: run.provider } : {}),
     }));
-  else delete item.runs;
+  } else {
+    delete item.runs;
+  }
 };
 
 export const unsettledRuns = async (tx: Tx, id: ConversationId) =>
-  (await tx.doc(SplitDoc, id)).runs.filter((run) => UNSETTLED_STATES.includes(run.state));
+  (await tx.doc(SplitDoc, id)).runs.filter((run) => UNSETTLED_STATES.has(run.state));
 
 /**
  * The key a line's run has, the same on every Start, shaped like the keys the app makes so it

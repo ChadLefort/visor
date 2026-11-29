@@ -76,12 +76,13 @@ const connectClaude = async ({ endpoint, token }: Connection, claude: string) =>
     `Authorization: ${bearer(token)}`,
   ]);
 
-  if (added.exitCode !== 0)
+  if (added.exitCode !== 0) {
     throw new Error(
       added.exitCode === undefined
         ? "Claude Code's CLI (claude) isn't on your PATH."
         : `claude mcp add failed: ${String(added.stderr || added.stdout).trim()}`,
     );
+  }
 
   return 'Claude Code (user scope)';
 };
@@ -103,10 +104,11 @@ const withoutOwnTables = (text: string) => {
 
     const own = table === OWN_TABLE || table.startsWith(`${OWN_TABLE}.`);
 
-    if (!own && INLINE.test(line) && (table === '' || table === 'mcp_servers'))
+    if (!own && INLINE.test(line) && (table === '' || table === 'mcp_servers')) {
       throw new Error(
         `Codex's config.toml sets mcp_servers.${AGENT_MCP_SERVER} inline, which Visor leaves alone. Remove that entry and connect again.`,
       );
+    }
 
     if (!own) kept.push(line);
   }
@@ -175,7 +177,7 @@ export const connectHarness = async (
   try {
     if (harness === 'claude') return { name, where: await connectClaude(connection, claude) };
 
-    if (harness === 'codex')
+    if (harness === 'codex') {
       return {
         name,
         where: await connectCodex(
@@ -183,6 +185,7 @@ export const connectHarness = async (
           codexHome ?? process.env.CODEX_HOME ?? join(homedir(), '.codex'),
         ),
       };
+    }
 
     return { name, where: await connectPi(connection, piFolder ?? getAgentDir()) };
   } catch (error) {

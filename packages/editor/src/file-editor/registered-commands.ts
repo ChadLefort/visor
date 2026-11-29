@@ -1,6 +1,6 @@
 import { FilePlus2, Redo2, Save, Undo2 } from 'lucide-react';
 
-import { type EditorPane } from '../browser/editor-pane';
+import type { EditorPane } from '../browser/editor-pane';
 import { gitCommands } from '../git/commands';
 import { reviewCommands } from '../review/commands';
 import { runCommands } from '../run/commands';

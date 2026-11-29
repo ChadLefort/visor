@@ -34,10 +34,11 @@ const PhotoField: FC = () => {
           onSelect={(files) => {
             const file = files?.[0];
 
-            if (file)
+            if (file) {
               save.mutate(file, {
                 onError: (error) => toast.error("Couldn't save your photo", { error }),
               });
+            }
           }}
         >
           <Button className="button button-quiet" isDisabled={busy}>

@@ -3,16 +3,16 @@ import { describe, expect, test } from 'bun:test';
 import type { GithubPull } from './github';
 import type { JiraIssue } from './jira-panel';
 import { DELIVERY_BOARD } from './jira-panel.fixture';
-import { type NeedsYouItem, needsYouItems } from './needs-you';
+import { needsYouItems } from './needs-you';
+import type { NeedsYouItem } from './needs-you';
 import {
-  type NeedDismissal,
   needDismissal,
-  type NeedDismissalMode,
   NeedDismissalsRequestSchema,
   needSubject,
   staleDismissals,
   undismissedNeeds,
 } from './needs-you-dismissals';
+import type { NeedDismissal, NeedDismissalMode } from './needs-you-dismissals';
 
 const timeZone = 'America/New_York';
 // Monday, Nov 9 2026, 10:00 AM in New York.

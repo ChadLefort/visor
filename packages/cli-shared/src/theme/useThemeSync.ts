@@ -1,7 +1,8 @@
 import { useRenderer } from '@opentui/react';
 import { useEffect } from 'react';
 
-import { type AppearanceClient, refreshAppearance } from './appearance';
+import { refreshAppearance } from './appearance';
+import type { AppearanceClient } from './appearance';
 import { useHex } from './colors';
 
 // However often the terminal regains focus, Visor is asked at most this often.

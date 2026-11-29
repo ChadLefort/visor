@@ -1,10 +1,5 @@
-import {
-  AgentDoc,
-  type AgentState,
-  configure,
-  type ConversationId,
-  type Tx,
-} from '@earendil-works/pi-durable';
+import { AgentDoc, configure } from '@earendil-works/pi-durable';
+import type { AgentState, ConversationId, Tx } from '@earendil-works/pi-durable';
 
 import { providerTraits, TURN_TOOLS } from './provider-traits';
 
@@ -28,9 +23,9 @@ const offerTurn = (agent: AgentState, name: string, on: boolean) => {
 
   if (!on && add.length === (modelTools?.add ?? []).length) return;
 
-  if (add.length || modelTools?.remove)
+  if (add.length || modelTools?.remove) {
     agent.modelTools = { ...(modelTools?.remove ? { remove: [...modelTools.remove] } : {}), add };
-  else delete agent.modelTools;
+  } else delete agent.modelTools;
 };
 
 // A provider that is the agent keeps its own conversation and summarizes it itself, so Visor's

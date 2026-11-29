@@ -74,7 +74,7 @@ test('missing, expired, closed and other-session receivers cannot receive captur
   inbox.register('session', target, allowed);
   expect(() => inbox.register('other', target, allowed)).toThrow('another session');
   await expect(inbox.poll('other', target.id)).rejects.toThrow();
-  time += 8_000;
+  time += 8000;
   expect(inbox.receivers()).toEqual([]);
   await expect(inbox.deliver(capture(target.id), allowed)).rejects.toThrow();
   inbox.register('session', target, allowed);
@@ -151,10 +151,11 @@ test('disconnect and reconnect with the same receiver ID cannot revive a pending
   let delayed = false;
 
   const authorized = async () => {
-    if (delayed)
+    if (delayed) {
       await new Promise<void>((resolve) => {
         resume = resolve;
       });
+    }
 
     return true;
   };

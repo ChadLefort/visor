@@ -208,8 +208,8 @@ const settled = async (page: Page) => {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 };
 
-for (const width of [1280, 390])
-  for (const { tab, route, rows, count, options } of TABS)
+for (const width of [1280, 390]) {
+  for (const { tab, route, rows, count, options } of TABS) {
     test(`${tab} holds every part in place from its skeleton to its content at ${width}px`, async ({
       page,
       openFixture,
@@ -234,11 +234,13 @@ for (const width of [1280, 390])
         release();
       }
     });
+  }
+}
 
 for (const [tab, route, text, save] of [
   ['Persona', '/bot/persona', 'Never pads an answer.', 'Save persona'],
   ['Heartbeat', '/bot/heartbeat', 'Stay quiet otherwise.', 'Save'],
-] as const)
+] as const) {
   test(`${tab} opens its saved text on Preview, Enter goes to Write, and a save stays there`, async ({
     page,
     openFixture,
@@ -264,11 +266,12 @@ for (const [tab, route, text, save] of [
     await expect(page.locator('.markdown-editor-preview')).toHaveCount(0);
     await expect(page.getByRole('tab', { name: 'Write' })).toHaveAttribute('aria-selected', 'true');
   });
+}
 
 for (const [tab, route, options] of [
   ['Persona', '/bot/persona', { soul: '' }],
   ['Heartbeat', '/bot/heartbeat', { instructions: '' }],
-] as const)
+] as const) {
   test(`${tab} with nothing written yet opens on Write`, async ({ page, openFixture }) => {
     const release = await open(page, openFixture, { route, width: 1280, options });
 
@@ -276,6 +279,7 @@ for (const [tab, route, options] of [
     await settled(page);
     await expect(page.getByRole('tab', { name: 'Write' })).toHaveAttribute('aria-selected', 'true');
   });
+}
 
 test('missing speech set-up comes in below the voice cards, so nothing above it moves', async ({
   page,
@@ -294,7 +298,7 @@ test('missing speech set-up comes in below the voice cards, so nothing above it 
   );
 });
 
-for (const width of [1280, 390])
+for (const width of [1280, 390]) {
   test(`with no crons, the filter bar gives way to the suggestions without moving the heading at ${width}px`, async ({
     page,
     openFixture,
@@ -319,8 +323,9 @@ for (const width of [1280, 390])
       release();
     }
   });
+}
 
-for (const width of [1280, 390])
+for (const width of [1280, 390]) {
   test(`Connectors lists a skeleton for each connector, the first where the first lands, at ${width}px`, async ({
     page,
     openFixture,
@@ -345,11 +350,12 @@ for (const width of [1280, 390])
       release();
     }
   });
+}
 
 for (const [tab, route] of [
   ['Persona', '/bot/persona'],
   ['Heartbeat', '/bot/heartbeat'],
-] as const)
+] as const) {
   test(`${tab} saves from focus mode with the save key, and stays there to keep writing`, async ({
     page,
     openFixture,
@@ -377,3 +383,4 @@ for (const [tab, route] of [
     await expect(layer).toHaveCount(0);
     await expect(page.locator('.markdown-editor .cm-content')).toContainText('More. Again.');
   });
+}

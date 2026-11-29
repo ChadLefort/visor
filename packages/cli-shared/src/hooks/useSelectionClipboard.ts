@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 
-import { type CliRenderer, CliRenderEvents, type Selection } from '@opentui/core';
+import { CliRenderEvents } from '@opentui/core';
+import type { CliRenderer, Selection } from '@opentui/core';
 import { useRenderer } from '@opentui/react';
 import { useEffect } from 'react';
 

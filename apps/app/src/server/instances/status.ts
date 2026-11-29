@@ -3,7 +3,8 @@ import type { Instance } from '@visor/shared/instances';
 
 import { createAwayWatch } from '~/server/cache/away';
 import { createPromiseCache } from '~/server/cache/promises';
-import { BRIEF_CALL_MS, knock, type PeerFetch, unreachableReason } from '~/server/link/peer-call';
+import { BRIEF_CALL_MS, knock, unreachableReason } from '~/server/link/peer-call';
+import type { PeerFetch } from '~/server/link/peer-call';
 
 const logger = getLogger(['visor', 'instances', 'status']);
 
@@ -55,12 +56,12 @@ export const createInstanceStatus = (
     changed: (url, gone) => {
       const position = listed.findIndex((instance) => instance.url === url) + 1;
 
-      if (gone)
+      if (gone) {
         logger.info('Instance {position} is offline: {reason}.', {
           position,
           reason: away.reason(url),
         });
-      else logger.info('Instance {position} is back.', { position });
+      } else logger.info('Instance {position} is back.', { position });
     },
   });
 

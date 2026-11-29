@@ -12,7 +12,8 @@ import { capture } from '../processes/capture';
 import { appBundle } from '../runtime/app-bundle';
 import { defaultBackendResources, parseDaemonArguments } from './arguments';
 import { backendEnvironment } from './launch';
-import { type OwnerAccount, resolveOwnerAccount } from './owner-environment';
+import { resolveOwnerAccount } from './owner-environment';
+import type { OwnerAccount } from './owner-environment';
 
 // Not dev.visor.backend, which `bun run setup --service` uses for a checkout's backend. launcher.c
 // knows the agent's keeper by this label.
@@ -46,8 +47,9 @@ export const daemonLaunch = (
 ): DaemonLaunch | undefined => {
   const script = argv[1];
 
-  if (!DESKTOP_PLATFORMS.has(platform) || !script?.endsWith(`/${DESKTOP_RUNTIME.daemon}`))
+  if (!DESKTOP_PLATFORMS.has(platform) || !script?.endsWith(`/${DESKTOP_RUNTIME.daemon}`)) {
     return undefined;
+  }
 
   const options = parseDaemonArguments(argv.slice(2));
 
@@ -113,7 +115,9 @@ const unitValue = (text: string) => {
 };
 
 const unitQuoted = (text: string) =>
-  `"${unitValue(text).replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
+  `"${unitValue(text)
+    .replaceAll('\\', String.raw`\\`)
+    .replaceAll('"', String.raw`\"`)}"`;
 
 // The command line also reads $ as a variable.
 const unitWord = (text: string) => unitQuoted(text).replaceAll('$', () => '$$');
@@ -152,8 +156,9 @@ const userSystemctl: Systemctl = async (args) => {
     env: { ...process.env, XDG_RUNTIME_DIR: `/run/user/${process.getuid?.()}` },
   });
 
-  if (code !== 0)
+  if (code !== 0) {
     throw new Error(`systemd couldn't ${args[0]} Visor's login service: ${stderr.trim()}`);
+  }
 };
 
 type AgentFormat = {

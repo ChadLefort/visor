@@ -1,13 +1,9 @@
 import { getFiletypeFromFileName } from '@pierre/diffs';
-import {
-  CodeView,
-  type CodeViewFileItem,
-  type CodeViewHandle,
-  type CodeViewReactOptions,
-  WorkerPoolContextProvider,
-} from '@pierre/diffs/react';
+import { CodeView, WorkerPoolContextProvider } from '@pierre/diffs/react';
+import type { CodeViewFileItem, CodeViewHandle, CodeViewReactOptions } from '@pierre/diffs/react';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
-import { type FC, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { FC, RefObject } from 'react';
 
 import { hashText } from '../code-view/hash-text';
 import { isBundledLanguage } from '../code-view/highlight-language';

@@ -1,13 +1,6 @@
 import { stageLanes } from '@visor/shared/workflow-config';
-import {
-  type Connection,
-  type Edge,
-  getSmoothStepPath,
-  type Node,
-  type NodeChange,
-  Position,
-  type XYPosition,
-} from '@xyflow/react';
+import { getSmoothStepPath, Position } from '@xyflow/react';
+import type { Connection, Edge, Node, NodeChange, XYPosition } from '@xyflow/react';
 
 import { stageFork, stageSteps } from './stage-lanes';
 import { ADD_NODE, NODE_WIDTH } from './stage-places';
@@ -16,11 +9,10 @@ import {
   placeAfter,
   returnChoices,
   setReturn,
-  type StageDraft,
   stageLabel,
-  type StageTag,
   stageTags,
 } from './workflow-draft';
+import type { StageDraft, StageTag } from './workflow-draft';
 
 export const HANDLE = {
   next: 'next',
@@ -361,8 +353,9 @@ export const connectedStages = (
 ): StageDraft[] | undefined => {
   const from = stages.findIndex((stage) => stage.id === source);
 
-  if (from === -1 || source === target || !stages.some((each) => each.id === target))
+  if (from === -1 || source === target || !stages.some((each) => each.id === target)) {
     return undefined;
+  }
 
   if (sourceHandle === HANDLE.next) return placedNext(stages, from, target);
 

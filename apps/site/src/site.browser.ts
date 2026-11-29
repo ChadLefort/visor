@@ -15,10 +15,11 @@ const test = base.extend<{ openSite: () => Promise<string[]> }, { site: string }
     async ({}, use) => {
       const dist = process.env[SITE_BUILD_ENV];
 
-      if (!dist)
+      if (!dist) {
         throw new Error(
           `${SITE_BUILD_ENV} isn't set: run the site's tests through Playwright's config, whose global setup builds it.`,
         );
+      }
 
       const server = Bun.serve({
         hostname: '127.0.0.1',

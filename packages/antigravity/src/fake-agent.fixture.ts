@@ -111,7 +111,7 @@ const handle = (message: {
 
   if (id === undefined) return;
 
-  if (method === 'initialize')
+  if (method === 'initialize') {
     send({
       jsonrpc: '2.0',
       id,
@@ -123,7 +123,7 @@ const handle = (message: {
         },
       },
     });
-  else if (method === 'session/new') {
+  } else if (method === 'session/new') {
     if (process.env.FAKE_AGENT_HANG_NEW) return;
 
     // agy 1.5.2 leaves this in the folder it works in.

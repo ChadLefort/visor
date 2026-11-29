@@ -1,4 +1,5 @@
-import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { isSnoozed } from '@visor/shared/notices';
 import type { SnoozeRequest } from '@visor/shared/snooze';
 import type { Ticket } from '@visor/shared/types';
@@ -53,7 +54,7 @@ export const snoozeMenuItem = (
   openPicker: () => void,
   pending = false,
 ): ContextMenuItem => {
-  if (isSnoozed(ticket))
+  if (isSnoozed(ticket)) {
     return {
       id: 'unsnooze',
       label: 'Unsnooze',
@@ -61,6 +62,7 @@ export const snoozeMenuItem = (
       isDisabled: pending,
       onAction: () => setSnooze({ key: ticket.key, seconds: null }),
     };
+  }
 
   return {
     id: 'snooze',

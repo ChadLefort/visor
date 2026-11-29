@@ -9,7 +9,8 @@ import { call } from '@visor/ui/api';
 import { IconButton, Input } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { Check, FileDiff, MessageSquare, RotateCw, UserPlus, X } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import {
   Autocomplete,
   DialogTrigger,
@@ -24,12 +25,8 @@ import { confirmInto, useOptimisticChanges } from '~/web/shared/useOptimisticCha
 
 import { Avatar, ReviewBadge } from './parts';
 import { github, pullOptions, pullParam, reviewerCandidatesOptions } from './queries';
-import {
-  applyReviewerPicks,
-  type ReviewerPick,
-  ReviewerPickSchema,
-  reviewerSelection,
-} from './reviewer-selection';
+import { applyReviewerPicks, ReviewerPickSchema, reviewerSelection } from './reviewer-selection';
+import type { ReviewerPick } from './reviewer-selection';
 
 const STATES = {
   requested: { label: 'Awaiting review', icon: undefined },

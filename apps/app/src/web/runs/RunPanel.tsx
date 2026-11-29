@@ -1,8 +1,10 @@
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { Dashboard } from '@visor/shared/dashboard';
-import { hasRepository, type Ticket } from '@visor/shared/types';
+import { hasRepository } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { type FC, lazy, Suspense, use, useState } from 'react';
+import { lazy, Suspense, use, useState } from 'react';
+import type { FC } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
 import { EvidenceSkeleton } from '~/web/conversation/ConversationSkeleton';

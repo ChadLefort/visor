@@ -42,8 +42,9 @@ test('a web URL is http or https with no user or password, and an origin is only
     'file:///etc/hosts',
     'https://me:pw@example.com',
     'example.com',
-  ])
+  ]) {
     expect(webUrl(value)).toBeUndefined();
+  }
 
   expect(isWebOrigin('https://example.com')).toBe(true);
   expect(isWebOrigin('https://example.com/')).toBe(false);

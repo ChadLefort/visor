@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test';
 
 import { EditorSelection, EditorState, Text } from '@codemirror/state';
 
-import { type Ghost, ghostField, ghostFor, nextWord, showGhost } from './ghost';
+import { ghostField, ghostFor, nextWord, showGhost } from './ghost';
+import type { Ghost } from './ghost';
 
 const at = (line: number, character: number) => ({ line, character });
 
@@ -69,8 +70,9 @@ test('typing what it suggests keeps the rest, and anything else takes it away', 
     selection: EditorSelection.create([EditorSelection.cursor(1), EditorSelection.cursor(3)], 1),
   });
 
-  for (const after of [other, moved, elsewhere, all, selected, cursors])
+  for (const after of [other, moved, elsewhere, all, selected, cursors]) {
     expect(after.state.field(ghostField)).toBeNull();
+  }
 
   expect(state.update({ effects: showGhost.of(null) }).state.field(ghostField)).toBeNull();
 });

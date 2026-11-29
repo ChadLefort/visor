@@ -36,12 +36,13 @@ export const fileSymbolsHere = async (session: FileSession) => {
 
   if (typeof found === 'string') session.announce(found);
   else if (!found.length) session.announce('No symbols in this file');
-  else
+  else {
     showPlaces(
       session,
       { label: 'Symbols in this file', placeholder: 'Filter symbols', places: found },
       `${found.length} symbols`,
     );
+  }
 };
 
 export const projectSymbolsHere = async (session: FileSession) => {
@@ -90,12 +91,13 @@ export const problemsHere = async (session: FileSession) => {
   const places = problemRows(view, session.path);
 
   if (!places.length) session.announce('No problems in this file');
-  else
+  else {
     showPlaces(
       session,
       { label: 'Problems in this file', placeholder: 'Filter problems', places },
       `${places.length} problems`,
     );
+  }
 };
 
 export const callHierarchyHere = async (session: FileSession) => {

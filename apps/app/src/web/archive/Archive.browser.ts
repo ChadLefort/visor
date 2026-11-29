@@ -7,7 +7,7 @@ import {
 } from '~/web/shell/sidebar-routes-page.fixture';
 
 // Row heights need layout at desktop and phone widths; the rest is in Archive.test.tsx.
-for (const width of [1100, 390])
+for (const width of [1100, 390]) {
   test(`keeps archived and snoozed rows, with their trailing buttons, as tall as other rows at ${width}px`, async ({
     page,
     openSidebar,
@@ -36,6 +36,7 @@ for (const width of [1100, 390])
     expect(heights['Archived run']).toBe(heights.Standup);
     expect(heights['Snoozed response']).toBe(heights.Standup);
   });
+}
 
 test('shows 50 archived rows on a phone that fit its width and scroll to Show more', async ({
   page,

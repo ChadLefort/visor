@@ -29,11 +29,12 @@ const readAuthors = async (git: Git, refs: RefMap) => {
     const at = Number(time);
 
     if (!known) authors.set(key, { name, email, latest: at, commit });
-    else
+    else {
       authors.set(
         key,
         at > known.latest ? { name, email, latest: at, commit } : { ...known, commit },
       );
+    }
   }
 
   return [...authors.values()].toSorted(

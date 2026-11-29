@@ -3,7 +3,8 @@ import { Users } from 'lucide-react';
 import type { FC } from 'react';
 
 import { councilSummary } from './council-summary';
-import { DefinitionEditor, type DefinitionEditorProps } from './DefinitionEditor';
+import { DefinitionEditor } from './DefinitionEditor';
+import type { DefinitionEditorProps } from './DefinitionEditor';
 import { COUNCIL_KIND } from './kinds';
 
 export const CouncilGlyph: FC = () => (

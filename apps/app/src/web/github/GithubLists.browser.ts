@@ -134,11 +134,11 @@ const TABS = [
   ['actions', 'Actions'],
 ] as const;
 
-for (const width of [1280, 390])
+for (const width of [1280, 390]) {
   test.describe(`at ${width}px`, () => {
     test.use({ viewport: { width, height: 900 }, isMobile: width < 760 });
 
-    for (const [tab, name] of TABS)
+    for (const [tab, name] of TABS) {
       test(`${name} lands where the skeleton of its last visit stood, cards, rows and stacks and all, at ${width}px`, async ({
         page,
         openFixture,
@@ -152,6 +152,7 @@ for (const width of [1280, 390])
         expect(loaded['.page-rows > li'].length).toBeGreaterThan(0);
         expect(settledOn(loaded, loading)).toEqual(loading);
       });
+    }
 
     test(`an empty list's skeleton holds its note's place, and the note lands there, at ${width}px`, async ({
       page,
@@ -175,14 +176,16 @@ for (const width of [1280, 390])
 
       // The login's bone can only guess its width before it has loaded here, so the title is left
       // out; the header around it keeps its size.
-      for (const part of ['.page-header', '.page-tabs'] as const)
+      for (const part of ['.page-header', '.page-tabs'] as const) {
         expect(loaded[part]).toEqual(loading[part]);
+      }
 
       // The usual filters stand in until the list says which it has: state, repository and label.
       expect(loaded['.page-filters']).toEqual(loading['.page-filters']);
       expect(loaded['.page-card'][0]?.slice(0, 3)).toEqual(loading['.page-card'][0]?.slice(0, 3));
     });
   });
+}
 
 test("while the lists load, no tab claims a count it doesn't have yet", async ({
   page,

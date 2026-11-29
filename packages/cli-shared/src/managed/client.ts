@@ -1,15 +1,16 @@
 import {
-  type ManagedCommand,
   ManagedReplySchema,
   ManagedRequests,
   ManagedResults,
 } from '@visor/shared/managed-protocol';
+import type { ManagedCommand } from '@visor/shared/managed-protocol';
 import { execa } from 'execa';
 import type * as z from 'zod/mini';
 
 import type { ProviderSelect } from './cli';
 import { contextEnv } from './containers/context';
-import { ManagedError, type ManagedProvider, WORKSPACE_LABEL } from './provider';
+import { ManagedError, WORKSPACE_LABEL } from './provider';
+import type { ManagedProvider } from './provider';
 
 export type ManagedRunner = (command: ManagedCommand, input: object) => Promise<unknown>;
 
@@ -38,8 +39,9 @@ export type CliProviders = {
 export const selectProvider =
   ({ claimed = [], generic }: CliProviders): ProviderSelect =>
   async (repository) => {
-    for (const registration of claimed)
+    for (const registration of claimed) {
       if (await registration.claims(repository)) return registration.load();
+    }
 
     return { ...(await generic()), generic: true };
   };

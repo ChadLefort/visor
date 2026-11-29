@@ -1,12 +1,7 @@
 import { TextAttributes } from '@opentui/core';
 import { selectionColor, usePaneFocused } from '@visor/cli-shared/app/focus';
-import {
-  type CliColor,
-  type Paint,
-  paint,
-  providerColors,
-  useHex,
-} from '@visor/cli-shared/theme/colors';
+import { paint, providerColors, useHex } from '@visor/cli-shared/theme/colors';
+import type { CliColor, Paint } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { NeedsYouItem, NeedsYouState } from '@visor/shared/needs-you';
 

@@ -6,7 +6,8 @@ import { ListFilter } from 'lucide-react';
 import type { FC } from 'react';
 import { DialogTrigger } from 'react-aria-components';
 
-import { FILTER_KINDS, type FilterKind, useHidden } from './calendar-filter';
+import { FILTER_KINDS, useHidden } from './calendar-filter';
+import type { FilterKind } from './calendar-filter';
 import { ITEM_LABELS } from './calendar-items';
 import { CalendarFilterPanel } from './CalendarFilterPanel';
 import { CalendarItemIcon } from './CalendarItemIcon';

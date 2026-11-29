@@ -4,7 +4,8 @@ import type { HomeCard, HomeCardKind } from '@visor/shared/home-cards';
 
 import { serversOptions } from '~/web/servers/queries';
 
-import { type NewCard, nextSystem } from './home-edit';
+import { nextSystem } from './home-edit';
+import type { NewCard } from './home-edit';
 
 export type MissingSource = 'Home Assistant' | 'Beszel';
 

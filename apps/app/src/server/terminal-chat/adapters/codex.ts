@@ -1,7 +1,8 @@
 import { readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
-import { isRecord, type Raw, record, text } from '@visor/shared/json-shape';
+import { isRecord, record, text } from '@visor/shared/json-shape';
+import type { Raw } from '@visor/shared/json-shape';
 
 import {
   cleanUserText,
@@ -27,8 +28,8 @@ import {
   recordModel,
   recordThinkingLevel,
   recordThought,
-  type TranscriptParseState,
 } from './shared';
+import type { TranscriptParseState } from './shared';
 import type {
   ParsedTranscript,
   SubagentListing,
@@ -102,8 +103,13 @@ const collectRolloutFiles = async (root: string): Promise<string[]> => {
         const entries = await readdir(dayDir, { withFileTypes: true }).catch(() => []);
 
         for (const entry of entries) {
-          if (entry.isFile() && entry.name.startsWith('rollout-') && entry.name.endsWith('.jsonl'))
+          if (
+            entry.isFile() &&
+            entry.name.startsWith('rollout-') &&
+            entry.name.endsWith('.jsonl')
+          ) {
             files.push(join(dayDir, entry.name));
+          }
         }
       }
     }
@@ -153,16 +159,18 @@ const codexCandidateMeta = async (filePath: string) => {
       spawn = spawnOf(payload);
     }
 
-    if (!title && entry.type === 'event_msg' && payload.type === 'user_message')
+    if (!title && entry.type === 'event_msg' && payload.type === 'user_message') {
       title = trimTitle(cleanUserText(text(payload.message) || text(payload.text)));
+    }
 
     if (
       !title &&
       entry.type === 'response_item' &&
       payload.type === 'message' &&
       payload.role === 'user'
-    )
+    ) {
       title = trimTitle(cleanUserText(extractTextBlocks(payload.content, CODEX_TEXT_TYPES)));
+    }
   }
 
   return { id, cwd, title, spawn };
@@ -362,8 +370,13 @@ const pushCodexError = (
 
   const previous = state.messages.at(-1);
 
-  if (previous?.role === 'system' && Boolean(previous.error) === error && previous.text === trimmed)
+  if (
+    previous?.role === 'system' &&
+    Boolean(previous.error) === error &&
+    previous.text === trimmed
+  ) {
     return;
+  }
 
   state.messages.push({ id, role: 'system', text: trimmed, ...(error ? { error: true } : {}) });
 };
@@ -376,11 +389,11 @@ const handleEventMsg = (
 ) => {
   const kind = text(payload.type);
 
-  if (kind === 'user_message')
+  if (kind === 'user_message') {
     pushUniqueMessage(state, id, 'user', text(payload.message) || text(payload.text));
-  else if (kind === 'agent_message')
+  } else if (kind === 'agent_message') {
     pushUniqueMessage(state, id, 'assistant', text(payload.message) || text(payload.text));
-  else if (kind === 'agent_reasoning') {
+  } else if (kind === 'agent_reasoning') {
     // The same thought comes again as a `reasoning` response item, which keeps it in the transcript.
     const thought = text(payload.text).trim();
 

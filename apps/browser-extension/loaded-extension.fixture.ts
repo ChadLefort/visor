@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 
-import { type BrowserContext, type CDPSession, expect, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
+import type { BrowserContext, CDPSession, Page } from '@playwright/test';
 
 import { buildExtension } from './build';
 
@@ -24,8 +25,9 @@ export const buildLoadedExtension = async (folder: string, grantFixtureHost: boo
     typeof manifest !== 'object' ||
     'host_permissions' in manifest ||
     !('optional_host_permissions' in manifest)
-  )
+  ) {
     throw new Error('The built manifest no longer asks for optional hosts alone.');
+  }
 
   await Bun.write(
     path,

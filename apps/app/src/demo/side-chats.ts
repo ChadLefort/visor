@@ -129,13 +129,15 @@ export const sideChatReply = (first: string, results: number, owners: number) =>
 
   const next = chat.calls?.[results];
 
-  if (next)
+  if (next) {
     return fauxAssistantMessage([fauxText(next.say), fauxToolCall(next.name, next.args)], {
       stopReason: 'toolUse',
     });
+  }
 
-  if (owners > 1)
+  if (owners > 1) {
     return fauxAssistantMessage(chat.followUp ?? 'Noted. Anything else about this one?');
+  }
 
   return fauxAssistantMessage(chat.answer);
 };

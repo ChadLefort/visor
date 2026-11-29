@@ -1,4 +1,4 @@
-import { type FileDiffMetadata, type SelectedLineRange } from '@pierre/diffs';
+import type { FileDiffMetadata, SelectedLineRange } from '@pierre/diffs';
 
 export const MAX_REVIEW_LINES = 100;
 

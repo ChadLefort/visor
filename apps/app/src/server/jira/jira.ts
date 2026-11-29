@@ -1,6 +1,8 @@
 import type { Context } from '@earendil-works/chord/context';
-import { defineDoc, defineTask, type TaskRuntime } from '@earendil-works/pi-durable';
-import { JIRA_KEY, type JiraBoard, jiraInProgressJql } from '@visor/shared/jira-panel';
+import { defineDoc, defineTask } from '@earendil-works/pi-durable';
+import type { TaskRuntime } from '@earendil-works/pi-durable';
+import { JIRA_KEY, jiraInProgressJql } from '@visor/shared/jira-panel';
+import type { JiraBoard } from '@visor/shared/jira-panel';
 import { record } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { CreateTicket } from '@visor/shared/types';
@@ -144,7 +146,7 @@ const readIssues = async (jira: string, jql: string, signal: AbortSignal) => {
   try {
     ended = await capture([jira, ...jiraArgs(jql)], {
       signal,
-      timeout: 30000,
+      timeout: 30_000,
       maxBuffer: 8 * 1024 * 1024,
     });
   } catch (error) {
@@ -219,11 +221,12 @@ const pollJira = async (
   const issues = await read(runtime.signal);
   const previous = await runtime.snapshot(JiraDoc, runtime.conversationId, context);
 
-  if (issues.length >= JIRA_PAGE_LIMIT)
+  if (issues.length >= JIRA_PAGE_LIMIT) {
     throw new WorkflowControlError(
       'unavailable',
       'Jira result reached the CLI page limit; narrow the query before enabling intake.',
     );
+  }
 
   const waiting = previous?.baseline ? await startNew(issues, previous.seen, intake) : [];
 

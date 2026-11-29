@@ -6,7 +6,8 @@ import { UNCONSTRAINED_AUTHORITY } from '~/server/link/unconstrained-authority.f
 
 import { createAuthority } from './authority';
 import { createCertificates } from './certificates';
-import { createGroupCertificates, type GroupAuthority } from './group';
+import { createGroupCertificates } from './group';
+import type { GroupAuthority } from './group';
 
 const STUDIO = 'https://studio.home.example';
 const LAB = 'https://lab.home.example';

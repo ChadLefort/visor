@@ -1,23 +1,24 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import {
-  DEFAULT_FRAME_LAYOUT,
-  type FrameAlbum,
-  type FrameCard,
-  type FrameEntity,
-  type FrameEntityCatalog,
-  type FrameHistory,
-  type FrameHome,
-  type FrameLayout,
-  type FrameScreen,
-  type FrameSettingsView,
-  type FrameToday,
+import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame';
+import type {
+  FrameAlbum,
+  FrameCard,
+  FrameEntity,
+  FrameEntityCatalog,
+  FrameHistory,
+  FrameHome,
+  FrameLayout,
+  FrameScreen,
+  FrameSettingsView,
+  FrameToday,
 } from '@visor/shared/frame';
 import type { FrameCameras } from '@visor/shared/frame-camera';
 import type { FrameServers } from '@visor/shared/frame-servers';
 
-import { fixtureServer, fixtureVoice, fixtureWeather, type ServerSample } from './sections.fixture';
+import { fixtureServer, fixtureVoice, fixtureWeather } from './sections.fixture';
+import type { ServerSample } from './sections.fixture';
 
 // The site's and docs' screenshots of the frame: the Aperture Science Enrichment Center's frame,
 // made up from end to end, dated from the demo's instant. Nothing here is anyone's real home.

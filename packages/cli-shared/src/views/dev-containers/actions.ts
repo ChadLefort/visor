@@ -1,9 +1,11 @@
 import {
-  type DevWorktree,
   restartContainer,
-  type Stage,
   startContainer,
-  type Started,
+} from '@visor/cli-shared/features/dev-containers/dev-containers';
+import type {
+  DevWorktree,
+  Stage,
+  Started,
 } from '@visor/cli-shared/features/dev-containers/dev-containers';
 import type { ManagedClient } from '@visor/cli-shared/managed/client';
 

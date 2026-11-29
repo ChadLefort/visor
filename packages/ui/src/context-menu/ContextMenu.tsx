@@ -1,17 +1,8 @@
 /* oxlint-disable react-doctor/only-export-components -- The context hook sits beside its provider. */
-import { ChevronRight, type LucideIcon } from 'lucide-react';
-import {
-  createContext,
-  type FC,
-  Fragment,
-  type ReactNode,
-  type Ref,
-  type RefObject,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { ChevronRight } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { createContext, Fragment, useContext, useEffect, useRef, useState } from 'react';
+import type { FC, ReactNode, Ref, RefObject } from 'react';
 import {
   Keyboard,
   Menu,

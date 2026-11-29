@@ -34,8 +34,9 @@ export const createOwnerPhoto = (database: string) => {
       }
     },
     write: async (bytes: Uint8Array) => {
-      if (bytes.byteLength > MAX_PHOTO_BYTES || !photoType(bytes))
+      if (bytes.byteLength > MAX_PHOTO_BYTES || !photoType(bytes)) {
         throw new RequestError('invalid-request', 'Use a PNG, JPEG or WebP photo under 1 MB.');
+      }
 
       await writeFileAtomic(path, bytes);
     },

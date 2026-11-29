@@ -1,12 +1,8 @@
 import type { Context } from '@earendil-works/chord/context';
-import {
-  type Conversation,
-  type ConversationId,
-  defineDoc,
-  type Harness,
-  type Tx,
-} from '@earendil-works/pi-durable';
-import { isChat, type Ticket } from '@visor/shared/types';
+import { defineDoc } from '@earendil-works/pi-durable';
+import type { Conversation, ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
+import { isChat } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import type { FeatureContext } from '~/server/runtime/feature-context';
@@ -77,8 +73,9 @@ export const failUnsettled = ({ root, context }: Store, prefix: string) =>
   root().commit(async (tx) => {
     const { chats } = await tx.doc(SurfaceRepliesDoc, root().id);
 
-    for (const reply of Object.values(chats))
+    for (const reply of Object.values(chats)) {
       if (reply.asked.startsWith(prefix) && !reply.sent && !reply.failed) reply.failed = true;
+    }
   }, context);
 
 export const clearMissed = async (tx: Tx, root: ConversationId, chat: string) => {

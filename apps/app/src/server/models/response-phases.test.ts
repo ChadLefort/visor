@@ -9,7 +9,8 @@ import {
   fauxToolCall,
 } from '@earendil-works/pi-ai/providers/faux';
 
-import { logResponsePhases, type ResponsePhases } from './response-phases';
+import { logResponsePhases } from './response-phases';
+import type { ResponsePhases } from './response-phases';
 
 // A clock that moves 10 ms each time it's read, so every phase has a length to report.
 const ticking = () => {

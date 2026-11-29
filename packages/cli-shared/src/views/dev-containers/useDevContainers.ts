@@ -4,21 +4,22 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { formatDuration } from '@visor/cli-shared/cli/history';
 import {
-  type DevWorktree,
   hasDevcontainerConfig,
   listDevWorktrees,
   runningServices,
-  type Stage,
 } from '@visor/cli-shared/features/dev-containers/dev-containers';
+import type { DevWorktree, Stage } from '@visor/cli-shared/features/dev-containers/dev-containers';
 import { getWorktreePaths } from '@visor/cli-shared/features/worktrees/git';
 import { usePatchState } from '@visor/cli-shared/hooks/usePatchState';
-import { type Failure, splitFailure } from '@visor/cli-shared/managed/containers/failure';
+import { splitFailure } from '@visor/cli-shared/managed/containers/failure';
+import type { Failure } from '@visor/cli-shared/managed/containers/failure';
 import type { View } from '@visor/cli-shared/types/view';
 import { errorMessage } from '@visor/cli-shared/utils/error-message';
 import type { ManagedService } from '@visor/shared/managed-services';
 import { useEffect, useEffectEvent } from 'react';
 
-import { type DevContainerAction, performAction, stagesFor } from './actions';
+import { performAction, stagesFor } from './actions';
+import type { DevContainerAction } from './actions';
 
 type DevContainerStep =
   | 'loading'
@@ -180,8 +181,9 @@ export const useDevContainers = ({ onBack, onNavigate }: UseDevContainersOptions
 
     if (worktree.mode === 'host') return update({ step: 'host', selected: worktree });
 
-    if (worktree.mode === 'container')
+    if (worktree.mode === 'container') {
       return update({ step: 'manage', selected: worktree, flash: '', notes: [] });
+    }
 
     beginStart(worktree);
   };
@@ -203,12 +205,13 @@ export const useDevContainers = ({ onBack, onNavigate }: UseDevContainersOptions
 
     if (value === 'start') return beginStart(worktree);
 
-    if (value === 'restart')
+    if (value === 'restart') {
       return void run(
         { kind: 'restart', services: runningServices(worktree.status) },
         worktree,
         '',
       );
+    }
 
     if (value === 'stop') return void run({ kind: 'stop' }, worktree, '');
 
@@ -228,8 +231,9 @@ export const useDevContainers = ({ onBack, onNavigate }: UseDevContainersOptions
     created: ({ name, baseRef }: { name: string; baseRef: string }) =>
       beginStart({ name, path: join(worktreesRoot, name), branch: name, mode: 'new' }, baseRef),
     startGeneric: () => {
-      if (state.selected)
+      if (state.selected) {
         void run({ kind: 'start', services: state.services }, state.selected, state.baseRef);
+      }
     },
     remove: () => {
       if (state.selected) void run({ kind: 'remove' }, state.selected, '');

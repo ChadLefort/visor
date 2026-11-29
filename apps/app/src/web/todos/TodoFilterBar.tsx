@@ -6,11 +6,13 @@ import { RadioGroup } from 'react-aria-components';
 
 import { ProjectIcon } from '~/web/chats/projects/ProjectIcon';
 import { useDashboardPart } from '~/web/data/dashboard';
-import { FilterMenu, type MenuOption } from '~/web/shared/filters/FilterMenu';
+import { FilterMenu } from '~/web/shared/filters/FilterMenu';
+import type { MenuOption } from '~/web/shared/filters/FilterMenu';
 import { SidebarSearch } from '~/web/shared/SidebarSearch';
 
 import type { WorkState } from './todo-filters';
-import { TODO_SEARCH, type TodoFilterControls } from './useTodoFilters';
+import { TODO_SEARCH } from './useTodoFilters';
+import type { TodoFilterControls } from './useTodoFilters';
 
 const STATES: readonly { id: WorkState; label: string }[] = [
   { id: 'not-started', label: 'Not started' },

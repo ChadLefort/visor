@@ -5,11 +5,11 @@ import {
   Clock,
   Container,
   ListTodo,
-  type LucideIcon,
   Server,
   ShieldAlert,
   Video,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { FC } from 'react';
 
 import { FrameIcon, WeatherIcon } from './FrameIcon';
@@ -38,8 +38,9 @@ type CardIconProps = {
 export const CardIcon: FC<CardIconProps> = ({ card, kind, condition, size = 14 }) => {
   if (card.icon) return <FrameIcon name={card.icon} size={size} />;
 
-  if (card.kind.startsWith('weather-'))
+  if (card.kind.startsWith('weather-')) {
     return <WeatherIcon condition={condition ?? 'partlycloudy'} size={size} />;
+  }
 
   const Icon =
     card.kind === 'entity' ? KINDS[kind ?? 'switch'].icon : (CARD_ICONS[card.kind] ?? Clock);

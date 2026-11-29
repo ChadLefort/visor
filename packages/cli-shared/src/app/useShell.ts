@@ -92,11 +92,13 @@ const useShellKeys = ({ sections, section, railless, select, exit, leader }: She
     const index = sections.indexOf(section);
     const shortcut = sections.find((item) => item.key === event.name);
 
-    if (event.name === 'j' || event.name === 'down')
+    if (event.name === 'j' || event.name === 'down') {
       return select(sections[Math.min(index + 1, sections.length - 1)] ?? section);
+    }
 
-    if (event.name === 'k' || event.name === 'up')
+    if (event.name === 'k' || event.name === 'up') {
       return select(sections[Math.max(index - 1, 0)] ?? section);
+    }
 
     if (PANE_KEYS.has(event.name) || isPaneKey(event)) return focusPane(true);
 
@@ -114,8 +116,9 @@ const useShellKeys = ({ sections, section, railless, select, exit, leader }: She
       useInputLockStore.getState().locked ||
       isWhichKeyActive() ||
       isLeaderKey(event.name)
-    )
+    ) {
       return false;
+    }
 
     // A view mounted after the shell hears keys after it, so a key the shell takes stops here.
     if (!isPaneFocused()) {

@@ -57,8 +57,9 @@ test('a server card opens its last hour, and back comes to the tab', async ({
   await page.getByRole('button', { name: /^atlas, Up 12 days$/ }).tap();
   await expect(page.getByRole('heading', { level: 1, name: 'atlas' })).toBeVisible();
 
-  for (const title of ['Now', 'CPU', 'Memory', 'Network', 'Disk I/O'])
+  for (const title of ['Now', 'CPU', 'Memory', 'Network', 'Disk I/O']) {
     await expect(page.getByRole('region', { name: title, exact: true })).toBeVisible();
+  }
 
   await expect(page.getByRole('region', { name: 'Now' })).toContainText('Disk81%205 of 254 GB');
 

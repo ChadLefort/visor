@@ -32,8 +32,8 @@ export const LiveVideo = ({
 
     element.srcObject = stream;
     // Muted video may play without a touch; if this WebView still wants one, the button asks.
-    element.play().catch((reason: unknown) => {
-      if (playBlocked(reason)) setBlocked(true);
+    element.play().catch((error: unknown) => {
+      if (playBlocked(error)) setBlocked(true);
     });
 
     return () => {

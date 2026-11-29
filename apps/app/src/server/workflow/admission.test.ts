@@ -21,14 +21,8 @@ import { PlanningSourcesSchema } from '~/server/planning/sources';
 import { readTranscript } from '~/server/runtime/snapshot/snapshot';
 import type { Workspaces } from '~/server/workspaces/managed';
 
-import {
-  BoardDoc,
-  ItemDoc,
-  requireItem,
-  type StoredItem,
-  userText,
-  WorkspaceDoc,
-} from './documents';
+import { BoardDoc, ItemDoc, requireItem, userText, WorkspaceDoc } from './documents';
+import type { StoredItem } from './documents';
 import { createEngine } from './engine';
 import { createSendNow } from './send-now';
 

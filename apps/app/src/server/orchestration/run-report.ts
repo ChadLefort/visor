@@ -1,23 +1,22 @@
 import type { Context } from '@earendil-works/chord/context';
-import { type Conversation, defineTask, type Tx } from '@earendil-works/pi-durable';
+import { defineTask } from '@earendil-works/pi-durable';
+import type { Conversation, Tx } from '@earendil-works/pi-durable';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
 import { canCarryOn, runWaitingWords } from '@visor/shared/orchestration';
 import { RequestError } from '@visor/shared/responses';
-import {
-  hasStages,
-  type LinkedWaiting,
-  type Message,
-  type RunState,
-  type TicketState,
-} from '@visor/shared/types';
-import { fallbackStageName, findStage, type WorkflowOf } from '@visor/shared/workflow-config';
+import { hasStages } from '@visor/shared/types';
+import type { LinkedWaiting, Message, RunState, TicketState } from '@visor/shared/types';
+import { fallbackStageName, findStage } from '@visor/shared/workflow-config';
+import type { WorkflowOf } from '@visor/shared/workflow-config';
 
 import { clip } from '~/server/chats/text';
 import { lastAssistantText, pendingQuestion } from '~/server/chats/turn-end';
 import { abortTask } from '~/server/runtime/harness';
-import { requireItem, type StoredItem } from '~/server/workflow/documents';
+import { requireItem } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 
-import { noteRuns, RUN_REPORT_ENTRY, runCopy, SplitDoc, type StoredRun } from './documents';
+import { noteRuns, RUN_REPORT_ENTRY, runCopy, SplitDoc } from './documents';
+import type { StoredRun } from './documents';
 import type { RunWatchInput } from './split';
 
 export type RunRead = { ticket: TicketState; messages: Message[] };
@@ -328,8 +327,9 @@ const settled = async ({ dependencies, input, orchestrator, look, context }: Wat
     await markReported(orchestrator, input.run, look.mark, context);
   }
 
-  if (!input.instance && look.mark !== GONE.mark)
+  if (!input.instance && look.mark !== GONE.mark) {
     await dependencies.noteRunState(input.run, look.state);
+  }
 
   // Handed back, it has nothing more to say until it's sent more work, which watches it again.
   return look.state !== 'handed-back' && look.mark !== GONE.mark;
@@ -390,14 +390,20 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
 
         const stored = await dependencies.stored(orchestrator, run);
 
-        if (!stored.item || !stored.run || !watching(stored.item, stored.run, Boolean(stored.chat)))
+        if (
+          !stored.item ||
+          !stored.run ||
+          !watching(stored.item, stored.run, Boolean(stored.chat))
+        ) {
           return finish('done');
+        }
 
         if (!look) return sleep(now + idlePoll);
 
         if (look.state === 'working') {
-          if (stored.run.state !== 'working' || stored.run.note !== look.note)
+          if (stored.run.state !== 'working' || stored.run.note !== look.note) {
             await orchestrator.commit((tx) => record(tx, orchestrator, run, look), context);
+          }
 
           // One on another instance is looked at again after a while; one here once it settles.
           const idle = !instance && (await dependencies.waitForIdle(run, idlePoll, context));
@@ -412,8 +418,9 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
         if (seen === 'moved') return finish('moved');
 
         // Nothing new: a run that handed back already said so, and its watch is over.
-        if (stored.run.reported === seen.mark)
+        if (stored.run.reported === seen.mark) {
           return seen.state === 'handed-back' ? finish('settled') : sleep(now + idlePoll);
+        }
 
         const more = await settled({
           dependencies,

@@ -18,7 +18,8 @@ import { createLinkedRecords } from '~/server/planning/linked-records';
 import { settleChat } from '~/server/runtime/application.fixture';
 
 import { goingOn, keysOn, random, words } from './start-checks.fixture';
-import { cleanups, closeTodos, type Fixture, fixture, pressFailing } from './todos.fixture';
+import { cleanups, closeTodos, fixture, pressFailing } from './todos.fixture';
+import type { Fixture } from './todos.fixture';
 
 afterEach(closeTodos);
 
@@ -274,8 +275,9 @@ const checkStarts = async (world: World, pressed: Awaited<ReturnType<typeof play
   if (!pressed) fail(`(b) ${made.join(', ')} started without a press`);
   else if (pressed.failing === 'before') fail(`(b) a failed start ran ${made.join(', ')}`);
   else if (made.length > 1) fail(`(a) one press started ${made.length} runs`);
-  else if (pressed.before.length)
+  else if (pressed.before.length) {
     fail(`(a) a press started ${made[0]} beside ${pressed.before.map(({ key }) => key)}`);
+  }
 
   for (const key of made) {
     count(world, `started ${key.split('-')[0]}`);
@@ -285,9 +287,11 @@ const checkStarts = async (world: World, pressed: Awaited<ReturnType<typeof play
 };
 
 const checkTodos = async (world: World) => {
-  for (const todo of await world.app.app.todos.listTodos(world.app.owner))
-    if (todo.ownerWrote && !wroteOn(world, todo.id).has(words(todo)))
+  for (const todo of await world.app.app.todos.listTodos(world.app.owner)) {
+    if (todo.ownerWrote && !wroteOn(world, todo.id).has(words(todo))) {
       fail(`(c) ${todo.id} is marked the owner's, but they didn't write "${words(todo)}"`);
+    }
+  }
 
   const live = await goingOn(world.app.app);
 
@@ -295,8 +299,9 @@ const checkTodos = async (world: World) => {
     const answer = await world.app.request(`/api/todos/${run.todo}/progress`, world.app.cookie);
     const { state } = (await answer.json()) as { state: string };
 
-    if (state !== 'in-progress' && state !== 'needs-you')
+    if (state !== 'in-progress' && state !== 'needs-you') {
       fail(`(d) ${run.key} runs for ${run.todo}, which says ${state}`);
+    }
   }
 };
 
@@ -376,7 +381,7 @@ const SEEDS = (Bun.env.TODO_START_SEEDS ?? '20261117').split(',').map(Number);
 const RUNS = 4;
 const STEPS = 40;
 
-for (const seed of SEEDS)
+for (const seed of SEEDS) {
   test(`every kind of Start holds its invariants through random steps, seed ${seed}`, async () => {
     const seen = new Map<string, number>();
 
@@ -396,6 +401,8 @@ for (const seed of SEEDS)
       'returned',
       'start failed before',
       'start failed after',
-    ])
+    ]) {
       expect(seen.get(outcome) ?? 0).toBeGreaterThan(0);
+    }
   }, 600_000);
+}

@@ -1,13 +1,8 @@
 import type { Page } from '@playwright/test';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import type { JiraBoard } from '@visor/shared/jira-panel';
-import {
-  expect,
-  fakeBackend,
-  type OpenFixture,
-  sheetSettled,
-  test,
-} from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 import { z } from 'zod';
 
 import { demoJiraRest } from '~/demo/integrations';
@@ -211,8 +206,8 @@ test.describe('the board picker with Vim on', () => {
       const field = popover.querySelector('.picker-search');
       const outer = getComputedStyle(popover);
       const style = field && getComputedStyle(field);
-      const border = parseFloat(outer.borderTopWidth);
-      const inner = parseFloat(outer.borderTopLeftRadius) - border;
+      const border = Number.parseFloat(outer.borderTopWidth);
+      const inner = Number.parseFloat(outer.borderTopLeftRadius) - border;
 
       return {
         inner: `${inner}px`,
@@ -425,8 +420,9 @@ const watchZones = (page: Page) =>
     const seen = new Set<string>();
 
     new MutationObserver(() => {
-      for (const zone of document.querySelectorAll('.jira-drop-zone'))
+      for (const zone of document.querySelectorAll('.jira-drop-zone')) {
         seen.add(zone.textContent ?? '');
+      }
     }).observe(document.body, { childList: true, subtree: true });
 
     Object.assign(window, { zonesSeen: () => [...seen] });
@@ -692,8 +688,9 @@ test.describe('sub-tasks on the board', () => {
         if (
           request.method === 'POST' &&
           new URL(request.url).pathname === '/api/jira/issues/TEST-453/transitions'
-        )
+        ) {
           await held;
+        }
 
         return backend.handleRequest(request);
       },
@@ -787,8 +784,9 @@ const crowdedRest: JiraRest = {
 
     return {
       issues: issues.map((item) => {
-        if (item.key === 'TEST-424')
+        if (item.key === 'TEST-424') {
           return { ...item, fields: { ...item.fields, summary: 'Tidy' } };
+        }
 
         if (item.key !== 'TEST-450' && item.key !== 'TEST-453') return item;
 
@@ -903,8 +901,9 @@ const openMapping = async (
     async (request) => {
       const { pathname } = new URL(request.url);
 
-      if (pathname === '/fixture-appearance' || pathname === '/api/appearance')
+      if (pathname === '/fixture-appearance' || pathname === '/api/appearance') {
         return Response.json(appearance);
+      }
 
       return backend.handleRequest(request);
     },
@@ -932,11 +931,12 @@ const dragCard = async (page: Page, status: string, place: string) => {
   await page.mouse.move(from.x + 12, from.y + from.height / 2);
   await page.mouse.down();
 
-  for (const step of [0.2, 0.5, 0.8, 1])
+  for (const step of [0.2, 0.5, 0.8, 1]) {
     await page.mouse.move(
       from.x + 12 + (to.x + to.width / 2 - from.x - 12) * step,
       from.y + from.height / 2 + (to.y + to.height / 2 - from.y - from.height / 2) * step,
     );
+  }
 
   await page.mouse.up();
 };
@@ -1148,7 +1148,7 @@ const boardLayout = (page: Page) =>
     };
   });
 
-for (const width of [1280, 390])
+for (const width of [1280, 390]) {
   test(`the board lands where its skeleton stood, as many cards in each column as last time, at ${width}px`, async ({
     page,
     openFixture,
@@ -1200,6 +1200,7 @@ for (const width of [1280, 390])
       resolve();
     }
   });
+}
 
 const searchLayout = (page: Page) =>
   page.evaluate(() =>
@@ -1213,7 +1214,7 @@ const searchLayout = (page: Page) =>
     ),
   );
 
-for (const width of [1280, 390])
+for (const width of [1280, 390]) {
   test(`search results land where their skeleton stood, the status menu over a card of rows, at ${width}px`, async ({
     page,
     openFixture,
@@ -1249,3 +1250,4 @@ for (const width of [1280, 390])
       resolve();
     }
   });
+}

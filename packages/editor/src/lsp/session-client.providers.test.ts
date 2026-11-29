@@ -109,7 +109,7 @@ test('the client answers what the server asks of it, and leaves replies that men
   expect(result[0].inlayHints.parameterNames.enabled).toBe('literals');
   expect(result[1]).toBeNull();
 
-  for (const name of ['workspace/configuration', 'client/registerCapability'])
+  for (const name of ['workspace/configuration', 'client/registerCapability']) {
     expect(
       answerToServer(
         JSON.stringify({
@@ -119,4 +119,5 @@ test('the client answers what the server asks of it, and leaves replies that men
         }),
       ),
     ).toBeUndefined();
+  }
 });

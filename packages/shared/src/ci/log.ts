@@ -5,7 +5,7 @@ export type LogSection = { step: string; lines: string[] };
 const PREFIX = /^[^\t]*\t([^\t]*)\t/;
 
 // Each step's first line starts with a byte-order mark, and gh prints colors in caret form (^[[36;1m).
-const clean = (line: string) => line.replace(/^\uFEFF/, '').replace(/\^\[\[[0-9;]*m/g, '');
+const clean = (line: string) => line.replace(/^\uFEFF/, '').replaceAll(/\^\[\[[0-9;]*m/g, '');
 
 export const logSections = (text: string): LogSection[] => {
   const sections: LogSection[] = [];
@@ -16,9 +16,9 @@ export const logSections = (text: string): LogSection[] => {
     const raw = prefix ? line.slice(prefix[0].length) : line;
     const current = sections.at(-1);
 
-    if (current?.step === step && !(prefix && raw.startsWith('\uFEFF')))
+    if (current?.step === step && !(prefix && raw.startsWith('\uFEFF'))) {
       current.lines.push(clean(raw));
-    else sections.push({ step, lines: [clean(raw)] });
+    } else sections.push({ step, lines: [clean(raw)] });
   }
 
   return sections.filter((section) => section.lines.some((line) => line.trim()));

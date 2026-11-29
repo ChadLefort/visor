@@ -5,7 +5,8 @@ import * as z from 'zod/mini';
 import { cancelPicker } from '../capture/picker';
 import { logFailure } from '../log';
 import { visorOrigin } from '../origins';
-import { type Binding, BindingSchema, conversationTitle } from '../protocol';
+import { BindingSchema, conversationTitle } from '../protocol';
+import type { Binding } from '../protocol';
 import type { Authority } from './authority';
 import type { Backend } from './backend';
 import { createStorageWriter } from './storage';
@@ -54,10 +55,11 @@ export const createConnections = (
 
     let look = { text: '', color: palette.teal, title: 'Visor' };
 
-    if (entries.has(tabId))
+    if (entries.has(tabId)) {
       look = control
         ? { text: 'Ctrl', color: palette.yellow, title: `Visor: agent control is on for ${title}` }
         : { text: 'Visor', color: palette.teal, title: `Visor: connected to ${title}` };
+    }
 
     await Promise.all([
       api.action.setBadgeText({ tabId, text: look.text }),
@@ -155,8 +157,9 @@ export const createConnections = (
       if (
         !hasOrigin(source.url, binding.sourceOrigin) ||
         (source.pendingUrl && !hasOrigin(source.pendingUrl, binding.sourceOrigin))
-      )
+      ) {
         return false;
+      }
 
       await backend.assertPairing(binding.pairingId);
 
@@ -215,8 +218,9 @@ export const createConnections = (
   const assertCurrent = async (entry: ConnectionEntry) => {
     const assertAuthority = entryAuthority(entry);
 
-    if ((await get(entry.binding.tabId)) !== entry)
+    if ((await get(entry.binding.tabId)) !== entry) {
       throw new Error('The connection changed. Reconnect and try again.');
+    }
 
     assertAuthority();
   };
@@ -242,8 +246,9 @@ export const createConnections = (
 
     const source = await api.tabs.get(tabId);
 
-    if (!source.url || source.pendingUrl)
+    if (!source.url || source.pendingUrl) {
       throw new Error('Choose a loaded HTTP or HTTPS source page.');
+    }
 
     const sourceOrigin = captureOrigin(source.url);
     const conversation = await backend.destination(origin, key, pairing.id, receiverId);
@@ -261,8 +266,9 @@ export const createConnections = (
       error: null,
     };
 
-    if (!(await valid(entry.binding)) || !lease.current())
+    if (!(await valid(entry.binding)) || !lease.current()) {
       throw new Error('The connection changed while connecting. Try again.');
+    }
 
     assertPairing();
     entries.set(tabId, entry);

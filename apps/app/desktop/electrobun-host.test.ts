@@ -208,8 +208,9 @@ test("a new window for this Mac's or an instance's page loads here, and what the
     `${origin}/api/uploads/upload-1`,
     `${tower.url}/api/tickets/PROJ-1/artifacts/report`,
     'https://example.com/page',
-  ])
+  ]) {
     emit(events, `new-window-open-${webview.id}`, { data: { detail: { url } } });
+  }
 
   expect(webview.loads.slice(before)).toEqual([`${origin}/chat/abc`, `${tower.url}/settings`]);
   expect(external).toEqual([
@@ -238,12 +239,13 @@ test("a switch to an instance's one-time sign-in loads in the window, and no oth
 
   external.length = 0;
 
-  for (const page of [signIn, '/api/tickets/PROJ-1/artifacts/report'])
+  for (const page of [signIn, '/api/tickets/PROJ-1/artifacts/report']) {
     emit(events, `host-message-${webview.id}`, {
       data: {
         detail: { token: homeToken(options), kind: 'switch', payload: { url: tower.url, page } },
       },
     });
+  }
 
   expect(webview.loads.slice(before)).toEqual([`${tower.url}${signIn}`, `${tower.url}/`]);
   expect(external).toEqual([]);

@@ -43,8 +43,12 @@ type IconCandidate = { path: string; rank: number[] };
 const iconCandidate = (path: string): IconCandidate | undefined => {
   const parts = path.split('/');
 
-  if (parts.length > MAX_ICON_DEPTH || parts.some((part) => !part || part === '.' || part === '..'))
+  if (
+    parts.length > MAX_ICON_DEPTH ||
+    parts.some((part) => !part || part === '.' || part === '..')
+  ) {
     return undefined;
+  }
 
   const name = parts.at(-1) ?? '';
   const nameRank = ICON_NAMES.indexOf(name);

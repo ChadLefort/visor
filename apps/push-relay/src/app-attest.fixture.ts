@@ -1,11 +1,7 @@
 import 'reflect-metadata';
 
-import {
-  BasicConstraintsExtension,
-  Extension,
-  type X509Certificate,
-  X509CertificateGenerator,
-} from '@peculiar/x509';
+import { BasicConstraintsExtension, Extension, X509CertificateGenerator } from '@peculiar/x509';
+import type { X509Certificate } from '@peculiar/x509';
 import type { ApnsEnvironment } from '@visor/shared/push';
 import { encode } from 'cborg';
 

@@ -9,7 +9,8 @@ import {
 } from '@visor/shared/ci/view';
 import { PULL_REQUEST_URL } from '@visor/shared/github';
 import { ERROR_STATUS } from '@visor/shared/responses';
-import { type Context as RouteContext, Hono } from 'hono';
+import { Hono } from 'hono';
+import type { Context as RouteContext } from 'hono';
 import * as z from 'zod/mini';
 
 import type { ApiEnv } from '~/lib/http/middleware.server';
@@ -32,8 +33,9 @@ type Read = (context: Context, query: CiQuery) => Promise<unknown>;
 const numericId = (raw: string) => {
   const id = Number(raw);
 
-  if (!/^[1-9]\d{0,15}$/.test(raw) || !Number.isSafeInteger(id))
+  if (!/^[1-9]\d{0,15}$/.test(raw) || !Number.isSafeInteger(id)) {
     throw new CiViewError('invalid-request', 'CI IDs must be canonical positive safe integers.');
+  }
 
   return id;
 };
@@ -79,11 +81,12 @@ const readQuery = (params: URLSearchParams, ci: boolean): CiQuery => {
     new Set(names).size !== names.length ||
     (pull !== undefined && !PULL_REQUEST_URL.test(pull)) ||
     (refresh !== null && refresh !== '1')
-  )
+  ) {
     throw new CiViewError(
       'invalid-request',
       'Only a pull=<pull request URL> and refresh=1 are supported.',
     );
+  }
 
   return { pull, refresh: refresh === '1' };
 };

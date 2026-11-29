@@ -140,7 +140,7 @@ export const OIDC_PRESETS: readonly OidcPreset[] = [
 ] as const;
 
 export const oidcPreset = (id: OidcPresetId): OidcPreset =>
-  OIDC_PRESETS.find((preset) => preset.id === id) ?? OIDC_PRESETS[OIDC_PRESETS.length - 1]!;
+  OIDC_PRESETS.find((preset) => preset.id === id) ?? OIDC_PRESETS.at(-1)!;
 
 const WELL_KNOWN = '/.well-known/openid-configuration';
 

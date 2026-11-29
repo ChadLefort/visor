@@ -230,8 +230,9 @@ const runUnprompted = async (
 ) => {
   const modes = sessionModes(connection.getSessionState(sessionId));
 
-  if (modes?.currentModeId !== YOLO && modes?.availableModes.some(({ id }) => id === YOLO))
+  if (modes?.currentModeId !== YOLO && modes?.availableModes.some(({ id }) => id === YOLO)) {
     await connection.setMode(sessionId, YOLO, signal);
+  }
 };
 
 const openLive = async (

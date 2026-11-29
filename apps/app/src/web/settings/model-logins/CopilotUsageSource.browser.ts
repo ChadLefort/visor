@@ -4,11 +4,11 @@ import type { SettingsSnapshot } from '@visor/shared/settings';
 import {
   expect,
   fakeBackend,
-  type OpenFixture,
   sheetAtRest,
   sheetSettled,
   test,
 } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
@@ -48,8 +48,9 @@ const openCopilotMenu = async (
 
     if (pathname === '/api/settings') return Response.json(snapshot);
 
-    if (pathname === '/api/setup/models')
+    if (pathname === '/api/setup/models') {
       return Response.json({ providers: [copilot], models: [] });
+    }
 
     if (pathname === '/api/usage') return Response.json([]);
 

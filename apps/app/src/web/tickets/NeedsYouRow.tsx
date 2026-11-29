@@ -1,12 +1,14 @@
 import { useLocation } from '@tanstack/react-router';
 import type { LinkMember } from '@visor/shared/link';
-import { needPage, type NeedsYouItem } from '@visor/shared/needs-you';
+import { needPage } from '@visor/shared/needs-you';
+import type { NeedsYouItem } from '@visor/shared/needs-you';
 import type { NeedDismissalMode } from '@visor/shared/needs-you-dismissals';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { InstanceMark } from '@visor/ui/InstanceMark';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { type FC, type RefObject, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { FC, RefObject } from 'react';
 import { GridListItem } from 'react-aria-components';
 
 import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';

@@ -13,7 +13,7 @@ const options: {
 
 const os = await import('node:os');
 
-mock.module('node:os', () => ({ ...os, loadavg: () => [options.busy ? 100000 : 0, 0, 0] }));
+mock.module('node:os', () => ({ ...os, loadavg: () => [options.busy ? 100_000 : 0, 0, 0] }));
 mock.module('./build', () => ({
   root: options.root,
   buildApp: async () => {

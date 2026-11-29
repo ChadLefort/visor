@@ -9,9 +9,8 @@ import {
   INSTRUCTIONS_LIMIT,
   INSTRUCTIONS_NAMES,
   InstructionsChangeSchema,
-  type InstructionsFile,
-  type InstructionsName,
 } from '@visor/shared/instructions';
+import type { InstructionsFile, InstructionsName } from '@visor/shared/instructions';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 
 const logger = getLogger(['visor', 'instructions']);
@@ -56,8 +55,9 @@ const saveFailure = (error: unknown) => {
 
   if (code === 'ENOENT') return "its folder doesn't exist";
 
-  if (code === 'EACCES' || code === 'EPERM' || code === 'EROFS')
+  if (code === 'EACCES' || code === 'EPERM' || code === 'EROFS') {
     return "Visor doesn't have permission to write it";
+  }
 
   return error instanceof Error ? error.message : 'the write failed';
 };

@@ -1,6 +1,7 @@
 import { Button, IconButton, Modal } from '@visor/ui/controls';
 import { MoveUpRight, PenLine, Square, Undo2, X } from 'lucide-react';
-import { type FC, type PointerEvent, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FC, PointerEvent } from 'react';
 import {
   Dialog,
   Heading,
@@ -10,7 +11,8 @@ import {
 } from 'react-aria-components';
 
 import { drawMark, drawOutline } from './compose';
-import { type Mark, markPick, type PendingPick } from './picks';
+import { markPick } from './picks';
+import type { Mark, PendingPick } from './picks';
 
 const TOOLS = [
   { id: 'arrow', label: 'Arrow', icon: MoveUpRight },

@@ -1,5 +1,7 @@
-import { FRAME_GRID, type FrameCard } from '@visor/shared/frame';
-import { type CardSize, CHIPS_CELL } from '@visor/shared/frame-cards';
+import { FRAME_GRID } from '@visor/shared/frame';
+import type { FrameCard } from '@visor/shared/frame';
+import { CHIPS_CELL } from '@visor/shared/frame-cards';
+import type { CardSize } from '@visor/shared/frame-cards';
 import { centerOffset } from '@visor/shared/frame-layout';
 import { lightSteps } from '@visor/shared/frame-lights';
 import type { CSSProperties } from 'react';
@@ -77,8 +79,9 @@ const WeatherCard = ({ card, size, opens, weather }: WeatherCardProps) => {
 
   if (card.kind === 'weather-now') return <weather.WeatherNow size={size} opens={opens} />;
 
-  if (card.kind === 'weather-hourly')
+  if (card.kind === 'weather-hourly') {
     return <weather.WeatherHours size={size} {...label} opens={opens} />;
+  }
 
   return <weather.WeatherDays {...label} opens={opens} />;
 };
@@ -106,11 +109,13 @@ const ScreenCard = ({ card, size, tab, onView, weather, servers }: ScreenCardPro
   const opens = { tab, onView };
   const label = { title: card.title, icon: card.icon };
 
-  if (WEATHER.has(card.kind))
+  if (WEATHER.has(card.kind)) {
     return weather ? <WeatherCard card={card} size={size} opens={opens} weather={weather} /> : null;
+  }
 
-  if (SERVERS.has(card.kind))
+  if (SERVERS.has(card.kind)) {
     return servers ? <ServersCard card={card} size={size} opens={opens} servers={servers} /> : null;
+  }
 
   switch (card.kind) {
     case 'needs':

@@ -154,7 +154,9 @@ const nodeOf = async (name: string): Promise<Node> => {
   const path = join(ROOT, `node_modules/lucide-react/dist/esm/icons/${name}.mjs`);
   const alias = /export \{ default \} from '\.\/([\w-]+)\.mjs'/.exec(await Bun.file(path).text());
 
-  if (alias?.[1]) return nodeOf(alias[1]);
+  if (alias?.[1]) {
+    return nodeOf(alias[1]);
+  }
 
   const module = await import(path);
 
@@ -195,7 +197,9 @@ const formatted = async (path: string, text: string) => {
     child.exited,
   ]);
 
-  if (code !== 0) throw new Error(`bun fmt failed on ${path}: ${error}`);
+  if (code !== 0) {
+    throw new Error(`bun fmt failed on ${path}: ${error}`);
+  }
 
   return out;
 };
@@ -214,7 +218,7 @@ ${owner.map(({ name }) => `  '${name}',`).join('\n')}
 `;
 
   const icons = `${header}
-import { FRAME_ICON_NAMES } from './frame-icon-names';
+import type { FRAME_ICON_NAMES } from './frame-icon-names';
 
 ${LICENSE}
 
@@ -317,8 +321,9 @@ export const frameIconFiles = async (): Promise<Record<string, string>> => {
   );
 };
 
-if (import.meta.main)
+if (import.meta.main) {
   for (const [path, text] of Object.entries(await frameIconFiles())) {
     await Bun.write(join(ROOT, path), text);
     console.log(`Wrote ${path}`);
   }
+}

@@ -29,7 +29,9 @@ const select = async (page: Page, scenario: string) => {
 const capture = async (page: Page, name: string) => {
   const directory = process.env.BATCH_SCREENSHOT_DIR;
 
-  if (!directory) return;
+  if (!directory) {
+    return;
+  }
 
   await batch(page).evaluate((element) => element.scrollIntoView({ block: 'center' }));
   await page.screenshot({ path: `${directory}/${name}.png` });
@@ -98,8 +100,9 @@ test.describe('at 1100px', () => {
       .toBe(true);
     expect(
       await page.locator('.edit-diff').evaluate((diff) => {
-        const panel = document.body.appendChild(document.createElement('span'));
+        const panel = document.createElement('span');
 
+        document.body.append(panel);
         panel.style.background = 'var(--panel)';
 
         const expected = getComputedStyle(panel).backgroundColor;

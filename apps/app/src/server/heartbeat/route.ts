@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 
-import { type ApiEnv, parsedBody } from '~/lib/http/middleware.server';
+import { parsedBody } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import { parseHeartbeatInput } from '~/server/heartbeat/documents';
 
 import type { createHeartbeatService } from './service';

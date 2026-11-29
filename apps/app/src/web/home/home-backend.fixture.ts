@@ -4,7 +4,8 @@ import type { HomeCard } from '@visor/shared/home-cards';
 import type { ServerCard, ServersOverview } from '@visor/shared/integrations/beszel';
 import type { LinkedNow } from '@visor/shared/link';
 import type { NeedDismissal } from '@visor/shared/needs-you-dismissals';
-import { type Todo, TodoInputSchema } from '@visor/shared/todo-list';
+import { TodoInputSchema } from '@visor/shared/todo-list';
+import type { Todo } from '@visor/shared/todo-list';
 import type { Ticket } from '@visor/shared/types';
 import type { ViewId } from '@visor/shared/views';
 
@@ -35,14 +36,16 @@ const ticket = (key: string, status: Ticket['status'], updatedAt: string): Ticke
 });
 
 const wordier = (ticket: Ticket): Ticket => {
-  if (ticket.key === 'PROJ-1')
+  if (ticket.key === 'PROJ-1') {
     return {
       ...ticket,
       question: 'Should the retry wait for the queue to drain before it starts?',
     };
+  }
 
-  if (ticket.key === 'PROJ-2')
+  if (ticket.key === 'PROJ-2') {
     return { ...ticket, blocker: 'The staging database refused the migration with a lock timeout' };
+  }
 
   return ticket;
 };
@@ -339,13 +342,15 @@ export const homeBackend = ({
       return Response.json(current.needDismissals);
     }
 
-    if (path === '/api/home-assistant/weather')
+    if (path === '/api/home-assistant/weather') {
       return Response.json({
         weather: weather ? { temperature: 62.4, unit: '°F', condition: 'partlycloudy' } : null,
       });
+    }
 
-    if (path === '/api/home-assistant/forecast')
+    if (path === '/api/home-assistant/forecast') {
       return Response.json({ forecast: weather ? forecastFixture(Date.now()) : null });
+    }
 
     if (path === '/api/servers') return Response.json(servers);
 

@@ -8,12 +8,12 @@ import {
   createKeyReader,
   isModifierOnly,
   keyLabel,
-  type KeyPress,
   matchesAction,
   pressedChord,
   setDesktopKeys,
   setKeybindings,
 } from './keymap';
+import type { KeyPress } from './keymap';
 
 afterEach(() => setKeybindings({}));
 

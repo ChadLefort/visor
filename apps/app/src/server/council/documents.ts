@@ -1,5 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
-import { type ConversationId, defineDoc, type DocumentReader } from '@earendil-works/pi-durable';
+import { defineDoc } from '@earendil-works/pi-durable';
+import type { ConversationId, DocumentReader } from '@earendil-works/pi-durable';
 import type { CouncilMember, CouncilProposal, CouncilRun } from '@visor/shared/council';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';

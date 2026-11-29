@@ -1,7 +1,9 @@
 // oxlint-disable-next-line react-doctor/prefer-dynamic-import -- Only LogEditor uses this, the lazy chunk LogView loads.
-import { type Range, StateField, Text } from '@codemirror/state';
+import { StateField, Text } from '@codemirror/state';
+import type { Range } from '@codemirror/state';
 // oxlint-disable-next-line react-doctor/prefer-dynamic-import -- Only LogEditor uses this, the lazy chunk LogView loads.
-import { Decoration, type DecorationSet, EditorView, WidgetType } from '@codemirror/view';
+import { Decoration, EditorView, WidgetType } from '@codemirror/view';
+import type { DecorationSet } from '@codemirror/view';
 import { logLineParts } from '@visor/shared/ci/log';
 
 // Lines break only at \n, so the editor's lines match the step's line count.

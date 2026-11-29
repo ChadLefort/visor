@@ -9,11 +9,11 @@ import {
   createAuthority,
   issueLeaf,
   issueOwnLeaf,
-  type KeyedCertificate,
   leafServes,
   newServerKey,
   signServerCertificate,
 } from './authority';
+import type { KeyedCertificate } from './authority';
 
 const NOW = Date.parse('2026-11-20T12:00:00Z');
 const DAY_MS = 86_400_000;

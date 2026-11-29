@@ -1,9 +1,5 @@
-import {
-  FRAME_GRID,
-  type FrameCard,
-  type FrameEntityCatalog,
-  type FrameLayout,
-} from '@visor/shared/frame';
+import { FRAME_GRID } from '@visor/shared/frame';
+import type { FrameCard, FrameEntityCatalog, FrameLayout } from '@visor/shared/frame';
 import { centerOffset, clampCard, firstRow, overlapping } from '@visor/shared/frame-layout';
 import type { FC } from 'react';
 import { ToggleButton } from 'react-aria-components';
@@ -11,7 +7,8 @@ import { ToggleButton } from 'react-aria-components';
 import { useGridCard, useGridEdit } from '~/web/shared/grid-edit';
 
 import { CardFace } from './CardFace';
-import { type AreaChip, FrameStage, type StageTab } from './FrameStage';
+import { FrameStage } from './FrameStage';
+import type { AreaChip, StageTab } from './FrameStage';
 import {
   CARD_DRAG,
   CARD_LABELS,

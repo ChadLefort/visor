@@ -1,8 +1,5 @@
-import {
-  HOME_WEATHER_TTL_MS,
-  type HomeWeather,
-  HomeWeatherSchema,
-} from '@visor/shared/integrations/home-assistant';
+import { HOME_WEATHER_TTL_MS, HomeWeatherSchema } from '@visor/shared/integrations/home-assistant';
+import type { HomeWeather } from '@visor/shared/integrations/home-assistant';
 
 import { memoPromise } from '~/server/cache/promises';
 

@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { type ConversationId, type Harness, MemoryStorage } from '@earendil-works/pi-durable';
+import { MemoryStorage } from '@earendil-works/pi-durable';
+import type { ConversationId, Harness } from '@earendil-works/pi-durable';
 import { INSTANCES_EVENT } from '@visor/shared/instances';
 import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 import type { TerminalChatStatus } from '@visor/shared/terminal-harness';
@@ -100,10 +101,10 @@ const openUsageStream = async (ttlMs: number, transport: () => Promise<ProviderU
     now += 150;
     setSystemTime(new Date(now));
     vi.advanceTimersByTime(150);
-    await Promise.all([...reads]);
+    await Promise.all(reads);
   };
 
-  await Promise.all([...reads]);
+  await Promise.all(reads);
 
   return {
     chunks,
@@ -287,7 +288,7 @@ const openStreams = async (keys: string[] = []) => {
     },
     tick: async (ms: number) => {
       vi.advanceTimersByTime(ms);
-      await Promise.all([...reads]);
+      await Promise.all(reads);
     },
     poll: () =>
       app.root.commit(async (tx) => {
@@ -451,8 +452,9 @@ test("another computer's window names that computer, and never counts as this in
     ],
   ];
 
-  for (const [query, opened] of cases)
+  for (const [query, opened] of cases) {
     expect({ query, ...(await windowOf(query)) }).toEqual({ query, ...opened });
+  }
 });
 
 test('the dashboard stream tells a page what each open shell runs, then each change', async () => {

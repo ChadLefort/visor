@@ -22,12 +22,13 @@ export const CacheSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> =
       orientation="horizontal"
       isDisabled={disabled}
       onChange={(promptCache) => {
-        if (promptCache === '5m' || promptCache === '1h')
+        if (promptCache === '5m' || promptCache === '1h') {
           changes.set(
             'promptCache',
             promptCache,
             `keep conversations cached for ${LABELS[promptCache]}`,
           );
+        }
       }}
       data-setting-field
     >

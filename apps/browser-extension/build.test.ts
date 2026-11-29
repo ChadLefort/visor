@@ -53,7 +53,7 @@ test('builds a self-contained MV3 popup and worker without broad default permiss
     for (const [size, file] of Object.entries(manifest.icons)) {
       const png = new DataView(await Bun.file(join(directory, file)).arrayBuffer());
 
-      expect(png.getUint32(0)).toBe(0x89504e47);
+      expect(png.getUint32(0)).toBe(0x89_50_4e_47);
       expect(png.getUint32(16)).toBe(Number(size));
       expect(png.getUint32(20)).toBe(Number(size));
     }
@@ -67,8 +67,9 @@ test('builds a self-contained MV3 popup and worker without broad default permiss
 
       expect(asset).not.toMatch(/^(?:https?:|\/)/);
 
-      if (!asset.startsWith('data:'))
+      if (!asset.startsWith('data:')) {
         expect(await Bun.file(join(directory, asset)).exists()).toBe(true);
+      }
     }
   } finally {
     await rm(directory, { recursive: true, force: true });

@@ -1,13 +1,15 @@
 import {
   CONTROL_COMMAND_MS,
   CONTROL_LEASE_MS,
-  type ExtensionControlAction,
   ExtensionControlActionSchema,
-  type ExtensionControlOutput,
   ExtensionControlRefusedError,
   ExtensionControlResultSchema,
-  type ExtensionControlTab,
   MAX_CONTROL_GRANTS,
+} from '@visor/shared/browser-extension-control';
+import type {
+  ExtensionControlAction,
+  ExtensionControlOutput,
+  ExtensionControlTab,
 } from '@visor/shared/browser-extension-control';
 
 type Pending = {
@@ -112,8 +114,9 @@ export const createExtensionControl = ({
     }) => {
       sweep();
 
-      if (closed || grants.size >= MAX_CONTROL_GRANTS || !(await input.authorized()))
+      if (closed || grants.size >= MAX_CONTROL_GRANTS || !(await input.authorized())) {
         throw unavailable();
+      }
 
       if (closed || grants.size >= MAX_CONTROL_GRANTS) throw unavailable();
 
@@ -158,8 +161,9 @@ export const createExtensionControl = ({
       const pending = grant.pending;
 
       // A renewal arrives while the extension is busy, so it must never take the next command.
-      if (renew || !pending || pending.dispatched)
+      if (renew || !pending || pending.dispatched) {
         return { expiresAt: grant.expiresAt, command: null };
+      }
 
       if (pending.expiresAt <= now()) {
         pending.finish(failure(pending));
@@ -191,16 +195,18 @@ export const createExtensionControl = ({
         !(await valid(grant)) ||
         grant.pending !== pending ||
         pending.expiresAt <= now()
-      )
+      ) {
         throw unavailable();
+      }
 
       const output = result.output;
 
       if (
         output.type !== 'error' &&
         (pending.action.type === 'screenshot' ? output.type !== 'image' : output.type !== 'text')
-      )
+      ) {
         throw unavailable();
+      }
 
       pending.finish(output);
 
@@ -229,8 +235,9 @@ export const createExtensionControl = ({
 
       const grant = grants.get(id);
 
-      if (!grant || grant.origin !== origin || grant.key !== key || !(await valid(grant)))
+      if (!grant || grant.origin !== origin || grant.key !== key || !(await valid(grant))) {
         throw unavailable();
+      }
 
       signal?.throwIfAborted();
 

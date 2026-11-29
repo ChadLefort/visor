@@ -3,7 +3,8 @@ import type { Ticket } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { type FC, type RefObject, useState } from 'react';
+import { useState } from 'react';
+import type { FC, RefObject } from 'react';
 import { Dialog, Popover, TextField } from 'react-aria-components';
 
 import { useRenameChat } from './hooks';

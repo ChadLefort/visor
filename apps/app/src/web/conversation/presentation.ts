@@ -3,11 +3,13 @@ import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
 import { isRecord, MAX_PARSE_LENGTH } from '@visor/shared/json-shape';
 import { readSuggestedReplies } from '@visor/shared/suggested-replies';
 import { mcpToolParts, TOOL_NAMES, toolDisplayInfo } from '@visor/shared/tool-catalog';
-import { type Message, stageNameOf, type TicketStage } from '@visor/shared/types';
+import { stageNameOf } from '@visor/shared/types';
+import type { Message, TicketStage } from '@visor/shared/types';
 
 import { plainText } from '~/web/shared/plain-text';
 
-import { skillDocument, type Yaml } from './messages/skill-presentation';
+import { skillDocument } from './messages/skill-presentation';
+import type { Yaml } from './messages/skill-presentation';
 import { standsAlone } from './tools/tool-batches';
 import {
   commandParts,
@@ -18,12 +20,14 @@ import {
   pathParts,
   splitCommand,
   splitDiagnostics,
-  type SubjectParts,
 } from './tools/tool-details';
+import type { SubjectParts } from './tools/tool-details';
 import { readableOutput } from './tools/tool-output';
 
 const parse = (text: string): unknown => {
-  if (text.length > MAX_PARSE_LENGTH) return text;
+  if (text.length > MAX_PARSE_LENGTH) {
+    return text;
+  }
 
   try {
     return JSON.parse(text);
@@ -35,16 +39,18 @@ const parse = (text: string): unknown => {
 // A summary only needs the start, so a long running output isn't scanned whole on every update.
 const short = (text: string) => {
   const line = text
-    .slice(0, 2_000)
-    .replace(/\p{Control}\[[0-9;]*m/gu, '')
-    .replace(/\s+/g, ' ')
+    .slice(0, 2000)
+    .replaceAll(/\p{Control}\[[0-9;]*m/gu, '')
+    .replaceAll(/\s+/g, ' ')
     .trim();
 
   return line.length > 220 ? `${line.slice(0, 220)}…` : line;
 };
 
 const codeLanguage = (terminal: boolean, reading: boolean, path: string) => {
-  if (terminal) return 'ansi';
+  if (terminal) {
+    return 'ansi';
+  }
 
   return reading ? getFiletypeFromFileName(path) : undefined;
 };
@@ -57,7 +63,9 @@ const editChanges = (fields: Fields): FileEdit[] => {
   const edits = Array.isArray(fields.edits) ? fields.edits : [fields];
 
   return edits.flatMap((edit) => {
-    if (!isRecord(edit)) return [];
+    if (!isRecord(edit)) {
+      return [];
+    }
 
     const before = edit.oldText ?? edit.old_string;
     const after = edit.newText ?? edit.new_string;
@@ -74,39 +82,50 @@ type InputCodeOptions = {
 };
 
 const inputCodeFor = ({ name, fields, writing, path }: InputCodeOptions) => {
-  if (name === TOOL_NAMES.codemode && typeof fields.code === 'string')
+  if (name === TOOL_NAMES.codemode && typeof fields.code === 'string') {
     return { label: 'Script', text: fields.code, language: 'javascript' };
+  }
 
-  if (writing && typeof fields.content === 'string')
+  if (writing && typeof fields.content === 'string') {
     return {
       label: 'Submitted changes',
       text: fields.content,
       language: getFiletypeFromFileName(path) ?? 'text',
     };
+  }
 
   return undefined;
 };
 
 const toolNote = (name: string, fields: Fields, text: string, error: boolean) => {
-  if (error) return short(failureLine(text));
+  if (error) {
+    return short(failureLine(text));
+  }
 
-  if (name !== TOOL_NAMES.stage_report || typeof fields.outcome !== 'string') return '';
+  if (name !== TOOL_NAMES.stage_report || typeof fields.outcome !== 'string') {
+    return '';
+  }
 
   return `Reported outcome: ${fields.outcome}${typeof fields.summary === 'string' ? ` · ${short(plainText(fields.summary))}` : ''}`;
 };
 
 const SUBJECT_FIELDS = ['path', 'skill', 'url', 'command', 'stage', 'question', 'query', 'prompt'];
 
-const STAGE_TOOLS: readonly string[] = [TOOL_NAMES.stage_report, TOOL_NAMES.return_to_stage];
+const STAGE_TOOLS: ReadonlySet<string> = new Set([
+  TOOL_NAMES.stage_report,
+  TOOL_NAMES.return_to_stage,
+]);
 
 const toolSubject = (name: string, fields: Fields, stages: readonly TicketStage[]) => {
   const subject = SUBJECT_FIELDS.map((field) => fields[field]).find(
     (item) => typeof item === 'string',
   );
 
-  if (typeof subject !== 'string') return '';
+  if (typeof subject !== 'string') {
+    return '';
+  }
 
-  return STAGE_TOOLS.includes(name) && subject === fields.stage
+  return STAGE_TOOLS.has(name) && subject === fields.stage
     ? stageNameOf({ stages }, subject)
     : subject;
 };
@@ -114,9 +133,13 @@ const toolSubject = (name: string, fields: Fields, stages: readonly TicketStage[
 type SubjectKinds = { command: boolean; file: boolean; mcp: boolean };
 
 const subjectParts = (subject: string, { command, file, mcp }: SubjectKinds): SubjectParts => {
-  if (command) return commandParts(subject);
+  if (command) {
+    return commandParts(subject);
+  }
 
-  if (file) return pathParts(subject);
+  if (file) {
+    return pathParts(subject);
+  }
 
   return mcp ? { lead: '', strong: subject, rest: '' } : { lead: '', strong: '', rest: subject };
 };
@@ -195,7 +218,7 @@ export const toolPresentation = (
     terminal || reading || writing || editing || skill || name === TOOL_NAMES.codemode;
 
   return {
-    label: toolDisplayInfo(name)?.label ?? mcp?.server ?? name.replace(/_/g, ' '),
+    label: toolDisplayInfo(name)?.label ?? mcp?.server ?? name.replaceAll('_', ' '),
     subject,
     subjectParts: subjectParts(subject, {
       command: Boolean(command),
@@ -234,12 +257,15 @@ export const openQuestion = (activity: Message[]): Question | undefined => {
       (item.toolName === TOOL_NAMES.ask_question && !item.error),
   );
 
-  if (message?.role !== 'tool') return;
+  if (message?.role !== 'tool') {
+    return;
+  }
 
   const input = parse(message.toolArguments ?? '');
 
-  if (!isRecord(input) || typeof input.question !== 'string' || !Array.isArray(input.options))
+  if (!isRecord(input) || typeof input.question !== 'string' || !Array.isArray(input.options)) {
     return;
+  }
 
   const options = input.options.flatMap((option) =>
     isRecord(option) && typeof option.label === 'string'
@@ -263,7 +289,9 @@ export const suggestedReplies = (activity: Message[]): SuggestedReplies | undefi
     (item) => item.role === 'user' || (item.toolName === TOOL_NAMES.suggest_replies && !item.error),
   );
 
-  if (message?.role !== 'tool') return;
+  if (message?.role !== 'tool') {
+    return;
+  }
 
   const offer = readSuggestedReplies(parse(message.toolArguments ?? ''));
 
@@ -305,12 +333,16 @@ const answers = (message: Message) =>
   assistantText(message) || (message.role === 'tool' && !message.error && standsAlone(message));
 
 export const withEmptyTurnNotice = (activity: Message[], settled: boolean): Message[] => {
-  if (!settled) return activity;
+  if (!settled) {
+    return activity;
+  }
 
   const start = activity.findLastIndex((message) => message.role === 'user' && !message.shell);
   const asked = activity[start];
 
-  if (!asked || asked.source || activity.slice(start + 1).some(answers)) return activity;
+  if (!asked || asked.source || activity.slice(start + 1).some(answers)) {
+    return activity;
+  }
 
   return [
     ...activity,
@@ -344,16 +376,22 @@ const withoutShownImages = (messages: Message[]) => {
     }),
   );
 
-  if (!shown.size) return messages;
+  if (!shown.size) {
+    return messages;
+  }
 
   return messages.flatMap((message) => {
-    if (message.role !== 'assistant') return [message];
+    if (message.role !== 'assistant') {
+      return [message];
+    }
 
     const text = message.text.replace(MARKDOWN_IMAGE, (embed, path: string) =>
       shown.has(path) ? '' : embed,
     );
 
-    if (text === message.text) return [message];
+    if (text === message.text) {
+      return [message];
+    }
 
     return text.trim() ? [{ ...message, text: text.trim() }] : [];
   });
@@ -387,7 +425,9 @@ export const conversationMessages = (messages: Message[]): Message[] => {
       continue;
     }
 
-    if (message.toolCallId && message.toolPhase === 'call') pending.set(key, output.length);
+    if (message.toolCallId && message.toolPhase === 'call') {
+      pending.set(key, output.length);
+    }
 
     output.push(message);
   }
@@ -398,7 +438,9 @@ export const conversationMessages = (messages: Message[]): Message[] => {
 export const stageContext = (message: Message, stages: readonly TicketStage[] = []) => {
   const { workflow } = message;
 
-  if (message.role !== 'user' || message.source !== 'workflow' || !workflow) return undefined;
+  if (message.role !== 'user' || message.source !== 'workflow' || !workflow) {
+    return undefined;
+  }
 
   const ticket = workflow.ticket;
 

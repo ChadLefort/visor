@@ -1,5 +1,6 @@
 import { createKeyReader, useKeybindings } from '@visor/ui/keys/keymap';
-import { type KeyboardEvent, type PointerEvent, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { KeyboardEvent, PointerEvent } from 'react';
 import { useMove } from 'react-aria';
 
 export const MAIN_ROOM = 480;

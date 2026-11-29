@@ -2,8 +2,10 @@ import { getLogger } from '@logtape/logtape';
 import { list, record } from '@visor/shared/json-shape';
 
 import type { HomeAssistantConfig } from './config';
-import { EMPTY_REGISTRY, parseRegistry, type Registry } from './registry';
-import { type HomeSocket, openHomeSocket, text } from './socket';
+import { EMPTY_REGISTRY, parseRegistry } from './registry';
+import type { Registry } from './registry';
+import { openHomeSocket, text } from './socket';
+import type { HomeSocket } from './socket';
 
 const logger = getLogger(['visor', 'home-assistant', 'live']);
 

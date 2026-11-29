@@ -1,9 +1,12 @@
 import { DeviceIdSchema, DeviceInputBatchSchema } from '@visor/shared/devices';
-import { type Context, Hono } from 'hono';
+import { Hono } from 'hono';
+import type { Context } from 'hono';
 import * as z from 'zod/mini';
 
-import { anyBody, type ApiEnv, jsonBody, paramOf, queryOf } from '~/lib/http/middleware.server';
-import { ownStream, type StreamHooks } from '~/lib/http/response.server';
+import { anyBody, jsonBody, paramOf, queryOf } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { ownStream } from '~/lib/http/response.server';
+import type { StreamHooks } from '~/lib/http/response.server';
 
 import type { Devices } from './service';
 

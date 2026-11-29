@@ -5,7 +5,8 @@ import type { SettingsValues } from '@visor/shared/settings';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { readSessionUsage } from '~/server/runtime/snapshot/session-usage';
-import { BoardDoc, ItemDoc, type StoredItem, ticketId } from '~/server/workflow/documents';
+import { BoardDoc, ItemDoc, ticketId } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 
 const logger = getLogger(['visor', 'automation']);
 
@@ -43,8 +44,9 @@ export const noteContinuedRun = async (
 
     if (!id || chats[key]?.since === since) return;
 
-    for (const [chat, baseline] of Object.entries(chats))
+    for (const [chat, baseline] of Object.entries(chats)) {
       if (baseline.since !== since) Reflect.deleteProperty(chats, chat);
+    }
 
     chats[key] = { since, cost: (await readSessionUsage(tx, id)).cost };
   }, context);
@@ -88,8 +90,9 @@ export const createAutomaticRunGate =
     else if (automaticSpendCap !== undefined) {
       const spent = await spentToday(options);
 
-      if (spent >= automaticSpendCap)
+      if (spent >= automaticSpendCap) {
         reason = `Automatic runs spent ${dollars(spent)} today, over the ${dollars(automaticSpendCap)} cap.`;
+      }
     }
 
     if (reason) logger.info('Skipped {what}: {reason}', { what, reason });

@@ -26,8 +26,9 @@ export const createSiteTickets = (now = Date.now) => {
     const expected = Buffer.from(sign(kind, id, `${expires}.${nonce}`));
     const given = Buffer.from(mac);
 
-    if (rest.length || given.length !== expected.length || !timingSafeEqual(given, expected))
+    if (rest.length || given.length !== expected.length || !timingSafeEqual(given, expected)) {
       return undefined;
+    }
 
     return Number(expires) > now() ? { nonce, expires: Number(expires) } : undefined;
   };

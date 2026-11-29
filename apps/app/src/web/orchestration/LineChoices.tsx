@@ -1,11 +1,7 @@
 import { settingsForModel } from '@visor/shared/models/model-settings';
 import type { SplitLine } from '@visor/shared/orchestration';
-import {
-  type ModelChoice,
-  modelReference,
-  type ThinkingLevel,
-  type Ticket,
-} from '@visor/shared/types';
+import { modelReference } from '@visor/shared/types';
+import type { ModelChoice, ThinkingLevel, Ticket } from '@visor/shared/types';
 import { workflowChoices } from '@visor/shared/workflow-config';
 import { Button } from '@visor/ui/controls';
 import { ResponsiveSelectPopover } from '@visor/ui/ResponsivePopover';

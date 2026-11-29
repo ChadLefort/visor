@@ -12,7 +12,8 @@ import { messageFiles } from '@visor/shared/uploads';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';
 import { MascotMark } from '@visor/ui/MascotMark';
 import { AlertTriangle, BookOpen, Bot, Terminal } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { ArtifactCard, artifactFromCall } from '~/web/artifacts/ArtifactsContext';
 import { PickCards } from '~/web/browser/PickCards';
@@ -63,18 +64,20 @@ const MessageText = ({ message }: { message: Message }) => {
 
   const picked = messagePicks(message.text);
 
-  if (picked.picks.length)
+  if (picked.picks.length) {
     return picked.text ? <MessageText message={{ ...message, text: picked.text }} /> : null;
+  }
 
   const attached = messageFiles(message.text);
 
-  if (attached.files.length)
+  if (attached.files.length) {
     return (
       <>
         {attached.text && <MessageText message={{ ...message, text: attached.text }} />}
         <FileAttachments files={attached.files.map((file) => ({ ...file, key: file.id }))} />
       </>
     );
+  }
 
   const voice = parseVoiceMessage(message.text);
 
@@ -86,8 +89,9 @@ const MessageText = ({ message }: { message: Message }) => {
 
   const text = hideCommentIds(message.text);
 
-  if (isReviewMessage(text))
+  if (isReviewMessage(text)) {
     return <Markdown text={text} highlightCode className="review-markdown" />;
+  }
 
   const sent = sentMessage(text, message.sendOutcome);
 
@@ -216,8 +220,9 @@ const AgentReport = ({ message }: { message: Message }) => (
 );
 
 const AgentMessage = ({ message, ticketKey }: { message: Message; ticketKey?: string }) => {
-  if (message.council)
+  if (message.council) {
     return <CouncilReport ticketKey={ticketKey} message={message} council={message.council} />;
+  }
 
   return message.run ? (
     <RunReport message={message} run={message.run} ticketKey={ticketKey} />
@@ -243,36 +248,39 @@ const ToolMessage = ({ message, liveTool, stages }: ToolMessageProps) => {
       ? artifactFromCall(message.text)
       : undefined;
 
-  if (artifact)
+  if (artifact) {
     return (
       <div className="message-artifact">
         <ArtifactCard {...artifact} />
       </div>
     );
+  }
 
   const started =
     message.toolName === TOOL_NAMES.start_chat && message.toolPhase === 'result'
       ? startedChat(toolOutputText(message.text))
       : undefined;
 
-  if (started)
+  if (started) {
     return (
       <div className="message-artifact">
         <StartedChatCard chat={started} />
       </div>
     );
+  }
 
   const note =
     message.toolName === TOOL_NAMES.voice_note && message.toolPhase === 'result'
       ? parseVoiceMessage(toolOutputText(message.text))
       : undefined;
 
-  if (note)
+  if (note) {
     return (
       <div className="message-voice-note">
         <VoiceMessage clip={note.clip} words={note.words} />
       </div>
     );
+  }
 
   return (
     <div className="tool-batch" {...{ [TOOL_BATCH]: '' }}>
@@ -293,20 +301,22 @@ export const MessageItem = ({
 
   if (context) return <StageContext context={context} />;
 
-  if (message.role === 'tool')
+  if (message.role === 'tool') {
     return <ToolMessage message={message} liveTool={liveTool} stages={stages} />;
+  }
 
   if (message.source === 'agent') return <AgentMessage message={message} ticketKey={ticketKey} />;
 
   if (message.thinking !== undefined) return <ThinkingTrace text={message.thinking} />;
 
-  if (message.role === 'system')
+  if (message.role === 'system') {
     return (
       <div className={`system-message ${message.error ? 'system-error' : ''}`}>
         {message.error ? <AlertTriangle size={15} /> : <Terminal size={15} />}
         <span>{message.text}</span>
       </div>
     );
+  }
 
   return (
     <ChatMessage message={message} voice={voice} ticketKey={ticketKey} assistant={assistant} />

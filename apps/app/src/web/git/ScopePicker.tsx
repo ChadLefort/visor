@@ -2,7 +2,8 @@ import { commitScope, scopeOptions } from '@visor/shared/diff-scopes';
 import type { DiffScope } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { ChevronDown } from 'lucide-react';
-import { type FC, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { FC } from 'react';
 import { ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react-aria-components';
 
 import { scopeLabels } from '~/web/diff/scopes';

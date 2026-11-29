@@ -1,19 +1,13 @@
 import type { Device, DeviceInput } from '@visor/shared/devices';
 import { Button } from '@visor/ui/controls';
 import { AlertCircle } from 'lucide-react';
-import {
-  type FC,
-  type KeyboardEvent,
-  type PointerEvent,
-  type RefObject,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FC, KeyboardEvent, PointerEvent, RefObject } from 'react';
 
 import { DeviceMessage, DeviceShell, ScreenBones } from './DeviceShell';
 import { rememberShape, useScreenShape } from './state';
-import { startStream, type StreamStatus } from './stream';
+import { startStream } from './stream';
+import type { StreamStatus } from './stream';
 
 type DeviceScreenProps = {
   device: Device;
@@ -78,7 +72,7 @@ const StreamMessage: FC<{ stream: ReturnType<typeof useStream>; device: Device }
 }) => {
   if (stream.status === 'streaming') return null;
 
-  if (stream.status === 'error')
+  if (stream.status === 'error') {
     return (
       <DeviceMessage
         icon={AlertCircle}
@@ -93,6 +87,7 @@ const StreamMessage: FC<{ stream: ReturnType<typeof useStream>; device: Device }
         {stream.detail}
       </DeviceMessage>
     );
+  }
 
   const message = <DeviceMessage title={waitingText(stream, device)} />;
 

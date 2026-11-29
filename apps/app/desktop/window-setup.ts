@@ -11,7 +11,8 @@ import { readLaunchColors, writeLaunchColors } from '../src/desktop/launch-color
 import { ownedOrigin } from '../src/desktop/navigation';
 import { readWindowLook, writeWindowLook } from '../src/desktop/window-look';
 import { BACKEND_PORT } from '../src/lib/ports.server';
-import { type BackendClient, connectBackend } from '../src/server/local-backend/control';
+import { connectBackend } from '../src/server/local-backend/control';
+import type { BackendClient } from '../src/server/local-backend/control';
 import { readMachineSettings } from '../src/server/settings/machine-settings';
 
 const OriginSchema = z.object({ origin: z.string() });

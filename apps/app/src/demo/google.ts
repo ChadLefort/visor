@@ -3,7 +3,8 @@ import * as z from 'zod/mini';
 import type { GwsRunner } from '~/server/google/gws';
 import type { Application } from '~/server/runtime/application';
 
-import { demoClock, type DemoTime, eventsBetween } from './calendar';
+import { demoClock, eventsBetween } from './calendar';
+import type { DemoTime } from './calendar';
 
 const AGENT = 'visor.agent@aperture.example';
 const OWNER = 'chell.johnson@aperture.example';

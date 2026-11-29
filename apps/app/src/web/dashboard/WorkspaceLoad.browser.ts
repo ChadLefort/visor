@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { sidebarRoutesBackend } from '~/web/shell/sidebar-routes-backend.fixture';
 
@@ -97,7 +98,7 @@ const expectSame = (actual: Boxes, expected: Boxes) => {
   }
 };
 
-for (const query of ['', 'working', 'many'])
+for (const query of ['', 'working', 'many']) {
   test(`the sidebar's skeleton is the sidebar it becomes, rows and all, with ${query || 'nothing working and a short Needs you'}`, async ({
     page,
     openFixture,
@@ -129,8 +130,9 @@ for (const query of ['', 'working', 'many'])
       dashboard.resolve();
     }
   });
+}
 
-for (const first of ['dashboard', 'linked'] as const)
+for (const first of ['dashboard', 'linked'] as const) {
   test(`Needs you holds its height while its reads land, the ${first === 'dashboard' ? 'dashboard' : 'linked instances'} first`, async ({
     page,
     openFixture,
@@ -179,6 +181,7 @@ for (const first of ['dashboard', 'linked'] as const)
       reads.linked.resolve();
     }
   });
+}
 
 test("a sidebar never seen here draws no Working, and remembers the lists once they've landed", async ({
   page,
@@ -200,7 +203,7 @@ test("a sidebar never seen here draws no Working, and remembers the lists once t
   }
 });
 
-for (const width of [1280, 390])
+for (const width of [1280, 390]) {
   test(`Development with nothing open shows the newest ticket's run on its way, not a blank page, at ${width}px`, async ({
     page,
     openFixture,
@@ -235,6 +238,7 @@ for (const width of [1280, 390])
       dashboard.resolve();
     }
   });
+}
 
 const PROJECT = '/fixture/bookshop';
 
@@ -245,7 +249,7 @@ for (const page of [
     at: `/projects/edit?project=${encodeURIComponent(PROJECT)}`,
     ready: '.project-edit',
   },
-])
+]) {
   test(`a project's ${page.name} and the top bar's project hold still while the dashboard names it`, async ({
     page: tab,
     openFixture,
@@ -270,3 +274,4 @@ for (const page of [
       dashboard.resolve();
     }
   });
+}

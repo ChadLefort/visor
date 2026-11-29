@@ -17,8 +17,9 @@ const NO_HIGHLIGHTS =
   'await Promise.reject(new Error("Visor builds only the shiki-js highlighter."))';
 
 const replaceOnce = (source: string, from: string | RegExp, to: string) => {
-  if (source.split(from).length !== 2)
+  if (source.split(from).length !== 2) {
     throw new Error('The Pierre highlighter changed; review the JavaScript-only integration.');
+  }
 
   return { code: source.replace(from, to), map: null };
 };

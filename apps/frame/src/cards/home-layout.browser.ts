@@ -1,7 +1,8 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { DEFAULT_FRAME_LAYOUT, type FrameCard } from '@visor/shared/frame';
+import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame';
+import type { FrameCard } from '@visor/shared/frame';
 
 import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
 import { fixtureHome } from '../testing/sections.fixture';
@@ -10,12 +11,12 @@ test.use(FRAME_SCREEN);
 
 const DOOR = 'camera.front_gate_doorbell';
 
-const OFFICE = [
+const OFFICE = new Set([
   'light.kitchen_ceiling',
   'cover.study_desk',
   'sensor.living_temperature',
   'sensor.living_humidity',
-];
+]);
 
 const card = (
   id: string,
@@ -59,7 +60,7 @@ test('lays a full Home tab out with one header on every card and the controls 12
   frame.push('home', {
     ...home,
     entities: home.entities.map((entity) => {
-      const office = OFFICE.includes(entity.id) ? { ...entity, area: 'office' } : entity;
+      const office = OFFICE.has(entity.id) ? { ...entity, area: 'office' } : entity;
 
       if (entity.id === 'sensor.living_temperature') return { ...office, state: '71.42' };
 
@@ -125,8 +126,9 @@ test('lays a full Home tab out with one header on every card and the controls 12
 
   console.log(`Full Home measurements: ${JSON.stringify(byId)}`);
 
-  for (const id of ['light', 'cover', 'temperature', 'humidity'])
+  for (const id of ['light', 'cover', 'temperature', 'humidity']) {
     expect(byId[id]?.card.height).toBe(128);
+  }
 
   const [first] = measured;
 
@@ -269,7 +271,7 @@ test("packs the office's cards from the first cell when its chip is picked", asy
     ...home,
     areas: [...home.areas, { id: 'home', name: 'Home' }],
     entities: home.entities.map((entity) =>
-      OFFICE.includes(entity.id)
+      OFFICE.has(entity.id)
         ? { ...entity, area: 'office' }
         : entity.id === 'climate.thermostat'
           ? { ...entity, area: 'home' }

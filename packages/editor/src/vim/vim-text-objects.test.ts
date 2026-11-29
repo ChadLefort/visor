@@ -73,6 +73,7 @@ test('g takes the whole file, or inside it without the blank lines around it', (
 });
 
 test('function, class and block objects need a syntax tree, and do nothing without one', () => {
-  for (const object of ['f', 'c', 'o'])
+  for (const object of ['f', 'c', 'o']) {
     expect(covered(object, false, 'function a() { re|turn 1; }')).toBeUndefined();
+  }
 });

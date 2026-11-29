@@ -56,8 +56,9 @@ export const recordedRuntime = async (directory: string) => {
 };
 
 export const verifyRuntimeBytes = (bytes: Uint8Array, runtime: Runtime) => {
-  if (bytes.length !== runtime.binaryBytes || sha256(bytes) !== runtime.sha256)
+  if (bytes.length !== runtime.binaryBytes || sha256(bytes) !== runtime.sha256) {
     throw new Error('Bun executable differs from the one Visor was built with.');
+  }
 };
 
 export const verifyBundledRuntime = async (resources: string) => {

@@ -14,7 +14,8 @@ import { basename, dirname, join, resolve } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
-import { err, FileError, ok, type Result } from '@earendil-works/pi-durable/env';
+import { err, FileError, ok } from '@earendil-works/pi-durable/env';
+import type { Result } from '@earendil-works/pi-durable/env';
 import { isMissing } from '@visor/shared/fs-errors';
 
 import {
@@ -178,8 +179,9 @@ export const canonicalPath = (path: string): string => {
 
       return canonicalPath(resolve(dirname(path), link));
     } catch (linkError) {
-      if (!isMissing(linkError) && (linkError as NodeJS.ErrnoException).code !== 'EINVAL')
+      if (!isMissing(linkError) && (linkError as NodeJS.ErrnoException).code !== 'EINVAL') {
         throw linkError;
+      }
     }
 
     const parent = dirname(path);

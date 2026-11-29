@@ -1,12 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { StringEnum } from '@earendil-works/pi-ai';
-import {
-  type ConversationId,
-  defineExtension,
-  defineTool,
-  type DocumentReader,
-  section,
-} from '@earendil-works/pi-durable';
+import { defineExtension, defineTool, section } from '@earendil-works/pi-durable';
+import type { ConversationId, DocumentReader } from '@earendil-works/pi-durable';
 import { obj, opt, str } from '@earendil-works/pi-schema';
 import { ALL_PROJECTS_MEMORY, entriesOf, joinEntries } from '@visor/shared/memory';
 import { toolRegistration } from '@visor/shared/tool-catalog';
@@ -19,7 +14,8 @@ import { sandboxedConversation } from '~/server/sandbox/tools';
 import { textOutput } from '~/server/tools/text-output';
 import { readOwnedItem, readOwner } from '~/server/workflow/documents';
 
-import { MemoryDoc, memoryOn, type MemoryState, possiblyOutdated } from './documents';
+import { MemoryDoc, memoryOn, possiblyOutdated } from './documents';
+import type { MemoryState } from './documents';
 import type { MemoryStore } from './files';
 
 type MemoryExtensionOptions = {
@@ -60,17 +56,19 @@ const memoryId = (place: Place, file: (typeof FILES)[number]) => {
     );
   }
 
-  if (personal)
+  if (personal) {
     throw new Error(
       '`user` and `memory` belong to chats without a project. Use `project` or `projects` here.',
     );
+  }
 
   if (file === 'projects') return ALL_PROJECTS_MEMORY;
 
-  if (!place.project)
+  if (!place.project) {
     throw new Error(
       "This conversation isn't in one of the owner's projects, so it has no project memory. `projects` is the one every project reads.",
     );
+  }
 
   return place.project;
 };
@@ -80,8 +78,9 @@ type Change = { action: 'add' | 'replace' | 'remove'; entry?: string; match?: st
 const matching = (entries: string[], match: string | undefined) => {
   const found = match ? entries.filter((entry) => entry.includes(match)) : [];
 
-  if (found.length > 1)
+  if (found.length > 1) {
     throw new Error(`"${match}" is in ${found.length} entries; quote more of the one you mean.`);
+  }
 
   return found[0];
 };
@@ -97,8 +96,9 @@ const applyChange = (entries: string[], { action, entry, match }: Change) => {
     case 'add':
       return entries.includes(text) ? entries : [...entries, text];
     case 'replace':
-      if (!target && !entries.includes(text))
+      if (!target && !entries.includes(text)) {
         throw new Error('No entry has that text. Add it instead, or quote the entry to replace.');
+      }
 
       return entries.map((value) => (value === target ? text : value));
     case 'remove':
@@ -142,19 +142,22 @@ const createMemoryTool = ({ files, root }: MemoryExtensionOptions) =>
 
       // Later conversations read these notes as their own, so one that works on other people's
       // content can't be the one to write them.
-      if (await sandboxedConversation(api, context))
+      if (await sandboxedConversation(api, context)) {
         throw new Error('A sandboxed chat can read memory, not change it.');
+      }
 
-      if (!memoryOn(await api.snapshot(MemoryDoc, root(), context), id))
+      if (!memoryOn(await api.snapshot(MemoryDoc, root(), context), id)) {
         throw new Error('The owner switched that memory off in Settings, Memory.');
+      }
 
       const next = await files.update(id, (text) => {
         const changed = joinEntries(applyChange(entriesOf(text), args));
 
-        if (changed.length > files.limit(id))
+        if (changed.length > files.limit(id)) {
           throw new Error(
             `${files.name(id)} would be ${usage(files, id, changed)}. Merge or remove entries first.`,
           );
+        }
 
         return changed;
       });

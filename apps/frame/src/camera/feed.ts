@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 
 import { openCamera } from './connect';
-import { type CameraState, INITIAL_CAMERA } from './signalling';
+import { INITIAL_CAMERA } from './signalling';
+import type { CameraState } from './signalling';
 
 export type CameraFeed = { state: CameraState; stream?: MediaStream };
 

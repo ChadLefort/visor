@@ -6,9 +6,11 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { JsonObject } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
-import { MemoryStorage, type TaskId } from '@earendil-works/pi-durable';
+import { MemoryStorage } from '@earendil-works/pi-durable';
+import type { TaskId } from '@earendil-works/pi-durable';
 import type { SettingsValues } from '@visor/shared/settings';
-import { DEFAULT_WORKFLOW, type NamedWorkflow } from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+import type { NamedWorkflow } from '@visor/shared/workflow-config';
 
 import { createApiHandler } from '~/server/api';
 import { createLocalFixture } from '~/server/auth/local.fixture';
@@ -77,16 +79,18 @@ const call = (name: string, args: JsonObject) =>
 const macAgent = (transcript: Transcript) => {
   const last = lastOf(transcript);
 
-  if (last?.toolName === 'stage_report' && !said(last).includes('## Stage:'))
+  if (last?.toolName === 'stage_report' && !said(last).includes('## Stage:')) {
     return fauxAssistantMessage('Handed back.');
+  }
 
   if (last?.toolName === 'ask_question') return fauxAssistantMessage('Waiting.');
 
-  if (!transcript.messages.some((message) => message.toolName === 'ask_question'))
+  if (!transcript.messages.some((message) => message.toolName === 'ask_question')) {
     return call('ask_question', {
       question: 'Which API version?',
       options: [{ label: 'v1' }, { label: 'v2' }],
     });
+  }
 
   const stage = stageOf(transcript);
 
@@ -122,8 +126,9 @@ const agentFor = (lines?: readonly JsonObject[]) => async (transcript: Transcrip
 
   await runGate.held;
 
-  if (runGate.askOnMove && askedToMove(transcript))
+  if (runGate.askOnMove && askedToMove(transcript)) {
     return call('ask_question', { question: 'Where should it go?', options: [{ label: 'Mac' }] });
+  }
 
   return macAgent(transcript);
 };
@@ -137,32 +142,37 @@ const towerAgent = (transcript: Transcript, lines: readonly JsonObject[] = LINES
     (message) => message.toolName === 'tool_search' && said(message).includes('message_run'),
   );
 
-  if (last?.toolName === 'tool_search' && !text.includes('message_run'))
+  if (last?.toolName === 'tool_search' && !text.includes('message_run')) {
     return call('propose_split', { lines: [...lines] });
+  }
 
-  if (last?.toolName === 'tool_search')
+  if (last?.toolName === 'tool_search') {
     return call('message_run', { run: 'API part', message: 'Use v2.' });
+  }
 
   if (
     last?.role === 'toolResult' &&
     (last.toolName !== 'stage_report' || text.includes('Not recorded'))
-  )
+  ) {
     return fauxAssistantMessage('Waiting.');
+  }
 
   const told = transcript.messages.findLast((message) =>
     said(message).startsWith('Tell API part: '),
   );
 
-  if (told && last === told)
+  if (told && last === told) {
     return loaded
       ? call('message_run', {
           run: 'API part',
           message: said(told).slice('Tell API part: '.length),
         })
       : call('tool_search', { query: 'message run' });
+  }
 
-  if (stage === 'research')
+  if (stage === 'research') {
     return call('stage_report', { stage, outcome: 'completed', summary: 'One part.', split: true });
+  }
 
   if (stage === 'split') return call('tool_search', { query: 'propose split' });
 

@@ -1,26 +1,25 @@
 import { isArchived } from '@visor/shared/archive';
-import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
-import {
-  FRAME_LIMITS,
-  type FrameInstance,
-  type FrameNeed,
-  type FrameToday,
-  type FrameWeather,
-} from '@visor/shared/frame';
+import { conversationsOf } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
+import { FRAME_LIMITS } from '@visor/shared/frame';
+import type { FrameInstance, FrameNeed, FrameToday, FrameWeather } from '@visor/shared/frame';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
 import type { LinkedNow, LinkMember } from '@visor/shared/link';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
 import { calendarInput, dayOf, dayStart, todayEvents } from '@visor/shared/needs-you-calendar';
 import { isSnoozed } from '@visor/shared/notices';
-import { linkedPlace, type RemoteItem, remoteItems } from '@visor/shared/priority';
+import { linkedPlace, remoteItems } from '@visor/shared/priority';
+import type { RemoteItem } from '@visor/shared/priority';
 import { signature } from '@visor/shared/signature';
-import { isChat, needsOwner, stageNameOf, type Ticket } from '@visor/shared/types';
+import { isChat, needsOwner, stageNameOf } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { sidebarLayout, viewOn } from '@visor/shared/views';
 
 import { clip } from '~/server/chats/text';
 import { badgeOf } from '~/server/frame/badge';
 import { frameReadable } from '~/server/frame/readable';
-import { type Clock, needViews } from '~/server/needs/rows';
+import { needViews } from '~/server/needs/rows';
+import type { Clock } from '~/server/needs/rows';
 
 export type NeedSource =
   | { kind: 'agent'; ticket: Ticket; answers: string[] }
@@ -179,12 +178,12 @@ const linkText = (link: string) => {
  */
 export const notesText = (text: string | undefined) => {
   const plain = (text ?? '')
-    .replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&(?:nbsp|lt|gt|quot|#39|amp);/g, (entity) => ENTITIES[entity] ?? entity)
+    .replaceAll(/<br\s*\/?>|<\/(?:p|div|li)>/gi, '\n')
+    .replaceAll(/<[^>]*>/g, '')
+    .replaceAll(/&(?:nbsp|lt|gt|quot|#39|amp);/g, (entity) => ENTITIES[entity] ?? entity)
     .replace(LINK, linkText)
     .replace(PASSCODE, '$1 hidden')
-    .replace(/\n{3,}/g, '\n\n')
+    .replaceAll(/\n{3,}/g, '\n\n')
     .trim();
 
   return plain ? { notes: clip(plain, FRAME_LIMITS.notes) } : {};

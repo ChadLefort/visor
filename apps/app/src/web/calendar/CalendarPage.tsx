@@ -1,6 +1,7 @@
 import { DEFAULT_REMINDER } from '@visor/shared/calendar';
 import type { Cron } from '@visor/shared/crons';
-import { type FC, lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import type { FC } from 'react';
 
 import { useSelectedTicket } from '~/web/router/workspace-state';
 import { useTodosWith } from '~/web/todos/data';
@@ -62,7 +63,7 @@ const ExternalDetails: FC<ExternalDetailsProps> = ({ calendar }) => {
   const { home, google, timeZone, change } = calendar;
   const { lookOf } = calendar;
 
-  if (google)
+  if (google) {
     return (
       <ExternalEventDetails
         key={google.id}
@@ -74,6 +75,7 @@ const ExternalDetails: FC<ExternalDetailsProps> = ({ calendar }) => {
         onClose={() => change({ google: undefined })}
       />
     );
+  }
 
   return (
     home && (

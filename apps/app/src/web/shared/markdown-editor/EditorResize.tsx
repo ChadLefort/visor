@@ -1,4 +1,5 @@
-import { type FC, type PointerEvent, useRef } from 'react';
+import { useRef } from 'react';
+import type { FC, PointerEvent } from 'react';
 
 import { clampEditorHeight, EDITOR_MIN_HEIGHT, useEditorHeight } from './editor-height';
 
@@ -34,8 +35,9 @@ export const EditorResize: FC<{ place: string }> = ({ place }) => {
         event.currentTarget.setPointerCapture(event.pointerId);
       }}
       onPointerMove={(event) => {
-        if (drag.current)
+        if (drag.current) {
           setHeight(clampEditorHeight(drag.current.height + event.clientY - drag.current.y));
+        }
       }}
       onPointerUp={end}
       onPointerCancel={end}

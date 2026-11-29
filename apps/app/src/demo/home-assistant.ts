@@ -1,6 +1,7 @@
 import type { Application } from '~/server/runtime/application';
 
-import { type DemoClock, demoClock, type DemoTime, eventsBetween, MINUTE } from './calendar';
+import { demoClock, eventsBetween, MINUTE } from './calendar';
+import type { DemoClock, DemoTime } from './calendar';
 
 const DEMO_HOME = 'http://home.invalid:8123';
 
@@ -91,8 +92,9 @@ const homeFetch = (events: Record<string, DemoEvent[]>) =>
   (async (input: string | URL | Request) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
 
-    if (url.pathname === '/api/config')
+    if (url.pathname === '/api/config') {
       return Response.json({ location_name: 'Aperture Enrichment Center', version: '2026.11.0' });
+    }
 
     if (url.pathname === '/api/calendars') return Response.json(CALENDARS);
 
@@ -104,8 +106,9 @@ const homeFetch = (events: Record<string, DemoEvent[]>) =>
       return Response.json(eventsBetween(events[id] ?? [], start, end));
     }
 
-    if (url.pathname === '/api/states' || url.pathname === '/api/services')
+    if (url.pathname === '/api/states' || url.pathname === '/api/services') {
       return Response.json([]);
+    }
 
     return Response.json({ message: 'Not in the demo office' }, { status: 404 });
   }) as typeof fetch;

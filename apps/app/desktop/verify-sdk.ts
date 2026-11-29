@@ -10,7 +10,7 @@ let hostHandler: (message: unknown) => void = () => {};
 
 const page = {
   __electrobunWebviewId: 1,
-  __electrobunHostSocketPort: 57321,
+  __electrobunHostSocketPort: 57_321,
   __electrobun: {
     receiveMessageFromHost: (_message: unknown) => {},
     receiveMessageFromBun: (_message: unknown) => {},

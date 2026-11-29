@@ -1,10 +1,6 @@
 import { getLogger } from '@logtape/logtape';
-import {
-  FRAME_QUIET_MS,
-  type FrameCameraInfo,
-  type FrameCameraToday,
-  type FrameRing,
-} from '@visor/shared/frame-camera';
+import { FRAME_QUIET_MS } from '@visor/shared/frame-camera';
+import type { FrameCameraInfo, FrameCameraToday, FrameRing } from '@visor/shared/frame-camera';
 import { record } from '@visor/shared/json-shape';
 
 import type { HomeAssistantLive, LiveChange, LiveEntity } from '../live';
@@ -48,11 +44,13 @@ const kindOf = (id: string, entity: LiveEntity): Kind | undefined => {
   const deviceClass = text(entity.attributes.device_class);
   const types = Array.isArray(entity.attributes.event_types) ? entity.attributes.event_types : [];
 
-  if (deviceClass === 'doorbell' || types.includes('doorbell_chime') || id.endsWith('_chime'))
+  if (deviceClass === 'doorbell' || types.includes('doorbell_chime') || id.endsWith('_chime')) {
     return 'ring';
+  }
 
-  if (deviceClass === 'motion' || types.includes('camera_motion') || id.endsWith('_motion'))
+  if (deviceClass === 'motion' || types.includes('camera_motion') || id.endsWith('_motion')) {
     return 'motion';
+  }
 
   return undefined;
 };
@@ -191,8 +189,9 @@ const createDoorbells = (
       !card?.ring ||
       quietUntil(camera) !== undefined ||
       (last !== undefined && at - last < RING_GAP_MS)
-    )
+    ) {
       return;
+    }
 
     rangAt.set(camera, at);
 
@@ -214,10 +213,11 @@ const createDoorbells = (
 
       if (before === undefined || before === state || at === undefined) return;
 
-      if (now() - at < FRESH_MS)
+      if (now() - at < FRESH_MS) {
         void ring(camera, at).catch((error: unknown) => {
           logger.warning('Doorbell ring handling failed: {error}', { error });
         });
+      }
     },
   };
 };
@@ -257,8 +257,9 @@ export const createCameraEvents = ({ live, cards, now = Date.now }: CameraEvents
   const findEvents = () => {
     events = eventsByCamera(live, watched);
 
-    for (const found of events.values())
+    for (const found of events.values()) {
       if (found.ring) doorbells.know(found.ring, live.entities().get(found.ring)?.state);
+    }
   };
 
   const changed = ({ entities: ids, registries }: LiveChange) => {
@@ -267,8 +268,9 @@ export const createCameraEvents = ({ live, cards, now = Date.now }: CameraEvents
     let relevant = registries;
 
     for (const [camera, found] of events) {
-      if (found.ring && ids.has(found.ring))
+      if (found.ring && ids.has(found.ring)) {
         doorbells.heard(camera, found.ring, live.entities().get(found.ring)?.state);
+      }
 
       relevant ||=
         ids.has(camera) ||

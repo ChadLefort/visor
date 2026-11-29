@@ -216,8 +216,9 @@ it('writes the default baseline from full runs after a focused one', async () =>
   const { directory } = await runFixture(['bench']);
   const baseline = join(directory, 'new-baseline.json');
 
-  for (const args of [[], [], ['--only', 'bundle']])
+  for (const args of [[], [], ['--only', 'bundle']]) {
     expect((await runCli(directory, args)).code).toBe(0);
+  }
 
   const { stderr, code } = await runCli(directory, ['baseline', '--baseline', baseline]);
 

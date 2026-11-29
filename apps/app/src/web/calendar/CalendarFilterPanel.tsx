@@ -2,18 +2,19 @@ import type { CalendarIcon, CalendarInfo } from '@visor/shared/calendar-sources'
 import type { Cron } from '@visor/shared/crons';
 import { Button } from '@visor/ui/controls';
 import { Check, Minus } from 'lucide-react';
-import { type CSSProperties, type FC, type ReactNode, useRef } from 'react';
+import { useRef } from 'react';
+import type { CSSProperties, FC, ReactNode } from 'react';
 import { Checkbox, CheckboxGroup, Label } from 'react-aria-components';
 
 import {
   FILTER_KINDS,
-  type FilterKind,
   showAll,
   showCalendars,
   showCrons,
   showKinds,
   useHidden,
 } from './calendar-filter';
+import type { FilterKind } from './calendar-filter';
 import { ITEM_LABELS } from './calendar-items';
 import { calendarLook, lookStyle } from './calendar-style';
 import { CalendarItemIcon } from './CalendarItemIcon';

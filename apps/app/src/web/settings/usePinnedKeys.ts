@@ -1,4 +1,5 @@
-import { type RefObject, useEffect } from 'react';
+import { useEffect } from 'react';
+import type { RefObject } from 'react';
 
 export const usePinnedKeys = (list: RefObject<HTMLElement | null>) => {
   useEffect(() => {
@@ -25,8 +26,9 @@ export const usePinnedKeys = (list: RefObject<HTMLElement | null>) => {
 
     const observer = new ResizeObserver(measure);
 
-    for (const element of [panel, bar, title, panel.querySelector('h3')])
+    for (const element of [panel, bar, title, panel.querySelector('h3')]) {
       if (element) observer.observe(element);
+    }
 
     return () => observer.disconnect();
   }, [list]);

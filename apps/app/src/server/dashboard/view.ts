@@ -5,23 +5,26 @@ import type { Cron } from '@visor/shared/crons';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { HeldReminders } from '@visor/shared/needs-you-calendar';
 import type { SettingsValues } from '@visor/shared/settings';
-import { isChat, type Ticket } from '@visor/shared/types';
+import { isChat } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
-import { type Beszel } from '~/server/beszel/service';
-import { type ChatPanes } from '~/server/browser/panes';
+import type { Beszel } from '~/server/beszel/service';
+import type { ChatPanes } from '~/server/browser/panes';
 import { memoPromise } from '~/server/cache/promises';
-import { aroundToday, type CalendarSourcesReader } from '~/server/calendar/sources';
-import { type ProjectActions } from '~/server/chats/projects';
+import { aroundToday } from '~/server/calendar/sources';
+import type { CalendarSourcesReader } from '~/server/calendar/sources';
+import type { ProjectActions } from '~/server/chats/projects';
 import { readSurfaceReplies, withSurfaceReply } from '~/server/chats/surface-replies';
-import { type CronActions } from '~/server/crons/actions';
-import { type DashboardReuse, readDashboardBoard } from '~/server/dashboard/board';
-import { type DiscordService } from '~/server/discord/service';
+import type { CronActions } from '~/server/crons/actions';
+import { readDashboardBoard } from '~/server/dashboard/board';
+import type { DashboardReuse } from '~/server/dashboard/board';
+import type { DiscordService } from '~/server/discord/service';
 import { HeartbeatDoc } from '~/server/heartbeat/documents';
-import { type HomeAssistantConfigStore } from '~/server/home-assistant/config';
-import { type HomeAssistant } from '~/server/home-assistant/runtime';
-import { type Integrations } from '~/server/integrations/runtime';
+import type { HomeAssistantConfigStore } from '~/server/home-assistant/config';
+import type { HomeAssistant } from '~/server/home-assistant/runtime';
+import type { Integrations } from '~/server/integrations/runtime';
 import { JiraDoc } from '~/server/jira/jira';
 import { readKeybindings, readVim } from '~/server/keybindings/keybindings';
 import { readLocalTasks } from '~/server/local-tasks/read';
@@ -34,13 +37,14 @@ import {
 import { readClearedNotices, readCompletionViews } from '~/server/notices/cleared';
 import { readNeedDismissals } from '~/server/notices/need-dismissals';
 import { livePins, readPins } from '~/server/pins/pins';
-import { type CommitCounts, conversationCache } from '~/server/runtime/commits';
+import { conversationCache } from '~/server/runtime/commits';
+import type { CommitCounts } from '~/server/runtime/commits';
 import type { Config } from '~/server/runtime/config';
 import type { FeatureContext } from '~/server/runtime/feature-context';
-import { type Scripts } from '~/server/scripts/scripts';
-import { type ReadSettings, type SettingsRepository } from '~/server/settings/repository';
+import type { Scripts } from '~/server/scripts/scripts';
+import type { ReadSettings, SettingsRepository } from '~/server/settings/repository';
 import { speechReadiness } from '~/server/speech/actions';
-import { type Speech } from '~/server/speech/speech';
+import type { Speech } from '~/server/speech/speech';
 import { dashboardTodos } from '~/server/todos/actions';
 import { TodoListDoc } from '~/server/todos/documents';
 
@@ -163,8 +167,9 @@ const modelAvailability = async (
   // A cron that's gone, or a source on another model now, is fixed, so its record goes too.
   const fixed = availability.fallbacks.filter((fallback) => !fallbacks.includes(fallback));
 
-  if (fixed.length)
+  if (fixed.length) {
     await createModelAvailability(core.late).forget(fixed.map((fallback) => fallback.source));
+  }
 
   return availability.marks.length || fallbacks.length
     ? { modelAvailability: { marks: availability.marks, fallbacks } }
@@ -306,9 +311,9 @@ const readDashboard = async (
  * How long a dashboard ticket is reused while its conversation has had no commit, as long as a
  * stream goes between full rereads.
  */
-const TICKET_REUSE_MS = 5_000;
+const TICKET_REUSE_MS = 5000;
 
-const BROWSER_REFRESH_MS = 2_000;
+const BROWSER_REFRESH_MS = 2000;
 
 export const createDashboardReader = (
   core: DashboardSources,

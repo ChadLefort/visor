@@ -10,7 +10,8 @@ import { githubRepoToItem } from '@visor/cli-shared/features/github/presenters';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { NavigationRestore } from '@visor/cli-shared/types/common';
 import { resultData } from '@visor/cli-shared/types/result';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
 
 const loadActionRepos = async () => resultData(await fetchActionRepos());
 
@@ -69,10 +70,11 @@ const GithubRepoPicker = ({ onBack, initialRestore, children }: GithubRepoFlowPr
 
   if (loading) return <PaneLoader label="Loading repositories..." />;
 
-  if (error)
+  if (error) {
     return (
       <ErrorMessage message={`Failed to load repositories: ${error.message}`} onBack={onBack} />
     );
+  }
 
   if (!repos) return <ErrorMessage message="No repositories found" onBack={onBack} />;
 

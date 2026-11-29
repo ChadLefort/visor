@@ -1,5 +1,6 @@
 import { introFrame, MASCOT_REACH, SCAN, SCAN_MS, SPHERE } from '@visor/brand/intro';
-import { mascotGrid, mascotSample, type MascotTone } from '@visor/brand/mascot';
+import { mascotGrid, mascotSample } from '@visor/brand/mascot';
+import type { MascotTone } from '@visor/brand/mascot';
 import { MASCOT_STEEL } from '@visor/brand/mascot-mark';
 import { channels } from '@visor/shared/appearance/themes';
 

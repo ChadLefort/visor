@@ -1,9 +1,5 @@
-import {
-  type CalendarDate,
-  fromAbsolute,
-  getLocalTimeZone,
-  toCalendarDate,
-} from '@internationalized/date';
+import { fromAbsolute, getLocalTimeZone, toCalendarDate } from '@internationalized/date';
+import type { CalendarDate } from '@internationalized/date';
 
 export const MINUTE = 60_000;
 

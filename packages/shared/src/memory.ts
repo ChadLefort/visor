@@ -14,7 +14,7 @@ export const entriesOf = (text: string) =>
 
 // A blank line inside an entry would split it, so its lines close up instead.
 export const joinEntries = (entries: string[]) =>
-  entries.map((entry) => entry.trim().replace(/\n\s*\n/g, '\n')).join('\n\n');
+  entries.map((entry) => entry.trim().replaceAll(/\n\s*\n/g, '\n')).join('\n\n');
 
 export const MemoryFilesSchema = z.strictObject({
   soul: z.string(),

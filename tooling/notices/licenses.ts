@@ -47,12 +47,13 @@ const stated = (data: Record<string, unknown>) => {
 
   if (license && typeof license === 'object' && 'type' in license) return String(license.type);
 
-  if (Array.isArray(licenses))
+  if (Array.isArray(licenses)) {
     return licenses
       .map((item: unknown) =>
         item && typeof item === 'object' && 'type' in item ? String(item.type) : String(item),
       )
       .join(' OR ');
+  }
 
   return 'UNKNOWN';
 };
@@ -65,12 +66,12 @@ const CANONICAL = new Map(
 
 const normalize = (expression: string) =>
   expression
-    .replace(/\b(Apache|MPL)\s+(\d)/gi, '$1-$2')
-    .replace(/[\w.+-]+/g, (term) => CANONICAL.get(term.toLowerCase()) ?? term);
+    .replaceAll(/\b(Apache|MPL)\s+(\d)/gi, '$1-$2')
+    .replaceAll(/[\w.+-]+/g, (term) => CANONICAL.get(term.toLowerCase()) ?? term);
 
 const terms = (expression: string) =>
   expression
-    .replace(/[()]/g, ' ')
+    .replaceAll(/[()]/g, ' ')
     .split(/\s+(?:OR|AND|WITH)\s+|\s+/)
     .filter(Boolean);
 
@@ -116,11 +117,13 @@ const copyrightOf = (texts: Text[], data: Record<string, unknown>) => {
 };
 
 const copyleftTerms = (expression: string) => {
-  if (/LGPL/.test(expression))
+  if (/LGPL/.test(expression)) {
     return `${expression}: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download`;
+  }
 
-  if (/MPL/.test(expression))
+  if (/MPL/.test(expression)) {
     return `${expression}: file-level copyleft. Visor ships the files unchanged; where they're bundled or minified, the download must say where their source is, which this file does by naming the npm release, and a changed file would have to stay MPL`;
+  }
 
   return `${expression} is copyleft: shipping it may put Visor's own code under its terms`;
 };
@@ -128,17 +131,20 @@ const copyleftTerms = (expression: string) => {
 const flagsOf = (license: string, chosen: string, texts: Text[]): Flag[] => {
   const flags: Flag[] = [];
 
-  if (license === 'UNKNOWN')
+  if (license === 'UNKNOWN') {
     flags.push({ kind: 'no-licence', why: 'package.json names no licence' });
-  else if (COPYLEFT.test(chosen)) flags.push({ kind: 'copyleft', why: copyleftTerms(chosen) });
-  else if (terms(chosen).some((term) => !PERMISSIVE.has(term) && term !== 'LLVM-exception'))
+  } else if (COPYLEFT.test(chosen)) flags.push({ kind: 'copyleft', why: copyleftTerms(chosen) });
+  else if (terms(chosen).some((term) => !PERMISSIVE.has(term) && term !== 'LLVM-exception')) {
     flags.push({ kind: 'unusual', why: `${chosen} isn't one of the common permissive licences` });
+  }
 
-  if (chosen !== license)
+  if (chosen !== license) {
     flags.push({ kind: 'dual', why: `offered as ${license}; Visor takes ${chosen}` });
+  }
 
-  if (!texts.length && license !== 'UNKNOWN')
+  if (!texts.length && license !== 'UNKNOWN') {
     flags.push({ kind: 'no-text', why: 'the package ships no licence text' });
+  }
 
   return flags;
 };
@@ -151,7 +157,7 @@ const filesIn = (folder: string, pattern: RegExp, prefix = '') =>
     .map((file) => ({
       file: `${prefix}${file}`,
       // Git checks out text with LF endings, so a CRLF licence would make the file differ.
-      text: readFileSync(join(folder, file), 'utf8').replace(/\r\n?/g, '\n').trim(),
+      text: readFileSync(join(folder, file), 'utf8').replaceAll(/\r\n?/g, '\n').trim(),
     }));
 
 const filesMatching = (folder: string, pattern: RegExp) => {

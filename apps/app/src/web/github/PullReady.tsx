@@ -7,8 +7,8 @@ import {
   GitPullRequest,
   GitPullRequestClosed,
   GitPullRequestDraft,
-  type LucideIcon,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { FC } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 

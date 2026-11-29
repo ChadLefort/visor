@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
-import { MemoryStorage, type ToolExecutionApi } from '@earendil-works/pi-durable';
+import { MemoryStorage } from '@earendil-works/pi-durable';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { MERMAID_SCRIPT_PATH } from '@visor/shared/artifacts';
 
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
@@ -37,8 +38,9 @@ const openApp = async () => {
     Array.from({ length: 20 }, () => (transcript: TranscriptContext) => {
       step += 1;
 
-      if (transcript.messages.at(-1)?.role === 'toolResult' && step > 3)
+      if (transcript.messages.at(-1)?.role === 'toolResult' && step > 3) {
         return fauxAssistantMessage('Done.');
+      }
 
       const call = [
         fauxToolCall('create_artifact', {

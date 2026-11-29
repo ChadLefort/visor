@@ -4,7 +4,7 @@ import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';
-import { type FC, type ReactNode } from 'react';
+import type { FC, ReactNode } from 'react';
 import { Heading } from 'react-aria-components';
 
 import { InstancesDialog } from './InstancesDialog';
@@ -27,21 +27,23 @@ type PairingDialogProps = {
 };
 
 const message = (side: PairingSide, asked: boolean) => {
-  if (side.state === 'linked')
+  if (side.state === 'linked') {
     return {
       title: `${side.name} is linked`,
       body: asked
         ? 'It shares your profile and preferences now. Notifications still come to this instance, which leads.'
         : 'This instance shares your profile and preferences with the group now.',
     };
+  }
 
-  if (side.state === 'waiting')
+  if (side.state === 'waiting') {
     return asked
       ? { title: `Link ${side.name}?`, body: `Waiting for ${side.name} to approve and join…` }
       : {
           title: `Link with ${side.name}?`,
           body: `Waiting for ${side.name} to confirm the code, then joining its group…`,
         };
+  }
 
   return asked
     ? {

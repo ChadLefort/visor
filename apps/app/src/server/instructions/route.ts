@@ -5,19 +5,21 @@ import { ProjectInstructionsSchema } from '@visor/shared/subagent-files';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, parsedBody, queryOf } from '~/lib/http/middleware.server';
+import { parsedBody, queryOf } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import { requireProject } from '~/server/repositories/repositories';
 
 import {
   checkCouncil,
-  type CouncilFileActions,
   parseCouncilCheck,
   parseCouncilCreate,
   parseCouncilRemove,
   parseCouncilRename,
   parseCouncilSave,
 } from './council-files';
-import { createInstructions, type Instructions, parseInstructionsChange } from './instructions';
+import type { CouncilFileActions } from './council-files';
+import { createInstructions, parseInstructionsChange } from './instructions';
+import type { Instructions } from './instructions';
 import { PROJECT_INSTRUCTION_NAMES } from './project-instructions';
 import {
   checkSubagent,
@@ -26,8 +28,8 @@ import {
   parseSubagentRemove,
   parseSubagentRename,
   parseSubagentSave,
-  type SubagentFileActions,
 } from './subagent-files';
+import type { SubagentFileActions } from './subagent-files';
 
 // Room for the longest instructions, escaped as JSON.
 const BODY_LIMIT = 512 * 1024;

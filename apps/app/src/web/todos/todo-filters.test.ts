@@ -4,7 +4,6 @@ import type { Todo } from '@visor/shared/todo-list';
 
 import {
   admit,
-  type Answers,
   filterByWhat,
   filterTodos,
   groupByProject,
@@ -14,8 +13,8 @@ import {
   membershipKey,
   projectOptions,
   stateCounts,
-  type TodoFilters,
 } from './todo-filters';
+import type { Answers, TodoFilters } from './todo-filters';
 import type { TodoState } from './todo-state';
 
 type Item = Pick<Todo, 'id' | 'title' | 'notes' | 'ticket' | 'project'>;

@@ -1,4 +1,5 @@
-import { lazyStream, type Models, type Provider } from '@earendil-works/pi-ai';
+import { lazyStream } from '@earendil-works/pi-ai';
+import type { Models, Provider } from '@earendil-works/pi-ai';
 import { ModelRuntime } from '@earendil-works/pi-coding-agent';
 import { getLogger } from '@logtape/logtape';
 
@@ -85,12 +86,13 @@ export const createDiscoveryRuntime = async () => {
       state.providers.set(provider.id, provider);
       catalog.registerNativeProvider(provider);
 
-      if (state.runtime)
+      if (state.runtime) {
         void state.runtime
           .then((runtime) => runtime.registerNativeProvider(provider))
           .catch(() => {
             logger.warning('A native model provider could not reach the execution runtime.');
           });
+      }
     },
     getProviders: catalog.getProviders.bind(catalog),
     getProvider: catalog.getProvider.bind(catalog),

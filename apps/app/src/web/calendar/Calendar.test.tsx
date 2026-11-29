@@ -7,7 +7,8 @@ import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 import { todo } from '~/web/todos/todo.fixture';
 
-import { calendarBackend, type CalendarBackendOptions } from './calendar-backend.fixture';
+import { calendarBackend } from './calendar-backend.fixture';
+import type { CalendarBackendOptions } from './calendar-backend.fixture';
 import { calendarClient, calendarRoutes, CalendarShell } from './Calendar.fixture';
 import { fixtureDashboard, fixtureEvent, fixtureProjectConversation } from './event.fixture';
 import { CALENDAR_KEY } from './hooks';

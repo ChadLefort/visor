@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test';
 
 import { PanelLeft } from 'lucide-react';
 
-import { type Command, withoutReplaced } from './registry';
+import { withoutReplaced } from './registry';
+import type { Command } from './registry';
 
 const command = (id: string, replaces?: string): Command => ({
   id,

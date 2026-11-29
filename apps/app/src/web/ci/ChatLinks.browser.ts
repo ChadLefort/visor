@@ -78,7 +78,7 @@ const fakeChat = async (page: Page) => {
       return Response.json({});
     }
 
-    if (path === `/api/tickets/${KEY}/links`)
+    if (path === `/api/tickets/${KEY}/links`) {
       return Response.json({
         ticketId: KEY,
         identity: null,
@@ -86,9 +86,11 @@ const fakeChat = async (page: Page) => {
         github: { state: 'unavailable', reason: 'Fixture' },
         repository: { state: 'unavailable', reason: 'Fixture' },
       });
+    }
 
-    if (path === `/api/planning/${KEY}`)
+    if (path === `/api/planning/${KEY}`) {
       return Response.json({ todos: [], events: [planningEvent(EVENT)] });
+    }
 
     if (path === `/api/calendar/${EVENT.id}`) return Response.json(EVENT);
 
@@ -98,11 +100,13 @@ const fakeChat = async (page: Page) => {
 
     if (path === '/api/jira/issues/board') return Response.json(TICKETS.slice(0, 2));
 
-    if (path === '/api/github/pulls')
+    if (path === '/api/github/pulls') {
       return Response.json({ login: 'owner', authored: PULLS.slice(0, 2), reviewing: [] });
+    }
 
-    if (path === '/api/jira/issues/search')
+    if (path === '/api/jira/issues/search') {
       return Response.json(TICKETS.filter(({ summary }) => /setting/i.test(summary)));
+    }
 
     if (path === '/api/github/pulls/search') return Response.json(PULLS);
 
@@ -247,8 +251,9 @@ test('with Vim on, l reaches + Link along the header, the picker links with keys
     let step = 0;
     step < 12 && !(await add.evaluate((button) => button === document.activeElement));
     step++
-  )
+  ) {
     await page.keyboard.press('l');
+  }
 
   await expect(add).toBeFocused();
   await page.keyboard.press('Enter');
@@ -300,8 +305,9 @@ test.describe('on a phone', () => {
     await expect(remove).toBeVisible();
     await expect(removeEvent).toBeVisible();
 
-    for (const target of [remove, removeEvent, add])
+    for (const target of [remove, removeEvent, add]) {
       expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
 
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),

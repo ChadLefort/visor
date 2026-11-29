@@ -12,11 +12,12 @@ it('says a reading to one decimal, with no space before ° or %, a space before 
 });
 
 it('says when a todo is due the short way', () => {
-  for (const { due, overdue, today, label } of FRAME_DUE_CASES)
+  for (const { due, overdue, today, label } of FRAME_DUE_CASES) {
     expect({ due, label: dueLabel(due, overdue, new Date(`${today}T12:00:00`).getTime()) }).toEqual(
       {
         due,
         label,
       },
     );
+  }
 });

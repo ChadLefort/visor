@@ -1,12 +1,12 @@
-import { type FC, type ReactNode, useContext, useState } from 'react';
+import { useContext, useState } from 'react';
+import type { FC, ReactNode } from 'react';
 import {
   Dialog,
-  type DialogProps,
   OverlayTriggerStateContext,
   Popover,
-  type PopoverProps,
   SelectStateContext,
 } from 'react-aria-components';
+import type { DialogProps, PopoverProps } from 'react-aria-components';
 
 import { BottomSheet } from './bottom-sheet/BottomSheet';
 import { useIsMobile } from './useIsMobile';

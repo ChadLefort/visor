@@ -22,8 +22,9 @@ test('anything else under the check address is not found', async () => {
     `${PANE_CHECK_PATH}/${'A'.repeat(32)}`,
     `${PANE_CHECK_PATH}/${'a'.repeat(31)}`,
     `${PANE_CHECK_PATH}/${'a'.repeat(32)}/more`,
-  ])
+  ]) {
     expect((await navigate(path)).status).toBe(404);
+  }
 
   expect((await navigate(`${PANE_CHECK_PATH}/${'a'.repeat(32)}`, 'POST')).status).toBe(404);
 });

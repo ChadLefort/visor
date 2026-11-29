@@ -147,17 +147,20 @@ const handle = (state: BootstrapState, request: Request, client: string | undefi
   const route = ROUTES[url.pathname];
   const host = request.headers.get('host');
 
-  if (!state.allow())
+  if (!state.allow()) {
     return new Response('Too many requests.', { status: 429, headers: SECURITY_HEADERS });
+  }
 
-  if (!material || !route || (request.method !== 'GET' && request.method !== 'HEAD'))
+  if (!material || !route || (request.method !== 'GET' && request.method !== 'HEAD')) {
     return notFound();
+  }
 
   if (
     host !== `${material.hostname}:${BOOTSTRAP_PORT}` &&
     host !== `${material.address}:${BOOTSTRAP_PORT}`
-  )
+  ) {
     return notFound();
+  }
 
   const code = url.searchParams.get('code');
   const entry = take(state, code, client);

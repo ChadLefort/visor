@@ -5,19 +5,16 @@ import { IconButton } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { Ellipsis, Pencil, Search, Trash2 } from 'lucide-react';
-import { type FC, type ReactNode, type RefObject, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { FC, ReactNode, RefObject } from 'react';
 import { MenuItem, MenuTrigger, Separator, Text } from 'react-aria-components';
 
 import { openCommandPalette } from '~/web/commands/CommandPalette';
 
 import { useTicketAction } from '../ticket-actions';
 import { FlowActionsMenu, FlowMenuItems, FlowProjectsMenu, useFlowMove } from './FlowMenu';
-import {
-  type ToolbarState,
-  type ToolbarVisibility,
-  useToolbarState,
-  useToolbarVisibility,
-} from './toolbar-state';
+import { useToolbarState, useToolbarVisibility } from './toolbar-state';
+import type { ToolbarState, ToolbarVisibility } from './toolbar-state';
 import { CodeMenuItems, DesktopCodeActions } from './ToolbarCodeActions';
 import { ToolbarDialogs } from './ToolbarDialogs';
 import { WorkflowModeMenuSection, WorkflowModePicker } from './WorkflowMode';
@@ -263,7 +260,7 @@ const ArchiveMenuItem = ({ toolbar }: { toolbar: ToolbarState }) => {
 type RemoveMenuItemProps = { toolbar: ToolbarState };
 
 const RemoveMenuItem = ({ toolbar }: RemoveMenuItemProps) => {
-  if (toolbar.localTask)
+  if (toolbar.localTask) {
     return (
       <MenuItem
         id="delete-local-task"
@@ -275,6 +272,7 @@ const RemoveMenuItem = ({ toolbar }: RemoveMenuItemProps) => {
         <Text slot="label">Delete local task</Text>
       </MenuItem>
     );
+  }
 
   return (
     <MenuItem

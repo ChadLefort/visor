@@ -1,7 +1,8 @@
 import { voiceMessage } from '@visor/shared/speech';
 import { call, errorText } from '@visor/ui/api';
 import { hc } from 'hono/client';
-import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 
 import type { SpeechApp } from '~/server/speech/route';
 
@@ -77,8 +78,8 @@ const sendHeard = async (chunks: Blob[], type: string, send: (content: string) =
     send(voiceMessage(heard.text, heard.clip.id));
 
     return undefined;
-  } catch (failure) {
-    return errorText(failure);
+  } catch (error) {
+    return errorText(error);
   }
 };
 

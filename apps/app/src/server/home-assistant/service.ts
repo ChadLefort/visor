@@ -1,10 +1,12 @@
 import {
-  type HomeAssistantSettingsView,
-  type HomeAssistantStatus,
-  type HomeAssistantUpdate,
   VOICE_PE_RING_DEFAULT,
   VoiceRequestSchema,
-  type VoiceSetup,
+} from '@visor/shared/integrations/home-assistant';
+import type {
+  HomeAssistantSettingsView,
+  HomeAssistantStatus,
+  HomeAssistantUpdate,
+  VoiceSetup,
 } from '@visor/shared/integrations/home-assistant';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import type { AgentSettings } from '@visor/shared/types';
@@ -13,7 +15,8 @@ import { bearerMatches } from '~/server/auth/key-hash';
 import { checkChosenModel } from '~/server/chats/chosen-model';
 
 import type { HomeAssistantClient } from './client';
-import { applyHomeAssistantUpdate, createVoiceKey, type HomeAssistantConfigStore } from './config';
+import { applyHomeAssistantUpdate, createVoiceKey } from './config';
+import type { HomeAssistantConfigStore } from './config';
 import type { Voice } from './voice';
 
 export type LanAddress = { url: string; fingerprint: string };
@@ -82,18 +85,20 @@ const saveConfig = async (options: ServiceOptions, input: HomeAssistantUpdate) =
 
   await options.config.write(next);
 
-  if (!Bun.deepEquals(next.model, current.model) || next.fast !== current.fast)
+  if (!Bun.deepEquals(next.model, current.model) || next.fast !== current.fast) {
     await options.applyAgent();
+  }
 };
 
 const createVoiceSetup = async (options: ServiceOptions): Promise<VoiceSetup> => {
   const lan = options.address();
 
-  if (!lan)
+  if (!lan) {
     throw new WorkflowControlError(
       'unavailable',
       'Turn on Share on this network first, so Home Assistant can reach Visor.',
     );
+  }
 
   const { key, hash } = createVoiceKey();
   const setup = { url: lan.url, key, fingerprint: lan.fingerprint };

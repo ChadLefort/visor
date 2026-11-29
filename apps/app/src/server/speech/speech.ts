@@ -3,17 +3,15 @@ import { existsSync } from 'node:fs';
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-import {
-  DEFAULT_VOICE,
-  type SpeechStatus,
-  type VoiceClip,
-  type VoiceId,
-} from '@visor/shared/speech';
+import { DEFAULT_VOICE } from '@visor/shared/speech';
+import type { SpeechStatus, VoiceClip, VoiceId } from '@visor/shared/speech';
 
 import { encode, toWav, wavShape } from './audio';
 import { createClips } from './clips';
-import { findTools, run, scratch, TOOL_HINTS, type Tools } from './tools';
-import { type Voice, VOICES, type VoiceSource } from './voices';
+import { findTools, run, scratch, TOOL_HINTS } from './tools';
+import type { Tools } from './tools';
+import { VOICES } from './voices';
+import type { Voice, VoiceSource } from './voices';
 
 const WHISPER_MODEL = 'whisper.bin';
 
@@ -22,8 +20,9 @@ const NOT_SET_UP = 'set up speech under Bot, Voice';
 export type Spoken = { audio: Uint8Array<ArrayBuffer>; seconds: number; waveform: string };
 
 const ready = (found: Partial<Tools>, needs: (keyof Tools)[], what: string): Tools => {
-  if (needs.some((tool) => !found[tool]))
+  if (needs.some((tool) => !found[tool])) {
     throw new Error(`Visor can’t ${what} yet: ${NOT_SET_UP}.`);
+  }
 
   return found as Tools;
 };
@@ -107,7 +106,7 @@ const transcribe = async (
   const clip = { id: randomUUID().replaceAll('-', ''), ...wavShape(await Bun.file(wav).bytes()) };
 
   return {
-    text: said.replace(/\s+/g, ' ').trim(),
+    text: said.replaceAll(/\s+/g, ' ').trim(),
     clip,
     recording: await Bun.file(join(dir, 'clip.m4a')).bytes(),
   };
@@ -134,8 +133,9 @@ const toolFinder = (given: Partial<Tools> | undefined) => {
   return () => {
     if (given) return given;
 
-    if (!found || Date.now() - found.at > RECHECK_MS)
+    if (!found || Date.now() - found.at > RECHECK_MS) {
       found = { tools: findTools(), at: Date.now() };
+    }
 
     return found.tools;
   };

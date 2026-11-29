@@ -4,9 +4,11 @@
 // series or todo never does. Either lasts until the owner restores it or what it hid is gone.
 import * as z from 'zod/mini';
 
-import { type GithubPull, type GithubPulls, pullId, pullTicket } from './github';
+import { pullId, pullTicket } from './github';
+import type { GithubPull, GithubPulls } from './github';
 import type { JiraBoard, JiraIssue } from './jira-panel';
-import { type NeedsYouInput, type NeedsYouItem, needsYouItems } from './needs-you';
+import { needsYouItems } from './needs-you';
+import type { NeedsYouInput, NeedsYouItem } from './needs-you';
 import { dayOf, dayStart, isTimely } from './needs-you-calendar';
 import { signature } from './signature';
 import type { Todo } from './todo-list';
@@ -60,8 +62,9 @@ const eventSeries = (source: string, id: string) => {
 };
 
 export const needSubject = ({ kind, id, key, target }: Row) => {
-  if (target.kind === 'event')
+  if (target.kind === 'event') {
     return `event:${target.source}:${eventSeries(target.source, target.id)}`;
+  }
 
   if (target.kind === 'todo') return `todo:${target.id}`;
 

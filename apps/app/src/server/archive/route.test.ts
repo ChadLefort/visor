@@ -1,14 +1,12 @@
 import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
-import { type ArchivedPage, ArchivedPageSchema } from '@visor/shared/archive';
+import { ArchivedPageSchema } from '@visor/shared/archive';
+import type { ArchivedPage } from '@visor/shared/archive';
 import { DashboardSchema } from '@visor/shared/dashboard';
 
 import { loadConfig } from '~/server/runtime/config.fixture';
-import {
-  type CountedApplication,
-  openCountedApplication,
-  seedChats,
-} from '~/server/work-count.fixture';
+import { openCountedApplication, seedChats } from '~/server/work-count.fixture';
+import type { CountedApplication } from '~/server/work-count.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -100,8 +98,9 @@ it('pages archived chats newest first, finds them by text or key, and leaves ope
 it('refuses a page out of range and a request without a session', async () => {
   const counted = await open();
 
-  for (const query of ['limit=0', 'limit=201', 'limit=two', `q=${'a'.repeat(201)}`])
+  for (const query of ['limit=0', 'limit=201', 'limit=two', `q=${'a'.repeat(201)}`]) {
     expect((await counted.request('GET', `/api/conversations/archived?${query}`)).status).toBe(400);
+  }
 
   expect(await counted.signedOut('GET', '/api/conversations/archived')).toBe(401);
 });

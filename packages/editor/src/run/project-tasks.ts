@@ -1,11 +1,11 @@
 import {
   foldersUp,
   inFolder,
-  type PackageManager,
   packageManagerFor,
   readPackageJson,
   shellQuote,
 } from './test-commands';
+import type { PackageManager } from './test-commands';
 
 const MAKEFILES = ['Makefile', 'makefile', 'GNUmakefile'];
 const JUSTFILES = ['justfile', 'Justfile', '.justfile'];

@@ -67,7 +67,7 @@ it('searches primary conversations across projects and general/ticket scopes by 
 it('keeps snoozed chats and tickets searchable, including their normal status filters', () => {
   const snoozed = items.map((item) => ({
     ...item,
-    snoozedUntil: new Date(Date.now() + 3600_000).toISOString(),
+    snoozedUntil: new Date(Date.now() + 3_600_000).toISOString(),
   }));
 
   const matches = searchConversations(snoozed, projects, 'login');

@@ -1,6 +1,7 @@
 import { MascotMark } from '@visor/ui/MascotMark';
 import { Check, Minus } from 'lucide-react';
-import { type CSSProperties, useRef } from 'react';
+import { useRef } from 'react';
+import type { CSSProperties } from 'react';
 
 import { TypedLine } from '../motion/TypedLine';
 import { useActive } from '../motion/useActive';
@@ -15,9 +16,9 @@ import {
   FINISHED_AT,
   PACE,
   STAGES,
-  type StageState,
   stageStates,
 } from './factory-timeline';
+import type { StageState } from './factory-timeline';
 
 const LABEL: Partial<Record<StageState, string>> = {
   approval: 'Needs approval',

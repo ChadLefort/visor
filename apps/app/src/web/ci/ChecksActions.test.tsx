@@ -1,14 +1,16 @@
 /** @vitest-environment happy-dom */
 import { expect, it } from 'bun:test';
 
-import { type AnyRootRoute, createRoute, Outlet } from '@tanstack/react-router';
+import { createRoute, Outlet } from '@tanstack/react-router';
+import type { AnyRootRoute } from '@tanstack/react-router';
 import { screen, waitFor, within } from '@testing-library/react';
 
 import { PullChecks } from '~/web/github/PullChecks';
 import { generalTicket } from '~/web/local-tasks/test-fixtures';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
-import { checksApi, type ChecksApiOptions } from './checks-api.fixture';
+import { checksApi } from './checks-api.fixture';
+import type { ChecksApiOptions } from './checks-api.fixture';
 import { ChecksButton } from './ChecksDialog';
 
 // Phones, touch, the log editor and how the checks lay out stay in ChecksActions.browser.ts;
@@ -60,8 +62,9 @@ const openChecks = async (view: View, options: ChecksApiOptions = {}) => {
     handleRequest: api.handleRequest,
   });
 
-  if (view === 'conversation')
+  if (view === 'conversation') {
     await rendered.user.click(await screen.findByRole('button', { name: /Checks$/ }));
+  }
 
   await waitFor(() => expect(document.querySelector('.checks-job-actions')).not.toBeNull());
 
@@ -138,13 +141,14 @@ for (const view of ['conversation', 'pr'] as const) {
 
     expect(run.getAttribute('href')).toBe('/github/example/fixture/actions/runs/7');
 
-    if (view === 'conversation')
+    if (view === 'conversation') {
       expect(
         screen
           .getAllByRole('link')
           .filter((link) => link.getAttribute('target') === '_blank')
           .map((link) => link.textContent.trim()),
       ).toEqual(['Pull request', 'GitHub']);
+    }
 
     await f.user.click(run);
     await screen.findByRole('heading', { name: 'Actions run details' });

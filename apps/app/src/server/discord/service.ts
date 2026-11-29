@@ -1,12 +1,9 @@
 import type { DiscordSettingsView, DiscordUpdate } from '@visor/shared/integrations/discord';
 
-import { applyDiscordUpdate, type DiscordConfig, type DiscordConfigStore } from './config';
-import {
-  type ConnectorOptions,
-  createDiscordConnector,
-  type DiscordConnector,
-  type DiscordSettings,
-} from './connector';
+import { applyDiscordUpdate } from './config';
+import type { DiscordConfig, DiscordConfigStore } from './config';
+import { createDiscordConnector } from './connector';
+import type { ConnectorOptions, DiscordConnector, DiscordSettings } from './connector';
 import type { DiscordGateway } from './gateway';
 import type { DiscordHome } from './reply-task';
 
@@ -79,8 +76,9 @@ export const createDiscordService = (options: ServiceOptions) => {
       connector?.deliver(chat, home),
     openHome: async (chat: string, home: DiscordHome) => connector?.openHome(chat, home),
     notify: async (chat: string, text: string) => {
-      if (!connector)
+      if (!connector) {
         throw new Error('Discord isn’t set up. Add a bot token under Bot, Connectors.');
+      }
 
       await connector.notify(chat, text);
     },

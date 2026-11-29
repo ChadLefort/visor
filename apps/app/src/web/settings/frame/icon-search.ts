@@ -1,5 +1,6 @@
 import { FRAME_ICON_NAMES } from '@visor/shared/frame-icon-names';
-import { FRAME_ICONS, type FrameIconName } from '@visor/shared/frame-icons';
+import { FRAME_ICONS } from '@visor/shared/frame-icons';
+import type { FrameIconName } from '@visor/shared/frame-icons';
 
 export const iconLabel = (name: FrameIconName) => FRAME_ICONS[name].label;
 

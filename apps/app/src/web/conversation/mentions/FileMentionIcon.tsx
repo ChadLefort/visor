@@ -1,5 +1,6 @@
 import { File } from 'lucide-react';
-import { type FC, lazy, Suspense } from 'react';
+import { lazy, Suspense } from 'react';
+import type { FC } from 'react';
 
 // The file tree's icons come with their sprite sheet, so they load once a file is mentioned.
 const FileTypeIcon = lazy(() =>

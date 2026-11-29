@@ -12,11 +12,13 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { draftProblem, onDraftSubmit } from '@visor/ui/form';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { FileDown, FileUp, RotateCcw } from 'lucide-react';
-import { type ComponentProps, type FC, lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import type { ComponentProps, FC } from 'react';
 import { FileTrigger, Form, Switch, TabPanel, Tabs } from 'react-aria-components';
 
 import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
-import { draftSave, type EditorSave } from '~/web/shared/markdown-editor/editor-save';
+import { draftSave } from '~/web/shared/markdown-editor/editor-save';
+import type { EditorSave } from '~/web/shared/markdown-editor/editor-save';
 
 import { MoveToStatuses } from './MoveToStatuses';
 import type { SectionProps } from './sections';
@@ -36,15 +38,10 @@ import {
   WORKFLOW_FILE_LIMIT,
   WORKFLOW_FILE_TOO_BIG,
   workflowFile,
-  type WorkflowSlot,
 } from './workflow-draft';
-import {
-  type SetStages,
-  useFieldError,
-  useWorkflowForm,
-  type WorkflowForm,
-  type WorkflowFormState,
-} from './workflow-form';
+import type { WorkflowSlot } from './workflow-draft';
+import { useFieldError, useWorkflowForm } from './workflow-form';
+import type { SetStages, WorkflowForm, WorkflowFormState } from './workflow-form';
 import { WorkflowSaveContext } from './workflow-save';
 import { WorkflowPicker } from './WorkflowPicker';
 import './assets/stage-settings.css';

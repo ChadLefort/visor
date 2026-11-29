@@ -1,4 +1,5 @@
-import { halfBlocks, type Pixel } from '@visor/cli-shared/theme/logo';
+import { halfBlocks } from '@visor/cli-shared/theme/logo';
+import type { Pixel } from '@visor/cli-shared/theme/logo';
 
 export const Logo = ({ pixels }: { pixels: Pixel[][] }) => (
   <box flexDirection="column" flexShrink={0}>

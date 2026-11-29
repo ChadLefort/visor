@@ -1,20 +1,20 @@
 import type { ServerRange } from '@visor/shared/integrations/beszel';
-import {
-  SERVER_TEXT_MAX,
-  type ServerContainer,
-  type ServerSeries,
-  type ServerSystem,
-  type ServerUsage,
+import { SERVER_TEXT_MAX } from '@visor/shared/integrations/beszel-system';
+import type {
+  ServerContainer,
+  ServerSeries,
+  ServerSystem,
+  ServerUsage,
 } from '@visor/shared/integrations/beszel-system';
 
-import {
-  type ContainerReading,
-  type DetailsRecord,
-  pocketInstant,
-  type RecordType,
-  type Stats,
-  type StatsRecord,
-  type SystemRecord,
+import { pocketInstant } from './client';
+import type {
+  ContainerReading,
+  DetailsRecord,
+  RecordType,
+  Stats,
+  StatsRecord,
+  SystemRecord,
 } from './client';
 
 const HOUR = 60 * 60_000;
@@ -141,8 +141,9 @@ export const seriesOf = (records: readonly StatsRecord[]): ServerSeries => {
 export const bySystem = <T extends { system: string }>(records: readonly T[]) => {
   const grouped = new Map<string, T[]>();
 
-  for (const record of records)
+  for (const record of records) {
     grouped.set(record.system, [...(grouped.get(record.system) ?? []), record]);
+  }
 
   return grouped;
 };

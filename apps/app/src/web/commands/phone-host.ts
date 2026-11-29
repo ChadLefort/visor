@@ -4,7 +4,8 @@ import { param, searchSchema } from '@visor/ui/search-params';
 import { createContext, use, useEffect, useState, useSyncExternalStore } from 'react';
 import * as z from 'zod/mini';
 
-import { PhoneInputs, type PhoneMessage, type PhoneMethods } from '~/web/code/phone-protocol';
+import { PhoneInputs } from '~/web/code/phone-protocol';
+import type { PhoneMessage, PhoneMethods } from '~/web/code/phone-protocol';
 
 type PhoneBridge = { postMessage: (message: PhoneMessage) => void };
 
@@ -43,8 +44,9 @@ export const createPhoneHost = (win: PhoneWindow) => {
       run: (command) => runCommand(PhoneInputs.run.parse(command)),
     };
 
-    if (win.document)
+    if (win.document) {
       watchSelection(win.document, (selected) => report({ type: 'selection', selected }));
+    }
 
     found.postMessage({ type: 'ready' });
 

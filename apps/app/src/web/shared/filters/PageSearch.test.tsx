@@ -57,12 +57,12 @@ const openSearch = async (route: string, stack?: string) => {
 
     await act(async () => current.focus());
 
-    if (value)
+    if (value) {
       await view.user.type(current, value, {
         initialSelectionStart: 0,
         initialSelectionEnd: current.value.length,
       });
-    else await view.user.clear(current);
+    } else await view.user.clear(current);
   };
 
   const statusMenu = () =>

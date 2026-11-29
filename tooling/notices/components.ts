@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import release from '@visor/app/desktop/release.json';
 import { VOICES } from '@visor/app/src/server/speech/voices';
 
-import { copyrightLines, type Flag, type Licensed, type Text } from './licenses';
+import { copyrightLines } from './licenses';
+import type { Flag, Licensed, Text } from './licenses';
 
 export type Entry = Licensed & { note?: string; platforms?: string[]; whole?: boolean };
 
@@ -29,7 +30,7 @@ const FONTS = 'packages/ui/src/assets/fonts';
 
 const text = (root: string, path: string): Text => ({
   file: path.split('/').at(-1) ?? path,
-  text: readFileSync(join(root, path), 'utf8').replace(/\r\n?/g, '\n').trim(),
+  text: readFileSync(join(root, path), 'utf8').replaceAll(/\r\n?/g, '\n').trim(),
 });
 
 const flag = (kind: Flag['kind'], why: string): Flag => ({ kind, why });
@@ -82,10 +83,11 @@ export const bunRuntime = (root: string) => {
 const desktopRuntime = (root: string) => {
   const installed = String(json(root, 'node_modules/electrobun/package.json').version);
 
-  if (installed !== ELECTROBUN.version)
+  if (installed !== ELECTROBUN.version) {
     throw new Error(
       `Electrobun is ${installed}: check the CEF it bundles and update ELECTROBUN in tooling/notices/components.ts.`,
     );
+  }
 
   return [
     declare(root, {
@@ -276,10 +278,11 @@ export const androidLibraries = (root: string) => {
     .map(([id, item]) => `${id}@${item.version}`)
     .sort();
 
-  if (!kotlin || !Bun.deepEquals(declared, listed))
+  if (!kotlin || !Bun.deepEquals(declared, listed)) {
     throw new Error(
       `${ANDROID_GRADLE}'s dependencies changed: update ANDROID in tooling/notices/components.ts.`,
     );
+  }
 
   const libraries: typeof ANDROID = {
     ...ANDROID,
@@ -367,7 +370,7 @@ export const adaptedKiosk = (): Entry => {
 
   if (!quoted) throw new Error(`${KIOSK} no longer quotes the Home HQ kiosk's licence.`);
 
-  const text = quoted.replace(/^ \*(?: |$)/gm, '');
+  const text = quoted.replaceAll(/^ \*(?: |$)/gm, '');
 
   return {
     name: 'Home HQ kiosk (wesbos/photo-frame-dashboard)',

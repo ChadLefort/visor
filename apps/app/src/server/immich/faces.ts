@@ -8,12 +8,8 @@ import * as z from 'zod';
 
 import { within } from '~/server/cache/promises';
 
-import {
-  type ImmichClient,
-  type ImmichFace,
-  ImmichForbiddenError,
-  type ImmichPhoto,
-} from './client';
+import { ImmichForbiddenError } from './client';
+import type { ImmichClient, ImmichFace, ImmichPhoto } from './client';
 
 const logger = getLogger(['visor', 'immich', 'faces']);
 
@@ -145,8 +141,9 @@ const ask = async (client: Pick<ImmichClient, 'faces' | 'orientation'>, photo: I
 const facesDue = (entry: Entry | undefined, now: number) => {
   if (!entry) return true;
 
-  if (entry.failed)
+  if (entry.failed) {
     return now - entry.at >= Math.min(RETRY_MS * 2 ** (entry.failed - 1), RECHECK_MS);
+  }
 
   return !entry.focus && now - entry.at >= RECHECK_MS;
 };
@@ -196,8 +193,9 @@ const eachOf = async <T>(
   const queue = [...items];
 
   const worker = async () => {
-    for (let item = queue.shift(); item !== undefined && !stopped(); item = queue.shift())
+    for (let item = queue.shift(); item !== undefined && !stopped(); item = queue.shift()) {
       await work(item);
+    }
   };
 
   await Promise.all(Array.from({ length: concurrency }, worker));
@@ -245,16 +243,18 @@ const askFaces = async ({ client, now }: Asking, held: Map<string, Entry>, due: 
     () => stopped,
   );
 
-  if (stopped)
+  if (stopped) {
     logger.warning(
       'Immich refused to say where faces are: the API key needs the face.read permission.',
     );
+  }
 
-  if (failures.length)
+  if (failures.length) {
     logger.warning('Faces of {count} Immich photos could not be read, to ask later: {error}', {
       count: failures.length,
       error: failures[0],
     });
+  }
 
   return stopped || (answered ? false : undefined);
 };
@@ -299,11 +299,12 @@ const findSubjects = async (
     () => stopped,
   );
 
-  if (failures.length)
+  if (failures.length) {
     logger.warning('{count} Immich photos could not be read for their subject: {error}', {
       count: failures.length,
       error: failures[0],
     });
+  }
 
   return due.length > 0;
 };

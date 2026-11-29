@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, expect, it, type Mock, mock } from 'bun:test';
+import { afterEach, beforeEach, expect, it, mock } from 'bun:test';
+import type { Mock } from 'bun:test';
 
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
 
@@ -54,7 +55,7 @@ it('reads only bounded owned regular JSON files, never through a link', () => {
   expect(() => readJsonFile('/dev/null')).toThrow('unavailable');
   expect(() => readJsonFile(home)).toThrow('unavailable');
   fs.chmodSync(path, 0o600);
-  fs.writeFileSync(path, ' '.repeat(262145));
+  fs.writeFileSync(path, ' '.repeat(262_145));
   expect(() => readJsonFile(path)).toThrow('unavailable');
   fs.writeFileSync(path, '[]');
   expect(() => readJsonFile(path)).toThrow('unavailable');

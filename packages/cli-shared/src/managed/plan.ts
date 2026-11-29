@@ -4,7 +4,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { singleQuote } from '@visor/shared/shell-quote';
 
 import { readPackageJson } from '../utils/package-json';
-import { ManagedError, type ManagedProvider } from './provider';
+import { ManagedError } from './provider';
+import type { ManagedProvider } from './provider';
 
 export type PackageManager = 'bun' | 'npm' | 'pnpm' | 'yarn';
 

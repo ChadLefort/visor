@@ -93,6 +93,7 @@ test("a run's own row shows how it ended as a run, not just that its chat went q
     ['handed-back', 'Handed back'],
     ['stopped', 'Stopped'],
     ['failed', 'Failed'],
-  ] as const)
+  ] as const) {
     expect(runRowStatus({ ...run, runOf: { ...run.runOf!, state } }).label).toBe(label);
+  }
 });

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
-import { type BrowserPick, messagePicks, pickMessage } from './browser-pick';
+import { messagePicks, pickMessage } from './browser-pick';
+import type { BrowserPick } from './browser-pick';
 
 const element: BrowserPick = {
   kind: 'element',
@@ -52,6 +53,6 @@ describe('browser picks in messages', () => {
 
     expect(text).toBe('');
     expect(picks.map((pick) => pick.kind)).toEqual(['element', 'view']);
-    expect(picks[0]?.details).toContain('<\\/browser-pick>after');
+    expect(picks[0]?.details).toContain(String.raw`<\/browser-pick>after`);
   });
 });

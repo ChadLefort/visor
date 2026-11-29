@@ -25,15 +25,17 @@ test('a backup holds the profile but its log, locks and sockets, and only what V
   const profile = join(home.path, '.config/visor');
   const agent = join(home.path, '.pi/agent');
 
-  for (const file of ['state.sqlite', 'config.json', 'backend.log', 'backend.log.1'])
+  for (const file of ['state.sqlite', 'config.json', 'backend.log', 'backend.log.1']) {
     await put(join(profile, file), file);
+  }
 
   await put(join(profile, 'credentials/tls/key.pem'), 'key');
   await mkdir(join(profile, 'state.sqlite.lock'));
   await mkdir(join(profile, 'runtime'));
 
-  for (const file of ['auth.json', 'models.json', 'settings.json', 'sessions/one.jsonl'])
+  for (const file of ['auth.json', 'models.json', 'settings.json', 'sessions/one.jsonl']) {
     await put(join(agent, file), file);
+  }
 
   await put(join(agent, 'npm/node_modules/big.js'), 'package');
   await symlink('/elsewhere/prompts', join(agent, 'prompts'));
@@ -125,8 +127,9 @@ test('only a backup by its name, inside the backups folder, can be found or dele
   await mkdir(join(home.path, 'elsewhere/.config/visor'), { recursive: true });
   await mkdir(join(backupsFolder(home.path), 'replaced-20261120-080000'), { recursive: true });
 
-  for (const name of ['../elsewhere', '20261120-090000', 'replaced-20261120-080000'])
+  for (const name of ['../elsewhere', '20261120-090000', 'replaced-20261120-080000']) {
     await expect(deleteBackup(home.path, name)).rejects.toThrow('no backup named');
+  }
 
   expect(await exists(join(home.path, 'elsewhere/.config/visor'))).toBe(true);
 
@@ -147,8 +150,9 @@ test('an unfinished copy a crash left is removed, and nothing else in the folder
 
   await put(join(folder, '20261120-090000-abc123def.partial/.config/visor/a'), 'a');
 
-  for (const kept of ['20261120-090000', 'replaced-20261120-090000', 'notes.partial'])
+  for (const kept of ['20261120-090000', 'replaced-20261120-090000', 'notes.partial']) {
     await mkdir(join(folder, kept), { recursive: true });
+  }
 
   await removeUnfinished(home.path);
 

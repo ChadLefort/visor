@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { type LinkedPlanning as Planning } from '@visor/shared/planning';
+import type { LinkedPlanning as Planning } from '@visor/shared/planning';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';

@@ -7,7 +7,8 @@ import { relativeTime } from '@visor/ui/display-time';
 import { Check, ListOrdered, MessageSquarePlus } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
-import { DiffBrowser, type DiffThread } from '~/web/diff/DiffBrowser';
+import { DiffBrowser } from '~/web/diff/DiffBrowser';
+import type { DiffThread } from '~/web/diff/DiffBrowser';
 import { Markdown } from '~/web/shared/markdown/Markdown';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import type { ReviewDraftState } from '~/web/shared/review/draft';

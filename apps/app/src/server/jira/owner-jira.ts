@@ -8,7 +8,7 @@ import {
   parseJiraServer,
 } from '~/server/jira/site-metadata';
 import { homeDirectory } from '~/server/runtime/home';
-import { type ApplicationOptions } from '~/server/runtime/options';
+import type { ApplicationOptions } from '~/server/runtime/options';
 
 const jiraConfigLocation = () => ({
   configPath: process.env.JIRA_CONFIG_FILE ? resolve(process.env.JIRA_CONFIG_FILE) : undefined,

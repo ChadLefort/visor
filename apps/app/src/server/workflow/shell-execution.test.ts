@@ -20,7 +20,7 @@ test.each([
     ],
   ],
   [
-    'find src -exec git show {} \\;',
+    String.raw`find src -exec git show {} \;`,
     [
       ['find', 'src', '-exec', 'git', 'show', '{}', ';'],
       ['git', 'show', '$(found)'],

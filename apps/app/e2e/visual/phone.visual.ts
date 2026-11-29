@@ -105,7 +105,7 @@ test.describe('on a phone', () => {
     await captureDialog(page, 'phone-development-details.png');
   });
 
-  for (const view of ['month', 'agenda'])
+  for (const view of ['month', 'agenda']) {
     test(`the Calendar's ${view}`, async ({ page }) => {
       // The demo's hourly cron runs at the minute the demo started, so its runs stay off the
       // calendar, as the filter on this device would leave them.
@@ -121,6 +121,7 @@ test.describe('on a phone', () => {
       await expect(page.getByRole('button', { name: /^Mandatory fun go\/no-go/ })).toBeVisible();
       await capture(page, `phone-calendar-${view}.png`);
     });
+  }
 
   test('Todos', async ({ page }) => {
     await visit(page, '/todos');
@@ -221,13 +222,14 @@ test.describe('on a phone', () => {
     ['appearance', 'One Dark'],
     ['models', '1 hour'],
     ['workflow', 'Auto'],
-  ] as const)
+  ] as const) {
     test(`Settings, ${section}`, async ({ page }) => {
       await visit(page, `/settings/${section}`);
 
       await expect(page.getByRole('radio', { name: choice })).toBeChecked();
       await capture(page, `phone-settings-${section}.png`);
     });
+  }
 
   test('the command palette', async ({ page }) => {
     await visit(page, '/');

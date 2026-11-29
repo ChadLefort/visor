@@ -1,5 +1,5 @@
 import { isNamedScope, scopeCommit } from '@visor/shared/diff-scopes';
-import { type DiffScope, type NamedDiffScope } from '@visor/shared/types';
+import type { DiffScope, NamedDiffScope } from '@visor/shared/types';
 
 export const DEFAULT_SCOPE: DiffScope = 'working';
 

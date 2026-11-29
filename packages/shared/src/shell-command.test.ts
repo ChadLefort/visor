@@ -11,11 +11,12 @@ test('shell requests require a command, sharing choice and retry id without exec
   for (const invalid of [
     { ...input, command: '' },
     { ...input, command: '   ' },
-    { ...input, command: 'x'.repeat(20001) },
+    { ...input, command: 'x'.repeat(20_001) },
     { ...input, shared: 'false' },
     { ...input, requestId: 'bad' },
     { ...input, cwd: '/other' },
     { command: input.command, requestId: input.requestId },
-  ])
+  ]) {
     expect(ShellCommandInputSchema.safeParse(invalid).success).toBe(false);
+  }
 });

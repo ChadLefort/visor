@@ -51,8 +51,9 @@ export const listeningPorts = (output: string): Listening[] => {
     const candidate =
       port >= 1024 && port < EPHEMERAL && !SKIPPED.has(port) && !SYSTEM.has(command);
 
-    if (local && candidate && !ports.has(port))
+    if (local && candidate && !ports.has(port)) {
       ports.set(port, { port, command, host: reachable(address) });
+    }
   }
 
   return [...ports.values()];
@@ -281,8 +282,9 @@ export const proxyRoutes = (data: unknown): ProxyRoute[] => {
   )) {
     const host = HOST_RULE.exec(rule)?.[1];
 
-    if (!host || status !== 'enabled' || service.endsWith('@internal') || routes.has(host))
+    if (!host || status !== 'enabled' || service.endsWith('@internal') || routes.has(host)) {
       continue;
+    }
 
     const port = localPort(serviceOf(name, service, parsed.data)?.loadBalancer?.servers?.[0]?.url);
     const managed = proxyRouteService(service || name);

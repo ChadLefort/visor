@@ -7,15 +7,16 @@ import {
   defineExtension,
   Harness,
   MemoryStorage,
-  type ToolExecutionApi,
 } from '@earendil-works/pi-durable';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import type { CronInput } from '@visor/shared/crons';
 
 import type { AutomaticRunGate } from '~/server/automation/gate';
 import { ItemDoc, ParentDoc } from '~/server/workflow/documents';
 
 import { createCronActions } from './actions';
-import { createCronTask, type StartCronChat } from './task';
+import { createCronTask } from './task';
+import type { StartCronChat } from './task';
 import { createCronToolsExtension } from './tools';
 
 const cleanup: (() => Promise<void>)[] = [];
@@ -175,10 +176,11 @@ test('a run asked for by a chat nobody started is held like any automatic run', 
     { origin: 'cron' },
     { origin: 'heartbeat' },
     { origin: 'agent', unattended: true },
-  ])
+  ]) {
     await expect(tool('cron_run').execute({ id: cron.id }, from(item), context)).rejects.toThrow(
       'Automatic runs are paused.',
     );
+  }
 
   expect(startChat).not.toHaveBeenCalled();
 

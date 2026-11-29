@@ -9,9 +9,11 @@ import {
   PROVIDER_USAGE_READ_MS,
   PROVIDER_USAGE_REQUEST_MAX_BYTES,
   PROVIDER_USAGE_REQUEST_MS,
-  type ProviderUsageErrorCode,
   ProviderUsageRequestSchema,
-  type ProviderUsageResponse,
+} from '@visor/shared/models/provider-usage';
+import type {
+  ProviderUsageErrorCode,
+  ProviderUsageResponse,
 } from '@visor/shared/models/provider-usage';
 
 import { createBoundedUsageFetch, queryUsageJson } from './json';
@@ -44,8 +46,9 @@ export const runUsageJson = async (readToggles: () => AiUsageConfig) => {
   process.once('SIGINT', cancel);
 
   try {
-    if (process.argv.length !== 3 || process.argv[2] !== '--ai-usage-json')
+    if (process.argv.length !== 3 || process.argv[2] !== '--ai-usage-json') {
       throw new Error('Invalid arguments');
+    }
 
     const request = await readUsageRequest(
       process.stdin,
@@ -67,8 +70,9 @@ export const runUsageJson = async (readToggles: () => AiUsageConfig) => {
       toggles,
     });
 
-    if (Buffer.byteLength(JSON.stringify(response)) > PROVIDER_USAGE_ANSWER_MAX_BYTES)
+    if (Buffer.byteLength(JSON.stringify(response)) > PROVIDER_USAGE_ANSWER_MAX_BYTES) {
       throw new Error('Response limit exceeded');
+    }
   } catch {
     response = failure(
       invalid ? PROVIDER_USAGE_ERRORS.unreadable : PROVIDER_USAGE_ERRORS.unavailable,

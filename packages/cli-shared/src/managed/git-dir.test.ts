@@ -94,11 +94,12 @@ it("refuses to start anything there with a sentence, not Git's error", async () 
       ['start', { workspace, services: ['web'] }],
       ['restart', { workspace }],
       ['phone', { workspace, service: 'web' }],
-    ] as const)
+    ] as const) {
       expect({ command, reply: await reply(command, input) }).toEqual({
         command,
         reply: { ok: false, error },
       });
+    }
   }
 });
 

@@ -1,5 +1,6 @@
 import { preloadable } from '@visor/ui/preloadable';
-import { type ComponentProps, Suspense } from 'react';
+import { Suspense } from 'react';
+import type { ComponentProps } from 'react';
 
 import { ImageAttachments } from '~/web/shared/attachments/ImageAttachments';
 

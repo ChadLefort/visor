@@ -2,13 +2,8 @@ import { existsSync } from 'node:fs';
 import { basename } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import {
-  type RexActionResult,
-  rexPaneKey,
-  type RexScreen,
-  type RexSessions,
-  type RexStatus,
-} from '@visor/shared/rex';
+import { rexPaneKey } from '@visor/shared/rex';
+import type { RexActionResult, RexScreen, RexSessions, RexStatus } from '@visor/shared/rex';
 import { chatHarnessForProgram } from '@visor/shared/terminal-chat';
 import type { TerminalSize } from '@visor/shared/terminals';
 import * as z from 'zod/mini';
@@ -16,28 +11,17 @@ import * as z from 'zod/mini';
 import { createSerial } from '~/server/runtime/serialize';
 import type { AgentLaunch } from '~/server/terminals/agents';
 
-import {
-  createSession,
-  newAgent,
-  ProcessSchema,
-  runAction,
-  type StandardRexAction,
-  typeInto,
-} from './actions';
-import {
-  AnySchema,
-  callTerminal,
-  openControl,
-  type RexControl,
-  RexError,
-  rexFailure,
-} from './control';
+import { createSession, newAgent, ProcessSchema, runAction, typeInto } from './actions';
+import type { StandardRexAction } from './actions';
+import { AnySchema, callTerminal, openControl, RexError, rexFailure } from './control';
+import type { RexControl } from './control';
 import { openData } from './data';
 import { KeymapSchema, ownerKeys } from './keys';
 import { DATA, TERMINAL } from './protocol';
 import { reachableSocket, removeReachableSocket, watchSocket } from './socket';
 import { followStatuses, statusOf } from './status';
-import { type RexPart, rexStreamParser } from './stream';
+import { rexStreamParser } from './stream';
+import type { RexPart } from './stream';
 import { ViewSchema, windowsOf } from './view';
 
 const logger = getLogger(['visor', 'rex']);
@@ -167,8 +151,9 @@ const paneLabel = (
 
   const folder = folderName(info.cwd, info.home);
 
-  if (info.program && !SHELL_PROGRAMS.has(info.program))
+  if (info.program && !SHELL_PROGRAMS.has(info.program)) {
     return folder ? `${info.program} · ${folder}` : info.program;
+  }
 
   return folder || info.program || blockLabel;
 };

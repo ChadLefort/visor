@@ -1,8 +1,11 @@
-import { blockImage, jiraAttachmentId, type JiraImages } from '@visor/shared/jira-attachments';
-import { isRecord, type Raw, record } from '@visor/shared/json-shape';
+import { blockImage, jiraAttachmentId } from '@visor/shared/jira-attachments';
+import type { JiraImages } from '@visor/shared/jira-attachments';
+import { isRecord, record } from '@visor/shared/json-shape';
+import type { Raw } from '@visor/shared/json-shape';
 import { adfMarkdown } from '@visor/shared/ticket-description';
 
-import { type AdfMedia, type AdfNode, isAdfNode, markdownToAdf } from './adf';
+import { isAdfNode, markdownToAdf } from './adf';
+import type { AdfMedia, AdfNode } from './adf';
 
 const KEPT = new Set([
   'doc',
@@ -73,16 +76,18 @@ const lost = (node: Raw, images: JiraImages | undefined, found = new Set<string>
 
   if (!KEPT.has(type)) found.add(LOST[type] ?? 'formatting Visor has no Markdown for');
 
-  if (type === 'inlineCard' && !webAddress(record(node.attrs).url))
+  if (type === 'inlineCard' && !webAddress(record(node.attrs).url)) {
     found.add('links to non-web addresses');
+  }
 
   for (const mark of marksOf(node)) {
     const kind = String(mark.type);
 
     if (!KEPT_MARKS.has(kind)) found.add(LOST[kind] ?? 'formatting Visor has no Markdown for');
 
-    if (kind === 'link' && !webAddress(record(mark.attrs).href))
+    if (kind === 'link' && !webAddress(record(mark.attrs).href)) {
       found.add('links to non-web addresses');
+    }
   }
 
   if (KEPT.has(type)) for (const child of children(node)) lost(child, images, found);
@@ -99,8 +104,9 @@ const keptAttrs = (type: string, attrs: Raw): Raw | undefined => {
 
   if (type === 'codeBlock' && attrs.language) return { language: attrs.language };
 
-  if (type === 'orderedList' && attrs.order != null && attrs.order !== 1)
+  if (type === 'orderedList' && attrs.order != null && attrs.order !== 1) {
     return { order: attrs.order };
+  }
 
   if (type === 'mention') return { id: attrs.id };
 
@@ -171,9 +177,13 @@ const mergeRuns = (nodes: Plain[]) =>
   nodes.reduce<Plain[]>((merged, node) => {
     const last = merged.at(-1);
 
-    if (last?.type === 'text' && node.type === 'text' && String(last.marks) === String(node.marks))
+    if (
+      last?.type === 'text' &&
+      node.type === 'text' &&
+      String(last.marks) === String(node.marks)
+    ) {
       merged[merged.length - 1] = { ...last, text: `${last.text ?? ''}${node.text ?? ''}` };
-    else merged.push(node);
+    } else merged.push(node);
 
     return merged;
   }, []);
@@ -205,7 +215,7 @@ const plain = (node: Raw): Plain[] => {
   const type = String(node.type);
   const attrs = keptAttrs(type, record(node.attrs));
 
-  if (type === 'codeBlock')
+  if (type === 'codeBlock') {
     return [
       {
         type,
@@ -215,6 +225,7 @@ const plain = (node: Raw): Plain[] => {
           .join(''),
       },
     ];
+  }
 
   const content = INLINE_PARENTS.has(type)
     ? plainLine(children(node))
@@ -253,20 +264,23 @@ export const descriptionEdit = (description: unknown, images?: JiraImages): Desc
 
   const markdown = adfMarkdown(description, { mentions: true, media: images });
 
-  if (markdown === undefined || !isRecord(description))
+  if (markdown === undefined || !isRecord(description)) {
     return {
       locked: "Visor can't edit this description, since Jira didn't send it as a document.",
     };
+  }
 
   const missing = [...lost(description, images)];
 
-  if (missing.length)
+  if (missing.length) {
     return { locked: `Visor can't edit this description without losing its ${and(missing)}.` };
+  }
 
   const media = images ? descriptionMedia(description, images) : undefined;
 
-  if (!same(description, markdownToAdf(markdown, media)))
+  if (!same(description, markdownToAdf(markdown, media))) {
     return { locked: "Visor can't edit this description without changing how it's laid out." };
+  }
 
   return { markdown };
 };

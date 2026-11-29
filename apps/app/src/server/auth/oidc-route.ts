@@ -16,7 +16,8 @@ import { Hono } from 'hono';
 import type { PublicEnv } from '~/lib/http/middleware.server';
 import { json, readBody } from '~/lib/http/response.server';
 
-import { type Attempts, tooManyAttempts } from './attempts';
+import { tooManyAttempts } from './attempts';
+import type { Attempts } from './attempts';
 import { copySetCookies } from './cookie-utils';
 import { mobileCallback, redirectResponse } from './oidc-engine';
 import { confirmPassword } from './password-confirmation';
@@ -57,8 +58,9 @@ const extractRedirectUrl = async (response: Response) => {
 };
 
 const redirectUrlJsonResponse = async (response: Response | null) => {
-  if (!response || !response.ok)
+  if (!response || !response.ok) {
     return json(502, { error: 'Could not contact the configured identity provider.' });
+  }
 
   const url = await extractRedirectUrl(response);
 
@@ -83,8 +85,9 @@ const handleStartLink = async (
   { auth, attempts, origin }: OidcRoute,
   address: string,
 ) => {
-  if (!(await auth.session(request.headers, request.signal)))
+  if (!(await auth.session(request.headers, request.signal))) {
     return json(401, { error: 'Sign in to link single sign-on.' });
+  }
 
   const parsed = OidcLinkStartSchema.safeParse(await readBody(request));
 
@@ -102,8 +105,9 @@ const handleStartLink = async (
 
   const status = await auth.oidc.status(request.signal);
 
-  if (!status.configured)
+  if (!status.configured) {
     return json(400, { error: 'Save your SSO provider settings before linking your account.' });
+  }
 
   const publicOrigin = await origin();
 
@@ -132,8 +136,9 @@ const handleStartSignIn = async (
 
   const status = await auth.oidc.status(request.signal);
 
-  if (!status.configured || !status.enabled || !status.linked)
+  if (!status.configured || !status.enabled || !status.linked) {
     return json(400, { error: 'Single sign-on is not enabled.' });
+  }
 
   const returnPath = safeReturnPath(parsed.data.returnPath);
   const publicOrigin = await origin();
@@ -177,8 +182,9 @@ const handleSaveConfig = async (
   closeStreams: () => void,
   address: string,
 ) => {
-  if (!(await auth.session(request.headers, request.signal)))
+  if (!(await auth.session(request.headers, request.signal))) {
     return json(401, { error: 'Sign in to configure single sign-on.' });
+  }
 
   const parsed = OidcSaveSchema.safeParse(await readBody(request));
 
@@ -208,8 +214,9 @@ export const createOidcRoutes = (route: OidcRoute, closeStreams: () => void) => 
   return new Hono<PublicEnv>()
     .put('/api/auth/oidc', (c) => handleSaveConfig(c.req.raw, route, closeStreams, c.env.address))
     .delete('/api/auth/oidc', async (c) => {
-      if (!(await auth.session(c.req.raw.headers, c.req.raw.signal)))
+      if (!(await auth.session(c.req.raw.headers, c.req.raw.signal))) {
         return json(401, { error: 'Sign in to remove single sign-on.' });
+      }
 
       const status = await auth.oidc.remove(c.req.raw.signal);
 
@@ -219,8 +226,9 @@ export const createOidcRoutes = (route: OidcRoute, closeStreams: () => void) => 
     })
     .post('/api/auth/oidc/link/start', (c) => handleStartLink(c.req.raw, route, c.env.address))
     .post('/api/auth/oidc/unlink', async (c) => {
-      if (!(await auth.session(c.req.raw.headers, c.req.raw.signal)))
+      if (!(await auth.session(c.req.raw.headers, c.req.raw.signal))) {
         return json(401, { error: 'Sign in to unlink single sign-on.' });
+      }
 
       const parsed = NoInputSchema.safeParse(await readBody(c.req.raw));
 
@@ -252,13 +260,15 @@ const handleMobileStart = async (
   if (
     search.get('code_challenge_method') !== 'S256' ||
     !PkceCodeChallengeSchema.safeParse(codeChallenge).success
-  )
+  ) {
     return mobileCallback({ error: MOBILE_OIDC_ERROR_CODES.invalidRequest });
+  }
 
   const status = await auth.oidc.status(request.signal);
 
-  if (!status.configured || !status.enabled || !status.linked)
+  if (!status.configured || !status.enabled || !status.linked) {
     return mobileCallback({ error: MOBILE_OIDC_ERROR_CODES.oidcUnavailable });
+  }
 
   const publicOrigin = await origin();
 
@@ -287,8 +297,9 @@ const handleMobileStart = async (
 
   const url = response?.ok ? await extractRedirectUrl(response) : null;
 
-  if (!response || !url)
+  if (!response || !url) {
     return mobileCallback({ error: MOBILE_OIDC_ERROR_CODES.providerUnavailable });
+  }
 
   return redirectResponse(url, copySetCookies(response), 302);
 };

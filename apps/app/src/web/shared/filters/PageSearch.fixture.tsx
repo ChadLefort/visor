@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
-  type AnyRootRoute,
   createMemoryHistory,
   createRootRoute,
   createRoute,
@@ -10,6 +9,7 @@ import {
   useRouter,
   useRouterState,
 } from '@tanstack/react-router';
+import type { AnyRootRoute } from '@tanstack/react-router';
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import type { GithubPull, GithubRun } from '@visor/shared/github';
 import type { JiraIssue } from '@visor/shared/jira-panel';
@@ -105,7 +105,7 @@ export const pageSearchClient = (stack?: string | null) => {
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
   const shown = [...pulls];
 
-  if (stack)
+  if (stack) {
     shown.push(
       ...[1, 2].map((position) => ({
         ...pull,
@@ -116,6 +116,7 @@ export const pageSearchClient = (stack?: string | null) => {
         ...(stack === 'attention' && position === 1 ? { checks: 'failed' as const } : {}),
       })),
     );
+  }
 
   client.setQueryData(DASHBOARD_KEY, dashboard);
   client.setQueryData(['tools'], { gh: true, cli: [], sandbox: false });

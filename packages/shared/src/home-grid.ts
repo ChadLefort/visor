@@ -1,5 +1,6 @@
 // Kept separate from frame-layout so Home does not pull frame modules into its bundle.
-import { HOME_GRID, type StoredHomeCard } from './home-cards';
+import { HOME_GRID } from './home-cards';
+import type { StoredHomeCard } from './home-cards';
 
 type Size = { w: number; h: number };
 
@@ -82,9 +83,11 @@ const atOrAfter = (spot: Spot, from: Spot) =>
   spot.y > from.y || (spot.y === from.y && spot.x >= from.x);
 
 const scan = (cards: readonly HomeBox[], { w, h }: Size, from: Spot) => {
-  for (let y = from.y; y + h <= HOME_GRID.rows; y++)
-    for (let x = y === from.y ? from.x : 0; x + w <= HOME_GRID.columns; x++)
+  for (let y = from.y; y + h <= HOME_GRID.rows; y++) {
+    for (let x = y === from.y ? from.x : 0; x + w <= HOME_GRID.columns; x++) {
       if (!cards.some((card) => overlaps(card, { x, y, w, h }))) return { x, y };
+    }
+  }
 
   return undefined;
 };

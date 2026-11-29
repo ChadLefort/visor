@@ -34,8 +34,9 @@ export const parseLocalOwnerArguments = (args: string[]) => {
     invalid: 'Invalid offline owner arguments.',
   });
 
-  if (Object.values(values).some((value) => value.length > 4096))
+  if (Object.values(values).some((value) => value.length > 4096)) {
     throw new Error('Invalid offline owner arguments.');
+  }
 
   const { profile, backup, credential } = values;
 
@@ -75,8 +76,9 @@ const main = async () => {
     return;
   }
 
-  if (!process.stdin.isTTY || !process.stdout.isTTY)
+  if (!process.stdin.isTTY || !process.stdout.isTTY) {
     throw new Error('Offline authorization requires a private TTY.');
+  }
 
   const prompt = createInterface({ input: process.stdin, output: process.stdout });
 
@@ -92,7 +94,7 @@ const main = async () => {
   }
 };
 
-if (import.meta.main)
+if (import.meta.main) {
   void main().catch((error: unknown) =>
     reportCommandFailure(
       'local-owner',
@@ -100,3 +102,4 @@ if (import.meta.main)
       error,
     ),
   );
+}

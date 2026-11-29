@@ -1,13 +1,7 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  type AuthMethods,
-  PASSWORD_MAX_LENGTH,
-  type Session,
-  type TwoFactorChallenge,
-  USERNAME_MAX_LENGTH,
-  USERNAME_MIN_LENGTH,
-} from '@visor/shared/auth';
+import { PASSWORD_MAX_LENGTH, USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH } from '@visor/shared/auth';
+import type { AuthMethods, Session, TwoFactorChallenge } from '@visor/shared/auth';
 import { errorText } from '@visor/ui/api';
 import { Button, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
@@ -15,7 +9,8 @@ import { draftForm, onDraftSubmit } from '@visor/ui/form';
 import { MascotMark } from '@visor/ui/MascotMark';
 import { PasswordField } from '@visor/ui/PasswordField';
 import { ArrowRight, Check, Fingerprint, KeyRound } from 'lucide-react';
-import { type CSSProperties, type FC, lazy, Suspense, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
+import type { CSSProperties, FC } from 'react';
 import { Checkbox, Form, Label, TextField } from 'react-aria-components';
 
 import '~/web/settings/assets/checkbox.css';

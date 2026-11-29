@@ -1,12 +1,16 @@
 import type { GitPill } from '@visor/shared/git';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Cloud, GitBranch, Tag } from 'lucide-react';
-import { type DragEvent, type FC, type KeyboardEvent, use, useRef, useState } from 'react';
+import { use, useRef, useState } from 'react';
+import type { DragEvent, FC, KeyboardEvent } from 'react';
 import { DragPreview, Overlay } from 'react-aria';
-import { type DropItem, isTextDropItem, useDrag, useDrop } from 'react-aria-components';
+import { isTextDropItem, useDrag, useDrop } from 'react-aria-components';
+import type { DropItem } from 'react-aria-components';
 
-import { GraphContext, type Point, pointOf } from './graph-context';
-import { BRANCH_TYPE, COMMIT_TYPE, type Dragged, pillDrops } from './graph-drops';
+import { GraphContext, pointOf } from './graph-context';
+import type { Point } from './graph-context';
+import { BRANCH_TYPE, COMMIT_TYPE, pillDrops } from './graph-drops';
+import type { Dragged } from './graph-drops';
 import { pillMenu } from './graph-menus';
 import { middleOut, rowPills } from './pill-row';
 
@@ -17,8 +21,9 @@ const KINDS = { branch: 'Branch', remote: 'Remote branch', tag: 'Tag' } as const
 const dragged = async (items: DropItem[]): Promise<Dragged | undefined> => {
   const [item] = items.filter(isTextDropItem);
 
-  if (item?.types.has(BRANCH_TYPE))
+  if (item?.types.has(BRANCH_TYPE)) {
     return { type: 'branch', name: await item.getText(BRANCH_TYPE) };
+  }
 
   if (item?.types.has(COMMIT_TYPE)) {
     const id = await item.getText(COMMIT_TYPE);
@@ -64,12 +69,13 @@ const usePillDrops = (pill: LabelPill) => {
       const item = await dragged(items);
       const offered = item && graph ? pillDrops(pill, item, graph.status) : [];
 
-      if (item && offered.length)
+      if (item && offered.length) {
         graph?.offer({
           at: pointOf(ref.current),
           title: `${draggedName(item)} onto ${pill.name}`,
           options: offered,
         });
+      }
     },
   });
 
@@ -139,11 +145,12 @@ const RefPill: FC<RefPillProps> = ({ pill }) => {
         data-context-menu
         title={pill.name}
         onContextMenu={(event) => {
-          if (graph)
+          if (graph) {
             openMenu?.(
               event,
               pillMenu(pill, { at: { x: event.clientX, y: event.clientY }, graph }),
             );
+          }
         }}
       >
         <Icon size={11} aria-hidden="true" />

@@ -7,8 +7,9 @@ it('enables React 19 guidance without DOM, SSR, Ink, or TanStack capabilities', 
     'react-doctor/prefer-use-effect-event',
     'react-doctor/no-ref-current-in-render',
     'react-doctor/no-giant-component',
-  ])
+  ]) {
     expect(['warn', 'error']).toContain(doctorRules[rule]);
+  }
 
   expect(doctorRules['react-doctor/no-unknown-property']).toBeUndefined();
   expect(doctorRules['react-doctor/only-export-components']).toBeUndefined();

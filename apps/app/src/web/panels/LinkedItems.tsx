@@ -1,6 +1,7 @@
 /* oxlint-disable react-doctor/only-export-components -- The link resolver sits beside the panel. */
 import { chatTickets } from '@visor/shared/chats';
-import { conversationsOf, type Dashboard, ticketPulls } from '@visor/shared/dashboard';
+import { conversationsOf, ticketPulls } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
 import type { Project, Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { Button, IconButton } from '@visor/ui/controls';
@@ -13,7 +14,8 @@ import * as z from 'zod/mini';
 
 import { ARCHIVED_KEY, useArchivedMatches } from '~/web/archive/archive';
 import { useStartNewChat } from '~/web/chats/hooks';
-import { chatLinkBody, type ChatLinkChange, relinked, withConversation } from '~/web/ci/chat-links';
+import { chatLinkBody, relinked, withConversation } from '~/web/ci/chat-links';
+import type { ChatLinkChange } from '~/web/ci/chat-links';
 import { conversation, keyed } from '~/web/data/conversations';
 import { useDashboard } from '~/web/data/dashboard';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
@@ -155,7 +157,7 @@ const StartChatMenu: FC<StartChatProps> = ({ target, projects, onStart }) => (
 );
 
 const StartChat: FC<StartChatProps> = ({ target, projects, onStart }) => {
-  if (target.kind === 'pull' ? projects.length < 2 : !projects.length)
+  if (target.kind === 'pull' ? projects.length < 2 : !projects.length) {
     return (
       <IconButton
         label="Start a chat"
@@ -165,6 +167,7 @@ const StartChat: FC<StartChatProps> = ({ target, projects, onStart }) => {
         <MessageSquarePlus size={15} />
       </IconButton>
     );
+  }
 
   return (
     <MenuTrigger>

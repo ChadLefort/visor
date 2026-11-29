@@ -1,7 +1,8 @@
 import { IconButton, Modal } from '@visor/ui/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Maximize2, X } from 'lucide-react';
-import { type FC, type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { FC, ReactNode } from 'react';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
 import { ExpandedRail } from '~/web/shell/ExpandedNavigation';

@@ -2,12 +2,13 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { type BrowserContext, chromium } from '@playwright/test';
+import { chromium } from '@playwright/test';
+import type { BrowserContext } from '@playwright/test';
 
 type LaunchOptions = NonNullable<Parameters<typeof chromium.launchPersistentContext>[1]>;
 
 // Playwright's close waits 30 s before killing, which exceeds test teardown.
-const CLOSE_GRACE_MS = 5_000;
+const CLOSE_GRACE_MS = 5000;
 
 export type PersistentBrowser = {
   context: BrowserContext;

@@ -51,7 +51,7 @@ for (const [width, height] of [
   [1920, 1080],
   [1024, 768],
   [390, 844],
-] as const)
+] as const) {
   test.describe(`at ${width} by ${height}`, () => {
     test.use({ viewport: { width, height } });
 
@@ -85,3 +85,4 @@ for (const [width, height] of [
       await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
     });
   });
+}

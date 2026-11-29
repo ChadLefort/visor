@@ -3,24 +3,25 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { managedClient, type ManagedRunner } from '@visor/cli-shared/managed/client';
+import { managedClient } from '@visor/cli-shared/managed/client';
+import type { ManagedRunner } from '@visor/cli-shared/managed/client';
 import { splitFailure } from '@visor/cli-shared/managed/containers/failure';
 import { execa } from 'execa';
 
 import {
-  type DevWorktree,
   listDevWorktrees,
   restartContainer,
   runningServices,
   startContainer,
 } from './dev-containers';
+import type { DevWorktree } from './dev-containers';
 
 const docker = { ready: async () => true, workspaces: async () => [] };
 
 const RUNNING = {
   running: true,
   services: [
-    { service: 'astro-site', port: 54001, origin: 'http://box.astro-site.repo.localhost' },
+    { service: 'astro-site', port: 54_001, origin: 'http://box.astro-site.repo.localhost' },
   ],
   container: { project: 'pi-box' },
 };
@@ -175,8 +176,9 @@ describe('listDevWorktrees', () => {
       'init',
     );
 
-    for (const name of ['box', 'hosted', 'fresh'])
+    for (const name of ['box', 'hosted', 'fresh']) {
       await git(repo, 'worktree', 'add', '--quiet', '-b', name, join(root, name));
+    }
 
     // A container worktree keeps its container state in its git directory; a host one has packages.
     const boxGit = (await git(join(root, 'box'), 'rev-parse', '--absolute-git-dir')).stdout.trim();

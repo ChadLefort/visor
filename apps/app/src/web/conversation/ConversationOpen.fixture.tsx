@@ -118,8 +118,9 @@ const reports = {
   ],
 };
 
-for (const snapshot of [chat('a', 40), chat('b', 170), short, long, late.before, paged, reports])
+for (const snapshot of [chat('a', 40), chat('b', 170), short, long, late.before, paged, reports]) {
   client.setQueryData(snapshotKey(snapshot.ticket.key), snapshot);
+}
 
 client.setQueryData(['link'], {
   linked: true,
@@ -267,7 +268,7 @@ await router.load();
 
 const container = document.getElementById('root');
 
-if (container)
+if (container) {
   createRoot(container).render(
     <PreferencesProvider>
       <QueryClientProvider client={client}>
@@ -277,3 +278,4 @@ if (container)
       </QueryClientProvider>
     </PreferencesProvider>,
   );
+}

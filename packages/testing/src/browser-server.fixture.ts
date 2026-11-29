@@ -2,7 +2,8 @@ import { join, normalize } from 'node:path';
 
 import type { Server } from 'bun';
 
-import { buildsFolder, type Built } from './browser-builds.fixture';
+import { buildsFolder } from './browser-builds.fixture';
+import type { Built } from './browser-builds.fixture';
 
 export const pageHtml = ({ script, styles }: Built, withStyles: boolean) =>
   [

@@ -1,7 +1,8 @@
 import { preloadable } from '@visor/ui/preloadable';
 import { Suspense } from 'react';
 
-import { CodeFieldLabel, type CodeFieldProps } from './code-field-parts';
+import { CodeFieldLabel } from './code-field-parts';
+import type { CodeFieldProps } from './code-field-parts';
 import './assets/code-field.css';
 
 const Field = preloadable(() => import('./CodeField').then((module) => module.CodeField));

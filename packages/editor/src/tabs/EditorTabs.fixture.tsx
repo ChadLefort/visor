@@ -29,7 +29,9 @@ const FILES = ['src/a.ts', 'src/b.ts', 'src/crlf.ts', 'README.md', 'logo.png', '
 const client = new QueryClient();
 
 window.addEventListener('keydown', (event) => {
-  if (!event.defaultPrevented && runShortcut(event)) event.preventDefault();
+  if (!event.defaultPrevented && runShortcut(event)) {
+    event.preventDefault();
+  }
 });
 
 const editorHost = createTestEditorHost();
@@ -40,7 +42,9 @@ const App = () => {
   Object.assign(window, { showFile: setFile });
 
   useEffect(() => {
-    if (!file) return;
+    if (!file) {
+      return;
+    }
 
     openTab(FOLDER, file);
     noteRecentFile(FOLDER, file);
@@ -50,7 +54,9 @@ const App = () => {
     editorHost.navigation.connect({
       files: () => FILES,
       open: (path) => {
-        if (FILES.includes(path)) setFile(path);
+        if (FILES.includes(path)) {
+          setFile(path);
+        }
 
         return FILES.includes(path);
       },
@@ -76,8 +82,9 @@ const App = () => {
   );
 };
 
-const element = document.body.appendChild(document.createElement('main'));
+const element = document.createElement('main');
 
+document.body.append(element);
 element.style.cssText = 'display:flex;height:100vh';
 createRoot(element).render(
   <FixturePreferences>

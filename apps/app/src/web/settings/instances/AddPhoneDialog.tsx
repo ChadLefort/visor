@@ -2,7 +2,8 @@ import { shortFingerprint } from '@visor/shared/certificates';
 import { errorText } from '@visor/ui/api';
 import { Button, Segment } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Heading, Label, RadioGroup } from 'react-aria-components';
 
 import { InstancesDialog } from './InstancesDialog';

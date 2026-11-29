@@ -61,10 +61,11 @@ test('a missing file names the folder relative paths start from and points to fi
   const { root, failure } = await setup();
 
   for (const sandboxed of [true, false]) {
-    for (const path of ['AGENTS.md', 'docs/AGENTS.md', join(root, 'missing.ts')])
+    for (const path of ['AGENTS.md', 'docs/AGENTS.md', join(root, 'missing.ts')]) {
       expect(await failure('read', { path }, sandboxed)).toBe(
         `${path} doesn't exist. Relative paths start from ${root}, and find_files looks for a file there by name.`,
       );
+    }
 
     expect(await failure('edit', { path: 'new.ts', edits }, sandboxed)).toBe(
       `new.ts doesn't exist. Relative paths start from ${root}, and find_files looks for a file there by name. To make a new file, use write.`,
@@ -99,10 +100,11 @@ test('a folder says it is one and how to list it', async () => {
 test('a path through a file says so without the system text', async () => {
   const { failure } = await setup();
 
-  for (const name of ['read', 'write', 'edit'])
+  for (const name of ['read', 'write', 'edit']) {
     expect(await failure(name, { path: 'notes.md/inner.ts', content: 'x', edits })).toBe(
       'Part of notes.md/inner.ts is a file, so nothing can be inside it.',
     );
+  }
 });
 
 test.skipIf(process.getuid?.() === 0)(

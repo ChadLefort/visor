@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { HomeCard } from '@visor/shared/home-cards';
-import { type HomeCardPreset, homeCardPresets } from '@visor/shared/home-grid';
+import { homeCardPresets } from '@visor/shared/home-grid';
+import type { HomeCardPreset } from '@visor/shared/home-grid';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
 import { todo } from '~/web/todos/todo.fixture';
@@ -94,8 +95,9 @@ const needsYouRows = async (page: Page): Promise<RowLayout[]> => {
       const detail = item.querySelector<HTMLElement>('.needs-you-detail');
       const start = item.querySelector<HTMLElement>('.home-start');
 
-      if (!row || !body || !title || !detail)
+      if (!row || !body || !title || !detail) {
         throw new Error('A Needs you row has no title or detail.');
+      }
 
       const box = row.getBoundingClientRect();
       const line = body.getBoundingClientRect().width;
@@ -281,7 +283,7 @@ const layout = (page: Page) =>
     };
   });
 
-for (const width of [1440, 390, 320])
+for (const width of [1440, 390, 320]) {
   test(`spreads the cards wide and even on a large screen, and never scrolls sideways at ${width}px`, async ({
     page,
     openFixture,
@@ -299,6 +301,7 @@ for (const width of [1440, 390, 320])
       expect(new Set(heights).size).toBe(1);
     }
   });
+}
 
 type Boxes = Record<'.home-weather' | '.home-summary' | '.home-card', number[][]>;
 
@@ -346,7 +349,7 @@ const reloadHeld = async (page: Page) => {
   return release;
 };
 
-for (const width of [1440, 390])
+for (const width of [1440, 390]) {
   test(`holds the lines and cards Home last showed with a skeleton while the dashboard loads, then swaps without a shift at ${width}px`, async ({
     page,
     openFixture,
@@ -375,8 +378,9 @@ for (const width of [1440, 390])
       release();
     }
   });
+}
 
-for (const width of [1440, 390])
+for (const width of [1440, 390]) {
   test(`leaves no gap under the greeting without weather or anything to sum up, and the next visit holds that shape, at ${width}px`, async ({
     page,
     openFixture,
@@ -434,6 +438,7 @@ for (const width of [1440, 390])
       release();
     }
   });
+}
 
 const fullNeeds = Array.from({ length: 5 }, (_, index) => ({
   ...todo,
@@ -453,8 +458,8 @@ const block = (page: Page) =>
     ),
   );
 
-for (const width of [1440, 1024])
-  for (const full of [true, false])
+for (const width of [1440, 1024]) {
+  for (const full of [true, false]) {
     test(`side by side, the cards keep one height from loading to ${full ? 'five two-line rows' : 'no rows'}, so the block never moves, at ${width}px`, async ({
       page,
       openFixture,
@@ -489,6 +494,8 @@ for (const width of [1440, 1024])
         release();
       }
     });
+  }
+}
 
 const rowPlaces = (page: Page) =>
   page.evaluate(() =>
@@ -503,7 +510,7 @@ const rowPlaces = (page: Page) =>
     }),
   );
 
-for (const width of [1280, 1600])
+for (const width of [1280, 1600]) {
   test(`each card's bones keep the rows' places and heights, so the rows land on them, at ${width}px`, async ({
     page,
     openFixture,
@@ -534,10 +541,11 @@ for (const width of [1280, 1600])
       release();
     }
   });
+}
 
 const EMPTY = ['All clear', 'Free for the rest of today', 'Nothing to do'];
 
-for (const width of [1280, 390])
+for (const width of [1280, 390]) {
   test(`says no card is empty while what it lists is still coming, then shows the items at ${width}px`, async ({
     page,
     openFixture,
@@ -585,6 +593,7 @@ for (const width of [1280, 390])
       linked.resolve();
     }
   });
+}
 
 test('on a phone, a return visit holds each card and the summary where they last stood while a linked instance answers', async ({
   page,
@@ -722,7 +731,7 @@ const CUSTOM: HomeCard[] = [
   { id: 'todos', kind: 'todos' },
 ];
 
-for (const width of [1440, 1024, 780, 700, 390])
+for (const width of [1440, 1024, 780, 700, 390]) {
   test(`a customized Home keeps every card inside its columns at ${width}px`, async ({
     page,
     openFixture,
@@ -756,6 +765,7 @@ for (const width of [1440, 1024, 780, 700, 390])
     if (grid.width < 752) expect(cards.every((card) => card.width === grid.width)).toBe(true);
     else expect(Math.abs((cards[2]?.width ?? 0) - (grid.width - 32) / 3)).toBeLessThan(1);
   });
+}
 
 type Placed = { title: string; left: number; top: number; width: number; height: number };
 
@@ -792,8 +802,9 @@ const cellsAt = (width: number, [x, y, w, h]: readonly number[]) => {
 };
 
 const expectAt = (card: Placed | undefined, cells: ReturnType<typeof cellsAt>) => {
-  for (const side of ['left', 'top', 'width', 'height'] as const)
+  for (const side of ['left', 'top', 'width', 'height'] as const) {
     expect(Math.abs((card?.[side] ?? Number.NaN) - cells[side])).toBeLessThan(0.6);
+  }
 };
 
 test('lays a Home saved before the grid on 12 columns, as Home showed it, at 1280px', async ({
@@ -961,7 +972,7 @@ const SIZES: (readonly [string, Sized])[] = [
   ['tall and narrow', () => ({ w: 2, h: 12 })],
 ];
 
-for (const [name, sized] of SIZES)
+for (const [name, sized] of SIZES) {
   test(`every kind fits its box ${name}`, async ({ page, openFixture }) => {
     await open(page, openFixture, {
       cards: stacked(sized),
@@ -975,6 +986,7 @@ for (const [name, sized] of SIZES)
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     expect(await overflowing(page)).toEqual([]);
   });
+}
 
 test('stacked on a phone, an empty card of every kind still shows what it says', async ({
   page,

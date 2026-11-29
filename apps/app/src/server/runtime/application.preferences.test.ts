@@ -5,17 +5,16 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { AgentDoc, MemoryStorage } from '@earendil-works/pi-durable';
-import {
-  PROVIDER_USAGE_PROTOCOL_VERSION,
-  type ProviderUsageAccount,
-} from '@visor/shared/models/provider-usage';
+import { PROVIDER_USAGE_PROTOCOL_VERSION } from '@visor/shared/models/provider-usage';
+import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { storeLocalTask } from '~/server/local-tasks/local-tasks.fixture';
 import type { ApplicationModelsOptions } from '~/server/models/model-runtime';
 import type { FavoriteRepository } from '~/server/models/settings/favorites';
-import { createSettingsRepository, type SettingsRepository } from '~/server/settings/repository';
+import { createSettingsRepository } from '~/server/settings/repository';
+import type { SettingsRepository } from '~/server/settings/repository';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 import { BoardDoc } from '~/server/workflow/documents';
 
@@ -415,10 +414,11 @@ test('usage is automatic for supported task providers, stays separate from quota
   await enabled.jira.createTicket(input());
   await settled(enabled);
 
-  for (let index = 0; index < 20; index++)
+  for (let index = 0; index < 20; index++) {
     expect((await enabled.conversations.snapshot('PROJ-1')).agent.providerUsage?.state).toBe(
       'loading',
     );
+  }
 
   expect(queries).toBe(1);
   complete(observedAccount());
@@ -431,10 +431,10 @@ test('usage is automatic for supported task providers, stays separate from quota
     label: 'Provider account limits',
     account: { label: 'Anthropic' },
   });
-  now = 59999;
+  now = 59_999;
   await enabled.conversations.snapshot('PROJ-1');
   expect(queries).toBe(1);
-  now = 300000;
+  now = 300_000;
   await enabled.conversations.snapshot('PROJ-1');
   await Bun.sleep(0);
   expect(queries).toBe(2);

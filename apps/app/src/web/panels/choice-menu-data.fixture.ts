@@ -87,11 +87,13 @@ const responseFor = (url: URL) => {
 
   if (url.pathname === '/api/dashboard') return data;
 
-  if (url.pathname.endsWith('/users'))
+  if (url.pathname.endsWith('/users')) {
     return people.filter((person) => person.name.includes(url.searchParams.get('q') ?? ''));
+  }
 
-  if (url.pathname.endsWith('/reviewer-candidates'))
+  if (url.pathname.endsWith('/reviewer-candidates')) {
     return reviewers.filter((person) => person.login.includes(url.searchParams.get('q') ?? ''));
+  }
 
   if (url.pathname.endsWith('/labels')) return labels;
 
@@ -144,8 +146,9 @@ const changeIssue = async (path: string, body: { id?: string; accountId?: string
   if (path.endsWith('/transitions')) {
     const to = transitions.find(({ id }) => id === body.id);
 
-    if ((await held('status', to?.status ?? '')) === 'fail')
+    if ((await held('status', to?.status ?? '')) === 'fail') {
       return 'Jira said no: You must fill in Resolution.';
+    }
 
     if (to) jiraIssue.status = to.status;
 
@@ -154,8 +157,9 @@ const changeIssue = async (path: string, body: { id?: string; accountId?: string
 
   const person = people.find(({ accountId }) => accountId === body.accountId);
 
-  if ((await held('assignee', person?.name ?? 'nobody')) === 'fail')
+  if ((await held('assignee', person?.name ?? 'nobody')) === 'fail') {
     return 'Jira said no: User cannot be assigned issues.';
+  }
 
   if (person) jiraIssue.assignee = person;
   else delete jiraIssue.assignee;
@@ -167,21 +171,25 @@ const changeLinks = async (path: string, body: Record<string, unknown>) => {
   const chat = data.chats.find(({ key }) => path.endsWith(`/${key}/links`));
   const linking = 'pullRequest' in body || 'linkedTickets' in body || Boolean(body.linkedTicket);
 
-  if ((await held('link', `${linking ? 'link' : 'unlink'} ${chat?.summary}`)) === 'fail')
+  if ((await held('link', `${linking ? 'link' : 'unlink'} ${chat?.summary}`)) === 'fail') {
     return 'The backend could not save that link.';
+  }
 
   if (!chat) return undefined;
 
   const pulls = chat.pullRequests ?? [];
 
-  if (typeof body.pullRequest === 'string')
+  if (typeof body.pullRequest === 'string') {
     chat.pullRequests = [...pulls, { number: 1, url: body.pullRequest }];
+  }
 
-  if (typeof body.unlinkPullRequest === 'string')
+  if (typeof body.unlinkPullRequest === 'string') {
     chat.pullRequests = pulls.filter(({ url }) => url !== body.unlinkPullRequest);
+  }
 
-  if (body.linkedTicket || Array.isArray(body.linkedTickets))
+  if (body.linkedTicket || Array.isArray(body.linkedTickets)) {
     chat.linkedTicket = { key: 'DEMO-1', summary: 'Issue' };
+  }
 
   if (body.linkedTicket === null || body.unlinkTicket === 'DEMO-1') delete chat.linkedTicket;
 

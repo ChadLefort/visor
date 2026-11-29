@@ -1,7 +1,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-import { isRecord, type Raw, record, text } from '@visor/shared/json-shape';
+import { isRecord, record, text } from '@visor/shared/json-shape';
+import type { Raw } from '@visor/shared/json-shape';
 
 import {
   cleanUserText,
@@ -32,8 +33,8 @@ import {
   readLiveSettings,
   recordModel,
   recordThinkingLevel,
-  type TranscriptParseState,
 } from './shared';
+import type { TranscriptParseState } from './shared';
 import type {
   ParsedTranscript,
   SubagentListing,
@@ -120,11 +121,13 @@ const candidateMeta = async (filePath: string) => {
   for (const entry of head) {
     if (!cwd && typeof entry.cwd === 'string' && entry.cwd) cwd = normalizeCwd(entry.cwd);
 
-    if (!title && entry.type === 'summary' && typeof entry.summary === 'string')
+    if (!title && entry.type === 'summary' && typeof entry.summary === 'string') {
       title = trimTitle(entry.summary);
+    }
 
-    if (!title && entry.type === 'user' && entry.isSidechain !== true && !hiddenFromOwner(entry))
+    if (!title && entry.type === 'user' && entry.isSidechain !== true && !hiddenFromOwner(entry)) {
       title = trimTitle(cleanUserText(extractTextBlocks(record(entry.message).content)));
+    }
   }
 
   return { cwd, title };

@@ -1,6 +1,7 @@
 import type { FrameHomeCall } from '@visor/shared/frame';
 import type { FrameVacuumMap } from '@visor/shared/frame-vacuum';
-import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { PointerEvent, ReactNode } from 'react';
 
 import { Robot } from './Robot';
 import type { VacuumPhase } from './vacuum';
@@ -41,7 +42,7 @@ const mapShapes = (map: FrameVacuumMap): Shapes => {
 
   let seams = '';
 
-  for (let y = 0; y < map.height; y++)
+  for (let y = 0; y < map.height; y++) {
     for (let x = 0; x < map.width; x++) {
       const here = room(x, y);
 
@@ -54,6 +55,7 @@ const mapShapes = (map: FrameVacuumMap): Shapes => {
 
       if (below && below !== here) seams += `M${x} ${y + 1}h1`;
     }
+  }
 
   const widths = new Map<string, number>();
   const spans = new Map<string, [number, number]>();
@@ -219,8 +221,9 @@ const MapDrawing = ({ map, size, phase, picked, onPick, drawing }: DrawingProps)
             disabled={!room.area || Boolean(drawing)}
             aria-pressed={on}
             onClick={() => {
-              if (room.area)
+              if (room.area) {
                 onPick(on ? picked.filter((area) => area !== room.area) : [...picked, room.area]);
+              }
             }}
           >
             {room.name}

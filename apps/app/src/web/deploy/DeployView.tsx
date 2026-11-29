@@ -1,4 +1,5 @@
-import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
 import type {
   DeployAppKind,
   DeployDispatch,
@@ -29,7 +30,8 @@ import {
   Tag,
   X,
 } from 'lucide-react';
-import { type CSSProperties, type FC, useState } from 'react';
+import { useState } from 'react';
+import type { CSSProperties, FC } from 'react';
 import {
   Autocomplete,
   CheckboxButton,
@@ -54,7 +56,8 @@ import { RunJobs } from '~/web/github/RunPage';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { DeployLineBone, DeploySkeleton } from './DeploySkeleton';
-import { clearDispatch, type Dispatching, startDispatch, useDispatchState } from './dispatch-store';
+import { clearDispatch, startDispatch, useDispatchState } from './dispatch-store';
+import type { Dispatching } from './dispatch-store';
 import { deployOptions, deployPlanOptions, deployRunsOptions } from './queries';
 import './assets/deploy.css';
 
@@ -331,7 +334,7 @@ const DispatchState: FC<{ result?: DeployResult; dispatching: boolean }> = ({
   result,
   dispatching,
 }) => {
-  if (!result)
+  if (!result) {
     return dispatching ? (
       <LoaderCircle
         size={16}
@@ -339,6 +342,7 @@ const DispatchState: FC<{ result?: DeployResult; dispatching: boolean }> = ({
         aria-label="Waiting to start"
       />
     ) : null;
+  }
 
   const { icon: Icon, label } = RESULT_ICONS[result.status];
 
@@ -642,13 +646,14 @@ const Plan: FC<PlanProps> = ({ options, form, sent, dispatching, running, onDepl
 type RunStateProps = { repository: string; runId: number; detail: UseQueryResult<GithubRunDetail> };
 
 const RunState: FC<RunStateProps> = ({ repository, runId, detail }) => {
-  if (detail.data?.jobs.length)
+  if (detail.data?.jobs.length) {
     return (
       <>
         {detail.error && <ErrorNotice>{errorText(detail.error)}</ErrorNotice>}
         <RunJobs repository={repository} jobs={detail.data.jobs} runId={runId} />
       </>
     );
+  }
 
   return (
     <div className="deploy-run-state">

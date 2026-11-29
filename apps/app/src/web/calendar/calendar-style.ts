@@ -1,16 +1,11 @@
-import {
-  CALENDAR_ICONS,
-  type CalendarColor,
-  type CalendarIcon,
-  type CalendarStyle,
-} from '@visor/shared/calendar-sources';
+import { CALENDAR_ICONS } from '@visor/shared/calendar-sources';
+import type { CalendarColor, CalendarIcon, CalendarStyle } from '@visor/shared/calendar-sources';
 import {
   Briefcase,
   Cake,
   CalendarDays,
   Church,
   GraduationCap,
-  type LucideIcon,
   PartyPopper,
   PawPrint,
   Plane,
@@ -22,6 +17,7 @@ import {
   User,
   Users,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
 
 type IconEntry = { icon: LucideIcon; label: string; words: readonly string[] };

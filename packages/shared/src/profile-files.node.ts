@@ -8,15 +8,17 @@ export type Platform = 'darwin' | 'linux';
 export const hostPlatform = (): Platform => (process.platform === 'darwin' ? 'darwin' : 'linux');
 
 export const checkPlainPath = (path: string) => {
-  if (!isAbsolute(path) || normalize(path) !== path)
+  if (!isAbsolute(path) || normalize(path) !== path) {
     throw new Error(`${path} isn't a plain absolute path.`);
+  }
 };
 
 export const checkInside = (home: string, path: string) => {
   checkPlainPath(path);
 
-  if (path === home || !contains(home, path))
+  if (path === home || !contains(home, path)) {
     throw new Error(`${path} is outside ${home}; nothing was changed.`);
+  }
 };
 
 export const exists = async (path: string) => Boolean(await lstat(path).catch(() => undefined));
@@ -32,8 +34,9 @@ export const moveEntry = async (from: string, to: string) => {
   await mkdir(dirname(to), { recursive: true });
   await rename(from, to);
 
-  if (!(await exists(to)) || (await exists(from)))
+  if (!(await exists(to)) || (await exists(from))) {
     throw new Error(`Moving ${from} to ${to} didn't happen cleanly.`);
+  }
 };
 
 export const makePrivateFolder = async (path: string) => {

@@ -354,12 +354,13 @@ const validateSharingInput = (input: SharingInput, deps: SharingDependencies) =>
 };
 
 const readTlsFiles = async (input: SharingInput, uid: number) => {
-  if (!input.certificateFile || !input.privateKeyFile)
+  if (!input.certificateFile || !input.privateKeyFile) {
     throw new Error('TLS requires a certificate and key.');
+  }
 
   return {
-    cert: await readPrivateFile(input.certificateFile, uid, 65536),
-    key: await readPrivateFile(input.privateKeyFile, uid, 65536),
+    cert: await readPrivateFile(input.certificateFile, uid, 65_536),
+    key: await readPrivateFile(input.privateKeyFile, uid, 65_536),
   };
 };
 
@@ -506,7 +507,7 @@ const monitorPublisher = async (stream: ReadableStream<Uint8Array>, watch: Publi
 
       pending += decoder.decode(value, { stream: true });
 
-      if (pending.length > 16384 || /error|failed|in use|removed/i.test(pending)) {
+      if (pending.length > 16_384 || /error|failed|in use|removed/i.test(pending)) {
         watch.failed();
 
         return;

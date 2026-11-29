@@ -146,7 +146,7 @@ const themeDrawn = async (page: Page) => {
  * Every test shares one demo, so the light theme is saved for its own tests and put back after them.
  */
 export const inEachTheme = (define: (shot: (name: string) => string) => void) => {
-  for (const theme of THEMES)
+  for (const theme of THEMES) {
     test.describe(theme, () => {
       if (theme !== 'one-dark') {
         test.beforeAll(({ request }) => saveTheme(request, theme));
@@ -155,4 +155,5 @@ export const inEachTheme = (define: (shot: (name: string) => string) => void) =>
 
       define((name) => `${theme}-${name}`);
     });
+  }
 };

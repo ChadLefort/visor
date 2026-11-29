@@ -20,6 +20,7 @@ test("a chat's start with a few words of its title and a piece of its key", () =
 });
 
 test('a stem is lowercase words and digits joined by single hyphens, whatever the title holds', () => {
-  for (const summary of ['Test split runs', '..lock/~^:?*[', '-leading hyphen', 'a--b  c'])
+  for (const summary of ['Test split runs', '..lock/~^:?*[', '-leading hyphen', 'a--b  c']) {
     expect(branchStem({ key: KEY, summary })).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  }
 });

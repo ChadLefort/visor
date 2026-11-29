@@ -1,27 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Capabilities, McpServerInfo } from '@visor/shared/capabilities';
-import {
-  type SettingsValues,
-  WEB_FETCH_PROVIDERS,
-  WEB_SEARCH_PROVIDERS,
-} from '@visor/shared/settings';
+import { WEB_FETCH_PROVIDERS, WEB_SEARCH_PROVIDERS } from '@visor/shared/settings';
+import type { SettingsValues } from '@visor/shared/settings';
 import { toolInfo } from '@visor/shared/tool-catalog';
 import { errorText } from '@visor/ui/api';
 import { Segment } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { type FC, Fragment, type ReactNode } from 'react';
+import { Fragment } from 'react';
+import type { FC, ReactNode } from 'react';
 import { Label, RadioGroup, Text } from 'react-aria-components';
 
-import {
-  type CapabilityGroup,
-  compact,
-  type Fact,
-  type ListViews,
-  type Scope,
-  SCOPES,
-  summary,
-  useListViews,
-} from './capability-list';
+import { compact, SCOPES, summary, useListViews } from './capability-list';
+import type { CapabilityGroup, Fact, ListViews, Scope } from './capability-list';
 import { CapabilityList } from './CapabilityList';
 import { CapabilityListBones } from './CapabilitySkeleton';
 import { capabilitiesOptions } from './data';
@@ -428,7 +418,7 @@ export const CapabilitySettings: FC<CapabilitySettingsProps> = ({
   );
 
   // A skills folder Visor can't read is put right here, so its field stays when the lists fail.
-  if (capabilities.error)
+  if (capabilities.error) {
     return (
       <div className="settings-group">
         <ErrorNotice retry={() => void capabilities.refetch()}>
@@ -442,6 +432,7 @@ export const CapabilitySettings: FC<CapabilitySettingsProps> = ({
         )}
       </div>
     );
+  }
 
   const Part = PARTS[tab];
 

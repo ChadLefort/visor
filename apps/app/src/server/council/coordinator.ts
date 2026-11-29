@@ -1,18 +1,10 @@
-import {
-  type ConversationId,
-  InboxDoc,
-  type TaskId,
-  type TaskRuntime,
-  type Tx,
-} from '@earendil-works/pi-durable';
-import { type Council, type CouncilRun, CouncilSchema } from '@visor/shared/council';
+import { InboxDoc } from '@earendil-works/pi-durable';
+import type { ConversationId, TaskId, TaskRuntime, Tx } from '@earendil-works/pi-durable';
+import { CouncilSchema } from '@visor/shared/council';
+import type { Council, CouncilRun } from '@visor/shared/council';
 
-import {
-  COUNCIL_REPORT_ENTRY,
-  CouncilDoc,
-  type StoredCouncilRun,
-  type StoredProposal,
-} from './documents';
+import { COUNCIL_REPORT_ENTRY, CouncilDoc } from './documents';
+import type { StoredCouncilRun, StoredProposal } from './documents';
 
 export type CoordinatorInput = { run: string; decide?: boolean };
 
@@ -30,25 +22,25 @@ export const TERMINAL = {
   outcome: { status: 'completed', result: null },
 } as const;
 
-export const coordinatorRef = (task: TaskId) => String(task);
+export const coordinatorRef: (task: TaskId) => string = String;
 
 export const coordinatorTask = (run: Pick<StoredCouncilRun, 'coordinator'>) =>
   run.coordinator === undefined ? undefined : (Number(run.coordinator) as TaskId);
 
-const WORKING: readonly CouncilRun['phase'][] = ['workers', 'reviewers', 'apply'];
+const WORKING: ReadonlySet<CouncilRun['phase']> = new Set(['workers', 'reviewers', 'apply']);
 
-export const isWorking = (run: Pick<CouncilRun, 'phase'>) => WORKING.includes(run.phase);
+export const isWorking = (run: Pick<CouncilRun, 'phase'>) => WORKING.has(run.phase);
 
 export const isUnfinished = (run: Pick<CouncilRun, 'phase'>) =>
   isWorking(run) || run.phase === 'decide';
 
-const LIVE_TASK = ['pending', 'running', 'waiting', 'sleeping', 'completing'];
+const LIVE_TASK = new Set(['pending', 'running', 'waiting', 'sleeping', 'completing']);
 
 export const coordinatorAlive = async (tx: Tx, run: Pick<StoredCouncilRun, 'coordinator'>) => {
   const task = coordinatorTask(run);
   const found = task === undefined ? undefined : await tx.task(task);
 
-  return Boolean(found && LIVE_TASK.includes(found.state.status));
+  return Boolean(found && LIVE_TASK.has(found.state.status));
 };
 
 /**
@@ -59,8 +51,11 @@ const runWorking = async (tx: Tx, run: Pick<StoredCouncilRun, 'phase' | 'coordin
   isWorking(run) && (await coordinatorAlive(tx, run));
 
 export const workingCouncil = async (tx: Tx, id: ConversationId) => {
-  for (const run of (await tx.doc(CouncilDoc, id)).runs)
-    if (run.phase === 'decide' || (await runWorking(tx, run))) return run;
+  for (const run of (await tx.doc(CouncilDoc, id)).runs) {
+    if (run.phase === 'decide' || (await runWorking(tx, run))) {
+      return run;
+    }
+  }
 
   return undefined;
 };
@@ -69,9 +64,13 @@ export const markStopped = (run: Pick<CouncilRun, 'phase' | 'members'>, now: num
   run.phase = 'stopped';
 
   for (const member of run.members) {
-    if (member.state === 'running') member.endedAt = now;
+    if (member.state === 'running') {
+      member.endedAt = now;
+    }
 
-    if (member.state === 'running' || member.state === 'waiting') member.state = 'stopped';
+    if (member.state === 'running' || member.state === 'waiting') {
+      member.state = 'stopped';
+    }
   }
 };
 
@@ -81,8 +80,9 @@ const queuedReport = async (tx: Tx, id: ConversationId) =>
 const LANDING = 'End your turn; a message says what landed.';
 
 const waitFor = ({ council, phase }: Pick<CouncilRun, 'council' | 'phase'>) => {
-  if (phase === 'decide')
+  if (phase === 'decide') {
     return `The ${council} council's changes wait for the owner to pick what to apply. ${LANDING}`;
+  }
 
   return phase === 'apply'
     ? `The ${council} council is applying its changes. ${LANDING}`
@@ -92,12 +92,15 @@ const waitFor = ({ council, phase }: Pick<CouncilRun, 'council' | 'phase'>) => {
 export const councilWait = async (tx: Tx, id: ConversationId) => {
   const working = await workingCouncil(tx, id);
 
-  if (working) return waitFor(working);
+  if (working) {
+    return waitFor(working);
+  }
 
   const { proposal } = await tx.doc(CouncilDoc, id);
 
-  if (proposal?.stage)
+  if (proposal?.stage) {
     return `The ${proposal.council} council's card waits for the owner to start or dismiss it. End your turn; its report arrives as a message.`;
+  }
 
   return (await queuedReport(tx, id))
     ? "A council's report is waiting for you. End your turn to read it first."
@@ -110,8 +113,11 @@ const awaitsCoordinator = (run: StoredCouncilRun) =>
 export const orphanedRuns = async (tx: Tx, runs: readonly StoredCouncilRun[]) => {
   const orphaned = new Set<string>();
 
-  for (const run of runs)
-    if (awaitsCoordinator(run) && !(await coordinatorAlive(tx, run))) orphaned.add(run.id);
+  for (const run of runs) {
+    if (awaitsCoordinator(run) && !(await coordinatorAlive(tx, run))) {
+      orphaned.add(run.id);
+    }
+  }
 
   return orphaned;
 };
@@ -144,14 +150,17 @@ export const readPublicCouncil = (
   const council = publicCouncil(stored);
 
   for (const run of council.runs) {
-    if (!orphaned.has(run.id)) continue;
+    if (!orphaned.has(run.id)) {
+      continue;
+    }
 
     if (isWorking(run)) {
       markStopped(run, now);
       run.phase = 'failed';
       run.error ??= 'The council stopped before it finished.';
-    } else if (run.phase === 'decide' && run.decision?.state === 'running')
+    } else if (run.phase === 'decide' && run.decision?.state === 'running') {
       Object.assign(run.decision, { state: 'failed', error: APPLY_STOPPED });
+    }
   }
 
   return council;

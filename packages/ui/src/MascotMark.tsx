@@ -1,5 +1,7 @@
-import { MASCOT_PARTS, MASCOT_VIEW_BOX, type MascotTone, toneColor } from '@visor/brand/mascot';
-import { type CSSProperties, type Ref, useId } from 'react';
+import { MASCOT_PARTS, MASCOT_VIEW_BOX, toneColor } from '@visor/brand/mascot';
+import type { MascotTone } from '@visor/brand/mascot';
+import { useId } from 'react';
+import type { CSSProperties, Ref } from 'react';
 
 const fill = (tone: MascotTone) =>
   toneColor(tone, 'var(--accent)', 'color-mix(in srgb, var(--accent) 50%, black)');

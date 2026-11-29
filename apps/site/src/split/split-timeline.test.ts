@@ -61,8 +61,9 @@ test("the council's reviewers wait for every worker, and the report lands last",
 
   if (!reviewer) throw new Error('The council has a reviewer.');
 
-  for (let t = REVIEW_AT; t < REPORT_AT; t += 0.1)
+  for (let t = REVIEW_AT; t < REPORT_AT; t += 0.1) {
     if (memberStateAt(reviewer, t) !== 'Waiting') expect(workersDone(t)).toBe(true);
+  }
 
   expect(memberStateAt(reviewer, REPORT_AT)).toBe('Done');
   expect(LINES.map((line) => lineStateAt(line, REST))).toEqual(['back', 'back', 'back']);

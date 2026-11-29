@@ -1,4 +1,5 @@
-import { type FocusEvent, type KeyboardEvent, useState } from 'react';
+import { useState } from 'react';
+import type { FocusEvent, KeyboardEvent } from 'react';
 
 import { hasShortcut } from '../commands/registry';
 import { createKeyReader } from '../keys/keymap';
@@ -55,21 +56,23 @@ const tryLeaveInsert = (
 const focusPrompt = (input: HTMLInputElement, currentMode: string) => {
   const { value, selectionStart } = input;
 
-  if (isPaneLanding(input))
+  if (isPaneLanding(input)) {
     return {
       text: value,
       cursor: Math.max(0, (selectionStart ?? value.length) - 1),
       mode: 'normal' as const,
       pending: '',
     };
+  }
 
-  if (currentMode !== 'insert')
+  if (currentMode !== 'insert') {
     return {
       text: value,
       cursor: selectionStart ?? value.length,
       mode: 'insert' as const,
       pending: '',
     };
+  }
 
   return undefined;
 };
@@ -84,8 +87,9 @@ const handleFieldKeyDown = (
   const input = event.currentTarget;
   const { nativeEvent } = event;
 
-  if (!nativeEvent.isTrusted || nativeEvent.isComposing || nativeEvent.keyCode === IME_KEY_CODE)
+  if (!nativeEvent.isTrusted || nativeEvent.isComposing || nativeEvent.keyCode === IME_KEY_CODE) {
     return;
+  }
 
   const key = promptKeyName(event);
 
@@ -147,13 +151,14 @@ export const useTextFieldVim = (enabled = true) => {
       onFocus,
     },
     insert: (input: HTMLInputElement | null) => {
-      if (on && input)
+      if (on && input) {
         show(input, {
           text: input.value,
           cursor: input.value.length,
           mode: 'insert',
           pending: '',
         });
+      }
     },
   };
 };

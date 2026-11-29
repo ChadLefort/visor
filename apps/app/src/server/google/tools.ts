@@ -6,7 +6,7 @@ import { personalSection, requirePersonal } from '~/server/chats/capabilities';
 import { sandboxedConversation } from '~/server/sandbox/tools';
 import { textOutput } from '~/server/tools/text-output';
 
-import { type GwsRunner } from './gws';
+import type { GwsRunner } from './gws';
 
 const WHAT = 'Google tools';
 const OUTPUT_LIMIT = 30_000;
@@ -50,8 +50,9 @@ const FILE_WORD =
 const withoutFiles = (words: string[]) => {
   const [service = ''] = words;
 
-  if (!WITHOUT_FILES.has(service))
+  if (!WITHOUT_FILES.has(service)) {
     return `A sandboxed chat uses Google Workspace only for ${[...WITHOUT_FILES].join(', ')}.`;
+  }
 
   const file = words.find((word) => FILE_WORD.test(word));
 
@@ -92,8 +93,9 @@ const workspaceTool = (options: GoogleToolOptions) =>
 
       const [service] = args.args;
 
-      if (!service || !SERVICES.has(service))
+      if (!service || !SERVICES.has(service)) {
         throw new Error(`Start with a service: ${[...SERVICES].join(', ')}.`);
+      }
 
       return textOutput(
         await run(

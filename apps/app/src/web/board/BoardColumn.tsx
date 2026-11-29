@@ -3,14 +3,8 @@ import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { GripVertical, MoreHorizontal } from 'lucide-react';
 import type { FC, Key, ReactNode, Ref } from 'react';
-import {
-  type DragAndDropHooks,
-  GridList,
-  GridListItem,
-  Menu,
-  MenuItem,
-  MenuTrigger,
-} from 'react-aria-components';
+import { GridList, GridListItem, Menu, MenuItem, MenuTrigger } from 'react-aria-components';
+import type { DragAndDropHooks } from 'react-aria-components';
 
 import './assets/board.css';
 

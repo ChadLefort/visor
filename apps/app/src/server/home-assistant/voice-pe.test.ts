@@ -1,9 +1,11 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { VOICE_PE_RING_DEFAULT, type VoicePeRing } from '@visor/shared/integrations/home-assistant';
+import { VOICE_PE_RING_DEFAULT } from '@visor/shared/integrations/home-assistant';
+import type { VoicePeRing } from '@visor/shared/integrations/home-assistant';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { changeHeard, FAKE_TOKEN, type FakeState, startFakeHome } from './fake-home.fixture';
+import { changeHeard, FAKE_TOKEN, startFakeHome } from './fake-home.fixture';
+import type { FakeState } from './fake-home.fixture';
 import { createHomeAssistantLive } from './live';
 import { parseRegistry } from './registry';
 import { createVoicePeSync, findVoicePeRings, voicePePalette } from './voice-pe';

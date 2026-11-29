@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
-import {
-  largestMove,
-  outOfPlace,
-  pagePath,
-  type PageShift,
-  partsOutOfPlace,
-  screenshotPath,
-} from './shift';
+import { largestMove, outOfPlace, pagePath, partsOutOfPlace, screenshotPath } from './shift';
+import type { PageShift } from './shift';
 import { shiftReport } from './shift-audit';
 import { SHIFT_PAGES, SIZES, VISITS } from './shift-pages';
 
@@ -87,10 +81,11 @@ it('names every page once, with a budget for each visit and size', () => {
   for (const { budget } of SHIFT_PAGES) {
     expect(Object.keys(budget).toSorted()).toEqual([...VISITS].toSorted());
 
-    for (const visit of VISITS)
+    for (const visit of VISITS) {
       expect(Object.keys(budget[visit]).toSorted()).toEqual(
         SIZES.map(({ name }) => name).toSorted(),
       );
+    }
   }
 });
 

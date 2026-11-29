@@ -1,13 +1,8 @@
 import { Minus, Plus } from 'lucide-react';
-import { type FC, type PointerEvent, type ReactNode, useId, useRef } from 'react';
-import {
-  FieldError,
-  Group,
-  Label,
-  NumberField,
-  type NumberFieldProps,
-  useLocale,
-} from 'react-aria-components';
+import { useId, useRef } from 'react';
+import type { FC, PointerEvent, ReactNode } from 'react';
+import { FieldError, Group, Label, NumberField, useLocale } from 'react-aria-components';
+import type { NumberFieldProps } from 'react-aria-components';
 
 import { Button, Input } from './controls';
 

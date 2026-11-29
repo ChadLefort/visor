@@ -8,7 +8,8 @@ import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 import { isGithubUrl } from '~/web/github/links';
 
 import { usePhone } from './phone';
-import { resourceContainers, type resourceLinks, useResourceLinks } from './resources';
+import { resourceContainers, useResourceLinks } from './resources';
+import type { resourceLinks } from './resources';
 
 type UrlsProps = { ticket: Ticket };
 
@@ -19,7 +20,7 @@ const Urls: React.FC<UrlsProps> = ({ ticket }) => {
 
   if (!only) return null;
 
-  if (links.length === 1 && phone.clients.length === 0)
+  if (links.length === 1 && phone.clients.length === 0) {
     return (
       <a
         className="button header-link resource-link"
@@ -37,6 +38,7 @@ const Urls: React.FC<UrlsProps> = ({ ticket }) => {
         {isGithubUrl(only.target) && <ExternalLink size={14} aria-hidden="true" />}
       </a>
     );
+  }
 
   return <ResourceMenu links={links} {...phone} />;
 };

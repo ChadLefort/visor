@@ -1,5 +1,6 @@
 import { AGENT_MCP_SERVER, mcpEntry } from '@visor/shared/agent-mcp';
-import { TurnDetailsSchema, type TurnStep } from '@visor/shared/agent-turn';
+import { TurnDetailsSchema } from '@visor/shared/agent-turn';
+import type { TurnStep } from '@visor/shared/agent-turn';
 import { isRecord } from '@visor/shared/json-shape';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import type { LiveTool, Message } from '@visor/shared/types';
@@ -53,7 +54,7 @@ const visorCall = (step: ToolStep) => {
 };
 
 const named = (step: TurnStep) => {
-  if (step.type === 'plan')
+  if (step.type === 'plan') {
     return {
       name: TOOL_NAMES.checklist,
       args: {
@@ -66,6 +67,7 @@ const named = (step: TurnStep) => {
       text: `Saved ${step.entries.length} items.`,
       failed: false,
     };
+  }
 
   const shown = visorCall(step) ?? {
     name: `mcp__antigravity__${step.kind.replaceAll(/[^A-Za-z0-9_-]/g, '_')}`,

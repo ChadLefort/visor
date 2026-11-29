@@ -25,8 +25,9 @@ test.each(QR_CASES.map((each) => [each.name, each] as const))(
 );
 
 test("computes the specification's error correction codewords", () => {
-  for (const { data, ecc } of QR_SPEC.errorCorrection)
+  for (const { data, ecc } of QR_SPEC.errorCorrection) {
     expect(errorCodewords(data, ecc.length)).toEqual([...ecc]);
+  }
 });
 
 test("writes the specification's format and version bits", () => {
@@ -48,8 +49,9 @@ test("holds the specification's capacities and places its alignment patterns", (
     ...QR_SPEC.capacity,
   ]);
 
-  for (const [version, centers] of QR_SPEC.alignment)
+  for (const [version, centers] of QR_SPEC.alignment) {
     expect(alignmentPositions(version)).toEqual([...centers]);
+  }
 });
 
 test('encodes the largest version quickly', () => {

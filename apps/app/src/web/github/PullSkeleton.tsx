@@ -11,7 +11,8 @@ import {
   IconButtonBone,
 } from '~/web/panels/PageSkeletons';
 
-import { type AsideSection, pullKey, useRememberedPull } from './pull-shape';
+import { pullKey, useRememberedPull } from './pull-shape';
+import type { AsideSection } from './pull-shape';
 
 import '~/web/panels/assets/panels.css';
 import './assets/github.css';

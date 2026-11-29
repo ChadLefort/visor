@@ -77,8 +77,9 @@ const heldValue = (
     if (data !== undefined) keys.set(key, data);
   }
 
-  if (stable !== false)
+  if (stable !== false) {
     return { ...stableItems(items, known ?? new Map(), stable), keys, revision };
+  }
 
   return { items: items.map((item) => JSON.stringify(item) ?? 'null'), keys, revision };
 };
@@ -139,8 +140,9 @@ const patchData = (previous: HeldValue, next: HeldValue, from: number) => {
 
   const unset = [...previous.keys.keys()].filter((key) => !next.keys.has(key));
 
-  if (from < next.items.length)
+  if (from < next.items.length) {
     parts.push(['append', `{"from":${from},"items":[${next.items.slice(from).join(',')}]}`]);
+  }
 
   if (text.length) parts.push(['text', `[${text.join(',')}]`]);
 
@@ -226,8 +228,9 @@ export const applyPatch = (base: Record<string, unknown>, patch: unknown, split:
       tails.has(key) ||
       Object.hasOwn(set, key) ||
       removed.has(key)
-    )
+    ) {
       return undefined;
+    }
 
     tails.set(key, current + tail);
   }

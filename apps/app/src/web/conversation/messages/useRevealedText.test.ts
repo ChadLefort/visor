@@ -9,10 +9,10 @@ import {
   lengthensLine,
   MAX_PACE,
   REST_MS,
-  type Reveal,
   startReveal,
   stepReveal,
 } from './useRevealedText';
+import type { Reveal } from './useRevealedText';
 
 const WORDS = 'The cake is a lie, and the companion cube knows it well enough. ';
 const FRAME = 1000 / 60;
@@ -62,8 +62,9 @@ it('types forward a letter at a time, through whole words only, until all of it 
 
   expect(reveal.shown).toBe(text.length);
 
-  for (const [index, frame] of frames.entries())
+  for (const [index, frame] of frames.entries()) {
     expect(frame.shown).toBeGreaterThanOrEqual(frames[index - 1]?.shown ?? 0);
+  }
 
   const steps = frames.slice(1).map((frame, index) => frame.shown - (frames[index]?.shown ?? 0));
 
@@ -112,16 +113,18 @@ it('speeds up smoothly to keep a faster stream no more than its deadline behind'
   expect(Math.max(...paces)).toBeLessThanOrEqual(MAX_PACE);
 
   // No frame moves the pace more than a tenth of the way from the base to the most.
-  for (const [index, pace] of paces.entries())
+  for (const [index, pace] of paces.entries()) {
     expect(Math.abs(pace - (paces[index - 1] ?? BASE_PACE))).toBeLessThan(
       (MAX_PACE - BASE_PACE) / 10,
     );
+  }
 
   const arrivedAt = (length: number) =>
     frames.find((frame) => stream(frame.at).length >= length)?.at ?? 0;
 
-  for (const frame of frames.filter((each) => each.shown > 0 && each.shown < text.length - 200))
+  for (const frame of frames.filter((each) => each.shown > 0 && each.shown < text.length - 200)) {
     expect(frame.at - arrivedAt(frame.shown)).toBeLessThan(DEADLINE_MS);
+  }
 });
 
 it('types a long reply that lands whole within its deadline, however long it is', () => {
@@ -193,8 +196,9 @@ it.each(fixtures.reveals)('types as the phone does: $name', ({ text, shown, ende
   const typed = steps.map((step) => {
     const stepEnded = step.ended ?? false;
 
-    if (step.text !== undefined && step.text !== reveal.text)
+    if (step.text !== undefined && step.text !== reveal.text) {
       reveal = followText(reveal, step.text, stepEnded);
+    }
 
     reveal = stepReveal(reveal, step.at, stepEnded);
 

@@ -90,7 +90,7 @@ for (const [cards, width] of [
   ['compact', 320],
   ['compact', 390],
   ['comfortable', 320],
-] as const)
+] as const) {
   test(`a ${cards} row on another instance ends with its mark at ${width}px, its title giving way`, async ({
     page,
     openFixture,
@@ -129,8 +129,9 @@ for (const [cards, width] of [
       focusable: false,
     });
   });
+}
 
-for (const width of [320, 220])
+for (const width of [320, 220]) {
   test(`a compact ticket row keeps its key and a readable title at ${width}px`, async ({
     page,
     openFixture,
@@ -151,6 +152,7 @@ for (const width of [320, 220])
 
     expect(sizes.title).toBeGreaterThan(40);
   });
+}
 
 test('an orchestrator on another instance folds its runs under its row, and the one here opens here', async ({
   page,
@@ -221,7 +223,7 @@ const parentRow = (page: Page, text: string) =>
     };
   });
 
-for (const width of [320, 390])
+for (const width of [320, 390]) {
   test(`a chat on another instance that took on stages shows no id, and its mark keeps its badge at ${width}px`, async ({
     page,
     openFixture,
@@ -244,6 +246,7 @@ for (const width of [320, 390])
       0,
     );
   });
+}
 
 test("a local task's row shows nothing in the key slot, and its runs on Studio show Studio's badge", async ({
   page,

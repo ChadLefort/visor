@@ -19,7 +19,8 @@ import { useSelectedTicket } from '~/web/router/workspace-state';
 import { useTodosWith } from '~/web/todos/data';
 
 import { CalendarChip } from './CalendarChip';
-import { eventProblems, type TodoChoice, whenLabel } from './event-draft';
+import { eventProblems, whenLabel } from './event-draft';
+import type { TodoChoice } from './event-draft';
 import { EventTimeFields } from './EventTimeFields';
 import { useCalendars } from './hooks';
 import { ReminderChip } from './ReminderChip';
@@ -221,18 +222,19 @@ export const EventLinks: FC<EventLinksProps> = ({ draft, todos: carried, convers
                 else if (choice.kind === 'chat') link('conversationKeys', choice.key);
               }}
               onUnlink={(choice) => {
-                if (choice.kind === 'todo')
+                if (choice.kind === 'todo') {
                   form.setFieldValue(
                     'todoIds',
                     values.todoIds.filter(
                       (id) => (linkedTodo(todos, id)?.id ?? id) !== choice.item.id,
                     ),
                   );
-                else if (choice.kind === 'chat')
+                } else if (choice.kind === 'chat') {
                   form.setFieldValue(
                     'conversationKeys',
                     without(values.conversationKeys, choice.key),
                   );
+                }
               }}
             />
             <WebLinkChip

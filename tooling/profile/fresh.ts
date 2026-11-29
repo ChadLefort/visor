@@ -13,7 +13,8 @@ import { delimiter, isAbsolute, join, normalize } from 'node:path';
 
 import { BUNDLE_ID } from '@visor/shared/desktop-runtime';
 import { contains } from '@visor/shared/paths.node';
-import { exists, type Platform } from '@visor/shared/profile-files.node';
+import { exists } from '@visor/shared/profile-files.node';
+import type { Platform } from '@visor/shared/profile-files.node';
 import {
   currentStash,
   freshFolder,
@@ -23,7 +24,8 @@ import {
 } from '@visor/shared/profile-folders.node';
 import { PI_AGENT, PI_FOLDER, VISOR_PROFILE } from '@visor/shared/profile-layout';
 
-import { makePrivate, move, type Profile } from './files';
+import { makePrivate, move } from './files';
+import type { Profile } from './files';
 
 export type Scenario = 'no-pi' | 'with-pi';
 
@@ -61,8 +63,9 @@ const piCommands = async (profile: Profile) => {
 
     if (profile.practice && !contains(profile.home, file)) continue;
 
-    if ((await ownedFolder(folder)) && (await isCommand(file)) && !found.includes(file))
+    if ((await ownedFolder(folder)) && (await isCommand(file)) && !found.includes(file)) {
       found.push(file);
+    }
   }
 
   return found;
@@ -84,10 +87,11 @@ const readManifest = async (folder: string): Promise<Entry[]> =>
         !isAbsolute(original) ||
         normalize(original) !== original ||
         !ITEM.test(name)
-      )
+      ) {
         throw new Error(
           `Line ${index + 1} of ${folder}/manifest.tsv isn't one this tool wrote; nothing was changed.`,
         );
+      }
 
       return { original, name };
     });
@@ -101,18 +105,20 @@ export const status = async (profile: Profile) => {
   if (stash) {
     profile.say(`== stashed in ${stash} (${await readScenario(stash)})`);
 
-    for (const { original, name } of await readManifest(stash))
+    for (const { original, name } of await readManifest(stash)) {
       profile.say(
         `   ${(await exists(join(stash, name))) ? 'set aside' : 'already back'}: ${original}`,
       );
+    }
 
     profile.say('   run: bun run profile fresh restore');
   } else {
     profile.say('== nothing is stashed; this is your own setup.');
   }
 
-  for (const name of await keptTrials(profile.home))
+  for (const name of await keptTrials(profile.home)) {
     profile.say(`   kept trial: ${join(freshFolder(profile.home), name)}`);
+  }
 };
 
 const PI_FILES = ['auth.json', 'models.json'];
@@ -141,8 +147,9 @@ const itemFor = (entries: Entry[], original: string) =>
   entries.find((entry) => entry.original === original)?.name;
 
 export const stash = async (profile: Profile, scenario: Scenario) => {
-  if (await currentStash(profile.home))
+  if (await currentStash(profile.home)) {
     throw new Error('Something is already stashed. Run: bun run profile fresh restore');
+  }
 
   await profile.visor.stop();
 
@@ -263,17 +270,19 @@ export const restore = async (profile: Profile) => {
 
   const pi = itemFor(entries, join(profile.home, PI_FOLDER));
 
-  if ((await readScenario(stashed)) === 'with-pi' && pi)
+  if ((await readScenario(stashed)) === 'with-pi' && pi) {
     await carrySignIns(
       profile,
       join(profile.home, PI_AGENT, 'auth.json'),
       join(trial, pi, 'agent/auth.json'),
     );
+  }
 
   await move(profile, join(stashed, 'manifest.tsv'), join(trial, 'manifest.tsv'));
 
-  if (await exists(join(stashed, 'scenario')))
+  if (await exists(join(stashed, 'scenario'))) {
     await move(profile, join(stashed, 'scenario'), join(trial, 'scenario'));
+  }
 
   await rmdir(stashed).catch(() =>
     profile.say(`   ${stashed} still has files in it; look before removing it.`),

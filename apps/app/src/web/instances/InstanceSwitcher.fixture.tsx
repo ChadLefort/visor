@@ -56,10 +56,10 @@ window.visorDesktop = fakeDesktopBridge({
   },
 });
 
-const EXAMPLES = ['projects', 'jira', 'folders', 'deploy', 'artifact', 'artifact-page'];
+const EXAMPLES = new Set(['projects', 'jira', 'folders', 'deploy', 'artifact', 'artifact-page']);
 
 const Fixture = () => {
-  if (EXAMPLES.includes(mode)) return <NavigationMenuExamples mode={mode} />;
+  if (EXAMPLES.has(mode)) return <NavigationMenuExamples mode={mode} />;
 
   return (
     <>
@@ -81,7 +81,7 @@ await router.load();
 
 const element = document.getElementById('root');
 
-if (element)
+if (element) {
   createRoot(element).render(
     <PreferencesProvider>
       <QueryClientProvider client={client}>
@@ -89,3 +89,4 @@ if (element)
       </QueryClientProvider>
     </PreferencesProvider>,
   );
+}

@@ -7,7 +7,6 @@ import '@visor/ui/assets/styles/components.css';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
-  type AnyRootRoute,
   createMemoryHistory,
   createRootRoute,
   createRoute,
@@ -15,6 +14,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
+import type { AnyRootRoute } from '@tanstack/react-router';
 import type { Session } from '@visor/shared/auth';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { VIEWS } from '@visor/shared/views';

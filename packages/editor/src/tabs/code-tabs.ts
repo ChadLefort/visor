@@ -1,7 +1,8 @@
 import { latest } from '@visor/ui/state/persisted';
 import { useStore } from 'zustand';
 
-import { type FolderTabs, workspace } from '../workspace/store';
+import { workspace } from '../workspace/store';
+import type { FolderTabs } from '../workspace/store';
 import { isViewTab } from './view-tabs';
 
 const NONE: FolderTabs = { paths: [] };
@@ -86,8 +87,9 @@ export const useFolderTabs = (folder: string | undefined) =>
 export const openTab = (folder: string, path: string) => {
   const current = currentTabs(folder);
 
-  if (current.active !== path || !current.paths.includes(path))
+  if (current.active !== path || !current.paths.includes(path)) {
     change(folder, withTab(current, path));
+  }
 };
 
 export const moveTab = (folder: string, path: string, by: number) =>

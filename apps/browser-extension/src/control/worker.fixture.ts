@@ -3,7 +3,8 @@ import { vi } from 'bun:test';
 import { chromeFixture } from '../testing/chrome.fixture';
 import { createWorker } from '../worker';
 import { controlBroker, controlEndpoint, nextTurn } from './broker.fixture';
-import { controlDom, type DomRequest, type DomResult } from './dom';
+import { controlDom } from './dom';
+import type { DomRequest, DomResult } from './dom';
 
 export const controlFixture = ({ now }: { now?: () => number } = {}) => {
   const fixture = chromeFixture();

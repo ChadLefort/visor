@@ -1,12 +1,8 @@
-import { type ConversationId, defineDoc, type Tx } from '@earendil-works/pi-durable';
+import { defineDoc } from '@earendil-works/pi-durable';
+import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
-import {
-  type Todo,
-  type TodoInput,
-  TodoInputSchema,
-  TodoSchema,
-  todoSeries,
-} from '@visor/shared/todo-list';
+import { TodoInputSchema, TodoSchema, todoSeries } from '@visor/shared/todo-list';
+import type { Todo, TodoInput } from '@visor/shared/todo-list';
 import {
   TodoEditSchema,
   TodoMoveSchema,
@@ -105,8 +101,9 @@ export const namedSeries = (todos: StoredTodos, id: string) => {
 export const todoLinks = (todos: StoredTodos) => {
   const open = new Map<string, StoredTodo>();
 
-  for (const todo of Object.values(todos))
+  for (const todo of Object.values(todos)) {
     if (!todo.completedAt && !open.has(todoSeries(todo))) open.set(todoSeries(todo), todo);
+  }
 
   return (id: string) => {
     const named = Object.hasOwn(todos, id) ? todos[id] : undefined;
@@ -127,7 +124,7 @@ const TODO_ERROR =
 // chosen is none, so a plain todo stores and syncs the same as before.
 const normalized = (todo: TodoInput): TodoInput => ({
   title: todo.title,
-  notes: todo.notes.replace(/\r\n?/g, '\n'),
+  notes: todo.notes.replaceAll(/\r\n?/g, '\n'),
   ...(todo.dueAt === undefined ? {} : { dueAt: todo.dueAt }),
   ...(todo.timeZone === undefined ? {} : { timeZone: todo.timeZone }),
   ...(todo.repeat === undefined ? {} : { repeat: todo.repeat }),

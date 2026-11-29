@@ -2,7 +2,8 @@ import { Link } from '@tanstack/react-router';
 import type { FrameLayout, FrameSettingsView } from '@visor/shared/frame';
 import { Button } from '@visor/ui/controls';
 import { LayoutGrid, Plus } from 'lucide-react';
-import { type FC, type ReactNode, useId } from 'react';
+import { useId } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import type { useFrameChange } from './frame-save';
 import { IdleSelect } from './IdleSelect';

@@ -1,10 +1,12 @@
-import { constants, lstatSync, realpathSync, type Stats, unlinkSync } from 'node:fs';
+import { constants, lstatSync, realpathSync, unlinkSync } from 'node:fs';
+import type { Stats } from 'node:fs';
 import { lstat, mkdir, open, realpath } from 'node:fs/promises';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 
 import { isMissing } from '@visor/shared/fs-errors';
 
-import { isPrivate, type PrivateKind } from '~/server/files/private-files';
+import { isPrivate } from '~/server/files/private-files';
+import type { PrivateKind } from '~/server/files/private-files';
 
 export const fail: () => never = () => {
   throw new Error('Local backend control storage is unsafe or changed.');

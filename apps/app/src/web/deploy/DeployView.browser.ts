@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true });
 
@@ -18,7 +19,7 @@ test("production's confirmation box is a touch-sized row, clear of the dialog's 
   await fakeBackend(page, (request) => {
     const path = new URL(request.url).pathname;
 
-    if (path === '/api/deploy/options')
+    if (path === '/api/deploy/options') {
       return Response.json({
         repo: 'owner/repo',
         tags: ['v2', 'v1'],
@@ -27,11 +28,13 @@ test("production's confirmation box is a touch-sized row, clear of the dialog's 
         production: ['prod'],
         kinds: { api: 'api' },
       });
+    }
 
     if (path === '/api/deploy/runs') return Response.json([]);
 
-    if (path === '/api/deploy/plan')
+    if (path === '/api/deploy/plan') {
       return Response.json({ dispatches: [dispatch], production: true, migrations: false });
+    }
   });
   await openFixture(new URL('./DeployView.fixture.tsx', import.meta.url));
 
@@ -97,7 +100,7 @@ const openRecentDeploys = async (page: Page, openFixture: OpenFixture) => {
   await fakeBackend(page, (request) => {
     const path = new URL(request.url).pathname;
 
-    if (path === '/api/deploy/options')
+    if (path === '/api/deploy/options') {
       return Response.json({
         repo: 'owner/repo',
         tags: ['v3', 'v2', 'v1'],
@@ -106,13 +109,15 @@ const openRecentDeploys = async (page: Page, openFixture: OpenFixture) => {
         production: [],
         kinds: { api: 'api', web: 'client' },
       });
+    }
 
     if (path === '/api/deploy/runs') return Response.json(recentRuns);
 
     const run = /^\/api\/github\/runs\/owner\/repo\/(\d+)$/.exec(path);
 
-    if (run?.[1] === '11')
+    if (run?.[1] === '11') {
       return Response.json({ error: 'GitHub didn’t answer.' }, { status: 502 });
+    }
 
     if (run?.[1] === '10') return Response.json({ ...runDetail(10), jobs: [] });
 
@@ -160,7 +165,7 @@ const sendDeploy = async (page: Page, openFixture: OpenFixture) => {
   await fakeBackend(page, (request) => {
     const path = new URL(request.url).pathname;
 
-    if (path === '/api/deploy/options')
+    if (path === '/api/deploy/options') {
       return Response.json({
         repo: 'owner/repo',
         tags: ['v2'],
@@ -169,13 +174,15 @@ const sendDeploy = async (page: Page, openFixture: OpenFixture) => {
         production: ['staging'],
         kinds: { api: 'api', web: 'client' },
       });
+    }
 
     if (path === '/api/deploy/runs') return Response.json([]);
 
-    if (path === '/api/deploy/plan')
+    if (path === '/api/deploy/plan') {
       return Response.json({ dispatches: sentDispatches, production: true, migrations: true });
+    }
 
-    if (path === '/api/deploy/dispatch')
+    if (path === '/api/deploy/dispatch') {
       return new Response(
         [
           ...sentDispatches.map((sent, index) => ({
@@ -191,6 +198,7 @@ const sendDeploy = async (page: Page, openFixture: OpenFixture) => {
           .map((event) => JSON.stringify(event))
           .join('\n'),
       );
+    }
 
     if (path === '/api/github/runs/owner/repo/12') return Response.json(runDetail(12));
 

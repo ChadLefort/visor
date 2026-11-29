@@ -4,7 +4,8 @@ import type { Page } from '@playwright/test';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import type { Capabilities } from '@visor/shared/capabilities';
 import type { SettingsSnapshot } from '@visor/shared/settings';
-import { expect, fakeBackend, type OpenFixture } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
 
@@ -94,12 +95,13 @@ export const openSettingsLayout = async (
 
       if (pathname === '/fixture-appearance') return Response.json(appearance);
 
-      if (pathname === '/api/settings')
+      if (pathname === '/api/settings') {
         return Response.json({
           ...settingsFixture,
           settings: { ...settingsFixture.settings, ...settings },
           restartRequired: false,
         });
+      }
 
       if (pathname === '/api/capabilities') return Response.json(capabilities);
 
@@ -178,12 +180,13 @@ export const openHeldSection = async (
 
   await page.setViewportSize({ width, height });
   await openSettings(page, openFixture, `/settings/${section}`, async (request) => {
-    if (new URL(request.url).pathname === '/api/settings')
+    if (new URL(request.url).pathname === '/api/settings') {
       return Response.json({
         ...settingsFixture,
         settings: { ...settingsFixture.settings, ...settings },
         restartRequired: false,
       });
+    }
 
     await held;
 

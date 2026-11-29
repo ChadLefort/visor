@@ -23,7 +23,7 @@ export const applyTextEdits = (text: string, edits: readonly TextEdit[]) => {
       .map(({ range, newText }) => ({
         from: offset(range.start),
         to: offset(range.end),
-        insert: newText.replace(/\r?\n/g, ending),
+        insert: newText.replaceAll(/\r?\n/g, ending),
       }))
       // From the end, so each one's offsets still hold. The sort is stable, so edits at one place
       // would land reversed, and are put back in order first.
@@ -40,17 +40,19 @@ const lines = (doc: Text) =>
   Array.from({ length: doc.lines }, (_, index) => doc.line(index + 1).text);
 
 const replaced = (before: Text, first: number, stop: number, added: readonly string[]) => {
-  if (stop < before.lines)
+  if (stop < before.lines) {
     return {
       from: before.line(first + 1).from,
       to: before.line(stop + 1).from,
       insert: added.map((line) => `${line}\n`).join(''),
     };
+  }
 
   if (first === before.lines) return { from: before.length, insert: `\n${added.join('\n')}` };
 
-  if (added.length)
+  if (added.length) {
     return { from: before.line(first + 1).from, to: before.length, insert: added.join('\n') };
+  }
 
   return { from: first ? before.line(first).to : 0, to: before.length };
 };

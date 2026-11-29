@@ -1,4 +1,5 @@
-import { type LSPClient, LSPPlugin, Workspace, type WorkspaceFile } from '@codemirror/lsp-client';
+import { LSPPlugin, Workspace } from '@codemirror/lsp-client';
+import type { LSPClient, WorkspaceFile } from '@codemirror/lsp-client';
 import type { ChangeSet } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 

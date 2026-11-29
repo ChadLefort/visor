@@ -1,11 +1,11 @@
-import { defineDoc, type TaskId } from '@earendil-works/pi-durable';
-import {
-  defaultHeartbeat,
-  type HeartbeatBeat,
-  type HeartbeatInput,
-  HeartbeatInputSchema,
-  type HeartbeatSettings,
-  type HeartbeatView,
+import { defineDoc } from '@earendil-works/pi-durable';
+import type { TaskId } from '@earendil-works/pi-durable';
+import { defaultHeartbeat, HeartbeatInputSchema } from '@visor/shared/heartbeat';
+import type {
+  HeartbeatBeat,
+  HeartbeatInput,
+  HeartbeatSettings,
+  HeartbeatView,
 } from '@visor/shared/heartbeat';
 import { parseRequest } from '@visor/shared/responses';
 
@@ -46,7 +46,7 @@ export const publicHeartbeat = (state: HeartbeatState | undefined, now: number):
   const settings = settingsOf(state);
   const today = state?.days[localDay(now, settings.timeZone)];
 
-  // oxlint-disable-next-line react-doctor/no-json-parse-stringify-clone -- A plain JSON copy that outlives the commit.
+  // oxlint-disable-next-line react-doctor/no-json-parse-stringify-clone, unicorn/prefer-structured-clone -- A plain JSON copy that outlives the commit.
   return JSON.parse(
     JSON.stringify({
       settings,

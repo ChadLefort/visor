@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { Icon } from '../ui/Icon';
 import { openCamera } from './connect';
 import { LiveVideo } from './LiveVideo';
-import { cameraError, type CameraState, type CameraStats, INITIAL_CAMERA } from './signalling';
+import { cameraError, INITIAL_CAMERA } from './signalling';
+import type { CameraState, CameraStats } from './signalling';
 import { usePageVisible } from './visible';
 
 import './camera.css';
@@ -68,7 +69,7 @@ const useCameraStream = (entity: string, embed: boolean) => {
 export const CameraPage = ({ entity, embed }: { entity: string; embed: boolean }) => {
   const { state, stats, stream, retry } = useCameraStream(entity, embed);
 
-  if (embed)
+  if (embed) {
     return (
       <main className="camera is-embed">
         <LiveVideo
@@ -80,6 +81,7 @@ export const CameraPage = ({ entity, embed }: { entity: string; embed: boolean }
         />
       </main>
     );
+  }
 
   return (
     <main className="camera">

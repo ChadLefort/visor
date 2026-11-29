@@ -77,7 +77,7 @@ test('fails clearly without returning shell output for exit, malformed transfer,
   for (const [body, problem, timeoutMs] of [
     ["console.error('private-secret'); process.exit(7);", 'failed'],
     ["fs.writeFileSync(3, 'HOME=private-secret');", 'failed'],
-    ["fs.writeFileSync(3, 'HOME=x\\0PATH=relative\\0');", 'unusable'],
+    [String.raw`fs.writeFileSync(3, 'HOME=x\0PATH=relative\0');`, 'unusable'],
     ['setInterval(() => {}, 1000);', 'timed out', 200],
     ["fs.writeFileSync(3, 'private-secret'.repeat(1000));", 'too large'],
   ] as const) {
@@ -96,7 +96,7 @@ test('fails clearly without returning shell output for exit, malformed transfer,
 
 test('starts with the owner environment before imports capture it, preserving the process and dependency store', async () => {
   const f = await fixture(
-    "fs.writeFileSync(3, 'HOME=' + process.env.HOME + '\\0PATH=/usr/bin:/bin\\0OWNER_SNAPSHOT=from-shell\\0');",
+    String.raw`fs.writeFileSync(3, 'HOME=' + process.env.HOME + '\0PATH=/usr/bin:/bin\0OWNER_SNAPSHOT=from-shell\0');`,
   );
 
   const store = join(f.home, 'Library/pnpm/store');

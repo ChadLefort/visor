@@ -175,8 +175,9 @@ it("takes the Linux window's JSON claim with a null Origin only when the browser
       f.origin,
     );
 
-  for (const site of ['cross-site', 'same-site', 'none'])
+  for (const site of ['cross-site', 'same-site', 'none']) {
     expect((await request(site))?.status).toBe(403);
+  }
 
   expect((await request('same-origin'))?.status).toBe(200);
 });

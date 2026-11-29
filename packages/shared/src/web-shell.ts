@@ -16,7 +16,7 @@ export const carriesItem = (view: string): view is ItemView => Object.hasOwn(ITE
 
 const ITEM_PAGE = new RegExp(
   `^(${Object.values(ITEM_PATHS)
-    .map((path) => path.replace('$key', '[\\w-]+'))
+    .map((path) => path.replace('$key', String.raw`[\w-]+`))
     .join('|')})$`,
 );
 

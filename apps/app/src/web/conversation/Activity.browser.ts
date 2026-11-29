@@ -13,7 +13,9 @@ const selectScenario = (page: Page, scenario: string) =>
 const capture = async (page: Page, name: string) => {
   const directory = process.env.ACTIVITY_SCREENSHOT_DIR;
 
-  if (directory) await page.screenshot({ path: `${directory}/${name}.png` });
+  if (directory) {
+    await page.screenshot({ path: `${directory}/${name}.png` });
+  }
 };
 
 const checkTextOnlyMotion = async (page: Page) => {
@@ -22,7 +24,9 @@ const checkTextOnlyMotion = async (page: Page) => {
       const heading = document.querySelector('.working-label')?.closest('.message-heading');
       const label = heading?.querySelector('.working-label');
 
-      if (!heading || !label) return false;
+      if (!heading || !label) {
+        return false;
+      }
 
       const letters = [...label.querySelectorAll('.working-shimmer > span')];
 
@@ -39,11 +43,12 @@ const checkTextOnlyMotion = async (page: Page) => {
         });
 
       const sample = (time: number) => {
-        for (const element of letters)
+        for (const element of letters) {
           for (const animation of element.getAnimations()) {
             animation.pause();
             animation.currentTime = time;
           }
+        }
 
         return letters.map((element) => Number(getComputedStyle(element).opacity));
       };
@@ -66,8 +71,9 @@ const checkTextOnlyMotion = async (page: Page) => {
 
 const computedColor = (page: Page, value: string) =>
   page.evaluate((color) => {
-    const swatch = document.body.appendChild(document.createElement('span'));
+    const swatch = document.createElement('span');
 
+    document.body.append(swatch);
     swatch.style.color = color;
 
     const computed = getComputedStyle(swatch).color;

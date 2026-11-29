@@ -1,20 +1,15 @@
 import { dashboardEventsPath } from '@visor/shared/transport';
 import { chromeExecutable } from '@visor/testing/chrome';
 import { ticketPath } from '@visor/ui/api';
-import {
-  type Browser,
-  type BrowserContextOptions,
-  type CDPSession,
-  chromium,
-  errors,
-  type Page,
-} from 'playwright';
+import { chromium, errors } from 'playwright';
+import type { Browser, BrowserContextOptions, CDPSession, Page } from 'playwright';
 import * as z from 'zod/mini';
 
 import { moveClock } from '~/demo/clock';
 
 import { PAGES } from './build';
-import { measured, median, type Metric } from './metrics';
+import { measured, median } from './metrics';
+import type { Metric } from './metrics';
 import { ownCleanup } from './process';
 import { post, recordEvents } from './server';
 
@@ -171,8 +166,9 @@ export const openSettled = async (
     try {
       await page.goto(url, { timeout: loadTimeout, waitUntil: 'load' });
     } catch (error) {
-      if (error instanceof errors.TimeoutError)
+      if (error instanceof errors.TimeoutError) {
         throw new Error(`${url} did not load within ${loadTimeout}ms.`, { cause: error });
+      }
 
       throw new Error(`${url} navigation failed: ${String(error)}.`, { cause: error });
     }

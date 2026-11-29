@@ -1,7 +1,9 @@
 import { Link } from '@tanstack/react-router';
 import type { Cron } from '@visor/shared/crons';
-import { type Todo, todoSeries } from '@visor/shared/todo-list';
-import { hasAnswered, type Project, type Ticket } from '@visor/shared/types';
+import { todoSeries } from '@visor/shared/todo-list';
+import type { Todo } from '@visor/shared/todo-list';
+import { hasAnswered } from '@visor/shared/types';
+import type { Project, Ticket } from '@visor/shared/types';
 import { JiraIcon } from '@visor/ui/BrandIcons';
 import { Button } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';

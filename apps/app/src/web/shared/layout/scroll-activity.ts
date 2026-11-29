@@ -105,8 +105,9 @@ const ancestors = (target: EventTarget | null) => {
     let element = target instanceof Element ? target : null;
     element;
     element = element.parentElement
-  )
+  ) {
     path.push(element);
+  }
 
   return path;
 };
@@ -145,8 +146,9 @@ type Listeners = Partial<{ [K in keyof DocumentEventMap]: (event: DocumentEventM
 const listen = (root: Document, listeners: Listeners) => {
   const entries = Object.entries(listeners) as [string, EventListener][];
 
-  for (const [type, listener] of entries)
+  for (const [type, listener] of entries) {
     root.addEventListener(type, listener, { capture: true, passive: type === 'scroll' });
+  }
 
   return () => {
     for (const [type, listener] of entries) root.removeEventListener(type, listener, true);
@@ -166,8 +168,9 @@ const touchListeners = (root: Document, state: TapState): Listeners => ({
     // caught flick, never leaves this one's click to be eaten.
     state.swallowUntil = 0;
 
-    if (event.pointerType === 'touch' && event.isPrimary)
+    if (event.pointerType === 'touch' && event.isPrimary) {
       touchDown(state, pointOf(event), ancestors(event.target), performance.now());
+    }
   },
   pointermove: (event) => {
     if (event.pointerType === 'touch') touchMove(state, pointOf(event));
@@ -179,8 +182,9 @@ const touchListeners = (root: Document, state: TapState): Listeners => ({
   },
   // iOS ends a pan by cancelling its touch, which leaves no lift to wait for.
   pointercancel: (event) => {
-    if (event.pointerType === 'touch' && event.isTrusted)
+    if (event.pointerType === 'touch' && event.isTrusted) {
       touchUp(state, event.pointerId, performance.now());
+    }
   },
   click: (event) => swallowClick(state, event),
 });

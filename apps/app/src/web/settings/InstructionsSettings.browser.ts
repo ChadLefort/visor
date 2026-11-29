@@ -2,7 +2,8 @@ import type { Page } from '@playwright/test';
 import type { CouncilFiles } from '@visor/shared/council-files';
 import type { InstructionsFile } from '@visor/shared/instructions';
 import type { SubagentCheck, SubagentFile, SubagentFiles } from '@visor/shared/subagent-files';
-import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
 import {
@@ -124,14 +125,17 @@ const fakeFiles = (initial: Backend) => {
   const handleRequest = async (request: Request) => {
     const { pathname, searchParams } = new URL(request.url);
 
-    if (pathname === '/api/settings')
+    if (pathname === '/api/settings') {
       return Response.json({ ...settingsFixture, restartRequired: false });
+    }
 
-    if (pathname === '/api/council-files')
+    if (pathname === '/api/council-files') {
       return Response.json({ folders: [], files: [], limits: [] } satisfies CouncilFiles);
+    }
 
-    if (!/^\/api\/(instructions|project-instructions|subagent-files)/u.test(pathname))
+    if (!/^\/api\/(instructions|project-instructions|subagent-files)/u.test(pathname)) {
       return undefined;
+    }
 
     if (backend.down) return Response.json({ error: 'Backend restarting' }, { status: 503 });
 
@@ -139,8 +143,9 @@ const fakeFiles = (initial: Backend) => {
 
     if (pathname === '/api/instructions') return Response.json(instructions);
 
-    if (pathname === '/api/project-instructions')
+    if (pathname === '/api/project-instructions') {
       return Response.json({ ...LINKED, path: `${PROJECT}/AGENTS.md`, target: undefined });
+    }
 
     return Response.json({
       folders: [{ scope: 'global', folder: 'visor', path: '/profile/agents' }],
@@ -398,7 +403,7 @@ test('a new definition is named, opens, renames and is deleted with what stays s
   await expect(page.locator('.instructions-editor h2')).toHaveText('AGENTS.md');
 });
 
-for (const width of [1440, 390])
+for (const width of [1440, 390]) {
   test(`the page loads into its own bones, the editor at its size, without a shift at ${width}px`, async ({
     page,
     openFixture,
@@ -423,6 +428,7 @@ for (const width of [1440, 390])
     await expectSectionStill(page, release, ['.markdown-editor', '.instructions-actions']);
     await settingsScreenshot(page, `instructions-${width}`);
   });
+}
 
 test('Vim reaches the list, the open file and its actions, and steps through the rows', async ({
   page,
@@ -593,18 +599,19 @@ const fill = (page: Page) =>
     const column = document.querySelector('.instructions-editor');
     const last = column?.lastElementChild;
 
-    if (!main || !card || !next || !panel || !scroller || !column || !last)
+    if (!main || !card || !next || !panel || !scroller || !column || !last) {
       throw new Error('The files are missing.');
+    }
 
     const bottom =
-      main.getBoundingClientRect().bottom - parseFloat(getComputedStyle(main).paddingBottom);
+      main.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(main).paddingBottom);
 
     return {
       card: Math.round(bottom - card.getBoundingClientRect().bottom),
       editor: Math.round(next.getBoundingClientRect().top - panel.getBoundingClientRect().bottom),
       foot: Math.round(
         column.getBoundingClientRect().bottom -
-          parseFloat(getComputedStyle(column).paddingBottom) -
+          Number.parseFloat(getComputedStyle(column).paddingBottom) -
           last.getBoundingClientRect().bottom,
       ),
       height: Math.round(panel.getBoundingClientRect().height),
@@ -620,7 +627,7 @@ const FILLED = { card: 0, editor: 12, foot: 0, pageScrolls: false, textScrolls: 
 for (const [width, height] of [
   [1214, 756],
   [2024, 1260],
-])
+]) {
   test(`at ${width} × ${height} the files fill the page and the editor takes the rest of the card`, async ({
     page,
     openFixture,
@@ -648,11 +655,12 @@ for (const [width, height] of [
     await expect(page.locator('.cm-content[contenteditable]')).toBeAttached();
     expect(await fill(page)).toMatchObject({ card: 0, editor: 12, foot: 0, pageScrolls: false });
   });
+}
 
 for (const [width, height] of [
   [2536, 1385],
   [1288, 704],
-])
+]) {
   test(`at ${width} × ${height} a height dragged before still fills, with Vim on, long or short`, async ({
     page,
     openFixture,
@@ -684,6 +692,7 @@ for (const [width, height] of [
     await expect(page.locator('.instructions-editor h2')).toHaveText('Reviewer');
     expect(await fill(page)).toMatchObject(filled);
   });
+}
 
 test('on a short window the editor keeps its minimum and the page scrolls', async ({
   page,

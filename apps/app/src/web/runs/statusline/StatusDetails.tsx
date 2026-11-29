@@ -1,6 +1,7 @@
 import type { AgentStatus } from '@visor/shared/conversation';
 import { ChevronDown, Coins, Gauge, Ruler } from 'lucide-react';
-import { lazy, type ReactNode, Suspense } from 'react';
+import { lazy, Suspense } from 'react';
+import type { ReactNode } from 'react';
 import { Button, Dialog, DialogTrigger, Meter, Popover } from 'react-aria-components';
 
 import { contextColor, contextPercent } from './color';

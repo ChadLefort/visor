@@ -44,8 +44,9 @@ export const restoredSearch = (
   const stored = { ...readFilterPreferences(key, filterKeys), ...remembered.getState()[key] };
   const saved = z.parse(schema, stored);
 
-  if (cause === 'enter' && !Object.keys(current).length && saved && Object.keys(saved).length)
+  if (cause === 'enter' && !Object.keys(current).length && saved && Object.keys(saved).length) {
     return saved;
+  }
 
   keep(key, own(current, textKeys));
   writeFilterPreferences(key, own(current, filterKeys));
@@ -62,8 +63,9 @@ export const rememberSearch =
   (to: View['path'], schema: ReturnType<typeof searchSchema>) => (entered: Entered) => {
     const saved = restoredSearch(to, schema, entered);
 
-    if (saved)
+    if (saved) {
       throw redirect({ to, search: (previous) => ({ ...previous, ...saved }), replace: true });
+    }
   };
 
 export const useRememberedState = (key: string, initial: string) => {

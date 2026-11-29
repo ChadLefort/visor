@@ -89,13 +89,16 @@ const manifestTests = () => {
       const at = pixels(await png(`/pwa/icon-${size}.png`));
       const outside = [];
 
-      for (let y = 0; y < size; y++)
-        for (let x = 0; x < size; x++)
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
           if (
             Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) > size * 0.4 &&
             at(x, y) !== LAUNCH_BACKGROUND
-          )
+          ) {
             outside.push([x, y]);
+          }
+        }
+      }
 
       expect(outside).toEqual([]);
 
@@ -141,8 +144,9 @@ const iconAndSplashTests = () => {
       [0, 0],
       [603, 1311],
       [1205, 2621],
-    ] as const)
+    ] as const) {
       expect(at(x, y)).toBe(LAUNCH_BACKGROUND);
+    }
   });
 
   it("fills four fifths of the iPhone's home screen icon with the mascot's sphere, on a tile that shows", async () => {
@@ -470,8 +474,9 @@ it('opens a notification ticket in an existing app window and rejects external t
     '/api/tickets/PROJ-123/stop',
     'http://[',
     '/',
-  ])
+  ]) {
     await dispatch(url);
+  }
 
   expect(openWindow).toHaveBeenCalledTimes(1);
   expect(client.postMessage).toHaveBeenCalledTimes(2);
@@ -583,7 +588,7 @@ it("keeps the offline page's resume check no laxer than the app's", () => {
   const refused = [
     '//evil.example/chat',
     'https://evil.example/',
-    '/chat\\back',
+    String.raw`/chat\back`,
     '/chat\u0000',
     '/api/conversations',
     '/auth/login',
@@ -595,8 +600,9 @@ it("keeps the offline page's resume check no laxer than the app's", () => {
 
   for (const page of refused) expect(offlinePage(page)).toBe('/');
 
-  for (const page of [...kept, ...refused])
+  for (const page of [...kept, ...refused]) {
     if (resumePage(page) === '/') expect(offlinePage(page)).toBe('/');
+  }
 });
 
 type Head = { framed?: boolean; loadedBefore?: boolean };

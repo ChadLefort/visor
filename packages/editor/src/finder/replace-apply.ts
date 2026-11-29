@@ -1,9 +1,9 @@
-import {
-  applyCodeEdits,
-  type CodeEdit,
-  type CodeFile,
-  type CodeReplaceFile,
-  type CodeReplaceResult,
+import { applyCodeEdits } from '@visor/shared/code/code';
+import type {
+  CodeEdit,
+  CodeFile,
+  CodeReplaceFile,
+  CodeReplaceResult,
 } from '@visor/shared/code/code';
 import { errorText } from '@visor/ui/api';
 
@@ -82,8 +82,8 @@ const prepare = async (pick: FilePick, access: ReplaceAccess): Promise<Prepared 
       before: file.text,
       after: applyCodeEdits(file.text, edits),
     };
-  } catch (failure) {
-    return { path, reason: 'failed', detail: errorText(failure) };
+  } catch (error) {
+    return { path, reason: 'failed', detail: errorText(error) };
   }
 };
 
@@ -140,9 +140,9 @@ const writeAll = async (
         text: change.after,
         revision: result.revision,
       });
-    } else if (result.reason === 'changed')
+    } else if (result.reason === 'changed') {
       outcome.problems.push({ path: result.path, reason: 'changed' });
-    else outcome.problems.push({ path: result.path, reason: 'failed', detail: result.message });
+    } else outcome.problems.push({ path: result.path, reason: 'failed', detail: result.message });
   }
 
   return outcome;

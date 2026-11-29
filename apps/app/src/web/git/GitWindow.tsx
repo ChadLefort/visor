@@ -1,7 +1,7 @@
 import { OPEN_GIT, SHOW_GIT, SHOW_GIT_HISTORY } from '@visor/editor/tab-commands';
 import { conversationsOf } from '@visor/shared/dashboard';
 import { commitScope } from '@visor/shared/diff-scopes';
-import { type DiffScope } from '@visor/shared/types';
+import type { DiffScope } from '@visor/shared/types';
 import { useCommands } from '@visor/ui/commands/registry';
 import { IconButton, Modal, ToggleIconButton } from '@visor/ui/controls';
 import { morph } from '@visor/ui/disclosure-motion';
@@ -18,7 +18,8 @@ import {
   PanelRightOpen,
   X,
 } from 'lucide-react';
-import { type CSSProperties, type FC, useState } from 'react';
+import { useState } from 'react';
+import type { CSSProperties, FC } from 'react';
 import { Dialog, Heading, ModalOverlay, ToggleButton } from 'react-aria-components';
 import { useStore } from 'zustand';
 
@@ -32,7 +33,8 @@ import { ExpandedRail } from '~/web/shell/ExpandedNavigation';
 import { jumpTo } from '~/web/vim/usePaneJump';
 
 import { ChangeView } from './ChangeView';
-import { ChatGitPanel, type ChatGitView } from './ChatGitPanel';
+import { ChatGitPanel } from './ChatGitPanel';
+import type { ChatGitView } from './ChatGitPanel';
 import { CommitView } from './CommitView';
 import { CompareWithWorkingTree } from './compare-context';
 import type { GitPanelTab } from './GitPanel';
@@ -51,7 +53,7 @@ type CenterProps = {
 const Center: FC<CenterProps> = ({ ticketKey, view, onView, fullScreen }) => {
   const target = { key: ticketKey };
 
-  if (view.kind === 'diff')
+  if (view.kind === 'diff') {
     return (
       <DiffViewer
         key={view.file}
@@ -69,11 +71,13 @@ const Center: FC<CenterProps> = ({ ticketKey, view, onView, fullScreen }) => {
         }
       />
     );
+  }
 
-  if (view.kind === 'commit')
+  if (view.kind === 'commit') {
     return <CommitView target={target} id={view.id} fullScreen={fullScreen} />;
+  }
 
-  if (view.kind === 'change')
+  if (view.kind === 'change') {
     return (
       <ChangeView
         target={target}
@@ -82,6 +86,7 @@ const Center: FC<CenterProps> = ({ ticketKey, view, onView, fullScreen }) => {
         onSide={(side) => onView({ ...view, side })}
       />
     );
+  }
 
   return (
     <GraphView target={target} onOpenCommit={(row) => onView({ kind: 'commit', id: row.id })} />

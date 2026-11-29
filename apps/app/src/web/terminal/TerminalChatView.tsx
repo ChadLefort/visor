@@ -8,10 +8,12 @@ import {
   resumeSessionCommand,
   TERMINAL_CHAT_COMMANDS,
   TERMINAL_CHAT_LIMITS,
-  type TerminalChatHarness,
-  type TerminalChatModel,
-  type TerminalChatSnapshot,
   terminalThinkingCommand,
+} from '@visor/shared/terminal-chat';
+import type {
+  TerminalChatHarness,
+  TerminalChatModel,
+  TerminalChatSnapshot,
 } from '@visor/shared/terminal-chat';
 import type { ModelOption } from '@visor/shared/types';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
@@ -19,18 +21,12 @@ import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { toast } from '@visor/ui/toast';
 import { ArrowDown, Brain, Gauge } from 'lucide-react';
-import {
-  type FC,
-  type FormEvent,
-  type ReactNode,
-  type RefObject,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import type { FC, FormEvent, ReactNode, RefObject } from 'react';
 
 import { ComposerForm } from '~/web/conversation/composer/ComposerForm';
-import { parseCommand, type SlashCommand } from '~/web/conversation/composer/slash-commands';
+import { parseCommand } from '~/web/conversation/composer/slash-commands';
+import type { SlashCommand } from '~/web/conversation/composer/slash-commands';
 import { MessageItem } from '~/web/conversation/messages/MessageItem';
 import { TimelineItems } from '~/web/conversation/TimelineItems';
 import { ModelPicker } from '~/web/runs/model/ModelPicker';
@@ -43,13 +39,13 @@ import '~/web/conversation/assets/outline.css';
 import '~/web/runs/assets/statusline.css';
 
 import {
-  type ActiveTerminalChatHarness,
   sendTerminalModelSwitch,
   sendTerminalOpenModelPicker,
   sendTerminalOpenResume,
   sendTerminalPrompt,
   sendTerminalResumeSession,
 } from './api';
+import type { ActiveTerminalChatHarness } from './api';
 import { earlierChatLimit, useChatHistory } from './chat-history';
 import { TerminalAgentSwitcher } from './TerminalAgentSwitcher';
 import { TerminalChatQuestionPrompt } from './TerminalChatQuestionPrompt';
@@ -160,8 +156,9 @@ const useChatScroll = ({ canLoadEarlier, loadingEarlier, onLoadEarlier }: ChatSc
       canLoadEarlier &&
       !loadingEarlier &&
       element.scrollTop <= element.clientHeight * TERMINAL_CHAT_LIMITS.loadAheadScreens
-    )
+    ) {
       onLoadEarlier();
+    }
   };
 
   const jumpToBottom = () => {
@@ -212,7 +209,7 @@ const TerminalThinking: FC<TerminalThinkingProps> = ({
 
   if (!thinking) return null;
 
-  if (thinking.levels.length)
+  if (thinking.levels.length) {
     return (
       <ThinkingPicker
         levels={thinking.levels}
@@ -221,6 +218,7 @@ const TerminalThinking: FC<TerminalThinkingProps> = ({
         onChange={onThinking}
       />
     );
+  }
 
   return (
     <div className="runtime-segment runtime-thinking">
@@ -694,8 +692,8 @@ const useTerminalChatSession = (
     setSelectedSession(nextId);
     setSelectedAgent(undefined);
     setLimit(undefined);
-    void sendTerminalResumeSession(terminalId, harness, nextId).catch((err) =>
-      toast.error("Couldn't resume session in terminal", { error: err }),
+    void sendTerminalResumeSession(terminalId, harness, nextId).catch((error) =>
+      toast.error("Couldn't resume session in terminal", { error }),
     );
   };
 

@@ -3,29 +3,28 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { tag } from '../reflog';
-import { checkedOutElsewhere, type RefEntry } from '../refs';
-import { type Git, type GitResult, READ_TIMEOUT_MS } from '../run';
+import { checkedOutElsewhere } from '../refs';
+import type { RefEntry } from '../refs';
+import { READ_TIMEOUT_MS } from '../run';
+import type { Git, GitResult } from '../run';
 import {
   count,
   DIRTY,
   dirty,
   isAncestor,
-  type Kind,
   localBranch,
   mergeConflicts,
   moveBranch,
   NO_EDITOR,
   operationBlocking,
   outcome,
-  type Plan,
   plan,
-  type PlanContext,
-  type Planner,
   plural,
   refusal,
   singleParent,
   unmergedFiles,
 } from './plan';
+import type { Kind, Plan, PlanContext, Planner } from './plan';
 
 const stashing = ({ autostash }: { autostash?: boolean | undefined }) =>
   autostash ? ['--autostash'] : [];
@@ -99,8 +98,9 @@ export const rebase: Planner<Kind<'rebase'>> = async (context, action) => {
   const summary = `Rebase ${branch} (${plural(commits, 'commit')}) onto ${onto}`;
 
   // Check for a no-op rebase first so a dirty checkout isn't asked to stash unnecessarily.
-  if (await isAncestor(git, target, 'HEAD'))
+  if (await isAncestor(git, target, 'HEAD')) {
     return refusal(summary, `${branch} already has everything on ${onto}.`);
+  }
 
   if (problem) return refuseReplay(action, summary, problem);
 
@@ -137,12 +137,13 @@ const moveElsewhere =
     const tagged = tag('move', summary);
     const to = await next();
 
-    if (!to)
+    if (!to) {
       return {
         outcome: 'refused' as const,
         reason: 'changed' as const,
         message: 'The branches moved since the preview.',
       };
+    }
 
     const moved = await moveBranch(context.git, branch.ref, to, branch.target, tagged.message);
 
@@ -182,22 +183,24 @@ export const fastForward: Planner<Kind<'fast-forward'>> = async (context, { bran
   const branch = localBranch(context.refs, name);
   const target = await context.git.commitOf(to);
 
-  if (!branch || !target)
+  if (!branch || !target) {
     return refusal(
       `Fast-forward ${name} to ${to}`,
       `There's nothing called ${branch ? to : name}.`,
     );
+  }
 
   const elsewhere = checkedOutElsewhere(branch.worktree);
 
   if (elsewhere) return refusal(`Fast-forward ${name} to ${to}`, elsewhere);
 
-  if (!(await isAncestor(context.git, branch.target, target)))
+  if (!(await isAncestor(context.git, branch.target, target))) {
     return refusal(
       `Fast-forward ${name} to ${to}`,
       `${name} has commits ${to} doesn't, so it can't fast-forward.`,
       [{ label: `Merge ${to} into ${name}`, action: { kind: 'merge', branch: to, into: name } }],
     );
+  }
 
   return fastForwardPlan(
     context,
@@ -214,17 +217,19 @@ export const merge: Planner<Kind<'merge'>> = async (context, { branch: name, int
   const incoming = await git.commitOf(name);
   const summary = `Merge ${name} into ${into}`;
 
-  if (!target || !incoming)
+  if (!target || !incoming) {
     return refusal(summary, `There's nothing called ${target ? name : into}.`);
+  }
 
   const elsewhere = checkedOutElsewhere(target.worktree);
 
   if (elsewhere) return refusal(summary, elsewhere);
 
-  if (await isAncestor(git, incoming, target.target))
+  if (await isAncestor(git, incoming, target.target)) {
     return refusal(summary, `${into} already has everything on ${name}.`);
+  }
 
-  if (await isAncestor(git, target.target, incoming))
+  if (await isAncestor(git, target.target, incoming)) {
     return fastForwardPlan(
       context,
       target,
@@ -232,15 +237,17 @@ export const merge: Planner<Kind<'merge'>> = async (context, { branch: name, int
       name,
       await count(git, `${target.target}..${incoming}`),
     );
+  }
 
   const merged = await mergeConflicts(git, target.target, incoming);
   const conflicts = merged?.conflicts;
 
-  if (!target.current && (!merged || conflicts?.length))
+  if (!target.current && (!merged || conflicts?.length)) {
     return refusal(
       summary,
       `It stops on conflicts in ${conflicts?.join(', ') || 'some files'}. Check out ${into} to resolve them.`,
     );
+  }
 
   const blocking = target.current ? operationBlocking(context.status) : undefined;
 
@@ -340,13 +347,14 @@ export const cherryPick: Planner<Kind<'cherry-pick'>> = async (context, { commit
   for (const commit of commits) {
     const checked = await singleParent(git, commit);
 
-    if ('error' in checked)
+    if ('error' in checked) {
       return refusal(
         summary,
         checked.error === 'merge'
           ? 'A merge commit can’t be copied this way.'
           : `There's no commit ${commit.slice(0, 7)} here.`,
       );
+    }
 
     parents.push(checked.parent);
   }
@@ -355,11 +363,12 @@ export const cherryPick: Planner<Kind<'cherry-pick'>> = async (context, { commit
     ? undefined
     : await planCopies(git, commits, parents, target.target);
 
-  if (copied && !copied.planned)
+  if (copied && !copied.planned) {
     return refusal(
       summary,
       `It stops on conflicts in ${copied.conflicts.join(', ') || 'some files'}. Check out ${onto} to resolve them.`,
     );
+  }
 
   return plan({
     summary,
@@ -404,14 +413,17 @@ export const rewrite: Planner<Kind<'rewrite'>> = async (context, action) => {
 
   const named = new Set(steps.map((step) => step.commit));
 
-  if (listed.length !== steps.length || listed.some(([commit]) => !named.has(commit)))
+  if (listed.length !== steps.length || listed.some(([commit]) => !named.has(commit))) {
     return refusal(summary, `Name each of ${branch}'s commits after ${base.slice(0, 7)} once.`);
+  }
 
-  if (listed.some((parents) => parents.length > 2))
+  if (listed.some((parents) => parents.length > 2)) {
     return refusal(summary, 'A branch with merges can’t be rewritten here.');
+  }
 
-  if (steps[0].step !== 'pick')
+  if (steps[0].step !== 'pick') {
     return refusal(summary, 'The first commit has nothing before it to join.');
+  }
 
   const joined = steps.flatMap((step) =>
     step.step === 'pick' ? [] : [`${STEP_WORDS[step.step]} ${step.commit.slice(0, 7)}`],
@@ -443,7 +455,7 @@ export const rewrite: Planner<Kind<'rewrite'>> = async (context, action) => {
             env: {
               ...tagged.env,
               ...NO_EDITOR,
-              GIT_SEQUENCE_EDITOR: `cp '${todo.replaceAll("'", "'\\''")}'`,
+              GIT_SEQUENCE_EDITOR: `cp '${todo.replaceAll("'", String.raw`'\''`)}'`,
             },
           },
         );

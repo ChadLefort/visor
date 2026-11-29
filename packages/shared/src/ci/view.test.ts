@@ -5,15 +5,12 @@ import * as z from 'zod/mini';
 import { ExternalLinkSchema } from './external-links';
 import {
   CI_LOG_MAX_BYTES,
-  type CiIdentity,
-  type CiJobsView,
   ciJobsViewSchema,
-  type CiLogView,
   ciLogViewSchema,
-  type CiView,
   ciViewSchema,
   ticketExternalLinksSchema,
 } from './view';
+import type { CiIdentity, CiJobsView, CiLogView, CiView } from './view';
 
 const identity: CiIdentity = {
   ticketId: 'PROJ-1',
@@ -146,8 +143,9 @@ const rejectsCoercedViews = () => {
     { runs: [...view.runs, ...view.runs] },
     { runs: [{ ...view.runs[0], state: 'green' }] },
     { runs: [{ ...view.runs[0], attempt: 0 }] },
-  ])
+  ]) {
     expect(z.validate(ciViewSchema('PROJ-1'), { ...view, ...changes })).toBe(false);
+  }
 
   expect(
     z.validate(ciJobsViewSchema(identity, 7), { ...jobs, jobs: [...jobs.jobs, ...jobs.jobs] }),
@@ -195,17 +193,19 @@ const rejectsUnsafeUrls = () => {
     'https://github.com/example/fixture/pull/42#',
     'https://github.com/example/fixture/foo/%2e%2e/pull/42',
     'javascript:alert(1)',
-  ])
+  ]) {
     expect(z.validate(ExternalLinkSchema, available(url))).toBe(false);
+  }
 
   for (const url of [
     'https://github.com/other/repo/pull/42',
     'https://github.com/example/fixture/pull/43',
     'https://github.com.evil.test/example/fixture/pull/42',
-  ])
+  ]) {
     expect(z.validate(ciViewSchema('PROJ-1'), { ...view, pullRequestLink: available(url) })).toBe(
       false,
     );
+  }
 
   expect(z.validate(ciJobsViewSchema(identity, 7), linkedJobs(otherRunJob))).toBe(false);
   expect(
@@ -242,8 +242,9 @@ const enforcesLimits = () => {
     'hello\u0000',
     '\u202ereverse',
     '\r',
-  ])
+  ]) {
     expect(z.validate(ciLogViewSchema(identity, 7, 9, 1), { ...log, text })).toBe(false);
+  }
 
   expect(
     z.validate(ciLogViewSchema(identity, 7, 9, 1), {
@@ -316,8 +317,9 @@ it('accepts the byte-order marks that start each step of a job log, but no other
 
   expect(z.validate(ciLogViewSchema(identity, 7, 9, 1), { ...log, text: steps })).toBe(true);
 
-  for (const text of [`${steps}⁦isolate`, `${steps}​space`])
+  for (const text of [`${steps}⁦isolate`, `${steps}​space`]) {
     expect(z.validate(ciLogViewSchema(identity, 7, 9, 1), { ...log, text })).toBe(false);
+  }
 });
 
 it('accepts validated repository links before publication without authorizing CI links', () => {

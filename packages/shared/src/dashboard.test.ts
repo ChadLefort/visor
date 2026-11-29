@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { type Dashboard, linkedPullUrls, ticketPulls } from './dashboard';
+import { linkedPullUrls, ticketPulls } from './dashboard';
+import type { Dashboard } from './dashboard';
 
 const pull = (number: number) => ({
   number,

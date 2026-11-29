@@ -1,4 +1,5 @@
-import { BUILT_IN_THEMES, readablePalette, type Theme } from '@visor/shared/appearance/themes';
+import { BUILT_IN_THEMES, readablePalette } from '@visor/shared/appearance/themes';
+import type { Theme } from '@visor/shared/appearance/themes';
 import chalk from 'chalk';
 import { create } from 'zustand';
 
@@ -56,8 +57,9 @@ export const useHex = () => useColorStore((state) => state.colors);
 export const currentColors = () => useColorStore.getState().colors;
 
 export const wearColors = (colors: CliColors) => {
-  if (JSON.stringify(colors) !== JSON.stringify(currentColors()))
+  if (JSON.stringify(colors) !== JSON.stringify(currentColors())) {
     useColorStore.setState({ colors });
+  }
 };
 
 const isRole = (color: string): color is CliColor => Object.hasOwn(DEFAULT_COLORS, color);

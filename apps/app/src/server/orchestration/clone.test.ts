@@ -3,7 +3,8 @@ import { mkdir, mkdtemp, readdir, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { type CloneRepository, createCloner, repositoryAddress } from './clone';
+import { createCloner, repositoryAddress } from './clone';
+import type { CloneRepository } from './clone';
 
 const cleanup: string[] = [];
 
@@ -36,8 +37,9 @@ test('only a host and a path of plain parts make an address Visor clones', () =>
     'ext::sh/acme/site',
     '/tmp/acme/site',
     'github.com/acme/../site',
-  ])
+  ]) {
     expect(repositoryAddress(identity)).toBeUndefined();
+  }
 });
 
 const git = (cwd: string, ...args: string[]) => {

@@ -11,8 +11,9 @@ export const rexSocket = (
 ) => {
   const named = environment.REX_SERVER;
 
-  if (named)
+  if (named) {
     return named.startsWith('unix://') ? decodeURIComponent(new URL(named).pathname) : undefined;
+  }
 
   if (platform === 'darwin') return join(home, 'Library/Application Support/rex/server.sock');
 

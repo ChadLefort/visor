@@ -306,8 +306,9 @@ it('keeps Beszel and the servers behind the owner’s session', async () => {
   const save = spyOn(app.beszel, 'save');
   const update = { url: 'https://beszel.example', email: 'a@example.com', password: 'secret' };
 
-  for (const path of ['/api/beszel', '/api/servers', '/api/servers/abc123'])
+  for (const path of ['/api/beszel', '/api/servers', '/api/servers/abc123']) {
     expect((await request(path)).status).toBe(401);
+  }
 
   expect((await request('/api/beszel', undefined, 'POST', update)).status).toBe(401);
   expect(save).not.toHaveBeenCalled();
@@ -363,10 +364,11 @@ const ticketActionGuardTests = () => {
     expect(setMode).not.toHaveBeenCalled();
     expect(message).not.toHaveBeenCalled();
 
-    for (const body of [{}, { stage: 7 }])
+    for (const body of [{}, { stage: 7 }]) {
       expect((await request('/api/tickets/PROJ-1234/approve', cookie, 'POST', body)).status).toBe(
         400,
       );
+    }
 
     expect(
       (await request('/api/tickets/PROJ-1234/approve', cookie, 'POST', { stage: 'plan' })).status,
@@ -528,7 +530,7 @@ const ticketSettingsValidationTests = () => {
 
     const oversized = await request('/api/tickets/PROJ-1234/settings', cookie, 'POST', {
       ...settings,
-      modelId: 'x'.repeat(65536),
+      modelId: 'x'.repeat(65_536),
     });
 
     expect(oversized.status).toBe(400);
@@ -570,8 +572,9 @@ describe('ticket model favorites API', () => {
       { Host: 'evil.example' },
     ];
 
-    for (const headers of untrustedHeaders)
+    for (const headers of untrustedHeaders) {
       expect((await request(path, cookie, 'POST', input, headers)).status).toBe(403);
+    }
 
     for (const value of [
       null,
@@ -580,9 +583,10 @@ describe('ticket model favorites API', () => {
       { ...input, toggle: true },
       { ...input, provider: 'x'.repeat(101) },
       { ...input, modelId: 'x'.repeat(201) },
-      { ...input, modelId: 'x'.repeat(70000) },
-    ])
+      { ...input, modelId: 'x'.repeat(70_000) },
+    ]) {
       expect((await request(path, cookie, 'POST', value)).status).toBe(400);
+    }
 
     expect(favorite).not.toHaveBeenCalled();
     expect((await request(path, cookie)).status).toBe(404);

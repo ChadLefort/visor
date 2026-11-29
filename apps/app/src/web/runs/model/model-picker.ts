@@ -1,5 +1,6 @@
 import { modelMatches } from '@visor/shared/models/model-search';
-import { type ModelOption, modelReference } from '@visor/shared/types';
+import { modelReference } from '@visor/shared/types';
+import type { ModelOption } from '@visor/shared/types';
 
 export const favoriteKey = (model: Pick<ModelOption, 'provider' | 'id'>) =>
   modelReference(model.provider, model.id);
@@ -44,8 +45,9 @@ export const modelSections = (models: ModelOption[], favorites: string[]): Model
     const section = sections.find((item) => item.id === `provider:${model.provider}`);
 
     if (section) section.models.push(model);
-    else
+    else {
       sections.push({ id: `provider:${model.provider}`, title: model.provider, models: [model] });
+    }
   }
 
   return sections;

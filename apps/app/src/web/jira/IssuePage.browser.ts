@@ -18,7 +18,7 @@ const PARTS = [
 
 const boxes = (page: Page) => pageBoxes(page, PARTS);
 
-for (const width of [1280, 390])
+for (const width of [1280, 390]) {
   test(`the issue lands where its skeleton stood, key, details, comment and all, at ${width}px`, async ({
     page,
     openFixture,
@@ -32,11 +32,12 @@ for (const width of [1280, 390])
       await fakeBackend(page, async (request) => {
         const { pathname } = new URL(request.url);
 
-        if (pathname === '/api/jira/avatar')
+        if (pathname === '/api/jira/avatar') {
           return new Response(
             '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24" fill="teal"/></svg>',
             { headers: { 'content-type': 'image/svg+xml' } },
           );
+        }
 
         if (pathname.startsWith('/api/jira/issues/')) await promise;
 
@@ -63,3 +64,4 @@ for (const width of [1280, 390])
       resolve();
     }
   });
+}

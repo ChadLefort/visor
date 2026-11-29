@@ -3,15 +3,19 @@ import { join } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
 import { StringEnum } from '@earendil-works/pi-ai';
-import { type ConversationId, defineTool, type ToolExecutionApi } from '@earendil-works/pi-durable';
-import { int, obj, opt, type Static, str } from '@earendil-works/pi-schema';
+import { defineTool } from '@earendil-works/pi-durable';
+import type { ConversationId, ToolExecutionApi } from '@earendil-works/pi-durable';
+import { int, obj, opt, str } from '@earendil-works/pi-schema';
+import type { Static } from '@earendil-works/pi-schema';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
 import type { CodeFinders } from '~/server/code/search/finders';
-import { hiddenBy, type SandboxRule } from '~/server/sandbox/rules';
+import { hiddenBy } from '~/server/sandbox/rules';
+import type { SandboxRule } from '~/server/sandbox/rules';
 
 import { addAgentComment, addCommentReply, resolveComment } from './code-comments';
-import { readOwnedItem, requireItem, type StoredItem } from './documents';
+import { readOwnedItem, requireItem } from './documents';
+import type { StoredItem } from './documents';
 
 const MAX_LINES = 100;
 
@@ -56,8 +60,9 @@ type Lines = { path: string; line: number; endLine?: number };
 const lastLine = ({ line, endLine = line }: Lines) => {
   if (endLine < line) throw new Error('`endLine` comes after `line`.');
 
-  if (endLine - line >= MAX_LINES)
+  if (endLine - line >= MAX_LINES) {
     throw new Error(`Comment on up to ${MAX_LINES} lines at a time.`);
+  }
 
   return endLine;
 };
@@ -71,8 +76,9 @@ const requireFileLines = async (
   lines: Lines,
   sandboxed: boolean,
 ) => {
-  if (sandboxed && hiddenBy(rules, join(folder, lines.path)))
+  if (sandboxed && hiddenBy(rules, join(folder, lines.path))) {
     throw new Error('That file is not in this folder, or Git ignores it.');
+  }
 
   const file = await finders.read(folder, lines.path);
 
@@ -180,10 +186,11 @@ export const createCommentTool = (finders: CodeFinders, rules: readonly SandboxR
         (field) => field !== 'action' && !FIELDS[args.action].has(field),
       );
 
-      if (extra.length)
+      if (extra.length) {
         throw new Error(
           `${args.action} doesn't take ${extra.map((field) => `\`${field}\``).join(', ')}.`,
         );
+      }
 
       const options = {
         args,

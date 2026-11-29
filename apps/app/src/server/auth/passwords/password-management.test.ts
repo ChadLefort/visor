@@ -1,7 +1,8 @@
 import { afterEach, expect, it } from 'bun:test';
 
 import { createAuthRoutes } from '~/server/auth/route';
-import { openOwnedStore, type OwnedStore } from '~/server/database/owned-store';
+import { openOwnedStore } from '~/server/database/owned-store';
+import type { OwnedStore } from '~/server/database/owned-store';
 import { createMcpClientRows } from '~/server/mcp/client-rows';
 import { createMcpTokens } from '~/server/mcp/tokens';
 

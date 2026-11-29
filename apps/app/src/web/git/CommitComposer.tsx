@@ -3,21 +3,18 @@ import type { Extension } from '@codemirror/state';
 import type { EditorView, KeyBinding } from '@codemirror/view';
 import { useQuery } from '@tanstack/react-query';
 import { useFieldVim } from '@visor/editor/vim/useFieldVim';
-import {
-  type GitAction,
-  type GitActionResult,
-  type GitStatus,
-  type GitTarget,
-  MAX_COMMIT_MESSAGE_LENGTH,
-} from '@visor/shared/git';
+import { MAX_COMMIT_MESSAGE_LENGTH } from '@visor/shared/git';
+import type { GitAction, GitActionResult, GitStatus, GitTarget } from '@visor/shared/git';
 import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
-import { type ModelOption, modelReference } from '@visor/shared/types';
+import { modelReference } from '@visor/shared/types';
+import type { ModelOption } from '@visor/shared/types';
 import { Button, IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useVimPreference } from '@visor/ui/vim/preference';
 import { LoaderCircle, MessageSquare, Sparkles } from 'lucide-react';
-import { type FC, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FC } from 'react';
 import { Form } from 'react-aria-components';
 
 import { useUnavailable } from '~/web/runs/model/availability';
@@ -180,8 +177,9 @@ const useGenerateCommitMessage = (
         controller.signal,
       )
       .catch((error: unknown) => {
-        if (!controller.signal.aborted && !isAbortError(error))
+        if (!controller.signal.aborted && !isAbortError(error)) {
           toast.error("Couldn't generate a commit message", { error });
+        }
 
         return undefined;
       });

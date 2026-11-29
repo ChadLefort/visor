@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { BURDEN_TONES, type BurdenPart } from '@visor/shared/context-burden';
+import { BURDEN_TONES } from '@visor/shared/context-burden';
+import type { BurdenPart } from '@visor/shared/context-burden';
 import { call } from '@visor/ui/api';
 import { ChevronRight } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 
 import { conversation, keyed } from '~/web/data/conversations';

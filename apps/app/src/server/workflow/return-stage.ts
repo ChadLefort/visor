@@ -11,12 +11,8 @@ import { itemWorkflow } from './item-workflow';
 import { refuseSubagent } from './primary-only';
 import { backgroundAgentsWorking } from './subagents/documents';
 import { stageId, stageWait } from './tools';
-import {
-  type ReadWorkflows,
-  returnStageRefusal,
-  returnToStage,
-  type StageMove,
-} from './transitions';
+import { returnStageRefusal, returnToStage } from './transitions';
+import type { ReadWorkflows, StageMove } from './transitions';
 
 export const createReturnToStageTool = (readWorkflows: ReadWorkflows, engine: () => Engine) =>
   defineTool({
@@ -48,15 +44,17 @@ export const createReturnToStageTool = (readWorkflows: ReadWorkflows, engine: ()
 
         const working = await backgroundAgentsWorking(tx, api.conversationId);
 
-        if (working.length)
+        if (working.length) {
           return {
             reply: `Not yet: ${working.join(', ')} ${working.length === 1 ? 'is' : 'are'} still working in the background. End your turn to wait for each report first.`,
             ends: false,
           };
+        }
 
         // The worktree record too, or preparing the workspace again would restore the old branch.
-        if (args.nextBranch)
+        if (args.nextBranch) {
           (await tx.doc(WorkspaceDoc, api.conversationId)).branch = args.nextBranch;
+        }
 
         return withSplitNote(
           tx,

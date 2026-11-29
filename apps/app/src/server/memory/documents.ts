@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto';
 
-import { defineDoc, type TaskId } from '@earendil-works/pi-durable';
-import {
-  isFlaggedVerdict,
-  type MemoryEntry,
-  type MemoryReviewRun,
-  type MemoryReviewSettings,
-  type MemoryVerdict,
+import { defineDoc } from '@earendil-works/pi-durable';
+import type { TaskId } from '@earendil-works/pi-durable';
+import { isFlaggedVerdict } from '@visor/shared/memory';
+import type {
+  MemoryEntry,
+  MemoryReviewRun,
+  MemoryReviewSettings,
+  MemoryVerdict,
 } from '@visor/shared/memory';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';

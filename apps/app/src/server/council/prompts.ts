@@ -1,6 +1,7 @@
 // The words a council's members get, ported from Pi's `bestOfN` compare prompts
 // (prompt-template-model), with its compact review context for the digest.
-import { type CouncilSlot, memberLabel, memberTitle } from '@visor/shared/council';
+import { memberLabel, memberTitle } from '@visor/shared/council';
+import type { CouncilSlot } from '@visor/shared/council';
 import type { Message } from '@visor/shared/types';
 
 import type { StoredMember } from './documents';
@@ -26,9 +27,9 @@ const DEFAULT_COMPARE_FINAL_APPLIER_TASK = [
   '5. Report changed files and verification commands run.',
 ].join('\n');
 
-const DIGEST_LIMIT = 8_000;
-const LATEST_USER_LIMIT = 2_400;
-const MESSAGE_LIMIT = 1_800;
+const DIGEST_LIMIT = 8000;
+const LATEST_USER_LIMIT = 2400;
+const MESSAGE_LIMIT = 1800;
 const SHORTENED = '\n…[context shortened]…\n';
 
 const shorten = (text: string, limit: number) => {

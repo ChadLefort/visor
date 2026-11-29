@@ -33,8 +33,9 @@ export const pairFromLocation = async ({
 }: Pairing): Promise<'none' | 'paired' | 'failed'> => {
   const code = pairCodeFrom(location.hash);
 
-  if (location.hash.includes('pair='))
+  if (location.hash.includes('pair=')) {
     history.replaceState(null, '', `${location.pathname}${location.search}`);
+  }
 
   if (!code) return location.hash.includes('pair=') ? 'failed' : 'none';
 
@@ -44,8 +45,9 @@ export const pairFromLocation = async ({
 
       return 'paired';
     } catch (error) {
-      if (error instanceof FrameRequestError && error.status !== undefined && error.status < 500)
+      if (error instanceof FrameRequestError && error.status !== undefined && error.status < 500) {
         return 'failed';
+      }
 
       await wait(retryDelay(attempt));
     }

@@ -34,8 +34,9 @@ const WorkspaceHome = ({ workspace }: WorkspaceContentProps) => {
   if (editing) {
     if (!dashboard.data) return <ProjectEditSkeleton path={projectPath} />;
 
-    if (!registered)
+    if (!registered) {
       return <Empty title="Project unavailable">Choose a project from the sidebar.</Empty>;
+    }
 
     return (
       <Suspense fallback={<ProjectEditSkeleton path={projectPath} />}>
@@ -46,12 +47,13 @@ const WorkspaceHome = ({ workspace }: WorkspaceContentProps) => {
 
   if (view === 'chat') return <NewChat key="chat" onCreated={select} />;
 
-  if (view === 'projects' && project)
+  if (view === 'projects' && project) {
     return <NewChat key={project.path} project={project} onCreated={select} />;
+  }
 
   // A project's new chat needs only its folder, so it opens straight away under the folder's name,
   // which is the project's own unless it was renamed.
-  if (view === 'projects' && projectPath && dashboard.isPending)
+  if (view === 'projects' && projectPath && dashboard.isPending) {
     return (
       <NewChat
         key={projectPath}
@@ -59,8 +61,9 @@ const WorkspaceHome = ({ workspace }: WorkspaceContentProps) => {
         onCreated={select}
       />
     );
+  }
 
-  if (view === 'projects')
+  if (view === 'projects') {
     return (
       <ProjectsHome
         projects={dashboard.data?.projects}
@@ -68,6 +71,7 @@ const WorkspaceHome = ({ workspace }: WorkspaceContentProps) => {
         onSelect={select}
       />
     );
+  }
 
   return (
     <Empty title="Choose a task">
@@ -77,11 +81,13 @@ const WorkspaceHome = ({ workspace }: WorkspaceContentProps) => {
 };
 
 const WorkspaceLoading = ({ workspace: { view, selected, zen } }: WorkspaceContentProps) => {
-  if (selected)
+  if (selected) {
     return <RunSkeleton label={`Opening ${selected}`} chat={view !== 'conversation'} zen={zen} />;
+  }
 
-  if (view === 'conversation')
+  if (view === 'conversation') {
     return <RunSkeleton label="Opening the newest ticket" chat={false} zen={zen} />;
+  }
 
   return null;
 };
@@ -90,11 +96,13 @@ export const WorkspaceContent = ({ workspace }: WorkspaceContentProps) => {
   const { dashboard, view, selected, select, zen, setZen, ticketsOpen, setTicketsOpen } = workspace;
   const projectPath = useChatProject();
 
-  if (view === 'chat' && !selected && !projectPath)
+  if (view === 'chat' && !selected && !projectPath) {
     return <NewChat key="chat" onCreated={select} />;
+  }
 
-  if (dashboard.isPending && (selected || view !== 'projects'))
+  if (dashboard.isPending && (selected || view !== 'projects')) {
     return <WorkspaceLoading workspace={workspace} />;
+  }
 
   if (dashboard.error && !dashboard.data) return null;
 

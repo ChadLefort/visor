@@ -1,7 +1,8 @@
 import { realpath } from 'node:fs/promises';
 
 import type { NewChatInput } from '@visor/shared/chats';
-import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
+import { conversationsOf } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
 import type { GitTarget } from '@visor/shared/git';
 import { WorkflowControlError } from '@visor/shared/responses';
 
@@ -41,17 +42,19 @@ export const gitDependencies = (
     if ('key' in target) {
       const path = await sources.conversations.checkout(target.key);
 
-      if (!path)
+      if (!path) {
         throw new WorkflowControlError('invalid-request', 'This conversation has no checkout yet.');
+      }
 
       return { path, key: target.key };
     }
 
-    if (!(await sources.code.allowed(target.folder)))
+    if (!(await sources.code.allowed(target.folder))) {
       throw new WorkflowControlError(
         'invalid-request',
         'Choose a project, repository or worktree.',
       );
+    }
 
     return { path: target.folder };
   },

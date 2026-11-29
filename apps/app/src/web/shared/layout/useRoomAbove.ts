@@ -6,8 +6,9 @@ const visibleTop = (menu: HTMLElement) => {
   let top = window.visualViewport?.offsetTop ?? 0;
 
   for (let node = menu.parentElement; node; node = node.parentElement) {
-    if (getComputedStyle(node).overflowY !== 'visible')
+    if (getComputedStyle(node).overflowY !== 'visible') {
       top = Math.max(top, node.getBoundingClientRect().top);
+    }
   }
 
   return top;

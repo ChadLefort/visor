@@ -24,8 +24,9 @@ type CacheState<T> = {
 type Load<T> = (signal: AbortSignal) => Promise<T>;
 
 const startFlight = <T>(cache: CacheState<T>, key: string, load: Load<T>): Flight<T> => {
-  if (cache.flights.size >= MAX_ENTRIES)
+  if (cache.flights.size >= MAX_ENTRIES) {
     throw new Error('CI observation concurrency limit reached.');
+  }
 
   const controller = new AbortController();
 
@@ -60,8 +61,9 @@ const startFlight = <T>(cache: CacheState<T>, key: string, load: Load<T>): Fligh
 
     cache.flights.delete(key);
 
-    if (!controller.signal.aborted)
+    if (!controller.signal.aborted) {
       cache.settled.set(key, flight.promise, size === undefined ? undefined : { size });
+    }
   };
 
   flight.promise.then(
@@ -114,8 +116,9 @@ const close = async <T>(cache: CacheState<T>) => {
   cache.flights.clear();
   cache.settled.clear();
 
-  for (const flight of pending)
+  for (const flight of pending) {
     flight.controller.abort(new DOMException('CI observation service closed.', 'AbortError'));
+  }
 
   await Promise.allSettled([...pending.map((flight) => flight.promise), ...cache.producers]);
 };

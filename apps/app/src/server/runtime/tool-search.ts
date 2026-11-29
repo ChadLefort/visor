@@ -1,4 +1,5 @@
-import { type Agent, defineExtension, defineTool } from '@earendil-works/pi-durable';
+import { defineExtension, defineTool } from '@earendil-works/pi-durable';
+import type { Agent } from '@earendil-works/pi-durable';
 import { createToolSearchTool } from '@earendil-works/pi-durable/tool-search';
 import { offeredByVisor, TOOL_NAMES } from '@visor/shared/tool-catalog';
 
@@ -23,8 +24,9 @@ export const withFamilies = (matches: readonly string[], deferred: readonly stri
     matches.flatMap((name) => {
       const families = loading.filter((family) => family(name));
 
-      if (families.length)
+      if (families.length) {
         return deferred.filter((member) => families.some((family) => family(member)));
+      }
 
       return FAMILIES.some((family) => family(name)) ? [] : [name];
     }),

@@ -1,4 +1,5 @@
-import { type QueryClient, queryOptions } from '@tanstack/react-query';
+import { queryOptions } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import type { CouncilFile } from '@visor/shared/council-files';
 import type { InstructionsFile } from '@visor/shared/instructions';
 import type { SubagentFile } from '@visor/shared/subagent-files';

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type Instance, InstanceOnlineSchema, InstanceStatusSchema } from '@visor/shared/instances';
+import { InstanceOnlineSchema, InstanceStatusSchema } from '@visor/shared/instances';
+import type { Instance } from '@visor/shared/instances';
 import { isSafeNext, LinkedNowSchema, LinkSignInSchema } from '@visor/shared/link';
 import { isLoopbackHost } from '@visor/shared/network';
 import { settingsPage } from '@visor/shared/web-shell';
@@ -149,8 +150,9 @@ const opening = async (
 ): Promise<{ page: string; elsewhere?: boolean }> => {
   const here = window.location.origin;
 
-  if (url === here || isLoopbackHost(new URL(url).hostname))
+  if (url === here || isLoopbackHost(new URL(url).hostname)) {
     return { page: next, elsewhere: false };
+  }
 
   try {
     const { url: page, from } = await post('/api/link/sign-in', LinkSignInSchema, { url, next });

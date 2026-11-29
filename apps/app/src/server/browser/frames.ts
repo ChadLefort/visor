@@ -1,4 +1,5 @@
-import { type Cdp, connect, record } from './cdp';
+import { connect, record } from './cdp';
+import type { Cdp } from './cdp';
 
 /** How long a frame has to answer, inside the 2 s a DevTools command gets. */
 const REPLY_MS = 1500;
@@ -126,8 +127,9 @@ export const deliverInFrame = async (
     cdp.on('Target.attachedToTarget', ({ sessionId, targetInfo }) => {
       const info = targetInfo && typeof targetInfo === 'object' ? record(targetInfo) : {};
 
-      if (typeof sessionId === 'string' && info.type === 'iframe' && sameAddress(info.url, url))
+      if (typeof sessionId === 'string' && info.type === 'iframe' && sameAddress(info.url, url)) {
         attached.push(sessionId);
+      }
     });
     await cdp.send('Target.setAutoAttach', {
       autoAttach: true,

@@ -52,8 +52,9 @@ const claudeWindow = (model: string) => {
 export const contextWindowOf = (harness: TerminalChatHarness, model?: string): number | null => {
   const lower = (model ?? '').toLowerCase();
 
-  if (lower.includes('[1m]') || lower.includes('gemini') || harness === 'antigravity')
+  if (lower.includes('[1m]') || lower.includes('gemini') || harness === 'antigravity') {
     return 1_000_000;
+  }
 
   if (lower.includes('claude') || harness === 'claude') return claudeWindow(lower);
 
@@ -62,8 +63,9 @@ export const contextWindowOf = (harness: TerminalChatHarness, model?: string): n
     lower.includes('gpt-6') ||
     lower.includes('codex') ||
     harness === 'codex'
-  )
+  ) {
     return 272_000;
+  }
 
   if (lower.includes('o3') || lower.includes('o4') || lower.includes('gpt-4')) return 200_000;
 
@@ -194,8 +196,9 @@ const formatActiveModelLabel = (model: string): string => {
   if (claude) {
     const [, family, major, minor] = claude;
 
-    if (family)
+    if (family) {
       return `${family[0]?.toUpperCase()}${family.slice(1).toLowerCase()} ${major}.${minor}`;
+    }
   }
 
   return model;

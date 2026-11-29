@@ -60,7 +60,7 @@ it('counts responses that lost most of the prompt before them, and what they cos
       counters(2, 20_500, 300, 0.01),
       counters(2, 0, 21_000, 1),
       counters(2, 21_000, 100, 0.01),
-      counters(2, 5_000, 16_500, 0.5),
+      counters(2, 5000, 16_500, 0.5),
     ]),
   ).toEqual({ count: 2, cost: 1.5 });
 });

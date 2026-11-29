@@ -1,25 +1,21 @@
 import { colorTokens } from '@visor/frame/build/tokens';
-import {
-  DEFAULT_FRAME_LAYOUT,
-  FRAME_BRIGHTNESS_DEFAULT,
-  type FrameChat,
-  type FrameEntity,
-  type FrameForecast,
-  type FrameHistory,
-  type FrameHome,
-  type FrameLayout,
-  type FramePhotoChoices,
-  type FramePhotos,
-  type FrameTheme,
-  type FrameToday,
-  type FrameVoice,
+import { DEFAULT_FRAME_LAYOUT, FRAME_BRIGHTNESS_DEFAULT } from '@visor/shared/frame';
+import type {
+  FrameChat,
+  FrameEntity,
+  FrameForecast,
+  FrameHistory,
+  FrameHome,
+  FrameLayout,
+  FramePhotoChoices,
+  FramePhotos,
+  FrameTheme,
+  FrameToday,
+  FrameVoice,
 } from '@visor/shared/frame';
 import type { FrameCameraToday } from '@visor/shared/frame-camera';
-import {
-  FRAME_SENSOR_RANGES,
-  type FrameMediaQueue,
-  type FrameSensorHistory,
-} from '@visor/shared/frame-devices';
+import { FRAME_SENSOR_RANGES } from '@visor/shared/frame-devices';
+import type { FrameMediaQueue, FrameSensorHistory } from '@visor/shared/frame-devices';
 import { packEntityCards } from '@visor/shared/frame-layout';
 import type { FrameServers } from '@visor/shared/frame-servers';
 import type { FrameVacuumMap, FrameVacuumUpkeep } from '@visor/shared/frame-vacuum';

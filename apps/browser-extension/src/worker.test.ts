@@ -322,8 +322,9 @@ test('expired persisted picker requests are cancelled after restart', async () =
     !('pending' in stored) ||
     typeof stored.pending !== 'object' ||
     !stored.pending
-  )
+  ) {
     throw new Error('Fixture missing pending picker');
+  }
 
   Object.assign(stored.pending, { expires: 0 });
 
@@ -548,13 +549,14 @@ test.each(['missing', 'different', 'legacy'] as const)(
       !('binding' in stored) ||
       typeof stored.binding !== 'object' ||
       !stored.binding
-    )
+    ) {
       throw new Error('Fixture missing');
+    }
 
     if (change === 'missing') delete f.local['visor-backend-pairing'];
-    else if (change === 'different')
+    else if (change === 'different') {
       Object.assign(stored.binding, { pairingId: crypto.randomUUID() });
-    else Reflect.deleteProperty(stored.binding, 'pairingId');
+    } else Reflect.deleteProperty(stored.binding, 'pairingId');
 
     const restarted = createWorker(f.api, f.fetcher);
 

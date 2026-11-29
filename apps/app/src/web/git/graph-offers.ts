@@ -38,14 +38,14 @@ export const useGraphOffers = (actions: Actions | undefined) => {
     const result = await actions?.confirmed(action, preview.confirm, override);
 
     if (result?.outcome !== 'refused') setOpen(undefined);
-    else if (result.reason === 'agent-running')
+    else if (result.reason === 'agent-running') {
       setOpen({ ...at, stage: { kind: 'agent', action, preview, message: result.message } });
-    else await choose(at.at, at.title, action);
+    } else await choose(at.at, at.title, action);
   };
 
   const offer = (asked: GraphOffer) => {
     if ('action' in asked) void choose(asked.at, asked.title, asked.action);
-    else
+    else {
       setOpen({
         at: asked.at,
         title: asked.title,
@@ -54,6 +54,7 @@ export const useGraphOffers = (actions: Actions | undefined) => {
             ? { kind: 'choose', options: asked.options }
             : { kind: 'name', build: asked.naming },
       });
+    }
   };
 
   return {

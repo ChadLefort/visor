@@ -10,7 +10,7 @@ const resolve = async <T>(value: Resolvable<T>): Promise<T> =>
   typeof value === 'function' ? (value as () => T | Promise<T>)() : value;
 
 // Characters `_arguments` and `_describe` treat as syntax inside descriptions.
-const describe = (value = '') => value.replace(/[[\]:]/g, (character) => `\\${character}`);
+const describe = (value = '') => value.replaceAll(/[[\]:]/g, (character) => `\\${character}`);
 
 const choicesOf = (arg: ArgDef) => {
   if (arg.type === 'enum') return arg.options ?? [];
@@ -27,8 +27,9 @@ const argSpecs = (args: ArgsDef) => {
     const choices = choicesOf(arg);
     const action = choices.length ? `(${choices.join(' ')})` : ' ';
 
-    if (arg.type === 'positional')
+    if (arg.type === 'positional') {
       return singleQuote(`${positionals.indexOf(name) + 1}:${name}:${action}`);
+    }
 
     if (arg.type === 'boolean') return singleQuote(`--${name}[${describe(arg.description)}]`);
 
@@ -36,7 +37,7 @@ const argSpecs = (args: ArgsDef) => {
   });
 };
 
-const functionName = (path: string[]) => `_${path.join('_').replace(/[^\w]/g, '_')}`;
+const functionName = (path: string[]) => `_${path.join('_').replaceAll(/[^\w]/g, '_')}`;
 
 const describeSubcommands = (children: { child: string; command: CommandDef }[]) =>
   Promise.all(
@@ -45,7 +46,7 @@ const describeSubcommands = (children: { child: string; command: CommandDef }[])
 
       return meta?.hidden
         ? ''
-        : `    ${singleQuote(`${child.replaceAll(':', '\\:')}:${describe(meta?.description)}`)}`;
+        : `    ${singleQuote(`${child.replaceAll(':', String.raw`\:`)}:${describe(meta?.description)}`)}`;
     }),
   );
 

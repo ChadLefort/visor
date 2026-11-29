@@ -29,21 +29,22 @@ test('shell quoting gives back exactly what went in, whatever it holds', async (
     '`whoami`',
     '; printf INJECTED',
     '"quoted"',
-    'back\\slash',
+    String.raw`back\slash`,
     '*.ts',
     '!history',
     'ends with \\',
     '',
     '-rf',
     'résumé 日本語',
-  ])
+  ]) {
     expect(await shell(shellQuote(text))).toBe(text);
+  }
 });
 
 test('anything that would act as a key at a prompt is written out', () => {
-  expect(shellQuote('a\nb')).toBe("$'a\\x0ab'");
-  expect(shellQuote('stop\u0003')).toBe("$'stop\\x03'");
-  expect(shellQuote("it's\t\\")).toBe("$'it\\'s\\x09\\\\'");
+  expect(shellQuote('a\nb')).toBe(String.raw`$'a\x0ab'`);
+  expect(shellQuote('stop\u0003')).toBe(String.raw`$'stop\x03'`);
+  expect(shellQuote("it's\t\\")).toBe(String.raw`$'it\'s\x09\\'`);
 
   // eslint-disable-next-line no-control-regex -- Checking none of them got through.
   expect(shellQuote('a\u0015b\u001b[A\r\u007f')).not.toMatch(/[\u0000-\u001f\u007f]/);
@@ -56,7 +57,7 @@ test('what needs no quoting stays easy to read and to run again', () => {
 const name = (parts: string[], group = false): TestName => ({ parts, group });
 
 test('a name becomes a pattern that only fits that test', () => {
-  expect(namePattern([name(['adds (a+b)?'])])).toBe('adds \\(a\\+b\\)\\?$');
+  expect(namePattern([name(['adds (a+b)?'])])).toBe(String.raw`adds \(a\+b\)\?$`);
   expect(namePattern([name(['outer'], true), name(['inner'])])).toBe('outer inner$');
   expect(namePattern([name(['outer'], true)])).toBe('outer');
   expect(namePattern([name(['adds ', '*', ' up'])])).toBe('adds .* up$');
@@ -82,7 +83,7 @@ test('bun runs a Bun project, from what its lockfile and scripts say', async () 
     "bun test './src/a b.test.ts'",
   );
   expect(await command({ 'bun.lock': '', 'package.json': '{}', [TEST]: '' }, TEST, NAMES)).toBe(
-    "bun test './src/a b.test.ts' -t 'it'\\''s$'",
+    String.raw`bun test './src/a b.test.ts' -t 'it'\''s$'`,
   );
   expect(
     await command(
@@ -99,7 +100,7 @@ test('a config or a dependency picks the runner, through the lockfile’s manage
     NAMES,
   );
 
-  expect(vitest).toBe("pnpm exec vitest run a.test.ts -t 'it'\\''s$'");
+  expect(vitest).toBe(String.raw`pnpm exec vitest run a.test.ts -t 'it'\''s$'`);
 
   expect(
     await command(
@@ -142,7 +143,7 @@ test('a package further in runs from its own folder, in a subshell so it runs ag
       },
       "packages/it's/x.test.ts",
     ),
-  ).toBe("(cd 'packages/it'\\''s' && bun test ./x.test.ts)");
+  ).toBe(String.raw`(cd 'packages/it'\''s' && bun test ./x.test.ts)`);
 });
 
 test('with nothing to go on it doesn’t guess, or fetch a runner', async () => {

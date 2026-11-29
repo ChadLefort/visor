@@ -4,13 +4,8 @@ import { reflow, toggleSection } from '@visor/ui/disclosure-motion';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 
-import {
-  batchKinds,
-  batchSummary,
-  TOOL_BATCH,
-  type ToolCall,
-  workingSummary,
-} from './tool-batches';
+import { batchKinds, batchSummary, TOOL_BATCH, workingSummary } from './tool-batches';
+import type { ToolCall } from './tool-batches';
 import { ToolCallRow, ToolKindIcon } from './ToolActivity';
 
 // While folded, the calls before these are marked earlier, which activity.css hides unless open.

@@ -1,10 +1,12 @@
-import { useMutation, type UseMutationOptions, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { UseMutationOptions } from '@tanstack/react-query';
 import { errorText } from '@visor/ui/api';
 import { useEffect, useState } from 'react';
 
 import { moveSnippetFiles } from '../comments/snippets';
 import { discardDraft, draftKey, isDraftDirty } from '../file-editor/drafts';
-import { type OtherFiles, readForEdits, saveFileEdits } from '../file-editor/file-edits';
+import { readForEdits, saveFileEdits } from '../file-editor/file-edits';
+import type { OtherFiles } from '../file-editor/file-edits';
 import type { FileEdits } from '../file-editor/text-edits';
 import { lspServerOf } from '../lsp/language';
 import {
@@ -52,7 +54,9 @@ const importEdits = async (folder: string, moves: readonly Move[], listed: reado
       .map((path) => ({ from: path, to: movedPath(path, from, to) })),
   );
 
-  if (!asked.length) return { edits: [], problems: [] };
+  if (!asked.length) {
+    return { edits: [], problems: [] };
+  }
 
   const { fileMoveEdits } = await import('../lsp/refactor');
 
@@ -66,9 +70,13 @@ const moveSummary = (
 ) => {
   const issues = [...(failed.length ? [`couldn’t update ${failed.join(', ')}`] : []), ...problems];
 
-  if (issues.length) return `Moved, but ${issues.join('; ')}`;
+  if (issues.length) {
+    return `Moved, but ${issues.join('; ')}`;
+  }
 
-  if (!edits.length) return 'Moved';
+  if (!edits.length) {
+    return 'Moved';
+  }
 
   return `Moved, and updated ${edits.length === 1 ? '1 file' : `${edits.length} files`}`;
 };
@@ -95,12 +103,13 @@ const moveAllOrNone = async (folder: string, moves: readonly Move[]) => {
       await moveCodeEntry(folder, move.from, move.to);
       done.push(move);
     }
-  } catch (failure) {
-    for (const { from, to } of backwards(done))
+  } catch (error) {
+    for (const { from, to } of backwards(done)) {
       // oxlint-disable-next-line react-doctor/async-await-in-loop -- Back in the reverse order they went.
       await moveCodeEntry(folder, from, to).catch(() => undefined);
+    }
 
-    throw failure;
+    throw error;
   }
 };
 
@@ -113,7 +122,9 @@ const prepareMove = async (
 ) => {
   const unsavedHere = firstUnsaved(folder, movedFiles);
 
-  if (unsavedHere) throw new Error(`Save ${unsavedHere} first`);
+  if (unsavedHere) {
+    throw new Error(`Save ${unsavedHere} first`);
+  }
 
   const { edits, problems } = await importEdits(folder, moves, paths);
   const unsaved = edits.filter(({ path }) => isDraftDirty(draftKey(folder, path)));
@@ -125,7 +136,9 @@ const prepareMove = async (
   // The server may have taken a while, and typing could have started since.
   const typedSince = firstUnsaved(folder, movedFiles);
 
-  if (typedSince) throw new Error(`Save ${typedSince} first`);
+  if (typedSince) {
+    throw new Error(`Save ${typedSince} first`);
+  }
 
   return {
     edits,
@@ -147,7 +160,9 @@ const moveEntries = async (context: MoveContext, moves: readonly Move[]) => {
 
   await moveAllOrNone(folder, moves);
 
-  for (const path of movedFiles) discardDraft(draftKey(folder, path));
+  for (const path of movedFiles) {
+    discardDraft(draftKey(folder, path));
+  }
 
   moveTabFiles(folder, moved);
   moveSnippetFiles(folder, moved);
@@ -174,7 +189,9 @@ const trashEntry = async (
   const open = new Set(folderTabs(folder).paths);
 
   for (const gone of files) {
-    if (open.has(gone)) closeTab(folder, gone);
+    if (open.has(gone)) {
+      closeTab(folder, gone);
+    }
 
     discardDraft(draftKey(folder, gone));
   }
@@ -182,7 +199,9 @@ const trashEntry = async (
   const file = showing();
 
   // After all of them, so the next tab isn't one that's going too.
-  if (file && files.includes(file)) onClosed(folderTabs(folder).active);
+  if (file && files.includes(file)) {
+    onClosed(folderTabs(folder).active);
+  }
 
   return restore ? { path, restore } : undefined;
 };
@@ -190,22 +209,25 @@ const trashEntry = async (
 const trashEntries = async (context: TrashContext, paths: readonly string[]) => {
   const ways = [];
 
-  for (const path of paths)
+  for (const path of paths) {
     // oxlint-disable-next-line react-doctor/async-await-in-loop -- The server changes a folder one thing at a time anyway.
     ways.push(await trashEntry(context, path));
+  }
 
   return ways.flatMap((way) => (way ? [way] : []));
 };
 
 const restoreAll = async (folder: string, ways: readonly { path: string; restore: string }[]) => {
-  for (const { path, restore } of ways)
+  for (const { path, restore } of ways) {
     // oxlint-disable-next-line react-doctor/async-await-in-loop -- The server changes a folder one thing at a time anyway.
     await restoreCodeEntry(folder, path, restore);
+  }
 };
 
 const takeBackMade = (context: TrashContext, path: string) => {
-  if (isDraftDirty(draftKey(context.folder, path)))
+  if (isDraftDirty(draftKey(context.folder, path))) {
     throw new Error(`${path} has unsaved changes, so it stays`);
+  }
 
   return trashEntry(context, path, trashEmptyCodeEntry);
 };
@@ -214,7 +236,9 @@ const useTreeNotice = () => {
   const [notice, setNotice] = useState<{ text: string; stays?: boolean; undo?: () => void }>();
 
   useEffect(() => {
-    if (!notice || notice.stays) return;
+    if (!notice || notice.stays) {
+      return;
+    }
 
     const timer = setTimeout(() => setNotice(undefined), notice.undo ? UNDO_MS : NOTICE_MS);
 
@@ -262,7 +286,9 @@ const useMoves = ({ options, setDialog, setNotice }: TreeMutationContext) => {
   };
 
   const land = (followTo: string | undefined) => {
-    if (followTo) onOpen(followTo);
+    if (followTo) {
+      onOpen(followTo);
+    }
   };
 
   const moveFailed = (failure: Error) => {

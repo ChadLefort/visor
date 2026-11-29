@@ -1,5 +1,6 @@
 import { ARCHIVED_PAGE, matchesConversation } from '@visor/shared/archive';
-import { isChat, type Ticket } from '@visor/shared/types';
+import { isChat } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 
 export const manyArchivedChats = (base: Ticket, count: number): Ticket[] =>
   Array.from({ length: count }, (_, index) => ({
@@ -63,13 +64,15 @@ export const archivedBackend = (
   const handle = (request: Request) => {
     const url = new URL(request.url);
 
-    if (request.method === 'POST' && url.pathname === '/api/conversations/archive')
+    if (request.method === 'POST' && url.pathname === '/api/conversations/archive') {
       return archive(request);
+    }
 
     if (request.method !== 'GET' || url.pathname !== '/api/conversations/archived') return;
 
-    if (url.searchParams.has('cursor') && options.moreFails?.())
+    if (url.searchParams.has('cursor') && options.moreFails?.()) {
       return Response.json({ error: 'The server is away.' }, { status: 503 });
+    }
 
     return Response.json(page(url));
   };

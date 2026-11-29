@@ -43,11 +43,12 @@ inEachTheme((shot) => {
   });
 });
 
-for (const view of ['week', 'agenda'] as const)
+for (const view of ['week', 'agenda'] as const) {
   test(`the Calendar's ${view}`, async ({ page }) => {
     await openCalendar(page, view);
     await capture(page, `one-dark-calendar-${view}.png`);
   });
+}
 
 test('the event editor', async ({ page }) => {
   await openCalendar(page, 'week');

@@ -65,13 +65,15 @@ export const demoArguments = (args: string[]) => {
 
   const port = values.port === undefined ? DEMO_PORT : Number(values.port);
 
-  if (port !== 0 && !PortSchema.safeParse(port).success)
+  if (port !== 0 && !PortSchema.safeParse(port).success) {
     throw new Error('The port must be a number from 0 to 65535.');
+  }
 
   const slowSites = Number(values['slow-sites'] ?? 0);
 
-  if (!Number.isInteger(slowSites) || slowSites < 0)
+  if (!Number.isInteger(slowSites) || slowSites < 0) {
     throw new Error('The site list delay must be a whole number of milliseconds.');
+  }
 
   return {
     help: false,

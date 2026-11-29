@@ -54,10 +54,11 @@ test('a refused document request settles alone while the next document keeps wor
 
     sent.push(message);
 
-    if (message.method === 'textDocument/diagnostic')
+    if (message.method === 'textDocument/diagnostic') {
       return Response.json({ error: 'File removed' }, { status: 400 });
+    }
 
-    if (message.id !== undefined)
+    if (message.id !== undefined) {
       Source.current.emit(
         'message',
         JSON.stringify({
@@ -69,6 +70,7 @@ test('a refused document request settles alone while the next document keeps wor
               : { contents: 'Still working' },
         }),
       );
+    }
 
     return Response.json({ ok: true });
   }) as unknown as typeof fetch;
@@ -121,10 +123,11 @@ test('a refused notification leaves queued requests running', async () => {
 
     sent.push(method);
 
-    if (method === 'textDocument/didChange')
+    if (method === 'textDocument/didChange') {
       return Response.json({ error: 'File removed' }, { status: 400 });
+    }
 
-    if (id !== undefined)
+    if (id !== undefined) {
       Source.current.emit(
         'message',
         JSON.stringify({
@@ -133,6 +136,7 @@ test('a refused notification leaves queued requests running', async () => {
           result: method === 'initialize' ? { capabilities: { hoverProvider: true } } : 'Healthy',
         }),
       );
+    }
 
     return Response.json({ ok: true });
   }) as unknown as typeof fetch;

@@ -1,7 +1,8 @@
 import type { CodeTree } from '@visor/shared/code/code';
 import { useCommands } from '@visor/ui/commands/registry';
 import { History } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import type { Row } from '../finder/FinderResults';
 import { LocationPicker } from '../symbols/LocationPicker';

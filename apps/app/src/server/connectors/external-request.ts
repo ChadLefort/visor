@@ -14,11 +14,12 @@ type ExternalRequest = {
 };
 
 const failure = (service: string, status: number) => {
-  if (status >= 300 && status < 400)
+  if (status >= 300 && status < 400) {
     return new RequestError(
       'unavailable',
       `${service} redirected Visor elsewhere. Use the address ${service} finally opens at.`,
     );
+  }
 
   return new RequestError('unavailable', `${service} answered ${status}.`);
 };

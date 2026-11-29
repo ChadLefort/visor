@@ -5,7 +5,8 @@ import { chmod, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { openOwnedStore, type PinnedProfile, withPinnedProfile } from './owned-store';
+import { openOwnedStore, withPinnedProfile } from './owned-store';
+import type { PinnedProfile } from './owned-store';
 
 const roots: string[] = [];
 
@@ -117,7 +118,7 @@ const migrated = (database: string) => {
   }
 };
 
-for (const fault of ['callback', 'replacement', 'sidecar', 'cancel'] as const)
+for (const fault of ['callback', 'replacement', 'sidecar', 'cancel'] as const) {
   it(`closes the pin without opening/migrating SQLite after ${fault}`, async () => {
     const f = await fixture();
     const controller = new AbortController();
@@ -153,6 +154,7 @@ for (const fault of ['callback', 'replacement', 'sidecar', 'cancel'] as const)
 
     await reopened.close();
   });
+}
 
 it('refuses an expired pin and never initializes schema for standalone read-only work', async () => {
   const f = await fixture();

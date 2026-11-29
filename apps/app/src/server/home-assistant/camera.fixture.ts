@@ -57,12 +57,12 @@ export const fakeCameras = ({
 
     switch (message.type) {
       case 'camera/webrtc/get_client_config':
-        if (known)
+        if (known) {
           result(send, message.id, {
             configuration: { iceServers: [FAKE_ICE] },
             dataChannel: 'dataSendChannel',
           });
-        else refuse(send, message.id, `Camera not found: ${String(message.entity_id)}`);
+        } else refuse(send, message.id, `Camera not found: ${String(message.entity_id)}`);
 
         return true;
       case 'camera/webrtc/offer':

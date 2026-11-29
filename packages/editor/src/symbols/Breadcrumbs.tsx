@@ -1,6 +1,7 @@
 import { Button } from '@visor/ui/controls';
 import { ChevronRight } from 'lucide-react';
-import { type FC, Fragment, use } from 'react';
+import { Fragment, use } from 'react';
+import type { FC } from 'react';
 
 import { useViewPreference } from '../file-editor/view-preferences';
 import { readOutline, useOutlineTrail } from './outline-feed';

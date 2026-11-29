@@ -1,10 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
-import {
-  type ConversationId,
-  type DocumentReader,
-  type PromptSection,
-  section,
-} from '@earendil-works/pi-durable';
+import { section } from '@earendil-works/pi-durable';
+import type { ConversationId, DocumentReader, PromptSection } from '@earendil-works/pi-durable';
 import { isGeneralChat } from '@visor/shared/types';
 
 import { readOwnedItem } from '~/server/workflow/documents';
@@ -26,8 +22,9 @@ export const requirePersonal = async (
   what: string,
   context: Context,
 ) => {
-  if (!(await isPersonalConversation(read, id, context)))
+  if (!(await isPersonalConversation(read, id, context))) {
     throw new Error(`${what} only work in chats without a project.`);
+  }
 };
 
 export const personalSection = (key: string, render: PromptSection['render']) =>

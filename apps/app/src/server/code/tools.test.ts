@@ -94,8 +94,9 @@ it('says when grep stops before searching every file', async () => {
 
   cleanups.push(root);
 
-  for (const name of ['a', 'b', 'c'])
+  for (const name of ['a', 'b', 'c']) {
     await writeFile(join(root, `${name}.ts`), 'const shared = 1;\n');
+  }
 
   Bun.spawnSync(['git', 'init', '-q'], { cwd: root });
 

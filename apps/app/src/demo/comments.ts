@@ -11,7 +11,7 @@ const toComment = (text: string) => {
 
   if (!id) return undefined;
 
-  return /\?/.test(text.replace(/`{3}[\s\S]*?`{3}/g, ''))
+  return /\?/.test(text.replaceAll(/`{3}[\s\S]*?`{3}/g, ''))
     ? call('Answering on the comment.', 'comment', {
         action: 'reply',
         id,
@@ -28,20 +28,22 @@ export const demoCommentReply = (
   last: { role: string; toolName?: string; isError?: boolean } | undefined,
   text: string,
 ) => {
-  if (last?.role === 'toolResult' && last.toolName === 'comment')
+  if (last?.role === 'toolResult' && last.toolName === 'comment') {
     return fauxAssistantMessage(last.isError ? `That didn't work: ${text}` : 'Done.');
+  }
 
   if (last?.role !== 'user') return undefined;
 
   const asked = LEAVE_COMMENT.exec(text);
 
-  if (asked)
+  if (asked) {
     return call('Pointing at it in the file.', 'comment', {
       action: 'create',
       path: asked[1],
       line: Number(asked[2]),
       text: 'This falls back to the login page, which is how the loop starts.',
     });
+  }
 
   return toComment(text);
 };

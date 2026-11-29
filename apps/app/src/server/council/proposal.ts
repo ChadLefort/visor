@@ -3,13 +3,12 @@ import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
 import type { Conversation, ConversationId, Task } from '@earendil-works/pi-durable';
-import {
-  COUNCIL_STALE,
-  type CouncilLineup,
-  CouncilLineupSchema,
-  type CouncilOutcome,
-  type CouncilSlot,
-  type EditCouncil,
+import { COUNCIL_STALE, CouncilLineupSchema } from '@visor/shared/council';
+import type {
+  CouncilLineup,
+  CouncilOutcome,
+  CouncilSlot,
+  EditCouncil,
 } from '@visor/shared/council';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import { hasStages, modelReference } from '@visor/shared/types';
@@ -19,34 +18,24 @@ import { stageRefusal } from '@visor/shared/workflow-policy';
 import { projectFolders } from '~/server/chats/projects';
 import { requireProject } from '~/server/repositories/repositories';
 import { startBackgroundTask } from '~/server/runtime/harness';
-import { type StoredItem, WORKFLOW_ENTRY } from '~/server/workflow/documents';
+import { WORKFLOW_ENTRY } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
 import { workflowContext } from '~/server/workflow/transitions';
 
 import { publicDefinition } from './catalog';
 import {
-  type CoordinatorInput,
   coordinatorRef,
   coordinatorTask,
   isUnfinished,
   markStopped,
   workingCouncil,
 } from './coordinator';
-import {
-  CouncilDoc,
-  findRun,
-  type StoredCouncilRun,
-  type StoredMember,
-  type StoredProposal,
-} from './documents';
-import {
-  type ConversationSources,
-  conversationSources,
-  type CouncilDependencies,
-  lineupProblems,
-  projectSources,
-  type SlotProblem,
-} from './sources';
+import type { CoordinatorInput } from './coordinator';
+import { CouncilDoc, findRun } from './documents';
+import type { StoredCouncilRun, StoredMember, StoredProposal } from './documents';
+import { conversationSources, lineupProblems, projectSources } from './sources';
+import type { ConversationSources, CouncilDependencies, SlotProblem } from './sources';
 import { readCouncil } from './view';
 import { removeRunWorktrees } from './worktrees';
 
@@ -143,8 +132,9 @@ export const proposeCouncil = async (
     const doc = await tx.doc(CouncilDoc, id);
 
     // A stage that begins again on a replay finds its card, or the run it started, already there.
-    if (doc.proposal?.id === proposal.id || doc.runs.some((run) => run.id === proposal.id))
+    if (doc.proposal?.id === proposal.id || doc.runs.some((run) => run.id === proposal.id)) {
       return 'proposed';
+    }
 
     if (await workingCouncil(tx, id)) return 'busy';
 
@@ -284,11 +274,13 @@ const refuseStart = (
   // Checked again now, as a model or subagent can go after the last edit.
   const [problem] = [...proposal.problems, ...problems];
 
-  if (problem)
+  if (problem) {
     throw new WorkflowControlError('invalid-request', `Fix the card first: ${problem.problem}`);
+  }
 
-  if (sent.lineup.mode === 'changes' && refusal)
+  if (sent.lineup.mode === 'changes' && refusal) {
     throw new WorkflowControlError('invalid-request', refusal);
+  }
 };
 
 /**
@@ -317,11 +309,12 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
 
     const working = await workingCouncil(tx, conversation.id);
 
-    if (working)
+    if (working) {
       throw new WorkflowControlError(
         'invalid-request',
         `The ${working.council} council is still working. Start this one once it finishes.`,
       );
+    }
 
     const run = {
       ...runOf(doc.proposal, Date.now()),
@@ -346,11 +339,12 @@ export const stopCouncil = async (
   const doc = await harness.snapshot(CouncilDoc, conversation.id, dependencies.context);
   const run = doc && findRun(doc.runs, runId);
 
-  if (!run)
+  if (!run) {
     throw new WorkflowControlError(
       'invalid-request',
       'That council run is not part of this conversation.',
     );
+  }
 
   const task = coordinatorTask(run);
 

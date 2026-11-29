@@ -1,6 +1,7 @@
 import { useCommands } from '@visor/ui/commands/registry';
 import { FileSearch, Replace, TextSearch } from 'lucide-react';
-import { type ComponentType, type FC, Suspense, useState } from 'react';
+import { Suspense, useState } from 'react';
+import type { ComponentType, FC } from 'react';
 import { useStore } from 'zustand';
 
 import { editorSettings } from '../settings/store';

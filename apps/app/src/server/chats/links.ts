@@ -1,6 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation } from '@earendil-works/pi-durable';
-import { chatTickets, type ItemLinks } from '@visor/shared/chats';
+import { chatTickets } from '@visor/shared/chats';
+import type { ItemLinks } from '@visor/shared/chats';
 import type { Ticket } from '@visor/shared/types';
 
 /** A note for the agent that a ticket was linked after the chat began, which the transcript hides. */
@@ -67,8 +68,9 @@ export const noteOwnerLinks = async (
 ) => {
   const content = ownerLinkContext(links);
 
-  if (content)
+  if (content) {
     await submitLinkNote(conversation, `link-context:${crypto.randomUUID()}`, content, context);
+  }
 };
 
 const plainTicket = ({ key, summary }: { key: string; summary?: string }) => ({

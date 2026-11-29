@@ -204,8 +204,9 @@ const parseFilter = (filter: string | null): Filter => {
   for (const part of (filter ?? '').split('&&')) {
     const match = /^\s*(type|system|created)\s*(>=|=)\s*'([^']*)'\s*$/.exec(part);
 
-    if (match?.[1] === 'type' || match?.[1] === 'system' || match?.[1] === 'created')
+    if (match?.[1] === 'type' || match?.[1] === 'system' || match?.[1] === 'created') {
       parsed[match[1]] = match[3];
+    }
   }
 
   return parsed;
@@ -345,8 +346,9 @@ export const createDemoBeszel = ({
 
     if (request.method !== 'GET') return json(404, { message: 'Not found.' });
 
-    if (url.pathname === `/api/collections/users/records/${DEMO_USER}`)
+    if (url.pathname === `/api/collections/users/records/${DEMO_USER}`) {
       return authorized ? json(200, { id: DEMO_USER }) : json(404, { message: 'Not found.' });
+    }
 
     const name = /^\/api\/collections\/([a-z_]+)\/records$/.exec(url.pathname)?.[1];
     const collection = name && collections[name];

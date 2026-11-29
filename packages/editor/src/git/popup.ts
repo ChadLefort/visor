@@ -1,5 +1,7 @@
-import { type Extension, StateEffect, StateField } from '@codemirror/state';
-import { EditorView, showTooltip, type Tooltip } from '@codemirror/view';
+import { StateEffect, StateField } from '@codemirror/state';
+import type { Extension } from '@codemirror/state';
+import { EditorView, showTooltip } from '@codemirror/view';
+import type { Tooltip } from '@codemirror/view';
 import type { CodeBlame } from '@visor/shared/code/code';
 import { displayTime } from '@visor/ui/display-time';
 
@@ -13,7 +15,9 @@ const popup = StateField.define<Tooltip | null>({
   update: (open, transaction) => {
     const set = transaction.effects.find((effect) => effect.is(setPopup));
 
-    if (set?.is(setPopup)) return set.value;
+    if (set?.is(setPopup)) {
+      return set.value;
+    }
 
     return transaction.docChanged || transaction.selection ? null : open;
   },
@@ -21,7 +25,9 @@ const popup = StateField.define<Tooltip | null>({
 });
 
 const closePopup = (view: EditorView) => {
-  if (!view.state.field(popup)) return false;
+  if (!view.state.field(popup)) {
+    return false;
+  }
 
   view.dispatch({ effects: setPopup.of(null) });
 
@@ -62,30 +68,34 @@ const openAtCursor = (view: EditorView, box: HTMLElement) => {
 
 export const showOldLines = async (view: EditorView, old: readonly string[]) => {
   const dom = popupBox();
+  const pre = document.createElement('pre');
+  const code = document.createElement('code');
 
-  const code = dom
-    .appendChild(document.createElement('pre'))
-    .appendChild(document.createElement('code'));
+  pre.append(code);
+  dom.append(pre);
 
   const { doc, selection } = view.state;
 
   code.textContent = old.join('\n');
   await colorCode(view, code);
 
-  if (view.dom.isConnected && view.state.doc === doc && view.state.selection.eq(selection))
+  if (view.dom.isConnected && view.state.doc === doc && view.state.selection.eq(selection)) {
     openAtCursor(view, dom);
+  }
 };
 
 const SHORT_COMMIT = 8;
 
 export const showBlame = (view: EditorView, { commit, author, date, subject }: CodeBlame) => {
   const dom = popupBox();
-  const about = dom.appendChild(document.createElement('p'));
-  const hash = about.appendChild(document.createElement('code'));
+  const about = document.createElement('p');
+  const hash = document.createElement('code');
+  const title = document.createElement('p');
 
   about.className = 'cm-git-blame-line';
   hash.textContent = commit.slice(0, SHORT_COMMIT);
-  about.append(` ${author}, ${displayTime(date)}`);
-  dom.appendChild(document.createElement('p')).textContent = subject;
+  about.append(hash, ` ${author}, ${displayTime(date)}`);
+  title.textContent = subject;
+  dom.append(about, title);
   openAtCursor(view, dom);
 };

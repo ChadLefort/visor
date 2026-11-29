@@ -1,7 +1,8 @@
 import { DashboardEventsQuerySchema } from '@visor/shared/transport';
 import { Hono } from 'hono';
 
-import { type ApiEnv, queryOf } from '~/lib/http/middleware.server';
+import { queryOf } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import type { Events } from '~/server/dashboard/events';
 import type { Application } from '~/server/runtime/application.ts';
 

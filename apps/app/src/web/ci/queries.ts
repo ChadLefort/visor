@@ -1,14 +1,12 @@
-import { type Query, queryOptions } from '@tanstack/react-query';
+import { queryOptions } from '@tanstack/react-query';
+import type { Query } from '@tanstack/react-query';
 import {
-  type CiIdentity,
-  type CiJobsView,
   ciJobsViewSchema,
   ciLogViewSchema,
-  type CiRun,
-  type CiView,
   ciViewSchema,
   ticketExternalLinksSchema,
 } from '@visor/shared/ci/view';
+import type { CiIdentity, CiJobsView, CiRun, CiView } from '@visor/shared/ci/view';
 import type { Ticket } from '@visor/shared/types';
 import { request, ticketPath } from '@visor/ui/api';
 

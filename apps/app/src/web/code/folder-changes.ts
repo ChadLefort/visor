@@ -1,4 +1,5 @@
-import { type CodeChanges, CodeChangesSchema } from '@visor/shared/code/code';
+import { CodeChangesSchema } from '@visor/shared/code/code';
+import type { CodeChanges } from '@visor/shared/code/code';
 import { editorApiPath } from '@visor/shared/code/paths';
 import { SSE_EVENTS } from '@visor/shared/transport';
 
@@ -15,7 +16,7 @@ type Watch = {
 };
 
 // Switching files in a folder leaves it for a moment, which shouldn't cost a new connection.
-const LINGER_MS = 5_000;
+const LINGER_MS = 5000;
 
 const LOOK_AGAIN: CodeChanges = { changed: [], removed: [], rescan: true };
 

@@ -1,6 +1,7 @@
 import { FRAME_PHOTO_FOCUS } from '@visor/shared/frame';
 
-import { createSequence, type PhotoOrder, type Sequence } from './sequence';
+import { createSequence } from './sequence';
+import type { PhotoOrder, Sequence } from './sequence';
 
 /** How long a crossfade takes; `idle.css` uses the same. */
 export const FADE_MS = 1200;
@@ -180,8 +181,9 @@ const partner = async (
 
   const candidate = sequence.peek();
 
-  if (candidate === first || !(await loads(photo, urls[candidate], preload)) || !portrait(photo))
+  if (candidate === first || !(await loads(photo, urls[candidate], preload)) || !portrait(photo)) {
     return undefined;
+  }
 
   return sequence.take();
 };

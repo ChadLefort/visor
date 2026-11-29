@@ -1,13 +1,11 @@
-import { type ConversationId, defineDoc, type Harness, type Tx } from '@earendil-works/pi-durable';
-import {
-  type ArchiveRequest,
-  ArchiveRequestSchema,
-  type AutoArchiveRequest,
-  AutoArchiveRequestSchema,
-} from '@visor/shared/archive';
+import { defineDoc } from '@earendil-works/pi-durable';
+import type { ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
+import { ArchiveRequestSchema, AutoArchiveRequestSchema } from '@visor/shared/archive';
+import type { ArchiveRequest, AutoArchiveRequest } from '@visor/shared/archive';
 import { ticketNoticeId } from '@visor/shared/notices';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
-import { needsOwnerDecision, type TicketState, waitsOnOwner } from '@visor/shared/types';
+import { needsOwnerDecision, waitsOnOwner } from '@visor/shared/types';
+import type { TicketState } from '@visor/shared/types';
 
 import { pendingQuestion } from '~/server/chats/turn-end';
 import { readTicketState } from '~/server/conversations/tickets';
@@ -98,8 +96,9 @@ export const readArchivedTickets = async <Item extends TicketState>(
 ) => {
   const doc = await readDoc(tx, root);
 
-  if (![doc.archived, doc.reasons, doc.runs].some((entries) => Object.keys(entries).length))
+  if (![doc.archived, doc.reasons, doc.runs].some((entries) => Object.keys(entries).length)) {
     return tickets;
+  }
 
   // The caller's ticket snapshot may predate a newly admitted conversation.
   const board = await tx.doc(BoardDoc, root);

@@ -1,5 +1,6 @@
 import { persistedStore } from '@visor/ui/state/persisted';
-import { type RefObject, useEffect } from 'react';
+import { useEffect } from 'react';
+import type { RefObject } from 'react';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 

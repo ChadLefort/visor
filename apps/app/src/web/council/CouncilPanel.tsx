@@ -1,21 +1,15 @@
-import { type CouncilMember, type CouncilRun, memberTitle } from '@visor/shared/council';
+import { memberTitle } from '@visor/shared/council';
+import type { CouncilMember, CouncilRun } from '@visor/shared/council';
 import type { StageAgentProgress } from '@visor/shared/stage-agents';
 import type { TicketStage } from '@visor/shared/types';
 import { Button, IconButton } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import {
-  Check,
-  ChevronRight,
-  CircleDashed,
-  Ellipsis,
-  LoaderCircle,
-  type LucideIcon,
-  Square,
-  X,
-} from 'lucide-react';
-import { type FC, useState } from 'react';
+import { Check, ChevronRight, CircleDashed, Ellipsis, LoaderCircle, Square, X } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { ProgressSection } from '~/web/conversation/ProgressSection';
@@ -27,11 +21,11 @@ import {
   councilWorking,
   memberMeta,
   phaseWords,
-  type Role,
   ROLE_HEADINGS,
   roleLine,
   STATE_WORDS,
 } from './council-run';
+import type { Role } from './council-run';
 import { CouncilDiff } from './CouncilDiff';
 import '~/web/orchestration/assets/runs-panel.css';
 import './assets/council.css';

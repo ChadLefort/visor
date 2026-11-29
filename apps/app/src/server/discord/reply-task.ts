@@ -1,9 +1,11 @@
 import type { Context } from '@earendil-works/chord/context';
-import { defineTask, type TaskRuntime } from '@earendil-works/pi-durable';
+import { defineTask } from '@earendil-works/pi-durable';
+import type { TaskRuntime } from '@earendil-works/pi-durable';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 
 import type { IdleChatWait } from '~/server/chats/read-turn';
-import { type ChatTurn, turnFinished, turnMessages } from '~/server/chats/turn';
+import { turnFinished, turnMessages } from '~/server/chats/turn';
+import type { ChatTurn } from '~/server/chats/turn';
 import { pendingQuestion } from '~/server/chats/turn-end';
 import { abortTask } from '~/server/runtime/harness';
 import type { Spoken } from '~/server/speech/speech';
@@ -99,10 +101,11 @@ const postPart = async (
       /* Text delivery remains authoritative when optional speech generation fails. */ undefined,
   );
 
-  if (note)
+  if (note) {
     await discord.sendVoice(channel, note).catch(() => {
       /* A failed optional voice note must not block the rest of the reply. */
     });
+  }
 };
 
 const settleSource = async (
@@ -129,10 +132,11 @@ const keepTyping = async (
 ) => {
   if (now - (typed ?? 0) < TYPING_MS) return typed;
 
-  if (channel)
+  if (channel) {
     await discord?.typing(channel).catch(() => {
       /* A typing indicator is optional and will be refreshed on the next turn. */
     });
+  }
 
   return now;
 };
@@ -189,8 +193,9 @@ const postNext = async (
   const part = progress.parts[progress.posted];
   const discord = gateway();
 
-  if (!part || runtime.now() >= progress.giveUp)
+  if (!part || runtime.now() >= progress.giveUp) {
     return finish({ discord, replied }, input, progress, runtime, context);
+  }
 
   // Discord may be reconnecting, as after saving Settings, so the reply waits for it.
   if (!discord) return runtime.sleepUntil(runtime.now() + RECONNECT_POLL_MS, progress, context);
@@ -242,12 +247,13 @@ export const createDiscordReplyTask = (dependencies: ReplyDependencies) =>
 
           turn = await dependencies.readTurn(chat);
 
-          if (!turnFinished(turn, after))
+          if (!turnFinished(turn, after)) {
             return runtime.sleepUntil(
               runtime.now() + (idle ? POLL_MS : 0),
               { phase: 'wait', typed },
               context,
             );
+          }
         }
 
         await runtime.commit(

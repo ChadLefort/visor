@@ -1,9 +1,5 @@
-import {
-  type JiraBoardList,
-  type JiraBoardRead,
-  reconcileBoard,
-  savedBoard,
-} from '@visor/shared/jira-boards';
+import { reconcileBoard, savedBoard } from '@visor/shared/jira-boards';
+import type { JiraBoardList, JiraBoardRead } from '@visor/shared/jira-boards';
 import type { JiraBoard } from '@visor/shared/jira-panel';
 import type { SettingsSnapshot, SettingsUpdate, SettingsValues } from '@visor/shared/settings';
 
@@ -50,8 +46,9 @@ export const createJiraBoards = ({ view, settings, now = () => new Date() }: Boa
     const { revision, settings: values } = await settings.snapshot();
     const next = change(values);
 
-    if (Bun.deepEquals(next, { jiraBoard: values.jiraBoard, jiraBoards: values.jiraBoards }))
+    if (Bun.deepEquals(next, { jiraBoard: values.jiraBoard, jiraBoards: values.jiraBoards })) {
       return;
+    }
 
     await settings.update({ revision, settings: { ...values, ...next } });
   };

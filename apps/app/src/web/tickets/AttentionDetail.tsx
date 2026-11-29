@@ -1,7 +1,8 @@
 import { InstanceName } from '@visor/ui/InstanceMark';
 import type { FC } from 'react';
 
-import { attentionDetail, type AttentionItem, isRemote } from './attention';
+import { attentionDetail, isRemote } from './attention';
+import type { AttentionItem } from './attention';
 
 export const AttentionDetail: FC<{ item: AttentionItem }> = ({ item }) => {
   const detail = attentionDetail(item);

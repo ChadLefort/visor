@@ -1,6 +1,8 @@
-import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { ApiError } from '@visor/ui/api';
-import { type Command, useCommands } from '@visor/ui/commands/registry';
+import { useCommands } from '@visor/ui/commands/registry';
+import type { Command } from '@visor/ui/commands/registry';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { IconButton } from '@visor/ui/controls';
@@ -14,7 +16,8 @@ import {
   MoveRight,
   X,
 } from 'lucide-react';
-import { type FC, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import type { FC } from 'react';
 
 import {
   discardDraft,
@@ -23,7 +26,8 @@ import {
   isDraftReviewing,
   useDirtyDrafts,
 } from '../file-editor/drafts';
-import { type NativeTabs, useEditorHost } from '../host';
+import { useEditorHost } from '../host';
+import type { NativeTabs } from '../host';
 import { codeFileOptions, codeKeys, codeTabsTreeOptions, codeTreeOptions } from '../queries';
 import { LocationPicker } from '../symbols/LocationPicker';
 import {
@@ -55,7 +59,7 @@ import { isViewTab } from './view-tabs';
 
 // Agents commit and move files without telling the view, so tabs look again this often.
 const CHECK_MS = 15_000;
-const SCANNING_CHECK_MS = 2_000;
+const SCANNING_CHECK_MS = 2000;
 
 type EditorTabsProps = {
   folder: string;
@@ -99,8 +103,9 @@ const useTabsTree = (folder: string) => {
   useEffect(
     () =>
       watchFolderChanges(folder, ({ removed, rescan }) => {
-        if (rescan || removed.length)
+        if (rescan || removed.length) {
           void client.invalidateQueries({ queryKey: codeKeys.tabs(folder), exact: true });
+        }
       }),
     [client, folder, watchFolderChanges],
   );

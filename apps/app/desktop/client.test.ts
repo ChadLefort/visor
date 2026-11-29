@@ -3,7 +3,8 @@ import { expect, test } from 'bun:test';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import type { InstanceList } from '@visor/shared/instances';
 
-import { attachDesktopHost, type DesktopHost } from '../src/desktop/host';
+import { attachDesktopHost } from '../src/desktop/host';
+import type { DesktopHost } from '../src/desktop/host';
 import { startDesktopClient } from './client';
 
 const options = {
@@ -12,7 +13,7 @@ const options = {
   daemonPath: '/fixture/daemon.js',
 };
 
-const claim = { claim: 'private', expiresAt: Date.now() + 60000 };
+const claim = { claim: 'private', expiresAt: Date.now() + 60_000 };
 
 const backend = () => async () => ({
   origin: 'http://127.0.0.1:3141',
@@ -74,7 +75,7 @@ test('a sharing failure leaves the desktop app running locally', async () => {
 });
 
 test('a linked restart renews desktop claims against the current backend', async () => {
-  const freshClaim = { claim: 'new-private', expiresAt: Date.now() + 60000 };
+  const freshClaim = { claim: 'new-private', expiresAt: Date.now() + 60_000 };
   let reads = 0;
 
   const application = await startDesktopClient(

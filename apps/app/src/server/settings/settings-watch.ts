@@ -1,4 +1,5 @@
-import { type FSWatcher, watch } from 'node:fs';
+import { watch } from 'node:fs';
+import type { FSWatcher } from 'node:fs';
 import { realpath } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
@@ -36,11 +37,12 @@ export const watchSettingsFiles = (
 
     target = basename(real);
 
-    for (const [folder, watcher] of watchers)
+    for (const [folder, watcher] of watchers) {
       if (!folders.has(folder)) {
         watcher.close();
         watchers.delete(folder);
       }
+    }
 
     for (const folder of folders) watchFolder(folder);
   };

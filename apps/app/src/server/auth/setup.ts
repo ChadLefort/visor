@@ -8,11 +8,13 @@ import { bootstrapOwner } from './owner-store';
 import { passwordPrompt } from './passwords/password-prompt';
 
 export const setupOwner = async () => {
-  if (process.argv.length > 2)
+  if (process.argv.length > 2) {
     throw new Error('Owner setup takes no arguments. Use the local prompts.');
+  }
 
-  if (!process.stdin.isTTY || !process.stdout.isTTY)
+  if (!process.stdin.isTTY || !process.stdout.isTTY) {
     throw new Error('Owner setup requires a local TTY.');
+  }
 
   const settings = defaultSettings();
   const database = resolveDatabase(process.env.VISOR_DATABASE);

@@ -30,7 +30,7 @@ viewport.name = 'viewport';
 viewport.content = 'width=device-width, initial-scale=1';
 document.head.append(viewport);
 
-if (params.has('desktop'))
+if (params.has('desktop')) {
   window.visorDesktop = fakeDesktopBridge({
     instances: [
       { name: 'Mac', url: location.origin },
@@ -40,7 +40,7 @@ if (params.has('desktop'))
       document.querySelector('output')?.replaceChildren(`${url}${page ?? '/'}`);
     },
   });
-else if (params.has('installed')) {
+} else if (params.has('installed')) {
   const matchMedia = window.matchMedia.bind(window);
 
   window.matchMedia = (query) =>

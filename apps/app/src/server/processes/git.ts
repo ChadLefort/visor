@@ -1,4 +1,5 @@
-import { capture, type CaptureOptions, captureRecords } from './capture';
+import { capture, captureRecords } from './capture';
+import type { CaptureOptions } from './capture';
 
 // Settings injected for one command go, as a hook's would; where the owner's own config lives
 // (GIT_CONFIG_GLOBAL, GIT_CONFIG_SYSTEM and GIT_CONFIG_NOSYSTEM) stays.

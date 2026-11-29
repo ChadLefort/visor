@@ -1,7 +1,9 @@
 import * as z from 'zod/mini';
 
-import { parseVimMappings, type VimMapping } from './code/vim-mappings';
-import { type GoAction, VIEWS } from './views';
+import { parseVimMappings } from './code/vim-mappings';
+import type { VimMapping } from './code/vim-mappings';
+import { VIEWS } from './views';
+import type { GoAction } from './views';
 
 type KeyGroupKind = 'typing' | 'plain' | 'menu';
 
@@ -809,7 +811,7 @@ const OTHER_NAMES: Record<string, string> = {
 export const chordLabel = (chord: Chord, mac: boolean) => {
   const letter = held(chord) ? chord.key.toUpperCase() : chord.key;
 
-  if (mac)
+  if (mac) {
     return [
       chord.ctrl && '⌃',
       chord.alt && '⌥',
@@ -819,6 +821,7 @@ export const chordLabel = (chord: Chord, mac: boolean) => {
     ]
       .filter(Boolean)
       .join('');
+  }
 
   return [
     (chord.mod || chord.ctrl) && 'Ctrl',
@@ -855,8 +858,9 @@ const reservedProblem = (action: KeyAction, chords: readonly Chord[]) =>
 const editingProblem = (action: KeyAction, [first]: readonly Chord[]) => {
   if (!first || first.alt || first.shift || !EDITING.has(first.key)) return undefined;
 
-  if (action === 'edit.stop-command' && first.ctrl && !first.mod && first.key === 'c')
+  if (action === 'edit.stop-command' && first.ctrl && !first.mod && first.key === 'c') {
     return undefined;
+  }
 
   const { group } = definition(action);
   const ctrlEdits = first.ctrl && (group === 'app' || group === 'editing');
@@ -877,10 +881,11 @@ export const bindingProblem = (action: KeyAction, text: string) => {
 
   if (reserved) return reserved;
 
-  if (kind === 'menu')
+  if (kind === 'menu') {
     return chords.length === 1 && (first?.mod || first?.ctrl) && first.key.length === 1
       ? undefined
       : 'Menu keys need ⌘ or Ctrl with one letter, number or symbol.';
+  }
 
   if (kind === 'typing') {
     if (chords.length > 1) return 'This one works while typing, so it takes one key, not two.';

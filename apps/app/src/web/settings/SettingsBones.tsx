@@ -1,5 +1,6 @@
 import { Bone } from '@visor/ui/Skeleton';
-import { type FC, Fragment } from 'react';
+import { Fragment } from 'react';
+import type { FC } from 'react';
 
 export const InlineBone: FC<{ chars: number }> = ({ chars }) => (
   <Bone width={`${chars}ch`} className="settings-inline-bone" />

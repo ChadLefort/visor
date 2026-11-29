@@ -3,7 +3,8 @@ import { expect, test } from 'bun:test';
 import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
 
 import { issue, jiraDashboard, pulls } from './needs.fixture';
-import { type NeedsApplication, openNeeds } from './runtime';
+import { openNeeds } from './runtime';
+import type { NeedsApplication } from './runtime';
 
 test("hands off the default board's tickets whichever board this device follows", async () => {
   const asked: (number | undefined)[] = [];

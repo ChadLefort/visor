@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { type GitView, gitViewPath, parseGitView } from './git-views';
+import { gitViewPath, parseGitView } from './git-views';
+import type { GitView } from './git-views';
 
 test('each view reads back from its tab path, a nested file path included', () => {
   const views: GitView[] = [

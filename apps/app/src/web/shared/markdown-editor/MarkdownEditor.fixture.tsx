@@ -8,7 +8,8 @@ import '@visor/ui/assets/form-modal.css';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Dialog, ModalOverlay } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
@@ -143,9 +144,10 @@ Object.assign(window, { setVimMode });
 
 const root = document.getElementById('root');
 
-if (root)
+if (root) {
   createRoot(root).render(
     <PreferencesProvider>
       <Fixture />
     </PreferencesProvider>,
   );
+}

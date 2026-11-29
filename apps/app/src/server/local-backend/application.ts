@@ -81,7 +81,9 @@ type ListenerContext = {
 };
 
 const assertAccepting = (state: DesktopState) => {
-  if (!state.accepting) throw new Error('Desktop is shutting down.');
+  if (!state.accepting) {
+    throw new Error('Desktop is shutting down.');
+  }
 };
 
 const listenerOptions = ({
@@ -98,11 +100,12 @@ const listenerOptions = ({
     port: config.port,
     idleTimeout: 0,
     async fetch(request, server) {
-      if (!state.accepting)
+      if (!state.accepting) {
         return new Response('Visor is shutting down.', {
           status: 503,
           headers: securityHeaders(),
         });
+      }
 
       const path = new URL(request.url).pathname;
 
@@ -110,13 +113,17 @@ const listenerOptions = ({
       if (!isApiPath(path)) {
         const rejected = rejectUntrustedRequest(request, config);
 
-        if (rejected) return rejected;
+        if (rejected) {
+          return rejected;
+        }
 
         const asset =
           (await entry.framePageResponse(request, frameRoot)) ??
           (await entry.clientAssetResponse(request, clientRoot));
 
-        if (asset) return asset;
+        if (asset) {
+          return asset;
+        }
       }
 
       return entry.default.fetch(request, {
@@ -132,8 +139,9 @@ const desktopOrigin = (config: DesktopConfiguration) => {
   const origin = ownedOrigin(`${config.origin}/`);
   const url = new URL(origin);
 
-  if (config.host !== '127.0.0.1' || config.port !== Number(url.port))
+  if (config.host !== '127.0.0.1' || config.port !== Number(url.port)) {
     throw new Error('Desktop listener must match its exact private loopback origin.');
+  }
 
   return origin;
 };
@@ -145,8 +153,9 @@ const assertRuntimeUnchanged = (
 ) => {
   const active = entry.getRuntimeConfig();
 
-  if (active.origin !== origin || active.host !== config.host || active.port !== config.port)
+  if (active.origin !== origin || active.host !== config.host || active.port !== config.port) {
     throw new Error('Desktop runtime configuration changed during startup.');
+  }
 };
 
 const createApplication = (
@@ -171,7 +180,9 @@ const createApplication = (
 
         state.pendingClaim = undefined;
 
-        if (!claim) throw new Error('Desktop claim is unavailable.');
+        if (!claim) {
+          throw new Error('Desktop claim is unavailable.');
+        }
 
         return { claim };
       },
@@ -186,9 +197,17 @@ const closeFailedStart = async (
   entry: DesktopServerEntry,
   transferred: boolean,
   profile: PreparedLocalProfile | undefined,
+  startError: unknown,
 ) => {
-  if (transferred) await entry.closeRuntime();
-  else await profile?.close();
+  try {
+    if (transferred) {
+      await entry.closeRuntime();
+    } else {
+      await profile?.close();
+    }
+  } catch (error) {
+    throw new DesktopStartupCleanupError(startError, error);
+  }
 };
 
 const gateRequests = (entry: DesktopServerEntry, state: DesktopState) => {
@@ -226,8 +245,9 @@ export const startDesktopApplication = async (
   options: DesktopStartOptions,
   dependencies: DesktopDependencies,
 ): Promise<DesktopApplication> => {
-  if (!isAbsolute(options.resourcesPath) || !isAbsolute(options.profilePath))
+  if (!isAbsolute(options.resourcesPath) || !isAbsolute(options.profilePath)) {
     throw new Error('Desktop requires explicit absolute resource and private profile paths.');
+  }
 
   const clientRoot = resolve(options.resourcesPath, DESKTOP_RUNTIME.client);
   const frameRoot = resolve(options.resourcesPath, DESKTOP_RUNTIME.frame);
@@ -264,20 +284,16 @@ export const startDesktopApplication = async (
     );
     assertAccepting(state);
 
-    if ((await profile.auth.metadata()).localTrust === 'enabled')
+    if ((await profile.auth.metadata()).localTrust === 'enabled') {
       state.pendingClaim = (await profile.auth.issuePrivateClaim()).claim;
+    }
 
     assertAccepting(state);
 
     return createApplication(entry, state, origin, rejectNewRequests);
   } catch (error) {
     rejectNewRequests();
-
-    try {
-      await closeFailedStart(entry, transferred, profile);
-    } catch (failure) {
-      throw new DesktopStartupCleanupError(error, failure);
-    }
+    await closeFailedStart(entry, transferred, profile, error);
 
     throw error;
   }

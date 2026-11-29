@@ -30,12 +30,13 @@ const VoiceClip: FC<{ clip: string }> = ({ clip }) => {
 
   if (loaded.data) return <VoicePlayer clip={loaded.data} label="voice message" />;
 
-  if (loaded.error)
+  if (loaded.error) {
     return (
       <ErrorNotice retry={() => void loaded.refetch()}>
         The voice message didn’t load. {errorText(loaded.error)}
       </ErrorNotice>
     );
+  }
 
   return <VoicePlaceholder label="Loading voice message" />;
 };

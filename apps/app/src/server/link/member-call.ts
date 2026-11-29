@@ -3,7 +3,8 @@ import { WorkflowControlError } from '@visor/shared/responses';
 
 import { unreachable } from './peer-call';
 import { certificateError } from './tls-errors';
-import { type LinkState, post } from './trade';
+import { post } from './trade';
+import type { LinkState } from './trade';
 
 type MemberCall = {
   path: string;
@@ -27,8 +28,9 @@ export const memberCall = async (
   const config = state.config;
   const member = config?.group.members.find((item) => item.url === url && item.url !== config.self);
 
-  if (!config || !member)
+  if (!config || !member) {
     throw new WorkflowControlError('invalid-request', 'Choose a currently linked instance.');
+  }
 
   const current = () =>
     state.config === config &&

@@ -1,5 +1,6 @@
 import type { HomeCardKind } from '@visor/shared/home-cards';
-import { Activity, Clock, CloudSun, type LucideIcon, ShieldCheck } from 'lucide-react';
+import { Activity, Clock, CloudSun, ShieldCheck } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 import { VIEW_ICONS } from '~/web/views/view-icons';
 

@@ -3,26 +3,27 @@ import { chmod, mkdir } from 'node:fs/promises';
 import type { Context } from '@earendil-works/chord/context';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { CacheRetention, Models } from '@earendil-works/pi-ai';
-import {
-  type ConversationId,
+import type {
+  ConversationId,
   createRegistry,
-  Harness,
-  type Report,
-  type RunningTask,
-  type Storage,
-  type Task,
-  type TaskId,
-  type TaskOptions,
-  type TaskRuntime,
-  type Tx,
+  Report,
+  RunningTask,
+  Storage,
+  Task,
+  TaskId,
+  TaskOptions,
+  TaskRuntime,
+  Tx,
 } from '@earendil-works/pi-durable';
+import { Harness } from '@earendil-works/pi-durable';
 import type { ExecutionEnv } from '@earendil-works/pi-durable/env';
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
 import { getLogger } from '@logtape/logtape';
 
 import { profilePaths } from '~/server/database/profile-paths';
 import { errorReporter } from '~/server/error-reports/reporter';
-import { createRunStats, observeRunEnds, type RunStats } from '~/server/error-reports/run-stats';
+import { createRunStats, observeRunEnds } from '~/server/error-reports/run-stats';
+import type { RunStats } from '~/server/error-reports/run-stats';
 import { chatShell } from '~/server/processes/environment';
 import type { Config } from '~/server/runtime/config';
 import { folderOrHome } from '~/server/runtime/home';

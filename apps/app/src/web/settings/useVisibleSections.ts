@@ -9,7 +9,8 @@ import { useOwnWindow } from '~/web/shared/desktop-bridge';
 import { useCanChangeWindowLook } from '~/web/window-look/useWindowLook';
 
 import { useBackground } from './background';
-import { type SectionPlace, visibleSections } from './sections';
+import { visibleSections } from './sections';
+import type { SectionPlace } from './sections';
 
 type ReadPlace = Pick<SectionPlace, 'background' | 'imageGeneration'>;
 

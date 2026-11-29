@@ -9,7 +9,8 @@ import { mountRoutes } from '~/lib/http/routes.fixture';
 import { cleanJobLog } from '~/server/github/commands';
 import { prefixJobLog } from '~/server/github/rest';
 
-import { type CiScope, createCiViewService } from './ci-view';
+import { createCiViewService } from './ci-view';
+import type { CiScope } from './ci-view';
 import { openCiViewFixture } from './ci-view.fixture';
 import { createTicketCiRoutes } from './ticket-ci-route';
 
@@ -106,8 +107,9 @@ it('observes runs, then lazily jobs/steps and logs; repeated SSE reads use cache
     expect.arrayContaining(['pr view', 'pr checks', 'run list', 'run view', 'api --hostname']),
   );
 
-  for (const item of gh)
+  for (const item of gh) {
     expect(item.env).toMatchObject({ GH_PROMPT_DISABLED: '1', GH_PAGER: '', PAGER: '' });
+  }
 });
 
 it('shows checks, workflows and runs whose names use emoji joiners or soft hyphens', async () => {
@@ -321,7 +323,7 @@ it('fails closed on missing live ownership, changed scope, origin, PR, head and 
 it('rejects unobserved, injected and mismatched run/job identities before reading logs', async () => {
   const f = await fixture();
 
-  for (const id of [0, -1, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+  for (const id of [0, -1, Number.NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
     await expect(f.service.jobs('ticket-1', id, context)).rejects.toMatchObject({
       code: 'invalid-request',
     });
@@ -763,7 +765,7 @@ it('rejects excessive or malformed metadata instead of caching a false empty res
   const huge = await fixture();
 
   huge.job.steps = [
-    { number: 1, name: 'x'.repeat(300000), status: 'completed', conclusion: 'success' },
+    { number: 1, name: 'x'.repeat(300_000), status: 'completed', conclusion: 'success' },
   ];
   await expect(huge.service.jobs('ticket-1', 7, context)).rejects.toMatchObject({
     code: 'unavailable',

@@ -1,17 +1,20 @@
-import { NEEDS_YOU_SHOWN, type NeedsYouItem } from '@visor/shared/needs-you';
+import { NEEDS_YOU_SHOWN } from '@visor/shared/needs-you';
+import type { NeedsYouItem } from '@visor/shared/needs-you';
 import type { NeedDismissal, NeedDismissalMode } from '@visor/shared/needs-you-dismissals';
-import { isChat, type Project, type Ticket } from '@visor/shared/types';
+import { isChat } from '@visor/shared/types';
+import type { Project, Ticket } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { reflow } from '@visor/ui/disclosure-motion';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { type FC, type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { ChatItem } from '~/web/chats/ChatItem';
 import { useProjectOf } from '~/web/chats/projects/useProjectOf';
 import { ConversationList } from '~/web/conversation-list/ConversationList';
 import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
 import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
-import { type LayoutFold } from '~/web/preferences/layout';
+import type { LayoutFold } from '~/web/preferences/layout';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
 import { SectionToggle } from '~/web/shared/SectionToggle';
 import type { NeedsShape } from '~/web/shell/sidebar-shape';
@@ -20,7 +23,8 @@ import { SkeletonMore, SkeletonRows } from '~/web/shell/SidebarListSkeleton';
 import { isRemote, openRemoteWaiting } from './attention';
 import { DismissedNeeds } from './DismissedNeeds';
 import { LinkedRow } from './LinkedRow';
-import { handoffsOf, type Need } from './needs-you';
+import { handoffsOf } from './needs-you';
+import type { Need } from './needs-you';
 import { NeedsYouRow } from './NeedsYouRow';
 import { TicketItem } from './TicketItem';
 
@@ -74,8 +78,9 @@ type RowProps = { row: Need; project?: Project } & Pick<
 >;
 
 const Row: FC<RowProps> = ({ row, project, onDismiss, selected, onSelect, onNavigate }) => {
-  if (row.kind === 'need')
+  if (row.kind === 'need') {
     return <NeedsYouRow item={row.need} onNavigate={onNavigate} onDismiss={onDismiss} />;
+  }
 
   const { item } = row;
 
@@ -209,13 +214,13 @@ const PriorityRow: FC<LocalRowProps> = ({ item, onSelect, ...row }) => {
       {...row}
       item={item}
       onSelect={(key) => {
-        if (waiting)
+        if (waiting) {
           void open(
             waiting.instance.name,
             () => openRemoteWaiting(waiting),
             () => onSelect(key),
           );
-        else onSelect(key);
+        } else onSelect(key);
       }}
       notice={<InstanceUnanswered name={unanswered} />}
     />

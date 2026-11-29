@@ -167,8 +167,9 @@ it('says when a server dies, and after a few goes stops starting it', async () =
   const stream = async () => new Response((await events('/tmp', 'html'))?.body).text();
 
   try {
-    for (let times = 0; times < 3; times += 1)
+    for (let times = 0; times < 3; times += 1) {
       expect(await stream()).toContain('The HTML language server stopped.');
+    }
 
     const refused = await stream();
 

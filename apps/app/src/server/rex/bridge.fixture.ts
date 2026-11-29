@@ -254,10 +254,11 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
   const { written, calls, sparse, failing, statuses, processes, watchers } = recorded;
   const message = JSON.parse(raw);
 
-  if (message.type === 'hello')
+  if (message.type === 'hello') {
     return socket.send(
       JSON.stringify({ type: 'welcome', protocol: CONTROL.subprotocol, limits: {} }),
     );
+  }
 
   calls.push({ method: message.method, payload: message.payload });
 
@@ -267,7 +268,7 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
 
   if (message.method === 'session.attach_all') watchers.add(socket);
 
-  if (message.method === failing)
+  if (message.method === failing) {
     return socket.send(
       JSON.stringify({
         type: 'response',
@@ -275,9 +276,10 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
         error: { code: 'internal', message: 'fixture failure' },
       }),
     );
+  }
 
   // Rex shows a session only to a connection attached to it.
-  if (message.method === 'session.view' && !socket.data.attached.has(session_id))
+  if (message.method === 'session.view' && !socket.data.attached.has(session_id)) {
     return socket.send(
       JSON.stringify({
         type: 'response',
@@ -285,6 +287,7 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
         error: { code: 'conflict', message: 'stream is not attached to session' },
       }),
     );
+  }
 
   // Rex answers with what its state is as the call arrives, and a slow answer arrives late.
   const answer = JSON.stringify({
@@ -294,14 +297,15 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
     payload: respond(written, message.method, message.payload, { sparse, statuses, processes }),
   });
 
-  if (message.method === TERMINAL.programStatus && statuses.lag.ms)
+  if (message.method === TERMINAL.programStatus && statuses.lag.ms) {
     setTimeout(() => socket.send(answer), statuses.lag.ms);
-  else socket.send(answer);
+  } else socket.send(answer);
 };
 
 const data = (socket: Socket, raw: Uint8Array) => {
-  if (raw[0] !== DATA.hello || Buffer.from(raw.subarray(1)).toString('base64url') !== TICKET)
+  if (raw[0] !== DATA.hello || Buffer.from(raw.subarray(1)).toString('base64url') !== TICKET) {
     return socket.send(Uint8Array.from([DATA.reject, 0x01]));
+  }
 
   socket.send(welcome());
   socket.send(
@@ -312,7 +316,7 @@ const data = (socket: Socket, raw: Uint8Array) => {
 };
 
 const blockEvent = (watchers: Set<Socket>, block: string, name: string) => {
-  for (const watcher of watchers)
+  for (const watcher of watchers) {
     watcher.send(
       JSON.stringify({
         type: 'event',
@@ -334,6 +338,7 @@ const blockEvent = (watchers: Set<Socket>, block: string, name: string) => {
         },
       }),
     );
+  }
 };
 
 export const rexFixture = async ({
@@ -368,9 +373,9 @@ export const rexFixture = async ({
     },
     websocket: {
       message: (ws, raw) => {
-        if (ws.data.path === DATA.path)
+        if (ws.data.path === DATA.path) {
           data(ws, typeof raw === 'string' ? new TextEncoder().encode(raw) : new Uint8Array(raw));
-        else
+        } else {
           control(ws, String(raw), {
             written,
             calls,
@@ -380,6 +385,7 @@ export const rexFixture = async ({
             processes,
             watchers,
           });
+        }
       },
       open: (ws) => {
         if (ws.data.path === DATA.path) return;

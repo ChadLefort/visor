@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import * as z from 'zod';
 
 import { fontsLoaded, freezeClock, OUTSIDE_CONTAINER, VISUAL } from './capture.fixture';
@@ -42,8 +43,8 @@ test('stories are captured in the Linux container', () => {
   expect(stories.length).toBeGreaterThan(0);
 });
 
-for (const theme of THEMES)
-  for (const id of stories)
+for (const theme of THEMES) {
+  for (const id of stories) {
     test(`${id} in ${theme}`, async ({ page }) => {
       await freezeClock(page);
 
@@ -59,3 +60,5 @@ for (const theme of THEMES)
 
       await expect(page).toHaveScreenshot(`${theme}/${id}.png`);
     });
+  }
+}

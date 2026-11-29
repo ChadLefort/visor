@@ -14,8 +14,9 @@ it('reads service, hostname and skip flags, and rejects anything else', () => {
   ).toEqual({ service: true, start: false, voice: true, hostname: 'visor-tower.local' });
   expect(parseSetupArguments(['--no-voice', '--help'])).toBe('help');
 
-  for (const args of [['--hostname', 'tower'], ['--hostname'], ['--share']])
+  for (const args of [['--hostname', 'tower'], ['--hostname'], ['--share']]) {
     expect(() => parseSetupArguments(args)).toThrow('Use --help');
+  }
 });
 
 it('starts, shares and stops the backend from the checkout with the Bun running setup under systemd', () => {

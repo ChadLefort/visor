@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import type * as YamlModule from 'yaml';
 
-export type Yaml = typeof import('yaml');
+export type Yaml = typeof YamlModule;
 
 let loaded: Yaml | undefined;
 let loading: Promise<Yaml> | undefined;
@@ -26,13 +27,17 @@ export const useSkillYaml = (needed: boolean) => {
   const [yaml, setYaml] = useState(loaded);
 
   useEffect(() => {
-    if (!needed || yaml) return undefined;
+    if (!needed || yaml) {
+      return undefined;
+    }
 
     let current = true;
 
     loadYaml().then(
       (module) => {
-        if (current) setYaml(module);
+        if (current) {
+          setYaml(module);
+        }
       },
       () => undefined,
     );
@@ -46,22 +51,29 @@ export const useSkillYaml = (needed: boolean) => {
 };
 
 export const skillDocument = (text: string, { isMap, isScalar, parseDocument }: Yaml) => {
-  if (!text.startsWith('---\n') && !text.startsWith('---\r\n')) return undefined;
+  if (!text.startsWith('---\n') && !text.startsWith('---\r\n')) {
+    return undefined;
+  }
 
   const opening = text.indexOf('\n') + 1;
   const closing = /^---[\t ]*\r?$/m.exec(text.slice(opening, opening + 16_384));
 
-  if (!closing) return undefined;
+  if (!closing) {
+    return undefined;
+  }
 
   const metadata = text.slice(opening, opening + closing.index);
 
-  if (metadata.split('\n').length > 128) return undefined;
+  if (metadata.split('\n').length > 128) {
+    return undefined;
+  }
 
   try {
     const document = parseDocument(metadata, { schema: 'core', uniqueKeys: true, strict: true });
 
-    if (document.errors.length || document.warnings.length || !isMap(document.contents))
+    if (document.errors.length || document.warnings.length || !isMap(document.contents)) {
       return undefined;
+    }
 
     const name = document.get('name', true);
     const description = document.get('description', true);
@@ -70,16 +82,18 @@ export const skillDocument = (text: string, { isMap, isScalar, parseDocument }: 
       !isScalar(name) ||
       typeof name.value !== 'string' ||
       !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(name.value)
-    )
+    ) {
       return undefined;
+    }
 
     if (
       description !== undefined &&
       (!isScalar(description) ||
         typeof description.value !== 'string' ||
         description.value.length > 4096)
-    )
+    ) {
       return undefined;
+    }
 
     const end = opening + closing.index + closing[0].length;
 
@@ -87,7 +101,7 @@ export const skillDocument = (text: string, { isMap, isScalar, parseDocument }: 
       name: name.value,
       description:
         isScalar(description) && typeof description.value === 'string'
-          ? description.value.replace(/\s+/g, ' ').trim()
+          ? description.value.replaceAll(/\s+/g, ' ').trim()
           : '',
       body: text.slice(end).replace(/^\r?\n/, ''),
     };
@@ -102,7 +116,9 @@ export const skillInvocation = (text: string) => {
       text,
     );
 
-  if (!match?.[1] || !match[2]) return undefined;
+  if (!match?.[1] || !match[2]) {
+    return undefined;
+  }
 
   return {
     name: match[1],

@@ -14,10 +14,11 @@ test('the shared sites answer decodes', () => {
 test('an address to open is a web URL, never a path or another scheme', () => {
   const [site] = fixture.sites;
 
-  for (const address of ['/api/sites/shop', 'javascript:alert(1)'])
+  for (const address of ['/api/sites/shop', 'javascript:alert(1)']) {
     expect(z.safeParse(SitesSchema, { ...fixture, sites: [{ ...site, address }] }).success).toBe(
       false,
     );
+  }
 });
 
 // The iPhone app reads the same cases in SitesTests.swift, to know a site it opened by its address.

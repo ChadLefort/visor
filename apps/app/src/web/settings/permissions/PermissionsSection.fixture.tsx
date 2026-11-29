@@ -68,7 +68,7 @@ if (mode === 'browser' || mode === 'remote') delete window.visorDesktop.macPermi
 window.fetch = (async (input, init) => {
   const path = String(input);
 
-  if (path === '/api/link')
+  if (path === '/api/link') {
     return Response.json({
       linked: true,
       self: location.origin,
@@ -76,6 +76,7 @@ window.fetch = (async (input, init) => {
       members,
       sync: { todos: false, calendar: false },
     });
+  }
 
   if (path.startsWith('/api/link/backends')) {
     const target = new URL(path, location.origin).searchParams.get('url');
@@ -120,10 +121,11 @@ window.fetch = (async (input, init) => {
   if (path.startsWith('/api/instances/status')) {
     if (path.includes('refresh=true')) count('retried');
 
-    if (document.body.dataset.holdStatus === 'true')
+    if (document.body.dataset.holdStatus === 'true') {
       await new Promise<void>((resolve) =>
         window.addEventListener('fixture-release-status', () => resolve(), { once: true }),
       );
+    }
 
     if (document.body.dataset.failStatus === 'true') throw new Error('Status check unavailable.');
 

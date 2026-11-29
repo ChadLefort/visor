@@ -20,7 +20,8 @@ import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
 import { blockedAddresses } from './profile';
-import { accessTo, compileSandboxRules, hiddenBy, type SandboxRule, sandboxRules } from './rules';
+import { accessTo, compileSandboxRules, hiddenBy, sandboxRules } from './rules';
+import type { SandboxRule } from './rules';
 import { findSandbox, sandboxExecution, withBlocked } from './shell';
 import { createSandboxedCodingTools } from './tools';
 
@@ -69,8 +70,9 @@ test("hides the app's profile and other agents' secrets, keeping chats, memory, 
     join(home, '.claude.json'),
     join(home, '.codex', 'config.toml'),
     join(home, '.gemini', 'config', 'mcp_config.json'),
-  ])
+  ]) {
     expect([path, hiddenBy(rules, path)]).toEqual([path, true]);
+  }
 
   for (const path of [
     join(profile, 'chats', 'notes.md'),
@@ -78,8 +80,9 @@ test("hides the app's profile and other agents' secrets, keeping chats, memory, 
     join(profile, 'scripts', 'briefing.ts'),
     join(home, 'projects', 'readme.md'),
     join(home, '.gitconfig'),
-  ])
+  ]) {
     expect([path, hiddenBy(rules, path)]).toEqual([path, false]);
+  }
 
   expect(accessTo(rules, join(profile, 'scripts', 'briefing.ts'))).toBe('read');
   expect(accessTo(rules, join(profile, 'scripts', 'lib', 'new.ts'))).toBe('read');
@@ -132,8 +135,9 @@ test('follows links and every spelling the tools accept onto the hidden file', a
     ...(process.platform === 'darwin'
       ? [join(profile, 'STATE.sqlite'), profile.toUpperCase()]
       : []),
-  ])
+  ]) {
     expect([path, await hidden(rules, path, chats)]).toEqual([path, true]);
+  }
 
   expect(await hidden(rules, 'notes.md', chats)).toBe(false);
   expect(await hidden(rules, join(home, 'projects', 'readme.md'), chats)).toBe(false);
@@ -195,8 +199,9 @@ test('memory and Pi’s settings can be read, never written, since the app trust
     join(agentDir, 'settings.json'),
     join(agentDir, 'extensions', 'planted.ts'),
     join(home, '.pi', 'agent', 'settings.json'),
-  ])
+  ]) {
     expect([path, accessTo(rules, path)]).toEqual([path, 'read']);
+  }
 
   const around = sandboxRules({ profile, home, platform: process.platform, agentDir: home });
 
@@ -231,8 +236,9 @@ test('what runs outside the sandbox on its own can be read, never written', asyn
     join(home, '.config', 'systemd', 'user', 'planted.service'),
     join(bin, 'gh'),
     '/opt/homebrew/Cellar/gh/2.0.0/bin/gh',
-  ])
+  ]) {
     expect([path, accessTo(rules, path)]).toEqual([path, 'read']);
+  }
 
   expect(hiddenBy(rules, join(profile, 'state.sqlite'))).toBe(true);
   expect(accessTo(rules, join(profile, 'chats', 'notes.md'))).toBe('open');
@@ -265,8 +271,9 @@ test('a sandboxed chat has none of the logins that push or publish as the owner'
     agentSocket,
     join(runtimeFolder, 'bus'),
     join(runtimeFolder, 'keyring', 'ssh'),
-  ])
+  ]) {
     expect([path, hiddenBy(rules, path)]).toEqual([path, true]);
+  }
 
   expect(accessTo(rules, join(home, '.gitconfig'))).toBe('read');
   expect(accessTo(rules, join(home, '.docker', 'contexts', 'meta.json'))).toBe('open');
@@ -294,8 +301,9 @@ test('Claude Code’s and Bitwarden’s data stay hidden wherever their variable
     join(bitwardenData, 'data.json'),
     join(configHome, 'Bitwarden CLI', 'data.json'),
     join(home, '.config', 'Bitwarden CLI', 'data.json'),
-  ])
+  ]) {
     expect([path, hiddenBy(rules, path)]).toEqual([path, true]);
+  }
 
   expect(hiddenBy(rules, join(claudeConfigDir, 'settings.json'))).toBe(false);
 });
@@ -341,7 +349,7 @@ test('the file tools turn hidden paths down before reading anything', async () =
 
   const api = apiIn(join(profile, 'chats'));
 
-  for (const name of ['read', 'write', 'edit'])
+  for (const name of ['read', 'write', 'edit']) {
     for (const path of ['../state.sqlite', `file://${join(profile, 'state.sqlite')}`]) {
       const tool = extension.tools?.find((item) => item.name === name);
 
@@ -353,6 +361,7 @@ test('the file tools turn hidden paths down before reading anything', async () =
         ),
       ).rejects.toThrow('private to the app');
     }
+  }
 });
 
 test('the owner’s scripts read through the file tools but never change', async () => {
@@ -364,8 +373,8 @@ test('the owner’s scripts read through the file tools but never change', async
 
   const script = join(profile, 'scripts', 'briefing.ts');
 
-  for (const name of ['write', 'edit'])
-    for (const path of [script, join(profile, 'scripts', 'planted.ts')])
+  for (const name of ['write', 'edit']) {
+    for (const path of [script, join(profile, 'scripts', 'planted.ts')]) {
       await expect(
         tool(name)!.execute(
           { path, content: 'x', edits: [{ oldText: 'open', newText: 'changed' }] } as never,
@@ -373,6 +382,8 @@ test('the owner’s scripts read through the file tools but never change', async
           BACKGROUND_CONTEXT,
         ),
       ).rejects.toThrow('not change them');
+    }
+  }
 
   const read = await tool('read')!.execute({ path: script } as never, api, BACKGROUND_CONTEXT);
 
@@ -522,9 +533,11 @@ const largePng = (size: number) => {
 
   const rows = Buffer.alloc(size * (size * 3 + 1));
 
-  for (let y = 0; y < size; y++)
-    for (let x = 0; x < size; x++)
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
       rows.set([x % 256, y % 256, 128], y * (size * 3 + 1) + 1 + x * 3);
+    }
+  }
 
   return Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
@@ -935,7 +948,7 @@ test.skipIf(!sandbox)(
           // Git's own password helper on a Mac, asked for a host nobody has a password for.
           ...(sandbox?.kind === 'seatbelt'
             ? [
-                'printf "protocol=https\\nhost=visor-test.invalid\\n\\n" | "$(git --exec-path)/git-credential-osxkeychain" get >/dev/null 2>&1; echo "keychain-exit-$?"',
+                String.raw`printf "protocol=https\nhost=visor-test.invalid\n\n" | "$(git --exec-path)/git-credential-osxkeychain" get >/dev/null 2>&1; echo "keychain-exit-$?"`,
               ]
             : []),
         ].join('; '),
@@ -968,10 +981,11 @@ test("a link put in the chats folder's place opens nothing it points at", async 
     (item) => item.name === 'read',
   );
 
-  for (const path of [join(profile, 'state.sqlite'), join(chats, 'state.sqlite')])
+  for (const path of [join(profile, 'state.sqlite'), join(chats, 'state.sqlite')]) {
     await expect(
       read!.execute({ path } as never, apiIn(profile), BACKGROUND_CONTEXT),
     ).rejects.toThrow('private to the app');
+  }
 });
 
 test.skipIf(!sandbox)(

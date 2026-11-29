@@ -6,7 +6,8 @@ import {
   readableColor,
   readablePalette,
 } from '@visor/shared/appearance/themes';
-import { CALENDAR_COLORS, type CalendarColor } from '@visor/shared/calendar-sources';
+import { CALENDAR_COLORS } from '@visor/shared/calendar-sources';
+import type { CalendarColor } from '@visor/shared/calendar-sources';
 
 import { calendarLook, colorValue, hashedColor, inferredIcon } from './calendar-style';
 
@@ -127,7 +128,7 @@ it("never picks a color Visor's own kinds use, so a calendar can't pass for even
 });
 
 const channels = (hex: string) =>
-  [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
+  [1, 3, 5].map((index) => Number.parseInt(hex.slice(index, index + 2), 16));
 
 const mix = (bottom: string, top: string, share: number) =>
   `#${channels(bottom)

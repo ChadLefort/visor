@@ -1,10 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
-import {
-  type LinkedPlanning,
-  PlanningEventSchema,
-  PlanningTodoSchema,
-} from '@visor/shared/planning';
+import { PlanningEventSchema, PlanningTodoSchema } from '@visor/shared/planning';
+import type { LinkedPlanning } from '@visor/shared/planning';
 import type { Todo } from '@visor/shared/todo-list';
 import * as z from 'zod/mini';
 

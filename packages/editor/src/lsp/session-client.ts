@@ -1,9 +1,7 @@
-import { LSPClient, type LSPClientConfig, type Transport } from '@codemirror/lsp-client';
-import {
-  LSP_REQUEST_TIMEOUT_MS,
-  type LspProvider,
-  providerSettings,
-} from '@visor/shared/code/lsp-providers';
+import { LSPClient } from '@codemirror/lsp-client';
+import type { LSPClientConfig, Transport } from '@codemirror/lsp-client';
+import { LSP_REQUEST_TIMEOUT_MS, providerSettings } from '@visor/shared/code/lsp-providers';
+import type { LspProvider } from '@visor/shared/code/lsp-providers';
 
 import { pushDiagnostics } from './diagnostics';
 import { sanitizeDocs } from './docs';
@@ -86,7 +84,7 @@ const CAPABILITIES: Record<string, string> = {
 };
 
 // RequestCancelled, ContentModified and ServerCancelled: the answer is stale, not wrong.
-const CANCELLED_CODES = new Set([-32800, -32801, -32802]);
+const CANCELLED_CODES = new Set([-32_800, -32_801, -32_802]);
 
 const failureOf = (error: unknown) =>
   error instanceof LspFailure
@@ -202,8 +200,9 @@ export class SessionClient extends LSPClient {
   };
 
   override connect(transport: Transport) {
-    if (this.stopped || this.wire)
+    if (this.stopped || this.wire) {
       throw new LspFailure('other', 'This language server session cannot reconnect');
+    }
 
     this.wire = transport;
     transport.subscribe(this.receive);
@@ -273,8 +272,9 @@ export class SessionClient extends LSPClient {
               : !capability || (capabilities as Record<string, unknown> | null)?.[capability];
 
         try {
-          if (!supported)
+          if (!supported) {
             throw new LspFailure('unsupported', 'The language server does not support this action');
+          }
 
           request.sent = true;
           this.wire?.send(JSON.stringify({ jsonrpc: '2.0', id, method, params }));
@@ -316,8 +316,9 @@ export class SessionClient extends LSPClient {
         const document = (request.params as { textDocument?: { uri?: string } } | null)
           ?.textDocument;
 
-        if (document?.uri === uri)
+        if (document?.uri === uri) {
           this.cancel(id, new LspFailure('cancelled', 'The document closed'));
+        }
       }
     }
 
@@ -342,9 +343,11 @@ export class SessionClient extends LSPClient {
   }
 
   override cancelRequest(params: unknown) {
-    for (const [id, request] of this.pending)
-      if (request.params === params)
+    for (const [id, request] of this.pending) {
+      if (request.params === params) {
         this.cancel(id, new LspFailure('cancelled', 'The language server request was cancelled'));
+      }
+    }
   }
 
   override disconnect() {

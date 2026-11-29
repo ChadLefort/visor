@@ -1,11 +1,13 @@
-import { IMAGE_LOGIN, type ModelLoginState, type ModelProvider } from '@visor/shared/setup';
+import { IMAGE_LOGIN } from '@visor/shared/setup';
+import type { ModelLoginState, ModelProvider } from '@visor/shared/setup';
 import { docsUrl } from '@visor/shared/site';
 import { Button, IconButton, Modal } from '@visor/ui/controls';
 import { PasswordField } from '@visor/ui/PasswordField';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { toast } from '@visor/ui/toast';
 import { ChevronDown, Ellipsis, LogOut, RotateCcw, X } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import {
   Dialog,
   Disclosure,

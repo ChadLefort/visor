@@ -2,22 +2,19 @@ import { useQuery } from '@tanstack/react-query';
 import type { CodeFolder, CodeSearch } from '@visor/shared/code/code';
 import { errorText } from '@visor/ui/api';
 import { usePickerKeys } from '@visor/ui/vim/usePickerKeys';
-import { type FC, type Key, type RefObject, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { FC, Key, RefObject } from 'react';
 import { Autocomplete } from 'react-aria-components';
 
 import { CodeFile } from '../browser/CodeFile';
 import { useEditorHost } from '../host';
 import { codeSearchOptions } from '../queries';
-import {
-  FinderControls,
-  FinderKeys,
-  FinderOverlay,
-  FinderPrompt,
-  type GrepMode,
-  type Picker,
-} from './FinderParts';
-import { FinderResults, type Row, toRows } from './FinderResults';
-import { type GrepChoices, GrepFilters, grepKeys, useKeepFieldFocus } from './GrepFilters';
+import { FinderControls, FinderKeys, FinderOverlay, FinderPrompt } from './FinderParts';
+import type { GrepMode, Picker } from './FinderParts';
+import { FinderResults, toRows } from './FinderResults';
+import type { Row } from './FinderResults';
+import { GrepFilters, grepKeys, useKeepFieldFocus } from './GrepFilters';
+import type { GrepChoices } from './GrepFilters';
 import { renderReplaceRow, ReplaceBar, ReplaceChoices } from './ReplaceParts';
 import { useReplace } from './useReplace';
 import './assets/finder.css';
@@ -40,8 +37,9 @@ const searchError = (error: unknown, result?: CodeSearch, replacing?: boolean) =
   if (result.error) return 'Invalid regex, so it was searched as plain text.';
 
   // With no matches the empty state says it stopped early instead, and replacing says what that means.
-  if (result.stoppedEarly && result.lines.length && !replacing)
+  if (result.stoppedEarly && result.lines.length && !replacing) {
     return 'Stopped early, so there may be more matches.';
+  }
 };
 
 export type FinderControlProps = {

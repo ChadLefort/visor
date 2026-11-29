@@ -3,12 +3,8 @@ import { expect, it } from 'bun:test';
 
 import { useQuery } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
-import {
-  type Council,
-  type CouncilProposal,
-  type EditCouncil,
-  EditCouncilSchema,
-} from '@visor/shared/council';
+import { EditCouncilSchema } from '@visor/shared/council';
+import type { Council, CouncilProposal, EditCouncil } from '@visor/shared/council';
 import { testQueryClient } from '@visor/testing/render.fixture';
 import type { FC } from 'react';
 import * as z from 'zod/mini';
@@ -54,8 +50,9 @@ const backend = ({ initial = proposal, stale }: Options = {}) => {
   const handleRequest = async (request: Request) => {
     const path = new URL(request.url).pathname;
 
-    if (path === `/api/tickets/${TICKET}/agent-definitions`)
+    if (path === `/api/tickets/${TICKET}/agent-definitions`) {
       return Response.json([{ name: 'Reviewer', description: 'Reviews code.', source: 'global' }]);
+    }
 
     if (!path.startsWith(`/api/tickets/${TICKET}/council`)) return undefined;
 
@@ -72,8 +69,9 @@ const backend = ({ initial = proposal, stale }: Options = {}) => {
     }
 
     if (path.endsWith('/start') || path.endsWith('/dismiss')) store.council = { runs: [] };
-    else if ('lineup' in body)
+    else if ('lineup' in body) {
       store.council = { proposal: { ...initial, ...z.parse(EditCouncilSchema, body) }, runs: [] };
+    }
 
     return Response.json(store.council);
   };

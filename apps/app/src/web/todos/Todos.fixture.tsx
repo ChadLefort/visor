@@ -10,7 +10,6 @@ import '@visor/ui/assets/styles/motion.css';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
-  type AnyRootRoute,
   createMemoryHistory,
   createRootRoute,
   createRoute,
@@ -20,6 +19,7 @@ import {
   RouterProvider,
   useLocation,
 } from '@tanstack/react-router';
+import type { AnyRootRoute } from '@tanstack/react-router';
 import { runShortcut } from '@visor/ui/commands/registry';
 import { IconButton } from '@visor/ui/controls';
 import { useIsMobile } from '@visor/ui/useIsMobile';

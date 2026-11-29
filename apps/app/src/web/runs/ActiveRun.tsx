@@ -1,9 +1,12 @@
 import type { ConversationSnapshot } from '@visor/shared/conversation';
-import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
-import { hasRepository, isChat, type Ticket } from '@visor/shared/types';
+import { conversationsOf } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
+import { hasRepository, isChat } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { SHELL_COMMANDS } from '@visor/shared/web-shell';
 import { errorText } from '@visor/ui/api';
-import { type Command, useCommands } from '@visor/ui/commands/registry';
+import { useCommands } from '@visor/ui/commands/registry';
+import type { Command } from '@visor/ui/commands/registry';
 import { ToggleIconButton } from '@visor/ui/controls';
 import { slideSideColumn } from '@visor/ui/disclosure-motion';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
@@ -19,7 +22,8 @@ import { unseenChats } from '~/web/chats/unseen-chats';
 import { ConversationSkeleton, RunSkeleton } from '~/web/conversation/ConversationSkeleton';
 import { ConversationMentions } from '~/web/conversation/mentions/conversation-mentions';
 import { FocusToggle } from '~/web/dashboard/FocusToggle';
-import { focusToggle, type LayoutToggle, terminalToggle } from '~/web/dashboard/layout-toggles';
+import { focusToggle, terminalToggle } from '~/web/dashboard/layout-toggles';
+import type { LayoutToggle } from '~/web/dashboard/layout-toggles';
 import { SidebarResize } from '~/web/dashboard/resize/SidebarResize';
 import { SideSheet } from '~/web/dashboard/sheet/SideSheet';
 import { TicketSheet } from '~/web/dashboard/sheet/TicketSheet';
@@ -28,7 +32,8 @@ import { useFramedInstance } from '~/web/instances/frame';
 import { useConversationSeen } from '~/web/notifications/useConversationSeen';
 import { useDetailsHidden } from '~/web/preferences/layout';
 import { isChatKey, useTerminalLayout } from '~/web/router/workspace-state';
-import { RunPanelContext, type RunPanelTab, runPanelTab, tabFor } from '~/web/runs/run-panel';
+import { RunPanelContext, runPanelTab, tabFor } from '~/web/runs/run-panel';
+import type { RunPanelTab } from '~/web/runs/run-panel';
 import { useRememberRunShape } from '~/web/runs/run-shape';
 import { RunHeader, RunTitle } from '~/web/runs/RunHeader';
 import { RunPanel } from '~/web/runs/RunPanel';
@@ -452,7 +457,7 @@ export const ActiveRun = (props: ActiveRunProps) => {
 
   useRememberRunShape(seenRoot, ticketKey, ticket && isChat(ticket));
 
-  if (!ticket && snapshot.isPending)
+  if (!ticket && snapshot.isPending) {
     return (
       <RunSkeleton
         label={`Opening ${ticketKey}`}
@@ -460,8 +465,9 @@ export const ActiveRun = (props: ActiveRunProps) => {
         zen={zen}
       />
     );
+  }
 
-  if (!ticket)
+  if (!ticket) {
     return (
       <ErrorNotice
         retry={() => {
@@ -471,6 +477,7 @@ export const ActiveRun = (props: ActiveRunProps) => {
         {errorText(snapshot.error)}
       </ErrorNotice>
     );
+  }
 
   return (
     <RunPanelContext value={run.panel}>

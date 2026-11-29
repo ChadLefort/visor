@@ -4,11 +4,8 @@ import type { Page } from '@playwright/test';
 import { expect, fakeBackend, sheetSettled, test as base } from '@visor/testing/browser.fixture';
 import { z } from 'zod';
 
-import {
-  calendarBackend,
-  type CalendarBackendOptions,
-  HOME_CALENDAR,
-} from './calendar-backend.fixture';
+import { calendarBackend, HOME_CALENDAR } from './calendar-backend.fixture';
+import type { CalendarBackendOptions } from './calendar-backend.fixture';
 import { calendarLook } from './calendar-style';
 import { fixtureConversation, fixtureEvent, fixtureProjectConversation } from './event.fixture';
 
@@ -122,7 +119,7 @@ for (const [date, rows] of [
   ['2027-02-15', 4],
   ['2026-12-15', 5],
   ['2026-11-05', 6],
-] as const)
+] as const) {
   test(`${rows}-row month fills the workspace with equal date cells`, async ({
     page,
     openCalendar,
@@ -161,6 +158,7 @@ for (const [date, rows] of [
       }),
     ).toBe(true);
   });
+}
 
 test("the week heading's Sunday cell picks Sunday when clicked with the mouse", async ({
   page,
@@ -203,7 +201,7 @@ test("the day panel gives each title the row's width and its time, calendar and 
       items.map((row) => {
         const title = row.querySelector('strong')?.getBoundingClientRect();
         const meta = row.querySelector('.calendar-item-meta');
-        const line = meta && parseFloat(getComputedStyle(meta).fontSize) * 2;
+        const line = meta && Number.parseFloat(getComputedStyle(meta).fontSize) * 2;
 
         return {
           time: meta?.firstElementChild?.tagName,
@@ -414,7 +412,7 @@ const calendarBoxes = (page: Page) =>
     }),
   );
 
-for (const mobile of [false, true])
+for (const mobile of [false, true]) {
   test(`${mobile ? 'the phone agenda' : 'the desktop month'} holds bones while the events load, then fills in without moving`, async ({
     page,
     openCalendar,
@@ -436,6 +434,7 @@ for (const mobile of [false, true])
       release();
     }
   });
+}
 
 const dayBoxes = (page: Page) =>
   page.evaluate(() =>
@@ -462,7 +461,7 @@ const expectRowsAt = (rows: number[][], expected: number[][]) => {
 const firstDayItems = (page: Page) =>
   page.locator('.calendar-agenda-day').first().locator('.calendar-agenda-item');
 
-for (const mobile of [false, true])
+for (const mobile of [false, true]) {
   test(`coming back, ${mobile ? 'the phone agenda' : 'the day panel'} holds a bone as tall as each event it listed last time`, async ({
     page,
     openCalendar,
@@ -490,6 +489,7 @@ for (const mobile of [false, true])
       release();
     }
   });
+}
 
 const AxTreeSchema = z.object({
   nodes: z.array(
@@ -649,9 +649,9 @@ const cornerDay = (page: Page, side: 'Left' | 'Right') =>
     return {
       day: cell.querySelector('.calendar-day-number')?.textContent,
       focused: cell.hasAttribute('data-focus-visible'),
-      inside: parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth) <= 0,
+      inside: Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth) <= 0,
       corner: box.bottom - own.bottom < 3 && edge < 3,
-      rounded: Math.abs(parseFloat(cellRadius) - (parseFloat(radius) - 1)) < 0.5,
+      rounded: Math.abs(Number.parseFloat(cellRadius) - (Number.parseFloat(radius) - 1)) < 0.5,
     };
   }, side);
 
@@ -663,7 +663,7 @@ const corner = (day: string) => ({
   rounded: true,
 });
 
-for (const mobile of [false, true])
+for (const mobile of [false, true]) {
   test(`${mobile ? 'phone' : 'desktop'} corner days keep their focus ring inside the grid's rounding`, async ({
     page,
     openCalendar,
@@ -681,6 +681,7 @@ for (const mobile of [false, true])
     await expect.poll(() => searchDate(page)).toBe('2030-03-25');
     expect(await cornerDay(page, 'Left')).toEqual(corner('25'));
   });
+}
 
 test('the filter lists each Home Assistant calendar in its own color and icon, hides just one, and keeps both after a reload', async ({
   page,
@@ -924,7 +925,7 @@ test('on a phone, new event links, removes and relinks a chat from its sheet, an
 const scheduleSwitch = (page: Page) =>
   page.locator('label.switch').filter({ hasText: 'Run on this schedule' });
 
-for (const recurring of [false, true])
+for (const recurring of [false, true]) {
   test(`explicit ${recurring ? 'recurring' : 'one-off'} scheduling preserves event context and starts off`, async ({
     page,
     openCalendar,
@@ -966,6 +967,7 @@ for (const recurring of [false, true])
     });
     expect(backend.chats).toEqual([]);
   });
+}
 
 test('phones show the agenda for a week view, and a month of dots that lists the chosen day', async ({
   page,

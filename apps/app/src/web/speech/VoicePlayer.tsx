@@ -1,7 +1,8 @@
 import type { VoiceClip } from '@visor/shared/speech';
 import { Button } from '@visor/ui/controls';
 import { Pause, Play } from 'lucide-react';
-import { type CSSProperties, type FC, type RefObject, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties, FC, RefObject } from 'react';
 import { Slider, SliderThumb, SliderTrack } from 'react-aria-components';
 import { createStore } from 'zustand';
 

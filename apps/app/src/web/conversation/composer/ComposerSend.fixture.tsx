@@ -59,12 +59,12 @@ const agent: AgentStatus = {
     provider: 'fixture',
     id: 'fixture',
     name: 'Fixture',
-    contextWindow: 10000,
+    contextWindow: 10_000,
     thinkingLevels: [],
   },
   thinkingLevel: 'off',
   fast: false,
-  context: { tokens: 0, window: 10000, estimated: false },
+  context: { tokens: 0, window: 10_000, estimated: false },
   quota: { reason: 'Fixture' },
 };
 
@@ -149,9 +149,10 @@ await router.load();
 
 const root = document.getElementById('root');
 
-if (root)
+if (root) {
   createRoot(root).render(
     <PreferencesProvider>
       <RouterProvider router={router} />
     </PreferencesProvider>,
   );
+}

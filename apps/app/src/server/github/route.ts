@@ -3,22 +3,22 @@ import {
   GithubDescriptionInputSchema,
   GithubLabelChangeSchema,
   GithubMergeInputSchema,
-  type GithubPull,
-  type GithubPulls,
-  type GithubPullsQuery,
   GithubPullsQuerySchema,
   GithubRerunInputSchema,
   GithubReviewerChangeSchema,
   GithubReviewInputSchema,
   GithubThreadResolveSchema,
 } from '@visor/shared/github';
+import type { GithubPull, GithubPulls, GithubPullsQuery } from '@visor/shared/github';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { afterWrites, type ApiEnv, jsonBody, paramOf, queryOf } from '~/lib/http/middleware.server';
+import { afterWrites, jsonBody, paramOf, queryOf } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import { AVATAR_HOST } from '~/server/git/avatar-keys';
 import { fetchImage, remoteImageResponse } from '~/server/images/remote-image';
-import { ok, panelFailure, type Panels, search, ticket } from '~/server/integrations/panel-http';
+import { ok, panelFailure, search, ticket } from '~/server/integrations/panel-http';
+import type { Panels } from '~/server/integrations/panel-http';
 
 import { GITHUB_READ_FAILED } from './failures';
 

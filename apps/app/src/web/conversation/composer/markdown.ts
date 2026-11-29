@@ -2,16 +2,11 @@ import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { HighlightStyle, syntaxHighlighting, syntaxTree } from '@codemirror/language';
 import { languages } from '@codemirror/language-data';
 // oxlint-disable-next-line react-doctor/prefer-dynamic-import -- The composer is on screen at once, so CodeMirror loads eagerly.
-import { EditorSelection, type EditorState, type Range } from '@codemirror/state';
+import { EditorSelection } from '@codemirror/state';
+import type { EditorState, Range } from '@codemirror/state';
 // oxlint-disable-next-line react-doctor/prefer-dynamic-import -- The composer is on screen at once, so CodeMirror loads eagerly.
-import {
-  Decoration,
-  type DecorationSet,
-  EditorView,
-  ViewPlugin,
-  type ViewUpdate,
-  WidgetType,
-} from '@codemirror/view';
+import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view';
+import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import type { SyntaxNodeRef } from '@lezer/common';
 import { tags } from '@lezer/highlight';
 
@@ -106,8 +101,9 @@ const hide = (
   to: number,
   add: (range: Range<Decoration>) => void,
 ) => {
-  if (from < to && state.doc.lineAt(from).number === state.doc.lineAt(to).number)
+  if (from < to && state.doc.lineAt(from).number === state.doc.lineAt(to).number) {
     add(hidden.range(from, to));
+  }
 };
 
 const marker: Decorate = (state, node, add) => {
@@ -152,9 +148,13 @@ const fencedCode: Decorate = (state, node, add) => {
     );
   }
 
-  for (const child of [...node.node.getChildren('CodeMark'), ...node.node.getChildren('CodeInfo')])
+  for (const child of [
+    ...node.node.getChildren('CodeMark'),
+    ...node.node.getChildren('CodeInfo'),
+  ]) {
     if (editing) add(mark.range(child.from, child.to));
     else hide(state, child.from, child.to, add);
+  }
 
   return false;
 };
@@ -210,8 +210,9 @@ const livePlugin = ViewPlugin.define(
         update.docChanged ||
         update.selectionSet ||
         syntaxTree(update.startState) !== syntaxTree(update.state)
-      )
+      ) {
         this.decorations = liveMarkdown(update.state);
+      }
     },
   }),
   { decorations: (plugin) => plugin.decorations },

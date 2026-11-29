@@ -1,13 +1,10 @@
-import {
-  type ChangeDesc,
-  type EditorState,
-  StateEffect,
-  StateField,
-  type Text,
-} from '@codemirror/state';
-import { Decoration, type DecorationSet, EditorView } from '@codemirror/view';
+import { StateEffect, StateField } from '@codemirror/state';
+import type { ChangeDesc, EditorState, Text } from '@codemirror/state';
+import { Decoration, EditorView } from '@codemirror/view';
+import type { DecorationSet } from '@codemirror/view';
 
-import { type GitChange, revertChange } from '../git/changes';
+import { revertChange } from '../git/changes';
+import type { GitChange } from '../git/changes';
 import type { ReviewChange } from './changes';
 
 export type ReviewRegion = {
@@ -130,8 +127,9 @@ export const regionChange = (doc: Text, { kind, from, to, pastEnd, old }: Review
   const line = doc.lineAt(from);
   const emptied = from === to && line.length > 0;
 
-  if (kind === 'removed' || emptied)
+  if (kind === 'removed' || emptied) {
     return { kind: 'removed' as const, first: line.number, last: line.number - 1, old };
+  }
 
   return { kind, first: line.number, last: doc.lineAt(to).number, old };
 };

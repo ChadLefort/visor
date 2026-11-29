@@ -36,8 +36,9 @@ export const readContent = async <C extends object>(path: string, check: (text: 
 
     const info = await stat(real);
 
-    if (!info.isFile() || info.size > DEFINITION_FILE_LIMIT)
+    if (!info.isFile() || info.size > DEFINITION_FILE_LIMIT) {
       return { writable: false, text: '', error: info.isFile() ? TOO_LARGE : "It isn't a file." };
+    }
 
     const text = await readFile(real, 'utf8');
 
@@ -60,8 +61,9 @@ export const entriesOf = async (directory: string) => {
 export const distinctFolders = async <F extends { path: string }>(folders: F[]) => {
   const upper = new Map<string, F>();
 
-  for (const folder of folders)
+  for (const folder of folders) {
     upper.set(await realpath(folder.path).catch(() => folder.path), folder);
+  }
 
   return folders.filter((folder) => [...upper.values()].includes(folder));
 };
@@ -88,18 +90,21 @@ const taken = async (directory: string, name: string, except?: string) =>
 
 /** A file that's there, and Markdown: never a link that leads a save to some other file. */
 export const requireFile = async (path: string, name: string) => {
-  if (!(await lstat(path).catch(() => undefined)))
+  if (!(await lstat(path).catch(() => undefined))) {
     throw new RequestError('not-found', `${name}.md isn't in that folder any more.`);
+  }
 
-  if (extname(await realpath(path).catch(() => path)) !== '.md')
+  if (extname(await realpath(path).catch(() => path)) !== '.md') {
     throw new RequestError('invalid-request', NOT_MARKDOWN);
+  }
 };
 
 export const createFile = async (directory: string, name: string, text: string) => {
   await mkdir(directory, { recursive: true });
 
-  if (await taken(directory, name))
+  if (await taken(directory, name)) {
     throw new RequestError('invalid-request', `${name} is already in that folder.`);
+  }
 
   await writeFile(join(directory, `${name}.md`), text, { flag: 'wx' });
 };
@@ -108,8 +113,9 @@ export const createFile = async (directory: string, name: string, text: string) 
 export const renameFile = async (path: string, to: string) => {
   const directory = dirname(path);
 
-  if (await taken(directory, to, basename(path, '.md')))
+  if (await taken(directory, to, basename(path, '.md'))) {
     throw new RequestError('invalid-request', `${to} is already in that folder.`);
+  }
 
   await rename(path, join(directory, `${to}.md`));
 };

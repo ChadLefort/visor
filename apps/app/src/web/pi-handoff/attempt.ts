@@ -1,8 +1,4 @@
-import {
-  type PiForkInput,
-  type PiForkPreparation,
-  type PiForkResult,
-} from '@visor/shared/pi-handoff';
+import type { PiForkInput, PiForkPreparation, PiForkResult } from '@visor/shared/pi-handoff';
 
 export type PiForkAttempt = { request?: PiForkInput; result?: PiForkResult };
 
@@ -17,8 +13,9 @@ export const refreshPiForkAttempt = async (
   reprepare: () => Promise<PiForkPreparation>,
   newRequestId: () => string,
 ) => {
-  if (!canRefreshPiForkAttempt(attempt))
+  if (!canRefreshPiForkAttempt(attempt)) {
     throw new Error('Only a verified pre-effect rejection permits a new fork request.');
+  }
 
   const preparation = await reprepare();
 

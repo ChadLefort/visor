@@ -5,17 +5,19 @@ import {
   DEFAULT_WORKFLOW_NAME,
   effectiveStages,
   fallbackStageName,
-  type NamedWorkflow,
   namedWorkflows,
   SHIPPED_WORKFLOWS,
   STAGE_ID_LIMIT,
-  type StageLane,
   stageLanes,
-  type WorkflowConfig,
   WorkflowConfigSchema,
-  type WorkflowSettings,
   WorkflowsSchema,
-  type WorkflowStage,
+} from '@visor/shared/workflow-config';
+import type {
+  NamedWorkflow,
+  StageLane,
+  WorkflowConfig,
+  WorkflowSettings,
+  WorkflowStage,
 } from '@visor/shared/workflow-config';
 import * as z from 'zod/mini';
 
@@ -225,8 +227,9 @@ const workflowTitle = (input: unknown, index: number) => {
 const ownLabel = (path: readonly PropertyKey[], input: unknown) => {
   const [field, index, detail] = path;
 
-  if (field === 'stages' && typeof index === 'number')
+  if (field === 'stages' && typeof index === 'number') {
     return `${stageTitle(input, index)} ${STAGE_FIELDS[String(detail)] ?? 'settings'}`;
+  }
 
   return FIELDS[`${String(field)}.${String(index)}`] ?? FIELDS[String(field)];
 };
@@ -479,7 +482,7 @@ export const setStageKind = (stages: readonly StageDraft[], id: string, kind: St
 
       return {
         ...rest,
-        ...(kind ? { kind } : { ...(council ? { council } : {}) }),
+        ...(kind ? { kind } : council ? { council } : {}),
         ...(kind === 'runs' && handsBackAfter ? { handsBackAfter } : {}),
       };
     }),

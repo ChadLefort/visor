@@ -1,13 +1,15 @@
 import { afterEach, expect, it } from 'bun:test';
 
-import { configure, getConfig, type LogRecord } from '@logtape/logtape';
+import { configure, getConfig } from '@logtape/logtape';
+import type { LogRecord } from '@logtape/logtape';
 import type { CiIdentity, CiJobsView, CiLogView, CiView } from '@visor/shared/ci/view';
 import { Hono } from 'hono';
 
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { mountRoutes } from '~/lib/http/routes.fixture';
 
-import { CiViewError, createCiViewService } from './ci-view';
+import type { createCiViewService } from './ci-view';
+import { CiViewError } from './ci-view';
 import { createTicketCiRoutes } from './ticket-ci-route';
 
 const identity: CiIdentity = {
@@ -143,8 +145,9 @@ it('dispatches only explicit bound read routes and rejects arbitrary selectors, 
 
   const count = f.calls.length;
 
-  for (const id of ['0', '-1', '1.2', '01', '1e2', '9007199254740992', '--web', 'NaN'])
+  for (const id of ['0', '-1', '1.2', '01', '1e2', '9007199254740992', '--web', 'NaN']) {
     expect((await f.read(`ci/runs/${id}/jobs`)).status).toBe(400);
+  }
 
   for (const query of [
     '?repo=other/repo',
@@ -154,8 +157,9 @@ it('dispatches only explicit bound read routes and rejects arbitrary selectors, 
     '?refresh=1&command=whoami',
     '?cursor=1',
     '?section=step-1',
-  ])
+  ]) {
     expect((await f.read('ci/runs/7/jobs/9/log', query)).status).toBe(400);
+  }
 
   expect((await f.read('links', '?refresh=1')).status).toBe(400);
   expect(f.calls.length).toBe(count);
@@ -191,8 +195,9 @@ it('reads checks for one of the conversation’s pull requests only when named b
     ['ci', '?pull=https%3A%2F%2Fevil.example.com%2Fpull%2F3'],
     ['ci', '?pull=https%3A%2F%2Fgithub.com%2Fexample%2Fsite'],
     ['ci', `${named}&${named.slice(1)}`],
-  ] as const)
+  ] as const) {
     expect((await f.read(action, query)).status).toBe(400);
+  }
 
   expect(f.calls).toHaveLength(3);
 });

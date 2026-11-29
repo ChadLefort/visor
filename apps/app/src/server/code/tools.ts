@@ -2,12 +2,14 @@ import { join } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
 import { StringEnum } from '@earendil-works/pi-ai';
-import { defineTool, type ToolExecutionApi } from '@earendil-works/pi-durable';
+import { defineTool } from '@earendil-works/pi-durable';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { int, obj, opt, str } from '@earendil-works/pi-schema';
 import type { GrepMatch } from '@ff-labs/fff-bun';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
-import { hiddenBy, type SandboxRule } from '~/server/sandbox/rules';
+import { hiddenBy } from '~/server/sandbox/rules';
+import type { SandboxRule } from '~/server/sandbox/rules';
 import { sandboxedConversation } from '~/server/sandbox/tools';
 import { textOutput } from '~/server/tools/text-output';
 
@@ -99,15 +101,18 @@ const grepReport = (
   let text = 'No matches.';
 
   if (matches.length) text = formatMatches(matches);
-  else if (fuzzy.length)
+  else if (fuzzy.length) {
     text = `No exact matches. Closest fuzzy matches:\n\n${formatMatches(fuzzy)}`;
+  }
 
   // FFF stops at the limit or its time budget and hands back a cursor for the rest.
-  if (found.nextCursor)
+  if (found.nextCursor) {
     text = `${text}\n\nStopped before searching every file, so there may be more. Narrow the query or raise the limit.`;
+  }
 
-  if (found.regexFallbackError)
+  if (found.regexFallbackError) {
     text = `Invalid regex, so it was searched as plain text: ${found.regexFallbackError}\n\n${text}`;
+  }
 
   return text;
 };

@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { type Command, useCommands } from '@visor/ui/commands/registry';
+import { useCommands } from '@visor/ui/commands/registry';
+import type { Command } from '@visor/ui/commands/registry';
 import { ListX, RotateCcw, Save, SaveAll } from 'lucide-react';
 import { useState } from 'react';
 import { useStore } from 'zustand';

@@ -4,12 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
-import {
-  MemoryStorage,
-  type PromptInput,
-  type ToolExecutionApi,
-  type ToolRegistration,
-} from '@earendil-works/pi-durable';
+import { MemoryStorage } from '@earendil-works/pi-durable';
+import type { PromptInput, ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
 import { ExtensionControlRefusedError } from '@visor/shared/browser-extension-control';
 import type {
   ExtensionControlAction,
@@ -42,8 +38,9 @@ const apiFor = (sandboxed = false, child = false, missing = false) =>
     snapshot: async (doc: unknown, id: string) => {
       if (doc === ParentDoc && id === 'child') return { owner: 'owner' };
 
-      if (doc === ItemDoc && id === 'owner' && !missing)
+      if (doc === ItemDoc && id === 'owner' && !missing) {
         return { item: { key: 'chat-current', sandboxed } };
+      }
 
       return undefined;
     },
@@ -125,8 +122,9 @@ test('discovery guidance states consent, untrusted output, credential and retry 
     'inspect the page before considering a retry',
     'no automatic retries',
     'Sandboxed runs cannot access connected user tabs',
-  ])
+  ]) {
     expect(guidance).toContain(required);
+  }
 });
 
 test.each(ACTIONS)(
@@ -210,7 +208,7 @@ test.each([
   ['click', { node: '' }],
   ['fill', { node: 'n1', text: 'x'.repeat(4097) }],
   ['scroll', { x: 0.5, y: 0 }],
-  ['scroll', { x: 0, y: 10001 }],
+  ['scroll', { x: 0, y: 10_001 }],
   ['navigate', { url: 'javascript:alert(1)' }],
   ['navigate', { url: 'https://user:secret@example.test/' }],
   ['submit', { node: 'n'.repeat(101) }],
@@ -273,7 +271,7 @@ test('aborted calls never dispatch and aborts during execution are forwarded wit
 });
 
 test.each([
-  { type: 'text', text: 'x'.repeat(100001) },
+  { type: 'text', text: 'x'.repeat(100_001) },
   { type: 'image', mimeType: 'image/png', data: PNG + 'A'.repeat(2_000_000) },
   { type: 'image', mimeType: 'image/jpeg', data: PNG },
   { type: 'image', mimeType: 'image/png', data: PNG.slice(0, -1) + '!' },
@@ -308,7 +306,7 @@ test.each(['signature', 'header', 'truncated', 'zero', 'wide', 'pixels', 'corrup
 
     if (problem === 'zero') bytes.writeUInt32BE(0, 16);
 
-    if (problem === 'wide') bytes.writeUInt32BE(16385, 16);
+    if (problem === 'wide') bytes.writeUInt32BE(16_385, 16);
 
     if (problem === 'pixels') {
       bytes.writeUInt32BE(8192, 16);

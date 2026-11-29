@@ -5,7 +5,8 @@ import type { FC } from 'react';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import { type OpenInPiProps, useEditorHost } from '../host';
+import { useEditorHost } from '../host';
+import type { OpenInPiProps } from '../host';
 import { editorSettings } from '../settings/store';
 import { EditorIcon } from './EditorIcon';
 import { useEditorLaunch } from './useEditorLaunch';

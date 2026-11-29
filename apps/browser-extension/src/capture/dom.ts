@@ -28,8 +28,9 @@ export const installDomCapture = () => {
         style.maskImage !== 'none' ||
         style.filter !== 'none' ||
         style.contentVisibility === 'hidden'
-      )
+      ) {
         return null;
+      }
 
       if (current !== document.documentElement) {
         const rect = current.getBoundingClientRect();
@@ -77,8 +78,9 @@ export const prepareDomCapture = async (
     result?.frameId !== 0 ||
     !result.documentId ||
     (documentId && result.documentId !== documentId)
-  )
+  ) {
     throw new Error('The source document changed.');
+  }
 
   return result.documentId;
 };

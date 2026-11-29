@@ -6,7 +6,8 @@ import { Button, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { ChevronDown, UserMinus, UserRound } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import {
   Autocomplete,
   DialogTrigger,
@@ -22,15 +23,14 @@ import { useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 import {
   applyAssignee,
   applyStatus,
-  type AssigneeChange,
   assigneeChanges,
   AssigneeChangeSchema,
   confirmIssueChange,
   rereadIssue,
-  type StatusChange,
   statusChanges,
   StatusChangeSchema,
 } from './issue-changes';
+import type { AssigneeChange, StatusChange } from './issue-changes';
 import { JiraStatusDot } from './JiraStatus';
 import { PersonAvatar } from './PersonAvatar';
 import { assignableOptions, issueOptions, issues, transitionsOptions } from './queries';
@@ -118,7 +118,7 @@ export const StatusMenu: FC<{ issue: JiraIssueDetail }> = ({ issue: reported }) 
             onAction={(id) => {
               const item = choices.find((choice) => choice.id === id);
 
-              if (item)
+              if (item) {
                 push({
                   key: issue.key,
                   id: item.id,
@@ -126,6 +126,7 @@ export const StatusMenu: FC<{ issue: JiraIssueDetail }> = ({ issue: reported }) 
                   status: item.status,
                   ...(item.statusCategory ? { statusCategory: item.statusCategory } : {}),
                 });
+              }
             }}
             renderEmptyState={() => <p className="picker-note">{note}</p>}
           >
@@ -194,14 +195,14 @@ const AssigneeSearch: FC<{
         items={query.trim() ? found : [...quick, ...found]}
         onAction={(id) => {
           if (id === 'none') onPick(null);
-          else if (id === 'me')
+          else if (id === 'me') {
             onPick(
               people.data?.find((person) => person.accountId === issue.viewer) ?? {
                 accountId: issue.viewer,
                 name: 'You',
               },
             );
-          else {
+          } else {
             const picked = found.find((choice) => choice.id === id);
 
             if (picked) onPick(picked.person);

@@ -1,8 +1,10 @@
-import { FRAME_ICONS, type FrameIconName } from '@visor/shared/frame-icons';
+import { FRAME_ICONS } from '@visor/shared/frame-icons';
+import type { FrameIconName } from '@visor/shared/frame-icons';
 
 import { drawGlyph } from './draw-glyph';
 import { Glyph } from './Glyph';
-import { Icon, type IconName } from './Icon';
+import { Icon } from './Icon';
+import type { IconName } from './Icon';
 
 /**
  * An icon the owner picked for a tab or card in Settings, from the shared set, drawn as `Icon`

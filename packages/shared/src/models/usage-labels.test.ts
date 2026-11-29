@@ -31,8 +31,9 @@ it('does not guess reset dates from malformed, impossible or missing labels', ()
     '10-24 13:00 PM',
     '10-24 9:60 AM',
     '10-24 9:47 AM UTC',
-  ])
+  ]) {
     expect(usageResetDate(label)).toBeUndefined();
+  }
 });
 
 it('says when extra usage credits renew instead of an unknown reset', () => {
@@ -59,15 +60,17 @@ it('says how old stale limits are, from when they were read', () => {
     [3600, 'Couldn’t refresh, showing limits from 1 hr ago'],
     [86_400, 'Couldn’t refresh, showing limits from 1 day ago'],
     [3 * 86_400, 'Couldn’t refresh, showing limits from 3 days ago'],
-  ] as const)
+  ] as const) {
     expect(usageStaleLabel(observed, now + seconds * 1000)).toBe(label);
+  }
 });
 
 it('claims no age for stale limits whose read time is unknown', () => {
   const now = Date.parse('2026-10-17T12:00:00.000Z');
 
-  for (const value of [null, undefined, '', 'invalid', '2026', '10/17/2026'])
+  for (const value of [null, undefined, '', 'invalid', '2026', '10/17/2026']) {
     expect(usageStaleLabel(value, now)).toBe('Couldn’t refresh, showing older limits');
+  }
 
   expect(usageStaleLabel('2026-10-17T12:00:00.000Z', Number.NaN)).toBe(
     'Couldn’t refresh, showing older limits',

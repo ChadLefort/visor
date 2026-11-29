@@ -80,7 +80,7 @@ const Fixture = () => {
 
 const element = document.getElementById('root');
 
-if (element)
+if (element) {
   createRoot(element).render(
     <PreferencesProvider>
       <QueryClientProvider client={new QueryClient()}>
@@ -88,3 +88,4 @@ if (element)
       </QueryClientProvider>
     </PreferencesProvider>,
   );
+}

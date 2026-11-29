@@ -1,6 +1,7 @@
 import { json } from '~/lib/http/response.server';
 
-import { type Attempts, passwordAttempt, tooManyAttempts } from './attempts';
+import { passwordAttempt, tooManyAttempts } from './attempts';
+import type { Attempts } from './attempts';
 import type { ProfileAuthentication } from './service';
 
 export const confirmPassword = async (
@@ -16,11 +17,13 @@ export const confirmPassword = async (
 
   const outcome = await auth.checkPassword(password, signal);
 
-  if (outcome === 'unset')
+  if (outcome === 'unset') {
     return json(409, { error: 'Set an owner password before adding another way to sign in.' });
+  }
 
-  if (outcome === 'incorrect')
+  if (outcome === 'incorrect') {
     return json(401, { code: 'incorrect-password', error: 'Password is incorrect.' });
+  }
 
   attempts.forget(key);
 

@@ -13,8 +13,8 @@ import {
   defineExtension,
   Harness,
   MemoryStorage,
-  type TaskId,
 } from '@earendil-works/pi-durable';
+import type { TaskId } from '@earendil-works/pi-durable';
 import { startedChat } from '@visor/shared/chats';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import {
@@ -27,7 +27,8 @@ import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import { toolOutputText } from '@visor/shared/tool-output';
-import { type LinkedWaiting, needsOwner } from '@visor/shared/types';
+import { needsOwner } from '@visor/shared/types';
+import type { LinkedWaiting } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createApiHandler } from '~/server/api';
@@ -137,7 +138,7 @@ const scriptModel = (results: string[], woken: string[], requests: ModelRequest[
             });
       }
 
-      if (handTo)
+      if (handTo) {
         return fauxAssistantMessage(
           fauxToolCall('start_chat', {
             prompt: BRIEF,
@@ -146,19 +147,22 @@ const scriptModel = (results: string[], woken: string[], requests: ModelRequest[
           }),
           { stopReason: 'toolUse' },
         );
+      }
 
-      if (checkOn)
+      if (checkOn) {
         return fauxAssistantMessage(
           fauxToolCall('start_chat', { prompt: 'How is it going?', chat: checkOn }),
           { stopReason: 'toolUse' },
         );
+      }
 
       if (said(last) === 'And the views?') return fauxAssistantMessage('Views are fine.');
 
-      if (said(last) === 'Split it off')
+      if (said(last) === 'Split it off') {
         return fauxAssistantMessage(fauxToolCall('start_chat', { prompt: 'Look at the logs.' }), {
           stopReason: 'toolUse',
         });
+      }
 
       return fauxAssistantMessage(
         first.startsWith(BRIEF) ? 'Audit done: 3 tables need indexes.' : 'Noted.',
@@ -1256,8 +1260,9 @@ test('a chat carries on a chat it started on another instance, which lists them 
   const { app, owner, owned, sent } = await fixture((url, body) => {
     const { continue: carried } = (body ?? {}) as { continue?: string };
 
-    if (url === `${MAC}${LINK_CHAT_PATH}`)
+    if (url === `${MAC}${LINK_CHAT_PATH}`) {
       return { key: carried ?? `chat-remote-${++started}`, summary: BRIEF };
+    }
 
     if (url === `${MAC}${LINK_CHATS_PATH}`) return offline ? undefined : states;
 

@@ -58,12 +58,13 @@ it('folds the runs under their orchestrator in Needs you, open while one waits, 
 
   const sidebar = document.querySelector<HTMLElement>(SIDEBAR);
 
-  for (const run of ['Update the loader tests', 'Split the loader into modules'])
+  for (const run of ['Update the loader tests', 'Split the loader into modules']) {
     expect(
       within(sidebar ?? document.body)
         .getAllByRole('row')
         .filter((row) => row.querySelector('.ticket-summary')?.textContent === run),
     ).toHaveLength(1);
+  }
 });
 
 it('folds and unfolds the runs with the pill, and a run row opens the run', async () => {

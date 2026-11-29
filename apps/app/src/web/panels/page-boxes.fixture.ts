@@ -20,19 +20,22 @@ export const pageBoxes = <Part extends string>(
   );
 
 export const settledOn = (actual: unknown, expected: unknown): unknown => {
-  if (typeof actual === 'number' && typeof expected === 'number')
+  if (typeof actual === 'number' && typeof expected === 'number') {
     return Math.abs(actual - expected) <= 1 ? expected : actual;
+  }
 
-  if (Array.isArray(actual) && Array.isArray(expected))
+  if (Array.isArray(actual) && Array.isArray(expected)) {
     return actual.map((item, index) => settledOn(item, expected[index]));
+  }
 
-  if (actual && expected && typeof actual === 'object' && typeof expected === 'object')
+  if (actual && expected && typeof actual === 'object' && typeof expected === 'object') {
     return Object.fromEntries(
       Object.entries(actual).map(([key, value]) => [
         key,
         settledOn(value, (expected as Record<string, unknown>)[key]),
       ]),
     );
+  }
 
   return actual;
 };

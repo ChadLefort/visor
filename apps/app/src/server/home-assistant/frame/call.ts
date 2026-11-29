@@ -32,8 +32,9 @@ const targetTemperature = (
   const min = limit(attributes.min_temp);
   const max = limit(attributes.max_temp);
 
-  if ((min !== undefined && temperature < min) || (max !== undefined && temperature > max))
+  if ((min !== undefined && temperature < min) || (max !== undefined && temperature > max)) {
     throw invalid(`Choose a temperature from ${min ?? 'its lowest'} to ${max ?? 'its highest'}.`);
+  }
 
   return temperature;
 };
@@ -48,13 +49,15 @@ const climateData = (service: Service, data: Data, attributes: Record<string, un
 
       return { hvac_mode: data.mode };
     case 'set_fan_mode':
-      if (!listed(attributes, 'fan_modes', data.mode))
+      if (!listed(attributes, 'fan_modes', data.mode)) {
         throw invalid('Choose one of its fan modes.');
+      }
 
       return { fan_mode: data.mode };
     default:
-      if (!listed(attributes, 'preset_modes', data.mode))
+      if (!listed(attributes, 'preset_modes', data.mode)) {
         throw invalid('Choose one of its presets.');
+      }
 
       return { preset_mode: data.mode };
   }
@@ -65,8 +68,9 @@ const climateData = (service: Service, data: Data, attributes: Record<string, un
 const coverPosition = (position: number | undefined, what: string) => {
   if (position === undefined) throw invalid(`Send the ${what} to move to.`);
 
-  if (!Number.isInteger(position) || position > 100)
+  if (!Number.isInteger(position) || position > 100) {
     throw invalid(`Choose a ${what} from 0 to 100.`);
+  }
 
   return position;
 };
@@ -93,13 +97,15 @@ const fanData = (service: Service, data: Data, attributes: Record<string, unknow
 
       return { oscillating: data.oscillating };
     case 'set_direction':
-      if (data.mode !== 'forward' && data.mode !== 'reverse')
+      if (data.mode !== 'forward' && data.mode !== 'reverse') {
         throw invalid('Choose forward or reverse.');
+      }
 
       return { direction: data.mode };
     case 'set_preset_mode':
-      if (!listed(attributes, 'preset_modes', data.mode))
+      if (!listed(attributes, 'preset_modes', data.mode)) {
         throw invalid('Choose one of its presets.');
+      }
 
       return { preset_mode: data.mode };
     default:
@@ -109,8 +115,9 @@ const fanData = (service: Service, data: Data, attributes: Record<string, unknow
 
 // An alarm takes a code only when it has a keypad's.
 const alarmData = (data: Data, attributes: Record<string, unknown>) => {
-  if (data.code !== undefined && attributes.code_format !== 'number')
+  if (data.code !== undefined && attributes.code_format !== 'number') {
     throw invalid("It doesn't take a code from the keypad.");
+  }
 
   return data.code === undefined ? {} : { code: data.code };
 };
@@ -241,8 +248,9 @@ export const createConfirmations = (ttlMs = 30_000, now: () => number = Date.now
 
       pending.delete(token);
 
-      if (!found || found.expires <= now() || found.binding !== bindingOf(call))
+      if (!found || found.expires <= now() || found.binding !== bindingOf(call)) {
         throw new RequestError('stale', 'That confirmation is no longer good. Ask again.');
+      }
     },
   };
 };

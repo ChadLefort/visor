@@ -8,20 +8,10 @@ import { codeFileOptions, codeKeys, codeTreeOptions, replaceInCodeFiles } from '
 import { noteOwnWrite } from '../review/baselines';
 import type { GrepMode } from './FinderParts';
 import type { GrepChoices } from './GrepFilters';
-import {
-  applyReplace,
-  outcomeText,
-  type ReplaceAccess,
-  type ReplaceOutcome,
-  undoReplace,
-} from './replace-apply';
-import {
-  countMatches,
-  type FilePick,
-  pickedFiles,
-  replaceRows,
-  toggledExclusions,
-} from './replace-plan';
+import { applyReplace, outcomeText, undoReplace } from './replace-apply';
+import type { ReplaceAccess, ReplaceOutcome } from './replace-apply';
+import { countMatches, pickedFiles, replaceRows, toggledExclusions } from './replace-plan';
+import type { FilePick } from './replace-plan';
 
 type ReplaceOptions = {
   folder?: string;

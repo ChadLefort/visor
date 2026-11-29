@@ -27,7 +27,7 @@ const Heading = () => {
   return <ConnectedTab conversationKey={key} />;
 };
 
-if (root)
+if (root) {
   createRoot(root).render(
     <PreferencesProvider>
       <QueryClientProvider client={client}>
@@ -35,3 +35,4 @@ if (root)
       </QueryClientProvider>
     </PreferencesProvider>,
   );
+}

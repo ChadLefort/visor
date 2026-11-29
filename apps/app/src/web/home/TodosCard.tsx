@@ -4,7 +4,8 @@ import { groupTodos } from '@visor/shared/todo-groups';
 import type { Todo } from '@visor/shared/todo-list';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ListChecks } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import { QuickCapture } from '~/web/todos/QuickCapture';
 import { dueLabel } from '~/web/todos/todo-dates';

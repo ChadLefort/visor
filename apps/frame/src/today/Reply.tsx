@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import { type Align, type Block, type Inline, parseMarkdown } from './markdown';
+import { parseMarkdown } from './markdown';
+import type { Align, Block, Inline } from './markdown';
 
 // A reply's looks are inline, in `em` so they follow the reply's size at the owner's scale: the
 // frame's stylesheets are at their budget. The native frame draws the same sizes in

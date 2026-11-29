@@ -1,12 +1,14 @@
 import { defineTool } from '@earendil-works/pi-durable';
 import { obj, str } from '@earendil-works/pi-schema';
-import { COUNCIL_TEXT_LIMIT, type CouncilOutcome } from '@visor/shared/council';
+import { COUNCIL_TEXT_LIMIT } from '@visor/shared/council';
+import type { CouncilOutcome } from '@visor/shared/council';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
 import { refuseSubagent } from '~/server/workflow/primary-only';
 
 import { proposeCouncil } from './proposal';
-import { conversationSources, type CouncilDependencies } from './sources';
+import { conversationSources } from './sources';
+import type { CouncilDependencies } from './sources';
 
 const REFUSALS: Record<Exclude<CouncilOutcome, 'proposed'>, (name: string) => string> = {
   missing: (name) => `${name} isn't one of the owner's councils that can run.`,
@@ -34,8 +36,9 @@ export const createProposeCouncilTool = (dependencies: CouncilDependencies) =>
       const sources = await conversationSources(dependencies, api.conversationId);
       const runnable = sources.councils.filter((council) => council.lineup);
 
-      if (!runnable.length)
+      if (!runnable.length) {
         throw new Error('The owner has no councils this conversation can run. Say so.');
+      }
 
       const outcome = await proposeCouncil(
         dependencies,
@@ -45,10 +48,11 @@ export const createProposeCouncilTool = (dependencies: CouncilDependencies) =>
         sources,
       );
 
-      if (outcome !== 'proposed')
+      if (outcome !== 'proposed') {
         throw new Error(
           `${REFUSALS[outcome](args.council)} Its councils: ${runnable.map((council) => council.name).join(', ')}.`,
         );
+      }
 
       return {
         output: [

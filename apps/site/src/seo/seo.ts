@@ -67,4 +67,5 @@ export const articleLd = (page: { title: string; description?: string; pathname:
 });
 
 /** JSON for a script tag: a `<` in a title can't close the tag early. */
-export const ldJson = (data: readonly object[]) => JSON.stringify(data).replaceAll('<', '\\u003c');
+export const ldJson = (data: readonly object[]) =>
+  JSON.stringify(data).replaceAll('<', String.raw`\u003c`);

@@ -2,7 +2,8 @@ import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { BUILD, VISOR } from './build';
-import { measured, type Metric } from './metrics';
+import { measured } from './metrics';
+import type { Metric } from './metrics';
 
 const COMMANDS = {
   '--version': { args: ['--version'], input: false },

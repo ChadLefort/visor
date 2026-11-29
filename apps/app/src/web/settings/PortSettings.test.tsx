@@ -4,7 +4,8 @@ import { expect, it } from 'bun:test';
 import { fireEvent, screen } from '@testing-library/react';
 import type { SettingsValues } from '@visor/shared/settings';
 import { renderComponent } from '@visor/testing/render.fixture';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import { settingsFixture } from './fixtures.test-utils';
 import { PortSettings } from './PortSettings';

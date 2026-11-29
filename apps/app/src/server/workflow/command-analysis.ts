@@ -202,8 +202,9 @@ export const rerunTargets = (script: string): RerunTarget[] => {
 
       if (placeholders) return target;
 
-      if (named?.[1] && named[2] && NAME.test(named[1]) && NAME.test(named[2]))
+      if (named?.[1] && named[2] && NAME.test(named[1]) && NAME.test(named[2])) {
         return { ...target, repo: `${named[1]}/${named[2]}` };
+      }
 
       // `repositories/<id>/`, a variable or anything else the lookup can't name.
       return { ...target, unknown: true };
@@ -221,8 +222,9 @@ type ScriptPush = { dir: string | undefined; checkedOut: boolean; targets: strin
 const movedTo = (dir: string | undefined, name: string, args: string[]) => {
   const [target] = args.filter((arg) => arg === '-' || !arg.startsWith('-'));
 
-  if (name === 'popd' || target === '-' || (name === 'pushd' && target === undefined))
+  if (name === 'popd' || target === '-' || (name === 'pushd' && target === undefined)) {
     return undefined;
+  }
 
   return dir === undefined ? undefined : resolve(dir, expandHome(target ?? '~'));
 };
@@ -241,7 +243,7 @@ export const scriptPushes = (script: string, cwd: string) => {
 
     if (['cd', 'pushd', 'popd'].includes(name)) dir = movedTo(dir, name, args);
 
-    if (git?.subcommand === 'push')
+    if (git?.subcommand === 'push') {
       pushes.push({
         dir:
           dir === undefined || movesFolder(words.slice(0, commandStart(words)))
@@ -250,6 +252,7 @@ export const scriptPushes = (script: string, cwd: string) => {
         checkedOut: pushesCheckedOut(git.args),
         targets: pushWords(git.args).map(pushTarget),
       });
+    }
   }
 
   return pushes;
@@ -289,8 +292,9 @@ const gitUnreadable = (args: string[]) => {
   if (
     options.some((option) => /alias\./i.test(option)) ||
     (has(options, '-c', '--config-env') && options.some(expands))
-  )
+  ) {
     return 'a git alias';
+  }
 
   if (subcommand !== undefined && dynamic(subcommand)) return ARGS_UNKNOWN;
 
@@ -339,20 +343,23 @@ const unreadableCommand = (words: string[]) => {
   if (
     wrappers.some((word) => toolName(word) === 'env') &&
     wrappers.some((word) => /^-[a-zA-Z]*S/.test(word) || has([word], '--split-string'))
-  )
+  ) {
     return 'env to split a string into a command';
+  }
 
   if (!name) return undefined;
 
   if (name !== '[' && dynamic(name)) return NAME_UNKNOWN;
 
-  if (['eval', 'source', '.'].includes(name) && args.some(dynamic))
+  if (['eval', 'source', '.'].includes(name) && args.some(dynamic)) {
     return `${name} on a variable or substitution`;
+  }
 
   if (name === 'alias' && args.some((arg) => arg.includes('='))) return 'an alias';
 
-  if (SHELLS.has(tool) && shellInput(args) === 'input')
+  if (SHELLS.has(tool) && shellInput(args) === 'input') {
     return 'a shell that reads its script from input';
+  }
 
   if (DIALECT_SHELLS.has(tool) || FOREIGN_SHELLS.has(tool)) {
     const problem = dialectProblem(tool, args);

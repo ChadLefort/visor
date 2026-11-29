@@ -38,8 +38,9 @@ export const agentMessage = (refusal: PaneRefusal, host: string, operation: Pane
 };
 
 export const ownerMessage = (refusal: PaneRefusal) => {
-  if (refusal.code === 'off')
+  if (refusal.code === 'off') {
     return "The other computer doesn't let linked instances use its browser pane yet. Turn that on in its Settings, Browser.";
+  }
 
   if (refusal.code === 'pane-missing') return PANE_MISSING;
 

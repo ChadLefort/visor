@@ -1,7 +1,8 @@
 import { realpath } from 'node:fs/promises';
 
 import { sharedProfilePaths } from '~/server/database/profile-paths';
-import { type BackendClient, connectBackend } from '~/server/local-backend/control';
+import { connectBackend } from '~/server/local-backend/control';
+import type { BackendClient } from '~/server/local-backend/control';
 import { homeDirectory } from '~/server/runtime/home';
 
 import { createBrowserHandoff } from './launch/browser-handoff';

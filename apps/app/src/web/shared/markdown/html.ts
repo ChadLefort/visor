@@ -2,7 +2,8 @@ import type { ParseOptions } from '@tanstack/markdown';
 import { renderHtml } from '@tanstack/markdown/html';
 import { fromHtmlIsomorphic } from 'hast-util-from-html-isomorphic';
 import { defaultSchema, sanitize } from 'hast-util-sanitize';
-import { type Components, toJsxRuntime } from 'hast-util-to-jsx-runtime';
+import { toJsxRuntime } from 'hast-util-to-jsx-runtime';
+import type { Components } from 'hast-util-to-jsx-runtime';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 
 const { source: _source, ...attributes } = defaultSchema.attributes ?? {};

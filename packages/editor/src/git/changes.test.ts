@@ -2,15 +2,8 @@ import { expect, test } from 'bun:test';
 
 import { EditorState, Text } from '@codemirror/state';
 
-import {
-  changeAt,
-  changeFrom,
-  findChanges,
-  type GitChange,
-  headLineOf,
-  markLine,
-  revertChange,
-} from './changes';
+import { changeAt, changeFrom, findChanges, headLineOf, markLine, revertChange } from './changes';
+import type { GitChange } from './changes';
 import { splitLines } from './lines';
 
 const lines = (text: string) => text.split('');
@@ -45,14 +38,14 @@ test('keeps separate changes apart, however far apart they are', () => {
 });
 
 test('too many differences read as one change, not a stall', () => {
-  const head = Array.from({ length: 5_000 }, (_, index) => `old ${index}`);
-  const now = Array.from({ length: 5_000 }, (_, index) => `new ${index}`);
+  const head = Array.from({ length: 5000 }, (_, index) => `old ${index}`);
+  const now = Array.from({ length: 5000 }, (_, index) => `new ${index}`);
   const started = performance.now();
 
   expect(findChanges(['same', ...head, 'end'], ['same', ...now, 'end'])).toEqual([
-    { kind: 'changed', first: 2, last: 5_001, old: head },
+    { kind: 'changed', first: 2, last: 5001, old: head },
   ]);
-  expect(performance.now() - started).toBeLessThan(2_000);
+  expect(performance.now() - started).toBeLessThan(2000);
 });
 
 const revertAll = (text: string, changes: readonly GitChange[]) => {
@@ -73,7 +66,7 @@ test('changes keep the same lines on both sides, and reverting them all gets HEA
 
   const sample = () => Array.from({ length: random(14) }, () => 'abcd'.charAt(random(4)));
 
-  for (let round = 0; round < 3_000; round += 1) {
+  for (let round = 0; round < 3000; round += 1) {
     const head = sample();
     const now = sample();
     const changes = findChanges(head, now);
@@ -83,8 +76,9 @@ test('changes keep the same lines on both sides, and reverting them all gets HEA
     expect(head.length - removed).toBe(now.length - added);
 
     // An empty file is still one blank line, in the editor and in `split`.
-    if (head.length && now.length)
+    if (head.length && now.length) {
       expect(revertAll(now.join('\n'), changes).toString()).toBe(head.join('\n'));
+    }
   }
 });
 
@@ -116,8 +110,9 @@ test('a revert puts lines back wherever they were, with or without a last line b
     ['a\nb\n', 'X\na\nb\n'],
     ['a\n', ''],
     ['', 'a\nb\n'],
-  ] as const)
+  ] as const) {
     expect(revert(head, now)).toBe(head);
+  }
 });
 
 test('a line finds the change marked on it, and a removal marks the line above', () => {

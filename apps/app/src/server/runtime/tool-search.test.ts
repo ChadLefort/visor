@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import {
-  createRegistry,
-  defineExtension,
-  defineTool,
-  type ToolExecutionApi,
-  type ToolExecutionResult,
-} from '@earendil-works/pi-durable';
+import { createRegistry, defineExtension, defineTool } from '@earendil-works/pi-durable';
+import type { ToolExecutionApi, ToolExecutionResult } from '@earendil-works/pi-durable';
 import { obj } from '@earendil-works/pi-schema';
 
 import { createConnectedTabExtension } from '~/server/browser-extension/tools';

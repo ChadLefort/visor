@@ -1,12 +1,8 @@
-import {
-  type InfiniteData,
-  infiniteQueryOptions,
-  type QueryClient,
-  useQueries,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { infiniteQueryOptions, useQueries, useQueryClient } from '@tanstack/react-query';
+import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
-import { recentTodo, type Todo, TODO_LOOKUP_MAX, type TodoPage } from '@visor/shared/todo-list';
+import { recentTodo, TODO_LOOKUP_MAX } from '@visor/shared/todo-list';
+import type { Todo, TodoPage } from '@visor/shared/todo-list';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import { useEffect, useRef } from 'react';
@@ -45,8 +41,9 @@ export const useTodoLookup = (
   const missing = carried ? [...new Set(ids)].filter((id) => !listed.has(id)).sort() : [];
   const chunks: string[][] = [];
 
-  for (let start = 0; start < missing.length; start += TODO_LOOKUP_MAX)
+  for (let start = 0; start < missing.length; start += TODO_LOOKUP_MAX) {
     chunks.push(missing.slice(start, start + TODO_LOOKUP_MAX));
+  }
 
   return useQueries({
     queries: chunks.map((chunk) => ({
@@ -93,11 +90,13 @@ const intoPages = (pages: DonePages, todo: Todo | undefined, id: string): DonePa
   return {
     ...pages,
     pages: pages.pages.map((page, index) => {
-      if (!todo?.completedAt)
+      if (!todo?.completedAt) {
         return { ...page, items: page.items.filter((item) => item.id !== id) };
+      }
 
-      if (listed)
+      if (listed) {
         return { ...page, items: page.items.map((item) => (item.id === id ? todo : item)) };
+      }
 
       return index === 0 ? { ...page, items: [todo, ...page.items] } : page;
     }),

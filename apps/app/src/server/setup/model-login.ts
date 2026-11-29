@@ -1,15 +1,14 @@
 import type { AuthEvent, AuthInteraction, AuthPrompt } from '@earendil-works/pi-ai';
 import { getAgentDir, ModelRuntime, SettingsManager } from '@earendil-works/pi-coding-agent';
 import { PROVIDER_USAGE_FAMILIES, usageAccountLabel } from '@visor/shared/models/provider-usage';
-import {
-  IMAGE_LOGIN,
-  type LoginMethod,
-  type ModelLogin,
-  type ModelLoginProvider,
-  type ModelLoginState,
-  type ModelLoginStatus,
-  type ModelProvider,
-  ProviderIdSchema,
+import { IMAGE_LOGIN, ProviderIdSchema } from '@visor/shared/setup';
+import type {
+  LoginMethod,
+  ModelLogin,
+  ModelLoginProvider,
+  ModelLoginState,
+  ModelLoginStatus,
+  ModelProvider,
 } from '@visor/shared/setup';
 import { ThinkingLevelSchema } from '@visor/shared/types';
 import * as z from 'zod';
@@ -77,13 +76,15 @@ const interaction = (session: Session, signal: AbortSignal): AuthInteraction => 
 
     if (event.type === 'auth_url') update(session, { url: event.url });
 
-    if (event.type === 'device_code')
+    if (event.type === 'device_code') {
       update(session, {
         code: { userCode: event.userCode, verificationUri: event.verificationUri },
       });
+    }
 
-    if (event.type === 'progress' || event.type === 'info')
+    if (event.type === 'progress' || event.type === 'info') {
       update(session, { message: event.message });
+    }
 
     if (event.type === 'info' && event.links?.[0]) update(session, { url: event.links[0].url });
   },
@@ -138,8 +139,9 @@ const piDefault = (
 ): ModelLoginStatus['piDefault'] => {
   const provider = signedIn.find((item) => item.id === defaultProvider);
 
-  if (!provider || !defaultModel || !provider.getModels().some(({ id }) => id === defaultModel))
+  if (!provider || !defaultModel || !provider.getModels().some(({ id }) => id === defaultModel)) {
     return;
+  }
 
   return {
     provider: provider.id,
@@ -222,12 +224,13 @@ const start = async (
       signedIn(provider);
     },
     (error: unknown) => {
-      if (!signal.aborted)
+      if (!signal.aborted) {
         update(session, {
           status: 'failed',
           prompt: undefined,
           error: error instanceof Error ? error.message : 'Sign-in failed.',
         });
+      }
     },
   );
 
@@ -356,8 +359,9 @@ export const createModelLogin = ({
 
       if (!found) throw new Error('This build of Visor signs in elsewhere.');
 
-      if (!methods(found)[method === 'oauth' ? 'oauth' : 'apiKey'])
+      if (!methods(found)[method === 'oauth' ? 'oauth' : 'apiKey']) {
         throw new Error(`${found.name} doesn't sign in that way.`);
+      }
 
       return start(session, models, provider, method, deviceId, controller, signedIn);
     },
@@ -375,8 +379,9 @@ export const createModelLogin = ({
       const stored = (await models.listCredentials()).some((item) => item.providerId === provider);
       const found = models.getProviders().find((item) => item.id === provider);
 
-      if (!stored || !found || signsInElsewhere(found))
+      if (!stored || !found || signsInElsewhere(found)) {
         throw new Error("Visor isn't signed in to that provider.");
+      }
 
       await models.logout(provider);
       // What Pi doesn't hold: a provider's own login, which would otherwise outlive this sign-out.

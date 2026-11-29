@@ -31,10 +31,11 @@ export const assertProjectOwner = async (project: string, workspace: string, run
       .split('\n')
       .filter(Boolean)
       .some((line) => line.slice(line.indexOf('\t') + 1) !== workspace)
-  )
+  ) {
     throw new ManagedError(
       `Another worktree already runs ${project}, or its containers lack this worktree's ${WORKSPACE_LABEL} label (${workspace}). Refusing to change it.`,
     );
+  }
 };
 
 type Lifecycle<Service> = {
@@ -67,8 +68,9 @@ export const lifecycleCommand = async <Service>(
 export const ownCompose = (compose: Record<string, unknown>, workspace: string) => {
   const services = compose.services as Record<string, { labels?: Record<string, string> }>;
 
-  for (const service of Object.values(services))
+  for (const service of Object.values(services)) {
     service.labels = { ...service.labels, [WORKSPACE_LABEL]: workspace };
+  }
 
   return compose;
 };

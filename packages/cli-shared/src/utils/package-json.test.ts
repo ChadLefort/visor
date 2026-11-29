@@ -8,8 +8,9 @@ import { readPackageJson } from './package-json';
 const directories: string[] = [];
 
 afterEach(() => {
-  for (const directory of directories.splice(0))
+  for (const directory of directories.splice(0)) {
     rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 const folder = (manifest?: string) => {

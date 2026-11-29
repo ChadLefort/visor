@@ -1,29 +1,17 @@
-import {
-  AgentDoc,
-  type ConversationId,
-  InboxDoc,
-  LiveDoc,
-  type Tx,
-} from '@earendil-works/pi-durable';
+import { AgentDoc, InboxDoc, LiveDoc } from '@earendil-works/pi-durable';
+import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import { RequestError } from '@visor/shared/responses';
 import {
   hasFinishedResponse,
   hasStages,
   isChat,
-  type Ticket,
   TICKET_KINDS,
   TicketSchema,
-  type TicketStage,
-  type TicketState,
 } from '@visor/shared/types';
-import {
-  fallbackStageName,
-  findStage,
-  stageOutline,
-  type WorkflowConfig,
-  type WorkflowOf,
-} from '@visor/shared/workflow-config';
+import type { Ticket, TicketStage, TicketState } from '@visor/shared/types';
+import { fallbackStageName, findStage, stageOutline } from '@visor/shared/workflow-config';
+import type { WorkflowConfig, WorkflowOf } from '@visor/shared/workflow-config';
 
 import { readPending } from '~/server/antigravity/messages';
 import { ownerQuestion } from '~/server/chats/turn-end';
@@ -32,7 +20,8 @@ import { providerTraits } from '~/server/models/provider-traits';
 import { SplitDoc } from '~/server/orchestration/documents';
 import type { ConversationReuse } from '~/server/runtime/commits';
 import { snapshotMessages, TRANSCRIPT_PAGE } from '~/server/runtime/snapshot/snapshot-messages';
-import { ItemDoc, type StoredItem } from '~/server/workflow/documents';
+import { ItemDoc } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
 import { pullRequestsOf } from '~/server/workflow/pulls';
 import { backgroundAgentsWorking } from '~/server/workflow/subagents/documents';
@@ -146,8 +135,9 @@ const withCompletion = async (tx: Tx, id: ConversationId, item: StoredItem) => {
   // A failed response leaves no message to show, so the provider's error goes on the ticket. It
   // shows even when not idle: a failed run keeps messages queued behind it, and they wait for the
   // owner's next one.
-  if (outcome.status === 'failed')
+  if (outcome.status === 'failed') {
     return { ...ticket, failure: { message: readableProviderError(outcome.error.message), at } };
+  }
 
   if (!idle || outcome.status !== 'completed') return ticket;
 

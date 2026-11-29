@@ -1,18 +1,20 @@
 import {
-  type ConversationId,
   defineExtension,
-  type Extension,
   GenerationTask,
   hook,
-  type JsonObject,
   LiveDoc,
-  type TaskId,
   ToolTask,
 } from '@earendil-works/pi-durable';
-import type { Harness } from '@earendil-works/pi-durable';
+import type {
+  ConversationId,
+  Extension,
+  Harness,
+  JsonObject,
+  TaskId,
+} from '@earendil-works/pi-durable';
 import { isRecord } from '@visor/shared/json-shape';
 
-import { type ErrorReporter, type SpanHandle } from './reporter';
+import type { ErrorReporter, SpanHandle } from './reporter';
 
 type Run = {
   input: number;
@@ -153,7 +155,7 @@ const firstInput = (live: JsonObject) => {
   return typeof input === 'number' ? input : undefined;
 };
 
-const STOPPED = ['aborted', 'reset'];
+const STOPPED = new Set(['aborted', 'reset']);
 
 const failedRun = (live: JsonObject, input: number) => {
   const failure = live.runFailure;
@@ -162,7 +164,7 @@ const failedRun = (live: JsonObject, input: number) => {
     isRecord(failure) &&
     Array.isArray(failure.inputs) &&
     failure.inputs[0] === input &&
-    !STOPPED.includes(String(failure.reason))
+    !STOPPED.has(String(failure.reason))
   );
 };
 
@@ -184,17 +186,20 @@ export const observeRunEnds = (harness: Harness, stats: RunStats) =>
           change.kind !== 'change' ||
           change.record.kind !== LiveDoc.definition.kind ||
           change.conversationId === undefined
-        )
+        ) {
           continue;
+        }
 
         const input = firstInput(change.value);
         const going = stats.inputOf(change.conversationId);
 
-        if (going !== undefined && going !== input)
+        if (going !== undefined && going !== input) {
           stats.runEnded(change.conversationId, failedRun(change.value, going));
+        }
 
-        if (input !== undefined && setsRun(change.ops))
+        if (input !== undefined && setsRun(change.ops)) {
           stats.runStarted(change.conversationId, input);
+        }
       }
     },
     end: () => {},

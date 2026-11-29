@@ -3,7 +3,8 @@ import type { FrameIconName } from '@visor/shared/frame-icons';
 import { tabCards } from '@visor/shared/frame-layout';
 import { Button } from '@visor/ui/controls';
 import { CircleDashed } from 'lucide-react';
-import { type FC, useId } from 'react';
+import { useId } from 'react';
+import type { FC } from 'react';
 import { Dialog, DialogTrigger, Popover } from 'react-aria-components';
 
 import { FrameIcon } from './FrameIcon';

@@ -45,16 +45,17 @@ const setupBackend = (profileStatus: number) => {
     if (pathname === '/api/profile/photo') return new Response(null, { status: 404 });
 
     // Answered, so the rename's session refresh needn't wait out a failed fetch's retry.
-    if (pathname === '/api/session')
+    if (pathname === '/api/session') {
       return Response.json({
         authenticated: true,
         requiresAuth: true,
         owner: { id: 'fixture', name, username: 'fixture' },
       });
+    }
 
     if (pathname === '/api/auth/metadata') return Response.json({ passwordConfigured: true });
 
-    if (pathname === '/api/setup/models')
+    if (pathname === '/api/setup/models') {
       return Response.json({
         providers: [
           {
@@ -67,9 +68,11 @@ const setupBackend = (profileStatus: number) => {
         ],
         models: [],
       });
+    }
 
-    if (pathname === '/api/setup/skills')
+    if (pathname === '/api/setup/skills') {
       return Response.json({ folder: '~/.agents/skills', skills });
+    }
 
     if (pathname === '/api/setup/skills/install') {
       const { names } = await request.json();
@@ -93,8 +96,9 @@ const setupBackend = (profileStatus: number) => {
       });
     }
 
-    if (pathname.startsWith('/api/'))
+    if (pathname.startsWith('/api/')) {
       return Response.json({ error: 'Fixture route unavailable' }, { status: 404 });
+    }
 
     return undefined;
   };
@@ -163,7 +167,7 @@ for (const status of [200, 500]) {
       rename.resolve();
 
       if (status === 200) await waitFor(() => expect(title()).toBe('Make it yours'));
-      else
+      else {
         await waitFor(() =>
           expect(Object.values(toastViews.getState())).toContainEqual(
             expect.objectContaining({
@@ -173,6 +177,7 @@ for (const status of [200, 500]) {
             }),
           ),
         );
+      }
 
       expect(writes).toHaveLength(status === 200 ? 1 : 0);
     } finally {
@@ -187,22 +192,24 @@ for (const step of ['Models', 'Ready']) {
 
     await user.click(await screen.findByRole('button', { name: new RegExp(step) }));
 
-    if (step === 'Models')
+    if (step === 'Models') {
       await waitFor(() => {
         expect(title()).toBe('Connect a model');
         expect(screen.queryByLabelText('Checking model sign-ins')).toBeNull();
       });
-    else
+    } else {
       await waitFor(() =>
         expect(document.querySelector('.setup-summary')?.textContent).toContain('fixture-model'),
       );
+    }
 
     await user.click(next());
     await waitFor(() => expect(writes).toHaveLength(2));
     expect(writes[1]).toMatchObject({ settings: { provider: 'fixture', model: 'fixture-model' } });
 
-    if (step === 'Ready')
+    if (step === 'Ready') {
       expect(writes[1]).toMatchObject({ settings: { setupComplete: true, setupRerun: false } });
+    }
   });
 }
 

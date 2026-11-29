@@ -3,7 +3,8 @@ import type { Conversation } from '@earendil-works/pi-durable';
 import type { AgentChoice } from '@visor/shared/conversation';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
-import { type AgentSettings, type ModelChoice, modelReference } from '@visor/shared/types';
+import { modelReference } from '@visor/shared/types';
+import type { AgentSettings, ModelChoice } from '@visor/shared/types';
 
 import { modelOption } from '~/server/models/agent';
 import { configureModel } from '~/server/models/agent-model';
@@ -27,22 +28,24 @@ export const requireAgentSettings = async (
 
   await state.initialize();
 
-  if (!state.models.getProvider(provider))
+  if (!state.models.getProvider(provider)) {
     throw new RequestError(
       'invalid-request',
       'This provider is not available in this server mode.',
     );
+  }
 
   const available = await state.availableModels(provider);
   const selected = available.find((model) => model.id === settings.modelId);
 
   if (!selected) throw new RequestError('invalid-request', 'Select an available registered model.');
 
-  if (!modelOption(selected).thinkingLevels.includes(settings.thinkingLevel))
+  if (!modelOption(selected).thinkingLevels.includes(settings.thinkingLevel)) {
     throw new RequestError(
       'invalid-request',
       'This model does not support the selected thinking level.',
     );
+  }
 
   return settings;
 };
@@ -63,13 +66,14 @@ export const chosenAgentSettings = async (
 
   const levels = model ? modelOption(model).thinkingLevels : [];
 
-  if (!model || (thinkingLevel && !levels.includes(thinkingLevel)))
+  if (!model || (thinkingLevel && !levels.includes(thinkingLevel))) {
     throw new WorkflowControlError(
       'invalid-request',
       model
         ? `${model.name} can't think at ${thinkingLevel} on this instance.`
         : `${modelReference(provider, modelId)} isn't signed in on this instance.`,
     );
+  }
 
   const level =
     thinkingLevel ??
@@ -88,8 +92,9 @@ export const updateTicketAgentSettings = async (
     const conversation = await findConversation(key);
     const registered = state.models.getModel(settings.provider, settings.modelId);
 
-    if (!registered)
+    if (!registered) {
       throw new RequestError('invalid-request', 'Select an available registered model.');
+    }
 
     const fast = await conversation.commit(async (tx) => {
       const current = await requireItem(tx, conversation.id);

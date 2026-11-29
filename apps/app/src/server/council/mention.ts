@@ -1,12 +1,14 @@
 import { getLogger } from '@logtape/logtape';
-import { COUNCIL_PREFIX, type CouncilChoice, messageIntent } from '@visor/shared/mentions';
+import { COUNCIL_PREFIX, messageIntent } from '@visor/shared/mentions';
+import type { CouncilChoice } from '@visor/shared/mentions';
 import type { SendNote } from '@visor/shared/send-notes';
 
 import type { DefinitionScope } from '~/server/workflow/definition-catalog';
 
 import type { CouncilEntry } from './catalog';
 import { proposeCouncil } from './proposal';
-import { conversationSources, type CouncilDependencies, projectSources } from './sources';
+import { conversationSources, projectSources } from './sources';
+import type { CouncilDependencies } from './sources';
 
 const logger = getLogger(['visor', 'council']);
 
@@ -83,8 +85,9 @@ export const newChatCouncil = async (
 
       // Read from the same councils, only a council already working could refuse it, which a
       // chat that just started has none of.
-      if (proposed !== 'proposed')
+      if (proposed !== 'proposed') {
         logger.warning("A new chat's council card was not shown: {proposed}", { proposed });
+      }
     },
   };
 };

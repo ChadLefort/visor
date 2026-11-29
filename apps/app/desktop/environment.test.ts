@@ -1,10 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import {
-  forgetEnvironmentCopy,
-  FORGOTTEN,
-  type SecretStore,
-} from '../src/server/local-backend/environment-copy';
+import { forgetEnvironmentCopy, FORGOTTEN } from '../src/server/local-backend/environment-copy';
+import type { SecretStore } from '../src/server/local-backend/environment-copy';
 import { memoryStore } from '../src/server/local-backend/environment-copy.fixture';
 import { forgetOnStop, launchEnvironment, launcherStore } from './environment';
 

@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  type MemoryEntryChange,
-  type MemoryKeep,
-  type MemoryOverview,
-  type MemoryReviewInput,
-  type MemorySwitch,
-  MemorySwitchSchema,
+import { MemorySwitchSchema } from '@visor/shared/memory';
+import type {
+  MemoryEntryChange,
+  MemoryKeep,
+  MemoryOverview,
+  MemoryReviewInput,
+  MemorySwitch,
 } from '@visor/shared/memory';
 import { ApiError, call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';

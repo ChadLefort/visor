@@ -4,13 +4,13 @@ import { createMiddleware } from 'hono/factory';
 import * as z from 'zod';
 
 import {
-  type ApiEnv,
   noQuery,
   paramOf,
   parsedBody,
   requestContext,
   stillSignedIn,
 } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import { json } from '~/lib/http/response.server';
 
 import { parseLocalRevision } from './documents';

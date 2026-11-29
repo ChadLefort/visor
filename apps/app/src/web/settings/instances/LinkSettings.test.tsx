@@ -119,7 +119,7 @@ test("restarting a member's backend names it with its badge in the dialog", asyn
     handleRequest: async (request) => {
       const { pathname } = new URL(request.url);
 
-      if (pathname === '/api/link')
+      if (pathname === '/api/link') {
         return Response.json({
           linked: true,
           self: macbook.url,
@@ -127,12 +127,14 @@ test("restarting a member's backend names it with its badge in the dialog", asyn
           members: [{ ...tower, icon: 'server', shortName: 'Twr' }, macbook],
           sync: { todos: false, calendar: false },
         });
+      }
 
-      if (pathname === '/api/link/backends')
+      if (pathname === '/api/link/backends') {
         return Response.json([
           { url: tower.url, backend },
           { url: macbook.url, backend },
         ]);
+      }
 
       return undefined;
     },

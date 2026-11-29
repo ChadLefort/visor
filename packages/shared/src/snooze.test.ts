@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { type SnoozePreset, snoozeTime } from './snooze';
+import { snoozeTime } from './snooze';
+import type { SnoozePreset } from './snooze';
 import cases from './snooze.fixtures.json';
 
 const originalTimezone = process.env.TZ;

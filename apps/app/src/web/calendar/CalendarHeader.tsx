@@ -1,12 +1,15 @@
-import { type CalendarDate, isSameMonth, today } from '@internationalized/date';
+import { isSameMonth, today } from '@internationalized/date';
+import type { CalendarDate } from '@internationalized/date';
 import type { CalendarInfo } from '@visor/shared/calendar-sources';
 import type { Cron } from '@visor/shared/crons';
 import { Button, IconButton, Segment } from '@visor/ui/controls';
 import { ChevronLeft, ChevronRight, PanelRightClose, PanelRightOpen, Plus } from 'lucide-react';
-import { type FC, useRef } from 'react';
+import { useRef } from 'react';
+import type { FC } from 'react';
 import { RadioGroup } from 'react-aria-components';
 
-import { calendarRange, type CalendarView as View, periodLabel } from './calendar-items';
+import { calendarRange, periodLabel } from './calendar-items';
+import type { CalendarView as View } from './calendar-items';
 import { CalendarDateJump } from './CalendarDateJump';
 import { CalendarLegend } from './CalendarLegend';
 

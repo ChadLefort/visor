@@ -1,6 +1,7 @@
 import { useParams, useSearch } from '@tanstack/react-router';
 import { Empty } from '@visor/ui/ui';
-import { type FC, type RefObject, use, useEffect, useRef } from 'react';
+import { use, useEffect, useRef } from 'react';
+import type { FC, RefObject } from 'react';
 import { Form } from 'react-aria-components';
 
 import { SettingsDraftContext } from './draft-context';
@@ -45,8 +46,9 @@ export const SectionPage: FC = () => {
 
   if (!section && pending) return null;
 
-  if (!section)
+  if (!section) {
     return <Empty title="Not available here">This section is only in the Mac app.</Empty>;
+  }
 
   const Settings = SECTION_PAGES[section.id];
 

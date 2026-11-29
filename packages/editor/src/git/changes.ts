@@ -44,7 +44,7 @@ const asText = (head: readonly string[], now: readonly string[]) => {
 
 // Past this many differing lines, the diff lines up long runs rather than every line, so rewriting
 // a big file stays quick. A stretch 32 times as long reads as one change, past what Git's marks take.
-const MAX_EXACT_EDITS = 4_000;
+const MAX_EXACT_EDITS = 4000;
 
 const changeKind = (old: number, now: number): GitChange['kind'] => {
   if (!old) return 'added';
@@ -67,8 +67,9 @@ const sharedEnd = (a: readonly string[], b: readonly string[], start: number) =>
     end < a.length - start &&
     end < b.length - start &&
     a[a.length - 1 - end] === b[b.length - 1 - end]
-  )
+  ) {
     end += 1;
+  }
 
   return end;
 };
@@ -131,10 +132,11 @@ export const headLineOf = (changes: readonly GitChange[], line: number) => {
 export const revertChange = (doc: Text, { first, last, old }: GitChange): ChangeSpec => {
   const text = old.join('\n');
 
-  if (last < first)
+  if (last < first) {
     return first > doc.lines
       ? { from: doc.length, insert: `\n${text}` }
       : { from: doc.line(first).from, insert: `${text}\n` };
+  }
 
   if (old.length) return { from: doc.line(first).from, to: doc.line(last).to, insert: text };
 

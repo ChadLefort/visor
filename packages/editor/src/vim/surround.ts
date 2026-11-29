@@ -7,14 +7,12 @@ import {
   asksForTag,
   changeSurrounding,
   deleteSurrounding,
-  type Delimiters,
   delimitersOf,
   findSurrounding,
   renameSurroundingTag,
-  type SurroundEdit,
-  type Surrounding,
   tagDelimiters,
 } from './surround-text';
+import type { Delimiters, SurroundEdit, Surrounding } from './surround-text';
 
 type VimOperator = Parameters<typeof Vim.defineOperator>[1];
 
@@ -121,9 +119,9 @@ const startDelete = (cm: Editor, args: object) =>
 
 const startChange = (cm: Editor, args: object) =>
   readKey(cm, SURROUND_READ, (key) => {
-    if (surroundingAt(cm, key))
+    if (surroundingAt(cm, key)) {
       readDelimiters(cm, (chosen) => runAndKeep(cm, args, editAround(key, replacement(chosen))));
-    else tell(cm, `No ${key} around here`);
+    } else tell(cm, `No ${key} around here`);
   });
 
 // `s` after an operator. It changes nothing itself, so it returns no place for the operator to act

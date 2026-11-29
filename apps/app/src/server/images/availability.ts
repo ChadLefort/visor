@@ -1,4 +1,5 @@
-import { type Context, lazyStream, type Models } from '@earendil-works/pi-ai';
+import { lazyStream } from '@earendil-works/pi-ai';
+import type { Context, Models } from '@earendil-works/pi-ai';
 import { IMAGE_LOGIN } from '@visor/shared/setup';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 

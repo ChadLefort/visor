@@ -14,7 +14,7 @@ export const STASH = 'stash-';
 
 export const TRIAL = 'trial-';
 
-export const STAMP_PATTERN = '\\d{8}-\\d{6}';
+export const STAMP_PATTERN = String.raw`\d{8}-\d{6}`;
 
 const two = (value: number) => String(value).padStart(2, '0');
 

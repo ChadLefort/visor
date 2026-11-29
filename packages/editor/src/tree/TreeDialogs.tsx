@@ -1,8 +1,10 @@
 import { errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Input } from '@visor/ui/controls';
-import { FilePlus, FolderInput, FolderPlus, type LucideIcon } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { FilePlus, FolderInput, FolderPlus } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { TextField } from 'react-aria-components';
 
 import { draftKey, isDraftDirty } from '../file-editor/drafts';
@@ -130,7 +132,7 @@ const TrashDialog: FC<TrashDialogProps> = ({ folder, paths, actions, entries }) 
 export const TreeDialogs: FC<TreeDialogsProps> = ({ folder, paths, actions }) => {
   const { dialog, closeDialog, create, createFolder, move } = actions;
 
-  if (dialog?.kind === 'new')
+  if (dialog?.kind === 'new') {
     return (
       <PathDialog
         title="New file"
@@ -143,8 +145,9 @@ export const TreeDialogs: FC<TreeDialogsProps> = ({ folder, paths, actions }) =>
         onConfirm={(path) => create.mutate(path)}
       />
     );
+  }
 
-  if (dialog?.kind === 'new-folder')
+  if (dialog?.kind === 'new-folder') {
     return (
       <PathDialog
         title="New folder"
@@ -158,8 +161,9 @@ export const TreeDialogs: FC<TreeDialogsProps> = ({ folder, paths, actions }) =>
         onConfirm={(path) => createFolder.mutate(path)}
       />
     );
+  }
 
-  if (dialog?.kind === 'move')
+  if (dialog?.kind === 'move') {
     return (
       <PathDialog
         title={`Move ${dialog.from}`}
@@ -172,6 +176,7 @@ export const TreeDialogs: FC<TreeDialogsProps> = ({ folder, paths, actions }) =>
         onConfirm={(to) => move.mutate({ from: dialog.from, to })}
       />
     );
+  }
 
   if (dialog?.kind !== 'trash') return null;
 

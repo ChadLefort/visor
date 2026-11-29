@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { FrameSettingsView } from '@visor/shared/frame';
-import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { openHeldSection, openSettingsLayout, rememberCounts } from '../settings-layout.fixture';
 import {

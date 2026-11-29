@@ -3,7 +3,8 @@ import { useEffect } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { Button } from './controls';
-import { toast, type ToastKind, type ToastOptions, toastQueue } from './toast';
+import { toast, toastQueue } from './toast';
+import type { ToastKind, ToastOptions } from './toast';
 import { Toasts } from './Toasts';
 
 type Raised = { kind: ToastKind; title: string } & ToastOptions;

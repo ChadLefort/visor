@@ -1,4 +1,4 @@
-import { type CSSProperties, type FC, type ReactNode, type Ref } from 'react';
+import type { CSSProperties, FC, ReactNode, Ref } from 'react';
 
 import { useSidebarWidth } from '~/web/preferences/sidebar-widths';
 

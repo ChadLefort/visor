@@ -1,10 +1,12 @@
 import { PANE_REFUSAL_STATUS } from '@visor/shared/browser-pane-refusal';
-import { PANE_OPERATIONS, type PaneOperation } from '@visor/shared/browser-pane-relay';
+import { PANE_OPERATIONS } from '@visor/shared/browser-pane-relay';
+import type { PaneOperation } from '@visor/shared/browser-pane-relay';
 import { Hono } from 'hono';
 import type * as z from 'zod/mini';
 
 import { jsonBody, noQuery } from '~/lib/http/middleware.server';
-import { linked, type LinkedEnv } from '~/server/link/middleware';
+import { linked } from '~/server/link/middleware';
+import type { LinkedEnv } from '~/server/link/middleware';
 
 import type { LentPanes } from './host';
 
@@ -29,8 +31,9 @@ export const createPaneLinkedRoutes = (
       const input = c.req.valid('json') as z.output<typeof request>;
       const answer = await lent.serve(operation, caller, input, c.req.raw.signal);
 
-      if ('refusal' in answer)
+      if ('refusal' in answer) {
         return c.json(answer.refusal, PANE_REFUSAL_STATUS[answer.refusal.code]);
+      }
 
       return c.json(answer.reply);
     });

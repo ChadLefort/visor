@@ -1,14 +1,16 @@
-import { rexPaneKey, type RexRespond, type RexRespondResult } from '@visor/shared/rex';
-import {
-  encodeQuestionAnswers,
-  type TerminalChatKeyStep,
-  type TerminalChatQuestion,
-  type TerminalChatQuestionItem,
+import { rexPaneKey } from '@visor/shared/rex';
+import type { RexRespond, RexRespondResult } from '@visor/shared/rex';
+import { encodeQuestionAnswers } from '@visor/shared/terminal-chat';
+import type {
+  TerminalChatKeyStep,
+  TerminalChatQuestion,
+  TerminalChatQuestionItem,
 } from '@visor/shared/terminal-chat';
 
 import { readPromptId } from '~/server/terminal-chat/prompt';
 import type { TerminalChatService } from '~/server/terminal-chat/service';
-import { type Pause, writeKeySteps } from '~/server/terminals/key-steps';
+import { writeKeySteps } from '~/server/terminals/key-steps';
+import type { Pause } from '~/server/terminals/key-steps';
 
 import type { RexBridge, RexPaneInfo } from './bridge';
 

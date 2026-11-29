@@ -6,8 +6,9 @@ import { SUGGESTED } from '@visor/shared/search';
 import type { Project } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
-import { type LinkChoice, type LinkKind, type PullResult, type TicketResult } from './link-choice';
-import { type ChatResult, type LinkOffer, offered, type TodoResult } from './offer';
+import type { LinkChoice, LinkKind, PullResult, TicketResult } from './link-choice';
+import { offered } from './offer';
+import type { ChatResult, LinkOffer, TodoResult } from './offer';
 
 export type LinkItem =
   | { kind: 'todo'; todo: TodoResult }
@@ -72,7 +73,7 @@ const typedPull = (term: string, pulls: PullResult[]): PullResult[] => {
 
 const typedUrl = (term: string) => (z.safeParse(WebUrlsSchema, [term]).success ? [term] : []);
 
-const folded = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const folded = (text: string) => text.normalize('NFD').replaceAll(/\p{M}/gu, '').toLowerCase();
 
 // The groups with rows, a link pasted whole first, as it's what was meant: a pull request's own row
 // before the plain link to it.

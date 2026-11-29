@@ -1,11 +1,10 @@
 import { queryOptions } from '@tanstack/react-query';
 import {
   SettingsSnapshotSchema,
-  type SettingsUpdate,
   SettingsUpdateSchema,
-  type SettingsValues,
   SettingsValuesSchema,
 } from '@visor/shared/settings';
+import type { SettingsUpdate, SettingsValues } from '@visor/shared/settings';
 import { SettingsFileSchema } from '@visor/shared/settings-file';
 import { ApiError, call, request } from '@visor/ui/api';
 import { hc } from 'hono/client';
@@ -19,8 +18,9 @@ export const SETTINGS_SAVE_KEY = ['settings', 'save'] as const;
 const capabilities = hc<CapabilitiesApp>('/api').capabilities;
 
 export const settingsProblem = (value: SettingsValues) => {
-  if (!z.validate(SettingsValuesSchema, value))
+  if (!z.validate(SettingsValuesSchema, value)) {
     return 'Check the settings fields. Use absolute paths, valid origins, and whole numbers within the displayed limits.';
+  }
 
   return undefined;
 };
@@ -44,8 +44,9 @@ export const settingsFileOptions = queryOptions({
 export const putSettings = (update: SettingsUpdate) => {
   const problem = settingsProblem(update.settings);
 
-  if (problem || !z.validate(SettingsUpdateSchema, update))
+  if (problem || !z.validate(SettingsUpdateSchema, update)) {
     return Promise.reject(new Error(problem ?? 'Provide settings and their saved revision.'));
+  }
 
   return request('/api/settings', SettingsSnapshotSchema, {
     method: 'PUT',

@@ -1,7 +1,9 @@
-import { defaultStopsAfter, type Run, stopStages } from '@visor/shared/orchestration';
+import { defaultStopsAfter, stopStages } from '@visor/shared/orchestration';
+import type { Run } from '@visor/shared/orchestration';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Check, Flag } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Checkbox, CheckboxGroup, Label } from 'react-aria-components';
 
 import { ChoiceChip } from './LineChoices';

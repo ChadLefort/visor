@@ -9,10 +9,11 @@ import { readAppManifest } from './app-manifest';
 import { createModelLogin } from './model-login';
 import { checkPermissions } from './permissions';
 import { checkSkills, installSkills } from './skills';
-import { checkTools, linkTool, type ToolRunner } from './tool-check';
+import { checkTools, linkTool } from './tool-check';
+import type { ToolRunner } from './tool-check';
 
 /** How long one round of tool checks answers, so a page's burst of requests runs each once. */
-const TOOLS_REUSE_MS = 3_000;
+const TOOLS_REUSE_MS = 3000;
 
 export type SetupOptions = {
   modelLogin?: ModelLogin;

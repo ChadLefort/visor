@@ -1,13 +1,8 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 
 import { plainFingerprint } from '@visor/shared/certificates';
-import {
-  FRAME_LIMITS,
-  FRAME_SETUP_VERSION,
-  type FrameDevice,
-  type FrameSetup,
-  type FrameSetupCreated,
-} from '@visor/shared/frame';
+import { FRAME_LIMITS, FRAME_SETUP_VERSION } from '@visor/shared/frame';
+import type { FrameDevice, FrameSetup, FrameSetupCreated } from '@visor/shared/frame';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
@@ -181,11 +176,12 @@ const redeemCode = async (
 
   if (!codes) return attempts.refuse();
 
-  if (state.devices.length >= FRAME_LIMITS.devices)
+  if (state.devices.length >= FRAME_LIMITS.devices) {
     throw new WorkflowControlError(
       'unavailable',
       `Visor pairs up to ${FRAME_LIMITS.devices} frames. Revoke one in Settings, Frame first.`,
     );
+  }
 
   const token = randomBytes(32).toString('base64url');
 

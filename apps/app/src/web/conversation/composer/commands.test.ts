@@ -335,8 +335,9 @@ it('offers model, fast and the open commands only where they have something to a
     ['pr', ''],
     ['jira', ''],
     ['resume', ''],
-  ] as const)
+  ] as const) {
     ticket.find((command) => command.name === name)?.run(argument);
+  }
 
   expect(ran).toEqual(['model gpt-6-astra', 'fast', 'copy', 'code', 'pr', 'jira', 'resume']);
 });

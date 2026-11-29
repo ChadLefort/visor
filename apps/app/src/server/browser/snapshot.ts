@@ -105,8 +105,9 @@ const flags = (role: string, props: Map<string, unknown>) => {
 
     if (value === true || value === 'true') shown.push(state);
     else if (value === 'mixed') shown.push(`${state}=mixed`);
-    else if (state === 'expanded' && (value === false || value === 'false'))
+    else if (state === 'expanded' && (value === false || value === 'false')) {
       shown.push('collapsed');
+    }
   }
 
   return shown;
@@ -150,11 +151,12 @@ const nameOf = (ax: AxNode, role: string, byId: Map<string, AxNode>, scrub: Scru
 
       return typeof childRole === 'string' && !SKIPPED.has(childRole) && childRole !== 'StaticText';
     })
-  )
+  ) {
     return '';
+  }
 
   // Scrubbed as the page has it, so a secret with other spacing can't slip past.
-  return scrub(raw).replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
+  return scrub(raw).replaceAll(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
 };
 
 const elementLine = (
@@ -197,8 +199,9 @@ const startingPoints = (byId: Map<string, AxNode>, numbering: Numbering, within?
 
   const children = new Set<string>();
 
-  for (const ax of byId.values())
+  for (const ax of byId.values()) {
     if (Array.isArray(ax.childIds)) for (const child of ax.childIds) children.add(String(child));
+  }
 
   return [...byId.keys()].filter((id) => !children.has(id));
 };
@@ -265,8 +268,9 @@ const writeNode = (
   name: string,
   { depth, parentName }: Visit,
 ) => {
-  if (role === 'StaticText')
+  if (role === 'StaticText') {
     return !interactive && name !== '' && !alreadySaid(parentName, name) && out.text(depth, name);
+  }
 
   if (ax.ignored === true || role === 'RootWebArea') return false;
 
@@ -314,9 +318,11 @@ export const formatTree = (
     const depth = written && !interactive ? visit.depth + 1 : visit.depth;
     const parentName = written ? name : visit.parentName;
 
-    if (Array.isArray(ax.childIds))
-      for (const child of [...ax.childIds].reverse())
+    if (Array.isArray(ax.childIds)) {
+      for (const child of [...ax.childIds].reverse()) {
         if (typeof child === 'string') stack.push({ id: child, depth, parentName });
+      }
+    }
   }
 
   const { lines, handles, truncated } = walk.out;

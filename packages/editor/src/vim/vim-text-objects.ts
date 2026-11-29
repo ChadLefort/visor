@@ -155,8 +155,9 @@ const FUNCTION = /^(?:Function|Method|Arrow|Lambda|Closure|Func)/;
 const CLASS = /^(?:Class|Struct|Interface|Enum|Impl|Trait)/;
 
 const bodyOf = (node: SyntaxNode) => {
-  for (let child = node.firstChild; child; child = child.nextSibling)
+  for (let child = node.firstChild; child; child = child.nextSibling) {
     if (BODY.test(child.name)) return child;
+  }
 
   return node.name.startsWith('Arrow') ? node.lastChild : null;
 };

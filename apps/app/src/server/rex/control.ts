@@ -1,8 +1,9 @@
 import * as z from 'zod/mini';
 
-import { API_REVISION, CLIENT, CONTROL, TERMINAL } from './protocol';
+import type { TERMINAL } from './protocol';
+import { API_REVISION, CLIENT, CONTROL } from './protocol';
 
-const WELCOME_MS = 5_000;
+const WELCOME_MS = 5000;
 
 export class RexError extends Error {
   constructor(

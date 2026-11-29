@@ -1,12 +1,8 @@
 import { LSPPlugin } from '@codemirror/lsp-client';
-import { StateEffect, StateField, type Text } from '@codemirror/state';
-import {
-  Decoration,
-  type DecorationSet,
-  EditorView,
-  ViewPlugin,
-  type ViewUpdate,
-} from '@codemirror/view';
+import { StateEffect, StateField } from '@codemirror/state';
+import type { Text } from '@codemirror/state';
+import { Decoration, EditorView, ViewPlugin } from '@codemirror/view';
+import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import { Debouncer } from '@tanstack/pacer/debouncer';
 
 import { offsetOf } from './position';

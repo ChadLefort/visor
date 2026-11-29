@@ -1,9 +1,5 @@
-import {
-  type Instance,
-  InstanceSchema,
-  MAX_INSTANCES,
-  RECOVERY_KEY,
-} from '@visor/shared/instances';
+import { InstanceSchema, MAX_INSTANCES, RECOVERY_KEY } from '@visor/shared/instances';
+import type { Instance } from '@visor/shared/instances';
 import { isSafeNext } from '@visor/shared/link';
 import { hasFields, latest, persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
@@ -90,8 +86,9 @@ export const rememberInstance = (url: string | null, page = '/') =>
 export const rememberOfflineInstances = (instances: readonly Instance[]) => {
   const saved = kept(instances);
 
-  if (JSON.stringify(saved) !== JSON.stringify(recovery.getState().instances))
+  if (JSON.stringify(saved) !== JSON.stringify(recovery.getState().instances)) {
     recovery.setState({ instances: saved });
+  }
 };
 
 let launch: boolean | undefined;

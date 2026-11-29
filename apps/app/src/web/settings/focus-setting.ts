@@ -8,10 +8,11 @@ const reveal = (element: HTMLElement) => {
   for (let at = element.parentElement; at; at = at.parentElement) {
     if (at instanceof HTMLDetailsElement && !at.open) at.open = true;
 
-    if (at.hidden && at.id)
+    if (at.hidden && at.id) {
       document
         .querySelector<HTMLElement>(`[aria-controls="${CSS.escape(at.id)}"][aria-expanded="false"]`)
         ?.click();
+    }
   }
 };
 
@@ -25,8 +26,9 @@ export const focusSetting = (root: HTMLElement, id: string) => {
   const target = focusable(found) ?? found.querySelector<HTMLElement>(FOCUSABLE);
 
   // A control that's off while its data loads gets focus once it's on.
-  if (!found.checkVisibility() || (!target && found.matches(':disabled, :has(:disabled)')))
+  if (!found.checkVisibility() || (!target && found.matches(':disabled, :has(:disabled)'))) {
     return false;
+  }
 
   // Shown is done, even with nothing to focus, so a later change can't take focus away.
   found.scrollIntoView({ block: 'center' });

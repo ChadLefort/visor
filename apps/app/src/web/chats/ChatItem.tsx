@@ -1,6 +1,8 @@
-import { type Project, remoteWaitingLabel, type Ticket } from '@visor/shared/types';
+import { remoteWaitingLabel } from '@visor/shared/types';
+import type { Project, Ticket } from '@visor/shared/types';
 import { displayTime } from '@visor/ui/display-time';
-import { type FC, type ReactNode, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { ConversationRow } from '~/web/conversation-actions/ConversationRow';
 import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';

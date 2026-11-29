@@ -6,10 +6,11 @@ import { getLogger } from '@logtape/logtape';
 import { antigravityProvider } from '@visor/antigravity/provider';
 import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
 import type { ArchivedQuery } from '@visor/shared/archive';
-import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
+import { conversationsOf } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
 import { mentionInstances } from '@visor/shared/mentions';
 import { DEFAULT_APNS_RELAY_URL } from '@visor/shared/push';
-import { type CreateTicket, type Message } from '@visor/shared/types';
+import type { CreateTicket, Message } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 
 import { localImage } from '~/lib/http/response.server';
@@ -22,7 +23,7 @@ import { createAutomaticRunGate } from '~/server/automation/gate';
 import { createBackupService } from '~/server/backups/service';
 import { openBeszel } from '~/server/beszel/service';
 import { createBrowserExtension } from '~/server/browser-extension/service';
-import { type ConnectedTabControl } from '~/server/browser-extension/tools';
+import type { ConnectedTabControl } from '~/server/browser-extension/tools';
 import { createBrowserActions } from '~/server/browser/actions';
 import { createRelayedPanes } from '~/server/browser/relay/client';
 import { createLentPanes } from '~/server/browser/relay/host';
@@ -32,7 +33,7 @@ import {
   createCalendarServices,
   followMovedEvents,
 } from '~/server/calendar/runtime';
-import { type CalendarSourcesReader } from '~/server/calendar/sources';
+import type { CalendarSourcesReader } from '~/server/calendar/sources';
 import { createChatStarter } from '~/server/chats/actions';
 import { createFlowActions } from '~/server/chats/flow';
 import { createLinkedChatServices } from '~/server/chats/linked-runtime';
@@ -42,7 +43,8 @@ import { readNamedProjects, readProjectFolders } from '~/server/chats/projects';
 import { createChatPruner } from '~/server/chats/prune';
 import { createPullTicketLinker } from '~/server/chats/pull-ticket';
 import { createChatTurnReader } from '~/server/chats/read-turn';
-import { type ChatRemoval, createChatRemoval, createRemovableRuns } from '~/server/chats/remove';
+import { createChatRemoval, createRemovableRuns } from '~/server/chats/remove';
+import type { ChatRemoval } from '~/server/chats/remove';
 import { repositoryIdentity } from '~/server/chats/repository-identity';
 import { createChatScopes } from '~/server/chats/scope';
 import { ensureChatPruner, relinkGeneralChats } from '~/server/chats/startup';
@@ -60,11 +62,12 @@ import { createScheduledChats } from '~/server/crons/runtime';
 import { readBoardKeys } from '~/server/dashboard/board';
 import { createDashboardReader } from '~/server/dashboard/view';
 import { profilePaths, sharedProfilePaths } from '~/server/database/profile-paths';
-import { createDeviceScreens, type DeviceScreens } from '~/server/devices/screens';
+import { createDeviceScreens } from '~/server/devices/screens';
+import type { DeviceScreens } from '~/server/devices/screens';
 import { createDevices } from '~/server/devices/service';
 import { createDiscordReplies } from '~/server/discord/replies';
 import { openDiscord } from '~/server/discord/runtime';
-import { type DiscordService } from '~/server/discord/service';
+import type { DiscordService } from '~/server/discord/service';
 import { errorReporter } from '~/server/error-reports/reporter';
 import { createRunStats } from '~/server/error-reports/run-stats';
 import { createErrorReports } from '~/server/error-reports/runtime';
@@ -89,14 +92,12 @@ import { createInstanceStatus } from '~/server/instances/status';
 import { createCouncilFiles } from '~/server/instructions/council-files';
 import { createInstructions } from '~/server/instructions/instructions';
 import { createSubagentFiles } from '~/server/instructions/subagent-files';
-import { createIntegrations, createPanels, type Integrations } from '~/server/integrations/runtime';
+import { createIntegrations, createPanels } from '~/server/integrations/runtime';
+import type { Integrations } from '~/server/integrations/runtime';
 import { createTicketCiReaders } from '~/server/integrations/ticket-ci';
 import { createJiraWatcher } from '~/server/jira/jira';
-import {
-  createTicketAdmission,
-  ensureJiraWatcher,
-  type TicketAdmission,
-} from '~/server/jira/runtime';
+import { createTicketAdmission, ensureJiraWatcher } from '~/server/jira/runtime';
+import type { TicketAdmission } from '~/server/jira/runtime';
 import {
   createApplicationLink,
   linkForSharing,
@@ -117,7 +118,8 @@ import { createMemoryActions } from '~/server/memory/actions';
 import { createMemoryFiles } from '~/server/memory/files';
 import { createMemoryReview } from '~/server/memory/review/runtime';
 import { createMemoryReviewService } from '~/server/memory/review/service';
-import { type ApplicationModelState, harnessModels } from '~/server/models/application-models';
+import { harnessModels } from '~/server/models/application-models';
+import type { ApplicationModelState } from '~/server/models/application-models';
 import { createCommitMessageCompleter } from '~/server/models/commit-completion';
 import { createFastMode } from '~/server/models/fast-mode';
 import { createModelAvailability } from '~/server/models/model-availability';
@@ -145,10 +147,11 @@ import { createRexBlockedNotifier } from '~/server/rex/notifications';
 import { rexSocket } from '~/server/rex/socket';
 import { createToolRegistry } from '~/server/runtime/extensions';
 import type { FeatureContext } from '~/server/runtime/feature-context';
-import { openHarness, openStorage, type ProfileSetup } from '~/server/runtime/harness';
+import { openHarness, openStorage } from '~/server/runtime/harness';
+import type { ProfileSetup } from '~/server/runtime/harness';
 import { homeDirectory } from '~/server/runtime/home';
-import { type ApplicationLifecycle } from '~/server/runtime/lifecycle';
-import { type ApplicationOptions } from '~/server/runtime/options';
+import type { ApplicationLifecycle } from '~/server/runtime/lifecycle';
+import type { ApplicationOptions } from '~/server/runtime/options';
 import { reviveCutOffTasks } from '~/server/runtime/revive';
 import { startupBuild, timeStartup, timeStartupAsync } from '~/server/runtime/startup-timing';
 import { createNativeToolsGate } from '~/server/sandbox/native-tools';
@@ -161,7 +164,8 @@ import type { ReadSettings } from '~/server/settings/repository';
 import { createSettingsFeature, openSettings } from '~/server/settings/runtime';
 import { createCapabilitiesReader } from '~/server/setup/capabilities';
 import { createSetup } from '~/server/setup/setup';
-import { createSharingService, type SharingService } from '~/server/sharing/service';
+import { createSharingService } from '~/server/sharing/service';
+import type { SharingService } from '~/server/sharing/service';
 import { createServiceKinds } from '~/server/sites/service-kinds';
 import { createSites } from '~/server/sites/sites';
 import { setSkillSlashOnly } from '~/server/skills/catalog';
@@ -178,14 +182,15 @@ import { createUploads } from '~/server/uploads/uploads';
 import { createVault } from '~/server/vault/bitwarden';
 import { createVaultConfigStore } from '~/server/vault/config';
 import { createVaultService } from '~/server/vault/service';
-import { type AdmissionLink, type Engine } from '~/server/workflow/engine';
+import type { AdmissionLink, Engine } from '~/server/workflow/engine';
 import { createWorkflow } from '~/server/workflow/runtime';
 import { createSendNow } from '~/server/workflow/send-now';
 import { createWorkspaceActions } from '~/server/workspaces/actions';
 import { prepareWorkspaceExecution } from '~/server/workspaces/execution';
-import { type Workspaces } from '~/server/workspaces/managed';
+import type { Workspaces } from '~/server/workspaces/managed';
 
-import { type CommitCounts, countCommits } from './commits';
+import { countCommits } from './commits';
+import type { CommitCounts } from './commits';
 
 const logger = getLogger(['visor', 'runtime', 'application']);
 
@@ -536,7 +541,7 @@ const createAgentServices = (
 
   // Only the app's own profile has a say in Antigravity's config; a backend of a worktree or a
   // test has a profile of its own.
-  if (resolve(config.database) === sharedProfilePaths().database)
+  if (resolve(config.database) === sharedProfilePaths().database) {
     void removeOwnEntry(
       join(homeDirectory(), '.gemini/config/mcp_config.json'),
       `http://127.0.0.1:${config.port}${AGENT_MCP_PATH}`,
@@ -545,6 +550,7 @@ const createAgentServices = (
         error,
       });
     });
+  }
 
   const antigravity = createAntigravity({
     url: `http://127.0.0.1:${config.port}`,
@@ -1176,8 +1182,9 @@ const closeApplication = async (
   ]);
 
   for (const result of closed) {
-    if (result.status === 'rejected')
+    if (result.status === 'rejected') {
       logger.warning('Part of Visor did not close: {error}', { error: result.reason });
+    }
   }
 
   await harness.close(context);
@@ -1458,10 +1465,11 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
 const checkProjects = async (parts: ReturnType<typeof createApplicationParts>) => {
   await parts.projects.checkStoredProjects().then(
     (refused) => {
-      if (refused)
+      if (refused) {
         logger.warning('{refused} stored projects or worktree folders are refused and unused.', {
           refused,
         });
+      }
     },
     (error: unknown) => {
       logger.warning("Stored projects couldn't be checked against the folder rules: {error}", {
@@ -1493,9 +1501,9 @@ const startApplicationServices = async (
   void core.modelState.ready
     .then(() => core.harness.resume())
     .catch((error: unknown) => {
-      if (parts.lifecycle.closing)
+      if (parts.lifecycle.closing) {
         logger.debug('Skipped resuming runs because Visor is closing: {error}', { error });
-      else logger.warning('Recovered runs could not resume: {error}', { error });
+      } else logger.warning('Recovered runs could not resume: {error}', { error });
     });
   void core.discord.start().catch((error) => {
     logger.warning('Discord could not start: {error}', { error });

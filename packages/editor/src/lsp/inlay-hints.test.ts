@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test';
 
 import { Text } from '@codemirror/state';
 
-import { hintDecorations, hintLabel, type InlayHint } from './inlay-hints';
+import { hintDecorations, hintLabel } from './inlay-hints';
+import type { InlayHint } from './inlay-hints';
 
 const at = (line: number, character: number) => ({ line, character });
 

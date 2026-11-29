@@ -1,4 +1,5 @@
-import { findChanges, type GitChange } from '../git/changes';
+import { findChanges } from '../git/changes';
+import type { GitChange } from '../git/changes';
 
 export type ReviewChange = GitChange & { id: string; at: number };
 

@@ -61,7 +61,7 @@ const openPicker = async (offer: LinkOffer, { linked = {}, ...options }: PickerO
 
         asked.push(pathname);
 
-        if (pathname === '/api/jira/issues/board')
+        if (pathname === '/api/jira/issues/board') {
           return Response.json([
             {
               key: 'PROJ-5334',
@@ -73,17 +73,21 @@ const openPicker = async (offer: LinkOffer, { linked = {}, ...options }: PickerO
               updated: '2026-11-10T10:00:00.000Z',
             },
           ]);
+        }
 
         if (pathname === '/api/calendar/sources') return Response.json({ events: [], home: [] });
 
-        if (pathname === '/api/github/pulls')
+        if (pathname === '/api/github/pulls') {
           return Response.json({ login: 'owner', authored: [], reviewing: [] });
+        }
 
-        if (pathname === '/api/github/tickets/PROJ-5011/pulls')
+        if (pathname === '/api/github/tickets/PROJ-5011/pulls') {
           return Response.json(Array.from({ length: 10 }, (_, index) => ticketPull(1300 + index)));
+        }
 
-        if (pathname === '/api/github/pulls/search' || pathname === '/api/jira/issues/search')
+        if (pathname === '/api/github/pulls/search' || pathname === '/api/jira/issues/search') {
           return Response.json([]);
+        }
 
         return undefined;
       },

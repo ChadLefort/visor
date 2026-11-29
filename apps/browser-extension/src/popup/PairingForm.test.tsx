@@ -38,8 +38,9 @@ const fakeChrome = (options: Options) => {
 
     if (command.action === 'pair-status') return { ok: true, pairing };
 
-    if (command.action === 'pair-draft')
+    if (command.action === 'pair-draft') {
       return { ok: true, draft, connecting: options.connecting ?? false };
+    }
 
     if (command.action === 'save-draft') {
       draft = command.code ? { code: command.code, error: null } : null;

@@ -9,7 +9,7 @@ let variables: Map<string, string> | undefined;
 
 // Bun reads these as text, and so does the app's Vite build (textImports); the ambient `*.css` module
 // type doesn't know that.
-const text = (stylesheet: unknown) => String(stylesheet);
+const text: (stylesheet: unknown) => string = String;
 
 export const themeTokens = (theme: Theme) => {
   variables ??= defaultVariables([text(base), text(defaults)]);

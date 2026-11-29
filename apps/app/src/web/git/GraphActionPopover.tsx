@@ -1,15 +1,9 @@
 import type { GitAction } from '@visor/shared/git';
 import { Button, Input } from '@visor/ui/controls';
-import {
-  Cherry,
-  Combine,
-  FastForward,
-  GitCompareArrows,
-  GitMerge,
-  type LucideIcon,
-  Upload,
-} from 'lucide-react';
-import { type FC, useRef, useState } from 'react';
+import { Cherry, Combine, FastForward, GitCompareArrows, GitMerge, Upload } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { useRef, useState } from 'react';
+import type { FC } from 'react';
 import { Dialog, Form, Heading, Menu, MenuItem, Popover, TextField } from 'react-aria-components';
 
 import { actionVerb, insteadOf } from './action-names';
@@ -106,7 +100,7 @@ type StageViewProps = { state: PopoverState };
 const StageView: FC<StageViewProps> = ({ state: { open, choose, close, confirm } }) => {
   const { stage, title } = open;
 
-  if (stage.kind === 'choose')
+  if (stage.kind === 'choose') {
     return (
       <Menu
         aria-label={title}
@@ -133,15 +127,17 @@ const StageView: FC<StageViewProps> = ({ state: { open, choose, close, confirm }
         })}
       </Menu>
     );
+  }
 
   if (stage.kind === 'name') return <NameForm build={stage.build} choose={choose} />;
 
-  if (stage.kind === 'checking' || stage.kind === 'running')
+  if (stage.kind === 'checking' || stage.kind === 'running') {
     return (
       <p className="git-offer-note" role="status">
         {stage.kind === 'checking' ? 'Checking what it would do…' : 'Running…'}
       </p>
     );
+  }
 
   return <ConfirmStage stage={stage} choose={choose} close={close} confirm={confirm} />;
 };

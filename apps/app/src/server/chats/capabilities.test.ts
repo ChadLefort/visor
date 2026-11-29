@@ -48,8 +48,9 @@ test.each(conversations)(
       );
 
       if (personal) await expect(check).resolves.toBeUndefined();
-      else
+      else {
         await expect(check).rejects.toThrow('Fixture tools only work in chats without a project.');
+      }
     }
   },
 );

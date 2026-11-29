@@ -1,7 +1,7 @@
 import type { Ticket } from '@visor/shared/types';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { Plus } from 'lucide-react';
-import { type FC } from 'react';
+import type { FC } from 'react';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
 import { emptyListText } from '~/web/pins/hooks';

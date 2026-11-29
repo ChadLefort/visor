@@ -1,7 +1,6 @@
 import { expect, it } from 'bun:test';
 
 import {
-  type BudgetChunk,
   BUDGETED_CHUNKS,
   FILE_BUDGET,
   fileOverages,
@@ -11,6 +10,7 @@ import {
   ICON_CHUNKS_BUDGET,
   isIconChunk,
 } from './first-load-budget';
+import type { BudgetChunk } from './first-load-budget';
 
 const chunk = (name: string, bytes: number, extra: Partial<BudgetChunk> = {}): BudgetChunk => ({
   fileName: `assets/${name}.js`,

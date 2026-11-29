@@ -1,4 +1,5 @@
-import { type MutationKey, useMutationState } from '@tanstack/react-query';
+import { useMutationState } from '@tanstack/react-query';
+import type { MutationKey } from '@tanstack/react-query';
 import { errorText } from '@visor/ui/api';
 import { Check } from 'lucide-react';
 import type { FC } from 'react';
@@ -23,14 +24,16 @@ const useSaveState = (
 
   if (!last) return undefined;
 
-  if (states.some((state) => state.status === 'pending'))
+  if (states.some((state) => state.status === 'pending')) {
     return { tone: 'saving' as const, text: 'Saving…' };
+  }
 
-  if (last.status === 'error')
+  if (last.status === 'error') {
     return {
       tone: 'error' as const,
       text: `Not saved. ${errorText(last.error)}`,
     };
+  }
 
   return { tone: 'saved' as const, text: savedText };
 };

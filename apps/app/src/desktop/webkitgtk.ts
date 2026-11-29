@@ -5,8 +5,9 @@
  * scripts use: sending to the host through the bridge the native side still installs.
  */
 export const webkitGtkPageScripts = (webviewId: number, preload: string) => {
-  if (!Number.isSafeInteger(webviewId) || webviewId < 1)
+  if (!Number.isSafeInteger(webviewId) || webviewId < 1) {
     throw new Error('A webview id is a positive integer.');
+  }
 
   // Visor's page scripts are each their own function, so they nest here and run once per page.
   return `(() => {

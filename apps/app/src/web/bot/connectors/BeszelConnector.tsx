@@ -3,7 +3,8 @@ import type { BeszelSettingsView } from '@visor/shared/integrations/beszel';
 import { BeszelIcon } from '@visor/ui/BrandIcons';
 import type { FC } from 'react';
 
-import { HubConnector, type HubDraft } from './HubConnector';
+import { HubConnector } from './HubConnector';
+import type { HubDraft } from './HubConnector';
 
 const day = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 

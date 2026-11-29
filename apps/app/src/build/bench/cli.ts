@@ -6,24 +6,24 @@ import { measureBackend } from './backend';
 import { combineRuns, formatSpreads } from './baseline';
 import { closeBrowser, measureGrowth, measureLoads, measureStreaming } from './browser';
 import { buildApp, measureBundle, root } from './build';
-import { type Change, compareResults, comparisonWarnings, formatComparison } from './compare';
+import { compareResults, comparisonWarnings, formatComparison } from './compare';
+import type { Change } from './compare';
 import { startDemo } from './demo';
 import { measureEndpoints } from './endpoints';
 import { measureFrame } from './frame';
-import { DEFAULT_HISTORY, formatHistory, recordResult, type RunStatus } from './history';
+import { DEFAULT_HISTORY, formatHistory, recordResult } from './history';
+import type { RunStatus } from './history';
 import { buildIos, measureIos } from './ios';
 import {
   assertMeasurementContract,
   CONTRACT_VERSION,
   formatValue,
-  type Group,
   GROUPS,
   measured,
-  type Metric,
-  type Result,
   ResultSchema,
   table,
 } from './metrics';
+import type { Group, Metric, Result } from './metrics';
 import { runMicroBenchmarks } from './micro';
 import { withSignalCleanup } from './process';
 import { measureIdle, measureRender, measureServer, seeded, settle } from './server';
@@ -89,26 +89,44 @@ const parseFlags = (args: string[]) => {
     const flag = args[index];
     const given = value(index);
 
-    if (flag === '--no-fail') continue;
-    else if (flag === '--record') flags.record = true;
-    else if (flag === '--compare') flags.compare = given ?? '';
-    else if (given === undefined) fail(`Unknown option ${flag}, or it needs a value.`);
-    else if (flag === '--only') flags.only = parseGroups(given);
-    else if (flag === '--baseline') flags.baseline = resolve(given);
-    else if (flag === '--history') flags.history = resolve(given);
-    else if (flag === '--last') flags.last = parseCount(flag, given);
-    else if (flag === '--runs') flags.runs = parseCount(flag, given);
-    else if (flag === '--device') flags.device = given;
-    else fail(`Unknown option ${flag}.`);
+    if (flag === '--no-fail') {
+      continue;
+    } else if (flag === '--record') {
+      flags.record = true;
+    } else if (flag === '--compare') {
+      flags.compare = given ?? '';
+    } else if (given === undefined) {
+      fail(`Unknown option ${flag}, or it needs a value.`);
+    } else if (flag === '--only') {
+      flags.only = parseGroups(given);
+    } else if (flag === '--baseline') {
+      flags.baseline = resolve(given);
+    } else if (flag === '--history') {
+      flags.history = resolve(given);
+    } else if (flag === '--last') {
+      flags.last = parseCount(flag, given);
+    } else if (flag === '--runs') {
+      flags.runs = parseCount(flag, given);
+    } else if (flag === '--device') {
+      flags.device = given;
+    } else {
+      fail(`Unknown option ${flag}.`);
+    }
 
-    if (given !== undefined && flag !== '--record') index += 1;
+    if (given !== undefined && flag !== '--record') {
+      index += 1;
+    }
   }
 
   const ios = flags.only?.includes('ios') ?? false;
 
-  if (ios && flags.only?.length !== 1) fail('The ios group runs on its own.');
+  if (ios && flags.only?.length !== 1) {
+    fail('The ios group runs on its own.');
+  }
 
-  if (flags.device !== undefined && !ios) fail('--device needs --only ios.');
+  if (flags.device !== undefined && !ios) {
+    fail('--device needs --only ios.');
+  }
 
   const iosBaseline = flags.device === undefined ? IOS_BASELINE : IOS_DEVICE_BASELINE;
   const baseline = flags.baseline ?? (ios ? iosBaseline : BASELINE);
@@ -134,21 +152,25 @@ const resultFiles = async (sha?: string) =>
     .map((file) => join(RESULTS, file));
 
 const comparisonTarget = async (target: string, ios: boolean) => {
-  if (await Bun.file(target).exists())
+  if (await Bun.file(target).exists()) {
     return { label: basename(target, '.json'), result: await readResult(target) };
+  }
 
   const sha = git(['rev-parse', '--verify', '--quiet', `${target}^{commit}`]);
 
-  if (!sha) throw new Error(`${target} is neither a result file nor a Git ref.`);
+  if (!sha) {
+    throw new Error(`${target} is neither a result file nor a Git ref.`);
+  }
 
   const result = (await Promise.all((await resultFiles(sha)).map(readResult))).findLast(
     (candidate) => isIos(candidate) === ios,
   );
 
-  if (!result)
+  if (!result) {
     throw new Error(
       `perf/results has no run of ${target}. Run bun run bench${ios ? ' --only ios' : ''} there first.`,
     );
+  }
 
   return { label: target, result };
 };
@@ -185,6 +207,62 @@ const measureIosGroup = async (
   }
 };
 
+const measureDemoGroups = async (
+  metrics: Metric[],
+  wants: (...names: Group[]) => boolean,
+  step: Step,
+  demoLog: string[],
+) => {
+  const demo = wants('server', 'loads', 'shift', 'stream', 'idle')
+    ? await step('demo start', () => startDemo(demoLog))
+    : undefined;
+
+  try {
+    if (demo) {
+      await step('demo seeding', () => seeded(demo.origin));
+    }
+
+    if (demo && wants('server')) {
+      metrics.push(
+        measured('rss', 'server: demo rss after seeding', await demo.rss()),
+        ...(await step('server', () => measureServer(demo.origin))),
+        ...(await step('render', () => measureRender(demo.origin))),
+      );
+    }
+
+    if (demo && wants('loads')) {
+      metrics.push(
+        ...(await step('cold loads', () => measureLoads(demo.origin))),
+        ...(await step('growth', () => measureGrowth(demo.origin))),
+      );
+    }
+
+    // A chat that finishes mid-stream would add its own updates to the streaming numbers, and a
+    // reply still arriving would move its conversation while the shift group watches it.
+    if (demo && wants('shift', 'stream', 'idle')) {
+      await step('demo settling', () => settle(demo.origin));
+    }
+
+    if (demo && wants('shift')) {
+      metrics.push(...(await step('shift', () => measureShift(demo.origin))));
+    }
+
+    if (demo && wants('stream')) {
+      metrics.push(
+        ...(await step('streaming', () => measureStreaming(demo.origin))),
+        measured('rss', 'stream: demo rss after streaming', await demo.rss()),
+      );
+    }
+
+    if (demo && wants('idle')) {
+      metrics.push(...(await step('idle', () => measureIdle(demo.origin))));
+    }
+  } finally {
+    await closeBrowser();
+    await demo?.stop();
+  }
+};
+
 const measure = async (
   groups: readonly Group[],
   result: Result,
@@ -207,75 +285,57 @@ const measure = async (
   const asked = new Set(groups);
   const wants = (...names: Group[]) => names.some((name) => asked.has(name));
 
-  if (wants('micro')) metrics.push(...(await step('micro', runMicroBenchmarks)).metrics);
+  if (wants('micro')) {
+    metrics.push(...(await step('micro', runMicroBenchmarks)).metrics);
+  }
 
-  if (wants('endpoints')) metrics.push(...(await step('endpoints', measureEndpoints)));
+  if (wants('endpoints')) {
+    metrics.push(...(await step('endpoints', measureEndpoints)));
+  }
 
-  if (wants('frame')) metrics.push(...(await step('frame', measureFrame)));
+  if (wants('frame')) {
+    metrics.push(...(await step('frame', measureFrame)));
+  }
 
-  if (!wants('bundle', 'visor', 'backend', 'server', 'loads', 'shift', 'stream', 'idle', 'ios'))
+  if (!wants('bundle', 'visor', 'backend', 'server', 'loads', 'shift', 'stream', 'idle', 'ios')) {
     return;
+  }
 
   await step('build', buildApp);
 
-  if (wants('ios')) await step('ios build', () => buildIos(device));
+  if (wants('ios')) {
+    await step('ios build', () => buildIos(device));
+  }
 
   await step('load settling', () => settleAfterBuild(load));
 
-  if (wants('ios')) return measureIosGroup(result, step, demoLog, device);
-
-  if (wants('bundle')) metrics.push(...(await step('bundle', measureBundle)));
-
-  if (wants('visor')) metrics.push(...(await step('visor', measureVisor)));
-
-  if (wants('backend')) metrics.push(...(await step('backend', measureBackend)));
-
-  const demo = wants('server', 'loads', 'shift', 'stream', 'idle')
-    ? await step('demo start', () => startDemo(demoLog))
-    : undefined;
-
-  try {
-    if (demo) await step('demo seeding', () => seeded(demo.origin));
-
-    if (demo && wants('server')) {
-      metrics.push(measured('rss', 'server: demo rss after seeding', await demo.rss()));
-      metrics.push(...(await step('server', () => measureServer(demo.origin))));
-      metrics.push(...(await step('render', () => measureRender(demo.origin))));
-    }
-
-    if (demo && wants('loads')) {
-      metrics.push(...(await step('cold loads', () => measureLoads(demo.origin))));
-      metrics.push(...(await step('growth', () => measureGrowth(demo.origin))));
-    }
-
-    // A chat that finishes mid-stream would add its own updates to the streaming numbers, and a
-    // reply still arriving would move its conversation while the shift group watches it.
-    if (demo && wants('shift', 'stream', 'idle'))
-      await step('demo settling', () => settle(demo.origin));
-
-    if (demo && wants('shift'))
-      metrics.push(...(await step('shift', () => measureShift(demo.origin))));
-
-    if (demo && wants('stream')) {
-      metrics.push(...(await step('streaming', () => measureStreaming(demo.origin))));
-      metrics.push(measured('rss', 'stream: demo rss after streaming', await demo.rss()));
-    }
-
-    if (demo && wants('idle'))
-      metrics.push(...(await step('idle', () => measureIdle(demo.origin))));
-  } finally {
-    await closeBrowser();
-    await demo?.stop();
+  if (wants('ios')) {
+    return measureIosGroup(result, step, demoLog, device);
   }
+
+  if (wants('bundle')) {
+    metrics.push(...(await step('bundle', measureBundle)));
+  }
+
+  if (wants('visor')) {
+    metrics.push(...(await step('visor', measureVisor)));
+  }
+
+  if (wants('backend')) {
+    metrics.push(...(await step('backend', measureBackend)));
+  }
+
+  await measureDemoGroups(metrics, wants, step, demoLog);
 
   return;
 };
 
 const warnIfBusy = (load: number, progress: (message: string) => void) => {
-  if (load > cpus().length)
+  if (load > cpus().length) {
     progress(
       `bench: the machine is busy (load ${load.toFixed(1)} on ${cpus().length} cores), so timings will be noisy.`,
     );
+  }
 };
 
 // The load from other work is what the machine carries as measuring begins: the bench's own demo,
@@ -308,11 +368,15 @@ const SETTLE_MS = 180_000;
 const settleAfterBuild = async (load: LoadWatch) => {
   const quiet = cpus().length / 2;
 
-  if (load.initial > quiet) return;
+  if (load.initial > quiet) {
+    return;
+  }
 
   const deadline = Date.now() + SETTLE_MS;
 
-  while (loadavg()[0] > quiet && Date.now() < deadline) await Bun.sleep(5000);
+  while (loadavg()[0] > quiet && Date.now() < deadline) {
+    await Bun.sleep(5000);
+  }
 
   load.rebase();
 };
@@ -370,9 +434,13 @@ const report = (
   log: (message: string) => void,
   progress: (message: string) => void,
 ) => {
-  for (const warning of warnings) log(`Warning: ${warning}`);
+  for (const warning of warnings) {
+    log(`Warning: ${warning}`);
+  }
 
-  if (reason) progress(`bench: ${reason}`);
+  if (reason) {
+    progress(`bench: ${reason}`);
+  }
 
   log(
     table([
@@ -386,7 +454,9 @@ const report = (
   );
   log(`Measured in ${(result.durationMs / 1000).toFixed(0)}s`);
 
-  if (label === undefined) return;
+  if (label === undefined) {
+    return;
+  }
 
   const regressions = changes.filter((change) => change.regressed);
 
@@ -405,14 +475,18 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
   const source = await readSource(root);
   const result = describeRun([], 0, loadavg()[0], source);
 
-  if (flags.only && !flags.ios) result.focused = true;
+  if (flags.only && !flags.ios) {
+    result.focused = true;
+  }
 
   const outcome: Outcome = { result, status: 'ok', changes: [], warnings: [], demoLog: [] };
   let target: Awaited<ReturnType<typeof comparisonTarget>> | undefined;
   let measuring = false;
 
   try {
-    if (flags.compare !== undefined) target = await comparisonTarget(flags.compare, flags.ios);
+    if (flags.compare !== undefined) {
+      target = await comparisonTarget(flags.compare, flags.ios);
+    }
 
     measuring = true;
 
@@ -437,8 +511,9 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
 
       result.dirty ||= after.dirty || changed;
 
-      if (changed)
+      if (changed) {
         outcome.warnings.push('Tracked source changed during the run; measurements were retained.');
+      }
     }
 
     assertMeasurementContract(result);
@@ -449,14 +524,17 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
   }
 
   // After measuring, since an iPhone run learns where it ran as it measures.
-  if (target) outcome.warnings.unshift(...comparisonWarnings(target.result, result));
+  if (target) {
+    outcome.warnings.unshift(...comparisonWarnings(target.result, result));
+  }
 
   if (target && result.metrics.length) {
     try {
       outcome.changes = compareResults(target.result, result, flags.only);
 
-      if (!outcome.reason && outcome.changes.some((change) => change.regressed))
+      if (!outcome.reason && outcome.changes.some((change) => change.regressed)) {
         outcome.status = 'regressed';
+      }
     } catch (error) {
       if (!outcome.reason) {
         outcome.status = 'refused';
@@ -470,7 +548,7 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
   if (result.metrics.length) {
     const path = join(
       RESULTS,
-      `${result.sha.slice(0, 12)}-${result.date.replace(/[:.]/g, '-')}.json`,
+      `${result.sha.slice(0, 12)}-${result.date.replaceAll(/[:.]/g, '-')}.json`,
     );
 
     await mkdir(RESULTS, { recursive: true });
@@ -478,7 +556,9 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
     log(`\n${path}`);
   }
 
-  if (flags.record) await recordResult(flags.history, result, outcome.status, outcome.changes);
+  if (flags.record) {
+    await recordResult(flags.history, result, outcome.status, outcome.changes);
+  }
 
   report(outcome, flags.compare === undefined ? undefined : (target?.label ?? ''), log, progress);
 
@@ -507,8 +587,9 @@ const writeBaseline = async (
   const { sha } = latest;
   const results = full.filter((result) => result.sha === sha).slice(-runs);
 
-  if (results.length < runs)
+  if (results.length < runs) {
     fail(`perf/results has ${results.length} of the ${runs} ${kind} runs of ${sha.slice(0, 12)}.`);
+  }
 
   const combined = combineRuns(results);
 
@@ -517,8 +598,9 @@ const writeBaseline = async (
     `\nRecorded conditions: ${results.map(({ dirty, machine }) => `dirty=${dirty}, load=${machine.load} on ${machine.cores} cores`).join('; ')}`,
   );
 
-  if (combined.dirty || combined.machine.load > combined.machine.cores)
+  if (combined.dirty || combined.machine.load > combined.machine.cores) {
     console.log('Warning: baseline includes dirty or busy measurements; timings may be noisy.');
+  }
 
   await Bun.write(baseline, `${JSON.stringify(combined, null, 2)}\n`);
   console.log(
@@ -526,12 +608,14 @@ const writeBaseline = async (
   );
 };
 
-if (import.meta.main)
+if (import.meta.main) {
   await withSignalCleanup(async () => {
     const [command, ...rest] = process.argv.slice(2);
 
     if (command === 'micro') {
-      if (rest.length) fail('bench:micro takes no options.');
+      if (rest.length) {
+        fail('bench:micro takes no options.');
+      }
 
       console.log((await runMicroBenchmarks()).table);
     } else if (command === 'baseline') {
@@ -546,11 +630,17 @@ if (import.meta.main)
       const args = process.argv.slice(2);
       const outcome = await runBench(args);
 
-      if (outcome.reason) process.exitCode = 2;
-      else if (outcome.changes.some((change) => change.regressed) && !args.includes('--no-fail'))
+      if (outcome.reason) {
+        process.exitCode = 2;
+      } else if (
+        outcome.changes.some((change) => change.regressed) &&
+        !args.includes('--no-fail')
+      ) {
         process.exitCode = 1;
+      }
     }
   }).catch((error: unknown) => {
     console.error(`bench: ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 2;
   });
+}

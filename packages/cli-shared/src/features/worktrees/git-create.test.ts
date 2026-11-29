@@ -90,8 +90,9 @@ it.each(['copy', 'install', 'post-install'])(
 
     if (phase === 'install') installCode = 1;
 
-    if (phase === 'post-install')
+    if (phase === 'post-install') {
       postInstall.mockResolvedValue({ ok: false, error: 'post-install failed' });
+    }
 
     const { result } = await create();
     const target = join(root, 'feature');
@@ -105,7 +106,8 @@ it.each(['copy', 'install', 'post-install'])(
 
     if (phase !== 'post-install') expect(postInstall).not.toHaveBeenCalled();
 
-    if (phase === 'copy')
+    if (phase === 'copy') {
       expect(capture.mock.calls.every(([command]) => command === 'git')).toBe(true);
+    }
   },
 );

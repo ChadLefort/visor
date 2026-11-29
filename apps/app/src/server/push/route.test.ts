@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { PRESENCE_EVERY_MS, type PushPresence } from '@visor/shared/push';
+import { PRESENCE_EVERY_MS } from '@visor/shared/push';
+import type { PushPresence } from '@visor/shared/push';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
 
@@ -40,8 +41,9 @@ it('takes what an open page shows, and refuses a report it can’t read', async 
     { page: 'x', desktopFocused: false },
     { page: 'phone-page-1' },
     { page: 'phone-page-1', desktopFocused: false, extra: 1 },
-  ])
+  ]) {
     expect((await post(routes, bad)).status).toBe(400);
+  }
 
   expect(reports).toHaveLength(1);
 });
@@ -108,8 +110,9 @@ it('toggles iPhone notifications, takes and forgets device and Live Activity tok
     ['activity', { token }],
     ['activity-start', { token }],
     ['activity-start', { token, device: token, extra: true }],
-  ] as const)
+  ] as const) {
     expect((await send(path, body)).status).toBe(400);
+  }
 
   expect(calls).toEqual([
     ['enabled', true],

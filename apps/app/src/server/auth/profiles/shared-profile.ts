@@ -10,7 +10,7 @@ import { sharedProfilePaths } from '~/server/database/profile-paths';
 import { privateFilePath, privateStat } from '~/server/files/private-files';
 import { defaultSettings } from '~/server/settings/settings';
 
-import { type LocalIdentity } from '../local-device';
+import type { LocalIdentity } from '../local-device';
 import { readOsIdentityProvider } from '../os-identity';
 import { localUsername } from '../policy';
 import { prepareLocalProfile } from './prepared-profile';

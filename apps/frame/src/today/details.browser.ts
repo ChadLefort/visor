@@ -361,8 +361,9 @@ test('a weather card opens the full weather: now, its readings, 12 hours and the
     ['Dew point', '36°'],
     ['Pressure', '30.1 inHg'],
     ['Visibility', '10 mi'],
-  ])
+  ]) {
     await expect(details.locator('.wd-tile', { hasText: label })).toContainText(value);
+  }
 
   await expect(details.locator('.wd-tile')).toHaveCount(6);
 

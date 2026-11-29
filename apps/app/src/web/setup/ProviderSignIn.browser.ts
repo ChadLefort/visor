@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import type { SettingsSnapshot } from '@visor/shared/settings';
 import type { ModelLoginStatus } from '@visor/shared/setup';
-import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 

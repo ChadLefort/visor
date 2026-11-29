@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { SettingsSnapshot } from '@visor/shared/settings';
-import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { jiraBackend } from '~/web/jira/jira-backend.fixture';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
@@ -19,8 +20,9 @@ const openStep = async (page: Page, openFixture: OpenFixture, title: string) => 
 
     if (pathname === '/api/settings') return Response.json(snapshot);
 
-    if (pathname === '/api/setup/tools')
+    if (pathname === '/api/setup/tools') {
       return Response.json([{ tool: 'gh', installed: true, signedIn: true }]);
+    }
 
     return undefined;
   });
@@ -60,7 +62,9 @@ test('on a phone, Ready has Edit buttons a finger can hit and a one-line step co
 
   await expect(count).toHaveText('Step 8 of 8');
 
-  const lineHeight = await count.evaluate((node) => parseFloat(getComputedStyle(node).lineHeight));
+  const lineHeight = await count.evaluate((node) =>
+    Number.parseFloat(getComputedStyle(node).lineHeight),
+  );
 
   expect((await box(page, '.setup-count')).height).toBeLessThan(lineHeight * 1.5);
 });
@@ -133,8 +137,9 @@ test("in the desktop app's window, Jira's mapping lanes fit their statuses and R
 
   for (const width of await lanes.evaluateAll((items) =>
     items.map((item) => item.getBoundingClientRect().width),
-  ))
+  )) {
     expect(width).toBeGreaterThanOrEqual(150);
+  }
 
   await next.click();
   await next.click();

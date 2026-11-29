@@ -1,7 +1,8 @@
 import { subscribeTo } from '@visor/ui/state/persisted';
 import { useStore } from 'zustand';
 
-import { type EditorSettings, editorSettings } from '../settings/store';
+import { editorSettings } from '../settings/store';
+import type { EditorSettings } from '../settings/store';
 
 export type ViewPreference = keyof Pick<
   EditorSettings,

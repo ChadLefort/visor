@@ -2,12 +2,14 @@ import { LSPPlugin } from '@codemirror/lsp-client';
 import type { EditorView } from '@codemirror/view';
 
 import type { TextEdit } from '../file-editor/text-edits';
-import { pushedDiagnostics, type ServerDiagnostic } from './diagnostics';
+import { pushedDiagnostics } from './diagnostics';
+import type { ServerDiagnostic } from './diagnostics';
 import { NO_SERVER } from './language';
 import { requestResult } from './session-client';
 import { holdLspClient } from './sessions';
 import { fileUri } from './uri';
-import { fileEditsOf, type WorkspaceEdit } from './workspace-edit';
+import { fileEditsOf } from './workspace-edit';
+import type { WorkspaceEdit } from './workspace-edit';
 
 const place = (plugin: LSPPlugin) => ({
   textDocument: { uri: plugin.uri },
@@ -49,8 +51,8 @@ export const prepareRename = async (view: EditorView) => {
     return prepared && text && from !== undefined
       ? { text, from }
       : { problem: "This can't be renamed" };
-  } catch (failure) {
-    return { problem: describeFailure(failure, "This can't be renamed") };
+  } catch (error) {
+    return { problem: describeFailure(error, "This can't be renamed") };
   }
 };
 
@@ -72,8 +74,8 @@ export const renameEdits = async (view: EditorView, folder: string, newName: str
     if (!files) return "That would change a file outside this project, so nothing's changed";
 
     return files.length ? files : "This can't be renamed";
-  } catch (failure) {
-    return describeFailure(failure, "This can't be renamed");
+  } catch (error) {
+    return describeFailure(error, "This can't be renamed");
   }
 };
 
@@ -180,8 +182,9 @@ export const fileMoveEdits = async (folder: string, moves: { from: string; to: s
 
     if (!result.ok && result.error.kind === 'unsupported') return { edits: [], problems: [] };
 
-    if (!result.ok)
+    if (!result.ok) {
       return { edits: [], problems: [`couldn’t update imports: ${result.error.message}`] };
+    }
 
     const edits = fileEditsOf(folder, result.value);
 

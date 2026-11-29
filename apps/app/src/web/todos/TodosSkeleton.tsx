@@ -1,7 +1,8 @@
 import { Bone, lineWidth, skeleton, wave } from '@visor/ui/Skeleton';
 import type { FC } from 'react';
 
-import { type OutlineLine, useOutline } from './todos-outline';
+import { useOutline } from './todos-outline';
+import type { OutlineLine } from './todos-outline';
 import './assets/todos.css';
 
 // A row this tall or taller has a line of chips under its title.
@@ -22,9 +23,9 @@ const groupsOf = (lines: OutlineLine[]) => {
   const groups: Group[] = [];
 
   lines.forEach((line, at) => {
-    if (typeof line === 'string' && line !== 'day' && line !== 'nothing')
+    if (typeof line === 'string' && line !== 'day' && line !== 'nothing') {
       groups.push({ name: line, at, lines: [] });
-    else groups.at(-1)?.lines.push({ line, at });
+    } else groups.at(-1)?.lines.push({ line, at });
   });
 
   return groups;
@@ -37,9 +38,9 @@ const blocksOf = (lines: Line[]) => {
     const last = blocks.at(-1);
     const row = { height: Number(line), index: at };
 
-    if (typeof line !== 'number')
+    if (typeof line !== 'number') {
       blocks.push({ kind: line === 'day' ? 'day' : 'nothing', at, rows: [] });
-    else if (last && last.kind !== 'nothing') last.rows.push(row);
+    } else if (last && last.kind !== 'nothing') last.rows.push(row);
     else blocks.push({ kind: 'rows', at, rows: [row] });
   }
 
@@ -81,12 +82,13 @@ const Rows: FC<{ rows: Row[] }> = ({ rows }) =>
 const BlockBone: FC<{ block: Block }> = ({ block }) => {
   if (block.kind === 'rows') return <Rows rows={block.rows} />;
 
-  if (block.kind === 'nothing')
+  if (block.kind === 'nothing') {
     return (
       <p className="todo-group-empty">
         <Bone width="9em" />
       </p>
     );
+  }
 
   return (
     <div className="todo-day">
@@ -99,14 +101,15 @@ const BlockBone: FC<{ block: Block }> = ({ block }) => {
 };
 
 const GroupBone: FC<{ group: Group }> = ({ group }) => {
-  if (group.name === 'empty')
+  if (group.name === 'empty') {
     return (
       <p className="todos-empty">
         <Bone width="16em" className="todos-empty-bone" />
       </p>
     );
+  }
 
-  if (group.name === 'completed')
+  if (group.name === 'completed') {
     return (
       <div className="todo-group todo-completed">
         <span className="nav-heading ticket-heading-toggle">
@@ -114,6 +117,7 @@ const GroupBone: FC<{ group: Group }> = ({ group }) => {
         </span>
       </div>
     );
+  }
 
   const name = GROUP_NAMES[group.name];
 

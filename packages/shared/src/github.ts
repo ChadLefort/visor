@@ -1,8 +1,10 @@
 import * as z from 'zod/mini';
 
-import { type ExternalLink, githubLink } from './ci/external-links';
+import { githubLink } from './ci/external-links';
+import type { ExternalLink } from './ci/external-links';
 import { ticketKeys } from './jira-panel';
-import { list, type Raw, record, strictShape, text, UNSAFE_NAME_CHARACTERS } from './json-shape';
+import { list, record, strictShape, text, UNSAFE_NAME_CHARACTERS } from './json-shape';
+import type { Raw } from './json-shape';
 import { WORK_STAGES } from './work-stage';
 
 export const PULL_REQUEST_URL = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)$/;
@@ -579,12 +581,13 @@ export const githubJob = (job: ActionJob): GithubJob | undefined =>
 export const parseGithubCheck = (value: unknown): GithubCheck | undefined => {
   const node = record(value);
 
-  if (typeof node.context === 'string')
+  if (typeof node.context === 'string') {
     return {
       name: node.context,
       state: statusState(node.state),
       url: text(node.targetUrl) || undefined,
     };
+  }
 
   if (typeof node.name !== 'string') return undefined;
 
@@ -612,8 +615,9 @@ export const parseActionJobsPage = (value: unknown) => {
     typeof data.total_count !== 'number' ||
     !Number.isSafeInteger(data.total_count) ||
     data.total_count < data.jobs.length
-  )
+  ) {
     throw new Error('Invalid GitHub jobs page.');
+  }
 
   return {
     jobs: data.jobs.map((job) => parseActionJob(job, true)),

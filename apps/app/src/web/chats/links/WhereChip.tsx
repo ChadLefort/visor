@@ -5,7 +5,8 @@ import { Button } from '@visor/ui/controls';
 import { relativeTime } from '@visor/ui/display-time';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { Check, ChevronDown, Folder, FolderOpen, GitBranch, GitBranchPlus } from 'lucide-react';
-import { type FC, useRef } from 'react';
+import { useRef } from 'react';
+import type { FC } from 'react';
 import {
   Collection,
   Header,
@@ -26,7 +27,8 @@ import { worktreesOptions } from '~/web/repositories/worktrees';
 import { ChooseFolder } from './ChooseFolder';
 import { GlobalPlaces } from './GlobalPlaces';
 import type { FolderChoice } from './useFolderChoice';
-import { type Place, placeLabel, worktreePull } from './useNewChatLinks';
+import { placeLabel, worktreePull } from './useNewChatLinks';
+import type { Place } from './useNewChatLinks';
 import '~/web/runs/assets/toolbar.css';
 
 const PLACE_ICONS = {

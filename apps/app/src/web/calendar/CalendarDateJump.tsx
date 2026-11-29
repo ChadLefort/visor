@@ -3,7 +3,8 @@ import { Button } from '@visor/ui/controls';
 import { MonthCalendar } from '@visor/ui/MonthCalendar';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { ChevronDown } from 'lucide-react';
-import { type FC, type Ref, useState } from 'react';
+import { useState } from 'react';
+import type { FC, Ref } from 'react';
 import { DialogTrigger } from 'react-aria-components';
 
 type CalendarDateJumpProps = {

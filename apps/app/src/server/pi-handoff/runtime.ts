@@ -12,7 +12,7 @@ import { assertPiStorageOutside, openPiForkArtifacts } from '~/server/pi-handoff
 import { createPiForkCapture } from '~/server/pi-handoff/capture';
 import type { Config } from '~/server/runtime/config';
 import { homeDirectory } from '~/server/runtime/home';
-import { type ApplicationLifecycle } from '~/server/runtime/lifecycle';
+import type { ApplicationLifecycle } from '~/server/runtime/lifecycle';
 import { serialize } from '~/server/runtime/serialize';
 
 const context = BACKGROUND_CONTEXT;

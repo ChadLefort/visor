@@ -1,19 +1,16 @@
 import type { Context } from '@earendil-works/chord/context';
-import {
-  defineTool,
-  type PromptSection,
-  section,
-  type ToolExecutionApi,
-  type ToolRegistration,
-} from '@earendil-works/pi-durable';
+import { defineTool, section } from '@earendil-works/pi-durable';
+import type { PromptSection, ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
 import { bool, obj, opt, str } from '@earendil-works/pi-schema';
 import { PANE_ADDRESS_CHARS, PANE_TYPE_CHARS } from '@visor/shared/browser-pane-relay';
 import { TOOL_NAMES, toolInfo, toolRegistration } from '@visor/shared/tool-catalog';
 import { LRUCache } from 'lru-cache';
 
 import { personalSection } from '~/server/chats/capabilities';
-import { type DeviceScreens, isDeviceScreen, pageScreen } from '~/server/devices/screens';
-import { type ShownSize, sizedScreenshot } from '~/server/images/screenshot';
+import { isDeviceScreen, pageScreen } from '~/server/devices/screens';
+import type { DeviceScreens } from '~/server/devices/screens';
+import { sizedScreenshot } from '~/server/images/screenshot';
+import type { ShownSize } from '~/server/images/screenshot';
 import type { SandboxRule } from '~/server/sandbox/rules';
 import { textOutput } from '~/server/tools/text-output';
 
@@ -28,7 +25,6 @@ import {
   swipeTool,
 } from './device-tools';
 import {
-  type BrowserConfig,
   browserEndpoint,
   capture,
   mutate,
@@ -36,13 +32,10 @@ import {
   newPageMemory,
   nodeParameter,
   output,
-  type PageMemory,
   pageOf,
   pages,
   safeUrl,
   saveScreenshot,
-  type Scope,
-  type ScopeState,
   screenParameter,
   SCREENSHOT_BYTES,
   SCREENSHOT_TOO_LARGE,
@@ -54,7 +47,8 @@ import {
   webUrl,
   withPage,
 } from './page';
-import { type PaneRelay } from './relay/client';
+import type { BrowserConfig, PageMemory, Scope, ScopeState } from './page';
+import type { PaneRelay } from './relay/client';
 import { relayedList, relayedScreenshot, relayedText, told } from './relay/tools';
 import { credentialTool, fillLoginTool, saveLoginTool, vaultLoginsTool } from './vault-tools';
 

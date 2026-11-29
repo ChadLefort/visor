@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { type RestoredMessage, RestoredMessageSchema } from '@visor/shared/conversation';
+import { RestoredMessageSchema } from '@visor/shared/conversation';
+import type { RestoredMessage } from '@visor/shared/conversation';
 import type { WorkflowMode } from '@visor/shared/workflow-policy';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';

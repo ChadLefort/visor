@@ -3,11 +3,11 @@ import {
   expect,
   fakeBackend,
   openAsKeyboardCloses,
-  type OpenFixture,
   sheetAtRest,
   sheetSettled,
   test,
 } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 const trigger = (page: Page) => page.getByRole('button', { name: 'Open options' });
 
@@ -127,10 +127,11 @@ const openOptions = async (page: Page, openFixture: OpenFixture, safeBottom?: nu
   await page.setViewportSize({ width: 390, height: 844 });
   await openFixture(new URL('./BottomSheet.fixture.tsx', import.meta.url));
 
-  if (safeBottom !== undefined)
+  if (safeBottom !== undefined) {
     await page.evaluate((inset) => {
       document.documentElement.style.setProperty('--safe-bottom', `${inset}px`);
     }, safeBottom);
+  }
 
   await trigger(page).focus();
   await openSheet(page);

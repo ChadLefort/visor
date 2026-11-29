@@ -222,8 +222,9 @@ test("what Start did and the owner's marker stay home, a copy claiming them plan
     ownerWrote: true,
   }));
 
-  for (const field of ['started', 'asked', 'ownerWrote'])
+  for (const field of ['started', 'asked', 'ownerWrote']) {
     expect((await imac.todos.listTodos())[0]).not.toHaveProperty(field);
+  }
 
   await copy(imac, macbook);
   expect((await macbook.todos.listTodos())[0]).toEqual(started);
@@ -405,8 +406,9 @@ test('a change made here beats the copy it replaced, even one from an instance w
   await copy(macbook, imac);
   await copy(imac, macbook);
 
-  for (const side of [macbook, imac])
+  for (const side of [macbook, imac]) {
     await expect(side.events.getCalendarEvent(event.id)).rejects.toThrow('not found');
+  }
 });
 
 const DAY = 86_400_000;
@@ -475,10 +477,11 @@ test('a later completion elsewhere neither undoes an edit to the next occurrence
   await copy(imac, macbook);
   await copy(macbook, imac);
 
-  for (const side of [macbook, imac])
+  for (const side of [macbook, imac]) {
     expect((await open(side)).map((todo) => todo.title)).toEqual([
       'Take the vitamins with breakfast',
     ]);
+  }
 
   macbook.later();
   await macbook.todos.deleteTodo(next?.id ?? '', await revision(macbook, next?.id ?? ''));

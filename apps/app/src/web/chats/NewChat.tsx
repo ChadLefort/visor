@@ -4,9 +4,11 @@ import { greeting } from '@visor/shared/greeting';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { messageIntent } from '@visor/shared/mentions';
 import type { AgentSettings, Project } from '@visor/shared/types';
-import { type UploadedFile, withFiles } from '@visor/shared/uploads';
+import { withFiles } from '@visor/shared/uploads';
+import type { UploadedFile } from '@visor/shared/uploads';
 import { useVimToggle } from '@visor/ui/vim/preference';
-import { type FC, type FormEvent, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FC, FormEvent } from 'react';
 
 import { useAuthenticated, useSession } from '~/web/auth/queries';
 import { newChatCommands } from '~/web/conversation/composer/commands';
@@ -214,8 +216,9 @@ export const NewChat: FC<NewChatProps> = (props) => {
     setAgent: chat.setAgent,
     setMode: (mode) => chat.links.choosePlace({ kind: mode }),
     run: (first) => {
-      if (draft.authenticated && !chat.create.isPending)
+      if (draft.authenticated && !chat.create.isPending) {
         chat.start(withFiles(first, draft.files), draft.images, draft.fileMentions.value);
+      }
     },
   });
 

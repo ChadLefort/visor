@@ -35,9 +35,9 @@ export const rasterize = async (root: string, shots: Shot[]) => {
         const path = route.request().url().slice(ORIGIN.length);
         const file = path === '' ? undefined : shot.files[path];
 
-        if (path === '')
+        if (path === '') {
           await route.fulfill({ body: shot.html, contentType: 'text/html; charset=utf-8' });
-        else if (file) await route.fulfill({ path: join(root, file) });
+        } else if (file) await route.fulfill({ path: join(root, file) });
         else await route.abort();
       });
 

@@ -5,7 +5,8 @@ import { dirname, join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
-import { BUILT_IN_THEMES, type Theme } from '@visor/shared/appearance/themes';
+import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
+import type { Theme } from '@visor/shared/appearance/themes';
 
 import { chooseTheme, parseAppearanceInput, readActiveTheme } from '~/server/appearance/appearance';
 import { createAuthFixture } from '~/server/auth/auth.fixture';

@@ -29,27 +29,30 @@ export const createCommitMessageCompleter =
 
     const chosen = await pickModel(modelState, readSettings, model);
 
-    if (!chosen)
+    if (!chosen) {
       throw new WorkflowControlError(
         'unavailable',
         'Configure an available model before generating a commit message.',
       );
+    }
 
     const registered = modelState.models.getModel(chosen.provider, chosen.modelId);
 
-    if (!registered)
+    if (!registered) {
       throw new WorkflowControlError(
         'unavailable',
         'The selected model is not registered. Pick another model.',
       );
+    }
 
     const available = await modelState.availableModels(chosen.provider);
 
-    if (!available.some((item) => item.id === chosen.modelId))
+    if (!available.some((item) => item.id === chosen.modelId)) {
       throw new WorkflowControlError(
         'unavailable',
         'The selected model is unavailable. Pick another model or check its credentials.',
       );
+    }
 
     const reply = await modelState.runtimeModels.completeSimple(
       registered,
@@ -60,14 +63,16 @@ export const createCommitMessageCompleter =
       { signal },
     );
 
-    if (reply.stopReason === 'aborted')
+    if (reply.stopReason === 'aborted') {
       throw new DOMException('The request was cancelled.', 'AbortError');
+    }
 
-    if (reply.stopReason === 'error')
+    if (reply.stopReason === 'error') {
       throw new WorkflowControlError(
         'unavailable',
         reply.errorMessage || 'The model could not generate a commit message.',
       );
+    }
 
     return reply.content
       .filter((block): block is TextContent => block.type === 'text')

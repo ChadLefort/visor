@@ -4,7 +4,8 @@ import type { GithubPull } from '@visor/shared/github';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
 import { Bone, skeleton, wave } from '@visor/ui/Skeleton';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
 import { useSidebarSearchState } from '~/web/router/sidebar-search-state';

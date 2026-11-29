@@ -1,4 +1,5 @@
-import { FRAME_RING_EVENT, type FrameRing } from '@visor/shared/frame-camera';
+import { FRAME_RING_EVENT } from '@visor/shared/frame-camera';
+import type { FrameRing } from '@visor/shared/frame-camera';
 
 const encoder = new TextEncoder();
 
@@ -33,8 +34,9 @@ export const createFakeRelay = () => {
       const parts = route.split('/').filter(Boolean);
       const session = parts[1] === 'sessions' ? find(parts[2]) : undefined;
 
-      if (parts[2] === 'config' && request.method === 'GET')
+      if (parts[2] === 'config' && request.method === 'GET') {
         return Response.json({ iceServers: [{ urls: ['stun:127.0.0.1:3478'] }] });
+      }
 
       if (parts[2] === 'sessions' && request.method === 'POST' && parts[1]) {
         const created = { id: crypto.randomUUID(), camera: parts[1], closed: false, candidates: 0 };

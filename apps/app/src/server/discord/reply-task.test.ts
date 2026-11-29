@@ -14,7 +14,8 @@ import type { ChatTurn } from '~/server/chats/turn';
 import { createTaskClock } from '~/server/runtime/task-clock.fixture';
 
 import type { DiscordGateway } from './gateway';
-import { createDiscordReplyTask, type DiscordReplyInput } from './reply-task';
+import { createDiscordReplyTask } from './reply-task';
+import type { DiscordReplyInput } from './reply-task';
 
 const context = BACKGROUND_CONTEXT;
 const cleanup: (() => Promise<void>)[] = [];

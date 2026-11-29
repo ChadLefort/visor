@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
-import { type AnyRootRoute, createRoute } from '@tanstack/react-router';
+import { createRoute } from '@tanstack/react-router';
+import type { AnyRootRoute } from '@tanstack/react-router';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { Toasts } from '@visor/ui/Toasts';
 
@@ -136,11 +137,13 @@ export const renderNeedsSidebar = async (options: Options = {}) => {
 
       dismissalRequests.push(body);
 
-      if (options.dismissFails)
+      if (options.dismissFails) {
         return Response.json({ error: "Couldn't save the dismissal." }, { status: 500 });
+      }
 
-      if (options.undoFails && remove.length)
+      if (options.undoFails && remove.length) {
         return Response.json({ error: 'The server is away.' }, { status: 503 });
+      }
 
       const at = new Date().toISOString();
       const changed = new Set([...remove, ...add.map((item) => item.key)]);
@@ -167,8 +170,9 @@ export const renderNeedsSidebar = async (options: Options = {}) => {
       );
     }
 
-    if (path === '/api/todos/lookup')
+    if (path === '/api/todos/lookup') {
       return Response.json({ items: options.mutedTodo === 'done' ? [mutedTodo] : [] });
+    }
 
     if (options.holdReads && path === '/api/dashboard') return new Promise<Response>(() => {});
 
@@ -179,8 +183,9 @@ export const renderNeedsSidebar = async (options: Options = {}) => {
 
     if (needs) return needs;
 
-    if (path.startsWith('/api/'))
+    if (path.startsWith('/api/')) {
       return Response.json({ error: 'No live services in this fixture' }, { status: 404 });
+    }
   };
 
   const view = await renderWebComponent(

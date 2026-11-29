@@ -11,9 +11,9 @@ import {
   ORIGINAL,
   OTHER,
   PATH,
-  type ReviewDisk,
   test,
 } from '@visor/editor/testing/file-editor/file-review-page.fixture.ts';
+import type { ReviewDisk } from '@visor/editor/testing/file-editor/file-review-page.fixture.ts';
 import { backendCaughtUp, typeSequence } from '@visor/testing/browser.fixture';
 
 const reviewTest = test.extend<{ disk: ReviewDisk }>({

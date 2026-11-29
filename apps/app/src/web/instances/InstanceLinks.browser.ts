@@ -65,8 +65,9 @@ const watch = (page: Page) =>
       if (
         !document.querySelector('.instance-frame') &&
         !document.querySelector('main')?.textContent?.includes('Studio picks')
-      )
+      ) {
         seen.blanks += 1;
+      }
 
       requestAnimationFrame(look);
     };
@@ -100,7 +101,7 @@ test.describe('on a phone', () => {
   for (const [where, search] of [
     ['the installed app', '&installed=1'],
     ['a browser tab', ''],
-  ] as const)
+  ] as const) {
     test(`in ${where}, a report's link to another instance opens it in the frame every time, and back comes in place`, async ({
       page,
       openFixture,
@@ -130,6 +131,7 @@ test.describe('on a phone', () => {
       expect(popups).toEqual([]);
       expect(await watched(page)).toEqual({ sameDocument: true, splashes: 0, blanks: 0 });
     });
+  }
 });
 
 test("the desktop window switches to the link's instance, and another site still opens beside it", async ({

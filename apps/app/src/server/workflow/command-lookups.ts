@@ -1,7 +1,7 @@
 import { capture } from '~/server/processes/capture';
 import { captureGit } from '~/server/processes/git';
 
-import { type RerunTarget } from './command-analysis';
+import type { RerunTarget } from './command-analysis';
 
 const output = async (command: string[], cwd?: string) => {
   try {

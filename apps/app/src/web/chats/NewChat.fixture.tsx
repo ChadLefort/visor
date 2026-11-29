@@ -6,10 +6,8 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import {
-  type ProviderUsageSnapshot,
-  providerUsageSnapshot,
-} from '@visor/shared/models/provider-usage';
+import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
+import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type { ModelOption } from '@visor/shared/types';
 import { runCommand } from '@visor/ui/commands/registry';
 import { createRoot } from 'react-dom/client';
@@ -45,7 +43,7 @@ const model: ModelOption = {
   id: 'fixture-model',
   name: 'Claude Opus 5.5',
   thinkingLevels: ['off', 'medium', 'high'],
-  contextWindow: 200000,
+  contextWindow: 200_000,
 };
 
 client.setQueryData(SESSION_KEY, {
@@ -197,8 +195,9 @@ const projects = createRoute({ getParentRoute: () => workspace, path: '/projects
 
 const search = new URLSearchParams();
 
-if (params.has('project') || params.has('in-project'))
+if (params.has('project') || params.has('in-project')) {
   search.set('project', '/tmp/example-project');
+}
 
 if (params.has('link')) search.set('link', params.get('link') ?? '');
 
@@ -213,7 +212,7 @@ await router.load();
 
 const element = document.getElementById('root');
 
-if (element)
+if (element) {
   createRoot(element).render(
     <PreferencesProvider>
       <QueryClientProvider client={client}>
@@ -221,3 +220,4 @@ if (element)
       </QueryClientProvider>
     </PreferencesProvider>,
   );
+}

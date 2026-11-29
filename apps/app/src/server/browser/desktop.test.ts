@@ -116,10 +116,11 @@ const fakeCef = ({
 
       if (target && bun.upgrade(request, { data: { target } })) return;
 
-      if (url.pathname === '/icon.svg')
+      if (url.pathname === '/icon.svg') {
         return new Response('<svg xmlns="http://www.w3.org/2000/svg"/>', {
           headers: { 'content-type': 'image/svg+xml' },
         });
+      }
 
       return cefPageList(pages, pending, bun.port);
     },
@@ -141,7 +142,7 @@ const fakeCef = ({
 
         if (message.method === 'Runtime.evaluate') expressions.push(message.params.expression);
 
-        if (message.method === 'Target.setAutoAttach')
+        if (message.method === 'Target.setAutoAttach') {
           frames.forEach((url, index) =>
             socket.send(
               JSON.stringify({
@@ -150,6 +151,7 @@ const fakeCef = ({
               }),
             ),
           );
+        }
 
         if (sessionId) {
           const frame = frames[Number(sessionId.slice('frame-'.length))] ?? '';

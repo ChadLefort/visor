@@ -17,7 +17,8 @@ import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import type { DeviceRunner } from './catalog';
 import { createDeviceRoutes } from './route';
-import { createDevices, type Devices } from './service';
+import { createDevices } from './service';
+import type { Devices } from './service';
 
 const fixture = new URL('./hub.fixture.ts', import.meta.url).pathname;
 const UDID = 'BCAC5D25-7505-4FF5-8D43-2140A6930BB3';
@@ -251,8 +252,9 @@ test('refuses device ids that could reach another hub route, and formats it does
     '/api/devices/..%2Fapi%2Fexec/video?format=h264',
     '/api/devices/%2Fvendor%2Fserve-sim%2Fexec/video?format=h264',
     '/api/devices/a%3Fdevice%3Db/video?format=h264',
-  ])
+  ]) {
     expect((await routes.fetch(request(path))).status).toBe(404);
+  }
 
   expect((await routes.fetch(request(`/api/devices/${UDID}/video?format=exec`))).status).toBe(400);
   expect((await routes.fetch(request(`/api/devices/${UDID}/exec`))).status).toBe(404);

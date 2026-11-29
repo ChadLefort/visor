@@ -145,8 +145,9 @@ const STREAMING_CURSOR = {
   code: ({ className, children }: CodeProps) => {
     const text = String(children);
 
-    if (!text.includes(CURSOR_MARK))
+    if (!text.includes(CURSOR_MARK)) {
       return <InlineCode className={className}>{children}</InlineCode>;
+    }
 
     return (
       <>

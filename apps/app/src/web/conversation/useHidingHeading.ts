@@ -1,4 +1,5 @@
-import { type RefObject, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { RefObject } from 'react';
 
 /** How far a scroll goes before the heading moves, so a nudge or iOS's bounce doesn't flap it. */
 const THRESHOLD_PX = 12;

@@ -1,16 +1,13 @@
 import { join } from 'node:path';
 
 import type { ModelThinkingLevel } from '@earendil-works/pi-ai';
-import {
-  createModels,
-  getSupportedThinkingLevels,
-  type Models,
-} from '@earendil-works/pi-ai/models';
-import {
-  type CreateModelRuntimeOptions,
-  getAgentDir,
-  type ModelRuntime,
-  type SettingsManager,
+import { createModels, getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
+import type { Models } from '@earendil-works/pi-ai/models';
+import { getAgentDir } from '@earendil-works/pi-coding-agent';
+import type {
+  CreateModelRuntimeOptions,
+  ModelRuntime,
+  SettingsManager,
 } from '@earendil-works/pi-coding-agent';
 import { getLogger } from '@logtape/logtape';
 import { isRecord } from '@visor/shared/json-shape';
@@ -78,8 +75,12 @@ export const readGlobalSettings = (): GlobalModelSettings => {
   const modelThinkingLevels: Record<string, ModelThinkingLevel> = Object.create(null);
 
   if (data.modelThinkingLevels !== undefined) {
-    if (!isRecord(data.modelThinkingLevels) || Object.keys(data.modelThinkingLevels).length > 4096)
+    if (
+      !isRecord(data.modelThinkingLevels) ||
+      Object.keys(data.modelThinkingLevels).length > 4096
+    ) {
       throw new Error('Invalid model thinking levels.');
+    }
 
     for (const [key, value] of Object.entries(data.modelThinkingLevels)) {
       if (!thinkingLevel(value)) throw new Error('Invalid model thinking level.');
@@ -117,9 +118,11 @@ const loadRuntime = async (options: ApplicationModelsOptions, time: TimePhase) =
     );
 
     // Before the catalog loads, so a package's provider can be Pi's default model too.
-    if (!options.createRuntime)
-      for (const provider of await time('Pi packages', () => loadProviders()))
+    if (!options.createRuntime) {
+      for (const provider of await time('Pi packages', () => loadProviders())) {
         models.registerNativeProvider(provider);
+      }
+    }
 
     await time('Pi catalog', () => models.refresh({ allowNetwork: false }));
 
@@ -155,8 +158,9 @@ const availabilityError = async (
   try {
     const available = await models.getAvailable(provider);
 
-    if (!available.some((item) => item.id === modelId))
+    if (!available.some((item) => item.id === modelId)) {
       return "The selected Pi model is unavailable. Configure that provider's credentials in Pi before starting a live run.";
+    }
   } catch (error) {
     logger.warn("Pi's credentials couldn't be checked: {error}", { error });
 
@@ -176,21 +180,24 @@ const selectModel = async (
   const modelId =
     config.model ?? (provider === defaults.defaultProvider ? defaults.defaultModel : undefined);
 
-  if (!isIdentifier(provider, 100) || !isIdentifier(modelId, 200))
+  if (!isIdentifier(provider, 100) || !isIdentifier(modelId, 200)) {
     return {
       configurationError:
         'Pick a model in Settings, or set a default provider and model in global Pi settings.',
     };
+  }
 
-  if (!models.getProvider(provider))
+  if (!models.getProvider(provider)) {
     return { configurationError: 'Unknown model provider. Pick a registered Pi provider.' };
+  }
 
   const model = models.getModel(provider, modelId);
 
-  if (!model)
+  if (!model) {
     return {
       configurationError: "Unknown model. Pick one from the provider's catalog.",
     };
+  }
 
   const unavailable = await availabilityError(models, provider, modelId);
 
@@ -198,8 +205,9 @@ const selectModel = async (
 
   const levels = getSupportedThinkingLevels(model);
 
-  if (!levels.length)
+  if (!levels.length) {
     return { configurationError: 'The selected Pi model has no supported thinking levels.' };
+  }
 
   const preferred =
     config.thinkingLevel ??
@@ -218,20 +226,22 @@ export const createApplicationModels = async (
 ): Promise<ApplicationModels> => {
   const models = await loadRuntime(options, time);
 
-  if (!models)
+  if (!models) {
     return {
       models: createModels(),
       configurationError:
         'Unable to initialize the Pi model runtime. Check your local Pi provider configuration.',
     };
+  }
 
   const defaults = await time('Pi settings', () => readDefaults(config, options));
 
-  if (!defaults)
+  if (!defaults) {
     return {
       models,
       configurationError: 'Unable to read global Pi model defaults. Pick a model in Settings.',
     };
+  }
 
   return {
     models,

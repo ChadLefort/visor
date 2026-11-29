@@ -298,7 +298,7 @@ it('rejects wrong hostname, expired certificate, and mismatched private key with
   await expect(
     startLanSharing({ ...f.input, hostname: 'different.local' }, f.deps),
   ).rejects.toThrow('certificate');
-  await expect(f.start({}, { now: () => Date.now() + 7 * 86400000 })).rejects.toThrow(
+  await expect(f.start({}, { now: () => Date.now() + 7 * 86_400_000 })).rejects.toThrow(
     'certificate',
   );
 
@@ -551,13 +551,14 @@ it("lets a wall frame reach only the frame's page and API by the LAN address", a
   await byAddress('/frame/', { headers: build });
   await f.request('/api/dashboard', { headers: build });
 
-  for (const request of f.requests.slice(-2))
+  for (const request of f.requests.slice(-2)) {
     expect(Object.keys(build).map((name) => request.headers.get(name))).toEqual([
       null,
       null,
       null,
       null,
     ]);
+  }
 
   await byAddress('/api/frame/authorities', { headers: own });
   expect(new URL(f.requests.at(-1)?.url ?? '').pathname).toBe('/api/frame/authorities');
@@ -607,10 +608,11 @@ it('opens pages linked from other sites but keeps their other requests out', asy
 
   const page = { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' };
 
-  for (const site of ['same-site', 'cross-site'])
+  for (const site of ['same-site', 'cross-site']) {
     expect(
       (await f.request('/development', { headers: { ...page, 'sec-fetch-site': site } })).status,
     ).not.toBe(403);
+  }
 
   expect(
     (
@@ -829,13 +831,15 @@ it('passes on what signs a linked instance’s call, and opens a linked sign-in 
 
   const paths = ['/api/link/peer/accept', '/api/link/peer/sync', '/api/link/peer/claim'];
 
-  for (const path of paths)
+  for (const path of paths) {
     await f.request(path, { method: 'POST', headers: LINK_SIGNED, body: '{}' });
+  }
 
-  for (const name of LINK_SIGNED_HEADERS)
+  for (const name of LINK_SIGNED_HEADERS) {
     expect(f.requests.map((request) => request.headers.get(name))).toEqual(
       paths.map(() => `sent ${name}`),
     );
+  }
 
   const framed = {
     'sec-fetch-mode': 'navigate',
@@ -949,8 +953,9 @@ it('keeps linked extension forwarding limited to exact routes, methods and trust
 
   expect(f.requests).toHaveLength(3 + EXTENSION_PATHS.length);
 
-  for (const request of f.requests)
+  for (const request of f.requests) {
     for (const name of LINK_SIGNED_HEADERS) expect(request.headers.get(name)).toBeNull();
+  }
 });
 
 it('lists remote conversations through LAN sharing with real linked authentication and no desktop receiver', async () => {
@@ -1065,8 +1070,9 @@ it('forwards linked backend credentials and returns the authenticated backend st
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual(f.backend);
 
-  for (const name of LINK_SIGNED_HEADERS)
+  for (const name of LINK_SIGNED_HEADERS) {
     expect(f.requests[0]?.headers.get(name)).toBe(signed[name as keyof typeof signed]);
+  }
 });
 
 it("rejects linked backend status requests a member didn't sign", async () => {
@@ -1285,7 +1291,7 @@ it('preserves the original startup error when rollback completes', async () => {
         },
       },
     )
-    .catch((failure: unknown) => failure);
+    .catch((error: unknown) => error);
 
   expect(error).toBe(startupError);
   expect(f.state().stops).toBe(1);
@@ -1314,7 +1320,7 @@ it('retains the sharing handle when startup rollback cannot stop the TLS listene
         },
       },
     )
-    .catch((failure: unknown) => failure);
+    .catch((error: unknown) => error);
 
   expect(error).toBeInstanceOf(LanSharingCleanupError);
 
@@ -1357,7 +1363,7 @@ it('retains the sharing handle when publisher rollback fails and retries only un
         }),
       },
     )
-    .catch((failure: unknown) => failure);
+    .catch((error: unknown) => error);
 
   expect(error).toBeInstanceOf(LanSharingCleanupError);
 

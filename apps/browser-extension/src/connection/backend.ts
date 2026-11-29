@@ -7,19 +7,20 @@ import {
   EXTENSION_RESPONSE_BYTES,
   EXTENSION_SETTINGS,
   ExtensionCapabilitySchema,
-  type ExtensionPickSchema,
 } from '@visor/shared/browser-extension';
-import {
-  EXTENSION_CLIENT_OPERATIONS,
-  type ExtensionClientOperation,
-  type ExtensionClientRequest,
-  type ExtensionClientResponse,
+import type { ExtensionPickSchema } from '@visor/shared/browser-extension';
+import { EXTENSION_CLIENT_OPERATIONS } from '@visor/shared/browser-extension-client';
+import type {
+  ExtensionClientOperation,
+  ExtensionClientRequest,
+  ExtensionClientResponse,
 } from '@visor/shared/browser-extension-client';
 import * as z from 'zod/mini';
 
 import { logFailure } from '../log';
 import { permissionPattern } from '../origins';
-import { type Binding, PairingSchema } from '../protocol';
+import { PairingSchema } from '../protocol';
+import type { Binding } from '../protocol';
 import type { Authority } from './authority';
 import { createStorageWriter } from './storage';
 
@@ -72,16 +73,18 @@ const readErrorMessage = async (
 const toRequestError = (error: unknown, timedOut: boolean, aborted: boolean) => {
   if (error instanceof BackendError) return error;
 
-  if (timedOut)
+  if (timedOut) {
     return new Error(
       `Visor did not respond within ${EXTENSION_REQUEST_MS / 1000} seconds. Check the desktop draft before trying again.`,
       { cause: error },
     );
+  }
 
-  if (aborted)
+  if (aborted) {
     return new Error('The connection changed. Check the desktop draft before trying again.', {
       cause: error,
     });
+  }
 
   return new Error(
     'Cannot reach Visor. Check that the paired backend is running and host access is allowed.',
@@ -111,8 +114,9 @@ export const createBackend = (
     const parsed = StoredPairingSchema.safeParse(stored[STORAGE_KEY]);
 
     if (parsed.success && startup.current()) pairing = parsed.data;
-    else if (stored[STORAGE_KEY] !== undefined)
+    else if (stored[STORAGE_KEY] !== undefined) {
       await persist(() => api.storage.local.remove(STORAGE_KEY));
+    }
 
     return parsed.success ? parsed.data : null;
   })();
@@ -208,8 +212,9 @@ export const createBackend = (
           (response.status === EXTENSION_CLIENT_STATUS.unpaired ||
             response.status === EXTENSION_CLIENT_STATUS.forbidden) &&
           pairing?.token === token
-        )
+        ) {
           await clear();
+        }
 
         throw new BackendError(message);
       }
@@ -264,17 +269,19 @@ export const createBackend = (
 
     await cleared;
 
-    if (!(await allowed(decoded.origin)))
+    if (!(await allowed(decoded.origin))) {
       throw new Error('Allow access to the backend host before connecting.');
+    }
 
     if (!lease.current()) throw new Error('The pairing changed. Try connecting again.');
 
     const result = await request(decoded.origin, 'redeem', { code });
 
-    if (result.origin !== decoded.origin)
+    if (result.origin !== decoded.origin) {
       throw new Error(
         'Visor returned an invalid pairing response. Generate a new connection code.',
       );
+    }
 
     if (!lease.current()) {
       await request(decoded.origin, 'disconnect', {}, result.token).catch(
@@ -289,8 +296,9 @@ export const createBackend = (
 
     try {
       await persist(async () => {
-        if (lease.current() && pairing === active)
+        if (lease.current() && pairing === active) {
           await api.storage.local.set({ [STORAGE_KEY]: active });
+        }
       });
 
       const available = await instances();
@@ -305,8 +313,9 @@ export const createBackend = (
       const named = pairing;
 
       await persist(async () => {
-        if (lease.current() && pairing === named)
+        if (lease.current() && pairing === named) {
           await api.storage.local.set({ [STORAGE_KEY]: named });
+        }
       });
 
       if (!lease.current() || pairing !== named) throw new Error('The pairing changed.');
@@ -376,8 +385,9 @@ export const createBackend = (
 
     const receiver = result.receivers.find((item) => item.id === receiverId);
 
-    if (!conversation)
+    if (!conversation) {
       throw new Error('The conversation is unavailable. Choose it again in Visor.');
+    }
 
     if (!receiver) throw new Error('Choose an open Visor desktop window for this instance.');
 
@@ -420,10 +430,11 @@ export const createBackend = (
       assertCurrent();
       assertAuthority();
 
-      if (response.id !== body.id)
+      if (response.id !== body.id) {
         throw new Error(
           'Visor returned an invalid capture confirmation. Check the desktop draft before trying again.',
         );
+      }
     } finally {
       if (captures.get(binding.tabId) === controller) captures.delete(binding.tabId);
     }

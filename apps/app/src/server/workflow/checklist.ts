@@ -1,5 +1,6 @@
 import { StringEnum } from '@earendil-works/pi-ai';
-import { type ConversationId, defineTool, type Tx } from '@earendil-works/pi-durable';
+import { defineTool } from '@earendil-works/pi-durable';
+import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { arr, obj, str } from '@earendil-works/pi-schema';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { ConversationTodo } from '@visor/shared/todos';
@@ -7,7 +8,8 @@ import { toolRegistration } from '@visor/shared/tool-catalog';
 
 import { textOutput } from '~/server/tools/text-output';
 
-import { readOwner, type StoredItem, TodosDoc } from './documents';
+import { readOwner, TodosDoc } from './documents';
+import type { StoredItem } from './documents';
 
 const CHECKLIST_LIMIT = 50;
 
@@ -20,8 +22,9 @@ const ownerTodoNumber = (todos: Checklist) =>
   );
 
 export const addOwnerTodo = (todos: Checklist, subject: string) => {
-  if (todos.items.length >= CHECKLIST_LIMIT)
+  if (todos.items.length >= CHECKLIST_LIMIT) {
     throw new WorkflowControlError('invalid-request', 'The todo list is full.');
+  }
 
   const next = ownerTodoNumber(todos) + 1;
 
@@ -34,10 +37,11 @@ const replaceChecklist = (todos: Checklist, items: ConversationTodo[]) => {
     (item) => item.id.startsWith('owner-') && !items.some((next) => next.id === item.id),
   );
 
-  if (items.length + kept.length > CHECKLIST_LIMIT)
+  if (items.length + kept.length > CHECKLIST_LIMIT) {
     throw new Error(
       `The checklist holds ${CHECKLIST_LIMIT} items and the owner has ${kept.length}. Send at most ${CHECKLIST_LIMIT - kept.length} of yours.`,
     );
+  }
 
   todos.items = [...items, ...kept];
 
@@ -83,10 +87,11 @@ export const checklistTool = defineTool({
       return replaceChecklist(await tx.doc(TodosDoc, api.conversationId), args.items);
     }, context);
 
-    if (subagent)
+    if (subagent) {
       return textOutput(
         `Saved ${args.items.length} items to your own checklist. Your primary reads your answer, not this list, so say there what is done and what isn't.`,
       );
+    }
 
     const note = kept.length
       ? `\nThe owner's items still open: ${kept.map((item) => `${item.id} ${item.subject}`).join('; ')}`

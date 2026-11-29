@@ -1,8 +1,5 @@
-import {
-  type bundledLanguages,
-  createHighlighter,
-  createJavaScriptRegexEngine,
-} from '../code-view/shiki';
+import { createHighlighter, createJavaScriptRegexEngine } from '../code-view/shiki';
+import type { bundledLanguages } from '../code-view/shiki';
 import type { SyntaxRequest, SyntaxResult } from './file-syntax';
 
 let highlighter: ReturnType<typeof createHighlighter> | undefined;

@@ -1,4 +1,5 @@
-import { type ErrorReportsStatus, REPORTING_OFF_VARIABLES } from '@visor/shared/error-reports';
+import { REPORTING_OFF_VARIABLES } from '@visor/shared/error-reports';
+import type { ErrorReportsStatus } from '@visor/shared/error-reports';
 
 import { sentryAddresses } from './addresses';
 

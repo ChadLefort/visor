@@ -85,8 +85,9 @@ const startsRealBackend = (command: readonly string[]) => {
   const script = (suffixes: string[]) =>
     command.some((arg) => suffixes.some((suffix) => arg.endsWith(suffix)));
 
-  if (script(DAEMONS))
+  if (script(DAEMONS)) {
     return !command.includes(OWNER_ENVIRONMENT_READY) && !command.includes('--help');
+  }
 
   return script(BACKEND_CLIS) && command.includes('start');
 };
@@ -171,31 +172,40 @@ const spawnProblems = (command: readonly string[], env: Env, realHome: string, c
   const executable = executableOf(command, env, cwd);
   const tool = REAL_TOOLS[basename(executable)];
 
-  if (tool && !isStandIn(executable))
+  if (tool && !isStandIn(executable)) {
     problems.push(`started the real ${executable}, which reaches ${tool}; pass a stand-in's path`);
+  }
 
-  if (startsRealBackend(command))
+  if (startsRealBackend(command)) {
     problems.push(
       `started the backend without ${OWNER_ENVIRONMENT_READY}, so it enters the owner's real home and login shell`,
     );
+  }
 
   // Bun and Node read the account's home without one; other tools then just have none.
-  if (!env.HOME && (executable === process.execPath || /^(?:bun|node)$/.test(basename(executable))))
+  if (
+    !env.HOME &&
+    (executable === process.execPath || /^(?:bun|node)$/.test(basename(executable)))
+  ) {
     problems.push('gave a Bun or Node child no HOME, so it reads the real one');
-  else if (env.HOME && canonical(env.HOME) === realHome)
+  } else if (env.HOME && canonical(env.HOME) === realHome) {
     problems.push(`gave a child the real HOME ${realHome}`);
+  }
 
-  if (!env.GIT_CONFIG_GLOBAL || canonical(env.GIT_CONFIG_GLOBAL).startsWith(`${realHome}/`))
+  if (!env.GIT_CONFIG_GLOBAL || canonical(env.GIT_CONFIG_GLOBAL).startsWith(`${realHome}/`)) {
     problems.push('gave a child no test GIT_CONFIG_GLOBAL, so its git reads ~/.gitconfig');
+  }
 
-  if (env.GIT_CONFIG_NOSYSTEM !== '1')
+  if (env.GIT_CONFIG_NOSYSTEM !== '1') {
     problems.push('gave a child no GIT_CONFIG_NOSYSTEM, so its git reads the system config');
+  }
 
   for (const name of ON_PATH) {
     const found = Bun.which(name, { PATH: env.PATH ?? '' });
 
-    if (found && !isStandIn(found))
+    if (found && !isStandIn(found)) {
       problems.push(`gave a child a PATH where ${name} is the real ${found}`);
+    }
   }
 
   return problems.length
@@ -419,8 +429,9 @@ const socketProblem = (socket: string, what: string) => {
 const targetProblem = (target: Target, what: string) => {
   if ('unix' in target) return socketProblem(target.unix, what);
 
-  if (target.host !== '' && !LOOPBACK.test(target.host))
+  if (target.host !== '' && !LOOPBACK.test(target.host)) {
     return `${what} reached ${target.host}; tests reach only loopback`;
+  }
 
   const owner = OWNER_PORTS[target.port];
 
@@ -527,9 +538,11 @@ const pathOf = (value: unknown) => {
 // Another repository can preload this guard from a checkout, like the owner's private visor, so the
 // project whose bunfig.toml started the run is trusted too, though never the home itself.
 const testedProject = () => {
-  for (let folder = process.cwd(); dirname(folder) !== folder; folder = dirname(folder))
-    if (own.exists(join(folder, 'bunfig.toml')))
+  for (let folder = process.cwd(); dirname(folder) !== folder; folder = dirname(folder)) {
+    if (own.exists(join(folder, 'bunfig.toml'))) {
       return canonical(folder) === realHome() ? undefined : canonical(folder);
+    }
+  }
 
   return undefined;
 };
@@ -554,8 +567,9 @@ const homeFiles = (home: string) => {
     const path = pathOf(value);
     const full = path === undefined ? undefined : resolve(path);
 
-    if (full === undefined || !within(full, home) || open.some((folder) => within(full, folder)))
+    if (full === undefined || !within(full, home) || open.some((folder) => within(full, folder))) {
       return;
+    }
 
     if (probe && (open.some((folder) => within(folder, full)) || !own.exists(full))) return;
 
@@ -711,12 +725,13 @@ export const refusingTools = (home: string) => {
 
   mkdirSync(folder, { recursive: true });
 
-  for (const tool of Object.keys(REAL_TOOLS))
+  for (const tool of Object.keys(REAL_TOOLS)) {
     writeFileSync(
       join(folder, tool),
       `#!/bin/sh\necho "Tests never run the real ${tool}; pass a stand-in's path instead." >&2\nexit 97\n`,
       { mode: 0o755 },
     );
+  }
 
   return folder;
 };
@@ -792,8 +807,9 @@ const ownerFreePath = (path: string) => {
  * call it before they set the test's own home and config.
  */
 export const forgetOwnerEnvironment = (env: Env = process.env) => {
-  for (const name of Object.keys(env))
+  for (const name of Object.keys(env)) {
     if (name !== 'PATH' && !KEPT.has(name) && !KEPT_PATTERN.test(name)) delete env[name];
+  }
 
   env.PATH = ownerFreePath(env.PATH ?? '');
 };
@@ -847,11 +863,12 @@ export const isolatePlaywright = () => {
     for (const [signal, code] of [
       ['SIGTERM', 143],
       ['SIGHUP', 129],
-    ] as const)
+    ] as const) {
       process.on(signal, () => {
         if (process.listenerCount('SIGINT')) process.kill(process.pid, 'SIGINT');
         else process.exit(code);
       });
+    }
   }
 
   return guardIsolation();
@@ -866,8 +883,9 @@ export const failIfTouched = () => {
 export const requireTestHome = () => {
   const home = process.env.HOME;
 
-  if (!home || canonical(home) === realHome())
+  if (!home || canonical(home) === realHome()) {
     throw new Error(
       'This test needs the temporary home the test preload makes, and this process has the real one. Run bun test from the repository root or from an app or package folder.',
     );
+  }
 };

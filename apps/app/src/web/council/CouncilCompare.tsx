@@ -1,16 +1,11 @@
-import {
-  type ApplyCouncil,
-  COUNCIL_CHOICES,
-  type CouncilMember,
-  type CouncilRun,
-  memberLabel,
-  memberTitle,
-} from '@visor/shared/council';
+import { COUNCIL_CHOICES, memberLabel, memberTitle } from '@visor/shared/council';
+import type { ApplyCouncil, CouncilMember, CouncilRun } from '@visor/shared/council';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { toast } from '@visor/ui/toast';
 import { GitCompare } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Label, Radio, RadioGroup } from 'react-aria-components';
 
 import { ChoiceChip } from '~/web/orchestration/LineChoices';

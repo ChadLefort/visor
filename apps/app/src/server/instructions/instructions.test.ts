@@ -9,9 +9,9 @@ import type { PromptInput } from '@earendil-works/pi-durable';
 import {
   createInstructions,
   createInstructionsExtension,
-  type Instructions,
   parseInstructionsChange,
 } from './instructions';
+import type { Instructions } from './instructions';
 
 const folders: string[] = [];
 

@@ -39,16 +39,18 @@ const checkout = async () => {
   for (const args of [
     ['fetch', '--depth', '1', GHOSTTY, COMMIT],
     ['checkout', '--quiet', '--force', 'FETCH_HEAD'],
-  ])
+  ]) {
     if ((await run(['git', '-C', SOURCE, ...args])) !== 0) fail(`git ${args[0]} failed.`);
+  }
 };
 
 if (process.platform !== 'darwin') fail('libghostty-vt for iOS builds on a Mac with Xcode.');
 
 const version = zigVersion();
 
-if (version !== ZIG)
+if (version !== ZIG) {
   fail(`libghostty-vt needs Zig ${ZIG}, and this Mac has ${version ?? 'none'}. brew install zig`);
+}
 
 await checkout();
 

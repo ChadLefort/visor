@@ -1,16 +1,9 @@
 import { framePath } from '@visor/shared/frame';
-import {
-  type FrameCameraCandidate,
-  type FrameCameraConfig,
-  FrameCameraConfigSchema,
-  FrameCameraStartedSchema,
-} from '@visor/shared/frame-camera';
+import { FrameCameraConfigSchema, FrameCameraStartedSchema } from '@visor/shared/frame-camera';
+import type { FrameCameraCandidate, FrameCameraConfig } from '@visor/shared/frame-camera';
 
 import { post, request } from '../data/api';
 import {
-  type CameraAction,
-  type CameraState,
-  type CameraStats,
   INITIAL_CAMERA,
   keepVideoFeedback,
   parseCameraEvent,
@@ -18,6 +11,7 @@ import {
   remoteCandidate,
   signal,
 } from './signalling';
+import type { CameraAction, CameraState, CameraStats } from './signalling';
 
 const STATS_MS = 1000;
 const EVENTS = ['answer', 'candidate', 'error', 'closed'] as const;
@@ -49,7 +43,7 @@ const createPeer = (config: FrameCameraConfig, view: CameraView, dispatch: Dispa
     if (first) view.onStream(remote);
   };
   peer.onicecandidate = ({ candidate }) => {
-    if (candidate)
+    if (candidate) {
       dispatch({
         type: 'local-candidate',
         candidate: {
@@ -59,6 +53,7 @@ const createPeer = (config: FrameCameraConfig, view: CameraView, dispatch: Dispa
           usernameFragment: candidate.usernameFragment,
         },
       });
+    }
   };
   peer.onconnectionstatechange = () =>
     dispatch({ type: 'connection', state: peer.connectionState });
@@ -75,27 +70,28 @@ const followSession = (
   const source = new EventSource(framePath('cameraEvents', { session }));
   const fail = (error: unknown) => dispatch({ type: 'failed', message: message(error) });
 
-  for (const name of EVENTS)
+  for (const name of EVENTS) {
     source.addEventListener(name, (received) => {
       const event = parseCameraEvent(name, String(received.data));
 
       if (!event) return;
 
-      if (event.event === 'answer')
+      if (event.event === 'answer') {
         peer
           .setRemoteDescription({
             type: 'answer',
             sdp: keepVideoFeedback(peer.localDescription?.sdp ?? '', event.data.answer),
           })
           .then(() => dispatch({ type: 'answered' }), fail);
-      else if (event.event === 'candidate')
+      } else if (event.event === 'candidate') {
         peer.addIceCandidate(remoteCandidate(event.data)).catch(() => {});
-      else if (event.event === 'error') fail(new Error(event.data.message));
+      } else if (event.event === 'error') fail(new Error(event.data.message));
       else {
         dispatch({ type: 'closed', reason: event.data.reason });
         source.close();
       }
     });
+  }
 
   // Visor ends the session when this stream drops, so it isn't reopened.
   source.onerror = () => {
@@ -154,13 +150,14 @@ export const openCamera = (entity: string, view: CameraView) => {
 
     const { onStats } = view;
 
-    if (onStats)
+    if (onStats) {
       stats = setInterval(() => {
         connection.getStats().then(
           (report) => onStats(readStats(report.values())),
           () => {},
         );
       }, STATS_MS);
+    }
   };
 
   view.onState(state);
@@ -179,11 +176,12 @@ export const openCamera = (entity: string, view: CameraView) => {
     events?.close();
     peer?.close();
 
-    if (state.session)
+    if (state.session) {
       request(framePath('cameraSession', { session: state.session }), {
         method: 'DELETE',
         keepalive: true,
       }).catch(() => {});
+    }
 
     dispatch({ type: 'closed', reason: 'closed' });
   };

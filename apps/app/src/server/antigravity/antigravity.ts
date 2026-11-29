@@ -1,6 +1,8 @@
-import { type ConversationId, defineExtension } from '@earendil-works/pi-durable';
+import { defineExtension } from '@earendil-works/pi-durable';
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { createLiveSessions } from '@visor/antigravity/live';
-import { createTurnTool, type TurnHost, type TurnParts } from '@visor/antigravity/turn-tool';
+import { createTurnTool } from '@visor/antigravity/turn-tool';
+import type { TurnHost, TurnParts } from '@visor/antigravity/turn-tool';
 import { AGENT_MCP_PATH, AGENT_MCP_SERVER } from '@visor/shared/agent-mcp';
 
 import type { RunningTurn } from '~/server/mcp/gate';

@@ -22,8 +22,9 @@ const { values } = parseArgs({
 
 const now = Date.parse(values.now ?? '');
 
-if (!values.data || Number.isNaN(now))
+if (!values.data || Number.isNaN(now)) {
   throw new Error('Usage: bun shots.ts --now=<ISO instant> --data=<file> [--port=<port>]');
+}
 
 const sections = shotSections(now, 'UTC');
 

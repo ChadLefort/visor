@@ -1,11 +1,14 @@
 import { isArchived, matchesConversation } from '@visor/shared/archive';
-import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
-import { isChat, type Project, type Ticket } from '@visor/shared/types';
+import { conversationsOf } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
+import { isChat } from '@visor/shared/types';
+import type { Project, Ticket } from '@visor/shared/types';
 
 import { useArchivedMatches } from '~/web/archive/archive';
 import { withOrchestrators } from '~/web/orchestration/fold';
 import { useSidebarSearchState } from '~/web/router/sidebar-search-state';
-import { applyFilter, countFilters, type FilterDef } from '~/web/shared/filters/filters';
+import { applyFilter, countFilters } from '~/web/shared/filters/filters';
+import type { FilterDef } from '~/web/shared/filters/filters';
 import { TICKET_FILTERS } from '~/web/tickets/filters';
 
 import { CHAT_FILTERS, PROJECT_CHAT_FILTERS } from '../filters';

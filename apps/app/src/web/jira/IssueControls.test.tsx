@@ -88,8 +88,9 @@ const heldJira = () => {
       return Response.json(pathname.endsWith(KEY) ? { ...read, comments: [] } : [read]);
     }
 
-    if (pathname === `/api/jira/issues/${KEY}/transitions` && request.method === 'GET')
+    if (pathname === `/api/jira/issues/${KEY}/transitions` && request.method === 'GET') {
       return Response.json(WORKFLOW[jira.status] ?? []);
+    }
 
     if (pathname === `/api/jira/issues/${KEY}/users`) return Response.json(PEOPLE);
 
@@ -99,8 +100,9 @@ const heldJira = () => {
       return write(
         `move ${id}`,
         () => {
-          if (WORKFLOW[jira.status]?.some((move) => move.id === id))
+          if (WORKFLOW[jira.status]?.some((move) => move.id === id)) {
             jira.status = TARGETS[id] ?? '';
+          }
         },
         'Jira said no: You must fill in Resolution.',
       );
@@ -118,8 +120,9 @@ const heldJira = () => {
       );
     }
 
-    if (pathname.startsWith('/api/'))
+    if (pathname.startsWith('/api/')) {
       return Response.json({ error: 'Unexpected fixture request' }, { status: 404 });
+    }
 
     return undefined;
   };

@@ -11,10 +11,10 @@ import {
   drawnToken as drawn,
   rawToken as raw,
   rootDeclarations,
-  type ThemeVariables,
   themeVariables as palette,
   tokenValue,
 } from '@visor/ui/themes/tokens';
+import type { ThemeVariables } from '@visor/ui/themes/tokens';
 
 import {
   BASE_CSS,
@@ -174,7 +174,7 @@ const fontFaces = () =>
       const file = `fonts/${url.split('/').at(-1)}`;
 
       return {
-        family: (face.get('font-family') ?? '').replace(/'/g, ''),
+        family: (face.get('font-family') ?? '').replaceAll("'", ''),
         file,
         weight: face.get('font-weight') ?? '400',
         style: face.get('font-style') ?? 'normal',
@@ -182,11 +182,11 @@ const fontFaces = () =>
       };
     });
 
-const fontStack = (value = '') => value.replace(/\s+/g, ' ').replace(/'/g, '"');
+const fontStack = (value = '') => value.replaceAll(/\s+/g, ' ').replaceAll("'", '"');
 
 const typography = (base: Map<string, string>, scale: Map<string, string>) => {
   const px = (size: string) =>
-    size.endsWith('px') ? size : `${parseFloat(scale.get(size) ?? '') * 16}px`;
+    size.endsWith('px') ? size : `${Number.parseFloat(scale.get(size) ?? '') * 16}px`;
 
   return {
     fonts: fontFaces().map(({ family, file, weight, style }) => ({ family, file, weight, style })),

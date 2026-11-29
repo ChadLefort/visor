@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 
-import { type AppManifest, AppManifestSchema } from '@visor/shared/app-manifest';
+import { AppManifestSchema } from '@visor/shared/app-manifest';
+import type { AppManifest } from '@visor/shared/app-manifest';
 import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
 
 export const bundleAppManifest = async (app: string, manifest: AppManifest) => {

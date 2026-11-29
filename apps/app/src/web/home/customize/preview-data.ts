@@ -70,12 +70,15 @@ const samples = (now: number) =>
 const previewClient = (app: QueryClient) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-  for (const { queryKey, state } of app.getQueryCache().getAll())
-    if (state.data !== undefined)
+  for (const { queryKey, state } of app.getQueryCache().getAll()) {
+    if (state.data !== undefined) {
       client.setQueryData(queryKey, state.data, { updatedAt: state.dataUpdatedAt });
+    }
+  }
 
-  for (const [key, data] of samples(Date.now()))
+  for (const [key, data] of samples(Date.now())) {
     if (client.getQueryData(key) === undefined) client.setQueryData(key, data, { updatedAt: 0 });
+  }
 
   return client;
 };

@@ -22,8 +22,9 @@ const shape = persistedStore<HomeShape>({
 const remember = (next: Partial<HomeShape>) => {
   const current = latest(shape);
 
-  if (Object.entries(next).some(([key, value]) => current[key as keyof HomeShape] !== value))
+  if (Object.entries(next).some(([key, value]) => current[key as keyof HomeShape] !== value)) {
     shape.setState(next);
+  }
 };
 
 export const useHomeShape = () => useStore(shape);

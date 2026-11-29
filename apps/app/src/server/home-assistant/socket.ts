@@ -73,17 +73,18 @@ const createCommands = (send: (message: Record<string, unknown>) => void, comman
 
       pending.delete(id);
 
-      if (message.success === false)
+      if (message.success === false) {
         waiting.reject(
           new Error(text(record(message.error).message) ?? 'Home Assistant refused it.'),
         );
-      else waiting.resolve(message.result);
+      } else waiting.resolve(message.result);
     },
     end: () => {
       ended = true;
 
-      for (const waiting of pending.values())
+      for (const waiting of pending.values()) {
         waiting.reject(new Error('Home Assistant went away.'));
+      }
 
       pending.clear();
     },

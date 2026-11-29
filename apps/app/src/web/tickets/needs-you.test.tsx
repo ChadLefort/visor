@@ -26,7 +26,8 @@ import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { isRemote } from './attention';
 import { answerNeeds } from './needs-backend.fixture';
-import { type Need, useNeeds } from './needs-you';
+import { useNeeds } from './needs-you';
+import type { Need } from './needs-you';
 
 const keysOf = (all: Need[], remote: boolean) =>
   all.flatMap((need) =>
@@ -138,8 +139,9 @@ const renderNeeds = async ({
 
     if (url.pathname === '/api/needs') reads.push(url);
 
-    if (state.fail && url.pathname.startsWith('/api/needs'))
+    if (state.fail && url.pathname.startsWith('/api/needs')) {
       return Response.json({ error: 'The server fell over.' }, { status: 500 });
+    }
 
     if (url.pathname !== '/api/needs') return answerNeeds(request, sources);
 
@@ -161,8 +163,9 @@ const renderNeeds = async ({
     handleRequest,
   });
 
-  if (page && !state.gate && !state.slowRead && !(state.linked instanceof Promise))
+  if (page && !state.gate && !state.slowRead && !(state.linked instanceof Promise)) {
     await waitFor(() => expect(shown().loading).toBe(false));
+  }
 
   const served = () => Promise.all(answered);
 
@@ -330,12 +333,12 @@ it('follows the server from still loading to every row, without asking again', a
   const linked = Promise.withResolvers<LinkedNeedsNow>();
   const { reads, state } = await renderNeeds({ linked: linked.promise });
 
-  await waitFor(() => expect(shown().loading).toBe(true), { timeout: 5_000 });
+  await waitFor(() => expect(shown().loading).toBe(true), { timeout: 5000 });
 
   state.linked = sidebarLinkedNow;
   linked.resolve(sidebarLinkedNow);
 
-  await waitFor(() => expect(shown().loading).toBe(false), { timeout: 5_000 });
+  await waitFor(() => expect(shown().loading).toBe(false), { timeout: 5000 });
   expect(shown().handoffs).toContain(jiraHandoff);
   expect(reads).toHaveLength(1);
 });

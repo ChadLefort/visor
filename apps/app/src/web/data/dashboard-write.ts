@@ -1,9 +1,5 @@
-import {
-  type QueryClient,
-  useMutation,
-  type UseMutationOptions,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { QueryClient, UseMutationOptions } from '@tanstack/react-query';
 
 import { refreshDashboard } from '~/web/data/update-dashboard';
 import { writeAction } from '~/web/data/write-action';

@@ -4,12 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
-  type CommandRun,
   installSigningIdentity,
   localSigningPaths,
   runLocalSigning,
   unlockLocalIdentity,
 } from './local-signing';
+import type { CommandRun } from './local-signing';
 
 const HASH = 'F7758154FA66B9D6161CF4E5BA40D7D4EFEB32C2';
 const directories: string[] = [];

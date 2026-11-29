@@ -1,4 +1,5 @@
-import { type RefObject, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { RefObject } from 'react';
 
 export const useInView = (ref: RefObject<Element | null>, threshold = 0.35) => {
   const [seen, setSeen] = useState(false);

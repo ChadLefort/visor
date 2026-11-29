@@ -1,4 +1,5 @@
-import { type CodeLineMatch, wholeWordPattern } from '@visor/shared/code/code';
+import { wholeWordPattern } from '@visor/shared/code/code';
+import type { CodeLineMatch } from '@visor/shared/code/code';
 
 import type { Row } from './FinderResults';
 
@@ -89,8 +90,9 @@ const matchRows = (raw: CodeLineMatch, fill: ReturnType<typeof fillFrom>): Match
   const base = { kind: 'match' as const, path, line, text };
 
   // FFF cuts a long line short, and with no ranges left it doesn't say where in it the match is.
-  if (!ranges.length)
+  if (!ranges.length) {
     return [{ ...base, id: `${path}:${line}`, start: 0, end: 0, problem: LINE_TOO_LONG }];
+  }
 
   return ranges.map(([start, end]) => {
     const next = fill(text, start, end);

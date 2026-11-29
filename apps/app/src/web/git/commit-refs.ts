@@ -2,9 +2,9 @@ import { queryOptions } from '@tanstack/react-query';
 import {
   COMMIT_RESOLVE_LIMIT,
   COMMIT_RESOLVE_PATH,
-  type GitResolvedCommit,
   GitResolvedSchema,
 } from '@visor/shared/commit-ids';
+import type { GitResolvedCommit } from '@visor/shared/commit-ids';
 import { post } from '@visor/ui/api';
 
 type Waiting = { resolve: (commit: GitResolvedCommit) => void; reject: (error: unknown) => void };
@@ -21,9 +21,11 @@ const answer = async (conversation: string, batch: string[], waiting: Map<string
       { hashes: batch },
     );
 
-    for (const hash of batch)
-      for (const each of waiting.get(hash) ?? [])
+    for (const hash of batch) {
+      for (const each of waiting.get(hash) ?? []) {
         each.resolve(commits[hash] ?? { state: 'missing' });
+      }
+    }
   } catch (error) {
     for (const hash of batch) for (const each of waiting.get(hash) ?? []) each.reject(error);
   }

@@ -1,7 +1,8 @@
 import type { VaultSettingsView, VaultStatus, VaultUpdate } from '@visor/shared/integrations/vault';
 
 import type { Vault } from './bitwarden';
-import { applyVaultUpdate, type VaultConfigStore } from './config';
+import { applyVaultUpdate } from './config';
+import type { VaultConfigStore } from './config';
 
 type VaultServiceOptions = { config: VaultConfigStore; vault: Vault };
 

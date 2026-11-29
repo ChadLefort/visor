@@ -2,10 +2,12 @@ import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
 import { Hono } from 'hono';
 
-import { type ApiEnv, failure } from '~/lib/http/middleware.server';
+import { failure } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import { createLocalFixture } from '~/server/auth/local.fixture';
 
-import { createSettingsRepository, type SettingsRepository } from './repository';
+import { createSettingsRepository } from './repository';
+import type { SettingsRepository } from './repository';
 import { createSettingsRoutes } from './route';
 import { createSettingsFeature } from './runtime';
 
@@ -57,8 +59,9 @@ it('saves a partial settings request with defaults and keeps new input validatio
   });
   expect((await repository.read()).settings.workflowDefaultMode).toBe('auto');
 
-  for (const settings of [null, [], { jiraIntervalMs: 1 }, { secret: 'private' }])
+  for (const settings of [null, [], { jiraIntervalMs: 1 }, { secret: 'private' }]) {
     expect((await send(settings, 2)).status).toBe(400);
+  }
 
   expect((await send({}, 1.5)).status).toBe(400);
   expect((await repository.read()).revision).toBe(2);

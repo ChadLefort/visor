@@ -64,10 +64,11 @@ if (!(await reuseWebBackend({ open: options.open }))) {
       idleTimeout: 0,
       async fetch(request, server) {
         // The API checks its own Host, keys and Origin, and pages and assets are checked here.
-        if (isApiPath(new URL(request.url).pathname))
+        if (isApiPath(new URL(request.url).pathname)) {
           return entry.fetch(request, {
             context: { clientAddress: server.requestIP(request)?.address },
           });
+        }
 
         const rejected = rejectUntrustedRequest(request, config);
 
@@ -104,10 +105,11 @@ if (!(await reuseWebBackend({ open: options.open }))) {
   process.once('SIGTERM', close);
   logger.info('Visor listening at {origin}', { origin: config.origin });
 
-  if (options.open)
+  if (options.open) {
     await openRuntimeBrowserAfterListen().catch(() => {
       getLogger(['visor', 'auth']).error(
         'Mac sign-in could not open. Use your password at the configured address.',
       );
     });
+  }
 }

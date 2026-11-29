@@ -9,13 +9,15 @@ import {
   chatHarnessForProgram,
   chatHarnessInfo,
   TERMINAL_CHAT_LIMITS,
-  type TerminalChatAgent,
-  type TerminalChatHarness,
-  type TerminalChatModel,
-  type TerminalChatSession,
   TerminalChatSessionIdSchema,
-  type TerminalChatSnapshot,
-  type TerminalChatState,
+} from '@visor/shared/terminal-chat';
+import type {
+  TerminalChatAgent,
+  TerminalChatHarness,
+  TerminalChatModel,
+  TerminalChatSession,
+  TerminalChatSnapshot,
+  TerminalChatState,
 } from '@visor/shared/terminal-chat';
 
 import { homeDirectory } from '~/server/runtime/home';
@@ -27,14 +29,12 @@ import { codexAdapter } from './adapters/codex';
 import { opencodeAdapter } from './adapters/opencode';
 import { piAdapter } from './adapters/pi';
 import type { ParsedTranscript, TranscriptAdapter, TranscriptCandidate } from './adapters/types';
-import { createLocalImageLoader, type LocalImageLoader } from './images';
-import { createSessionMatcher, type OpenFilesReader, type ScreenTextReader } from './match';
-import {
-  contextWindowOf,
-  createTerminalModelCatalog,
-  type TerminalModelCatalog,
-  type TerminalModelCatalogOptions,
-} from './models';
+import { createLocalImageLoader } from './images';
+import type { LocalImageLoader } from './images';
+import { createSessionMatcher } from './match';
+import type { OpenFilesReader, ScreenTextReader } from './match';
+import { contextWindowOf, createTerminalModelCatalog } from './models';
+import type { TerminalModelCatalog, TerminalModelCatalogOptions } from './models';
 import { clampMessageLimit } from './normalize';
 import { readPromptId } from './prompt';
 import { assertSafeTranscriptFile, DEFAULT_MAX_BYTES, readBoundedTail, readRange } from './safe-fs';
@@ -92,13 +92,15 @@ export const parseChatStreamQuery = (
 
   if (agentId === null) return { ok: false, error: 'Invalid terminal chat agent id.' };
 
-  if (rawLimit === null || rawLimit === '')
+  if (rawLimit === null || rawLimit === '') {
     return { ok: true, query: { sessionId, agentId, limit: TERMINAL_CHAT_LIMITS.default } };
+  }
 
   const numeric = Number(rawLimit);
 
-  if (!Number.isInteger(numeric) || numeric < TERMINAL_CHAT_LIMITS.min)
+  if (!Number.isInteger(numeric) || numeric < TERMINAL_CHAT_LIMITS.min) {
     return { ok: false, error: 'Invalid terminal chat message limit.' };
+  }
 
   return {
     ok: true,
@@ -677,8 +679,9 @@ const readPeekTranscript = async (
   selected: TranscriptCandidate,
   home: string,
 ) => {
-  if (adapter.readSession)
+  if (adapter.readSession) {
     return { parsed: await adapter.readSession(selected.id, home, PEEK_LIMIT), raw: '' };
+  }
 
   const safe = await assertSafeTranscriptFile(root, selected.filePath).catch(() => undefined);
 

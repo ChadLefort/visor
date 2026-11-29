@@ -11,9 +11,9 @@ import {
 import { foldKeymap, LanguageDescription } from '@codemirror/language';
 import { languages } from '@codemirror/language-data';
 import { gotoLine, highlightSelectionMatches, search, searchKeymap } from '@codemirror/search';
-import { Annotation, Compartment, EditorState, type Extension, type Text } from '@codemirror/state';
+import { Annotation, Compartment, EditorState } from '@codemirror/state';
+import type { Extension, Text } from '@codemirror/state';
 import {
-  type BlockInfo,
   drawSelection,
   dropCursor,
   EditorView,
@@ -22,8 +22,8 @@ import {
   keymap,
   lineNumbers,
   rectangularSelection,
-  type ViewUpdate,
 } from '@codemirror/view';
+import type { BlockInfo, ViewUpdate } from '@codemirror/view';
 import { getFiletypeFromFileName } from '@pierre/diffs';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import { runCommand } from '@visor/ui/commands/registry';
@@ -39,10 +39,12 @@ import { fileEditorVim } from '../vim/file-editor-vim';
 import { isInserting, vimHistory } from '../vim/setup';
 import { findBar, gotoLineField, openGotoLine } from './bars/extensions';
 import { editorBasics } from './basics';
-import { fileSyntax, type SyntaxSeed } from './file-syntax';
+import { fileSyntax } from './file-syntax';
+import type { SyntaxSeed } from './file-syntax';
 import { folding, rowOf, rowsBetween } from './folds';
 import { indentGuideLines } from './guides';
-import { commentDrag, dragCommentLines, type DragInput } from './gutter';
+import { commentDrag, dragCommentLines } from './gutter';
+import type { DragInput } from './gutter';
 import { subscribeLanguageSettings } from './language-settings';
 import { wrapsIn } from './per-language';
 import { cursorPlace } from './status';
@@ -476,6 +478,7 @@ export const loadLanguage = async (view: EditorView, path: string) => {
   const description = LanguageDescription.matchFilename(languages, path);
   const support = await description?.load().catch(() => undefined);
 
-  if (support && view.dom.isConnected)
+  if (support && view.dom.isConnected) {
     view.dispatch({ effects: languageCompartment.reconfigure(support) });
+  }
 };

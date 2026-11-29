@@ -1,12 +1,15 @@
 import { LSPPlugin } from '@codemirror/lsp-client';
 import type { Text } from '@codemirror/state';
-import { type EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
+import { ViewPlugin } from '@codemirror/view';
+import type { EditorView, ViewUpdate } from '@codemirror/view';
 import { Debouncer } from '@tanstack/pacer/debouncer';
 
 import { outlineWanted, readOutline, setOutline, watchOutlineAsks } from '../symbols/outline-feed';
-import { sameTrail, type SymbolNode, symbolTrail } from '../symbols/tree';
+import { sameTrail, symbolTrail } from '../symbols/tree';
+import type { SymbolNode } from '../symbols/tree';
 import { offsetOf } from './position';
-import { type DocumentSymbol, isListed, requestDocumentSymbols } from './symbols';
+import { isListed, requestDocumentSymbols } from './symbols';
+import type { DocumentSymbol } from './symbols';
 
 const METHOD = 6;
 const PROPERTY = 7;
@@ -18,8 +21,7 @@ const CONSTANT = 14;
 
 // What a function looks like as a value: most functions, in code written with arrows, which the
 // server only knows as variables or properties.
-const FUNCTION_VALUE =
-  '(?:async\\s+)?(?:function\\b|(?:<[^>]*>\\s*)?\\([^)]*\\)\\s*(?::[^=]*?)?=>|[\\w$]+\\s*=>)';
+const FUNCTION_VALUE = String.raw`(?:async\s+)?(?:function\b|(?:<[^>]*>\s*)?\([^)]*\)\s*(?::[^=]*?)?=>|[\w$]+\s*=>)`;
 
 // After a name, past any type. A type can hold an arrow too, so only `=` starts a variable's value.
 const ASSIGNED = new RegExp(`^\\s*(?::[\\s\\S]*?)?=\\s*${FUNCTION_VALUE}`);

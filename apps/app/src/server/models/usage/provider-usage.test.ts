@@ -3,14 +3,17 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { type AgentStatus, AgentStatusSchema } from '@visor/shared/conversation';
+import { AgentStatusSchema } from '@visor/shared/conversation';
+import type { AgentStatus } from '@visor/shared/conversation';
 import {
   PROVIDER_USAGE_LABELS,
   PROVIDER_USAGE_PROTOCOL_VERSION,
-  type ProviderUsageAccount,
   providerUsageFamily,
-  type ProviderUsageSnapshot,
   ProviderUsageSnapshotSchema,
+} from '@visor/shared/models/provider-usage';
+import type {
+  ProviderUsageAccount,
+  ProviderUsageSnapshot,
 } from '@visor/shared/models/provider-usage';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod';
@@ -61,7 +64,9 @@ const codexProtocolTests = () => {
         },
       });
 
-      for (let index = 0; index < 10; index++) usage.readSnapshot({ provider });
+      for (let index = 0; index < 10; index++) {
+        usage.readSnapshot({ provider });
+      }
 
       await tick();
 
@@ -119,7 +124,7 @@ const singleflightTests = () => {
     let complete: (account: ProviderUsageAccount | null) => void = () => {};
 
     const usage = createProviderUsage({
-      ttlMs: 60000,
+      ttlMs: 60_000,
       now: () => now,
       transport: async () => {
         calls++;
@@ -136,7 +141,9 @@ const singleflightTests = () => {
       label: 'Provider account limits',
     });
 
-    for (let i = 0; i < 100; i++) usage.readSnapshot(selection);
+    for (let i = 0; i < 100; i++) {
+      usage.readSnapshot(selection);
+    }
 
     await tick();
     expect(calls).toBe(1);
@@ -147,13 +154,15 @@ const singleflightTests = () => {
 
     expect(ready.state).toBe('ready');
     expect(ready.account?.label).toBe('Codex');
-    now = 59999;
-    expect(usage.readSnapshot(selection).cacheAgeMs).toBe(59999);
+    now = 59_999;
+    expect(usage.readSnapshot(selection).cacheAgeMs).toBe(59_999);
     expect(calls).toBe(1);
-    now = 60000;
+    now = 60_000;
     expect(usage.readSnapshot(selection)).toMatchObject({ state: 'loading', stale: true });
 
-    for (let i = 0; i < 100; i++) usage.readSnapshot(selection);
+    for (let i = 0; i < 100; i++) {
+      usage.readSnapshot(selection);
+    }
 
     await tick();
     expect(calls).toBe(2);
@@ -181,7 +190,7 @@ const restartTests = () => {
   test('keeps the last good reading across a restart while new reads fail', async () => {
     const dir = await usageDirectory();
     const cacheFile = join(dir, 'provider-usage.json');
-    let now = 1_000;
+    let now = 1000;
 
     const first = createProviderUsage({
       cacheFile,
@@ -244,7 +253,7 @@ const restartTests = () => {
             cacheAgeMs: 0,
             stale: false,
           },
-          receivedAt: 1_000,
+          receivedAt: 1000,
         },
       }),
     );
@@ -269,12 +278,14 @@ const staleFailureTests = () => {
     let calls = 0;
 
     const usage = createProviderUsage({
-      ttlMs: 60000,
+      ttlMs: 60_000,
       now: () => now,
       transport: async () => {
         calls++;
 
-        if (failure) throw new Error('secret /private/auth.json email@example.com');
+        if (failure) {
+          throw new Error('secret /private/auth.json email@example.com');
+        }
 
         return account();
       },
@@ -283,14 +294,14 @@ const staleFailureTests = () => {
     usage.readSnapshot(selection);
     await tick();
     failure = true;
-    now = 60000;
+    now = 60_000;
     usage.readSnapshot(selection);
     await tick();
 
     const stale = usage.readSnapshot(selection);
 
-    expect(stale).toMatchObject({ state: 'ready', stale: true, cacheAgeMs: 60000 });
-    expect(stale.account).toMatchObject({ stale: true, cacheAgeMs: 60000 });
+    expect(stale).toMatchObject({ state: 'ready', stale: true, cacheAgeMs: 60_000 });
+    expect(stale.account).toMatchObject({ stale: true, cacheAgeMs: 60_000 });
     expect(stale.account?.limits[0]?.percentage).toBe(45);
     expect(JSON.stringify(stale)).not.toMatch(/secret|private|example.com/);
     expect(calls).toBe(2);
@@ -305,12 +316,14 @@ const backoffTests = () => {
     let failing = true;
 
     const usage = createProviderUsage({
-      ttlMs: 60000,
+      ttlMs: 60_000,
       now: () => now,
       transport: async () => {
         calls++;
 
-        if (failing) throw new Error('HTTP 429');
+        if (failing) {
+          throw new Error('HTTP 429');
+        }
 
         return account();
       },
@@ -323,16 +336,16 @@ const backoffTests = () => {
     };
 
     await readAt(0);
-    await readAt(60000);
+    await readAt(60_000);
     expect(calls).toBe(1);
-    await readAt(120000);
+    await readAt(120_000);
     expect(calls).toBe(2);
-    await readAt(300000);
+    await readAt(300_000);
     expect(calls).toBe(2);
     failing = false;
-    await readAt(360000);
+    await readAt(360_000);
     expect(calls).toBe(3);
-    await readAt(420000);
+    await readAt(420_000);
     expect(calls).toBe(4);
     usage.close();
   });
@@ -412,7 +425,9 @@ const boundaryTests = () => {
     const first = usage.readSnapshot(selection);
     const limit = first.account?.limits[0];
 
-    if (limit) limit.percentage = 0;
+    if (limit) {
+      limit.percentage = 0;
+    }
 
     expect(usage.readSnapshot(selection).account?.limits[0]?.percentage).toBe(45);
     usage.close();
@@ -484,7 +499,7 @@ const agentRoundtrip = (provider: string, providerUsage: ProviderUsageSnapshot):
     providerUsage,
   };
 
-  // oxlint-disable-next-line react-doctor/no-json-parse-stringify-clone -- the round trip is the point: this is what the client receives
+  // oxlint-disable-next-line react-doctor/no-json-parse-stringify-clone, unicorn/prefer-structured-clone -- the round trip is the point: this is what the client receives
   return JSON.parse(JSON.stringify(agent));
 };
 
@@ -523,7 +538,9 @@ const expectFamilyLabel = (provider: string, ready: ProviderUsageSnapshot) => {
     expect(validSnapshot({ ...ready, account: claudeCode })).toBe(false);
   }
 
-  if (provider === 'claude-code') expect(ready.account?.label).toBe('Claude Code');
+  if (provider === 'claude-code') {
+    expect(ready.account?.label).toBe('Claude Code');
+  }
 };
 
 const expectCodexOnlyForOpenAi = (codex: ProviderUsageSnapshot) => {
@@ -536,8 +553,9 @@ const expectCodexOnlyForOpenAi = (codex: ProviderUsageSnapshot) => {
     { ...codex, providerId: 'anthropic' },
     { ...codex, providerId: 'anthropic', family: 'anthropic' },
     { ...codex, providerId: 'openai', family: 'openai' },
-  ])
+  ]) {
     expect(validSnapshot(invalid)).toBe(false);
+  }
 };
 
 const transientTests = () => {
@@ -546,7 +564,7 @@ const transientTests = () => {
     let failing = false;
 
     const usage = createProviderUsage({
-      ttlMs: 60000,
+      ttlMs: 60_000,
       now: () => now,
       transport: async () =>
         failing
@@ -563,7 +581,7 @@ const transientTests = () => {
     usage.readSnapshot(selection);
     await tick();
     failing = true;
-    now = 60000;
+    now = 60_000;
     usage.readSnapshot(selection);
     await tick();
 
@@ -690,12 +708,16 @@ const familyPinTests = () => {
     for (const provider of familyProviders) {
       const ready = await readPinned(usage, provider);
 
-      if (provider === 'openai-codex') codex = ready;
+      if (provider === 'openai-codex') {
+        codex = ready;
+      }
 
       expectFamilyLabel(provider, ready);
     }
 
-    if (!codex) throw new Error('Missing Codex fixture.');
+    if (!codex) {
+      throw new Error('Missing Codex fixture.');
+    }
 
     expectCodexOnlyForOpenAi(codex);
     await usage.close();
@@ -708,7 +730,7 @@ const cachedErrorTests = () => {
     let failure = false;
 
     const usage = createProviderUsage({
-      ttlMs: 60000,
+      ttlMs: 60_000,
       now: () => now,
       transport: async () =>
         failure
@@ -719,7 +741,7 @@ const cachedErrorTests = () => {
     usage.readSnapshot(selection);
     await tick();
     failure = true;
-    now = 60000;
+    now = 60_000;
 
     const refreshing = usage.readSnapshot(selection);
 
@@ -759,7 +781,7 @@ const cachedErrorTests = () => {
     let signedOut = false;
 
     const usage = createProviderUsage({
-      ttlMs: 60000,
+      ttlMs: 60_000,
       now: () => now,
       transport: async () =>
         signedOut
@@ -770,7 +792,7 @@ const cachedErrorTests = () => {
     usage.readSnapshot(selection);
     await tick();
     signedOut = true;
-    now = 60000;
+    now = 60_000;
     usage.readSnapshot(selection);
     await tick();
 
@@ -801,8 +823,11 @@ describe('usage factory / API boundary roundtrip', () => {
       if (provider === 'custom-openai') {
         expect(snapshot.family).toBeNull();
         expect(snapshot.reason).toBe('unsupported-provider');
-      } else if (provider) expect(snapshot.reason).toBe('adapter-not-configured');
-      else expect(snapshot.reason).toBe('provider-not-selected');
+      } else if (provider) {
+        expect(snapshot.reason).toBe('adapter-not-configured');
+      } else {
+        expect(snapshot.reason).toBe('provider-not-selected');
+      }
     }
 
     const noSelection = usage.readSnapshot();

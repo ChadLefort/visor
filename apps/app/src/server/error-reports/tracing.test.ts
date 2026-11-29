@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test';
 
 import * as Sentry from '@sentry/bun';
 
-import { createErrorReporter, type Reporting } from './reporter';
+import { createErrorReporter } from './reporter';
+import type { Reporting } from './reporter';
 import { createRunStats } from './run-stats';
 
 type SentSpan = {
@@ -113,8 +114,9 @@ test('a span that carries a prompt, a reply or a tool call leaves without them',
     'gen_ai.tool.output': 'BEGIN PRIVATE KEY',
     'gen_ai.usage.input_tokens': 4000,
     'http.url': 'https://visor-tower.local/api/chats?q=hello',
-  }))
+  })) {
     span?.span.setAttribute(key, value);
+  }
 
   span?.end();
   run?.end();

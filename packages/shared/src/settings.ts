@@ -150,7 +150,7 @@ export const SETTINGS = {
   /** Set while the owner reruns setup from Settings, which keeps their choice about model work. */
   setupRerun: { schema: z.optional(z.boolean()), restart: 'live' },
   jiraEnabled: { schema: z.boolean(), default: false, restart: 'required' },
-  jiraIntervalMs: { schema: integer(15000, 86400000), default: 60000, restart: 'required' },
+  jiraIntervalMs: { schema: integer(15_000, 86_400_000), default: 60_000, restart: 'required' },
   jiraBoard: { schema: JiraBoardSchema, default: DEFAULT_JIRA_BOARD, restart: 'live' },
   /** Other boards opened on a device, with their mappings; their projects link tickets too. */
   jiraBoards: {
@@ -188,7 +188,7 @@ export const SETTINGS = {
   },
   managedPortRange: {
     schema: z.optional(SettingsPortRangeSchema),
-    default: { min: 45000, max: 45999 },
+    default: { min: 45_000, max: 45_999 },
     restart: 'required',
   },
   /** Tools the agent is not offered. Required workflow tools stay on. */

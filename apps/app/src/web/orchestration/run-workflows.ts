@@ -5,8 +5,8 @@ import {
   DEFAULT_WORKFLOW_NAME,
   storedWorkflowId,
   workflowChoices,
-  type WorkflowSettings,
 } from '@visor/shared/workflow-config';
+import type { WorkflowSettings } from '@visor/shared/workflow-config';
 
 import { useDashboardPart } from '~/web/data/dashboard';
 import { useSettings } from '~/web/settings/useSettings';

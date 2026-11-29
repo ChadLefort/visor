@@ -16,7 +16,7 @@ test('ignores every other place, so it is never an open redirect', () => {
     '//evil.example/frame/',
     'https://evil.example/frame/',
     `${ORIGIN}/frame/`,
-    '/\\evil',
+    String.raw`/\evil`,
     '/settings',
     '/frame',
     '/framework/',
@@ -24,8 +24,9 @@ test('ignores every other place, so it is never an open redirect', () => {
     'javascript:alert(1)',
     'frame/',
     '',
-  ])
+  ]) {
     expect(read(value)).toBeUndefined();
+  }
 
   expect(frameReturnPath('', ORIGIN)).toBeUndefined();
   expect(frameReturnPath('?other=/frame/', ORIGIN)).toBeUndefined();

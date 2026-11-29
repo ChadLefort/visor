@@ -94,8 +94,9 @@ export const claudeScreenQuestion = (screen: string): TerminalChatQuestion | und
 
   const menu = menuOptions(lines, typed);
 
-  if (!menu || Number(OPTION.exec(lines[typed]!)?.[1]) !== menu.options.length + 1)
+  if (!menu || Number(OPTION.exec(lines[typed]!)?.[1]) !== menu.options.length + 1) {
     return undefined;
+  }
 
   const { text, above } = questionText(lines, menu.start);
 

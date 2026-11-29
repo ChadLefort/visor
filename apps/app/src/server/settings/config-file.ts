@@ -1,4 +1,5 @@
-import { constants, type Stats } from 'node:fs';
+import { constants } from 'node:fs';
+import type { Stats } from 'node:fs';
 import { lstat, open, readlink } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 
@@ -8,13 +9,12 @@ import { RequestError } from '@visor/shared/responses';
 import {
   applyEdits,
   findNodeAtLocation,
-  type JSONPath,
   modify,
   parse,
-  type ParseError,
   parseTree,
   printParseErrorCode,
 } from 'jsonc-parser';
+import type { JSONPath, ParseError } from 'jsonc-parser';
 
 import { writeFileAtomic } from '~/server/files/write-atomic';
 
@@ -57,7 +57,7 @@ const syntaxProblem = (text: string, { error, offset }: ParseError) => {
   const { line, column } = position(text, offset);
 
   const words = printParseErrorCode(error)
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replaceAll(/([a-z])([A-Z])/g, '$1 $2')
     .toLowerCase();
 
   return new ConfigFileError(`${words[0]?.toUpperCase()}${words.slice(1)}.`, line, column);
@@ -91,19 +91,21 @@ export const parseConfig = (text: string): ConfigContents => {
 
   const { version, settings = {}, appearance } = value;
 
-  if (version !== undefined && version !== CONFIG_VERSION)
+  if (version !== undefined && version !== CONFIG_VERSION) {
     throw problemAt(text, ['version'], `Use version ${CONFIG_VERSION}.`);
+  }
 
   if (!isRecord(settings)) throw problemAt(text, ['settings'], '"settings" must be an object.');
 
   const local = Object.keys(settings).find(isLocalSetting);
 
-  if (local)
+  if (local) {
     throw problemAt(
       text,
       ['settings', local],
       `"${local}" belongs to this machine, so it goes in local.json, not here.`,
     );
+  }
 
   return { settings, appearance };
 };
@@ -147,10 +149,11 @@ const configTarget = async (path: string, uid: number) => {
   const target = entry.isSymbolicLink() ? resolve(dirname(path), await readlink(path)) : path;
   const file = entry.isSymbolicLink() ? await lstat(target) : entry;
 
-  if (!file.isFile() || file.uid !== uid || (file.mode & 0o022) !== 0)
+  if (!file.isFile() || file.uid !== uid || (file.mode & 0o022) !== 0) {
     throw new ConfigFileError(
       'It must be a file you own that only you can change, or one link to such a file.',
     );
+  }
 
   return { target, file };
 };
@@ -170,8 +173,9 @@ export const readConfigFile = async (path: string, uid: number) => {
   try {
     const file = await handle.stat();
 
-    if (file.dev !== located.file.dev || file.ino !== located.file.ino)
+    if (file.dev !== located.file.dev || file.ino !== located.file.ino) {
       throw new ConfigFileError('It changed while Visor read it.');
+    }
 
     if (file.size > LIMIT) throw new ConfigFileError('It is larger than 256 KB.');
 
@@ -188,8 +192,9 @@ export const writeConfigFile = async (
   text: string,
   expected?: Stats,
 ) => {
-  if (Buffer.byteLength(text) > LIMIT)
+  if (Buffer.byteLength(text) > LIMIT) {
     throw new RequestError('invalid-request', 'Settings are too large.');
+  }
 
   const located = await configTarget(path, uid).catch((error: unknown) => {
     if (isMissing(error) && !expected) return undefined;
@@ -197,8 +202,9 @@ export const writeConfigFile = async (
     throw error;
   });
 
-  if (expected && located && !sameFile(located.file, expected))
+  if (expected && located && !sameFile(located.file, expected)) {
     throw new RequestError('settings-conflict', `${CONFIG_FILE} changed. Reload before saving.`);
+  }
 
   await writeFileAtomic(located?.target ?? path, text, located ? located.file.mode & 0o777 : 0o600);
 };

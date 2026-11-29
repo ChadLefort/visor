@@ -9,7 +9,8 @@ import { discoverLanAddress } from '~/server/sharing/lan-address';
 
 import { root } from './build';
 import { forwardOnLan } from './lan-forward';
-import { type Kind, measured, median, type Metric } from './metrics';
+import { measured, median } from './metrics';
+import type { Kind, Metric } from './metrics';
 import { runChild } from './process';
 
 const XcodeMetricSchema = z.object({
@@ -127,10 +128,11 @@ const valueOf = (reading: Reading, metric: XcodeMetric) => {
   const { unit, scale } = unitOf(metric.unitOfMeasurement);
   const kept = measured(reading.kind, `ios: ${reading.name}`, 0);
 
-  if (unit !== kept.unit)
+  if (unit !== kept.unit) {
     throw new Error(
       `XCTest measured ${kept.name} in ${metric.unitOfMeasurement}, which isn't ${kept.unit}.`,
     );
+  }
 
   return {
     ...kept,
@@ -214,8 +216,9 @@ export const measureIos = async (origin: string, device?: string) => {
       device,
     );
 
-    if (!(await Bun.file(out).exists()))
+    if (!(await Bun.file(out).exists())) {
       throw new Error(`The iPhone bench wrote no measurements:\n${output.slice(-2000)}`);
+    }
 
     return iosMetrics(await Bun.file(out).json());
   } finally {

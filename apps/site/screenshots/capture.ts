@@ -4,11 +4,14 @@ import { join } from 'node:path';
 import { encodeExtensionCode } from '@visor/shared/browser-extension';
 import { DashboardSchema } from '@visor/shared/dashboard';
 import { chromeExecutable } from '@visor/testing/chrome';
-import { type Browser, chromium, type Page } from 'playwright';
+import { chromium } from 'playwright';
+import type { Browser, Page } from 'playwright';
 import sharp from 'sharp';
 
-import { FRAME_SHOTS, FRAME_VIEW, type FrameShots, startFrameShots } from './frame';
-import { type Demo, DEMO_NOW, type Shot, visible } from './shot';
+import { FRAME_SHOTS, FRAME_VIEW, startFrameShots } from './frame';
+import type { FrameShots } from './frame';
+import { DEMO_NOW, visible } from './shot';
+import type { Demo, Shot } from './shot';
 import { SITE_SHOTS } from './site';
 import { takeTerminal } from './terminal';
 
@@ -23,8 +26,9 @@ const FAKE_EXTENSION_CODE = encodeExtensionCode({
 });
 
 const continueTo = (steps: number, heading: string) => async (page: Page) => {
-  for (let step = 0; step < steps; step += 1)
+  for (let step = 0; step < steps; step += 1) {
     await page.getByRole('button', { name: 'Continue' }).click();
+  }
 
   await page.getByRole('heading', { name: heading }).waitFor();
 };
@@ -115,7 +119,9 @@ const SHOTS: Shot[] = [
     path: () => '/settings/browser-extension',
     prepare: async (page) => {
       await page.route('**/api/browser-extension/pairings', async (route) => {
-        if (route.request().method() !== 'POST') return route.fallback();
+        if (route.request().method() !== 'POST') {
+          return route.fallback();
+        }
 
         const response = await route.fetch();
         const issued: Record<string, unknown> = await response.json();
@@ -223,14 +229,20 @@ const waitForBanner = async (stream: ReadableStream<Uint8Array>) => {
   while (!/Visor demo: http/.test(seen)) {
     const { done, value } = await reader.read();
 
-    if (done) throw new Error(`The demo stopped before it served:\n${seen}`);
+    if (done) {
+      throw new Error(`The demo stopped before it served:\n${seen}`);
+    }
 
     seen += decoder.decode(value, { stream: true });
   }
 
   // Keeps reading so the demo never blocks on a full pipe.
   void (async () => {
-    while (!(await reader.read()).done);
+    for (;;) {
+      if ((await reader.read()).done) {
+        break;
+      }
+    }
   })();
 };
 
@@ -240,7 +252,9 @@ const settle = async (origin: string) => {
   for (let attempt = 0; attempt < 90; attempt += 1) {
     const response = await fetch(`${origin}/api/dashboard`);
 
-    if (!response.ok) throw new Error(`The demo's dashboard answered ${response.status}.`);
+    if (!response.ok) {
+      throw new Error(`The demo's dashboard answered ${response.status}.`);
+    }
 
     const dashboard = DashboardSchema.parse(await response.json());
     const items = [...dashboard.tickets, ...(dashboard.chats ?? [])];
@@ -248,11 +262,12 @@ const settle = async (origin: string) => {
       items.map(({ key, status, updatedAt }) => [key, status, updatedAt]),
     );
 
-    if (state === previous && !items.some(({ status }) => status === 'running'))
+    if (state === previous && !items.some(({ status }) => status === 'running')) {
       return dashboard.projects?.find(({ name }) => name === 'test-chambers')?.path ?? '';
+    }
 
     previous = state;
-    await Bun.sleep(2_000);
+    await Bun.sleep(2000);
   }
 
   throw new Error('The demo was still running its tickets and chats.');
@@ -302,7 +317,7 @@ const startDemo = async (kind: Exclude<Shot['demo'], 'frame'>): Promise<Demo> =>
 const scrub = (page: Page) =>
   page.evaluate((checkout) => {
     const swaps: [RegExp, string][] = [
-      [new RegExp(checkout.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '~/visor'],
+      [new RegExp(checkout.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`), 'g'), '~/visor'],
       [/\S*\/visor-demo-\w+\/home/g, '~'],
       [/\S*\/visor-demo-\w+/g, '~'],
     ];
@@ -312,12 +327,17 @@ const scrub = (page: Page) =>
 
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 
-    for (let node = walker.nextNode(); node; node = walker.nextNode())
-      if (node.nodeValue) node.nodeValue = swap(node.nodeValue);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.nodeValue) {
+        node.nodeValue = swap(node.nodeValue);
+      }
+    }
 
-    for (const field of document.querySelectorAll('input, textarea'))
-      if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
+    for (const field of document.querySelectorAll('input, textarea')) {
+      if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
         field.value = swap(field.value);
+      }
+    }
   }, CHECKOUT);
 
 const save = async (file: string, png: Buffer) => {
@@ -339,14 +359,17 @@ const take = async (browser: Browser, demo: Demo, shot: Shot) => {
 
   const page = await context.newPage();
 
-  if (!shot.realClock) await page.clock.setFixedTime(shot.now ?? DEMO_NOW);
+  if (!shot.realClock) {
+    await page.clock.setFixedTime(shot.now ?? DEMO_NOW);
+  }
 
   try {
     await page.goto(shot.path(demo));
 
     // The frame's page is its own small app, which never hydrates.
-    if (shot.demo !== 'frame')
+    if (shot.demo !== 'frame') {
       await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
+    }
 
     await shot.prepare?.(page, demo);
     // Skeletons hold the place of what's still loading, like a chip's Jira status.
@@ -371,7 +394,9 @@ const takePopup = async (browser: Browser) => {
     stderr: 'inherit',
   });
 
-  if ((await build.exited) !== 0) throw new Error('The extension build failed.');
+  if ((await build.exited) !== 0) {
+    throw new Error('The extension build failed.');
+  }
 
   const dist = join(APPS, 'browser-extension/dist');
 
@@ -443,7 +468,9 @@ try {
   for (const kind of ['fresh', 'seeded', 'site', 'frame'] as const) {
     const shots = wanted.filter(({ demo }) => demo === kind);
 
-    if (shots.length === 0) continue;
+    if (shots.length === 0) {
+      continue;
+    }
 
     console.log(`Starting the ${kind} demo…`);
 
@@ -453,16 +480,21 @@ try {
         : await startDemo(kind);
 
     try {
-      for (const shot of shots) await take(browser, { ...demo, frame }, shot);
+      for (const shot of shots) {
+        await take(browser, { ...demo, frame }, shot);
+      }
     } finally {
       await demo.stop();
     }
   }
 
-  if (only.size === 0 || only.has('extension-popup')) await takePopup(browser);
+  if (only.size === 0 || only.has('extension-popup')) {
+    await takePopup(browser);
+  }
 
-  if (only.size === 0 || only.has('terminal'))
+  if (only.size === 0 || only.has('terminal')) {
     await save('media/terminal.webp', await takeTerminal(browser));
+  }
 } finally {
   await frame?.stop();
   await browser.close();

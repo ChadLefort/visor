@@ -10,7 +10,8 @@ import type { NeedDismissalInput } from '@visor/shared/needs-you-dismissals';
 import { VISOR_SERVICE } from '@visor/shared/network-names';
 import { Hono } from 'hono';
 
-import { failure, type PublicEnv } from '~/lib/http/middleware.server';
+import { failure } from '~/lib/http/middleware.server';
+import type { PublicEnv } from '~/lib/http/middleware.server';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { fakeInterval } from '~/server/interval.fixture';
 import { linkForSharing, pairingSelf } from '~/server/link/application-link';
@@ -367,8 +368,13 @@ const linkFromNearby = async (from: Node, other: Node) => {
   await other.pairing.approve(id);
   await from.pairing.match(id);
 
-  for (let turn = 0; turn < 200 && other.pairing.view().incoming[0]?.state === 'waiting'; turn += 1)
+  for (
+    let turn = 0;
+    turn < 200 && other.pairing.view().incoming[0]?.state === 'waiting';
+    turn += 1
+  ) {
     await Bun.sleep(5);
+  }
 
   expect(other.pairing.view().incoming[0]).toMatchObject({ state: 'linked' });
 };
@@ -506,12 +512,14 @@ test('Mac Mini links a .local Visor and one behind its own address from Nearby, 
   expect(await servedCertificate('visor-den.local', group)).toBe(true);
   expect(await servedCertificate('visor-annex.local', group)).toBe(true);
 
-  for (const from of all)
-    for (const to of all.filter((node) => node !== from))
+  for (const from of all) {
+    for (const to of all.filter((node) => node !== from)) {
       expect(await from.link.signIn({ url: to.url })).toMatchObject({
         url: expect.stringContaining(`${to.url}/api/auth/linked?claim=`),
         from: from.url,
       });
+    }
+  }
 
   expect(await nearby(mini, 'Den')).toMatchObject({ linked: true });
   expect(await nearby(den, 'Lab Mac')).toMatchObject({ url: lab.url, linked: true });

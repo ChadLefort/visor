@@ -1,15 +1,8 @@
 import type { FrameHome, FrameScreen } from '@visor/shared/frame';
 import type { FrameIconName } from '@visor/shared/frame-icons';
 import { tabCards } from '@visor/shared/frame-layout';
-import {
-  type MouseEvent,
-  type PointerEvent,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import type { MouseEvent, PointerEvent, ReactNode } from 'react';
 
 import { ScreenGrid } from '../cards/ScreenGrid';
 import { confirmCall } from '../data/actions';
@@ -30,7 +23,8 @@ import { useSwipe } from '../ui/swipe';
 import { useModule } from '../useModule';
 import { shownPage, shownPages, swipeTo } from './pages';
 import { DashboardShown } from './shown';
-import { tabView, type View } from './view';
+import { tabView } from './view';
+import type { View } from './view';
 
 import './active.css';
 
@@ -287,11 +281,13 @@ const DRAGS = '.light-track, .level, .dial-area';
 const opened = ({ detail, today, sheet }: View) => {
   if (sheet !== undefined) return { sheet } as const;
 
-  if (today?.kind === 'event' || today?.kind === 'todo')
+  if (today?.kind === 'event' || today?.kind === 'todo') {
     return { modal: { kind: today.kind, id: today.id } } as const;
+  }
 
-  if (today?.kind === 'chat' || today?.kind === 'weather' || today?.kind === 'server')
+  if (today?.kind === 'chat' || today?.kind === 'weather' || today?.kind === 'server') {
     return { screen: { kind: today.kind, id: today.id } } as const;
+  }
 
   return detail ? ({ home: detail } as const) : {};
 };
@@ -337,7 +333,7 @@ const Detail = ({
   const back = () => onView(tabView(view.tab));
   const { home, screen } = opened(view);
 
-  if (home)
+  if (home) {
     return (
       <HomeDetail
         detail={home}
@@ -345,6 +341,7 @@ const Detail = ({
         onOpen={(detail) => onView({ tab: view.tab, detail })}
       />
     );
+  }
 
   return screen ? <TodayDetail detail={screen} back={`Back to ${title}`} onBack={back} /> : null;
 };

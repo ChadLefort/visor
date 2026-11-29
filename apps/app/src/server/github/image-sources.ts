@@ -73,7 +73,7 @@ const markdownSources = (body: string) => {
 
 const attachmentId = (source: string) => {
   const url = new URL(source);
-  const uuid = '[\\da-f]{8}(?:-[\\da-f]{4}){3}-[\\da-f]{12}';
+  const uuid = String.raw`[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}`;
 
   if (url.hostname === 'github.com') {
     return new RegExp(`/(${uuid})$`, 'i').exec(url.pathname)?.[1]?.toLowerCase();

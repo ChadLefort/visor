@@ -7,8 +7,10 @@ import { newChatKey } from '@visor/shared/tasks/local-tasks';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { CALENDAR_OWNER, openCalendarFixture } from '~/server/calendar/calendar.fixture';
 import { CalendarDoc } from '~/server/calendar/documents';
-import { publicTodo, type StoredTodo, TodoListDoc } from '~/server/todos/documents';
-import { BoardDoc, ItemDoc, type StoredItem } from '~/server/workflow/documents';
+import { publicTodo, TodoListDoc } from '~/server/todos/documents';
+import type { StoredTodo } from '~/server/todos/documents';
+import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 
 import { createPlanningActions } from './actions';
 

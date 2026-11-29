@@ -21,14 +21,16 @@ import {
   Snowflake,
   Square,
 } from 'lucide-react';
-import { type FC, type ReactNode, useId } from 'react';
+import { useId } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { useNow } from '~/web/shared/useNow';
 
 import { CardIcon } from './CardIcon';
 import { WeatherBackdrop, WeatherIcon } from './FrameIcon';
 import { stateText } from './kinds';
-import { type CardLook, cardLook, clockFace, listRows, rowTime } from './layout-editor';
+import { cardLook, clockFace, listRows, rowTime } from './layout-editor';
+import type { CardLook } from './layout-editor';
 import type { FrameLive } from './use-frame-stream';
 
 export type FaceProps = {
@@ -232,7 +234,7 @@ const Rows: FC<FaceProps> = (props) => {
   const items = listItems(props, useNow());
   const count = listRows(props.card.h);
 
-  if (!items.length)
+  if (!items.length) {
     return (
       <span className="fc-lines">
         {LINE_WIDTHS.slice(0, count).map((width) => (
@@ -240,6 +242,7 @@ const Rows: FC<FaceProps> = (props) => {
         ))}
       </span>
     );
+  }
 
   return (
     <span className="fc-rows">
@@ -359,7 +362,7 @@ const dims = (props: FaceProps) => {
 };
 
 const VacuumControl: FC<FaceProps> = (props) => {
-  if (props.card.controls)
+  if (props.card.controls) {
     return (
       <span className="fc-controls">
         {(
@@ -376,6 +379,7 @@ const VacuumControl: FC<FaceProps> = (props) => {
         ))}
       </span>
     );
+  }
 
   const routines = entityOf(props)?.routines?.slice(0, 2) ?? [];
 
@@ -397,7 +401,7 @@ const Control: FC<FaceProps & { domain: string }> = (props) => {
 
   if (props.domain === 'vacuum') return <VacuumControl {...props} />;
 
-  if (props.domain === 'cover')
+  if (props.domain === 'cover') {
     return (
       <span className="fc-controls">
         <span>
@@ -413,26 +417,31 @@ const Control: FC<FaceProps & { domain: string }> = (props) => {
         </span>
       </span>
     );
+  }
 
-  if (props.domain === 'lock')
+  if (props.domain === 'lock') {
     return <span className="fc-action">{state === 'locked' ? 'Unlock' : 'Lock'}</span>;
+  }
 
-  if (props.domain === 'media_player')
+  if (props.domain === 'media_player') {
     return (
       <span className="fc-action">
         {state === 'playing' ? <Pause size={22} /> : <Play size={22} />}
       </span>
     );
+  }
 
-  if (props.domain === 'scene' || props.domain === 'script')
+  if (props.domain === 'scene' || props.domain === 'script') {
     return <span className="fc-action">Run</span>;
+  }
 
-  if (['switch', 'fan', 'light', 'input_boolean'].includes(props.domain))
+  if (['switch', 'fan', 'light', 'input_boolean'].includes(props.domain)) {
     return (
       <span className="fc-toggle" data-on={state === 'on' ? '' : undefined}>
         <span />
       </span>
     );
+  }
 
   return null;
 };
@@ -609,28 +618,31 @@ export const CardFace: FC<FaceProps> = (props) => {
 
   if (look === 'sensor-value' || look === 'sensor-graph') return <SensorCard {...props} />;
 
-  if (look === 'light-slider')
+  if (look === 'light-slider') {
     return dims(props) ? <LightSlider {...props} /> : <Tile {...props} />;
+  }
 
   if (TILES.has(look)) return <Tile {...props} />;
 
-  if (look.startsWith('weather-') && look !== 'weather-temp')
+  if (look.startsWith('weather-') && look !== 'weather-temp') {
     return (
       <span className="fc fc-sky" data-look={look} aria-hidden="true">
         <WeatherNow {...props} details={look === 'weather-details'} />
       </span>
     );
+  }
 
   const Body = BODIES[look];
   const condition = props.live.weather?.now?.condition;
 
-  if (HEADED.has(look))
+  if (HEADED.has(look)) {
     return (
       <span className="fc fc-light" data-look={look} aria-hidden="true">
         <Header chip={<IconChip {...props} />} name={props.name} />
         <span className="fc-body">{Body && <Body {...props} />}</span>
       </span>
     );
+  }
 
   return (
     <span className="fc" data-look={look} aria-hidden="true">

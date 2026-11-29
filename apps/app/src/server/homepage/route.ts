@@ -1,8 +1,7 @@
 import { HOMEPAGE_STATUS_PATH } from '@visor/shared/integrations/homepage';
 import { Hono } from 'hono';
 
-import type { PublicEnv } from '~/lib/http/middleware.server';
-import { type ApiEnv } from '~/lib/http/middleware.server';
+import type { ApiEnv, PublicEnv } from '~/lib/http/middleware.server';
 
 import type { createHomepageService } from './service';
 

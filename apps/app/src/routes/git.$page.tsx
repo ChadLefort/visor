@@ -17,10 +17,11 @@ const GitPage = () => {
   return (
     <AuthGate pending={<DiffSkeleton label="Reading Git" />}>
       {() => {
-        if (page === 'commit' && search.id)
+        if (page === 'commit' && search.id) {
           return <PhoneGitCommit target={target} id={search.id} />;
+        }
 
-        if (page === 'file' && search.path)
+        if (page === 'file' && search.path) {
           return (
             <PhoneGitFile
               target={target}
@@ -31,6 +32,7 @@ const GitPage = () => {
               }
             />
           );
+        }
 
         return null;
       }}

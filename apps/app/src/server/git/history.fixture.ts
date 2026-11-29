@@ -58,11 +58,13 @@ const historyStream = ({ commits, lines, branches, tags, mergeEvery }: HistorySh
     }
   }
 
-  for (let index = 0; index < branches; index++)
+  for (let index = 0; index < branches; index++) {
     parts.push(`reset refs/heads/feature-${index}\nfrom :${1 + Math.floor(next() * commits)}\n\n`);
+  }
 
-  for (let index = 0; index < tags; index++)
+  for (let index = 0; index < tags; index++) {
     parts.push(`reset refs/tags/v${index}\nfrom :${1 + Math.floor(next() * commits)}\n\n`);
+  }
 
   return parts.join('');
 };

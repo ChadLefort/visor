@@ -31,7 +31,7 @@ test("a new shell's first output looks once, and says what it found", async () =
   expect(watch.current()).toBeUndefined();
 
   watch.output();
-  await wait(1_000);
+  await wait(1000);
 
   expect(detect).toHaveBeenCalledTimes(1);
   expect(heard).toEqual(['claude']);
@@ -62,7 +62,7 @@ test('a line ending looks once its keys settle, and other keys never do', async 
 
   watch.input('cla');
   watch.input('ude');
-  await wait(5_000);
+  await wait(5000);
 
   expect(detect).not.toHaveBeenCalled();
 
@@ -70,7 +70,7 @@ test('a line ending looks once its keys settle, and other keys never do', async 
   watch.input('\r');
   await wait(100);
   watch.input('\r');
-  await wait(1_000);
+  await wait(1000);
 
   expect(detect).toHaveBeenCalledTimes(1);
   expect(heard).toEqual(['claude']);
@@ -78,7 +78,7 @@ test('a line ending looks once its keys settle, and other keys never do', async 
   // Ctrl-C ends an agent without a line ending.
   run('zsh');
   watch.input('\u0003');
-  await wait(1_000);
+  await wait(1000);
 
   expect(heard).toEqual(['claude', null]);
 });
@@ -95,7 +95,7 @@ test('a program slow to quit is seen once its last output settles', async () => 
   run('zsh');
   await wait(500);
   watch.output();
-  await wait(1_000);
+  await wait(1000);
 
   expect(heard).toEqual(['claude', null]);
   expect(detect).toHaveBeenCalledTimes(2);
@@ -105,12 +105,12 @@ test('output after a quiet spell looks again', async () => {
   const { watch, detect, heard, run } = shell();
 
   watch.output();
-  await wait(1_000);
+  await wait(1000);
   run('codex');
-  await wait(5_000);
+  await wait(5000);
   watch.output();
   watch.output();
-  await wait(1_000);
+  await wait(1000);
 
   expect(detect).toHaveBeenCalledTimes(2);
   expect(heard).toEqual([null, 'codex']);
@@ -120,9 +120,9 @@ test('the same harness again tells no one', async () => {
   const { watch, heard } = shell('pi');
 
   watch.output();
-  await wait(1_000);
+  await wait(1000);
   watch.input('\n');
-  await wait(1_000);
+  await wait(1000);
 
   expect(heard).toEqual(['pi']);
 });
@@ -134,7 +134,7 @@ test('a shell that ends reads as no harness, even with a look still on its way',
   const watch = createHarnessWatch(detect, (status) => heard.push(status.harness));
 
   watch.output();
-  await wait(1_000);
+  await wait(1000);
   watch.ended();
   answer('claude');
   await answered();

@@ -2,7 +2,8 @@ import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Button } from '@visor/ui/controls';
 import { copyText } from '@visor/ui/useCopy';
 import { Copy, MessageSquarePlus } from 'lucide-react';
-import { type FC, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FC, ReactNode, RefObject } from 'react';
 
 import { useMessageQuote } from '../QuoteContext';
 import { watchSelection } from './selection-watch';
@@ -15,8 +16,9 @@ const selectedText = (element: HTMLElement) => {
 
   const range = selection.getRangeAt(0);
 
-  if (!element.contains(range.startContainer) || !element.contains(range.endContainer))
+  if (!element.contains(range.startContainer) || !element.contains(range.endContainer)) {
     return undefined;
+  }
 
   return selection.toString().trim() || undefined;
 };

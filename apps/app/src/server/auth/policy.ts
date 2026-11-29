@@ -9,17 +9,18 @@ export type LocalOwnerName = { username: string; name: string };
 // OS account names can contain characters Visor usernames do not allow.
 export const localUsername = (osName: string) =>
   osName
-    .replace(/[^a-zA-Z0-9_.]/g, '_')
+    .replaceAll(/[^a-zA-Z0-9_.]/g, '_')
     .padEnd(USERNAME_MIN_LENGTH, '_')
     .slice(0, USERNAME_MAX_LENGTH);
 
 export const validateLocalOwnerName = (input: LocalOwnerName) => {
   const parsed = LocalOwnerNameSchema.safeParse(input);
 
-  if (!parsed.success)
+  if (!parsed.success) {
     throw new RequestError('invalid-request', 'Provide a valid named local owner.', {
       cause: parsed.error,
     });
+  }
 
   return parsed.data;
 };

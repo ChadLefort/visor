@@ -1,13 +1,15 @@
 /* oxlint-disable react-doctor/only-export-components -- The move hook sits beside the menu. */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
-import { hasStages, type Ticket } from '@visor/shared/types';
+import { hasStages } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { useBottomSheetReady } from '@visor/ui/bottom-sheet/bottom-sheet-state';
 import { Button } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';
 import { ArrowLeft, FolderGit2, MessagesSquare } from 'lucide-react';
-import { type FC, type ReactNode, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import type { FC, ReactNode } from 'react';
 import { Menu, MenuItem, Popover, SubmenuTrigger, Text } from 'react-aria-components';
 
 import { conversation, keyed } from '~/web/data/conversations';
@@ -32,11 +34,11 @@ export const useFlowMove = (ticket: Ticket) => {
     mutationFn: async (move: FlowMove) => {
       const key = keyed(ticket.key);
 
-      if (move.action === 'move-to-project')
+      if (move.action === 'move-to-project') {
         await call(
           conversation['move-to-project'].$post({ ...key, json: { folder: move.folder } }),
         );
-      else await call(conversation['continue-as-chat'].$post(key));
+      } else await call(conversation['continue-as-chat'].$post(key));
     },
     onSuccess: async () => {
       await refreshDashboard(client, { conversation: ticket.key });
@@ -133,7 +135,7 @@ export const FlowMenuItems: FC<FlowMenuItemsProps> = ({
   onMove,
   onOpenProjects,
 }) => {
-  if (hasStages(ticket))
+  if (hasStages(ticket)) {
     return (
       <MenuItem
         id="continue-as-chat"
@@ -144,6 +146,7 @@ export const FlowMenuItems: FC<FlowMenuItemsProps> = ({
         <Text slot="label">Continue as chat</Text>
       </MenuItem>
     );
+  }
 
   const projects = dashboard?.projects ?? [];
 

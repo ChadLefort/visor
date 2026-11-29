@@ -12,8 +12,9 @@ let notice: EnvironmentNotice | undefined;
 export const noteLaunchEnvironment = ({ from, changes, shell }: LaunchEnvironment) => {
   const unread = from === 'last launch' ? shell : undefined;
 
-  if (changes || unread)
+  if (changes || unread) {
     notice = { ...(changes ? { changes } : {}), ...(unread ? { unread } : {}) };
+  }
 };
 
 export const environmentNotice = () => notice;

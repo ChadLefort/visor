@@ -126,8 +126,9 @@ test.each(['malformed JSON', 'wrong schema', 'oversized', 'network', 'redirect']
     const worker = createWorker(f.api, f.fetcher);
 
     f.state.onFetch = async () => {
-      if (failure === 'network' || failure === 'redirect')
+      if (failure === 'network' || failure === 'redirect') {
         throw new TypeError(`${f.token} ${f.code}`);
+      }
 
       if (failure === 'malformed JSON') return new Response(f.token);
 
@@ -190,41 +191,47 @@ test.each(
   f.state.onFetch = async (url) => {
     if (!url.pathname.endsWith('/captures')) return undefined;
 
-    if (failure === 'HTML')
+    if (failure === 'HTML') {
       return new Response(`<html>${f.token}</html>`, {
         status,
         headers: { 'content-type': 'text/html' },
       });
+    }
 
-    if (failure === 'wrong content type')
+    if (failure === 'wrong content type') {
       return new Response(JSON.stringify({ code: 'full' }), {
         status,
         headers: { 'content-type': 'text/html' },
       });
+    }
 
-    if (failure === 'malformed JSON')
+    if (failure === 'malformed JSON') {
       return new Response('{', { status, headers: { 'content-type': 'application/json' } });
+    }
 
     if (failure === 'wrong schema') return Response.json({ error: 42 }, { status });
 
     if (failure === 'long message') return Response.json({ error: 'x'.repeat(301) }, { status });
 
-    if (failure === 'oversized body')
+    if (failure === 'oversized body') {
       return new Response(' '.repeat(4096) + JSON.stringify({ code: 'full' }), {
         status,
         headers: { 'content-type': 'application/json' },
       });
+    }
 
-    if (failure === 'unknown message')
+    if (failure === 'unknown message') {
       return Response.json({ error: 'An arbitrary backend message' }, { status });
+    }
 
-    if (failure === 'wrong status')
+    if (failure === 'wrong status') {
       return Response.json(
         {
           code: status === 409 ? 'receiverMissing' : 'full',
         },
         { status },
       );
+    }
 
     if (failure === 'extra fields') return Response.json({ code: 'full', status: 409 }, { status });
 
@@ -390,8 +397,9 @@ test('forget clears local state even when server revocation is offline', async (
 
   expect(result).toMatchObject({ ok: false });
 
-  if (!result.ok)
+  if (!result.ok) {
     expect(result.error).toContain('Disconnected here, but Visor couldn’t revoke access');
+  }
 
   expect(await f.worker.handle({ action: 'pair-status' }, f.popup)).toEqual({
     ok: true,
@@ -458,10 +466,11 @@ test('a redeemed pairing is revoked even if failed storage cannot be cleared', a
     throw new Error('Storage failed');
   };
   f.state.onFetch = async (url) => {
-    if (url.pathname.endsWith('/redeem'))
+    if (url.pathname.endsWith('/redeem')) {
       f.api.storage.local.remove = async () => {
         throw new Error('Storage cleanup failed');
       };
+    }
 
     return undefined;
   };

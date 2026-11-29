@@ -1,13 +1,7 @@
 import { realpath, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import {
-  type FileItem,
-  type GrepMatch,
-  type GrepMode,
-  type Location,
-  type WatchEvent,
-} from '@ff-labs/fff-bun';
+import type { FileItem, GrepMatch, GrepMode, Location, WatchEvent } from '@ff-labs/fff-bun';
 import type {
   CodeGrepOptions,
   CodeLineMatch,
@@ -31,24 +25,16 @@ import {
   trashCodeEntry,
   trashEmptyEntry,
 } from '../files/file-ops';
-import {
-  type CodeFileSave,
-  readCodeFile,
-  readCodeImage,
-  readLargeCodeFile,
-  writeCodeFile,
-} from '../files/files';
+import { readCodeFile, readCodeImage, readLargeCodeFile, writeCodeFile } from '../files/files';
+import type { CodeFileSave } from '../files/files';
 import { createChangeHub } from '../folder-changes';
 import { folderIdentity } from '../folders';
 import { blameHeadLine, readHeadText } from '../git';
 import { formatCodeText } from '../lint-and-format/format';
 import { lintCodeText } from '../lint-and-format/lint';
 import {
-  type CodeIndex,
   indexedFiles,
-  type Landed,
   MAX_TREE_FILES,
-  type OpenCodeIndex,
   openFinder,
   restartable,
   SCAN_TIMEOUT_MS,
@@ -57,9 +43,9 @@ import {
   WATCH_TIMING,
   watchIndex,
   WatchStopped,
-  type WatchTiming,
   watchUnavailable,
 } from './code-index';
+import type { CodeIndex, Landed, OpenCodeIndex, WatchTiming } from './code-index';
 import { grepRequest } from './grep-query';
 import { replaceCodeFiles } from './replace';
 
@@ -221,8 +207,9 @@ const listing = (entry: Indexed) => {
 const isListed = (entry: Indexed, path: string) => {
   const files = listing(entry);
 
-  if (entry.paths?.files !== files)
+  if (entry.paths?.files !== files) {
     entry.paths = { files, set: new Set(files.map((file) => file.path)) };
+  }
 
   return entry.paths.set.has(path);
 };
@@ -257,8 +244,9 @@ const indexFolder = (indexes: OpenIndexes, folder: string, options: IndexOptions
 const emptyFolders = (entry: Indexed, fresh = false): Promise<string[]> => {
   const { empties } = entry;
 
-  if (!fresh && empties && Date.now() - empties.at < EMPTY_REFRESH_MS)
+  if (!fresh && empties && Date.now() - empties.at < EMPTY_REFRESH_MS) {
     return Promise.resolve(empties.folders);
+  }
 
   const walking =
     (!fresh && entry.walking) ||
@@ -291,8 +279,9 @@ const codeTree = async (entry: Indexed, now: () => number): Promise<CodeTree> =>
 
   const files = listing(entry);
 
-  if (files.length > MAX_TREE_FILES)
+  if (files.length > MAX_TREE_FILES) {
     return { files: files.slice(0, MAX_TREE_FILES), truncated: true };
+  }
 
   // A slow first scan answers with what it has so far, which isn't everything that's there.
   return {
@@ -476,10 +465,11 @@ const replaceListed = async (
     results.flatMap((item) => (item.ok ? [[item.path, item.size]] : [])),
   );
 
-  if (results.some(({ ok }) => ok))
+  if (results.some(({ ok }) => ok)) {
     await reindexed(entry, { sized }).catch(() => {
       // Successful writes stay successful even if refreshing the index fails.
     });
+  }
 
   return results;
 };

@@ -2,12 +2,8 @@ import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 import { Hono } from 'hono';
 
-import {
-  createDemoBeszel,
-  DEMO_BESZEL,
-  type DemoBeszelOptions,
-  demoBeszelToken,
-} from '~/demo/beszel';
+import { createDemoBeszel, DEMO_BESZEL, demoBeszelToken } from '~/demo/beszel';
+import type { DemoBeszelOptions } from '~/demo/beszel';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { createBeszelRoutes } from '~/server/beszel/route';
 import { openBeszel } from '~/server/beszel/service';
@@ -190,8 +186,9 @@ test('a server’s page charts the range and lists its busiest containers', asyn
     page.getByText('Ubuntu 24.04.3 LTS · 4 cores · 16 GB · Beszel agent 0.21.1'),
   ).toBeVisible();
 
-  for (const title of ['CPU', 'Memory', 'Network', 'Disk I/O'])
+  for (const title of ['CPU', 'Memory', 'Network', 'Disk I/O']) {
     await expect(page.getByRole('heading', { level: 2, name: title, exact: true })).toBeVisible();
+  }
 
   await expect(page.getByRole('list', { name: 'CPU series' })).toHaveCount(0);
   await expect(page.getByRole('list', { name: 'Network series' })).toContainText('Received');

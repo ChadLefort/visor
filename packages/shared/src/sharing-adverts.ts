@@ -1,11 +1,7 @@
 import * as z from 'zod';
 
-import {
-  InstanceColorSchema,
-  type InstanceIcon,
-  InstanceIconSchema,
-  InstanceNameSchema,
-} from './instances';
+import { InstanceColorSchema, InstanceIconSchema, InstanceNameSchema } from './instances';
+import type { InstanceIcon } from './instances';
 import { isLocalHostname } from './network-names';
 import { isOwnAddress } from './sharing';
 

@@ -4,13 +4,15 @@ import { Button, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { morph } from '@visor/ui/disclosure-motion';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ArrowLeft, ChevronRight, Search, X } from 'lucide-react';
-import { type FC, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import type { FC } from 'react';
 import { Focusable, SearchField } from 'react-aria-components';
 
 import { SidebarToggle } from '~/web/shell/SidebarToggle';
 import { useSidebarCommand } from '~/web/shell/useSidebarCommand';
 
-import { GROUP_ICONS, GROUPS, type Section } from './sections';
+import { GROUP_ICONS, GROUPS } from './sections';
+import type { Section } from './sections';
 import { searchSettings } from './settings-search';
 
 type SettingsSearchProps = { query: string; onQueryChange: (query: string) => void };

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
-import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 import { themeCss } from '@visor/ui/themes/css';
 
 const main = (page: Page) => page.locator('main .conversation-panel');
@@ -103,8 +104,8 @@ const applyTheme = async (page: Page, id: string) => {
   await page.addStyleTag({ content: themeCss(theme) });
 };
 
-for (const theme of ['one-dark', 'github-light'])
-  for (const width of [1280, 390])
+for (const theme of ['one-dark', 'github-light']) {
+  for (const width of [1280, 390]) {
     test(`a linked instance's report wears its badge, the avatars' size, at ${width}px in ${theme}`, async ({
       page,
       openFixture,
@@ -138,6 +139,8 @@ for (const theme of ['one-dark', 'github-light'])
       expect(report.height).toBeCloseTo(reply.height, 0);
       expect(report.x).toBeCloseTo(reply.x, 0);
     });
+  }
+}
 
 test("a report shows once, and the agent's quiet end draws nothing after it", async ({
   page,

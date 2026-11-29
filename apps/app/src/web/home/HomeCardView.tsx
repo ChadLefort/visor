@@ -2,11 +2,13 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import type { CardSize } from '@visor/shared/frame-cards';
 import type { HomeCard, HomeCardKind } from '@visor/shared/home-cards';
 import { placeHomeCards } from '@visor/shared/home-grid';
-import { type FC, lazy, Suspense } from 'react';
+import { lazy, Suspense } from 'react';
+import type { FC } from 'react';
 
 import { ClockCard } from './ClockCard';
 import { HOME_CARD_INFO } from './home-card-kinds';
-import { type HomeCardSize, HomeCardSizeContext, sizeOf } from './home-card-size';
+import { HomeCardSizeContext, sizeOf } from './home-card-size';
+import type { HomeCardSize } from './home-card-size';
 import type { HomeSources } from './home-sources';
 import { SkeletonCard } from './HomeSkeleton';
 import { NeedsYouCard } from './NeedsYouCard';

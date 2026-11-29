@@ -1,12 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { INSTRUCTIONS_LIMIT, type InstructionsFile } from '@visor/shared/instructions';
+import { INSTRUCTIONS_LIMIT } from '@visor/shared/instructions';
+import type { InstructionsFile } from '@visor/shared/instructions';
 import type { Project } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { type FC, type ReactNode, useId, useState } from 'react';
+import { useId, useState } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import type { EditorSave } from '~/web/shared/markdown-editor/editor-save';
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
@@ -55,26 +57,29 @@ export const Location: FC<LocationProps> = ({ path, target, remember, children, 
 };
 
 const problemOf = (file: InstructionsFile) => {
-  if (file.state === 'unreadable')
+  if (file.state === 'unreadable') {
     return (
       <>
         Visor can't read <code>{file.path}</code>. Fix its permissions, or remove it to start over.
       </>
     );
+  }
 
-  if (!file.writable)
+  if (!file.writable) {
     return (
       <>
         Visor can't write <code>{file.target ?? file.path}</code>, so changes can't be saved.
       </>
     );
+  }
 
-  if (file.text.length > INSTRUCTIONS_LIMIT)
+  if (file.text.length > INSTRUCTIONS_LIMIT) {
     return (
       <>
         <code>{file.path}</code> is longer than Visor edits here. Open it in an editor instead.
       </>
     );
+  }
 
   return undefined;
 };

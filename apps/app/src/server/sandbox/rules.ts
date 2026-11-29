@@ -216,8 +216,9 @@ export const everCompiled = (rules: readonly SandboxRule[]) => {
 export const accessTo = (rules: readonly SandboxRule[], target: string) => {
   let access: SandboxRule['access'] = 'open';
 
-  for (const rule of everCompiled(rules))
+  for (const rule of everCompiled(rules)) {
     if (foldedContains(rule.path, target)) access = rule.access;
+  }
 
   return access;
 };

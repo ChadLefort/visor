@@ -1,5 +1,6 @@
 import type { FrameCard } from '@visor/shared/frame';
-import { cameraVariant, type CardSize } from '@visor/shared/frame-cards';
+import { cameraVariant } from '@visor/shared/frame-cards';
+import type { CardSize } from '@visor/shared/frame-cards';
 
 import type { View } from '../active/view';
 import { useCameraViews } from '../camera/lazy';

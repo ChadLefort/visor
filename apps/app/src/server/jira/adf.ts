@@ -56,8 +56,9 @@ const inline = (node: PhrasingContent, marks: Mark[] = []): AdfNode[] => {
         ];
       }
 
-      if (!/^https?:\/\//i.test(node.url))
+      if (!/^https?:\/\//i.test(node.url)) {
         return node.children.flatMap((child) => inline(child, marks));
+      }
 
       if (autolinked(node)) return [{ type: 'inlineCard', attrs: { url: node.url } }];
 

@@ -29,11 +29,11 @@ describe('frame presence', () => {
 
     const authorities = ['b'.repeat(64)];
 
-    presence.open('a', { app: '2.0.2', build: 20002, signer, authorities })();
+    presence.open('a', { app: '2.0.2', build: 20_002, signer, authorities })();
     expect(presence.of('a')).toEqual({
       online: false,
       app: '2.0.2',
-      build: 20002,
+      build: 20_002,
       signer,
       authorities,
     });

@@ -77,7 +77,7 @@ const recordFocus = () => {
 
   window.focusLog = log;
 
-  for (const type of ['focusin', 'focusout'])
+  for (const type of ['focusin', 'focusout']) {
     document.addEventListener(
       type,
       (event) => {
@@ -88,6 +88,7 @@ const recordFocus = () => {
       },
       true,
     );
+  }
 
   for (const method of ['focus', 'blur'] as const) {
     const original = HTMLElement.prototype[method];
@@ -101,12 +102,14 @@ const recordFocus = () => {
 
   new MutationObserver((records) => {
     for (const record of records) {
-      for (const node of record.removedNodes)
+      for (const node of record.removedNodes) {
         if (
           node instanceof Element &&
           (node.matches('.cm-content') || node.querySelector('.cm-content'))
-        )
+        ) {
           note(`removed ${name(node)} holding an editor`);
+        }
+      }
 
       if (record.type === 'attributes' && record.target instanceof Element) {
         const target = record.target;
@@ -114,8 +117,9 @@ const recordFocus = () => {
         if (
           target.querySelector('.cm-content') &&
           (target.hasAttribute('inert') || getComputedStyle(target).display === 'none')
-        )
+        ) {
           note(`${record.attributeName} hid ${name(target)} holding an editor`);
+        }
       }
     }
   }).observe(document, {

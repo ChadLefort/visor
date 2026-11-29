@@ -1,16 +1,9 @@
 import { scorePassword } from '@visor/shared/password-strength';
 import { Eye, EyeOff } from 'lucide-react';
-import { type FC, type ReactNode, type Ref, useState } from 'react';
-import {
-  FieldError,
-  Group,
-  type InputProps,
-  Label,
-  Meter,
-  Text,
-  TextField,
-  type TextFieldProps,
-} from 'react-aria-components';
+import { useState } from 'react';
+import type { FC, ReactNode, Ref } from 'react';
+import { FieldError, Group, Label, Meter, Text, TextField } from 'react-aria-components';
+import type { InputProps, TextFieldProps } from 'react-aria-components';
 
 import { Input, ToggleIconButton } from './controls';
 

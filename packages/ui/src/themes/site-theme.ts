@@ -1,4 +1,5 @@
-import { BUILT_IN_THEMES, type Theme } from '@visor/shared/appearance/themes';
+import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
+import type { Theme } from '@visor/shared/appearance/themes';
 
 import { hasFields, persistedStore, storedStateScript } from '../state/persisted';
 import { themeCache, themeScript, themeSheet } from './cache';

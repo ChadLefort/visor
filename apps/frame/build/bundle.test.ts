@@ -22,8 +22,9 @@ it('builds a page at /frame/ with hashed assets the WebView can cache for good',
 
   expect(measured.initial.length).toBeGreaterThan(0);
 
-  for (const path of [...measured.scripts, ...measured.styles])
+  for (const path of [...measured.scripts, ...measured.styles]) {
     expect(path).toMatch(/^assets\/[\w-]+-[\w-]{8}\.(?:js|css)$/);
+  }
 
   expect(html).not.toMatch(/https?:\/\//);
   expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/);
@@ -31,17 +32,19 @@ it('builds a page at /frame/ with hashed assets the WebView can cache for good',
 });
 
 it("ships no CSS or JS the frame can't use", async () => {
-  for (const path of measured.styles)
+  for (const path of measured.styles) {
     expect({ path, found: cssViolations(await Bun.file(join(outDir, path)).text()) }).toEqual({
       path,
       found: [],
     });
+  }
 
-  for (const path of measured.scripts)
+  for (const path of measured.scripts) {
     expect({ path, found: jsViolations(await Bun.file(join(outDir, path)).text()) }).toEqual({
       path,
       found: [],
     });
+  }
 });
 
 // The runner's NODE_ENV is `test`; the page is still the one a release ships.

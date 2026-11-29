@@ -16,21 +16,21 @@ const models: ModelOption[] = [
     id: 'reasoning-v2',
     name: 'Reasoning',
     thinkingLevels: ['high'],
-    contextWindow: 200000,
+    contextWindow: 200_000,
   },
   {
     provider: 'a-provider',
     id: 'fast-v1',
     name: 'Fast',
     thinkingLevels: ['off'],
-    contextWindow: 100000,
+    contextWindow: 100_000,
   },
   {
     provider: 'a-provider',
     id: 'reasoning-v1',
     name: 'Reasoning',
     thinkingLevels: ['off', 'high'],
-    contextWindow: 100000,
+    contextWindow: 100_000,
   },
 ];
 

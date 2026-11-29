@@ -1,4 +1,5 @@
-import { INTRO_FADE_MS, INTRO_MS, type IntroFrame, introFrame } from '@visor/brand/intro';
+import { INTRO_FADE_MS, INTRO_MS, introFrame } from '@visor/brand/intro';
+import type { IntroFrame } from '@visor/brand/intro';
 import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 
 import { LAUNCH_HANDLED, LAUNCH_SHOWN, LOADED_KEY, QUIET_START } from './launch-protocol';

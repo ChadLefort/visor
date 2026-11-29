@@ -1,7 +1,8 @@
 import type { AuthenticationMetadata } from '@visor/shared/auth';
 import { Button } from '@visor/ui/controls';
 import { TriangleAlert } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Checkbox, Form } from 'react-aria-components';
 
 import { TextBones } from '../SettingsBones';

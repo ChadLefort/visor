@@ -1,4 +1,5 @@
-import { type GoogleUpdate, GoogleUpdateSchema } from '@visor/shared/integrations/google';
+import { GoogleUpdateSchema } from '@visor/shared/integrations/google';
+import type { GoogleUpdate } from '@visor/shared/integrations/google';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 

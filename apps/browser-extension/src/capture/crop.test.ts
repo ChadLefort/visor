@@ -22,8 +22,8 @@ beforeEach(() => {
 test('oversized decoded PNG dimensions are rejected before image allocation', async () => {
   for (const [width, height] of [
     [0, 1200],
-    [16385, 1200],
-    [16384, 16384],
+    [16_385, 1200],
+    [16_384, 16_384],
   ] as const) {
     const bytes = Uint8Array.from(atob(screenshotFixture()), (character) =>
       character.charCodeAt(0),
@@ -52,7 +52,7 @@ test.each(['not base64', 'iVBORw0KGgoAAAAAAAAA'])(
 test.each([
   { ...box, x: Number.NaN },
   { ...box, height: Number.POSITIVE_INFINITY },
-  { ...box, width: 16385 },
+  { ...box, width: 16_385 },
 ])('invalid crop bounds release the decoded bitmap: %j', async (bounds) => {
   await expect(cropElementImage(screenshotFixture(), viewport, bounds)).rejects.toThrow('bounds');
   expect(graphics.state.closed).toBe(1);
@@ -133,7 +133,7 @@ test.each([
   { x: 0, y: 4, width: 2, height: 2 },
   { x: 0, y: 0, width: 0, height: 2 },
   { x: 0, y: 0, width: -1, height: 2 },
-  { x: 0, y: 0, width: 16385, height: 2 },
+  { x: 0, y: 0, width: 16_385, height: 2 },
 ])('empty, invisible or oversized element bounds fail safely: %j', async (bounds) => {
   await expect(cropElementImage(hiDpi(), page, bounds)).rejects.toThrow('Pick');
   expect(graphics.state.canvases).toEqual([]);

@@ -1,10 +1,11 @@
-import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
-import {
-  type NeedDismissal,
-  needDismissal,
-  type NeedDismissalMode,
-  type NeedDismissalsRequest,
+import { needDismissal } from '@visor/shared/needs-you-dismissals';
+import type {
+  NeedDismissal,
+  NeedDismissalMode,
+  NeedDismissalsRequest,
 } from '@visor/shared/needs-you-dismissals';
 import { call } from '@visor/ui/api';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';

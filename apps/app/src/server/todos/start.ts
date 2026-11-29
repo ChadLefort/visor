@@ -2,23 +2,17 @@ import type { Context } from '@earendil-works/chord/context';
 import type { Tx } from '@earendil-works/pi-durable';
 import type { LinkedTodoProgress } from '@visor/shared/linked-todos';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
-import {
-  isGoing,
-  MAX_STARTS,
-  preferredWork,
-  type Todo,
-  type TodoProgress,
-  type TodoWork,
-} from '@visor/shared/todo-list';
+import { isGoing, MAX_STARTS, preferredWork } from '@visor/shared/todo-list';
+import type { Todo, TodoProgress, TodoWork } from '@visor/shared/todo-list';
 import type { TodoStartInput } from '@visor/shared/todo-requests';
 import {
   todoConversationKeys,
   todoMessage,
   todoProgress,
-  type TodoStartKind,
   todoStartKind,
   todoStartRefusal,
 } from '@visor/shared/todo-start';
+import type { TodoStartKind } from '@visor/shared/todo-start';
 import type { AgentSettings, ModelChoice } from '@visor/shared/types';
 import { workflowChoices } from '@visor/shared/workflow-config';
 
@@ -30,7 +24,8 @@ import { checkoutOf } from '~/server/chats/repository-identity';
 import { JiraIntakeError } from '~/server/jira/intake';
 import { startJiraTicket } from '~/server/jira/runtime';
 import type { SyncRecord } from '~/server/link/record-store';
-import { addLocalTask, type LocalTaskActions, type TaskStart } from '~/server/local-tasks/actions';
+import { addLocalTask } from '~/server/local-tasks/actions';
+import type { LocalTaskActions, TaskStart } from '~/server/local-tasks/actions';
 import { LocalTasksDoc } from '~/server/local-tasks/documents';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import type { ReadSettings } from '~/server/settings/repository';
@@ -39,17 +34,8 @@ import type { AdmissionLink } from '~/server/workflow/engine';
 import { linkTodoConversation } from './actions';
 import { conversationsIn } from './conversations';
 import { bumpRevision, publicTodo, requireTodo, TodoListDoc } from './documents';
-import {
-  createForwards,
-  createLooks,
-  createTodoPeer,
-  type SettledNotes,
-  startThere,
-  targetOf,
-  type TodoForwards,
-  type TodoLooks,
-  type TodoPeers,
-} from './peer-start';
+import { createForwards, createLooks, createTodoPeer, startThere, targetOf } from './peer-start';
+import type { SettledNotes, TodoForwards, TodoLooks, TodoPeers } from './peer-start';
 
 type TodoStartDeps = FeatureContext & {
   owner?: OwnerPrincipal;
@@ -248,8 +234,9 @@ const withoutOldestFinished = async (
     (made) => todoProgress({ started: [made] }, rows).state === 'not-started',
   );
 
-  if (finished < 0)
+  if (finished < 0) {
     throw invalid(`This todo has ${MAX_STARTS} runs going here. Finish or archive one first.`);
+  }
 
   return started.toSpliced(finished, 1);
 };
@@ -367,11 +354,12 @@ const startTicket = async (options: TodoStartOptions, key: string, press: Press)
 
     return ticket.key;
   } catch (error) {
-    if (error instanceof JiraIntakeError)
+    if (error instanceof JiraIntakeError) {
       throw new WorkflowControlError(
         error.status === 503 ? 'unavailable' : 'invalid-request',
         error.message,
       );
+    }
 
     throw error;
   }
@@ -388,8 +376,9 @@ const addTodoTask = (
     const { todo, owner } = press;
     const stored = await storedTodo(options, tx, todo.id, owner);
 
-    if (stored.revision !== press.revision || stored.workflow)
+    if (stored.revision !== press.revision || stored.workflow) {
       throw new WorkflowControlError('stale', 'The todo changed. Refresh before trying again.');
+    }
 
     const task = await addLocalTask(
       tx,
@@ -425,8 +414,9 @@ const startProject = async (options: TodoStartOptions, press: Press) => {
     ),
   );
 
-  if (!press.todo.started?.some(({ key }) => key === run.key))
+  if (!press.todo.started?.some(({ key }) => key === run.key)) {
     await options.root().commit((tx) => recordStart(tx, options, press, run.key), press.context);
+  }
 
   return run.key;
 };
@@ -441,8 +431,9 @@ const chosenStart = async (options: TodoStartOptions, todo: Todo): Promise<TaskS
   const { model, workflow } = todo.start ?? {};
   const choices = workflowChoices(await options.readSettings());
 
-  if (workflow && todoStartKind(todo) !== 'chat' && !choices.some(({ id }) => id === workflow))
+  if (workflow && todoStartKind(todo) !== 'chat' && !choices.some(({ id }) => id === workflow)) {
     throw invalid("This todo's workflow isn't on this instance. Choose another workflow.");
+  }
 
   return {
     ...(model ? { agent: await options.agentFor(model) } : {}),
@@ -461,8 +452,9 @@ const withoutDeletedTask = async (options: TodoStartOptions, todo: Todo, run: Ru
   await options.root().commit(async (tx) => {
     const stored = await storedTodo(options, tx, todo.id, run.owner);
 
-    if (stored.revision !== run.revision)
+    if (stored.revision !== run.revision) {
       throw new WorkflowControlError('stale', 'The todo changed. Refresh before trying again.');
+    }
 
     delete stored.workflow;
     bumpRevision(stored, stamp(options));
@@ -533,8 +525,9 @@ const signedOutWins = async <T>(authorized: () => Promise<boolean>, start: () =>
   try {
     return await start();
   } catch (error) {
-    if (!(await authorized().catch(() => false)))
+    if (!(await authorized().catch(() => false))) {
       throw new RequestError('authentication-required', OWNER_REQUIRED);
+    }
 
     throw error;
   }

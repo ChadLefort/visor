@@ -47,7 +47,7 @@ it('preserves the issuer expiry and refuses invalid or expired issuer claims', a
   expect(await client?.claimSession()).toEqual({ claim: 'fixture-claim', expiresAt: actualExpiry });
 
   for (const invalid of [
-    NaN,
+    Number.NaN,
     Infinity,
     -Infinity,
     Number.MAX_SAFE_INTEGER + 1,
@@ -113,7 +113,7 @@ it('rejects missing, malformed, unsafe, or expired expiry values at the client b
     '9999999999999',
     true,
     {},
-    NaN,
+    Number.NaN,
     Infinity,
     -Infinity,
     Number.MAX_SAFE_INTEGER + 1,

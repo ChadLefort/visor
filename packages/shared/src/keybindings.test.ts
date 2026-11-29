@@ -24,8 +24,9 @@ test('keys read back as written, and malformed ones are refused', () => {
     'Alt+Enter',
     'Space',
     'Mod+Plus',
-  ])
+  ]) {
     expect(formatSequence(parseSequence(key) ?? [])).toBe(key);
+  }
 
   expect(parseSequence('Mod+P')).toBeUndefined();
   expect(parseSequence('Shift+g')).toBeUndefined();
@@ -84,9 +85,11 @@ test('saved keys keep only changes and refuse anything an action can’t take', 
 });
 
 test('the defaults clash nowhere, and a clash is only within a group and its pages', () => {
-  for (const action of keyActions())
-    for (const key of keysOf({}, action))
+  for (const action of keyActions()) {
+    for (const key of keysOf({}, action)) {
       expect([action, clashes({}, action, key)]).toEqual([action, []]);
+    }
+  }
 
   expect(clashes({}, 'app.filter', 'Mod+f')).toEqual([]);
   expect(clashes({}, 'app.palette', 'Mod+f')).toEqual(['app.filter', 'app.focus']);
@@ -108,8 +111,9 @@ test('LazyVim’s leader keys each run a real app shortcut, and every default is
 
     if (runs) expect(keyActions()).toContain(runs as never);
 
-    for (const key of definition(action).keys)
+    for (const key of definition(action).keys) {
       expect([action, bindingProblem(action, key)]).toEqual([action, undefined]);
+    }
   }
 
   expect(bindingProblem('insert.leave', 'j j')).toBeUndefined();

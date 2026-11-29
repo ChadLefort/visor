@@ -18,8 +18,9 @@ test('only a linked computer other than this one can offer its pane', () => {
     'https://unlinked.example',
     'not an address',
     `${MAC}/${'x'.repeat(2048)}`,
-  ])
+  ]) {
     expect(panes.connect(address)).toBeUndefined();
+  }
 
   expect(panes.available()).toBe(false);
   expect(panes.placement('7')).toBeUndefined();

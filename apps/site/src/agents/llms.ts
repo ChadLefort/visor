@@ -10,16 +10,17 @@ export const section = (readme: string, title: string) => {
     .exec(text)?.[1]
     ?.trim();
 
-  if (!body)
+  if (!body) {
     throw new Error(
       `The README has no "## ${title}" section, which /llms.txt and /llms-full.txt need.`,
     );
+  }
 
   return body;
 };
 
 export const absoluteLinks = (markdown: string) =>
-  markdown.replace(/\]\((?!https?:|#|mailto:)([^)]+)\)/g, (_, target: string) => {
+  markdown.replaceAll(/\]\((?!https?:|#|mailto:)([^)]+)\)/g, (_, target: string) => {
     if (target.startsWith('../../')) return `](${GITHUB}/${target.slice('../../'.length)})`;
 
     return `](${GITHUB}/blob/main/${target.replace(/^\.\//, '')})`;

@@ -6,8 +6,9 @@ import * as z from 'zod';
 
 const ring = (page: Page) =>
   page.locator('.markdown-editor-panel').evaluate((panel) => {
-    const probe = document.body.appendChild(document.createElement('i'));
+    const probe = document.createElement('i');
 
+    document.body.append(probe);
     probe.style.color = 'var(--accent)';
 
     const layer = getComputedStyle(panel, '::after');
@@ -120,7 +121,7 @@ const view = (page: Page, name: string) =>
     .filter({ hasText: new RegExp(`^${name}$`) })
     .click();
 
-for (const compact of [false, true])
+for (const compact of [false, true]) {
   test(`Preview keeps Vim's mode and undo${compact ? ' in a compact box' : ''}`, async ({
     page,
   }) => {
@@ -150,6 +151,7 @@ for (const compact of [false, true])
     await page.keyboard.press('u');
     await value(page, 'one two');
   });
+}
 
 const openPreviewed = async (page: Page) => {
   await page.evaluate('window.openMarkdownPreviewed()');
@@ -159,11 +161,13 @@ const openPreviewed = async (page: Page) => {
 const tab = (page: Page, name: string) =>
   page.locator('.markdown-editor-tabs > *').filter({ hasText: new RegExp(`^${name}$`) });
 
-for (const compact of [false, true])
+for (const compact of [false, true]) {
   test(`on Preview, Vim's i goes to Write and types${compact ? ' in a compact box' : ''}`, async ({
     page,
   }) => {
-    if (compact) await page.evaluate('window.setMarkdownCompact(true)');
+    if (compact) {
+      await page.evaluate('window.setMarkdownCompact(true)');
+    }
 
     await vimOn(page);
     await openPreviewed(page);
@@ -177,12 +181,15 @@ for (const compact of [false, true])
     await page.keyboard.type('x');
     await value(page, 'xSome notes');
   });
+}
 
-for (const compact of [false, true])
+for (const compact of [false, true]) {
   test(`on Preview, Enter on the tabs goes to Write and types, with Vim off${compact ? ' in a compact box' : ''}`, async ({
     page,
   }) => {
-    if (compact) await page.evaluate('window.setMarkdownCompact(true)');
+    if (compact) {
+      await page.evaluate('window.setMarkdownCompact(true)');
+    }
 
     await openPreviewed(page);
     await tab(page, 'Preview').focus();
@@ -196,6 +203,7 @@ for (const compact of [false, true])
     await page.keyboard.type('x');
     await value(page, 'xSome notes');
   });
+}
 
 test('on Preview, a link in the text keeps its Enter', async ({ page }) => {
   await setValue(page, '[Docs](#docs)');
@@ -321,7 +329,9 @@ test.describe('pasting', () => {
 
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
 
-      if (!blob) throw new Error('The canvas made no image.');
+      if (!blob) {
+        throw new Error('The canvas made no image.');
+      }
 
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
     });
@@ -387,7 +397,9 @@ test('the bar along its bottom edge drags the editor taller or shorter, and the 
 
   const box = await handle.boundingBox();
 
-  if (!box) throw new Error('The resize bar has no box.');
+  if (!box) {
+    throw new Error('The resize bar has no box.');
+  }
 
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
@@ -404,7 +416,9 @@ test('the bar along its bottom edge drags the editor taller or shorter, and the 
 
   await handle.focus();
 
-  for (let press = 0; press < 30; press += 1) await page.keyboard.press('ArrowUp');
+  for (let press = 0; press < 30; press += 1) {
+    await page.keyboard.press('ArrowUp');
+  }
 
   await expect.poll(height).toBe(120);
 

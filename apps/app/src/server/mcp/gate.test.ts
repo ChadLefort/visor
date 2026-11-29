@@ -3,7 +3,8 @@ import { expect, it } from 'bun:test';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId, Harness, TaskId } from '@earendil-works/pi-durable';
 
-import { createMcpGate, type RunningTurn } from './gate';
+import { createMcpGate } from './gate';
+import type { RunningTurn } from './gate';
 import type { McpIdentity } from './tokens';
 
 const CHAT = 7 as ConversationId;

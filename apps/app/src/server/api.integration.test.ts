@@ -253,10 +253,11 @@ it('adds projects and looks in folders for repositories only for the signed-in o
   ).toBe(403);
   expect((await f.request('/api/projects/repositories', { headers })).status).toBe(400);
 
-  for (const body of [{ path: '/work/site' }, { paths: [] }, { paths: [''] }])
+  for (const body of [{ path: '/work/site' }, { paths: [] }, { paths: [''] }]) {
     expect(
       (await f.request('/api/projects', { ...adding, headers, body: JSON.stringify(body) })).status,
     ).toBe(400);
+  }
 
   expect(add).not.toHaveBeenCalled();
   expect(find).not.toHaveBeenCalled();
@@ -736,8 +737,9 @@ const ownerIdentityTests = () => {
 
     const text = await response.text();
 
-    for (const secret of ['password', 'token', 'email', 'secret'])
+    for (const secret of ['password', 'token', 'email', 'secret']) {
       expect(text).not.toContain(secret);
+    }
   });
 };
 
@@ -771,8 +773,9 @@ const cookieAndEndpointTests = () => {
       '/api/auth/sign-up/email',
       '/api/auth/update-user',
       '/api/auth/sign-in/email',
-    ])
+    ]) {
       expect((await request(path, { method: 'POST', body: '{}' })).status).toBe(404);
+    }
   });
 };
 
@@ -787,7 +790,7 @@ const originTests = () => {
       { 'Sec-Fetch-Site': 'cross-site' },
     ];
 
-    for (const headers of untrusted)
+    for (const headers of untrusted) {
       expect(
         (
           await request('/api/auth/sign-in', {
@@ -797,6 +800,7 @@ const originTests = () => {
           })
         ).status,
       ).toBe(403);
+    }
 
     const headers = new Headers({ Host: new URL(config.origin).host });
 
@@ -851,11 +855,13 @@ const apiOriginTests = () => {
       ...elsewhere,
       { origin: 'https://untrusted.example' },
       { origin: 'null' },
-    ])
+    ]) {
       expect((await send(LINK_SYNC_PATH, headers)).status).toBe(403);
+    }
 
-    for (const headers of elsewhere)
+    for (const headers of elsewhere) {
       expect((await send(LINKED_SIGN_IN_PATH, headers, 'GET')).status).toBe(403);
+    }
   });
 };
 
@@ -863,7 +869,7 @@ const loginRateLimitTests = () => {
   it('limits login attempts using only transport addresses, not spoofed proxy headers', async () => {
     const { request, credentials } = await start();
 
-    for (let count = 0; count < 10; count++)
+    for (let count = 0; count < 10; count++) {
       expect(
         (
           await request(
@@ -877,6 +883,7 @@ const loginRateLimitTests = () => {
           )
         ).status,
       ).toBe(401);
+    }
 
     const correct = { method: 'POST', body: JSON.stringify(credentials) };
 
@@ -1040,8 +1047,9 @@ const settingsTests = () => {
 
     const text = await (await request('/api/settings', { headers })).text();
 
-    for (const field of ['password', 'betterAuth', 'token', 'database'])
+    for (const field of ['password', 'betterAuth', 'token', 'database']) {
       expect(text).not.toContain(field);
+    }
   });
 };
 
@@ -1069,10 +1077,11 @@ const lateJoinStream = async () => {
   const id = await ticketId(fixture, 'PROJ-2');
 
   await app.harness.commit(async (tx) => {
-    for (let index = 0; index < 90; index++)
+    for (let index = 0; index < 90; index++) {
       await tx.appendEntry(UserEntry, id, {
         model: [{ role: 'user', content: 'é'.repeat(8000), timestamp: index }],
       });
+    }
   }, BACKGROUND_CONTEXT);
 
   const { cookie } = await login();
@@ -1369,8 +1378,9 @@ const rebuildStream = (reader: ReturnType<typeof streamReader>) => {
     state.events.push(event);
 
     if (event === 'snapshot') state.value = JSON.parse(data).value;
-    else if (event === 'patch' && state.value)
+    else if (event === 'patch' && state.value) {
       state.value = applyPatch(state.value, JSON.parse(data), 'messages');
+    }
   };
 
   const read = async () => {

@@ -1,10 +1,5 @@
-import {
-  type QueryClient,
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { SHORT_NAME } from '@visor/shared/network-names';
 import type { SharingView } from '@visor/shared/sharing';
 import { call } from '@visor/ui/api';

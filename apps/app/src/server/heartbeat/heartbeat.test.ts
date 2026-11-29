@@ -6,11 +6,8 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
-import {
-  defaultHeartbeat,
-  type HeartbeatSettings,
-  type HeartbeatView,
-} from '@visor/shared/heartbeat';
+import { defaultHeartbeat } from '@visor/shared/heartbeat';
+import type { HeartbeatSettings, HeartbeatView } from '@visor/shared/heartbeat';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
@@ -57,11 +54,13 @@ const fakes = () => {
   const home = (async (input: string | URL | Request) => {
     const path = new URL(String(input)).pathname;
 
-    if (path === '/api/calendars')
+    if (path === '/api/calendars') {
       return Response.json([{ entity_id: 'calendar.work', name: 'Work' }]);
+    }
 
-    if (path === '/api/calendars/calendar.work')
+    if (path === '/api/calendars/calendar.work') {
       return Response.json([{ summary: 'Standup', start: { dateTime: meeting } }]);
+    }
 
     return Response.json({ location_name: 'Home' });
   }) as typeof fetch;
@@ -233,14 +232,15 @@ const pullNode = {
 const reviewedGh: GhCommand = async (args) => {
   const query = args.find((arg) => arg.startsWith('query=')) ?? '';
 
-  if (query.includes('pullRequests(states: OPEN'))
+  if (query.includes('pullRequests(states: OPEN')) {
     return JSON.stringify({
       data: { viewer: { login: 'owner', pullRequests: { nodes: [pullNode] } } },
     });
+  }
 
   if (query.includes('search')) return JSON.stringify({ data: { search: { nodes: [] } } });
 
-  if (query.includes('reviewThreads'))
+  if (query.includes('reviewThreads')) {
     return JSON.stringify({
       data: {
         viewer: { login: 'owner' },
@@ -276,6 +276,7 @@ const reviewedGh: GhCommand = async (args) => {
         },
       },
     });
+  }
 
   return JSON.stringify({ data: { viewer: { login: 'owner' } } });
 };

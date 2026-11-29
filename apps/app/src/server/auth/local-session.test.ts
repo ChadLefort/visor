@@ -23,7 +23,7 @@ afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
 });
 
-for (const reason of ['expiry', 'revocation'] as const)
+for (const reason of ['expiry', 'revocation'] as const) {
   it(`closes local SSE after ${reason} without closing the application harness`, async () => {
     const f = await createLocalFixture();
 
@@ -92,6 +92,7 @@ for (const reason of ['expiry', 'revocation'] as const)
     expect(closed).toBe(false);
     expect(await app.dashboard()).toBeDefined();
   });
+}
 
 it('persists the real local session across a strict close/reopen and canonical ancestor aliases', async () => {
   const f = await createLocalFixture();

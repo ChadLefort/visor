@@ -1,6 +1,7 @@
 import { useCommands } from '@visor/ui/commands/registry';
 import { FilePlus } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import { NEW_FILE } from '../tab-commands';
 import { parentOf } from './paths';

@@ -3,12 +3,10 @@ import {
   assertMeasurementContract,
   environmentDifferences,
   formatValue,
-  type Group,
   GROUPS,
-  type Metric,
-  type Result,
   table,
 } from './metrics';
+import type { Group, Metric, Result } from './metrics';
 
 export type Change = {
   name: string;
@@ -30,10 +28,11 @@ const changeOf = (before: Metric | undefined, after: Metric): Change => {
   const over = overBudget(after);
   const failed = over.overBudget !== undefined;
 
-  if (!before)
+  if (!before) {
     return { name: after.name, unit: after.unit, after: after.value, regressed: failed, ...over };
+  }
 
-  if (before.kind !== after.kind || before.unit !== after.unit)
+  if (before.kind !== after.kind || before.unit !== after.unit) {
     return {
       name: after.name,
       unit: after.unit,
@@ -42,6 +41,7 @@ const changeOf = (before: Metric | undefined, after: Metric): Change => {
       notComparable: true,
       ...over,
     };
+  }
 
   const worse = after.value - before.value;
 
@@ -77,8 +77,9 @@ export const compareResults = (
     GROUPS[group].some((prefix) => metric.name.startsWith(prefix));
 
   for (const group of only ?? []) {
-    if (!before.metrics.some((metric) => inGroup(metric, group)))
+    if (!before.metrics.some((metric) => inGroup(metric, group))) {
       throw new Error(`The baseline has no required metrics for ${group}. Remeasure the baseline.`);
+    }
   }
 
   const earlier = new Map(before.metrics.map((metric) => [metric.name, metric]));
@@ -136,10 +137,11 @@ export const formatComparison = (changes: Change[], label: string) =>
 export const comparisonWarnings = (before: Result, after: Result) => {
   const warnings = environmentDifferences(before.machine, after.machine);
 
-  if (before.contractVersion !== after.contractVersion)
+  if (before.contractVersion !== after.contractVersion) {
     warnings.push(
       `Measurement contract: ${before.contractVersion} vs ${after.contractVersion}; only matching metric kinds and units are compared.`,
     );
+  }
 
   return warnings;
 };

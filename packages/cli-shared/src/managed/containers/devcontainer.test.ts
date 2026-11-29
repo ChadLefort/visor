@@ -98,8 +98,9 @@ const fakeRunner = (configuration = {}) => {
 
     if (args.includes('stop')) running = false;
 
-    if (args[0] === 'ps' && !args.includes('--format'))
+    if (args[0] === 'ps' && !args.includes('--format')) {
       stdout = running || args.includes('--all') ? 'owned-container' : '';
+    }
 
     if (args.includes('--services')) stdout = 'workspace\ndb';
 
@@ -115,8 +116,9 @@ const fakeRunner = (configuration = {}) => {
 
     if (command === 'gh') stdout = 'private-test-token';
 
-    if (command === 'devcontainer' && args[0] === 'read-configuration')
+    if (command === 'devcontainer' && args[0] === 'read-configuration') {
       stdout = JSON.stringify({ configuration });
+    }
 
     if (command === 'devcontainer' && args[0] === 'up') {
       running = true;
@@ -167,7 +169,7 @@ it.each([
     const started = await containerCommand(provider, workspace, 'start', ['astro-site'], run);
 
     expect(started).toEqual({
-      services: [{ service: 'astro-site', port: 49152, origin: 'http://127.0.0.1:49152' }],
+      services: [{ service: 'astro-site', port: 49_152, origin: 'http://127.0.0.1:49152' }],
       container: { project: files.project },
     });
 
@@ -251,8 +253,9 @@ it.each(['.devcontainer/devcontainer.json', '.devcontainer.json'])(
 
       const overlay = JSON.parse(await readFile(files.compose, 'utf8'));
 
-      for (const service of ['workspace', 'db'])
+      for (const service of ['workspace', 'db']) {
         expect(overlay.services[service].labels['pi.workspace']).toBe(await realpath(workspace));
+      }
 
       expect(await readFile(join(workspace, config), 'utf8')).toBe(
         '{ /* existing configuration */ }',
@@ -334,8 +337,9 @@ it('logs malformed CLI output, shows its end and preserves data when setup fails
   const base = fakeRunner();
 
   const run = mock<ContainerRun>(async (command, args, options) => {
-    if (command === 'devcontainer' && args[0] === 'up')
+    if (command === 'devcontainer' && args[0] === 'up') {
       return { stdout: 'not json, password=hunter2-secret', exitCode: 0 };
+    }
 
     return base(command, args, options);
   });
@@ -403,8 +407,9 @@ it.each([false, true])(
     const files = await containerFiles(workspace);
     const run = fakeRunner({ dockerComposeFile: 'compose.yml' });
 
-    if (existing)
+    if (existing) {
       await writeFile(join(workspace, '.devcontainer.json'), '{"dockerComposeFile":"compose.yml"}');
+    }
 
     process.env['XDG_CONFIG_HOME'] = join(workspace, 'config');
 
@@ -424,7 +429,7 @@ it.each([false, true])(
         container: { project: files.project },
         services: [
           {
-            port: 49152,
+            port: 49_152,
             origin: expect.stringMatching(/^http:\/\/chat-feature.astro-site\..*\.localhost$/),
           },
         ],

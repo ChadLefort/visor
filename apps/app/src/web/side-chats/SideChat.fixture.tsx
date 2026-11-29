@@ -67,8 +67,9 @@ window.fetch = Object.assign(
 
     requests.push({ method, path: pathname, body: init?.body && JSON.parse(String(init.body)) });
 
-    if (method === 'POST' && pathname === '/api/chats')
+    if (method === 'POST' && pathname === '/api/chats') {
       return Response.json(side.ticket, { status: 201 });
+    }
 
     if (pathname === `/api/tickets/${side.ticket.key}`) return Response.json(side);
 
@@ -101,7 +102,7 @@ const router = createRouter({
 
 const root = document.getElementById('root');
 
-if (root)
+if (root) {
   createRoot(root).render(
     <PreferencesProvider>
       <QueryClientProvider client={client}>
@@ -111,3 +112,4 @@ if (root)
       </QueryClientProvider>
     </PreferencesProvider>,
   );
+}

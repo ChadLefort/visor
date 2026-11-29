@@ -1,4 +1,5 @@
-import { type KeyboardEvent, type RefObject, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { KeyboardEvent, RefObject } from 'react';
 import { useDrop, useMove } from 'react-aria';
 
 export type GridBox = { x: number; y: number; w: number; h: number };
@@ -162,8 +163,9 @@ const useCardMove = <Card extends GridBox>(
       if (pointerType !== 'keyboard') onPick();
     },
     onMove: ({ pointerType, deltaX, deltaY, shiftKey }) => {
-      if (pointerType === 'keyboard')
+      if (pointerType === 'keyboard') {
         return edit.key(card, shiftKey ? 'resize' : mode, { dx: deltaX, dy: deltaY });
+      }
 
       const { x, y } = start.current;
 

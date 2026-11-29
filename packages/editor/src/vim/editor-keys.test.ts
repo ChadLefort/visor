@@ -3,11 +3,11 @@ import { expect, test } from 'bun:test';
 import {
   EDITOR_KEYS,
   nextEditorKeys,
-  type PendingKeys,
   SURROUND_READ,
   SURROUND_READ_TAG,
   TEXT_OBJECT_KEYS,
 } from './editor-keys';
+import type { PendingKeys } from './editor-keys';
 import { TEXT_OBJECTS } from './vim-text-objects';
 
 const after = (typed: string, state: PendingKeys['state'] = 'normal') =>

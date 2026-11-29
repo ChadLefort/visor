@@ -4,7 +4,8 @@ import { expect, it, vi } from 'bun:test';
 import { act, screen, waitFor } from '@testing-library/react';
 import type { Ticket } from '@visor/shared/types';
 import { restoreAfterTest } from '@visor/testing/render.fixture';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import { renderWebComponent } from '~/web/testing/render.fixture';

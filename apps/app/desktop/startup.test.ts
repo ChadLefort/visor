@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
 
 import type { DesktopApplication, DesktopHost } from '../src/desktop/host';
-import { startDesktop, type StartupFailure } from './startup';
+import { startDesktop } from './startup';
+import type { StartupFailure } from './startup';
 
 const fixtureApplication = (calls: string[]): DesktopApplication => ({
   origin: 'http://127.0.0.1:4310',

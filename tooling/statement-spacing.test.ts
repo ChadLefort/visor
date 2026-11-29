@@ -370,8 +370,9 @@ it('spaces staged files and stages them again, but leaves one with unstaged chan
       'apps/frame',
       'packages',
       'tooling',
-    ])
+    ]) {
       await mkdir(join(root, folder), { recursive: true });
+    }
 
     git('init', '--quiet');
     await writeFile(join(root, 'apps/app/src/whole.ts'), unspaced);

@@ -1,9 +1,12 @@
-import { type BrowserPick, selectorName } from '@visor/shared/browser-pick';
+import { selectorName } from '@visor/shared/browser-pick';
+import type { BrowserPick } from '@visor/shared/browser-pick';
 import { Button, IconButton } from '@visor/ui/controls';
 import { PenLine, X } from 'lucide-react';
-import { type FC, lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import type { FC } from 'react';
 
-import { type PendingPick, removePick, usePendingPicks } from './picks';
+import { removePick, usePendingPicks } from './picks';
+import type { PendingPick } from './picks';
 import './assets/picks.css';
 
 // Drawing loads when it's first opened, outside the conversation's own bundle.

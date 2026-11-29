@@ -1,5 +1,6 @@
 import { moveLineDown, moveLineUp, toggleComment } from '@codemirror/commands';
-import { ChangeSet, type Transaction } from '@codemirror/state';
+import { ChangeSet } from '@codemirror/state';
+import type { Transaction } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { Vim } from '@replit/codemirror-vim';
 
@@ -37,13 +38,14 @@ const moveLines = (view: EditorView, down: boolean, count: number) => {
 
   while (moved < count && move({ state, dispatch })) moved += 1;
 
-  if (moved)
+  if (moved) {
     view.dispatch({
       changes,
       selection: state.selection,
       scrollIntoView: true,
       userEvent: 'move.line',
     });
+  }
 
   return { moved, changes };
 };

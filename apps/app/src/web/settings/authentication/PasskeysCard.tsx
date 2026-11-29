@@ -4,8 +4,8 @@ import {
   isPasskeyOriginSupported,
   PASSKEY_NAME_MAX_LENGTH,
   PasskeyRenameSchema,
-  type PasskeySummary,
 } from '@visor/shared/auth';
+import type { PasskeySummary } from '@visor/shared/auth';
 import { errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button, Input } from '@visor/ui/controls';
@@ -13,7 +13,8 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
 import { PasswordField } from '@visor/ui/PasswordField';
 import { Fingerprint, Pencil, Trash2 } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Form, Label, Link, TextField } from 'react-aria-components';
 
 import {
@@ -44,8 +45,9 @@ const passkeyAvailability = (passkeyOrigins?: string[]) => {
     return { canRegister: false, reason: 'elsewhere', origin: passkeyOrigins[0]! } as const;
   }
 
-  if (origin && !passkeyOrigins.includes(origin))
+  if (origin && !passkeyOrigins.includes(origin)) {
     return { canRegister: false, reason: 'unconfigured', origin } as const;
+  }
 
   return { canRegister: true } as const;
 };
@@ -438,8 +440,9 @@ const PasskeyAdding: FC<PasskeyAddingProps> = ({
 }) => {
   if (!availability.canRegister) return <PasskeyUnavailableNotice availability={availability} />;
 
-  if (!passwordConfigured)
+  if (!passwordConfigured) {
     return <p className="settings-section-description">Set a password first to add a passkey.</p>;
+  }
 
   return <PasskeyAddForm disabled={disabled} pending={pending} onAdd={onAdd} />;
 };

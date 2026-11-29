@@ -1,10 +1,10 @@
 import { getLogger } from '@logtape/logtape';
-import {
-  type PANE_OPERATIONS,
-  PANE_STATE_BATCH,
-  type PaneOperation,
-  type PaneRequest,
-  type PaneResponse,
+import { PANE_STATE_BATCH } from '@visor/shared/browser-pane-relay';
+import type {
+  PANE_OPERATIONS,
+  PaneOperation,
+  PaneRequest,
+  PaneResponse,
 } from '@visor/shared/browser-pane-relay';
 import type { BrowserTabInput } from '@visor/shared/conversation';
 import type { LinkMember } from '@visor/shared/link';
@@ -98,8 +98,9 @@ const noPanes = (error: unknown): PaneResponse<'state'> => {
   if (
     error instanceof PaneRefusedError &&
     (error.refusal.code === 'off' || error.refusal.code === 'pane-missing')
-  )
+  ) {
     return { browsers: {} };
+  }
 
   throw error;
 };
@@ -121,8 +122,9 @@ const refreshHost = async (
       const entry = asked.get(conversation);
 
       // A pane still opening isn't in the host's answer yet.
-      if (entry && (browsers[conversation] || entry.browser))
+      if (entry && (browsers[conversation] || entry.browser)) {
         remember(placed, conversation, entry, browsers[conversation] ?? null);
+      }
     }
   }
 };
@@ -173,8 +175,9 @@ const openPane = async (
 
     return screen;
   } catch (error) {
-    if (panes.placed.get(conversation) === entry && !entry.browser)
+    if (panes.placed.get(conversation) === entry && !entry.browser) {
       panes.placed.delete(conversation);
+    }
 
     throw error;
   }

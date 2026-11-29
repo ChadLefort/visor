@@ -1,5 +1,6 @@
 import type { Ticket } from '@visor/shared/types';
-import { type FC, type RefObject, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import type { FC, RefObject } from 'react';
 
 import { RenameChat } from '~/web/chats/RenameChat';
 import { DeleteLocalTask } from '~/web/local-tasks/DeleteLocalTask';

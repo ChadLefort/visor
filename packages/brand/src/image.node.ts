@@ -36,7 +36,7 @@ const chunk = (type: string, data: Uint8Array) => {
 const tileCoverage = (x: number, y: number, size: number, { inset, radius }: Tile) => {
   let inside = 0;
 
-  for (let sy = 0; sy < 4; sy++)
+  for (let sy = 0; sy < 4; sy++) {
     for (let sx = 0; sx < 4; sx++) {
       const px = x + (sx + 0.5) / 4;
       const py = y + (sy + 0.5) / 4;
@@ -45,6 +45,7 @@ const tileCoverage = (x: number, y: number, size: number, { inset, radius }: Til
 
       if (dx * dx + dy * dy <= radius * radius && px >= inset && py >= inset) inside++;
     }
+  }
 
   return inside / 16;
 };
@@ -85,20 +86,22 @@ export const mascotPng = ({
     const opacity = alpha + behind * (1 - alpha);
     const at = y * stride + 1 + x * 4;
 
-    for (let channel = 0; channel < 3; channel++)
+    for (let channel = 0; channel < 3; channel++) {
       rows[at + channel] = opacity
         ? Math.round(
             ((color[channel] ?? 0) * alpha + (background[channel] ?? 0) * behind * (1 - alpha)) /
               opacity,
           )
         : 0;
+    }
 
     rows[at + 3] = Math.round(opacity * 255);
   };
 
   if (tile) {
-    for (let y = 0; y < height; y++)
+    for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) pixel(x, y, tileCoverage(x, y, width, tile));
+    }
   } else {
     const panel = Buffer.alloc(stride);
 
@@ -106,9 +109,11 @@ export const mascotPng = ({
 
     for (let y = 0; y < height; y++) panel.copy(rows, y * stride);
 
-    for (let y = Math.max(0, Math.floor(top)); y < Math.min(height, top + mark); y++)
-      for (let x = Math.max(0, Math.floor(left)); x < Math.min(width, left + mark); x++)
+    for (let y = Math.max(0, Math.floor(top)); y < Math.min(height, top + mark); y++) {
+      for (let x = Math.max(0, Math.floor(left)); x < Math.min(width, left + mark); x++) {
         pixel(x, y, 1);
+      }
+    }
   }
 
   const header = Buffer.alloc(13);

@@ -1,4 +1,5 @@
-import { type FrameStore, store as frameStore } from './store';
+import { store as frameStore } from './store';
+import type { FrameStore } from './store';
 
 let visits = 0;
 

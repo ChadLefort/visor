@@ -16,14 +16,8 @@ import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import * as z from 'zod/mini';
 
-import {
-  type ApiEnv,
-  jsonBody,
-  noQuery,
-  paramOf,
-  type PublicEnv,
-  stillSignedIn,
-} from '~/lib/http/middleware.server';
+import { jsonBody, noQuery, paramOf, stillSignedIn } from '~/lib/http/middleware.server';
+import type { ApiEnv, PublicEnv } from '~/lib/http/middleware.server';
 
 import { deliveryFailure } from './delivery-error';
 import type { BrowserExtensionService } from './service';
@@ -79,8 +73,9 @@ export const createExtensionClientRoutes = (service: BrowserExtensionService) =>
         controlRequests.attempts = 0;
       }
 
-      if (budget.inFlight >= budget.concurrent || budget.attempts >= budget.perMinute)
+      if (budget.inFlight >= budget.concurrent || budget.attempts >= budget.perMinute) {
         return limited();
+      }
 
       budget.attempts++;
       budget.inFlight++;
@@ -101,11 +96,12 @@ export const createExtensionClientRoutes = (service: BrowserExtensionService) =>
     const id = c.get('pairingId');
     const origin = c.req.header('origin') ?? '';
 
-    if (!id)
+    if (!id) {
       return c.json(
         { error: 'Pair this extension in Visor Settings first.' },
         EXTENSION_CLIENT_STATUS.unpaired,
       );
+    }
 
     c.set(
       'authorized',
@@ -119,11 +115,12 @@ export const createExtensionClientRoutes = (service: BrowserExtensionService) =>
     .use('*', async (c, next) => {
       const origin = ExtensionClientOriginSchema.safeParse(c.req.header('origin'));
 
-      if (!origin.success || c.req.header('cookie') !== undefined)
+      if (!origin.success || c.req.header('cookie') !== undefined) {
         return c.json(
           { error: 'Only the paired Chrome extension can use this API, without cookies.' },
           EXTENSION_CLIENT_STATUS.forbidden,
         );
+      }
 
       c.header('Access-Control-Allow-Origin', origin.data);
       c.header('Vary', 'Origin');
@@ -143,11 +140,12 @@ export const createExtensionClientRoutes = (service: BrowserExtensionService) =>
         !method ||
         c.req.header('access-control-request-method') !== method ||
         requested.some((header) => !['authorization', 'content-type'].includes(header))
-      )
+      ) {
         return c.json(
           { error: 'Unsupported extension request.' },
           EXTENSION_CLIENT_STATUS.forbidden,
         );
+      }
 
       c.header('Access-Control-Allow-Methods', method);
       c.header('Access-Control-Allow-Headers', 'Authorization, Content-Type');
@@ -174,11 +172,12 @@ export const createExtensionClientRoutes = (service: BrowserExtensionService) =>
       capability,
       operationBody(EXTENSION_CLIENT_OPERATIONS.disconnect),
       async (c) => {
-        if (!(await c.var.authorized()))
+        if (!(await c.var.authorized())) {
           return c.json(
             { error: 'This pairing is no longer active.' },
             EXTENSION_CLIENT_STATUS.unpaired,
           );
+        }
 
         await service.pairings.revoke(c.var.pairingId);
 

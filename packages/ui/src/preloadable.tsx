@@ -1,4 +1,5 @@
-import { type ComponentType, use } from 'react';
+import { use } from 'react';
+import type { ComponentType } from 'react';
 
 type Preloadable<Props> = ComponentType<Props> & { preload: () => Promise<ComponentType<Props>> };
 

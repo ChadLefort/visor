@@ -53,8 +53,9 @@ export const controlDom = (request: DomRequest): DomResult => {
       !element.isConnected ||
       element.ownerDocument !== document ||
       element.closest('[hidden], [inert], [aria-hidden="true"]')
-    )
+    ) {
       return null;
+    }
 
     return window.__visorDomCapture?.bounds(element) ?? null;
   };
@@ -132,7 +133,7 @@ export const controlDom = (request: DomRequest): DomResult => {
     let size = 0;
     let current = walker.nextNode();
 
-    while (current && count++ < 5000 && lines.length < 200 && size < 24000) {
+    while (current && count++ < 5000 && lines.length < 200 && size < 24_000) {
       const element = current instanceof Element ? current : current.parentElement;
 
       if (
@@ -174,7 +175,7 @@ export const controlDom = (request: DomRequest): DomResult => {
             rect.left >= clip.left &&
             rect.right <= clip.right
           ) {
-            const text = (current.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 500);
+            const text = (current.textContent ?? '').replaceAll(/\s+/g, ' ').trim().slice(0, 500);
 
             if (text) {
               lines.push(text);
@@ -262,8 +263,9 @@ export const controlDom = (request: DomRequest): DomResult => {
             ? element.form
             : null;
 
-      if (!form || !form.isConnected || form.ownerDocument !== document)
+      if (!form || !form.isConnected || form.ownerDocument !== document) {
         return refused('Choose a visible form or submit button.');
+      }
 
       if (
         (element instanceof HTMLButtonElement && element.type === 'submit') ||
@@ -278,8 +280,9 @@ export const controlDom = (request: DomRequest): DomResult => {
     } else if (action.type === 'navigate') {
       const url = new URL(action.url);
 
-      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password)
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
         return refused('Invalid navigation URL.');
+      }
 
       location.assign(url.href);
     }

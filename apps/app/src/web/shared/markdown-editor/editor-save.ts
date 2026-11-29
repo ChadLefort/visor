@@ -1,5 +1,6 @@
 import { errorText } from '@visor/ui/api';
-import { type DraftForm, submitDraft } from '@visor/ui/form';
+import { submitDraft } from '@visor/ui/form';
+import type { DraftForm } from '@visor/ui/form';
 import { matchesAction } from '@visor/ui/keys/keymap';
 import type { KeyboardEvent } from 'react';
 

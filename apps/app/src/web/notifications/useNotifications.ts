@@ -5,11 +5,13 @@ import {
   calendarNeedPath,
   createReminderQueue,
 } from '@visor/shared/needs-you-calendar';
-import { newNotices, type NoticeTarget, taskNotices } from '@visor/shared/notices';
+import { newNotices, taskNotices } from '@visor/shared/notices';
+import type { NoticeTarget } from '@visor/shared/notices';
 import { call, errorText } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import { hc } from 'hono/client';
-import { type RefObject, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import { useStore } from 'zustand';
 
 import type { NoticesApp } from '~/server/notices/route';
@@ -22,10 +24,9 @@ import { useNow } from '~/web/shared/useNow';
 import {
   deliverBrowserNotification,
   nativeNotificationSupport,
-  type NotificationDelivery,
-  type SystemNotice,
   systemNotificationSupport,
 } from './browser-notifications';
+import type { NotificationDelivery, SystemNotice } from './browser-notifications';
 import { pushSupport, subscribePush, unsubscribePush } from './push-subscription';
 
 const requestPermission = async () => {
@@ -36,8 +37,9 @@ const requestPermission = async () => {
       ? await desktop.requestNotificationPermission()
       : await Notification.requestPermission();
 
-    if (permission !== 'granted')
+    if (permission !== 'granted') {
       return 'Notifications are not allowed. You can change this in browser or system settings.';
+    }
   } catch {
     return 'Notification permission could not be requested. Use this list to open tasks.';
   }
@@ -78,10 +80,11 @@ const deliver = (notices: SystemNotice[], { wanted, deliveries, open }: DeliverO
         else deliveries.set(notice.id, delivery);
       })
       .catch(() => {
-        if (wanted.current.has(notice.id))
+        if (wanted.current.has(notice.id)) {
           toast.error("Couldn't show a system notification", {
             detail: 'Notifications are still listed here.',
           });
+        }
       });
   }
 };
@@ -125,12 +128,13 @@ const enablePreference = async (setError: (error: string) => void) => {
   }
 
   // Safari subscribes only right after the tap that allowed notifications.
-  if (pushSupport())
+  if (pushSupport()) {
     await subscribePush().catch((error: unknown) =>
       toast.error("Couldn't sign this device up for notifications while Visor is closed", {
         detail: `They still show while it's open. ${errorText(error)}`,
       }),
     );
+  }
 
   preferences.setState({ notifications: true });
 
@@ -149,8 +153,8 @@ export const useNotificationPreference = () => {
     setPending(true);
 
     return enablePreference(setError)
-      .catch((failure: unknown) => {
-        toast.error("Couldn't turn on notifications", { error: failure });
+      .catch((error: unknown) => {
+        toast.error("Couldn't turn on notifications", { error });
 
         return false;
       })
@@ -169,9 +173,9 @@ export const useNotificationPreference = () => {
     if (pushSupport()) {
       try {
         await unsubscribePush();
-      } catch (failure) {
+      } catch (error) {
         toast.error("Couldn't stop notifications on this device while Visor is closed", {
-          error: failure,
+          error,
         });
 
         return;

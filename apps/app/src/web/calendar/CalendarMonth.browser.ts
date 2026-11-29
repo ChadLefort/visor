@@ -1,6 +1,7 @@
 // In a real browser: how many chips a month cell shows depends on how tall the cell is.
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { calendarBackend } from './calendar-backend.fixture';
 
@@ -122,7 +123,7 @@ test.describe('on a phone', () => {
   });
 });
 
-for (const width of [800, 1000, 1280])
+for (const width of [800, 1000, 1280]) {
   test(`a reminder mark gives way to an event's title in a month ${width}px wide`, async ({
     page,
     openFixture,
@@ -148,3 +149,4 @@ for (const width of [800, 1000, 1280])
     expect(title).toBeGreaterThanOrEqual(24);
     expect(fits).toBe(true);
   });
+}

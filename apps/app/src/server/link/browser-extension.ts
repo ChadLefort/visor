@@ -1,10 +1,10 @@
 import { ExtensionDeliveryError } from '@visor/shared/browser-extension';
 import { ExtensionControlRefusedError } from '@visor/shared/browser-extension-control';
-import {
-  EXTENSION_LINK_OPERATIONS,
-  type ExtensionLinkedOperation,
-  type ExtensionLinkedRequest,
-  type ExtensionLinkedResponse,
+import { EXTENSION_LINK_OPERATIONS } from '@visor/shared/browser-extension-linked';
+import type {
+  ExtensionLinkedOperation,
+  ExtensionLinkedRequest,
+  ExtensionLinkedResponse,
 } from '@visor/shared/browser-extension-linked';
 import { isRecord } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
@@ -30,7 +30,7 @@ export const extensionRequest = async <O extends ExtensionLinkedOperation>(
       path,
       input: contract.request.parse(body),
       deadlineMs: 12_000,
-      readDeadlineMs: 3_000,
+      readDeadlineMs: 3000,
       responseLimit: contract.responseLimit,
       refusalLimit: 4096,
       unreadable: () =>
@@ -59,10 +59,11 @@ export const extensionRequest = async <O extends ExtensionLinkedOperation>(
 
     if (known?.success) throw new ExtensionDeliveryError(known.data.code);
 
-    if (response.status === 503 && json && contract.refusal?.safeParse(value).success)
+    if (response.status === 503 && json && contract.refusal?.safeParse(value).success) {
       throw new ExtensionControlRefusedError(
         'Connected tab access was refused. Choose an approved tab.',
       );
+    }
 
     throw new WorkflowControlError(
       'unavailable',

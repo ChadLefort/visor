@@ -4,7 +4,7 @@ import { VimMode } from '@visor/ui/vim/VimMode';
 import { ListTree, MessageSquarePlus, SquareTerminal, X } from 'lucide-react';
 import type { FC } from 'react';
 
-import { type EditorPane } from '../browser/editor-pane';
+import type { EditorPane } from '../browser/editor-pane';
 import { commentOnFile } from '../comments/file-comments';
 import { OpenInEditor } from '../open-in/OpenInEditor';
 import { CLOSE_PANE, CODE_TERMINAL_PANE, SYMBOL_MAP } from '../tab-commands';
@@ -13,8 +13,8 @@ import { undoFileEdits } from './file-undo';
 import { PreviewToggle } from './FilePreview';
 import type { FileEditorStatus, FileSession } from './session';
 import { languageName } from './status';
-import { useFileEditor } from './useFileEditor';
-import { useFilePreview } from './useFilePreview';
+import type { useFileEditor } from './useFileEditor';
+import type { useFilePreview } from './useFilePreview';
 import { useViewPreference } from './view-preferences';
 
 type FileConflictProps = { overwrite: () => void; reload: () => void; compare: () => void };

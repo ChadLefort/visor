@@ -18,7 +18,8 @@ import { PUSH_RELAY_PATH } from '@visor/shared/push';
 
 import { createLocalFixture } from '~/server/auth/local.fixture';
 import { createOwnerPhoto, MAX_PHOTO_BYTES } from '~/server/auth/owner-photo';
-import { createMemorySecretRows, type SecretRows } from '~/server/database/secret-rows';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import type { SecretRows } from '~/server/database/secret-rows';
 import { savedLinks, signedPost } from '~/server/link/link-state.fixture';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
@@ -200,8 +201,9 @@ it('rejects syncs no member signed for it, even with a valid large payload, and 
   const f = await fixture();
   const { input } = syncInput(f);
 
-  for (const headers of unsigned(f, LINK_SYNC_PATH, input))
+  for (const headers of unsigned(f, LINK_SYNC_PATH, input)) {
     expect((await f.request(LINK_SYNC_PATH, input, headers)).status).toBe(401);
+  }
 
   const once = signedPost(f.links.signer(PEER), SELF, LINK_SYNC_PATH, input);
 
@@ -213,8 +215,9 @@ it('hands out a sign-in and what it has on now only to a member that signed for 
   const f = await fixture();
 
   for (const path of [LINK_CLAIM_PATH, LINK_NOW_PATH]) {
-    for (const headers of unsigned(f, path, '{}'))
+    for (const headers of unsigned(f, path, '{}')) {
       expect((await f.request(path, '{}', headers)).status).toBe(401);
+    }
 
     expect((await f.request(path, '{}')).status).toBe(200);
   }
@@ -224,8 +227,9 @@ it("gives a linked instance's frame no chat this one's Today doesn't show, and a
   const f = await fixture();
   const body = JSON.stringify({ key: 'chat-11111111-1111-4111-8111-111111111111' });
 
-  for (const stranger of unsigned(f, LINK_FRAME_CHAT_PATH, body))
+  for (const stranger of unsigned(f, LINK_FRAME_CHAT_PATH, body)) {
     expect((await f.request(LINK_FRAME_CHAT_PATH, body, stranger)).status).toBe(401);
+  }
 
   const hidden = await f.request(LINK_FRAME_CHAT_PATH, body);
 

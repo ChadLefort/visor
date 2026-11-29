@@ -16,8 +16,8 @@ export const useFolderChoice = (onChange: (place: Place) => void) => {
       onChange({ kind: 'chosen', path: folder.path, label: folder.label });
 
       return true;
-    } catch (failure) {
-      setError(errorText(failure));
+    } catch (error) {
+      setError(errorText(error));
 
       return false;
     }

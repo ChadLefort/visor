@@ -62,8 +62,9 @@ const dropHidden = (node: Root | Element) => {
 const findTitle = (node: Nodes): Element | undefined => {
   if (node.type === 'element' && node.tagName === 'title') return node;
 
-  if (!('children' in node) || (node.type === 'element' && node.tagName === 'svg'))
+  if (!('children' in node) || (node.type === 'element' && node.tagName === 'svg')) {
     return undefined;
+  }
 
   for (const child of node.children) {
     const title = findTitle(child);
@@ -98,7 +99,7 @@ export const htmlText = (html: string) => {
 const string = (value: unknown) => (typeof value === 'string' ? value : '');
 
 const snippet = (text: string) => {
-  const line = plainText(text).replace(/\s+/g, ' ');
+  const line = plainText(text).replaceAll(/\s+/g, ' ');
 
   return line.length > 300 ? `${line.slice(0, 300)}…` : line;
 };
@@ -286,8 +287,9 @@ const direct = async (send: Send, url: string, signal?: AbortSignal) => {
 
   const type = response.headers.get('content-type') ?? '';
 
-  if (!/^(text\/|application\/(json|xml|xhtml\+xml))/.test(type))
+  if (!/^(text\/|application\/(json|xml|xhtml\+xml))/.test(type)) {
     throw new Error(`The page is ${type || 'not text'}, which web_fetch cannot read.`);
+  }
 
   const bytes = await response.arrayBuffer();
 

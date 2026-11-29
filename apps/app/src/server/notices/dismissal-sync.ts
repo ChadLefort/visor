@@ -1,12 +1,11 @@
 import { createHash } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
-import {
-  activeDismissals,
-  type NeedDismissal,
-  type NeedDismissalInput,
-  NeedDismissalInputSchema,
-  type NeedDismissalsRequest,
+import { activeDismissals, NeedDismissalInputSchema } from '@visor/shared/needs-you-dismissals';
+import type {
+  NeedDismissal,
+  NeedDismissalInput,
+  NeedDismissalsRequest,
 } from '@visor/shared/needs-you-dismissals';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
@@ -215,7 +214,7 @@ const createTrading = (peers: DismissalPeers, local: Local) => {
   const spread = (made: SyncRecord[]) => {
     if (!made.length) return;
 
-    for (const url of peers.members())
+    for (const url of peers.members()) {
       void peers.send(url, { give: made }).catch((error: unknown) => {
         logger.info(
           'A linked instance missed a Needs you dismissal until they next trade: {error}',
@@ -224,6 +223,7 @@ const createTrading = (peers: DismissalPeers, local: Local) => {
           },
         );
       });
+    }
   };
 
   const trade = async (url: string) => {
@@ -322,11 +322,12 @@ export const createDismissalSync = (
     receive: async (input: unknown) => {
       const request = DismissalTradeSchema.safeParse(input);
 
-      if (!request.success)
+      if (!request.success) {
         throw new WorkflowControlError(
           'invalid-request',
           'Send Needs you dismissals this can read.',
         );
+      }
 
       if (request.data.give?.length) spread(await keep(request.data.give));
 

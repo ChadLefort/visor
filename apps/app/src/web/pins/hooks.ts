@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
-import { type Pin, samePin } from '@visor/shared/pins';
+import { samePin } from '@visor/shared/pins';
+import type { Pin } from '@visor/shared/pins';
 import { call } from '@visor/ui/api';
 import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
 import { hc } from 'hono/client';

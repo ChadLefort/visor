@@ -26,7 +26,7 @@ const ticket = { key: 'PROJ-1234', summary: 'Fast fixture', description: '' };
 // Real OpenAI catalog metadata, with every request answered by the faux provider.
 const openFastApp = async (env: Record<string, string>) => {
   const real = openai.openaiProvider();
-  const faux = fauxProvider({ provider: 'openai', tokensPerSecond: 100000 });
+  const faux = fauxProvider({ provider: 'openai', tokensPerSecond: 100_000 });
   const payloads: unknown[] = [];
 
   spyOn(openai, 'openaiProvider').mockImplementation(() => ({

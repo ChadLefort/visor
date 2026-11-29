@@ -11,18 +11,15 @@ import { useIsMobile } from '@visor/ui/useIsMobile';
 import { VIM_ATTRIBUTE as VIM, VIM_SELECTOR } from '@visor/ui/vim/dom';
 import { useVimPreference } from '@visor/ui/vim/preference';
 import { ArrowUp, ImagePlus, Paperclip, Square, TextCursorInput, X } from 'lucide-react';
-import {
-  type FC,
-  type FormEvent,
-  type FormEventHandler,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
-  type RefObject,
-  type SyntheticEvent,
-  useEffect,
-  useId,
-  useRef,
-  useState,
+import { useEffect, useId, useRef, useState } from 'react';
+import type {
+  FC,
+  FormEvent,
+  FormEventHandler,
+  KeyboardEvent as ReactKeyboardEvent,
+  ReactNode,
+  RefObject,
+  SyntheticEvent,
 } from 'react';
 import { FileTrigger, Form, Pressable, ToggleButton } from 'react-aria-components';
 
@@ -36,22 +33,22 @@ import { FOCUS_COMPOSER } from '~/web/vim/command-ids';
 import { usePaneJump } from '~/web/vim/usePaneJump';
 
 import { MentionMenu } from '../mentions/MentionMenu';
-import { type ComposerMentions, useMentionMenu } from '../mentions/useMentionMenu';
+import { useMentionMenu } from '../mentions/useMentionMenu';
+import type { ComposerMentions } from '../mentions/useMentionMenu';
 import { useMessageQuote } from '../QuoteContext';
 import type { ScrollAction } from '../scroll-keys';
 import { ComposerChipsContext } from './composer-chips';
 import type { ComposerPicker } from './composer-pickers';
 import { ComposerAttachments } from './ComposerAttachments';
-import { ComposerEditor, type ComposerField } from './ComposerEditor';
+import { ComposerEditor } from './ComposerEditor';
+import type { ComposerField } from './ComposerEditor';
 import { ComposerMore } from './ComposerMore';
 import { markScrollEdges } from './scroll-edges';
-import { matchingCommands, parseCommand, type SlashCommand } from './slash-commands';
+import { matchingCommands, parseCommand } from './slash-commands';
+import type { SlashCommand } from './slash-commands';
 import { toolbarKey } from './toolbar-keys';
-import {
-  type ComposerFiles,
-  type ComposerImages,
-  useComposerAttachments,
-} from './useComposerAttachments';
+import { useComposerAttachments } from './useComposerAttachments';
+import type { ComposerFiles, ComposerImages } from './useComposerAttachments';
 import { useComposerVim } from './useComposerVim';
 import '../assets/composer.css';
 

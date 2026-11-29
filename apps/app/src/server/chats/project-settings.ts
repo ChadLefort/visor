@@ -19,11 +19,12 @@ export const checkProjectSettings =
 
     const known = await projects();
 
-    if (added.some((path) => !known.includes(path)))
+    if (added.some((path) => !known.includes(path))) {
       throw new WorkflowControlError(
         'invalid-request',
         'Link only your projects to Jira project keys.',
       );
+    }
 
     return next;
   };

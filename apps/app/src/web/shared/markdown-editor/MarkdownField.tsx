@@ -2,7 +2,8 @@ import { insertNewline } from '@codemirror/commands';
 import { insertNewlineContinueMarkup, markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import type { Extension } from '@codemirror/state';
 import type { EditorView, KeyBinding } from '@codemirror/view';
-import { type FC, type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import type { FC, RefObject } from 'react';
 
 import { useTextEditor } from '~/web/shared/useTextEditor';
 

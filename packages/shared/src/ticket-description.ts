@@ -1,4 +1,5 @@
-import { blockImage, type JiraImages } from './jira-attachments';
+import { blockImage } from './jira-attachments';
+import type { JiraImages } from './jira-attachments';
 import { isRecord, MAX_PARSE_LENGTH } from './json-shape';
 
 type AdfNode = {
@@ -15,15 +16,17 @@ const adfDocument = (value: unknown): value is AdfNode => {
     value.type !== 'doc' ||
     value.version !== 1 ||
     !Array.isArray(value.content)
-  )
+  ) {
     return false;
+  }
 
-  let remaining = 20000;
+  let remaining = 20_000;
   let characters = 2_000_000;
 
   const node = (input: unknown, depth: number): boolean => {
-    if (--remaining < 0 || depth > 64 || !isRecord(input) || typeof input.type !== 'string')
+    if (--remaining < 0 || depth > 64 || !isRecord(input) || typeof input.type !== 'string') {
       return false;
+    }
 
     if (input.text !== undefined && typeof input.text !== 'string') return false;
 
@@ -41,8 +44,9 @@ const adfDocument = (value: unknown): value is AdfNode => {
             typeof mark.type === 'string' &&
             (mark.attrs === undefined || isRecord(mark.attrs)),
         ))
-    )
+    ) {
       return false;
+    }
 
     return (
       input.content === undefined ||
@@ -63,7 +67,7 @@ export type AdfMarkdownOptions = {
 // An underscore inside a word, like snake_case, is left alone, as Markdown does.
 const FORMATTING = /[\\`*[\]<~|]|&(?=#?\w+;)|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu;
 
-const escape = (text: string) => text.replace(FORMATTING, '\\$&');
+const escape = (text: string) => text.replace(FORMATTING, String.raw`\$&`);
 
 // What starts a heading, list, quote or underline at the start of a line, after any indent.
 const LINE_START = /^([ \t]*)(?:([#>+=-])|(\d{1,9})([.)]))/gm;
@@ -108,7 +112,7 @@ const webLink = (mark: { type: string; attrs?: Record<string, unknown> }) =>
 
 // An address's parentheses could end the link early, so one with any goes in angle brackets.
 const destination = (href: string) => {
-  const address = href.replace(/[\s<>]/g, (character) => encodeURIComponent(character));
+  const address = href.replaceAll(/[\s<>]/g, (character) => encodeURIComponent(character));
 
   return /[()]/.test(address) ? `<${address}>` : address;
 };
@@ -137,9 +141,9 @@ const mergeText = (nodes: AdfNode[]) =>
   nodes.reduce<AdfNode[]>((merged, node) => {
     const last = merged.at(-1);
 
-    if (last?.type === 'text' && node.type === 'text' && sameMarks(last, node))
+    if (last?.type === 'text' && node.type === 'text' && sameMarks(last, node)) {
       merged[merged.length - 1] = { ...last, text: `${last.text ?? ''}${node.text ?? ''}` };
-    else merged.push(node);
+    } else merged.push(node);
 
     return merged;
   }, []);
@@ -154,8 +158,9 @@ const renderMention = (node: AdfNode, options: AdfMarkdownOptions) => {
   const label = typeof node.attrs?.text === 'string' ? node.attrs.text : '';
   const id = node.attrs?.id;
 
-  if (options.mentions && typeof id === 'string' && MENTION_ID.test(id))
+  if (options.mentions && typeof id === 'string' && MENTION_ID.test(id)) {
     return `[${escape(label || '@someone')}](mention:${id})`;
+  }
 
   return escape(label);
 };
@@ -201,7 +206,7 @@ const renderList = (node: AdfNode, options: AdfMarkdownOptions) => {
 
         return `${marker} ${renderNode(child, options)
           .trim()
-          .replace(/\n(?=.)/g, `\n${' '.repeat(marker.length + 1)}`)}`;
+          .replaceAll(/\n(?=.)/g, `\n${' '.repeat(marker.length + 1)}`)}`;
       })
       .join('\n') ?? ''
   }\n\n`;
@@ -243,8 +248,9 @@ const RENDERERS: Partial<Record<string, Render>> = {
   listItem: (node, options) => `${renderItem(node, options)}\n\n`,
   // Hashes ending a heading would read as its closing marker.
   heading: (node, options) =>
-    `${'#'.repeat(headingLevel(node))} ${renderInline(node, options).replace(/(^|\s)(#+)$/, '$1\\$2')}\n\n`,
-  blockquote: (node, options) => `${renderChildren(node, options).trim().replace(/^/gm, '> ')}\n\n`,
+    `${'#'.repeat(headingLevel(node))} ${renderInline(node, options).replace(/(^|\s)(#+)$/, String.raw`$1\$2`)}\n\n`,
+  blockquote: (node, options) =>
+    `${renderChildren(node, options).trim().replaceAll(/^/gm, '> ')}\n\n`,
   mention: renderMention,
   emoji: (node) => {
     const { text, shortName } = node.attrs ?? {};

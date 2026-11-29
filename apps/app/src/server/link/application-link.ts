@@ -17,7 +17,8 @@ import type { SettingsRepository } from '~/server/settings/repository';
 import type { SharingService } from '~/server/sharing/service';
 
 import type { Field } from './config';
-import { createLinkService, type LinkService } from './service';
+import { createLinkService } from './service';
+import type { LinkService } from './service';
 import type { FieldStore, LinkOptions } from './trade';
 
 export type LinkedProfile = {

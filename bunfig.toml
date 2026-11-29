@@ -77,6 +77,37 @@ ignorePatterns = [
     { regex = "^(\\.\\./){2,}", message = "Relative import goes up more than one directory. Use the ~/ path alias." },
   ] },
 ]
+"curly" = ["error", "multi-line"]
+"import/consistent-type-specifier-style" = ["error", "prefer-top-level"]
+"no-useless-rename" = "error"
+"object-shorthand" = "error"
+"prefer-arrow-callback" = ["error", { allowNamedFunctions = true }]
+"prefer-const" = "error"
+"prefer-object-has-own" = "error"
+"typescript/consistent-type-imports" = "error"
+"typescript/no-import-type-side-effects" = "error"
+"unicorn/catch-error-name" = "error"
+"unicorn/consistent-empty-array-spread" = "error"
+"unicorn/no-useless-spread" = "error"
+"unicorn/numeric-separators-style" = "error"
+"unicorn/prefer-array-flat-map" = "error"
+"unicorn/prefer-array-index-of" = "error"
+"unicorn/prefer-array-some" = "error"
+"unicorn/prefer-at" = "error"
+"unicorn/prefer-dom-node-append" = "error"
+"unicorn/prefer-import-meta-properties" = "error"
+"unicorn/prefer-native-coercion-functions" = "error"
+"unicorn/prefer-node-protocol" = "error"
+"unicorn/prefer-number-properties" = "error"
+"unicorn/prefer-optional-catch-binding" = "error"
+"unicorn/prefer-set-has" = "error"
+"unicorn/prefer-set-size" = "error"
+# FrameServer's push(event, data) is an SSE emitter, not Array#push.
+"unicorn/prefer-single-call" = ["error", { ignore = ["frame.push", "inner.push"] }]
+"unicorn/prefer-string-raw" = "error"
+"unicorn/prefer-string-replace-all" = "error"
+"unicorn/prefer-string-slice" = "error"
+"unicorn/prefer-structured-clone" = "error"
 "react-doctor/only-export-components" = "warn"
 "react-doctor/async-await-in-loop" = "warn"
 "react-doctor/server-sequential-independent-await" = "warn"

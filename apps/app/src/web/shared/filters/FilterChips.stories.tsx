@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
 
 import { FilterChips } from './FilterChips';
-import { FilterMenu, type MenuOption } from './FilterMenu';
+import { FilterMenu } from './FilterMenu';
+import type { MenuOption } from './FilterMenu';
 import type { FilterOption } from './filters';
 import { PageSearch } from './PageSearch';
 

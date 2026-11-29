@@ -2,11 +2,8 @@ import { join, resolve } from 'node:path';
 import { deflateSync } from 'node:zlib';
 
 import { fixtureSheetEntities, fixtureTheme } from '@visor/frame/src/testing/sections.fixture';
-import {
-  FIXTURE_CODE,
-  type FrameServer,
-  startFrameServer,
-} from '@visor/frame/src/testing/server.fixture';
+import { FIXTURE_CODE, startFrameServer } from '@visor/frame/src/testing/server.fixture';
+import type { FrameServer } from '@visor/frame/src/testing/server.fixture';
 import { FramePhotoChoicesSchema } from '@visor/shared/frame';
 
 /**
@@ -85,17 +82,17 @@ const fixtureForecast = (now = Date.now()) => {
 const crcTable = Array.from({ length: 256 }, (_, n) => {
   let c = n;
 
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xed_b8_83_20 ^ (c >>> 1) : c >>> 1;
 
   return c >>> 0;
 });
 
 const crc32 = (bytes: Uint8Array) => {
-  let c = 0xffffffff;
+  let c = 0xff_ff_ff_ff;
 
   for (const byte of bytes) c = (crcTable[(c ^ byte) & 0xff] ?? 0) ^ (c >>> 8);
 
-  return (c ^ 0xffffffff) >>> 0;
+  return (c ^ 0xff_ff_ff_ff) >>> 0;
 };
 
 const chunk = (type: string, data: Uint8Array) => {
@@ -287,12 +284,13 @@ const seed = () => {
 
   const history = inner.section('history') as Record<string, unknown> | undefined;
 
-  if (history)
+  if (history) {
     inner.push('history', {
       ...history,
       'sensor.office_multisensor_temperature': history['sensor.living_temperature'],
       'sensor.office_multisensor_humidity': history['sensor.living_humidity'],
     });
+  }
 };
 
 const homeLayout = (scale = 'standard', h = 2) => ({
@@ -377,8 +375,9 @@ let apk: Uint8Array | null = null;
 const ANDROID = join(import.meta.dir, '..');
 
 const apkFile = async (name: string) => {
-  if (name.startsWith('build/') && name.endsWith('.apk') && !name.includes('..'))
+  if (name.startsWith('build/') && name.endsWith('.apk') && !name.includes('..')) {
     return new Uint8Array(await Bun.file(join(ANDROID, name)).arrayBuffer());
+  }
 
   if (name === 'self') {
     const folder = join(ANDROID, 'build/outputs/apk/debug');
@@ -405,8 +404,9 @@ const proxy = async (request: Request) => {
   headers.delete('host');
 
   // Visor's LAN sharing refuses a write that doesn't say where it comes from.
-  if (request.method !== 'GET' && request.headers.get('origin') !== url.origin)
+  if (request.method !== 'GET' && request.headers.get('origin') !== url.origin) {
     return Response.json({ error: 'Cross-origin request refused' }, { status: 403 });
+  }
 
   if (url.pathname === '/api/frame/pair') pairs++;
 
@@ -415,8 +415,9 @@ const proxy = async (request: Request) => {
   signer = request.headers.get('x-visor-frame-signer') ?? signer;
 
   if (url.pathname === '/api/frame/update/apk') {
-    if (!request.headers.get('cookie')?.includes('visor_frame='))
+    if (!request.headers.get('cookie')?.includes('visor_frame=')) {
       return Response.json({ error: 'Pair this frame' }, { status: 401 });
+    }
 
     if (!apk) return Response.json({ error: 'Visor holds no frame app.' }, { status: 404 });
 
@@ -556,8 +557,9 @@ const control = Bun.serve({
       case '/camera-sessions':
         return Response.json(inner.cameraSessions);
       default:
-        if (path.startsWith('/section/'))
+        if (path.startsWith('/section/')) {
           return Response.json(inner.section(path.slice('/section/'.length)) ?? null);
+        }
 
         return new Response('Not found', { status: 404 });
     }

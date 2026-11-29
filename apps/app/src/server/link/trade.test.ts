@@ -12,14 +12,8 @@ import { createAuthority } from '~/server/sharing/authority';
 
 import { linkedState, LOCAL, REMOTE, signedPost } from './link-state.fixture';
 import { createNonces } from './signing';
-import {
-  call,
-  callToFile,
-  type LinkOptions,
-  type LinkState,
-  pinnedTls,
-  verifiedCaller,
-} from './trade';
+import { call, callToFile, pinnedTls, verifiedCaller } from './trade';
+import type { LinkOptions, LinkState } from './trade';
 
 const answering = (status: number): LinkState => ({
   options: {
@@ -38,11 +32,13 @@ const refusal = (status: number) =>
   }).catch((error: unknown) => error);
 
 test("a file refused for itself is final; a sign-in turned away while relinking isn't", async () => {
-  for (const status of [404, 409, 413])
+  for (const status of [404, 409, 413]) {
     expect(await refusal(status)).toMatchObject({ code: 'invalid-request' });
+  }
 
-  for (const status of [400, 401, 403, 429, 500, 503])
+  for (const status of [400, 401, 403, 429, 500, 503]) {
     expect(await refusal(status)).toMatchObject({ code: 'unavailable' });
+  }
 });
 
 const replying = (reply: () => Response): LinkState => ({

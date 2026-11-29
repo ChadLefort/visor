@@ -2,7 +2,8 @@ import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { GitAuthorPerson, GitTarget } from '@visor/shared/git';
 import { Check } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { ListBox, ListBoxItem, ListBoxLoadMoreItem, Text } from 'react-aria-components';
 
 import { AuthorAvatar } from './AuthorAvatar';

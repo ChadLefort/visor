@@ -147,10 +147,11 @@ export const runContainer: ContainerRun = async (command, args, options = {}) =>
           /port.*already (?:allocated|in use)|address already in use|failed to bind host port/i.test(
             `${result.stderr ?? ''}${result.stdout ?? ''}`,
           )
-        )
+        ) {
           throw new ManagedError(
             'A fixed host port in this dev container config is already in use. Stop the other worktree or use Docker-assigned host ports.',
           );
+        }
 
         throw new ContainerFailure(
           'Container command failed. Check Docker Desktop, images and private package access.',
@@ -226,8 +227,9 @@ export const installCredentials = async (
     .map((line) => line.trim())
     .filter((line) => REGISTRY_LOGIN.test(line) && registries.has(loginHost(line)));
 
-  if (token && !logins.some((line) => loginHost(line) === GITHUB_PACKAGES))
+  if (token && !logins.some((line) => loginHost(line) === GITHUB_PACKAGES)) {
     logins.push(`//${GITHUB_PACKAGES}/:_authToken=${token}`);
+  }
 
   return `${token}\n${logins.join('\n')}\n`;
 };

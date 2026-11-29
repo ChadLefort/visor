@@ -1,6 +1,7 @@
 import type { Project } from '@visor/shared/types';
 import { BookOpen, Code2, FolderGit2, Globe, Terminal } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import { projectStyle } from './project-style';
 import '../assets/project.css';

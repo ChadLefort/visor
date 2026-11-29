@@ -62,7 +62,7 @@ const buildServer = async (
     },
   );
 
-  for (const tool of await session.tools(identity))
+  for (const tool of await session.tools(identity)) {
     server.registerTool(
       tool.name,
       {
@@ -80,6 +80,7 @@ const buildServer = async (
         return { content, ...(isError ? { isError } : {}) };
       },
     );
+  }
 
   return server;
 };

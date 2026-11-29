@@ -1,10 +1,6 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  type CalendarEventInput,
-  type CalendarRange,
-  type ExternalReminder,
-  relinkedEvent,
-} from '@visor/shared/calendar';
+import { relinkedEvent } from '@visor/shared/calendar';
+import type { CalendarEventInput, CalendarRange, ExternalReminder } from '@visor/shared/calendar';
 import type { GoogleEventInput } from '@visor/shared/calendar-sources';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';

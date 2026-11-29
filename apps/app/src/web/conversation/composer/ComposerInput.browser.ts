@@ -33,15 +33,15 @@ test('a draft already over its limit can be cut down key by key but not grown', 
   await expect.poll(() => page.evaluate('Boolean(window.setComposerContent)')).toBe(true);
   // 20,010 characters against the composer's 20,000, as a restored draft can be.
   await page.evaluate(`window.setComposerContent('ab\\n' + 'x'.repeat(20007))`);
-  await expect.poll(length).toBe(20010);
+  await expect.poll(length).toBe(20_010);
   await content(page).focus();
 
   await page.keyboard.press('Backspace');
   await page.keyboard.press('Backspace');
-  await expect.poll(length).toBe(20008);
+  await expect.poll(length).toBe(20_008);
 
   await page.keyboard.insertText('y');
-  expect(await length()).toBe(20008);
+  expect(await length()).toBe(20_008);
 });
 
 test('spellcheck stays on without automatic corrections, including during completion', async ({

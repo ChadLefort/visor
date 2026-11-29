@@ -8,13 +8,8 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { captureBytes } from '~/server/processes/capture';
 
 import { androidDevices, parseAdbDevices, parseAvdName, parseAvds, parseSimulators } from './list';
-import {
-  adbPath,
-  type DeviceToolchain,
-  emulatorPath,
-  simctlPath,
-  toolchainEnvironment,
-} from './toolchain';
+import { adbPath, emulatorPath, simctlPath, toolchainEnvironment } from './toolchain';
+import type { DeviceToolchain } from './toolchain';
 
 export type DeviceRunner = (
   command: string[],
@@ -115,10 +110,11 @@ export const createDeviceCatalog = (
       listed.find((candidate) => candidate.id === id) ?? (await refreshed(id)),
     refreshed,
     shutdown: async ({ platform, id }: Device) => {
-      if (platform === 'ios' && known.developerDir)
+      if (platform === 'ios' && known.developerDir) {
         await tool([simctlPath(known.developerDir), 'shutdown', id]);
-      else if (platform === 'android' && known.sdk)
+      } else if (platform === 'android' && known.sdk) {
         await tool([adbPath(known.sdk), '-s', id, 'emu', 'kill']);
+      }
     },
     screenshot: async ({ platform, id }: Device) => {
       const shot =

@@ -6,11 +6,8 @@ import { FolderGit2, Gauge, GitBranch } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { useInComposerChips } from '~/web/conversation/composer/composer-chips';
-import {
-  type Unavailable,
-  type useModelMarks,
-  useUnavailable,
-} from '~/web/runs/model/availability';
+import { useUnavailable } from '~/web/runs/model/availability';
+import type { Unavailable, useModelMarks } from '~/web/runs/model/availability';
 import { useAgentPicks, useModelCatalog } from '~/web/runs/model/queries';
 
 import { FastToggle } from '../model/FastToggle';
@@ -215,7 +212,7 @@ const Meters = ({ ticketKey, agent }: MetersProps) => {
     { id: 'context', label: 'Show context', icon: Gauge, run: () => setContextOpen(true) },
   ]);
 
-  if (useInComposerChips())
+  if (useInComposerChips()) {
     return (
       <>
         <ContextRing
@@ -227,6 +224,7 @@ const Meters = ({ ticketKey, agent }: MetersProps) => {
         <UsageRing usage={agent.providerUsage} />
       </>
     );
+  }
 
   return (
     <>

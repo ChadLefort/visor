@@ -8,17 +8,15 @@ import { getLogger } from '@logtape/logtape';
 import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 
 import { privateStat } from '~/server/files/private-files';
-import {
-  type AppBundle,
-  appBundle,
-  bundleEnvironment,
-  runningBundle,
-} from '~/server/runtime/app-bundle';
+import { appBundle, bundleEnvironment, runningBundle } from '~/server/runtime/app-bundle';
+import type { AppBundle } from '~/server/runtime/app-bundle';
 
 import { readyFlagSpawnedAt } from '../runtime/startup-timing';
 import { installFolders } from '../setup/search-path';
-import { type BackendClient, connectBackend, daemonFile } from './control';
-import { loadOwnerEnvironment, type OwnerAccount, resolveOwnerAccount } from './owner-environment';
+import { connectBackend, daemonFile } from './control';
+import type { BackendClient } from './control';
+import { loadOwnerEnvironment, resolveOwnerAccount } from './owner-environment';
+import type { OwnerAccount } from './owner-environment';
 
 const logger = getLogger(['visor', 'backend', 'launch']);
 
@@ -311,8 +309,9 @@ const retire = async (backend: BackendClient, timeoutMs: number) => {
   const deadline = Date.now() + timeoutMs;
 
   while (alive(backend.pid)) {
-    if (Date.now() > deadline)
+    if (Date.now() > deadline) {
       throw new Error('The previous backend did not stop. Check the private backend log.');
+    }
 
     await Bun.sleep(100);
   }
@@ -341,7 +340,7 @@ export const ensureBackend = async (
   const identity = { root, database: join(root, PROFILE_DATABASE) };
   const connect = dependencies.connect ?? connectBackend;
   const existing = await connect(identity);
-  const timeoutMs = dependencies.timeoutMs ?? 15000;
+  const timeoutMs = dependencies.timeoutMs ?? 15_000;
 
   if (existing) {
     if (!(await outdated(existing, options))) return existing;

@@ -168,11 +168,13 @@ export const startStream = (store: FrameStore, deps: StreamDeps) => {
 
     source = current;
 
-    for (const name of FrameEventNames)
+    for (const name of FrameEventNames) {
       current.addEventListener(name, (event) => {
-        if (event instanceof MessageEvent && typeof event.data === 'string')
+        if (event instanceof MessageEvent && typeof event.data === 'string') {
           receive(name, event.data);
+        }
       });
+    }
 
     keepServers(current, store, heard);
 

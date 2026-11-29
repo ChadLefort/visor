@@ -25,11 +25,13 @@ it('a waiting chat is idle rather than asking for the owner, until it has someth
 });
 
 it('a stage can be reported while its work is under way or held up, not once it is over or awaiting approval', () => {
-  for (const status of ['running', 'waiting', 'blocked'] as const)
+  for (const status of ['running', 'waiting', 'blocked'] as const) {
     expect([status, canReportStage({ status })]).toEqual([status, true]);
+  }
 
-  for (const status of ['completed', 'stopped', 'approval'] as const)
+  for (const status of ['completed', 'stopped', 'approval'] as const) {
     expect([status, canReportStage({ status })]).toEqual([status, false]);
+  }
 });
 
 it('recognizes only chats outside every repository and workspace as general chats', () => {
@@ -54,10 +56,11 @@ it("leaves a chat another instance asked for out of Needs you, and puts who it w
     kind: 'question' as const,
   };
 
-  for (const status of ['blocked', 'approval', 'waiting'] as const)
+  for (const status of ['blocked', 'approval', 'waiting'] as const) {
     expect(
       needsOwner({ status, kind: 'chat', question: 'Now?', unseenCompletion: true, linkedFrom }),
     ).toBe(false);
+  }
 
   expect(needsOwner({ status: 'waiting', kind: 'chat', remoteWaiting })).toBe(true);
   expect(remoteWaitingLabel(remoteWaiting)).toBe('GLaDOS asks a question');
@@ -74,8 +77,9 @@ it('a reply reached the owner where they asked only in a conversation on Home As
     expect(repliedWhereAsked({ origin, repliedThere: true })).toBe(false);
   }
 
-  for (const origin of ['cron', 'heartbeat', 'agent', undefined] as const)
+  for (const origin of ['cron', 'heartbeat', 'agent', undefined] as const) {
     expect(repliedWhereAsked({ kind: 'chat', origin, repliedThere: true })).toBe(false);
+  }
 });
 
 it('leaves a reply that reached the owner where they asked out of Needs you, finished or asking', () => {
@@ -96,8 +100,9 @@ it('leaves a reply that reached the owner where they asked out of Needs you, fin
       expect(needsOwner({ kind: 'chat', origin, ...state })).toBe(true);
     }
 
-    for (const origin of ['cron', 'heartbeat', undefined] as const)
+    for (const origin of ['cron', 'heartbeat', undefined] as const) {
       expect(needsOwner({ kind: 'chat', origin, repliedThere: true, ...state })).toBe(true);
+    }
   }
 
   expect(
@@ -110,7 +115,9 @@ it('leaves a reply that reached the owner where they asked out of Needs you, fin
     }),
   ).toBe(true);
 
-  for (const kind of ['coding', 'general'] as const)
-    for (const status of ['waiting', 'blocked', 'approval'] as const)
+  for (const kind of ['coding', 'general'] as const) {
+    for (const status of ['waiting', 'blocked', 'approval'] as const) {
       expect(needsOwner({ kind, status, origin: 'discord', repliedThere: true })).toBe(true);
+    }
+  }
 });

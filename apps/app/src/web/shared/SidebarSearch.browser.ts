@@ -114,9 +114,9 @@ const edges = (page: Page) =>
     const filter = document.querySelector('.conversation-filter-trigger')?.getBoundingClientRect();
 
     return {
-      trigger: left('.conversation-search-trigger') ?? NaN,
+      trigger: left('.conversation-search-trigger') ?? Number.NaN,
       field: left('.search-field'),
-      gapToEnd: (row?.right ?? NaN) - (filter?.right ?? NaN),
+      gapToEnd: (row?.right ?? Number.NaN) - (filter?.right ?? Number.NaN),
     };
   });
 

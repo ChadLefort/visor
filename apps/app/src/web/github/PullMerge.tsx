@@ -10,7 +10,8 @@ import { call } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button } from '@visor/ui/controls';
 import { ChevronDown, TriangleAlert } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import {
   CheckboxButton,
   CheckboxField,
@@ -64,20 +65,23 @@ const heldBy = (parts: StackPart[], number: number) => {
   for (const part of parts) {
     if (part.number === number) continue;
 
-    if (part.draft)
+    if (part.draft) {
       return {
         reason: `#${part.number} is a draft. Mark it ready for review first.`,
         skippable: false,
       };
+    }
 
-    if (part.status === 'conflicting')
+    if (part.status === 'conflicting') {
       return { reason: `#${part.number} has conflicts with its base branch.`, skippable: false };
+    }
 
-    if (part.status === 'blocked' || part.status === 'behind')
+    if (part.status === 'blocked' || part.status === 'behind') {
       return {
         reason: `#${part.number} is waiting on required reviews or checks.`,
         skippable: true,
       };
+    }
   }
 
   return undefined;
@@ -127,8 +131,9 @@ const usePullMerge = ({ repository, pull, merge }: PullMergeProps, parts: StackP
       setConfirming(undefined);
       setResult(merged.status);
 
-      for (const number of new Set([pull.number, ...parts.map((part) => part.number)]))
+      for (const number of new Set([pull.number, ...parts.map((part) => part.number)])) {
         void invalidatePull(client, repository, number);
+      }
 
       void client.invalidateQueries({ queryKey: pullHistoryOptions('merged').queryKey });
     },
@@ -245,8 +250,9 @@ export const PullMerge: FC<PullMergeProps> = (props) => {
   const { method, setMethod, bypass, setBypass, confirming, setConfirming, result, send } =
     usePullMerge(props, parts);
 
-  if (pull.state !== 'open' || !merge.methods.length)
+  if (pull.state !== 'open' || !merge.methods.length) {
     return result && RESULTS[result] ? <p className="panel-muted">{RESULTS[result]}</p> : null;
+  }
 
   const { reason, skippable } = readiness(merge, pull, parts);
   const ready = !reason || (skippable && bypass);

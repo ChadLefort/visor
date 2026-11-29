@@ -61,11 +61,12 @@ const waiting = (provider: string, method: LoginMethod, siteOrigin: string): Mod
 
   if (method === 'api_key') return { ...base, prompt: { type: 'secret', message: 'API key' } };
 
-  if (provider === 'github-copilot')
+  if (provider === 'github-copilot') {
     return {
       ...base,
       code: { userCode: 'K7QF-2MXP', verificationUri: `${siteOrigin}/device` },
     };
+  }
 
   return {
     ...base,

@@ -38,7 +38,7 @@ const TodoStartSchema = z.strictObject({
 export type TodoStart = z.infer<typeof TodoStartSchema>;
 
 export const MAX_TODO_TITLE = 300;
-export const MAX_TODO_NOTES = 30000;
+export const MAX_TODO_NOTES = 30_000;
 
 export const TODO_FIELDS = {
   title: z.string().check(z.maxLength(MAX_TODO_TITLE), z.trim(), z.minLength(1)),

@@ -1,14 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
-import {
-  cellAt,
-  cellDelta,
-  cellSize,
-  type GridBox,
-  type GridShape,
-  snapBox,
-  stepBox,
-} from './grid-edit';
+import { cellAt, cellDelta, cellSize, snapBox, stepBox } from './grid-edit';
+import type { GridBox, GridShape } from './grid-edit';
 
 const FRAME: Required<GridShape> = { columns: 16, rows: 10 };
 const ENDLESS: GridShape = { columns: 12 };

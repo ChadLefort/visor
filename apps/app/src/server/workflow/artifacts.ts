@@ -1,14 +1,10 @@
 import type { Context } from '@earendil-works/chord/context';
 import { StringEnum } from '@earendil-works/pi-ai';
-import { defineTool, type DocumentReader } from '@earendil-works/pi-durable';
-import type { ConversationId, Tx } from '@earendil-works/pi-durable';
+import { defineTool } from '@earendil-works/pi-durable';
+import type { ConversationId, DocumentReader, Tx } from '@earendil-works/pi-durable';
 import { obj, opt, str } from '@earendil-works/pi-schema';
-import {
-  ARTIFACT_ID,
-  ARTIFACT_KINDS,
-  type ArtifactKind,
-  MERMAID_SCRIPT_PATH,
-} from '@visor/shared/artifacts';
+import { ARTIFACT_ID, ARTIFACT_KINDS, MERMAID_SCRIPT_PATH } from '@visor/shared/artifacts';
+import type { ArtifactKind } from '@visor/shared/artifacts';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import mermaidScript from 'mermaid/dist/mermaid.min.js' with { type: 'text' };
 
@@ -20,8 +16,8 @@ import { ArtifactsDoc, ArtifactVersionDoc, readOwner } from './documents';
 const slug = (title: string) =>
   title
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replaceAll(/[^a-z0-9]+/g, '-')
+    .replaceAll(/^-+|-+$/g, '')
     .slice(0, 60) || 'artifact';
 
 type ArtifactArgs = { title: string; kind: ArtifactKind; id?: string };
@@ -124,8 +120,9 @@ export const readArtifact = async (
 };
 
 const forget = async (tx: Tx, conversation: ConversationId, id: string, versions: number[]) => {
-  for (const version of versions)
+  for (const version of versions) {
     await tx.retireDoc(ArtifactVersionDoc, conversation, `${id}@${version}`);
+  }
 };
 
 export const removeArtifacts = async (tx: Tx, conversation: ConversationId, id?: string) => {
@@ -175,7 +172,7 @@ const artifactHeaders = (
 });
 
 const escapeHtml = (text: string) =>
-  text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
+  text.replaceAll(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
 
 const mermaidPage = (title: string, source: string) => `<!doctype html>
 <html lang="en">

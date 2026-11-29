@@ -54,8 +54,9 @@ it('never prints tokens, credentials or file contents', async () => {
     'key-secret-0',
     'pw-secret',
     'api-secret',
-  ])
+  ]) {
     expect(printed).not.toContain(secret);
+  }
 });
 
 it('shows only errors in tests unless a level is set', async () => {

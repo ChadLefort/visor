@@ -1,13 +1,10 @@
 import {
-  type Instance,
-  type InstanceColor,
   InstanceColorSchema,
-  type InstanceIcon,
   InstanceIconSchema,
-  type InstanceList,
   InstanceNameSchema,
   InstanceSchema,
 } from '@visor/shared/instances';
+import type { Instance, InstanceColor, InstanceIcon, InstanceList } from '@visor/shared/instances';
 import * as z from 'zod/mini';
 
 import { readMachineSettings } from '~/server/settings/machine-settings';

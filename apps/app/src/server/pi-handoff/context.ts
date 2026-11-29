@@ -58,7 +58,7 @@ const CREDENTIAL_VALUE =
   /(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|device[_-]?key|cookie|authorization|secret)\s*["']?\s*[:=]\s*(?:["'][^\s"',}]{8,}|(?!(?:process\.env|import\.meta\.env|config|settings|options|env)\.|[A-Za-z_$][\w$.]*\(|\$)[^\s"',}]{8,})/i;
 
 const assertSafeTranscript = (json: string) => {
-  const text = json.replaceAll('\\"', '"').replaceAll('\\n', '\n');
+  const text = json.replaceAll(String.raw`\"`, '"').replaceAll(String.raw`\n`, '\n');
 
   if (
     /-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----|(?:Bearer|Basic)\s+[a-z0-9+/_.=-]{12,}/i.test(text) ||
@@ -66,19 +66,22 @@ const assertSafeTranscript = (json: string) => {
     /(?:auth\.json|\.env(?:\.[a-z0-9_-]+)?)(?:\\n|\s|["'])[^\n]{0,80}(?:=|token|password)/i.test(
       text,
     )
-  )
+  ) {
     throw new Error('Session export was blocked because the transcript may contain credentials.');
+  }
 };
 
 const importNotice = (source: PiForkSource, name: string) =>
   `A copy of ${name}'s conversation${source.hasContextBoundary ? ' since its last compaction; older raw history is not included' : '; reviewer conversations and private app data are not included'}. It continues on its own: changes don't sync back, cancelled tasks aren't continued, and earlier system prompts and tools grant nothing here. Pi starts in a separate folder, not the task's checkout, and it is not a sandbox. Before working in that checkout, stop the task in the app and check its work and cleanup have finished.`;
 
 const assertSettled = (message: Message) => {
-  if (!Number.isFinite(message.timestamp) || message.timestamp < 0)
+  if (!Number.isFinite(message.timestamp) || message.timestamp < 0) {
     throw new Error('The main conversation has an invalid message timestamp.');
+  }
 
-  if (message.role === 'assistant' && ['pending', 'deferred'].includes(message.stopReason))
+  if (message.role === 'assistant' && ['pending', 'deferred'].includes(message.stopReason)) {
     throw new Error('Wait for the main conversation to settle before exporting partial replies.');
+  }
 };
 
 const forkEntries = (
@@ -121,8 +124,9 @@ const forkEntries = (
   // Pi also derives selection from assistant history, so current choices must follow it.
   if (source.model) append({ type: 'model_change', ...base(), ...source.model });
 
-  if (source.thinkingLevel)
+  if (source.thinkingLevel) {
     append({ type: 'thinking_level_change', ...base(), thinkingLevel: source.thinkingLevel });
+  }
 
   const name = source.name || input.ticketKey;
 
@@ -142,8 +146,9 @@ export const buildPiForkJsonl = (
   source: PiForkSource,
   input: { id: string; ticketKey: string; createdAt: string },
 ) => {
-  if (!source.messages.length)
+  if (!source.messages.length) {
     throw new Error('The main conversation has no model context to fork.');
+  }
 
   const timestamp = Date.parse(input.createdAt);
 
@@ -153,8 +158,9 @@ export const buildPiForkJsonl = (
     .map((entry) => JSON.stringify(entry))
     .join('\n')}\n`;
 
-  if (Buffer.byteLength(jsonl) > PI_FORK_MAX_BYTES)
+  if (Buffer.byteLength(jsonl) > PI_FORK_MAX_BYTES) {
     throw new Error('Session context exceeds the 16 MiB export limit; it was not truncated.');
+  }
 
   assertSafeTranscript(jsonl);
 

@@ -132,8 +132,9 @@ export const createPhotoCache = ({
         'cache-control': PHOTO_CACHE_CONTROL,
       };
 
-      if (ifNoneMatch?.split(',').some((tag) => tag.trim() === headers.etag))
+      if (ifNoneMatch?.split(',').some((tag) => tag.trim() === headers.etag)) {
         return new Response(null, { status: 304, headers });
+      }
 
       const bytes = await read(assetId, signal);
 

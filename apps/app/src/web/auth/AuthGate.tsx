@@ -1,7 +1,8 @@
 import type { Session } from '@visor/shared/auth';
 import { StartupLoading } from '@visor/ui/ui';
 import { Terminal } from 'lucide-react';
-import { type FC, type ReactNode, Suspense } from 'react';
+import { Suspense } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { useSession } from '~/web/auth/queries';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';

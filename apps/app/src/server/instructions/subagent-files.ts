@@ -4,16 +4,18 @@ import { join } from 'node:path';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
 import {
-  type SubagentCheck,
   SubagentCheckSchema,
   SubagentCreateSchema,
-  type SubagentFile,
-  type SubagentFiles,
-  type SubagentFolder,
-  type SubagentFolderKind,
   SubagentRemoveSchema,
   SubagentRenameSchema,
   SubagentSaveSchema,
+} from '@visor/shared/subagent-files';
+import type {
+  SubagentCheck,
+  SubagentFile,
+  SubagentFiles,
+  SubagentFolder,
+  SubagentFolderKind,
 } from '@visor/shared/subagent-files';
 import { modelReference } from '@visor/shared/types';
 

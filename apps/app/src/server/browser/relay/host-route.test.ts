@@ -1,12 +1,10 @@
 import { afterEach, expect, test } from 'bun:test';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { PANE_CHECK_PATH, type PaneSeen } from '@visor/shared/browser-pane-check';
-import {
-  PANE_LINK_PATH,
-  PANE_OPERATIONS,
-  type PaneOperation,
-} from '@visor/shared/browser-pane-relay';
+import { PANE_CHECK_PATH } from '@visor/shared/browser-pane-check';
+import type { PaneSeen } from '@visor/shared/browser-pane-check';
+import { PANE_LINK_PATH, PANE_OPERATIONS } from '@visor/shared/browser-pane-relay';
+import type { PaneOperation } from '@visor/shared/browser-pane-relay';
 import { eventually } from '@visor/testing/eventually.fixture';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';

@@ -45,8 +45,9 @@ const trustOf = async (options: InstancesCheckOptions, url: string) => {
 
   if (!byGroup) return { reachable: true, trust: "the group's certificate authority" };
 
-  if (!byPins)
+  if (!byPins) {
     return { reachable: true, trust: 'a certificate authority a member or linking pinned' };
+  }
 
   const code = certificateError(system);
 

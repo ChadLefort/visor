@@ -1,4 +1,5 @@
-import { type BrowserPick, MAX_PICKS } from '@visor/shared/browser-pick';
+import { MAX_PICKS } from '@visor/shared/browser-pick';
+import type { BrowserPick } from '@visor/shared/browser-pick';
 import { createStore, useStore } from 'zustand';
 
 type Point = { x: number; y: number };

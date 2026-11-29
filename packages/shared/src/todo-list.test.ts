@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { type Todo, TodoInputSchema, TodoSchema } from './todo-list';
+import { TodoInputSchema, TodoSchema } from './todo-list';
+import type { Todo } from './todo-list';
 
 const todo: Todo = {
   id: 'todo-12345678-1234-4234-8234-123456789abc',

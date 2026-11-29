@@ -13,7 +13,8 @@ import { eventually } from '@visor/testing/eventually.fixture';
 
 import { HeartbeatDoc } from './documents';
 import type { Signal } from './signals';
-import { createHeartbeatTask, type HeartbeatDependencies } from './task';
+import { createHeartbeatTask } from './task';
+import type { HeartbeatDependencies } from './task';
 
 const context = BACKGROUND_CONTEXT;
 const cleanup: (() => Promise<void>)[] = [];

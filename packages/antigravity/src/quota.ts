@@ -1,11 +1,11 @@
 import {
   PROVIDER_USAGE_LABELS,
   PROVIDER_USAGE_MAX_LIMITS,
-  type ProviderUsageAccount,
   usageResetLabel,
   usageShare,
   usageText,
 } from '@visor/shared/models/provider-usage';
+import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 import type { AntigravityQuotaSnapshot } from 'pi-antigravity-acp-provider/src/acp/usage-quota.ts';
 
 // Antigravity names its groups "Gemini Models" and "Claude and GPT models".

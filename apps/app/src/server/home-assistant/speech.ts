@@ -1,6 +1,7 @@
 import type { Message } from '@visor/shared/types';
 
-import { lastAssistantText, type Question } from '~/server/chats/turn-end';
+import { lastAssistantText } from '~/server/chats/turn-end';
+import type { Question } from '~/server/chats/turn-end';
 import { speakable } from '~/server/speech/speakable';
 
 export const spokenReply = (messages: Message[]) => {

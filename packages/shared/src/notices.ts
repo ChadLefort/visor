@@ -1,7 +1,8 @@
 import type { Dashboard } from './dashboard';
 import { runWaitingWords } from './orchestration';
 import { isTicketKey } from './tasks/local-tasks';
-import { needsOwnerDecision, stageNameOf, type Ticket, type TicketState } from './types';
+import { needsOwnerDecision, stageNameOf } from './types';
+import type { Ticket, TicketState } from './types';
 
 export type NotificationTarget = { ticket: string };
 
@@ -32,12 +33,13 @@ const notice = (ticket: TicketState, stage: string): TaskNotice | undefined => {
   const step = `${ticket.stage}:${ticket.results.length}`;
   const [run] = ticket.runsWaiting ?? [];
 
-  if (run && !needsOwnerDecision(ticket))
+  if (run && !needsOwnerDecision(ticket)) {
     return {
       ...base,
       id: `${ticket.key}:runs:${(ticket.runsWaiting ?? []).map((each) => `${each.key}:${each.kind}:${each.since ?? ''}`).join(',')}`,
       ...wording(ticket, 'Waiting for you', `${run.summary} ${runWaitingWords(run.kind)}`),
     };
+  }
 
   switch (ticket.status) {
     case 'approval':

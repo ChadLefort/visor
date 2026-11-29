@@ -1,15 +1,14 @@
 import { defineDoc, defineTask } from '@earendil-works/pi-durable';
-import {
-  type LinkedRunReply,
-  type LinkedRunRequest,
-  PENDING_MARK,
-} from '@visor/shared/linked-runs';
+import { PENDING_MARK } from '@visor/shared/linked-runs';
+import type { LinkedRunReply, LinkedRunRequest } from '@visor/shared/linked-runs';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
-import { checkOwnerFolder, type FolderRules } from '~/server/folders/owner-folders';
+import { checkOwnerFolder } from '~/server/folders/owner-folders';
+import type { FolderRules } from '~/server/folders/owner-folders';
 import { abortTask, ensureTask } from '~/server/runtime/harness';
 
-import { type CloneRepository, createCloner, repositoryAddress } from './clone';
+import { createCloner, repositoryAddress } from './clone';
+import type { CloneRepository } from './clone';
 import { carryBranch, plainReason } from './peer-carry';
 import type { PeerRunDependencies } from './peer-runs';
 
@@ -123,8 +122,9 @@ const prepareThenStart = async (preparing: Preparing, { key, caller, request }: 
 };
 
 const cloneRefusal = async (dependencies: CloneDependencies, repository: string) => {
-  if (!(await dependencies.readSettings()).cloneFolder)
+  if (!(await dependencies.readSettings()).cloneFolder) {
     return `There's no checkout of ${repository} here, and no clone folder is set in Settings to clone it into. Add it as a project here, or set a clone folder, then start the run again.`;
+  }
 
   return repositoryAddress(repository) ? undefined : `${repository} isn't an address Visor clones.`;
 };

@@ -3,13 +3,15 @@ import {
   APNS_RELAY_CHALLENGE_PATH,
   APNS_RELAY_PUSH_PATH,
   APNS_RELAY_REGISTER_PATH,
-  type ApnsEnvironment,
-  type ApnsRelayRequest,
   ApnsRelayRequestSchema,
-  type AppAttestChallenge,
-  type AppAttestCredential,
   AppAttestRegisterSchema,
   PUSH_ENVELOPE,
+} from '@visor/shared/push';
+import type {
+  ApnsEnvironment,
+  ApnsRelayRequest,
+  AppAttestChallenge,
+  AppAttestCredential,
 } from '@visor/shared/push';
 
 import { APPLE_APP_ATTESTATION_ROOT, verifyAttestation } from './app-attest';
@@ -78,9 +80,9 @@ const encodeJson = (value: unknown) => toBase64Url(encoder.encode(JSON.stringify
 const pemToDer = (pem: string) =>
   fromBase64(
     pem
-      .replace(/-----BEGIN [^-]+-----/g, '')
-      .replace(/-----END [^-]+-----/g, '')
-      .replace(/\s+/g, ''),
+      .replaceAll(/-----BEGIN [^-]+-----/g, '')
+      .replaceAll(/-----END [^-]+-----/g, '')
+      .replaceAll(/\s+/g, ''),
   );
 
 // Without its rate limits the relay would answer anyone as fast as they ask, so it needs both, and
@@ -136,8 +138,9 @@ const createTokenCache = (now: () => number) => {
         cached.keyId === config.keyId &&
         cached.teamId === config.teamId &&
         time - cached.issuedAt < TOKEN_REUSE_MS
-      )
+      ) {
         return cached.token;
+      }
 
       const cryptoKey = await crypto.subtle.importKey(
         'pkcs8',
@@ -185,8 +188,9 @@ const TOO_MANY = () => refusal(429, 'Too many pushes. Try again in a minute.');
 // Checked before a byte of the body is read. A browser page can post text or a form to another
 // site without asking, but JSON makes it ask first, and the relay never says yes.
 const refuseUnread = (request: Request, maxBytes: number) => {
-  if (!/^application\/json\b/i.test(request.headers.get('content-type') ?? ''))
+  if (!/^application\/json\b/i.test(request.headers.get('content-type') ?? '')) {
     return refusal(415, 'Send JSON.');
+  }
 
   const declared = request.headers.get('content-length') ?? '';
 
@@ -253,8 +257,9 @@ const registerRoute =
 
     const { keyId, attestation, challenge, token, environment } = body.data;
 
-    if (!(await challengeIsFresh(config.secret, challenge, now())))
+    if (!(await challengeIsFresh(config.secret, challenge, now()))) {
       return refusal(401, 'Ask for a new challenge.');
+    }
 
     const attested = await verifyAttestation({
       attestation: fromBase64(attestation),
@@ -355,8 +360,9 @@ const pushRoute =
     // A Live Activity's token belongs to the phone it's on, which is what attested.
     const device = push.type === 'liveactivity' ? push.device.toLowerCase() : token;
 
-    if (!(await credentialIsValid(config.secret, push.credential, device, push.environment)))
+    if (!(await credentialIsValid(config.secret, push.credential, device, push.environment))) {
       return refusal(401, 'This phone has no credential from this relay.');
+    }
 
     if (!(await config.tokenLimit.limit({ key: token })).success) return TOO_MANY();
 
@@ -383,8 +389,9 @@ export const createRelayHandler = (options: RelayOptions = {}) => {
     fetch: async (request: Request, env: RelayEnv): Promise<Response> => {
       const url = new URL(request.url);
 
-      if (request.method === 'GET' && url.pathname === `${APNS_RELAY_PUSH_PATH}/health`)
+      if (request.method === 'GET' && url.pathname === `${APNS_RELAY_PUSH_PATH}/health`) {
         return Response.json({ ok: true, configured: Boolean(relayConfig(env)) });
+      }
 
       const handle = routes[`${request.method} ${url.pathname}`];
 

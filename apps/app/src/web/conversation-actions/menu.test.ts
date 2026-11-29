@@ -5,7 +5,8 @@ import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
 
 import { dashboard, generalTicket, task } from '~/web/local-tasks/test-fixtures';
 
-import { bulkMenuSections, type Picked, pickedItems, removeLabel } from './menu';
+import { bulkMenuSections, pickedItems, removeLabel } from './menu';
+import type { Picked } from './menu';
 
 const jira = (key: string, extra: Partial<Ticket> = {}): Ticket => ({
   ...generalTicket,

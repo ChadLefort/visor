@@ -43,8 +43,9 @@ export const createMacBrowserOpener =
     } = {},
   ) =>
   async (path: string) => {
-    if ((options.platform ?? process.platform) !== 'darwin')
+    if ((options.platform ?? process.platform) !== 'darwin') {
       throw new Error('Trusted browser launch requires macOS.');
+    }
 
     try {
       const run = options.execute ?? execute;
@@ -59,8 +60,9 @@ export const createMacBrowserOpener =
         /\p{Cc}/u.test(application) ||
         !application.endsWith('.app') ||
         !(await stat(application)).isDirectory()
-      )
+      ) {
         throw new Error('Invalid default browser application.');
+      }
 
       await run('/usr/bin/open', ['-a', application, path]);
     } catch {

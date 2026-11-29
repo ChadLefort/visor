@@ -2,7 +2,8 @@ import { decodeExtensionCode, EXTENSION_LIMITS } from '@visor/shared/browser-ext
 
 import { logFailure } from '../log';
 import { permissionPattern } from '../origins';
-import { type PairingDraft, PairingDraftSchema } from '../protocol';
+import { PairingDraftSchema } from '../protocol';
+import type { PairingDraft } from '../protocol';
 import type { Backend } from './backend';
 import { createStorageWriter } from './storage';
 
@@ -100,8 +101,9 @@ export const createPairingDraft = (
       }
     })();
 
-    if (!origin || !(await api.permissions.contains({ origins: [permissionPattern(origin)] })))
+    if (!origin || !(await api.permissions.contains({ origins: [permissionPattern(origin)] }))) {
       return;
+    }
 
     await pair(draft.code);
   };

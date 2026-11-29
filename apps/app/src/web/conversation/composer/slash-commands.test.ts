@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { matchingCommands, parseCommand, type SlashCommand } from './slash-commands';
+import { matchingCommands, parseCommand } from './slash-commands';
+import type { SlashCommand } from './slash-commands';
 
 const commands: SlashCommand[] = [
   { name: 'todo', description: 'Add a todo', argument: '<text>', run: () => {} },

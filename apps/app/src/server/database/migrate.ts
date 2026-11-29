@@ -46,8 +46,9 @@ const pendingMigrations = (db: AppDatabase, migrations: MigrationMeta[]) => {
   const recorded = recordedMigrations(db).map(({ created }) => Number(created));
   const last = Math.max(0, ...recorded);
 
-  if (last > (migrations.at(-1)?.folderMillis ?? 0))
+  if (last > (migrations.at(-1)?.folderMillis ?? 0)) {
     throw new Error('Unsupported application database schema.');
+  }
 
   return migrations.filter((migration) => migration.folderMillis > last).length;
 };
@@ -80,8 +81,9 @@ const applyMigrations = (db: AppDatabase, migrations: MigrationMeta[], before: n
       );
     }
 
-    if (brokenReferences(db) > before)
+    if (brokenReferences(db) > before) {
       throw new Error('A migration left the application database with broken references.');
+    }
 
     db.run(sql`COMMIT`);
   } catch (error) {

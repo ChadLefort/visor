@@ -41,8 +41,9 @@ const failureText = (error: unknown) => {
 
   if (QUOTA.test(name)) return 'Your ChatGPT image quota is used up. It comes back when it resets.';
 
-  if (name.includes('moderation_blocked') || name.includes('image_generation_user_error'))
+  if (name.includes('moderation_blocked') || name.includes('image_generation_user_error')) {
     return "ChatGPT wouldn't make this image. Change the prompt or the input images.";
+  }
 
   return "ChatGPT couldn't finish the image.";
 };
@@ -64,8 +65,9 @@ const asImage = (value: unknown): GeneratedImage | undefined => {
 
   if (item.type !== 'image_generation_call') return undefined;
 
-  if (item.status !== 'completed' || typeof item.result !== 'string' || !item.result)
+  if (item.status !== 'completed' || typeof item.result !== 'string' || !item.result) {
     throw new Error('ChatGPT started the image but never finished it.');
+  }
 
   return {
     id: typeof item.id === 'string' && /^[\w-]{1,128}$/.test(item.id) ? item.id : 'image',
@@ -194,7 +196,7 @@ export const requestImage = async (request: ImageRequest): Promise<GeneratedImag
 
   // What the model said instead, usually why. A token-shaped string never goes further.
   const note = text
-    .replace(/\beyJ[\w.-]*/g, '[hidden]')
+    .replaceAll(/\beyJ[\w.-]*/g, '[hidden]')
     .trim()
     .slice(0, MAX_NOTE_LENGTH);
 

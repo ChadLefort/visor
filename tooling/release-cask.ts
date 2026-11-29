@@ -68,8 +68,9 @@ const releaseSha256 = (version: string) => {
     { stdout: 'pipe', stderr: 'pipe' },
   );
 
-  if (exitCode !== 0)
+  if (exitCode !== 0) {
     throw new Error(`No ${name} in release v${version}: ${stderr.toString().trim()}`);
+  }
 
   return stdout.toString().trim().split(/\s+/)[0] ?? '';
 };

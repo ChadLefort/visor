@@ -31,7 +31,10 @@ const router = createRouter({
   history: createBrowserHistory(),
 });
 
-createRoot(document.body.appendChild(document.createElement('div'))).render(
+const element = document.createElement('div');
+
+document.body.append(element);
+createRoot(element).render(
   <PreferencesProvider>
     <RouterProvider router={router} />
   </PreferencesProvider>,

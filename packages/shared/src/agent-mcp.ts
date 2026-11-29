@@ -1,7 +1,8 @@
 import * as z from 'zod/mini';
 
 import { CurrentPasswordSchema } from './auth';
-import { MCP_TIERS, type McpTier, toolInfo, type ToolName } from './tool-catalog';
+import { MCP_TIERS, toolInfo } from './tool-catalog';
+import type { McpTier, ToolName } from './tool-catalog';
 
 export const AGENT_MCP_PATH = '/api/mcp';
 

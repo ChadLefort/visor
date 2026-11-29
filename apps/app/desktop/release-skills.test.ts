@@ -72,8 +72,9 @@ test('no skill in the repository names a team or its product', async () => {
 
   expect(files).toContain('pr-description/SKILL.md');
 
-  for (const file of files)
+  for (const file of files) {
     expect({ file, text: await Bun.file(join(REPOSITORY_SKILLS, file)).text() }).not.toMatchObject({
       text: expect.stringMatching(/d[e]ssa/i),
     });
+  }
 });

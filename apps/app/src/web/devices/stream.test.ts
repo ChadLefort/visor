@@ -26,7 +26,7 @@ test('finds keyframes and the SPS in an emulator packet, past its header', () =>
   const header = new Uint8Array(16);
   const view = new DataView(header.buffer);
 
-  view.setUint32(0, 0x53454d55);
+  view.setUint32(0, 0x53_45_4d_55);
   view.setUint8(4, 1);
   view.setUint8(5, 1);
 

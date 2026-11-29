@@ -1,4 +1,5 @@
-import { isFlagged, type MemoryReviewView, type MemorySummary } from '@visor/shared/memory';
+import { isFlagged } from '@visor/shared/memory';
+import type { MemoryReviewView, MemorySummary } from '@visor/shared/memory';
 
 const clock = new Intl.DateTimeFormat(undefined, {
   hour: '2-digit',
@@ -45,8 +46,9 @@ const lastRun = ({ runs }: MemoryReviewView, now: Date) => {
 
   const when = `Last review ${whenSaid(last.at, now)}`;
 
-  if (last.outcome === 'reviewed')
+  if (last.outcome === 'reviewed') {
     return `${when}. ${plural(last.checked, 'entry', 'entries')} checked, ${last.flagged.toLocaleString()} flagged.`;
+  }
 
   if (last.error) return `${when}. ${last.error}`;
 

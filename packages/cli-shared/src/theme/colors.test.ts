@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { BUILT_IN_THEMES, contrast, type Theme } from '@visor/shared/appearance/themes';
+import { BUILT_IN_THEMES, contrast } from '@visor/shared/appearance/themes';
+import type { Theme } from '@visor/shared/appearance/themes';
 
 import {
   cliColors,
@@ -34,8 +35,9 @@ it("maps any theme's palette to the roles, its text readable on its own panel", 
   expect(colors.panel).toBe(custom.palette.panel);
   expect(colors.border).toBe(custom.palette.border);
 
-  for (const role of ['primary', 'text', 'secondary', 'muted', 'error'] as const)
+  for (const role of ['primary', 'text', 'secondary', 'muted', 'error'] as const) {
     expect(contrast(colors[role], colors.panel)).toBeGreaterThanOrEqual(4.5);
+  }
 });
 
 it('paints a role in the given colours and leaves a provider colour as it is', () => {

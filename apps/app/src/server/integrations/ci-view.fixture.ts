@@ -7,7 +7,8 @@ import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
 import type { CommandRunner } from '~/server/github/commands';
 
-import { type CiScope, createCiViewService } from './ci-view';
+import { createCiViewService } from './ci-view';
+import type { CiScope } from './ci-view';
 
 const HEAD = 'a'.repeat(40);
 

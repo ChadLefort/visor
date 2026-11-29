@@ -169,8 +169,9 @@ export const derivedTokens = (colors: Readonly<Record<string, string | undefined
   const panel = hex('panel-solid') ?? hex('panel');
 
   if (text && bg && panel) {
-    for (const [name, color] of Object.entries(WEATHER_TONES))
+    for (const [name, color] of Object.entries(WEATHER_TONES)) {
       derived[name] = readableOn(color, text, [bg, panel]);
+    }
 
     if (orange) derived['wx-alert'] = readableOn(orange, text, [bg, panel]);
   }

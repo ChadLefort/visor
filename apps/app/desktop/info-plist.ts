@@ -1,4 +1,5 @@
-import { build, parse, type PlistValue } from 'plist';
+import { build, parse } from 'plist';
+import type { PlistValue } from 'plist';
 
 export type InfoPlist = { [key: string]: PlistValue };
 

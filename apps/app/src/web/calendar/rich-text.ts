@@ -92,7 +92,7 @@ const listItems = (node: RichNode, marker: (index: number) => string) =>
 const plainOf = (nodes: RichNode[]): string =>
   nodes
     .map((node) => {
-      if (node.type === 'text') return node.value.replace(/\s+/g, ' ');
+      if (node.type === 'text') return node.value.replaceAll(/\s+/g, ' ');
 
       if (node.type !== 'element' || DROPPED_TAGS.has(node.tagName)) return '';
 
@@ -128,6 +128,6 @@ export const richTextPlain = (text: string, format: RichTextFormat) => {
     .split('\n')
     .map((line) => line.trim())
     .join('\n')
-    .replace(/\n{3,}/g, '\n\n')
+    .replaceAll(/\n{3,}/g, '\n\n')
     .trim();
 };

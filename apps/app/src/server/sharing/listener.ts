@@ -64,11 +64,12 @@ export const createListener = (options: ListenerOptions) => {
     share: async (requested: SharingOptions) => {
       const control = options.control;
 
-      if (!control)
+      if (!control) {
         throw new WorkflowControlError(
           'invalid-request',
           "Sharing needs the Visor backend. This server can't share.",
         );
+      }
 
       try {
         const current = control.options();

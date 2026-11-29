@@ -43,8 +43,9 @@ const ChangeCounts = ({ diff }: { diff: ReturnType<typeof useWorkspaceDiff> }) =
 
   const counts = new Map<ChangeKind, number>([['untracked', snapshot.untracked.length]]);
 
-  for (const file of files)
+  for (const file of files) {
     counts.set(KIND_OF[file.type], (counts.get(KIND_OF[file.type]) ?? 0) + 1);
+  }
 
   const shown = KINDS.filter(({ kind }) => counts.get(kind));
 

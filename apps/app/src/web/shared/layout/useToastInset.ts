@@ -11,8 +11,9 @@ const reach = (bars: Iterable<Element>) => {
   for (const bar of bars) {
     const { top, bottom } = bar.getBoundingClientRect();
 
-    if (bar.checkVisibility() && bottom > foot - NEAR_FOOT && top < foot)
+    if (bar.checkVisibility() && bottom > foot - NEAR_FOOT && top < foot) {
       inset = Math.max(inset, foot - top);
+    }
   }
 
   return Math.ceil(inset);

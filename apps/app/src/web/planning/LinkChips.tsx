@@ -2,7 +2,8 @@ import { WebUrlSchema } from '@visor/shared/links';
 import { Button, IconButton, Input } from '@visor/ui/controls';
 import { PropertyChip } from '@visor/ui/PropertyChip';
 import { Link2, X } from 'lucide-react';
-import { type FC, type ReactNode, useContext, useState } from 'react';
+import { useContext, useState } from 'react';
+import type { FC, ReactNode } from 'react';
 import { Form, FormContext, OverlayTriggerStateContext, TextField } from 'react-aria-components';
 
 import './assets/planning.css';
@@ -56,7 +57,7 @@ const ChipContent: FC<{ link: LinkChip }> = ({ link }) => (
 type ChipOpenProps = { link: LinkChip; onKeyDown?: (event: ChipKey) => void };
 
 const ChipOpen: FC<ChipOpenProps> = ({ link, onKeyDown }) => {
-  if (link.href)
+  if (link.href) {
     return (
       <a
         className="link-chip-open"
@@ -69,8 +70,9 @@ const ChipOpen: FC<ChipOpenProps> = ({ link, onKeyDown }) => {
         <ChipContent link={link} />
       </a>
     );
+  }
 
-  if (link.onOpen)
+  if (link.onOpen) {
     return (
       <Button
         className="link-chip-open"
@@ -81,6 +83,7 @@ const ChipOpen: FC<ChipOpenProps> = ({ link, onKeyDown }) => {
         <ChipContent link={link} />
       </Button>
     );
+  }
 
   return (
     <span className="link-chip-open">

@@ -1,24 +1,25 @@
 import { randomUUID } from 'node:crypto';
 
 import type { Context } from '@earendil-works/chord/context';
-import { defineTask, type TaskRuntime } from '@earendil-works/pi-durable';
-import {
-  isFlaggedVerdict,
-  type MemoryReviewRun,
-  type MemoryReviewSettings,
-} from '@visor/shared/memory';
+import { defineTask } from '@earendil-works/pi-durable';
+import type { TaskRuntime } from '@earendil-works/pi-durable';
+import { isFlaggedVerdict } from '@visor/shared/memory';
+import type { MemoryReviewRun, MemoryReviewSettings } from '@visor/shared/memory';
 import { RequestError } from '@visor/shared/responses';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { AutomaticRunGate } from '~/server/automation/gate';
 import type { IdleChatWait } from '~/server/chats/read-turn';
-import { type ChatTurn, turnFinished } from '~/server/chats/turn';
+import { turnFinished } from '~/server/chats/turn';
+import type { ChatTurn } from '~/server/chats/turn';
 import { lastAssistantText } from '~/server/chats/turn-end';
-import { MemoryDoc, type MemoryState, recordRun, recordVerdicts } from '~/server/memory/documents';
+import { MemoryDoc, recordRun, recordVerdicts } from '~/server/memory/documents';
+import type { MemoryState } from '~/server/memory/documents';
 import { abortTask } from '~/server/runtime/harness';
 
-import { type ParsedVerdict, parseVerdicts, reviewPrompt } from './prompt';
+import { parseVerdicts, reviewPrompt } from './prompt';
+import type { ParsedVerdict } from './prompt';
 import { nextReview } from './schedule';
 
 const POLL_MS = 1000;
@@ -210,8 +211,9 @@ const startNext = async (run: Run, review: Review) => {
   // A save or Review now replaced this review: the next one checks what's left.
   if (state?.review.revision !== run.input.revision) return endRun(run, review);
 
-  if (!state?.review.owner || !settings)
+  if (!state?.review.owner || !settings) {
     throw new Error('Save the review settings while signed in.');
+  }
 
   const chat = await runtime.memo(`chat:${review.at}:${memory.id}`, newChatKey(), context);
   const claim = randomUUID();
@@ -302,8 +304,9 @@ const collect = async (run: Run, review: Review & { pending: Pending }) => {
 
   const verdicts = parseVerdicts(lastAssistantText(turn.messages) ?? '', pending.entries.length);
 
-  if (!verdicts?.length)
+  if (!verdicts?.length) {
     return passOver(run, review, `The review of ${pending.name} didn’t answer with verdicts.`);
+  }
 
   return record(run, review, verdicts);
 };

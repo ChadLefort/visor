@@ -1,22 +1,15 @@
 import type { Context } from '@earendil-works/chord/context';
-import {
-  type Conversation,
-  defineExtension,
-  defineTask,
-  type Harness,
-  InboxDoc,
-  type InboxItem,
-  LiveDoc,
-  type TaskId,
-  type UserInput,
+import { defineExtension, defineTask, InboxDoc, LiveDoc } from '@earendil-works/pi-durable';
+import type {
+  Conversation,
+  Harness,
+  InboxItem,
+  TaskId,
+  UserInput,
 } from '@earendil-works/pi-durable';
 import { WorkflowControlError } from '@visor/shared/responses';
-import {
-  readSendMessage,
-  SEND_ENTRY,
-  type SendEntryData,
-  SendEntrySchema,
-} from '@visor/shared/send-notes';
+import { readSendMessage, SEND_ENTRY, SendEntrySchema } from '@visor/shared/send-notes';
+import type { SendEntryData } from '@visor/shared/send-notes';
 
 import { abortTask, startBackgroundTask } from '~/server/runtime/harness';
 
@@ -95,11 +88,12 @@ const createInterruptTask = (harness: () => Harness) =>
 const waitForDelivery = async (harness: Harness, task: TaskId, context: Context) => {
   const settled = await harness.waitForTask(task, context);
 
-  if (settled.state.outcome.status !== 'completed')
+  if (settled.state.outcome.status !== 'completed') {
     throw new WorkflowControlError(
       'unavailable',
       'The interruption did not finish. Check the conversation before sending again.',
     );
+  }
 };
 
 type InterruptTask = ReturnType<typeof createInterruptTask>;
@@ -122,8 +116,9 @@ const sendNow = async (
       .filter(isOwnerMessage)
       .filter((item) => selected.has(String(item.id)));
 
-    if (!messages.length || messages.length !== selected.size)
+    if (!messages.length || messages.length !== selected.size) {
       throw new WorkflowControlError('stale', 'Visor has already read that message.');
+    }
 
     const requestId = `send-now:${messages[0]!.id}:${messages.at(-1)!.id}`;
     const contents = messages.map((message) => message.content);
@@ -146,8 +141,9 @@ const sendNow = async (
 
     inbox.items = inbox.items.filter((item) => !selected.has(String(item.id)));
 
-    for (const message of messages)
+    for (const message of messages) {
       tx.settleSubmission(message.id, { status: 'unanswered', reason: 'withdrawn' });
+    }
 
     return taskId;
   }, context);

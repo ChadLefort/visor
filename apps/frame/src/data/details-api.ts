@@ -1,18 +1,13 @@
-import {
-  type FrameChat,
-  FrameChatSchema,
-  type FrameListening,
-  FrameListeningSchema,
-  framePath,
-} from '@visor/shared/frame';
-import {
-  type FrameMediaQueue,
-  FrameMediaQueueSchema,
-  type FrameSensorDays,
-  type FrameSensorHistory,
-  FrameSensorHistorySchema,
+import { FrameChatSchema, FrameListeningSchema, framePath } from '@visor/shared/frame';
+import type { FrameChat, FrameListening } from '@visor/shared/frame';
+import { FrameMediaQueueSchema, FrameSensorHistorySchema } from '@visor/shared/frame-devices';
+import type {
+  FrameMediaQueue,
+  FrameSensorDays,
+  FrameSensorHistory,
 } from '@visor/shared/frame-devices';
-import { type FrameVacuumMap, FrameVacuumMapSchema } from '@visor/shared/frame-vacuum';
+import { FrameVacuumMapSchema } from '@visor/shared/frame-vacuum';
+import type { FrameVacuumMap } from '@visor/shared/frame-vacuum';
 
 import { FrameRequestError, post } from './api';
 import { read } from './read';

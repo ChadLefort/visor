@@ -5,7 +5,8 @@ import type { TerminalChatStatus } from '@visor/shared/terminal-harness';
 import type { TerminalSize } from '@visor/shared/terminals';
 import type { Subprocess } from 'bun';
 
-import { createHarnessWatch, type HarnessWatch } from './harness-watch';
+import { createHarnessWatch } from './harness-watch';
+import type { HarnessWatch } from './harness-watch';
 import { runBoundedCommand } from './run-bounded';
 
 const SCRIPT_RUNTIMES = new Set(['node', 'bun', 'deno', 'python', 'python3', 'env']);
@@ -15,7 +16,9 @@ type ProcessRow = { pid: number; ppid: number; comm: string; args: string };
 const programFromRow = ({ comm, args }: ProcessRow): string => {
   const base = basename(comm).replace(/^-/, '');
 
-  if (!SCRIPT_RUNTIMES.has(base.toLowerCase())) return base;
+  if (!SCRIPT_RUNTIMES.has(base.toLowerCase())) {
+    return base;
+  }
 
   const tokens = args.trim().split(/\s+/).slice(1);
   const script = tokens.find((token) => !token.startsWith('-'));
@@ -33,7 +36,9 @@ export const parseProcessTable = (
   for (const line of output.split('\n')) {
     const match = /^\s*(\d+)\s+(\d+)\s+(\S+)\s*(.*)$/.exec(line);
 
-    if (!match) continue;
+    if (!match) {
+      continue;
+    }
 
     const row: ProcessRow = {
       pid: Number(match[1]),
@@ -42,7 +47,9 @@ export const parseProcessTable = (
       args: match[4] ?? '',
     };
 
-    if (row.pid === rootPid) rootRow = row;
+    if (row.pid === rootPid) {
+      rootRow = row;
+    }
 
     const children = byParent.get(row.ppid) ?? [];
 
@@ -57,19 +64,25 @@ export const parseProcessTable = (
   while (queue.length > 0) {
     const next = queue.shift()!;
 
-    if (seen.has(next.pid)) continue;
+    if (seen.has(next.pid)) {
+      continue;
+    }
 
     seen.add(next.pid);
     descendants.push(next);
 
-    for (const child of byParent.get(next.pid) ?? []) queue.push(child);
+    for (const child of byParent.get(next.pid) ?? []) {
+      queue.push(child);
+    }
   }
 
   for (let index = descendants.length - 1; index >= 0; index -= 1) {
     const row = descendants[index]!;
     const program = programFromRow(row);
 
-    if (chatHarnessForProgram(program)) return { pid: row.pid, program };
+    if (chatHarnessForProgram(program)) {
+      return { pid: row.pid, program };
+    }
   }
 
   const fallback = descendants.at(-1) ?? rootRow;
@@ -79,18 +92,24 @@ export const parseProcessTable = (
 
 export const parseLsofCwd = (output: string): string | undefined => {
   for (const line of output.split('\n')) {
-    if (!line.startsWith('n/')) continue;
+    if (!line.startsWith('n/')) {
+      continue;
+    }
 
     const dir = line.slice(1).trim();
 
-    if (dir) return dir;
+    if (dir) {
+      return dir;
+    }
   }
 
   return undefined;
 };
 
 const processCwd = async (pid: number): Promise<string | undefined> => {
-  if (!Number.isSafeInteger(pid) || pid <= 0) return undefined;
+  if (!Number.isSafeInteger(pid) || pid <= 0) {
+    return undefined;
+  }
 
   const output = await runBoundedCommand(['lsof', '-a', '-d', 'cwd', '-Fn', '-p', String(pid)]);
 
@@ -100,7 +119,9 @@ const processCwd = async (pid: number): Promise<string | undefined> => {
 type ForegroundProgram = { pid: number; program: string };
 
 const foregroundProgram = async (pid: number): Promise<ForegroundProgram | undefined> => {
-  if (!Number.isSafeInteger(pid) || pid <= 0) return undefined;
+  if (!Number.isSafeInteger(pid) || pid <= 0) {
+    return undefined;
+  }
 
   const output = await runBoundedCommand(['ps', '-eo', 'pid=,ppid=,comm=,args=']);
 
@@ -145,8 +166,9 @@ const remember = (session: Session, text: string) => {
   session.replay.push(text);
   session.replayBytes += text.length;
 
-  while (session.replayBytes > REPLAY_BYTES && session.replay.length > 1)
+  while (session.replayBytes > REPLAY_BYTES && session.replay.length > 1) {
     session.replayBytes -= session.replay.shift()?.length ?? 0;
+  }
 };
 
 // Returns the folder the shell runs in: a reopened one keeps its own, even after the worktree appears.
@@ -166,14 +188,18 @@ const openSession = (context: TerminalContext, id: string, cwd: string, size: Te
     data: (_terminal, bytes) => {
       const session = sessions.get(id);
 
-      if (!session) return;
+      if (!session) {
+        return;
+      }
 
       const text = session.decoder.decode(bytes, { stream: true });
 
       remember(session, text);
       session.harness.output();
 
-      for (const listener of session.listeners) listener.data(text);
+      for (const listener of session.listeners) {
+        listener.data(text);
+      }
     },
   });
 
@@ -195,7 +221,9 @@ const openSession = (context: TerminalContext, id: string, cwd: string, size: Te
     harness: createHarnessWatch(
       async () => (await context.detect(child.pid))?.program,
       (status) => {
-        for (const listener of harnessListeners) listener(id, status);
+        for (const listener of harnessListeners) {
+          listener(id, status);
+        }
       },
     ),
   };
@@ -203,13 +231,17 @@ const openSession = (context: TerminalContext, id: string, cwd: string, size: Te
   sessions.set(id, session);
 
   void child.exited.then(() => {
-    if (sessions.get(id) !== session) return;
+    if (sessions.get(id) !== session) {
+      return;
+    }
 
     sessions.delete(id);
     terminal.close();
     session.harness.ended();
 
-    for (const listener of session.listeners) listener.exit();
+    for (const listener of session.listeners) {
+      listener.exit();
+    }
   });
 
   return cwd;
@@ -233,14 +265,18 @@ const subscribe = (sessions: Sessions, id: string, listener: Listener) => {
 const closeSession = (sessions: Sessions, id: string) => {
   const session = sessions.get(id);
 
-  if (!session) return;
+  if (!session) {
+    return;
+  }
 
   sessions.delete(id);
   session.process.kill('SIGHUP');
   session.terminal.close();
   session.harness.ended();
 
-  for (const listener of session.listeners) listener.exit();
+  for (const listener of session.listeners) {
+    listener.exit();
+  }
 };
 
 export const createTerminals = ({
@@ -274,7 +310,9 @@ export const createTerminals = ({
       for (const [id, session] of sessions) {
         const status = session.harness.current();
 
-        if (status) listener(id, status);
+        if (status) {
+          listener(id, status);
+        }
       }
 
       harnessListeners.add(listener);
@@ -294,7 +332,9 @@ export const createTerminals = ({
     resize: (id: string, size: TerminalSize) =>
       sessions.get(id)?.terminal.resize(size.cols, size.rows),
     closeAll: () => {
-      for (const id of [...sessions.keys()]) close(id);
+      for (const id of sessions.keys()) {
+        close(id);
+      }
     },
   };
 };

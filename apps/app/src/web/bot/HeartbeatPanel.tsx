@@ -8,12 +8,14 @@ import {
   HEARTBEAT_QUIET,
   HEARTBEAT_SOURCE_LABELS,
   HEARTBEAT_SOURCES,
-  type HeartbeatBeat,
-  type HeartbeatSettings,
-  type HeartbeatView,
-  type HeartbeatWindow,
   MAX_HEARTBEAT_INSTRUCTIONS,
   MAX_HEARTBEAT_WINDOWS,
+} from '@visor/shared/heartbeat';
+import type {
+  HeartbeatBeat,
+  HeartbeatSettings,
+  HeartbeatView,
+  HeartbeatWindow,
 } from '@visor/shared/heartbeat';
 import { errorText } from '@visor/ui/api';
 import { Button, IconButton } from '@visor/ui/controls';
@@ -22,7 +24,8 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Bone, range, skeleton } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { ChevronDown, Plus, X } from 'lucide-react';
-import { type FC, type Key, type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { FC, Key, ReactNode } from 'react';
 import {
   DateInput,
   DateSegment,
@@ -294,8 +297,9 @@ const status = ({ settings, nextAt, beats }: HeartbeatView) => {
 
   if (!settings.enabled) return lastCheck ?? 'Off';
 
-  if (!settings.windows.length || settings.days?.length === 0)
+  if (!settings.windows.length || settings.days?.length === 0) {
     return 'On, but it never checks without hours or days';
+  }
 
   return (
     [nextAt && `Next check ${displayTime(nextAt)}`, lastCheck].filter(Boolean).join(' · ') || 'On'

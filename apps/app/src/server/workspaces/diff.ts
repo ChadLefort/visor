@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { scopeCommit } from '@visor/shared/diff-scopes';
 import { branchBelongsTo, OBJECT_ID } from '@visor/shared/github';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
-import { type DiffScope, isChat, type TicketState, type WorkspaceDiff } from '@visor/shared/types';
+import { isChat } from '@visor/shared/types';
+import type { DiffScope, TicketState, WorkspaceDiff } from '@visor/shared/types';
 
 import { captureGit, filterOverrides } from '~/server/processes/git';
 
@@ -20,19 +21,21 @@ type Comparison = { main?: string; base: string } | { unavailable: string };
 class GitReadError extends Error {}
 
 const gitFailure = (cause: unknown, { timedOut = false, overLimit = false }) => {
-  if (overLimit)
+  if (overLimit) {
     return new GitReadError(
       'Diff exceeds the 2 MiB output limit. Narrow the changes locally and refresh.',
       { cause },
     );
+  }
 
-  if (timedOut)
+  if (timedOut) {
     return new GitReadError(
       'Git diff capture timed out. Try again after local Git activity finishes.',
       {
         cause,
       },
     );
+  }
 
   return new GitReadError(
     'Git could not read this workspace. Ensure it is an accessible Git checkout with a committed HEAD.',
@@ -77,17 +80,19 @@ const readCheckout = async (
 
   const branch = branchOf(ref);
 
-  if ((await realpath(root.join('\n').trimEnd())) !== workspace)
+  if ((await realpath(root.join('\n').trimEnd())) !== workspace) {
     return { unavailable: 'The worktree must be the Git checkout root.' };
+  }
 
   // Ticket worktrees are named after the ticket; a chat diffs whatever branch it works on, and
   // keeps that branch when it takes on stages.
   const ticketBranch = branchBelongsTo(branch, ticket.key) || branch === ticket.branch;
 
-  if (!isChat(ticket) && !ticketBranch)
+  if (!isChat(ticket) && !ticketBranch) {
     return {
       unavailable: `Check out ${ticket.key} or ${ticket.key}-<description> in the worktree to view its diff.`,
     };
+  }
 
   if (!OBJECT_ID.test(head)) return { unavailable: 'Git returned an invalid HEAD.' };
 
@@ -190,11 +195,12 @@ const mainComparison = async (git: Git, recorded?: string): Promise<Comparison> 
     if (OBJECT_ID.test(base) && (!newest || (await isAncestor(git, newest, base)))) newest = base;
   }
 
-  if (!newest)
+  if (!newest) {
     return {
       unavailable:
         'Branch comparison requires a local or fetched main branch. No fetch is performed.',
     };
+  }
 
   return { ...(OBJECT_ID.test(main) ? { main } : {}), base: newest };
 };
@@ -230,8 +236,9 @@ const branchComparison = async (
 
   const base = (await git(['merge-base', 'HEAD', target])).trim();
 
-  if (!OBJECT_ID.test(base))
+  if (!OBJECT_ID.test(base)) {
     return { unavailable: 'Git could not find a valid comparison merge-base.' };
+  }
 
   return { base };
 };
@@ -280,10 +287,11 @@ type BaseTarget = { name: string; ref: string } | { unavailable: string };
 const baseTarget = async (git: Git, branch: string, ticket: TicketState): Promise<BaseTarget> => {
   const name = await baseBranch(git, branch, ticket);
 
-  if (!name)
+  if (!name) {
     return {
       unavailable: `No base branch is recorded for ${branch}. Compare against main instead.`,
     };
+  }
 
   const ref = await branchRef(git, name);
 
@@ -340,8 +348,9 @@ export const readWorkspaceDiff = async (
 
   if (!isTaskKey(ticket.key)) return unavailable('This ticket has an invalid key.');
 
-  if (baseCommit !== undefined && !OBJECT_ID.test(baseCommit))
+  if (baseCommit !== undefined && !OBJECT_ID.test(baseCommit)) {
     return unavailable('The comparison commit is invalid.');
+  }
 
   try {
     const workspace = await realpath(ticket.workspace);
@@ -369,10 +378,11 @@ export const readWorkspaceDiff = async (
 
     const { patch, untracked } = await readChanges(unfiltered, scope, comparison.base);
 
-    if (await checkoutChanged(git, branch, head, comparison.main))
+    if (await checkoutChanged(git, branch, head, comparison.main)) {
       return unavailable(
         'The checkout changed during capture. Refresh to capture the current branch.',
       );
+    }
 
     return {
       available: true,

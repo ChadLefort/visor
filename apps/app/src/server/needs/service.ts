@@ -3,7 +3,8 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import type { GithubPulls } from '@visor/shared/github';
 import type { JiraBoard, JiraIssue } from '@visor/shared/jira-panel';
 import type { LinkedNeedsNow, SharedNeeds } from '@visor/shared/linked-needs';
-import { type Needs, needsRevision } from '@visor/shared/needs-you-rows';
+import { needsRevision } from '@visor/shared/needs-you-rows';
+import type { Needs } from '@visor/shared/needs-you-rows';
 import type { Todo } from '@visor/shared/todo-list';
 import type { Message } from '@visor/shared/types';
 import { sidebarLayout, viewById, viewShown } from '@visor/shared/views';
@@ -12,14 +13,8 @@ import { createPromiseCache, within } from '~/server/cache/promises';
 import { BRIEF_CALL_MS } from '~/server/link/peer-call';
 
 import { createAnswerCache } from './answers';
-import {
-  needDismissals,
-  type NeedEntry,
-  needRow,
-  needRows,
-  sharedNeeds,
-  unlistedDismissedTodos,
-} from './rows';
+import { needDismissals, needRow, needRows, sharedNeeds, unlistedDismissedTodos } from './rows';
+import type { NeedEntry } from './rows';
 
 export type NeedsDependencies = {
   dashboard: () => Promise<Dashboard>;
@@ -41,9 +36,9 @@ const PULLS_FRESH = 30_000;
 const ISSUES_FRESH = 60_000;
 // As often as the web asks what linked instances have on, so a stream left open asks them no more.
 const LINKED_FRESH = 15_000;
-const WAIT_MS = 2_000;
+const WAIT_MS = 2000;
 // The time a linked instance gives this one to say what it has on now, less room for the trip.
-const SHARE_MS = BRIEF_CALL_MS - 1_500;
+const SHARE_MS = BRIEF_CALL_MS - 1500;
 
 type Read<T> = { value?: T; loading: boolean };
 

@@ -1,12 +1,8 @@
 import { foldedRanges, getIndentUnit } from '@codemirror/language';
-import { countColumn, type EditorState, type Line, RangeSetBuilder } from '@codemirror/state';
-import {
-  Decoration,
-  type DecorationSet,
-  EditorView,
-  ViewPlugin,
-  type ViewUpdate,
-} from '@codemirror/view';
+import { countColumn, RangeSetBuilder } from '@codemirror/state';
+import type { EditorState, Line } from '@codemirror/state';
+import { Decoration, EditorView, ViewPlugin } from '@codemirror/view';
+import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 
 const BLANK_REACH = 50;
 
@@ -61,8 +57,9 @@ const buildGuides = ({ state, visibleRanges }: EditorView) => {
       const line = state.doc.lineAt(at);
       const guides = guidesOn(state, line);
 
-      if (guides > 0 && line.from >= next)
+      if (guides > 0 && line.from >= next) {
         builder.add(line.from, line.from, guidesDecoration(guides, unit));
+      }
 
       next = line.to + 1;
     }

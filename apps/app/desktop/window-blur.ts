@@ -1,4 +1,5 @@
-import { dlopen, FFIType, type Pointer, ptr } from 'bun:ffi';
+import { dlopen, FFIType, ptr } from 'bun:ffi';
+import type { Pointer } from 'bun:ffi';
 
 // Ghostty's background-blur-radius: the window server blurs whatever is behind a see-through
 // window. CGSSetWindowBackgroundBlurRadius is private macOS API, so it's looked up by name and any

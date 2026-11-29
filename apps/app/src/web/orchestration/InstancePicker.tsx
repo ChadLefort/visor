@@ -5,15 +5,11 @@ import { InstanceBadge } from '@visor/ui/InstanceBadge';
 import { ResponsiveSelectPopover } from '@visor/ui/ResponsivePopover';
 import { ChevronDown, Monitor } from 'lucide-react';
 import type { FC } from 'react';
-import {
-  ListBox,
-  ListBoxItem,
-  type PopoverProps,
-  Select,
-  SelectValue,
-} from 'react-aria-components';
+import { ListBox, ListBoxItem, Select, SelectValue } from 'react-aria-components';
+import type { PopoverProps } from 'react-aria-components';
 
-import { type InstanceChoice, useInstanceChoices } from './instances';
+import { useInstanceChoices } from './instances';
+import type { InstanceChoice } from './instances';
 import './assets/instances.css';
 
 export const InstanceOption: FC<{ choice: InstanceChoice }> = ({ choice }) => (

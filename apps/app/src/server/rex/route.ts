@@ -1,30 +1,31 @@
 import {
   REX_EVENTS,
-  type RexAction,
   RexActionSchema,
   RexBlockIdSchema,
-  type RexNewSession,
   RexNewSessionSchema,
   rexPaneKey,
-  type RexProgramEvent,
-  type RexRespond,
   RexRespondSchema,
   RexSessionIdSchema,
-  type RexStatus,
-  type RexStatusEvent,
+} from '@visor/shared/rex';
+import type {
+  RexAction,
+  RexNewSession,
+  RexProgramEvent,
+  RexRespond,
+  RexStatus,
+  RexStatusEvent,
 } from '@visor/shared/rex';
 import { TERMINAL_CHAT_EVENTS, TerminalChatKeyStepsSchema } from '@visor/shared/terminal-chat';
 import { TerminalInputSchema, TerminalSizeSchema } from '@visor/shared/terminals';
-import { type Context, Hono } from 'hono';
+import { Hono } from 'hono';
+import type { Context } from 'hono';
 
-import { type ApiEnv, jsonBody } from '~/lib/http/middleware.server';
-import { ownedEventStream, type StreamHooks } from '~/lib/http/response.server';
-import {
-  createTerminalChatService,
-  parseChatStreamQuery,
-  type TerminalChatService,
-  type TerminalChatStreamQuery,
-} from '~/server/terminal-chat/service';
+import { jsonBody } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { ownedEventStream } from '~/lib/http/response.server';
+import type { StreamHooks } from '~/lib/http/response.server';
+import { createTerminalChatService, parseChatStreamQuery } from '~/server/terminal-chat/service';
+import type { TerminalChatService, TerminalChatStreamQuery } from '~/server/terminal-chat/service';
 import type { AgentLaunch, AgentLauncher } from '~/server/terminals/agents';
 import { writeKeySteps } from '~/server/terminals/key-steps';
 
@@ -119,12 +120,13 @@ const withAgent = async (
 };
 
 const act = async (c: Context<ApiEnv>, uses: Uses, session: string, action: RexAction) => {
-  if (action.action === 'new-agent')
+  if (action.action === 'new-agent') {
     return withAgent(c, uses, action, (launch) => {
       if (!launch) throw new Error('Missing agent launch details.');
 
       return uses.rex.newAgent(session, action.block, launch);
     });
+  }
 
   try {
     return c.json(await uses.rex.act(session, action));
@@ -311,8 +313,9 @@ export const createRexRoutes = (
   new Hono<ApiEnv>()
     .basePath('/rex')
     .use('/sessions/:session/*', async (c, next) => {
-      if (!RexSessionIdSchema.safeParse(c.req.param('session')).success)
+      if (!RexSessionIdSchema.safeParse(c.req.param('session')).success) {
         return c.json({ error: 'Unknown Rex session.' }, 400);
+      }
 
       await next();
     })

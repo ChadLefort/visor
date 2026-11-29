@@ -8,17 +8,16 @@ import { join } from 'node:path';
 
 import {
   FRAME_API_PATH,
-  type FrameAlbum,
   FrameAlbumSchema,
-  type FrameEntityCatalog,
   FrameEntityCatalogSchema,
-  type FrameSettingsView,
   FrameSettingsViewSchema,
 } from '@visor/shared/frame';
+import type { FrameAlbum, FrameEntityCatalog, FrameSettingsView } from '@visor/shared/frame';
 import { FrameVacuumMapSchema } from '@visor/shared/frame-vacuum';
 import type { Page, Route } from 'playwright';
 
-import { type Demo, type Shot, visible } from './shot';
+import { visible } from './shot';
+import type { Demo, Shot } from './shot';
 
 const FRAME = join(import.meta.dirname, '../../frame');
 
@@ -39,8 +38,9 @@ type FrameShotData = {
 const parseShotData = (raw: Record<string, unknown>): FrameShotData => {
   const { sections, settings, catalog, albums } = raw;
 
-  if (typeof sections !== 'object' || sections === null || !Array.isArray(albums))
+  if (typeof sections !== 'object' || sections === null || !Array.isArray(albums)) {
     throw new Error("The frame's shot data has no sections or albums.");
+  }
 
   return {
     sections: Object.fromEntries(Object.entries(sections)),
@@ -60,7 +60,9 @@ export type FrameShots = {
 const run = async (command: string[], cwd: string) => {
   const child = Bun.spawn(command, { cwd, stdout: 'ignore', stderr: 'inherit' });
 
-  if ((await child.exited) !== 0) throw new Error(`${command.join(' ')} failed in ${cwd}.`);
+  if ((await child.exited) !== 0) {
+    throw new Error(`${command.join(' ')} failed in ${cwd}.`);
+  }
 };
 
 const readLine = async (stream: ReadableStream<Uint8Array>, pattern: RegExp) => {
@@ -74,7 +76,11 @@ const readLine = async (stream: ReadableStream<Uint8Array>, pattern: RegExp) => 
     if (match) {
       // Keeps reading so the server never blocks on a full pipe.
       void (async () => {
-        while (!(await reader.read()).done);
+        for (;;) {
+          if ((await reader.read()).done) {
+            break;
+          }
+        }
       })();
 
       return match;
@@ -82,7 +88,9 @@ const readLine = async (stream: ReadableStream<Uint8Array>, pattern: RegExp) => 
 
     const { done, value } = await reader.read();
 
-    if (done) throw new Error(`The frame's server stopped before it served:\n${seen}`);
+    if (done) {
+      throw new Error(`The frame's server stopped before it served:\n${seen}`);
+    }
 
     seen += decoder.decode(value, { stream: true });
   }
@@ -120,7 +128,9 @@ export const startFrameShots = async (now: string): Promise<FrameShots> => {
 };
 
 const shotsOf = (demo: Demo) => {
-  if (!demo.frame) throw new Error("This shot needs the frame's server, which isn't running.");
+  if (!demo.frame) {
+    throw new Error("This shot needs the frame's server, which isn't running.");
+  }
 
   return demo.frame;
 };
@@ -192,7 +202,9 @@ const chamberCamera = (photo: string) => {
       this.connectionState = 'connected';
       this.onconnectionstatechange?.();
 
-      if (track) this.ontrack?.({ track });
+      if (track) {
+        this.ontrack?.({ track });
+      }
     }
 
     async addIceCandidate() {}
@@ -268,7 +280,9 @@ const answerSettings = async (page: Page, { origin, data }: FrameShots) => {
       headers: { cookie: 'visor_owner=fixture-owner' },
     });
 
-    if (!photo.ok) throw new Error(`The frame's server answered ${photo.status} for a photo.`);
+    if (!photo.ok) {
+      throw new Error(`The frame's server answered ${photo.status} for a photo.`);
+    }
 
     await route.fulfill({
       status: photo.status,

@@ -1,10 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import {
-  type AuthenticationMetadata,
-  PASSWORD_LENGTH,
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
-} from '@visor/shared/auth';
+import { PASSWORD_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@visor/shared/auth';
+import type { AuthenticationMetadata } from '@visor/shared/auth';
 import { Button } from '@visor/ui/controls';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
 import { PasswordField } from '@visor/ui/PasswordField';

@@ -6,8 +6,8 @@ import {
   OidcConfigInputSchema,
   oidcDiscoveryUrl,
   oidcPreset,
-  type OidcPresetId,
 } from './oidc';
+import type { OidcPresetId } from './oidc';
 
 test('resolves known presets and falls back to custom for unknown ids', () => {
   for (const id of OIDC_PRESET_IDS) {

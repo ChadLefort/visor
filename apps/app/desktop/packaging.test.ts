@@ -25,8 +25,9 @@ const mac = process.platform === 'darwin';
 const directories: string[] = [];
 
 afterEach(async () => {
-  for (const directory of directories.splice(0))
+  for (const directory of directories.splice(0)) {
     await rm(directory, { recursive: true, force: true });
+  }
 });
 
 // clang takes a second or more, longer while the rest of the suite runs, so the launcher compiles
@@ -79,10 +80,11 @@ test('resource inventory rejects traversal, environment files, links and source 
     'app/.env.local',
     'app/.data/file',
     'app/.git/config',
-    'C:\\secret',
+    String.raw`C:\secret`,
     'app//file',
-  ])
+  ]) {
     expect(allowedResourcePath(path)).toBe(false);
+  }
 
   const root = await temporary();
 

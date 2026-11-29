@@ -5,13 +5,8 @@ import {
   EDITOR_KEYS,
   TEXT_OBJECT_KEYS,
 } from '@visor/editor/vim/editor-keys';
-import {
-  definition,
-  KEY_GROUPS,
-  keyActions,
-  type KeyGroup,
-  keyLabelOf,
-} from '@visor/shared/keybindings';
+import { definition, KEY_GROUPS, keyActions, keyLabelOf } from '@visor/shared/keybindings';
+import type { KeyGroup } from '@visor/shared/keybindings';
 import { IconButton, Modal } from '@visor/ui/controls';
 import { isMac, keysFor, useKeybindings } from '@visor/ui/keys/keymap';
 import { CodeXml, X } from 'lucide-react';

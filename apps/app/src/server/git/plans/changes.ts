@@ -7,7 +7,8 @@ import { refuseIgnored } from '~/server/code/files/code-access';
 import { hunkPatch } from '../diffs';
 import { tag } from '../reflog';
 import { readFilterOverrides } from '../run';
-import { type Kind, outcome, plan, type PlanContext, type Planner, plural, refusal } from './plan';
+import { outcome, plan, plural, refusal } from './plan';
+import type { Kind, PlanContext, Planner } from './plan';
 
 const MOVED = 'That change is no longer there. Refresh and try again.';
 
@@ -111,8 +112,9 @@ export const discard: Planner<Kind<'discard'>> = async (context, action) => {
       context.status.unstaged.some(
         (file) => file.path === selection.path && file.change === 'untracked',
       )
-    )
+    ) {
       return refusal(summary, 'Discard a file Git has never seen as a whole.');
+    }
 
     return applyHunk(context, 'discard', selection);
   }
@@ -153,8 +155,9 @@ export const discard: Planner<Kind<'discard'>> = async (context, action) => {
       }
 
       try {
-        if (untracked.length)
+        if (untracked.length) {
           await context.trash(untracked.map((path) => join(context.git.checkout, path)));
+        }
       } catch (error) {
         const output = error instanceof Error ? error.message : String(error);
 

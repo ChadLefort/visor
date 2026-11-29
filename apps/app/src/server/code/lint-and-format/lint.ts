@@ -6,7 +6,7 @@ import { LRUCache } from 'lru-cache';
 import { capture } from '~/server/processes/capture';
 import { safeEnvironment } from '~/server/processes/environment';
 
-const LINT_TIMEOUT_MS = 5_000;
+const LINT_TIMEOUT_MS = 5000;
 
 // Each pause in typing lints, and only asking whether a project has settings costs as much as that.
 const SETTINGS_MS = 60_000;

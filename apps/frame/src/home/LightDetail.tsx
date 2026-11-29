@@ -1,4 +1,5 @@
-import { FRAME_LIGHT_STEPS, type FrameEntity } from '@visor/shared/frame';
+import { FRAME_LIGHT_STEPS } from '@visor/shared/frame';
+import type { FrameEntity } from '@visor/shared/frame';
 import { bulbColor, shade, whitesFor } from '@visor/shared/frame-lights';
 
 import { useFrame } from '../data/store';

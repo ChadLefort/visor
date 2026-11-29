@@ -1,4 +1,5 @@
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import type { BeszelSettingsView, BeszelUpdate } from '@visor/shared/integrations/beszel';
 import type { DiscordSettingsView, DiscordUpdate } from '@visor/shared/integrations/discord';
 import type { GoogleSettingsView, GoogleUpdate } from '@visor/shared/integrations/google';

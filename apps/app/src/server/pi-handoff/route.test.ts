@@ -162,8 +162,9 @@ test('keeps the isolated policy on refused exports too', async () => {
   f.signOut();
   responses.push(await f.request());
 
-  for (const response of responses)
+  for (const response of responses) {
     expect(response.headers.get('content-security-policy')).toBe(
       "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
     );
+  }
 });

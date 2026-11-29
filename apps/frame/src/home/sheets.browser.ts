@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { DEFAULT_FRAME_LAYOUT, type FrameCard } from '@visor/shared/frame';
+import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame';
+import type { FrameCard } from '@visor/shared/frame';
 
 import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
 import { fixtureHome, fixtureSheetEntities } from '../testing/sections.fixture';

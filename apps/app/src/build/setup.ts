@@ -44,9 +44,9 @@ export const parseSetupArguments = (args: string[]): SetupOptions | 'help' => {
     if (flag === '--service') options.service = true;
     else if (flag === '--no-start') options.start = false;
     else if (flag === '--no-voice') options.voice = false;
-    else if (flag === '--hostname' && LOCAL_HOSTNAME.test(args[index + 1] ?? ''))
+    else if (flag === '--hostname' && LOCAL_HOSTNAME.test(args[index + 1] ?? '')) {
       options.hostname = args[++index] ?? options.hostname;
-    else throw new Error(`Unknown or invalid option ${flag}. Use --help.`);
+    } else throw new Error(`Unknown or invalid option ${flag}. Use --help.`);
   }
 
   return options;
@@ -143,9 +143,9 @@ const installVoice = async () => {
 
   const brew = Bun.which('brew', { PATH: VOICE_PATH });
 
-  if (missing.length && brew)
+  if (missing.length && brew) {
     await tryRun(`install ${missing.join(', ')}`, () => $`${brew} install ${missing}`);
-  else if (missing.length && process.platform === 'linux' && has('apt-get')) {
+  } else if (missing.length && process.platform === 'linux' && has('apt-get')) {
     const packages = missing.flatMap((name) => APT_PACKAGES[name] ?? []);
 
     await tryRun(
@@ -156,10 +156,11 @@ const installVoice = async () => {
 
   await installPiper();
 
-  if (!has('whisper-cli'))
+  if (!has('whisper-cli')) {
     console.log(
       '  Install whisper-cpp with Homebrew, or build whisper-cli from github.com/ggml-org/whisper.cpp, to hear voice messages.',
     );
+  }
 };
 
 // The prompts need this terminal, which Bun's shell doesn't hand over.
@@ -233,8 +234,9 @@ const installSystemdService = async ({ hostname, start }: SetupOptions) => {
   await $`systemctl --user enable visor.service`.quiet();
 
   // Without lingering, user services stop at logout and don't start at boot.
-  if ((await $`loginctl show-user ${user} -p Linger --value`.text()).trim() !== 'yes')
+  if ((await $`loginctl show-user ${user} -p Linger --value`.text()).trim() !== 'yes') {
     await $`sudo loginctl enable-linger ${user}`;
+  }
 
   if (start) await $`systemctl --user restart visor.service`;
 
@@ -260,8 +262,9 @@ const installLaunchAgent = async ({ hostname, start }: SetupOptions) => {
 const setup = async (options: SetupOptions) => {
   const platform = process.platform;
 
-  if (platform !== 'darwin' && platform !== 'linux')
+  if (platform !== 'darwin' && platform !== 'linux') {
     throw new Error('Setup supports macOS and Linux.');
+  }
 
   step('Installing dependencies');
   await $`${process.execPath} install --frozen-lockfile`.cwd(REPO);

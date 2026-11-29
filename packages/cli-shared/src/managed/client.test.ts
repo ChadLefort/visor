@@ -1,6 +1,7 @@
 import { describe, expect, it, mock } from 'bun:test';
 
-import { managedClient, ManagedFailure, type ManagedRunner, selectProvider } from './client';
+import { managedClient, ManagedFailure, selectProvider } from './client';
+import type { ManagedRunner } from './client';
 
 const docker = { ready: async () => true, workspaces: async () => [] };
 
@@ -29,7 +30,11 @@ describe('managedClient', () => {
       ok: true,
       result: {
         services: [
-          { service: 'astro-site', port: 54001, origin: 'http://proj-1.astro-site.repo.localhost' },
+          {
+            service: 'astro-site',
+            port: 54_001,
+            origin: 'http://proj-1.astro-site.repo.localhost',
+          },
         ],
         container: { project: 'pi-proj-1' },
       },

@@ -5,20 +5,13 @@ import { morph } from '@visor/ui/disclosure-motion';
 import { Bone, skeleton } from '@visor/ui/Skeleton';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Maximize2, Minimize2, Power, SquareTerminal, X } from 'lucide-react';
-import {
-  type CSSProperties,
-  type FC,
-  lazy,
-  type PointerEvent,
-  Suspense,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import type { CSSProperties, FC, PointerEvent } from 'react';
 
 import { ExpandedRail } from '~/web/shell/ExpandedNavigation';
 
-import { type ActiveTerminalChatHarness, shellRoutes } from './api';
+import { shellRoutes } from './api';
+import type { ActiveTerminalChatHarness } from './api';
 import { clampTerminalHeight, useTerminalHeight } from './height';
 import { TerminalChatView } from './TerminalChatView';
 import { useTerminalChatHarness } from './useTerminalChat';
@@ -76,8 +69,9 @@ const ResizeHandle: FC<ResizeHandleProps> = ({ height, onResize }) => {
         event.currentTarget.setPointerCapture(event.pointerId);
       }}
       onPointerMove={(event) => {
-        if (drag.current)
+        if (drag.current) {
           onResize(clampTerminalHeight(drag.current.height - (event.clientY - drag.current.y)));
+        }
       }}
       onPointerUp={end}
       onPointerCancel={end}

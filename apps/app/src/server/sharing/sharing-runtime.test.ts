@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { LanSharingCleanupError, type LanSharingResource, startLanSharing } from './sharing';
+import type { LanSharingResource, startLanSharing } from './sharing';
+import { LanSharingCleanupError } from './sharing';
 import { createSharingRuntime, parseSharingOptions, parseSharingStatus } from './sharing-runtime';
 
 const options = {

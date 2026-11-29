@@ -124,29 +124,36 @@ const stageProblem = (
 ): Omit<StageIssue, 'index'> | undefined => {
   const earlier = stages.slice(0, index);
 
-  if (earlier.some((other) => other.id === stage.id))
+  if (earlier.some((other) => other.id === stage.id)) {
     return { field: 'id', message: 'Give each stage its own id.' };
+  }
 
-  if (earlier.some((other) => other.name.toLowerCase() === stage.name.toLowerCase()))
+  if (earlier.some((other) => other.name.toLowerCase() === stage.name.toLowerCase())) {
     return { field: 'name', message: 'Another stage has this name.' };
+  }
 
-  if (stage.requiresPullRequest && stage.readOnly)
+  if (stage.requiresPullRequest && stage.readOnly) {
     return {
       field: 'requiresPullRequest',
       message: 'A read-only stage can’t open a pull request.',
     };
+  }
 
   // The guard refuses a Jira move in a read-only stage, so the workflow can't promise one there.
-  if (stage.movesJira && stage.readOnly)
+  if (stage.movesJira && stage.readOnly) {
     return { field: 'movesJira', message: 'A read-only stage can’t move Jira tickets.' };
+  }
 
   if (!uniqueOf(stage.returnsTo)) return { field: 'returnsTo', message: 'List each stage once.' };
 
-  if (!stage.returnsTo.every((id) => earlier.some((other) => other.id === id && reachable(other))))
+  if (
+    !stage.returnsTo.every((id) => earlier.some((other) => other.id === id && reachable(other)))
+  ) {
     return {
       field: 'returnsTo',
       message: 'A stage can only go back to an earlier stage that can change files.',
     };
+  }
 
   return undefined;
 };
@@ -163,42 +170,50 @@ const kindProblem = (
   if (stage.handsBackAfter !== undefined) {
     const after = stages.find((other) => other.id === stage.handsBackAfter);
 
-    if (stage.kind !== 'runs')
+    if (stage.kind !== 'runs') {
       return {
         field: 'handsBackAfter',
         message: 'Only a stage that starts runs says where a run hands back.',
       };
+    }
 
-    if (!after || after.lane)
+    if (!after || after.lane) {
       return {
         field: 'handsBackAfter',
         message: 'A run hands back after a stage outside the split lane.',
       };
+    }
 
     // A run's part goes back to the conversation that split the work, which publishes it once.
-    if (stages.slice(0, stages.indexOf(after) + 1).some((other) => !other.lane && publishes(other)))
+    if (
+      stages.slice(0, stages.indexOf(after) + 1).some((other) => !other.lane && publishes(other))
+    ) {
       return {
         field: 'handsBackAfter',
         message: 'A run hands back before any stage that opens a pull request or moves a ticket.',
       };
+    }
   }
 
   if (!stage.kind) return undefined;
 
-  if (!stage.lane)
+  if (!stage.lane) {
     return {
       field: 'kind',
       message: 'A stage that waits for Start or starts runs belongs in the split lane.',
     };
+  }
 
-  if (earlier.some((other) => other.kind === stage.kind))
+  if (earlier.some((other) => other.kind === stage.kind)) {
     return { field: 'kind', message: 'Another stage already does this.' };
+  }
 
-  if (stage.kind === 'runs' && !earlier.some((other) => other.kind === 'split'))
+  if (stage.kind === 'runs' && !earlier.some((other) => other.kind === 'split')) {
     return {
       field: 'kind',
       message: 'Starting runs needs a stage before it that waits for Start.',
     };
+  }
 
   return undefined;
 };
@@ -211,10 +226,11 @@ const laneProblem = (
   const first = stages.findIndex((other) => other.lane === 'split');
   const last = stages.findLastIndex((other) => other.lane === 'split');
 
-  if (!stage.lane)
+  if (!stage.lane) {
     return index > first && index < last
       ? { field: 'lane', message: 'Keep the split lane together: this stage sits inside it.' }
       : undefined;
+  }
 
   return index === first && !stages.some((other) => other.kind === 'runs')
     ? {
@@ -246,19 +262,21 @@ const stageIssues = (stages: readonly WorkflowStage[]): StageIssue[] => {
 
   const first = stages.findIndex((stage) => stage.enabled);
 
-  if (stages[first]?.skippable)
+  if (stages[first]?.skippable) {
     issues.push({
       index: first,
       field: 'skippable',
       message: 'The first stage that runs plans the work, so it can’t be left out.',
     });
+  }
 
-  if (stages[first]?.lane)
+  if (stages[first]?.lane) {
     issues.push({
       index: first,
       field: 'lane',
       message: 'The first stage that runs picks the lane, so it can’t sit in one.',
     });
+  }
 
   return issues;
 };
@@ -359,21 +377,23 @@ export const WorkflowsSchema = z.array(NamedWorkflowSchema).check(
     const id = takenIndex(workflows, 'id');
     const name = takenIndex(workflows, 'name');
 
-    if (id !== -1)
+    if (id !== -1) {
       context.issues.push({
         code: 'custom',
         message: 'Give each workflow its own id.',
         path: [id, 'id'],
         input: workflows[id]?.id,
       });
+    }
 
-    if (name !== -1)
+    if (name !== -1) {
       context.issues.push({
         code: 'custom',
         message: 'Another workflow has this name.',
         path: [name, 'name'],
         input: workflows[name]?.name,
       });
+    }
   }),
   z.refine(
     fitsSettings,
@@ -683,8 +703,9 @@ const fitted = (lane: readonly WorkflowStage[], stages: readonly WorkflowStage[]
 export const withSplitLane = (stages: WorkflowStage[]): WorkflowStage[] => {
   if (stages.some((stage) => stage.lane)) return stages;
 
-  if (stages.every((stage) => stage.readOnly))
+  if (stages.every((stage) => stage.readOnly)) {
     return [...stages, ...fitted(reportLane(stages.find((stage) => stage.enabled)?.id), stages)];
+  }
 
   const checks = stages.findIndex((stage, index) => index > 0 && stage.returnsTo.length > 0);
   const at = checks === -1 ? stages.length : checks;

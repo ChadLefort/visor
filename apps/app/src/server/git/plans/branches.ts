@@ -1,16 +1,8 @@
 import { DELETED, deletedRef, KEPT_MS, parseDeletedRef, tag, tagTime } from '../reflog';
 import { checkedOutElsewhere } from '../refs';
 import { READ_TIMEOUT_MS } from '../run';
-import {
-  commitLines,
-  type Kind,
-  localBranch,
-  outcome,
-  plan,
-  type PlanContext,
-  type Planner,
-  refusal,
-} from './plan';
+import { commitLines, localBranch, outcome, plan, refusal } from './plan';
+import type { Kind, PlanContext, Planner } from './plan';
 
 export const branchCreate: Planner<Kind<'branch-create'>> = async (context, { name, at }) => {
   const { git } = context;
@@ -20,8 +12,9 @@ export const branchCreate: Planner<Kind<'branch-create'>> = async (context, { na
 
   if (!valid.ok || name.startsWith('-')) return refusal(summary, `${name} can't be a branch name.`);
 
-  if (localBranch(context.refs, name))
+  if (localBranch(context.refs, name)) {
     return refusal(summary, `There's already a branch called ${name}.`);
+  }
 
   if (!commit) return refusal(summary, `There's nothing called ${at}.`);
 
@@ -49,8 +42,9 @@ const pruneDeleted = async ({ git }: PlanContext) => {
   for (const marker of markers) {
     const parsed = parseDeletedRef(marker);
 
-    if (parsed && Date.now() - tagTime(parsed.id) > KEPT_MS)
+    if (parsed && Date.now() - tagTime(parsed.id) > KEPT_MS) {
       await git.run(['update-ref', '-d', marker], { timeout: READ_TIMEOUT_MS });
+    }
   }
 };
 

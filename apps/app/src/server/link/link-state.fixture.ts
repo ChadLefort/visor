@@ -4,7 +4,8 @@ import { createSerial } from '~/server/runtime/serialize';
 import { savedConfig } from './config';
 import { sealGroup } from './group-document';
 import type { LinkService } from './service';
-import { createNonces, newSigningKeys, signedHeaders, type SigningKeys } from './signing';
+import { createNonces, newSigningKeys, signedHeaders } from './signing';
+import type { SigningKeys } from './signing';
 import type { LinkState } from './trade';
 
 export const LOCAL = 'https://local.example';

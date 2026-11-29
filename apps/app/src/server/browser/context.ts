@@ -1,10 +1,12 @@
 import type { Context } from '@earendil-works/chord/context';
-import { type ConversationId, defineDoc, type ToolExecutionApi } from '@earendil-works/pi-durable';
+import { defineDoc } from '@earendil-works/pi-durable';
+import type { ConversationId, ToolExecutionApi } from '@earendil-works/pi-durable';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { readOwner } from '~/server/workflow/documents';
 
-import { browserDebuggerUrl, type Cdp, connect, endpointUrl, metadata, record } from './cdp';
+import { browserDebuggerUrl, connect, endpointUrl, metadata, record } from './cdp';
+import type { Cdp } from './cdp';
 
 /** No `contextId` means the pages sit in Chrome's own profile, where sign-ins persist. */
 type ChromeContext = { endpoint: string; contextId?: string; pageIds: string[] };
@@ -17,13 +19,14 @@ const ChromeContextDoc = defineDoc<{ context?: ChromeContext }>({
 });
 
 const id = (value: unknown) => {
-  if (typeof value !== 'string' || !/^[a-zA-Z0-9_-]{1,200}$/.test(value))
+  if (typeof value !== 'string' || !/^[a-zA-Z0-9_-]{1,200}$/.test(value)) {
     throw new Error('Invalid Chrome context or target identifier.');
+  }
 
   return value;
 };
 
-const signal = (context: Context) => context.abortSignal ?? AbortSignal.timeout(10000);
+const signal = (context: Context) => context.abortSignal ?? AbortSignal.timeout(10_000);
 
 const browser = async (endpoint: string | undefined, context: Context) => {
   if (!endpoint) throw new Error('Configure the local Chrome endpoint before opening a page.');
@@ -31,8 +34,9 @@ const browser = async (endpoint: string | undefined, context: Context) => {
   const url = endpointUrl(endpoint);
   const version = record(await metadata(url, signal(context), '/json/version'));
 
-  if (typeof version.webSocketDebuggerUrl !== 'string')
+  if (typeof version.webSocketDebuggerUrl !== 'string') {
     throw new Error('Chrome browser debugger URL is missing.');
+  }
 
   return {
     endpoint: url.origin,
@@ -74,8 +78,9 @@ const release = async (cdp: Cdp, place: ChromeContext, pageIds = place.pageIds) 
     return;
   }
 
-  if ((await contexts(cdp)).includes(place.contextId))
+  if ((await contexts(cdp)).includes(place.contextId)) {
     await cdp.send('Target.disposeBrowserContext', { browserContextId: place.contextId });
+  }
 };
 
 // A shared page opens in Chrome's own profile, so a general chat keeps the owner's sign-ins.
@@ -85,17 +90,19 @@ const placeFor = async (
   current: ChromeContext | undefined,
   shared: boolean,
 ): Promise<ChromeContext> => {
-  if (shared)
+  if (shared) {
     return current?.endpoint === endpoint && !current.contextId
       ? current
       : { endpoint, pageIds: [] };
+  }
 
   if (
     current?.endpoint === endpoint &&
     current.contextId &&
     (await contexts(cdp)).includes(current.contextId)
-  )
+  ) {
     return current;
+  }
 
   const created = record(await cdp.send('Target.createBrowserContext', { disposeOnDetach: false }));
 
@@ -122,8 +129,9 @@ const settlePlace = (
       recorded?.endpoint === found.endpoint &&
       !recorded.contextId === !found.contextId &&
       (samePlace(recorded, found) || !samePlace(recorded, previous))
-    )
+    ) {
       return { place: recorded, left: samePlace(recorded, found) ? undefined : found };
+    }
 
     doc.context = found;
 

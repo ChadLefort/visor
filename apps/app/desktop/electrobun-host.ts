@@ -20,20 +20,12 @@ import { installedEditors, launchEditor } from '../src/desktop/editor-launch';
 import { desktopEditorPreload } from '../src/desktop/editor-preload';
 import type { DesktopHost } from '../src/desktop/host';
 import { createDesktopInteractions } from '../src/desktop/interaction-host';
-import {
-  type DesktopBridgeTokens,
-  desktopInteractionPreload,
-  desktopMenuDelivery,
-} from '../src/desktop/interaction-preload';
-import { type DesktopFrameButtons, FRAME_BUTTONS } from '../src/desktop/interactions';
-import {
-  desktopMenu,
-  type DesktopMenuAction,
-  HOST_ACTIONS,
-  menuAction,
-  menuInstance,
-  type MenuKeys,
-} from '../src/desktop/menu';
+import { desktopInteractionPreload, desktopMenuDelivery } from '../src/desktop/interaction-preload';
+import type { DesktopBridgeTokens } from '../src/desktop/interaction-preload';
+import { FRAME_BUTTONS } from '../src/desktop/interactions';
+import type { DesktopFrameButtons } from '../src/desktop/interactions';
+import { desktopMenu, HOST_ACTIONS, menuAction, menuInstance } from '../src/desktop/menu';
+import type { DesktopMenuAction, MenuKeys } from '../src/desktop/menu';
 import {
   classifyNavigation,
   launchNavigationRules,

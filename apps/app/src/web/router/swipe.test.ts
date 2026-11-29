@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { type Swipe, SWIPE_DISTANCE, swipeProgress, swipeStep } from './swipe';
+import { SWIPE_DISTANCE, swipeProgress, swipeStep } from './swipe';
+import type { Swipe } from './swipe';
 
 const run = (events: [number, number][], scrollsTowards = false) => {
   let swipe: Swipe | undefined;

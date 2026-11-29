@@ -1,8 +1,9 @@
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
-import { type ArchivedPage, type ArchivedQuery, matchesConversation } from '@visor/shared/archive';
+import { matchesConversation } from '@visor/shared/archive';
+import type { ArchivedPage, ArchivedQuery } from '@visor/shared/archive';
 import { chatTickets } from '@visor/shared/chats';
 import { withCompletionView } from '@visor/shared/completion-views';
-import { type Project } from '@visor/shared/types';
+import type { Project } from '@visor/shared/types';
 
 import { readArchiveMarks } from '~/server/archive/archive';
 import { readSurfaceReplies, withSurfaceReply } from '~/server/chats/surface-replies';
@@ -10,7 +11,8 @@ import { readTickets } from '~/server/conversations/tickets';
 import { ownerView } from '~/server/dashboard/board';
 import { readCompletionViews } from '~/server/notices/cleared';
 import type { FeatureContext } from '~/server/runtime/feature-context';
-import { BoardDoc, ItemDoc, type StoredItem, ticketId } from '~/server/workflow/documents';
+import { BoardDoc, ItemDoc, ticketId } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 import { pullRequestsOf } from '~/server/workflow/pulls';
 import type { ReadWorkflows } from '~/server/workflow/transitions';
 

@@ -7,10 +7,12 @@ import { Spinner } from '@visor/cli-shared/components/Spinner';
 import type { DevWorktree, Stage } from '@visor/cli-shared/features/dev-containers/dev-containers';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
 import type { Failure } from '@visor/cli-shared/managed/containers/failure';
-import { type CliColors, useHex } from '@visor/cli-shared/theme/colors';
+import { useHex } from '@visor/cli-shared/theme/colors';
+import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { ManagedEndpoint } from '@visor/shared/managed-services';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 
 type Hint = { key: string; label: string };
 

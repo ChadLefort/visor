@@ -1,6 +1,7 @@
 import type { KeyAction } from '@visor/shared/keybindings';
 
-import { createKeyReader, isModifierOnly, type KeyPress } from '../keys/keymap';
+import { createKeyReader, isModifierOnly } from '../keys/keymap';
+import type { KeyPress } from '../keys/keymap';
 
 export type Motion =
   | 'down'

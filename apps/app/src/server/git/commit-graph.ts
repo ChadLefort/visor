@@ -26,8 +26,9 @@ const write = async (git: Git, repository: string) => {
   });
 
   if (result.ok) logger.debug('Wrote a commit-graph for {repository}', { repository });
-  else
+  else {
     logger.debug('No commit-graph for {repository}: {error}', { repository, error: result.stderr });
+  }
 };
 
 export const createCommitGraph = () => {
@@ -46,8 +47,9 @@ export const createCommitGraph = () => {
     const present = (await exists(single)) || (await exists(chain));
 
     // Re-check synchronously after awaits so two concurrent starts can't both take the slot.
-    if (writing || present || now - (started.get(repository) ?? -Infinity) < DAY_MS)
+    if (writing || present || now - (started.get(repository) ?? -Infinity) < DAY_MS) {
       return undefined;
+    }
 
     started.set(repository, now);
 

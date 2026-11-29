@@ -1,7 +1,8 @@
 import { useId } from 'react';
 import { useStore } from 'zustand';
 
-import { layout, type LayoutFold, setFold } from './layout';
+import { layout, setFold } from './layout';
+import type { LayoutFold } from './layout';
 
 export const useSectionFold = (fold: LayoutFold) => {
   const collapsed = useStore(layout, (state) => state[fold]);

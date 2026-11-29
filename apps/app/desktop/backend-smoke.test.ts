@@ -10,8 +10,9 @@ import { eventually } from '@visor/testing/eventually.fixture';
 const directories: string[] = [];
 
 afterEach(async () => {
-  for (const directory of directories.splice(0))
+  for (const directory of directories.splice(0)) {
     await rm(directory, { recursive: true, force: true });
+  }
 });
 
 const alive = (pid: number) => {

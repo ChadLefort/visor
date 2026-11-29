@@ -1,11 +1,7 @@
 import * as z from 'zod/mini';
 
-import {
-  type InstanceColor,
-  InstanceColorSchema,
-  type InstanceIcon,
-  InstanceIconSchema,
-} from './instances';
+import { InstanceColorSchema, InstanceIconSchema } from './instances';
+import type { InstanceColor, InstanceIcon } from './instances';
 import { MAX_MESSAGE_LENGTH } from './messages';
 import {
   CHAT_ORIGINS,

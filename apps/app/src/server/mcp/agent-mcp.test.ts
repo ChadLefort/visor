@@ -4,10 +4,12 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
 
-import { createAgentMcp, type McpTool } from './agent-mcp';
+import { createAgentMcp } from './agent-mcp';
+import type { McpTool } from './agent-mcp';
 import { createMemoryMcpClientRows } from './client-rows';
 import { createMcpRoute } from './route';
-import { createMcpTokens, type McpIdentity } from './tokens';
+import { createMcpTokens } from './tokens';
+import type { McpIdentity } from './tokens';
 
 const tool = (name: string, run: McpTool['run']): McpTool => ({
   name,
@@ -210,7 +212,7 @@ it('asks every caller for a token, on this machine as anywhere else', async () =
   }
 
   // Only POST is answered, the same with a token or without, so no client is asked for one there.
-  for (const authorization of [`Bearer ${token}`, undefined])
+  for (const authorization of [`Bearer ${token}`, undefined]) {
     expect(
       (
         await app.route.request(
@@ -220,6 +222,7 @@ it('asks every caller for a token, on this machine as anywhere else', async () =
         )
       ).status,
     ).toBe(405);
+  }
 
   await app.tokens.clients.revoke('Claude Code');
   app.tokens.closeChat(chat);

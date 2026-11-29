@@ -1,32 +1,36 @@
 import { Check, Copy, RefreshCw } from 'lucide-react';
-import { type FC, type ReactNode, type Ref, use } from 'react';
+import { use } from 'react';
+import type { FC, ReactNode, Ref } from 'react';
 import {
   Button as AriaButton,
-  type ButtonProps,
   Input as AriaInput,
-  type InputProps,
   Modal as AriaModal,
-  type ModalOverlayProps,
   Radio,
-  type RadioProps,
   SelectionIndicator,
   Tab,
-  type TabProps,
   TextArea as AriaTextArea,
-  type TextAreaProps,
   ToggleButton,
-  type ToggleButtonProps,
   Tooltip as AriaTooltip,
-  type TooltipProps,
   TooltipTrigger as AriaTooltipTrigger,
-  type TooltipTriggerComponentProps,
+} from 'react-aria-components';
+import type {
+  ButtonProps,
+  InputProps,
+  ModalOverlayProps,
+  RadioProps,
+  TabProps,
+  TextAreaProps,
+  ToggleButtonProps,
+  TooltipProps,
+  TooltipTriggerComponentProps,
 } from 'react-aria-components';
 
 import './assets/tooltip.css';
 
 import { TooltipInset } from './tooltip-inset';
 import { useCopy } from './useCopy';
-import { type TextFieldVim, useTextFieldVim } from './vim/useTextFieldVim';
+import { useTextFieldVim } from './vim/useTextFieldVim';
+import type { TextFieldVim } from './vim/useTextFieldVim';
 
 export const Button: FC<ButtonProps & { ref?: Ref<HTMLButtonElement> }> = (props) => (
   <AriaButton {...props} />

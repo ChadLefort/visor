@@ -131,8 +131,9 @@ const cachedHomeInfo = (
       cachedInfo.url === url &&
       cachedInfo.token === token &&
       cachedInfo.expiresAt > now
-    )
+    ) {
       return cachedInfo.promise;
+    }
 
     const promise = read().catch((error: unknown) => {
       if (cachedInfo?.promise === promise) cachedInfo = undefined;

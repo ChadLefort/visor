@@ -165,8 +165,9 @@ const clear = (place: XYPosition, taken: ReadonlyMap<string, XYPosition>, tries:
 
   const crowded = (at: XYPosition) => [...taken.values()].some((each) => overlaps(each, at));
 
-  for (let tried = 0; tried <= tries && crowded(free); tried++)
+  for (let tried = 0; tried <= tries && crowded(free); tried++) {
     free = { x: free.x, y: free.y + ROW };
+  }
 
   return free;
 };

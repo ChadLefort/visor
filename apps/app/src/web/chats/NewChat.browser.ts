@@ -1,13 +1,8 @@
 import { join } from 'node:path';
 
 import type { Page } from '@playwright/test';
-import {
-  expect,
-  fakeBackend,
-  type OpenFixture,
-  sheetSettled,
-  test,
-} from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { fixtureEvent } from '~/web/calendar/event.fixture';
 
@@ -213,7 +208,7 @@ const fakeNewChatBackend = (
 
     if (response) return response;
 
-    if (new URL(request.url).pathname === '/api/events')
+    if (new URL(request.url).pathname === '/api/events') {
       return new Response(
         new ReadableStream({
           start(controller) {
@@ -222,6 +217,7 @@ const fakeNewChatBackend = (
         }),
         { headers: { 'content-type': 'text/event-stream' } },
       );
+    }
 
     return Response.json({ error: 'No live APIs in this fixture' }, { status: 503 });
   });
@@ -292,7 +288,7 @@ const composerBox = (page: Page) =>
 test.describe('on a phone, while the model and limits load', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  for (const near of [true, false])
+  for (const near of [true, false]) {
     test(`the composer holds its size from the first paint${near ? ' with the account near its limit' : ''}`, async ({
       page,
       openFixture,
@@ -313,6 +309,7 @@ test.describe('on a phone, while the model and limits load', () => {
       );
       expect(await composerBox(page)).toEqual(loading);
     });
+  }
 });
 
 const PLAN = 'todo-12345678-1234-4234-8234-123456789abc';
@@ -343,8 +340,9 @@ test('shows the todo or event a chat starts from in the Link row, sends it, and 
   await fakeNewChatBackend(page, async (request) => {
     const path = new URL(request.url).pathname;
 
-    if (path === `/api/calendar/event-${id}`)
+    if (path === `/api/calendar/event-${id}`) {
       return Response.json({ ...fixtureEvent, id: `event-${id}`, title: 'Plan the release' });
+    }
 
     if (path === '/api/chats' && request.method === 'POST') {
       posted.push(await request.json());
@@ -409,11 +407,11 @@ const linkTicket = async (page: Page, key: string, phone: boolean) => {
   await (phone ? item.tap() : item.click());
   await expect(linkChip(page, `Jira ticket ${key}`)).toBeVisible();
 
-  if (phone)
+  if (phone) {
     await page
       .getByRole('button', { name: 'Close link a todo, event, ticket or pull request' })
       .tap();
-  else {
+  } else {
     await page.getByRole('searchbox').fill('');
     await page.keyboard.press('Escape');
   }
@@ -553,9 +551,11 @@ const watchPupil = () => {
 
   Object.assign(globalThis, { pupilLooks: before });
   new MutationObserver((records) => {
-    for (const { target, oldValue } of records)
-      if (target instanceof Element && target.matches('.new-chat-mark .mascot-pupil'))
+    for (const { target, oldValue } of records) {
+      if (target instanceof Element && target.matches('.new-chat-mark .mascot-pupil')) {
         before.push(oldValue);
+      }
+    }
   }).observe(document, { subtree: true, attributeFilter: ['transform'], attributeOldValue: true });
 };
 
@@ -725,16 +725,18 @@ const fakeProjectChat = async (page: Page) => {
       return Response.json({ login: 'owner', authored: [PULL], reviewing: [] });
     }
 
-    if (path === '/api/github/pulls/acme/example-project/1329')
+    if (path === '/api/github/pulls/acme/example-project/1329') {
       return Response.json({ pull: PULL });
+    }
 
-    if (path === '/api/jira/issues/PROJ-5334')
+    if (path === '/api/jira/issues/PROJ-5334') {
       return Response.json({
         key: 'PROJ-5334',
         status: 'In Review',
         statusCategory: 'indeterminate',
         url: 'https://jira.example/browse/PROJ-5334',
       });
+    }
 
     if (path === '/api/chats' && request.method === 'POST') {
       posted.push(await request.json());
@@ -857,8 +859,9 @@ test.describe('the folder on a phone', () => {
 
     for (const height of await rows.evaluateAll((items) =>
       items.map((item) => item.getBoundingClientRect().height),
-    ))
+    )) {
       expect(height).toBeGreaterThanOrEqual(48);
+    }
 
     await screenshot(page, 'links-where-sheet-phone');
     await rows.filter({ hasText: 'PROJ-5334-settings-update' }).tap();
@@ -882,7 +885,7 @@ test.describe('choosing a folder outside projects', () => {
   for (const [width, height] of [
     [1280, 900],
     [390, 844],
-  ] as const)
+  ] as const) {
     test(`types a path with suggestions under home at ${width}px`, async ({
       page,
       openFixture,
@@ -892,7 +895,7 @@ test.describe('choosing a folder outside projects', () => {
       await fakeNewChatBackend(page, async (request) => {
         const url = new URL(request.url);
 
-        if (url.pathname === '/api/folders')
+        if (url.pathname === '/api/folders') {
           return Response.json(
             url.searchParams.get('q')?.startsWith('~/ho')
               ? [{ path: '/home/owner/homelab', label: '~/homelab' }]
@@ -901,9 +904,11 @@ test.describe('choosing a folder outside projects', () => {
                   { path: '/home/owner/notes', label: '~/notes' },
                 ],
           );
+        }
 
-        if (url.pathname === '/api/folders/check')
+        if (url.pathname === '/api/folders/check') {
           return Response.json({ path: '/home/owner/homelab' });
+        }
 
         if (url.pathname === '/api/chats' && request.method === 'POST') {
           posted.push(await request.json());
@@ -941,6 +946,7 @@ test.describe('choosing a folder outside projects', () => {
         expect.objectContaining({ folder: '/home/owner/homelab', mode: 'folder' }),
       ]);
     });
+  }
 
   test('Enter takes the typed path, with no suggestion left over from shorter text', async ({
     page,
@@ -951,7 +957,7 @@ test.describe('choosing a folder outside projects', () => {
     await fakeNewChatBackend(page, async (request) => {
       const url = new URL(request.url);
 
-      if (url.pathname === '/api/folders')
+      if (url.pathname === '/api/folders') {
         return Response.json(
           {
             '~/': [
@@ -963,6 +969,7 @@ test.describe('choosing a folder outside projects', () => {
             ],
           }[url.searchParams.get('q') ?? ''] ?? [],
         );
+      }
 
       if (url.pathname === '/api/folders/check') {
         checked.push(url.searchParams.get('path') ?? '');

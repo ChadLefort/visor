@@ -1,4 +1,5 @@
-import { type Todo, todoSeries } from '@visor/shared/todo-list';
+import { todoSeries } from '@visor/shared/todo-list';
+import type { Todo } from '@visor/shared/todo-list';
 import type { FC } from 'react';
 
 import { AgentRow } from '~/web/planning/AgentRow';

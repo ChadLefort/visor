@@ -33,15 +33,17 @@ export const sentryCli = async (
     return { ok: exitCode === 0, output };
   };
 
-  if (!(await run(['auth', 'status'])).ok)
+  if (!(await run(['auth', 'status'])).ok) {
     return refuse("the sentry CLI isn't signed in (sentry auth login).");
+  }
 
   return run;
 };
 
 export const removeSourceMaps = async (directory: string) => {
-  for (const entry of await readdir(directory, { recursive: true }))
+  for (const entry of await readdir(directory, { recursive: true })) {
     if (entry.endsWith('.map')) await rm(join(directory, entry), { force: true });
+  }
 };
 
 export const uploadSourceMaps = async (
@@ -68,10 +70,11 @@ export const uploadSourceMaps = async (
     ]) {
       const { ok, output } = await run(args);
 
-      if (!ok)
+      if (!ok) {
         return refuse(
           `sentry ${args.slice(0, 2).join(' ')} failed. ${output.trim().split('\n').at(-1) ?? ''}`,
         );
+      }
     }
 
     say(`Uploaded source maps to Sentry for ${release}.`);

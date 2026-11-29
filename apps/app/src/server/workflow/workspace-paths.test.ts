@@ -36,13 +36,15 @@ test('the executing environment confines normalized tool paths and resolved link
     ({ name }) => name === 'write',
   )!;
 
-  for (const path of ['/etc/pi-test', '@escape/pi-test', 'file:///etc/pi-test'])
+  for (const path of ['/etc/pi-test', '@escape/pi-test', 'file:///etc/pi-test']) {
     await expect(
       write.execute({ path, content: 'blocked' } as never, api, BACKGROUND_CONTEXT),
     ).rejects.toThrow('Edits stay in the worktree');
+  }
 
-  for (const path of ['@local.txt', `file://${workspace}/url.txt`, join(root, 'scratch.txt')])
+  for (const path of ['@local.txt', `file://${workspace}/url.txt`, join(root, 'scratch.txt')]) {
     await write.execute({ path, content: 'allowed' } as never, api, BACKGROUND_CONTEXT);
+  }
 
   expect(await Bun.file(join(workspace, 'local.txt')).text()).toBe('allowed');
   expect(await Bun.file(join(root, 'scratch.txt')).text()).toBe('allowed');

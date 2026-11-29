@@ -20,28 +20,32 @@ const indexOf = (bytes: Uint8Array, needle: Uint8Array, from = 0) => {
     let at = bytes.indexOf(needle[0] ?? 0, from);
     at !== -1;
     at = bytes.indexOf(needle[0] ?? 0, at + 1)
-  )
+  ) {
     if (needle.every((byte, offset) => bytes[at + offset] === byte)) return at;
+  }
 
   return -1;
 };
 
 // How much of the end of bytes could be the start of the marker, which the next chunk may finish.
 const partialTail = (bytes: Uint8Array, marker: Uint8Array) => {
-  for (let length = Math.min(marker.length - 1, bytes.length); length > 0; length--)
+  for (let length = Math.min(marker.length - 1, bytes.length); length > 0; length--) {
     if (
       marker
         .subarray(0, length)
         .every((byte, offset) => bytes[bytes.length - length + offset] === byte)
-    )
+    ) {
       return length;
+    }
+  }
 
   return 0;
 };
 
 const terminator = (bytes: Uint8Array, from: number) => {
-  for (let at = bytes.indexOf(ESC, from); at !== -1; at = bytes.indexOf(ESC, at + 1))
+  for (let at = bytes.indexOf(ESC, from); at !== -1; at = bytes.indexOf(ESC, at + 1)) {
     if (bytes[at + 1] === BACKSLASH) return at;
+  }
 
   return -1;
 };

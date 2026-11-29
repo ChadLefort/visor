@@ -19,7 +19,8 @@ import {
   createAuthMiddleware,
   getOAuthState,
 } from 'better-auth/api';
-import { betterAuth, type BetterAuthOptions } from 'better-auth/minimal';
+import { betterAuth } from 'better-auth/minimal';
+import type { BetterAuthOptions } from 'better-auth/minimal';
 import { eq } from 'drizzle-orm';
 
 import type { OwnedStore } from '~/server/database/owned-store';
@@ -28,7 +29,8 @@ import { session as sessionTable, sessionContext } from '~/server/database/schem
 
 import { applyRememberMeHook } from './cookie-utils';
 import { baseAuthOptions } from './engine-options';
-import { OIDC_PROVIDER_ID, type OidcStore, type StoredOidcConfig } from './oidc-store';
+import { OIDC_PROVIDER_ID } from './oidc-store';
+import type { OidcStore, StoredOidcConfig } from './oidc-store';
 import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
 
 const GITHUB_FETCH_TIMEOUT_MS = 10_000;
@@ -259,8 +261,9 @@ const beforeOidcAccountCreate =
       !(await readFlow())?.isLink ||
       account.userId !== input.ownerId ||
       account.providerId !== OIDC_PROVIDER_ID
-    )
+    ) {
       throw new APIError('FORBIDDEN');
+    }
 
     assertSavedIssuer(config, ctx);
 
@@ -285,8 +288,9 @@ const beforeOidcSessionCreate =
       session.userId !== input.ownerId ||
       !current.enabled ||
       !current.linked
-    )
+    ) {
       throw new APIError('UNAUTHORIZED');
+    }
 
     assertSavedIssuer(config, ctx);
 
@@ -453,8 +457,9 @@ const finalizeCallbackResponse = async (
     return response;
   }
 
-  if (state.flow?.mobileCodeChallenge)
+  if (state.flow?.mobileCodeChallenge) {
     return finalizeMobileCallback(input, state, state.flow.mobileCodeChallenge, response, runDb);
+  }
 
   return response;
 };
@@ -481,8 +486,9 @@ const createOidcEngineLoader = (
     if (
       oidcPreset(snapshot.config.preset).protocol === 'oidc' &&
       !isIssuerUrlAllowed(snapshot.config.issuerUrl)
-    )
+    ) {
       return null;
+    }
 
     if (cached?.revision !== snapshot.revision || cached.origin !== publicOrigin) {
       const entry = {

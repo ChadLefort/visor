@@ -3,27 +3,26 @@ import { createHash } from 'node:crypto';
 import { defineDoc, defineTask } from '@earendil-works/pi-durable';
 import {
   LINK_CHAT_PATH,
-  type LinkedChat,
-  type LinkedChatRequest,
   LinkedChatRequestSchema,
   LinkedChatSchema,
-  type LinkedReport,
   LinkedReportSchema,
-  type LinkMember,
 } from '@visor/shared/link';
+import type { LinkedChat, LinkedChatRequest, LinkedReport, LinkMember } from '@visor/shared/link';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
 import { parseRequest, RequestError, WorkflowControlError } from '@visor/shared/responses';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import type { LinkedWaiting, Ticket } from '@visor/shared/types';
 
 import type { IdleChatWait } from '~/server/chats/read-turn';
-import { type ChatTurn, turnFinished } from '~/server/chats/turn';
+import { turnFinished } from '~/server/chats/turn';
+import type { ChatTurn } from '~/server/chats/turn';
 import { lastAssistantText, pendingQuestion } from '~/server/chats/turn-end';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { abortTask } from '~/server/runtime/harness';
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
 
-import { linkedFromOf, type LinkedFromService } from './linked-from';
+import { linkedFromOf } from './linked-from';
+import type { LinkedFromService } from './linked-from';
 import type { RemoteChats } from './remote-chats';
 import type { StartChat, StartChatOn } from './start-chat-tool';
 import { clip } from './text';
@@ -115,8 +114,9 @@ export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDe
             await send(to.url, report);
           } catch (error) {
             // The instance that asked refused it, so retrying can't help.
-            if (error instanceof RequestError && error.code !== 'unavailable')
+            if (error instanceof RequestError && error.code !== 'unavailable') {
               return finish('rejected');
+            }
 
             return runtime.sleepUntil(now + RETRY_MS, checkpoint, context);
           }
@@ -130,7 +130,7 @@ export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDe
 
         // Removed here: the conversation that asked hears it's gone, so nothing there waits on it,
         // then there's nothing left to report. Any other failure looks again later.
-        if (turn === null)
+        if (turn === null) {
           return sendOr(
             {
               origin: to.key,
@@ -141,6 +141,7 @@ export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDe
             },
             () => finish('removed'),
           );
+        }
 
         if (!turn) return runtime.sleepUntil(now + RETRY_MS, checkpoint, context);
 
@@ -152,8 +153,9 @@ export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDe
           return runtime.sleepUntil(runtime.now() + (idle ? POLL_MS : 0), checkpoint, context);
         }
 
-        if (state === checkpoint.reported)
+        if (state === checkpoint.reported) {
           return runtime.sleepUntil(now + IDLE_POLL_MS, checkpoint, context);
+        }
 
         const waiting = waitingOf(turn);
 
@@ -242,7 +244,7 @@ const reportMessage = (
   round: readonly string[] | undefined,
 ): LinkedReportMessage => {
   const url = `${caller.url}/chat/${chat.key}`;
-  const summary = chat.summary.replace(/\s+/g, ' ');
+  const summary = chat.summary.replaceAll(/\s+/g, ' ');
   const lead = `The chat you handed ${caller.name}, "${summary}" (${url}), reports below.`;
 
   return {
@@ -258,21 +260,23 @@ const startOnWith =
   async (name, request) => {
     const instance = link().other(name);
 
-    if (!instance)
+    if (!instance) {
       throw new WorkflowControlError(
         'invalid-request',
         `${name} isn't a linked instance. Link it in Settings, Instances first.`,
       );
+    }
 
     const chat = LinkedChatSchema.safeParse(
       await link().ask(instance.url, LINK_CHAT_PATH, request),
     );
 
-    if (!chat.success)
+    if (!chat.success) {
       throw new WorkflowControlError(
         'unavailable',
         `${instance.name} didn't ${request.continue ? 'carry on' : 'start'} the chat.`,
       );
+    }
 
     await remote.record(request.origin.key, {
       url: instance.url,

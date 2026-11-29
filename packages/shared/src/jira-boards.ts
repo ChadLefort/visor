@@ -3,14 +3,11 @@ import * as z from 'zod/mini';
 import {
   boardColumns,
   JIRA_STAGES,
-  type JiraBoard,
   JiraBoardIdSchema,
   JiraBoardSchema,
-  type JiraMapping,
-  type JiraStage,
-  type JiraStatusCategory,
   JiraStatusIdSchema,
 } from './jira-panel';
+import type { JiraBoard, JiraMapping, JiraStage, JiraStatusCategory } from './jira-panel';
 
 export const JiraBoardSummarySchema = z.object({
   id: JiraBoardIdSchema,
@@ -150,8 +147,9 @@ export const reconcileBoard = (read: JiraBoardRead, saved?: JiraBoard): JiraBoar
     ...(backlog ? { backlog } : {}),
   };
 
-  if (saved)
+  if (saved) {
     return { board: { ...base, columns: columnsOf(read), stages: saved.stages }, unsure: [] };
+  }
 
   const guesses = keepOrder(
     statuses.map((status) => ({ id: status.id, ...guessStage(status.name, status.category) })),
@@ -206,8 +204,9 @@ export const boardWarnings = (board: JiraBoard): BoardWarning[] => {
   const covered = new Set<JiraMapping>();
   const lost = new Set<JiraMapping>();
 
-  for (const [id, place] of Object.entries(board.stages))
+  for (const [id, place] of Object.entries(board.stages)) {
     (present.has(id) ? covered : lost).add(place);
+  }
 
   // Intake starts tickets from a building lane, so the board always needs one.
   const needed: JiraStage[] = [

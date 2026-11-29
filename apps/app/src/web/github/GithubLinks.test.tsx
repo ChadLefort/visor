@@ -95,13 +95,15 @@ const readOnlyRun = (request: Request) => {
 
   if (!pathname.startsWith('/api/')) return undefined;
 
-  if (request.method !== 'GET')
+  if (request.method !== 'GET') {
     return Response.json({ error: 'Read-only fixture.' }, { status: 405 });
+  }
 
   if (pathname === '/api/github/runs/example/fixture/7') return Response.json(run);
 
-  if (pathname === '/api/github/jobs/example/fixture/9/log')
+  if (pathname === '/api/github/jobs/example/fixture/9/log') {
     return Response.json({ text: 'fixture log output' });
+  }
 
   return Response.json({ error: 'No live services in this fixture.' }, { status: 404 });
 };

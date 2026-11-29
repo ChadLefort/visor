@@ -4,8 +4,9 @@ import { getSystemErrorName } from 'node:util';
 
 const mac = process.platform === 'darwin';
 
-if (!mac && process.platform !== 'linux')
+if (!mac && process.platform !== 'linux') {
   throw new Error('File capabilities require macOS or Linux.');
+}
 
 const library = mac ? '/usr/lib/libSystem.B.dylib' : 'libc.so.6';
 
@@ -42,15 +43,16 @@ const checked = (result: number) => {
 };
 
 const nameBytes = (name: string) => {
-  if (!name || name.includes('\0') || name.includes('/') || name === '..')
+  if (!name || name.includes('\0') || name.includes('/') || name === '..') {
     throw new Error('Invalid file component.');
+  }
 
   return Buffer.from(`${name}\0`);
 };
 
 export const nativeOpen = (parent: number, name: string, flags: number, mode = 0o600) => {
   const bytes = nameBytes(name);
-  const cloexec = mac ? 0x1000000 : 0x80000;
+  const cloexec = mac ? 0x1_00_00_00 : 0x8_00_00;
 
   return checked(symbols.openat(parent, ptr(bytes), flags | cloexec, mode, 0, 0, 0, 0, mode));
 };
@@ -61,7 +63,7 @@ export const nativeMkdir = (parent: number, name: string, mode = 0o700) =>
   checked(symbols.mkdirat(parent, ptr(nameBytes(name)), mode));
 
 export const nativeRemove = (parent: number, name: string, directory = false) =>
-  checked(symbols.unlinkat(parent, ptr(nameBytes(name)), directory ? (mac ? 0x80 : 0x200) : 0));
+  checked(symbols.unlinkat(parent, ptr(nameBytes(name)), directory ? (mac ? 0x80 : 0x2_00) : 0));
 
 export const nativeMove = (
   from: number,

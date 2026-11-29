@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { opensInline, type Progress, typingUnits } from './typing-units';
+import { opensInline, typingUnits } from './typing-units';
+import type { Progress } from './typing-units';
 import fixtures from './typing.fixtures.json';
 
 const typed = (text: string, progress: Progress = 'streaming') => {

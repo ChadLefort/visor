@@ -3,7 +3,8 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { FrameForecastSchema } from '@visor/shared/frame';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { changeHeard, FAKE_TOKEN, type FakeHomeOptions, startFakeHome } from '../fake-home.fixture';
+import { changeHeard, FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';
+import type { FakeHomeOptions } from '../fake-home.fixture';
 import { createHomeAssistantLive } from '../live';
 import { createFrameForecast, forecastDate, mapDays, mapHours } from './forecast';
 

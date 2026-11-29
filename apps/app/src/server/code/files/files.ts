@@ -70,8 +70,9 @@ export const readCodeImage = async (folder: string, path: string) => {
 
   using handle = await openCodeFile(folder, path, 'image');
 
-  if ((await handle.stat()).size > MAX_IMAGE_BYTES)
+  if ((await handle.stat()).size > MAX_IMAGE_BYTES) {
     throw invalid('This image is over 20 MB, so it is not shown.');
+  }
 
   return { type, bytes: await handle.bytes(MAX_IMAGE_BYTES) };
 };
@@ -87,11 +88,13 @@ const checkSave = async (file: Handle, save: CodeFileSave) => {
 
   const current = await read.bytes(MAX_FILE_BYTES);
 
-  if (current.subarray(0, BINARY_SNIFF_BYTES).includes(0) || strictUtf8(current) === undefined)
+  if (current.subarray(0, BINARY_SNIFF_BYTES).includes(0) || strictUtf8(current) === undefined) {
     throw invalid(NOT_UTF8);
+  }
 
-  if (save.revision !== undefined && save.revision !== revisionOf(current))
+  if (save.revision !== undefined && save.revision !== revisionOf(current)) {
     throw new WorkflowControlError('stale', 'This file changed on disk since you opened it.');
+  }
 
   return { info, current };
 };

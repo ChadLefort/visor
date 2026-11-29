@@ -3,15 +3,16 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import { fallbackNotice } from '@visor/shared/models/model-availability';
 import {
   calendarInput,
-  type CalendarNeed,
   calendarNeedPath,
   createReminderQueue,
   nextCalendarNeed,
 } from '@visor/shared/needs-you-calendar';
+import type { CalendarNeed } from '@visor/shared/needs-you-calendar';
 import { waitingWords } from '@visor/shared/needs-you-words';
 import { newNotices, notificationUrl, taskNotices } from '@visor/shared/notices';
 import type { PushNotice } from '@visor/shared/push';
-import { repliedWhereAsked, type Ticket, type TicketStatus } from '@visor/shared/types';
+import { repliedWhereAsked } from '@visor/shared/types';
+import type { Ticket, TicketStatus } from '@visor/shared/types';
 
 import { machineTimeZone } from '~/server/chats/day-chats';
 import { clip } from '~/server/chats/text';

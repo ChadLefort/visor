@@ -1,26 +1,30 @@
 import type { Context } from '@earendil-works/chord/context';
-import { defineTool, type ToolExecutionApi } from '@earendil-works/pi-durable';
+import { defineTool } from '@earendil-works/pi-durable';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { arr, bool, obj, opt, str } from '@earendil-works/pi-schema';
 import {
   SPLIT_BRIEF_LIMIT,
   SPLIT_LINE_LIMIT,
   SPLIT_TITLE_LIMIT,
-  type SplitLine,
 } from '@visor/shared/orchestration';
+import type { SplitLine } from '@visor/shared/orchestration';
 import type { SettingsValues } from '@visor/shared/settings';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import { isChat, parseModelReference } from '@visor/shared/types';
-import { findStage, type WorkflowConfig, workflowLookup } from '@visor/shared/workflow-config';
+import { findStage, workflowLookup } from '@visor/shared/workflow-config';
+import type { WorkflowConfig } from '@visor/shared/workflow-config';
 
 import { textOutput } from '~/server/tools/text-output';
-import { ItemDoc, requireItem, type StoredItem } from '~/server/workflow/documents';
+import { ItemDoc, requireItem } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
 import { refuseSubagent } from '~/server/workflow/primary-only';
 
 import { carryOnRun } from './carry-on';
 import { SplitDoc } from './documents';
 import { checkLines, lineIds, parseLines } from './lines';
-import { type MoveDependencies, moveRun } from './move';
+import { moveRun } from './move';
+import type { MoveDependencies } from './move';
 import type { Peers } from './remote-runs';
 import { messageRun, stopRun } from './runs';
 import { checkStops } from './split';
@@ -39,19 +43,22 @@ const proposalRefusal = (
   workflow: WorkflowConfig,
   settings: Pick<SettingsValues, 'orchestrator'>,
 ) => {
-  if (item.runOf || item.origin === 'agent')
+  if (item.runOf || item.origin === 'agent') {
     return "A run, or a chat Visor started, can't split its work. Say in your answer how it could come apart.";
+  }
 
-  if (item.sandboxed)
+  if (item.sandboxed) {
     return "A sandboxed conversation can't split its work: each run needs a worktree of its own.";
+  }
 
   // Its runs would work in the project without the review's limits.
   if (item.readOnly) return "A memory review only reads, so it can't split its work.";
 
   if (isChat(item)) return undefined;
 
-  if (!settings.orchestrator)
+  if (!settings.orchestrator) {
     return 'Only a chat starts runs while Orchestrator is off. Say in your answer how the work could come apart.';
+  }
 
   const kind = findStage(workflow, item.stage)?.kind;
 
@@ -87,10 +94,11 @@ const instanceOf = (peers: Peers, name: string | undefined) => {
 
   const found = peers.other(name);
 
-  if (!found)
+  if (!found) {
     throw new Error(
       `${name} isn't another linked instance. Leave \`instance\` out to run the part here.`,
     );
+  }
 
   return found.url;
 };
@@ -269,10 +277,11 @@ const createCarryOnRunTool = (dependencies: OrchestrationToolDependencies) =>
       const item = (await api.snapshot(ItemDoc, api.conversationId, context))?.item;
 
       // Going further can open a pull request, so only the owner's word sends a run on.
-      if (!item?.ownerReplied)
+      if (!item?.ownerReplied) {
         throw new Error(
           "Only the owner carries a run on, and they haven't written since its runs started. Ask them how far it should go.",
         );
+      }
 
       const carried = await carryOnRun(dependencies, item.key, args.run, args.stage);
 
@@ -307,10 +316,11 @@ const createMoveRunTool = (dependencies: OrchestrationToolDependencies) =>
 
       const item = (await api.snapshot(ItemDoc, api.conversationId, context))?.item;
 
-      if (!item?.ownerReplied)
+      if (!item?.ownerReplied) {
         throw new Error(
           "Only the owner moves a run, and they haven't written since the split started. Ask them where it should go.",
         );
+      }
 
       await moveRun(dependencies, item.key, args.run, args.instance, args.note);
 

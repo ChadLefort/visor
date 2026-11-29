@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test';
 
 import { parseKeybindings } from '../keybindings';
-import { checkVimMapping, mappingKeys, parseVimMappings, type VimMapping } from './vim-mappings';
+import { checkVimMapping, mappingKeys, parseVimMappings } from './vim-mappings';
+import type { VimMapping } from './vim-mappings';
 
 const insert = (from: string, to: string): VimMapping => ({ mode: 'insert', from, to });
 

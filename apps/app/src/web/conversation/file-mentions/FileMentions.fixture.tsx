@@ -55,12 +55,12 @@ const agent: AgentStatus = {
     provider: 'fixture',
     id: 'fixture',
     name: 'Fixture',
-    contextWindow: 10000,
+    contextWindow: 10_000,
     thinkingLevels: [],
   },
   thinkingLevel: 'off',
   fast: false,
-  context: { tokens: 0, window: 10000, estimated: false },
+  context: { tokens: 0, window: 10_000, estimated: false },
   quota: { reason: 'Fixture' },
 };
 
@@ -82,8 +82,9 @@ const fixtureFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     completed.push(`${folder}:${q}`);
     document.body.dataset.completed = JSON.stringify(completed);
 
-    if (q === 'error')
+    if (q === 'error') {
       return Response.json({ error: 'Fixture search unavailable.' }, { status: 503 });
+    }
 
     const prefix = folder === '/project-b' ? 'b' : 'a';
 
@@ -177,9 +178,10 @@ const router = createRouter({
 
 await router.load();
 
-if (root)
+if (root) {
   createRoot(root).render(
     <PreferencesProvider>
       <RouterProvider router={router} />
     </PreferencesProvider>,
   );
+}

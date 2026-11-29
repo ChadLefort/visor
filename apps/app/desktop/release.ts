@@ -77,8 +77,9 @@ const notaryCredentials = () => {
 
   if (APPLE_NOTARY_PROFILE) return ['--keychain-profile', APPLE_NOTARY_PROFILE];
 
-  if (APPLE_ID && APPLE_APP_PASSWORD && APPLE_TEAM_ID)
+  if (APPLE_ID && APPLE_APP_PASSWORD && APPLE_TEAM_ID) {
     return ['--apple-id', APPLE_ID, '--password', APPLE_APP_PASSWORD, '--team-id', APPLE_TEAM_ID];
+  }
 
   throw new Error(
     'Notarizing needs APPLE_NOTARY_PROFILE, or APPLE_ID, APPLE_APP_PASSWORD and APPLE_TEAM_ID.',

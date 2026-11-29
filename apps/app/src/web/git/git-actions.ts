@@ -53,13 +53,13 @@ export const useGitActions = (
           ? { action: { label: 'Undo', onPress: () => void runUndo(calls, client, target, entry) } }
           : {},
       );
-    } else if (result.outcome === 'refused' && result.reason === 'agent-running')
+    } else if (result.outcome === 'refused' && result.reason === 'agent-running') {
       setAsking({ kind: 'agent', request, message: result.message });
-    else if (result.outcome === 'refused' && result.reason === 'changed')
+    } else if (result.outcome === 'refused' && result.reason === 'changed') {
       toast.warning(result.message, { retry: () => void run(request.action) });
-    else if (result.outcome === 'refused' && result.reason === 'confirm')
+    } else if (result.outcome === 'refused' && result.reason === 'confirm') {
       void preview(request.action);
-    else if (result.outcome === 'failed') toast.error(result.message, { detail: result.output });
+    } else if (result.outcome === 'failed') toast.error(result.message, { detail: result.output });
     else if (result.outcome === 'stopped') toast.info(result.message);
     else toast.warning(result.message);
   };
@@ -92,9 +92,9 @@ export const useGitActions = (
     try {
       const answer = await calls.preview(action);
 
-      if (answer.refused && !answer.alternatives.length)
+      if (answer.refused && !answer.alternatives.length) {
         toast.info(answer.summary, { detail: answer.refused });
-      else setAsking({ kind: 'preview', action, preview: answer });
+      } else setAsking({ kind: 'preview', action, preview: answer });
     } catch (error) {
       toast.error("Couldn't check what it would do", { error });
     }
@@ -115,9 +115,9 @@ export const useGitActions = (
 
     setAsking(undefined);
 
-    if (current?.kind === 'preview')
+    if (current?.kind === 'preview') {
       await act({ action: current.action, confirm: current.preview.confirm, override: false });
-    else if (current?.kind === 'agent') await act({ ...current.request, override: true });
+    } else if (current?.kind === 'agent') await act({ ...current.request, override: true });
   };
 
   return {

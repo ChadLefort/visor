@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import { AuthGate } from '~/web/auth/AuthGate';
 import { useServedInPhone } from '~/web/commands/phone-host';

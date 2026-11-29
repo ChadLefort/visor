@@ -10,8 +10,9 @@ test('project names reject ASCII controls while retaining printable Unicode', ()
   expect(isProjectName(' Website ')).toBe(true);
   expect(isProjectName('サイト 🌐')).toBe(true);
 
-  for (const code of [0, 9, 10, 13, 31, 127])
+  for (const code of [0, 9, 10, 13, 31, 127]) {
     expect(isProjectName(`Site${String.fromCharCode(code)}name`)).toBe(false);
+  }
 
   expect(isProjectName(`Site${String.fromCharCode(128)}name`)).toBe(true);
   expect(isProjectName('   ')).toBe(false);

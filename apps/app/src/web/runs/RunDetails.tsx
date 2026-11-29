@@ -7,11 +7,10 @@ import {
   hasPlanningStep,
   hasStages,
   isChat,
-  type PullRequest,
   stageNameOf,
   supportsRepository,
-  type Ticket,
 } from '@visor/shared/types';
+import type { PullRequest, Ticket } from '@visor/shared/types';
 import { GithubIcon } from '@visor/ui/BrandIcons';
 import { Button, CopyButton } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
@@ -303,12 +302,13 @@ type PartPullProps = { pull: PullRequest };
 const PartPull = ({ pull }: PartPullProps) => {
   const target = pullOf(pull.url);
 
-  if (target)
+  if (target) {
     return (
       <Link to="/github/$owner/$repo/pull/$number" params={target}>
         pull request #{pull.number}
       </Link>
     );
+  }
 
   return (
     <a href={pull.url} target="_blank" rel="noreferrer">

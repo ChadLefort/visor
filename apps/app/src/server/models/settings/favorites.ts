@@ -48,8 +48,9 @@ export const createFavoriteRepository = ({
 
           if (starred) return;
 
-          if ((tx.select({ total: count() }).from(favorites).get()?.total ?? 0) >= FAVORITE_LIMIT)
+          if ((tx.select({ total: count() }).from(favorites).get()?.total ?? 0) >= FAVORITE_LIMIT) {
             throw favoritesFull();
+          }
 
           tx.insert(favorites).values({ reference }).run();
         });

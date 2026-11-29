@@ -4,17 +4,21 @@ import type {
   ExtensionLinkedRequest,
 } from '@visor/shared/browser-extension-linked';
 import type { PaneOperation, PaneRequest } from '@visor/shared/browser-pane-relay';
+import type {
+  LINK_CHAT_PATH,
+  LINK_CHATS_PATH,
+  LINK_REPORT_PATH,
+  LinkSync,
+  LinkView,
+} from '@visor/shared/link';
 import {
   isSafeNext,
   LINK_ACCEPT_PATH,
   LINK_CERTIFICATE_PATH,
-  LINK_CHAT_PATH,
-  LINK_CHATS_PATH,
   LINK_CLAIM_PATH,
   LINK_DISMISSALS_PATH,
   LINK_MEMBERSHIP_PATH,
   LINK_NOW_PATH,
-  LINK_REPORT_PATH,
   LINK_REPOSITORY_PATH,
   LINK_RUN_BUNDLE_PATH,
   LINK_RUN_PATH,
@@ -24,10 +28,9 @@ import {
   LinkClaimSchema,
   LinkedItemsSchema,
   linkedSignInPage,
-  type LinkSync,
-  type LinkView,
 } from '@visor/shared/link';
-import { type LinkedNeedsNow, SharedNeedsSchema } from '@visor/shared/linked-needs';
+import { SharedNeedsSchema } from '@visor/shared/linked-needs';
+import type { LinkedNeedsNow } from '@visor/shared/linked-needs';
 import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/linked-runs';
 import type { LinkedTodoRequest } from '@visor/shared/linked-todos';
 import { instanceHandle } from '@visor/shared/mentions';
@@ -43,26 +46,24 @@ import { createLinkedBackends } from './backends';
 import { extensionRequest } from './browser-extension';
 import {
   inviteCode,
-  type LinkConfig,
   MAX_PINNED,
   newToken,
   parseInviteCode,
   parseLinkConfig,
   takeInvite,
 } from './config';
+import type { LinkConfig } from './config';
 import { createLinkedFrameChats } from './frame-chats';
 import {
-  type Group,
   groupAuthority,
   handOff,
-  type LinkCaller,
   linkOrigin,
-  type Member,
   parseJoining,
   publicMember,
   sealGroup,
   signedByItsLeader,
 } from './group-document';
+import type { Group, LinkCaller, Member } from './group-document';
 import { paneRequest } from './pane';
 import { BRIEF_CALL_MS } from './peer-call';
 import { createRecordSync, linkSync, RECORDS_BODY_BYTES } from './records';
@@ -77,13 +78,10 @@ import {
   exchangeBody,
   freeHost,
   leads,
-  type LinkOptions,
-  type LinkState,
   notice,
   others,
   parseExchange,
   pinnedTls,
-  type ReceivedCall,
   save,
   stillMember,
   tick,
@@ -91,14 +89,16 @@ import {
   unlink,
   verifiedCaller,
 } from './trade';
+import type { LinkOptions, LinkState, ReceivedCall } from './trade';
 
 const logger = getLogger(['visor', 'link', 'service']);
 
 const INVITE_MS = 10 * 60_000;
 
 const linked = (state: LinkState) => {
-  if (!state.config)
+  if (!state.config) {
     throw new WorkflowControlError('invalid-request', 'This instance isn’t linked yet.');
+  }
 
   return state.config;
 };
@@ -233,20 +233,23 @@ const lead = async (state: LinkState, current: LinkConfig, change: Change, asker
   if (change.change === 'add') {
     const joining = parseJoining(change.member);
 
-    if (!joining || joining.url === current.self)
+    if (!joining || joining.url === current.self) {
       throw new WorkflowControlError('invalid-request', 'Send the joining instance’s address.');
+    }
 
     return setGroup(state, current, sealGroup(current.signing, added(group, joining)));
   }
 
   const target = group.members.find((item) => item.url === change.url);
 
-  if (!target)
+  if (!target) {
     throw new WorkflowControlError('invalid-request', 'Choose one of the linked instances.');
+  }
 
   if (change.change === 'lead') {
-    if (target.url !== current.self)
+    if (target.url !== current.self) {
       await setGroup(state, current, handOff(current.signing, group, target));
+    }
 
     return;
   }
@@ -279,13 +282,15 @@ const fromMember = <T>(
 
 const changeAsked = (state: LinkState, caller: LinkCaller, input: unknown) =>
   fromMember(state, caller, async (current) => {
-    if (!leads(current))
+    if (!leads(current)) {
       throw new WorkflowControlError('invalid-request', 'This instance doesn’t lead the group.');
+    }
 
     const asked = ChangeSchema.safeParse(input);
 
-    if (!asked.success)
+    if (!asked.success) {
       throw new WorkflowControlError('invalid-request', 'Send a change to the group.');
+    }
 
     await notice(state, current);
     await lead(state, current, asked.data, caller.url);
@@ -326,8 +331,9 @@ const accept = (state: LinkState, input: unknown) =>
     const joining = parseJoining(member);
 
     // Checked first, so a bad address doesn't use up the invite.
-    if (current && (!joining || joining.url === current.self))
+    if (current && (!joining || joining.url === current.self)) {
       throw new WorkflowControlError('invalid-request', 'Send the joining instance’s address.');
+    }
 
     if (!current || !joining || !takeInvite(current, token, state.now())) {
       await save(state);
@@ -348,8 +354,9 @@ const join = (
   pin?: string,
 ) =>
   state.serial(async () => {
-    if (state.config)
+    if (state.config) {
       throw new WorkflowControlError('invalid-request', 'Leave the current group first.');
+    }
 
     const self = httpsAddress(address, 'Open this instance at its HTTPS address to link it.');
     const { url, token } = parseInviteCode(code);
@@ -369,8 +376,9 @@ const join = (
     if (
       !signedByItsLeader(remote.group) ||
       !remote.group.members.some((item) => item.url === self && item.key === signing.publicKey)
-    )
+    ) {
       throw new WorkflowControlError('unavailable', 'The group it sent didn’t check out.');
+    }
 
     const set = Object.fromEntries(
       Object.entries(remote.shared).filter(([, entry]) => entry?.value !== null),
@@ -417,8 +425,9 @@ const receive = (state: LinkState, caller: LinkCaller, input: unknown) =>
 const member = (state: LinkState, url: string | undefined) => {
   const found = linked(state).group.members.find((item) => item.url === url);
 
-  if (!found)
+  if (!found) {
     throw new WorkflowControlError('invalid-request', 'Choose one of the linked instances.');
+  }
 
   return found;
 };
@@ -428,10 +437,11 @@ const setMaster = async (state: LinkState, url: string | undefined) => {
     const next = member(state, url).url;
     const current = await changeGroup(state, { change: 'lead', url: next });
 
-    if (next !== current.self)
+    if (next !== current.self) {
       await trade(state, current, next).catch((error: unknown) => {
         logger.debug('The new link leader could not be notified: {error}', { error });
       });
+    }
   });
   await tick(state);
 
@@ -444,8 +454,9 @@ const remove = async (state: LinkState, url: string | undefined) => {
     const current = linked(state);
 
     if (removed === current.group.master) {
-      if (current.group.members.length > 1)
+      if (current.group.members.length > 1) {
         throw new WorkflowControlError('invalid-request', NOT_LEADER);
+      }
 
       await unlink(state);
 
@@ -474,13 +485,15 @@ const signIn = async (state: LinkState, url: string | undefined, next?: string) 
   const target = member(state, url);
   const { self } = linked(state);
 
-  if (target.url === self)
+  if (target.url === self) {
     throw new WorkflowControlError('invalid-request', 'Choose one of the other linked instances.');
+  }
 
   const value = LinkClaimSchema.safeParse(await call(state, target.url, LINK_CLAIM_PATH, {}));
 
-  if (!value.success)
+  if (!value.success) {
     throw new WorkflowControlError('unavailable', `${target.name} didn't sign you in.`);
+  }
 
   const page = landing(next);
 
@@ -566,12 +579,12 @@ const cachedNow = (state: LinkState) => {
       return true;
     },
     changed: (url, gone) => {
-      if (gone)
+      if (gone) {
         logger.info('Linked instance {position} is away: {reason}', {
           position: position(state, url),
           reason: away.reason(url),
         });
-      else logger.info('Linked instance {position} is back.', { position: position(state, url) });
+      } else logger.info('Linked instance {position} is back.', { position: position(state, url) });
     },
   });
 

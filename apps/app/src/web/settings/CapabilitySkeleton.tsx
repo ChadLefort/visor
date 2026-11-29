@@ -92,7 +92,7 @@ export const CapabilityListBones: FC<{ label: string; list: List }> = ({ label, 
   const heights = useRememberedHeights(`settings:${label}`);
   const iconOnly = useIsMobile();
 
-  if (!count)
+  if (!count) {
     return (
       <p
         className="settings-section-description settings-lines"
@@ -101,6 +101,7 @@ export const CapabilityListBones: FC<{ label: string; list: List }> = ({ label, 
         <Bone width="40%" />
       </p>
     );
+  }
 
   return (
     <section className="settings-panel" {...skeleton(`Reading ${label.toLowerCase()}`)}>

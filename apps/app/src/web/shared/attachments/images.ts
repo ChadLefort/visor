@@ -1,8 +1,5 @@
-import {
-  IMAGE_TYPES,
-  type ImageAttachment,
-  MAX_IMAGE_LENGTH,
-} from '@visor/shared/images/attachments';
+import { IMAGE_TYPES, MAX_IMAGE_LENGTH } from '@visor/shared/images/attachments';
+import type { ImageAttachment } from '@visor/shared/images/attachments';
 
 const MAX_SIDE = 1600;
 

@@ -62,8 +62,9 @@ const parsed = (bytes: Uint8Array) => {
   const x5c = field(field(object, 'attStmt'), 'x5c');
   const authData = field(object, 'authData');
 
-  if (field(object, 'fmt') !== 'apple-appattest' || !isBytes(authData) || !Array.isArray(x5c))
+  if (field(object, 'fmt') !== 'apple-appattest' || !isBytes(authData) || !Array.isArray(x5c)) {
     return undefined;
+  }
 
   const [leaf, intermediate, ...more] = x5c;
 

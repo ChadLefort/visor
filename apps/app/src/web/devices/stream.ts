@@ -13,7 +13,7 @@ const RETRY = 1000;
 const FIRST_FRAME = 15_000;
 const BACKLOG = 8;
 const FRAME_US = 16_667;
-const SEMU_MAGIC = 0x53454d55;
+const SEMU_MAGIC = 0x53_45_4d_55;
 const SEMU_HEADER = 16;
 
 const videoUrl = (id: string, format: 'h264' | 'mjpeg') =>
@@ -70,8 +70,9 @@ export const semuPacket = (packet: Uint8Array) => {
   if (packet.length > SEMU_HEADER) {
     const view = new DataView(packet.buffer, packet.byteOffset, SEMU_HEADER);
 
-    if (view.getUint32(0) === SEMU_MAGIC && view.getUint8(4) === 1)
+    if (view.getUint32(0) === SEMU_MAGIC && view.getUint8(4) === 1) {
       return { data: packet.subarray(SEMU_HEADER), key: (view.getUint8(5) & 1) === 1 };
+    }
   }
 
   return { data: packet, key: undefined };
@@ -167,8 +168,9 @@ const playRecord = async (
       scanned?.sps &&
       !decoder.configured() &&
       !(await decoder.configure({ codec: avcCodec(scanned.sps) }))
-    )
+    ) {
       return false;
+    }
 
     decoder.decode(packet.key ?? scanned?.key ?? false, packet.data);
 
@@ -178,9 +180,9 @@ const playRecord = async (
   const chunk = avccChunk(record);
 
   if (chunk?.type === 'seed') seed(chunk.payload);
-  else if (chunk?.type === 'description')
+  else if (chunk?.type === 'description') {
     return decoder.configure({ codec: avcCodec(chunk.payload), description: chunk.payload });
-  else if (chunk) decoder.decode(chunk.type === 'keyframe', chunk.payload);
+  } else if (chunk) decoder.decode(chunk.type === 'keyframe', chunk.payload);
 
   return true;
 };
@@ -199,8 +201,9 @@ const eachRecord = async (
   // Safari's WebView can't iterate a stream with `for await`.
   const reader = body.getReader();
 
-  for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read())
+  for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
     for (const record of framer(chunk.value)) if (!(await each(record))) return false;
+  }
 
   return true;
 };

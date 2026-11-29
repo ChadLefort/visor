@@ -8,7 +8,6 @@ import {
   fauxToolCall,
 } from '@earendil-works/pi-ai/providers/faux';
 import {
-  type Conversation,
   createRegistry,
   defineExtension,
   defineTool,
@@ -18,6 +17,7 @@ import {
   ToolResultEntry,
   ToolTask,
 } from '@earendil-works/pi-durable';
+import type { Conversation } from '@earendil-works/pi-durable';
 import { bool, obj, opt } from '@earendil-works/pi-schema';
 
 import { BLOCK_LIMIT, repeatedBlocksHook } from './repeated-blocks';

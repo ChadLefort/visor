@@ -35,8 +35,9 @@ class FetchedSource extends EventTarget {
         signal: this.#abort.signal,
       });
 
-      if (!response.ok || !response.body)
+      if (!response.ok || !response.body) {
         throw new Error(`The stream answered ${response.status}.`);
+      }
 
       this.readyState = FetchedSource.OPEN;
       this.dispatchEvent(new Event('open'));

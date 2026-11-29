@@ -3,7 +3,8 @@ import { Button, IconButton } from '@visor/ui/controls';
 import { preloadable } from '@visor/ui/preloadable';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { Clock, MoreHorizontal } from 'lucide-react';
-import { type FC, Suspense, useState } from 'react';
+import { Suspense, useState } from 'react';
+import type { FC } from 'react';
 import { Menu, MenuItem, MenuTrigger } from 'react-aria-components';
 
 import { useStartNewChat } from '~/web/chats/hooks';

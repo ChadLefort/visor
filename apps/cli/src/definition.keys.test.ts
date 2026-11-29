@@ -8,8 +8,8 @@ import {
   leaderTree,
   processKeybind,
   SEQUENCE_TIMEOUT,
-  type SequenceBuffer,
 } from '@visor/cli-shared/utils/keybind-sequences';
+import type { SequenceBuffer } from '@visor/cli-shared/utils/keybind-sequences';
 
 import { definition } from '~/definition';
 
@@ -17,7 +17,7 @@ const TREE = leaderTree(definition.views, [homeSection, ...definition.sections])
 const getCompletions = (prefix: string) => completionsIn(TREE, prefix);
 const getGroupTitle = (prefix: string) => groupTitleIn(TREE, prefix);
 
-const NOW = 1000000;
+const NOW = 1_000_000;
 
 const press = (key: string, buffer: SequenceBuffer, offset = 0) =>
   processKeybind(TREE, key, buffer, NOW + offset);

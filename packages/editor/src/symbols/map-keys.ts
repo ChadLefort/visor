@@ -2,7 +2,8 @@ import { matchesAction } from '@visor/ui/keys/keymap';
 import { deepActiveElement, pressMotion } from '@visor/ui/vim/keys';
 import { createMotionReader } from '@visor/ui/vim/motions';
 import { useVimPreference } from '@visor/ui/vim/preference';
-import { type KeyboardEvent, type RefObject, useState } from 'react';
+import { useState } from 'react';
+import type { KeyboardEvent, RefObject } from 'react';
 
 type SymbolKeys = {
   query: string;

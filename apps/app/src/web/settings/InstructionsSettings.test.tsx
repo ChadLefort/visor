@@ -60,8 +60,9 @@ const render = (
   renderSettings(at, async (request) => {
     const { pathname, searchParams } = new URL(request.url);
 
-    if (pathname === '/api/settings')
+    if (pathname === '/api/settings') {
       return Response.json({ ...settingsFixture, restartRequired: false });
+    }
 
     if (pathname === '/api/instructions') return Response.json(files.instructions);
 
@@ -75,13 +76,14 @@ const render = (
       return Response.json(council({ name: body.name, file: body.name, folder: 'visor' }));
     }
 
-    if (pathname === '/api/council-files')
+    if (pathname === '/api/council-files') {
       return Response.json({
         folders: [{ scope: 'global', folder: 'visor', path: '/profile/councils' }],
         files: [],
         limits: [],
         ...files.councils,
       } satisfies CouncilFiles);
+    }
 
     if (pathname === '/api/subagent-files') {
       const all = files.subagents ?? [];

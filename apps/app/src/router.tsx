@@ -36,8 +36,9 @@ watchChunkLoads();
 
 export const getRouter = () => {
   const handleAuthError = (error: Error) => {
-    if (error instanceof ApiError && error.status === 401)
+    if (error instanceof ApiError && error.status === 401) {
       queryClient.setQueryData(SESSION_KEY, { authenticated: false, requiresAuth: true });
+    }
   };
 
   const queryClient = new QueryClient({

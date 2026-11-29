@@ -58,8 +58,9 @@ const watch = (page: Page) =>
         [...(main?.querySelectorAll('button') ?? [])].some((button) =>
           button.textContent?.includes('Jump to latest'),
         )
-      )
+      ) {
         notes.jumpShown = 'true';
+      }
     }).observe(main ?? document.body, { subtree: true, childList: true });
 
     const observer = new ResizeObserver(() => {

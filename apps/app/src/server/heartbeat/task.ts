@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
 import type { Context } from '@earendil-works/chord/context';
-import { defineTask, type TaskRuntime } from '@earendil-works/pi-durable';
+import { defineTask } from '@earendil-works/pi-durable';
+import type { TaskRuntime } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import type { HeartbeatBeat, HeartbeatSettings } from '@visor/shared/heartbeat';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
@@ -11,13 +12,15 @@ import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { AutomaticRunGate } from '~/server/automation/gate';
 import { linkDayChat, localDay } from '~/server/chats/day-chats';
 import type { IdleChatWait } from '~/server/chats/read-turn';
-import { type ChatTurn, turnFinished, turnMessages } from '~/server/chats/turn';
+import { turnFinished, turnMessages } from '~/server/chats/turn';
+import type { ChatTurn } from '~/server/chats/turn';
 import { lastAssistantText } from '~/server/chats/turn-end';
 import { abortTask } from '~/server/runtime/harness';
 import { unlessGone } from '~/server/workflow/documents';
 
 import { checkPrompt, dayIntro, decide, isQuiet } from './decide';
-import { HeartbeatDoc, type HeartbeatState, recordBeat } from './documents';
+import { HeartbeatDoc, recordBeat } from './documents';
+import type { HeartbeatState } from './documents';
 import { feedbackPrompt } from './feedback';
 import type { Handoff, Signal } from './signals';
 import { nextBeat } from './windows';
@@ -302,7 +305,7 @@ const check = async (task: Check, at: number) => {
     force,
   });
 
-  if (decision.action !== 'ask')
+  if (decision.action !== 'ask') {
     return finish(task, {
       memory: { seen: decision.seen, held: decision.held },
       beat: {
@@ -311,6 +314,7 @@ const check = async (task: Check, at: number) => {
         ...(decision.held.length ? { noticed: decision.held.map((signal) => signal.text) } : {}),
       },
     });
+  }
 
   const { seen, news } = decision;
   const known = state.days[localDay(now, settings.timeZone)];
@@ -322,8 +326,9 @@ const check = async (task: Check, at: number) => {
   const claim = randomUUID();
 
   // Only the first invocation asks; one after a restart can't tell what was asked, so it holds.
-  if ((await runtime.memo(`ask:${at}`, claim, context)) !== claim)
+  if ((await runtime.memo(`ask:${at}`, claim, context)) !== claim) {
     return holdNews(task, { at: now, seen, news, error: 'Visor restarted during the check.' });
+  }
 
   if ((await read(task))?.revision !== input.revision) return retire(task);
 
@@ -350,11 +355,12 @@ const outcomeOf = async (
 
   // One after a restart can't tell whether Discord got it, so it doesn't send it again or call it
   // sent; the news is held like any failed send.
-  if ((await runtime.memo(`send:${checkpoint.at}`, claim, context)) !== claim)
+  if ((await runtime.memo(`send:${checkpoint.at}`, claim, context)) !== claim) {
     return {
       outcome: 'failed',
       error: 'Visor restarted while sending this, so Discord may not have it.',
     };
+  }
 
   return dependencies
     .send(checkpoint.chat, reply)

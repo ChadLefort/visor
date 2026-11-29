@@ -17,11 +17,11 @@ export const settingsFixture: SettingsSnapshot = {
     skillsRoot: '/fixture/skills',
     agentsRoot: '/fixture/agents',
     jiraEnabled: false,
-    jiraIntervalMs: 60000,
+    jiraIntervalMs: 60_000,
     jiraBoard: DEFAULT_JIRA_BOARD,
     botChatRetentionDays: 2,
     projectChatRetentionDays: 30,
-    managedPortRange: { min: 55000, max: 55999 },
+    managedPortRange: { min: 55_000, max: 55_999 },
     managedSetupFiles: [],
   },
 };

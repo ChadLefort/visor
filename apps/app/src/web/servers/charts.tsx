@@ -5,7 +5,8 @@ import { scaleLinear } from '@tanstack/charts/scales/linear';
 import { scaleUtc } from '@tanstack/charts/scales/time';
 import { tooltip } from '@tanstack/charts/tooltip';
 import { Bone } from '@visor/ui/Skeleton';
-import { type FC, useId } from 'react';
+import { useId } from 'react';
+import type { FC } from 'react';
 
 type Reading = { at: Date; value: number; series: string };
 

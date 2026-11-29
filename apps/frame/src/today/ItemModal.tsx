@@ -1,12 +1,14 @@
 import type { FrameEvent, FrameToday } from '@visor/shared/frame';
-import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import { setTodoDone } from '../data/details-api';
 import { showNotice, useFrame } from '../data/store';
 import { useMinute } from '../time/clock';
 import { dayKeyText, dayNameText, dueInText, spanText, untilText } from '../time/format';
 import { Glyph } from '../ui/Glyph';
-import { Icon, type IconName } from '../ui/Icon';
+import { Icon } from '../ui/Icon';
+import type { IconName } from '../ui/Icon';
 import { OwnerIcon } from '../ui/OwnerIcon';
 import type { QrCode } from './qr';
 import { QrImage } from './QrImage';

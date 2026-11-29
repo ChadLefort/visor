@@ -1,5 +1,6 @@
 import { RangeSet, RangeSetBuilder, StateEffect, StateField } from '@codemirror/state';
-import { type BlockInfo, type EditorView, gutter, GutterMarker } from '@codemirror/view';
+import { gutter, GutterMarker } from '@codemirror/view';
+import type { BlockInfo, EditorView } from '@codemirror/view';
 
 export type ThreadMark = { id: string; line: number; resolved: boolean };
 

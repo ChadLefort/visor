@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { createHomeAssistantClient, type EntityState } from './client';
+import { createHomeAssistantClient } from './client';
+import type { EntityState } from './client';
 import { createHomeWeather } from './weather';
 
 const HOME = { url: 'http://homeassistant.local:8123', token: 'h'.repeat(40) };

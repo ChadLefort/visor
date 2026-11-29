@@ -1,4 +1,5 @@
-import { type ScrollBoxRenderable, TextAttributes } from '@opentui/core';
+import { TextAttributes } from '@opentui/core';
+import type { ScrollBoxRenderable } from '@opentui/core';
 import { usePane } from '@visor/cli-shared/app/pane';
 import { Header } from '@visor/cli-shared/components/Header';
 import { KeyHint } from '@visor/cli-shared/components/KeyHint';

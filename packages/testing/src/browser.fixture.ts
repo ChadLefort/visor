@@ -1,17 +1,12 @@
 import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import {
-  type BrowserContext,
-  chromium,
-  expect,
-  type Locator,
-  type Page,
-  test as base,
-} from '@playwright/test';
+import { chromium, expect, test as base } from '@playwright/test';
+import type { BrowserContext, Locator, Page } from '@playwright/test';
 
 import { builtPage } from './browser-builds.fixture';
-import { type HandleRequest, pageHtml, startFixtureServer } from './browser-server.fixture';
+import { pageHtml, startFixtureServer } from './browser-server.fixture';
+import type { HandleRequest } from './browser-server.fixture';
 import { failIfTouched } from './isolation';
 import { launchPersistentBrowser } from './persistent-browser.fixture';
 

@@ -1,5 +1,5 @@
 import type { KeyEvent } from '@opentui/core';
-import { type CliColors } from '@visor/cli-shared/theme/colors';
+import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { create } from 'zustand';
 
 /** Whether keys go to the pane's view or to the rail, the section menu in a small terminal. */

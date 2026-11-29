@@ -1,14 +1,11 @@
-import { type ConversationId, defineDoc, type Tx } from '@earendil-works/pi-durable';
-import { type CompletionView, CompletionViewSchema } from '@visor/shared/completion-views';
+import { defineDoc } from '@earendil-works/pi-durable';
+import type { ConversationId, Tx } from '@earendil-works/pi-durable';
+import { CompletionViewSchema } from '@visor/shared/completion-views';
+import type { CompletionView } from '@visor/shared/completion-views';
 import type { NeedDismissal } from '@visor/shared/needs-you-dismissals';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
-import {
-  activeSnooze,
-  type ConversationSnooze,
-  conversationSnooze,
-  parseSnoozeRequest,
-  type SnoozeRequest,
-} from '@visor/shared/snooze';
+import { activeSnooze, conversationSnooze, parseSnoozeRequest } from '@visor/shared/snooze';
+import type { ConversationSnooze, SnoozeRequest } from '@visor/shared/snooze';
 import type { TicketState } from '@visor/shared/types';
 import * as z from 'zod';
 
@@ -82,11 +79,12 @@ export const markCompletionViewed = async (
 export const parseSnooze = (input: unknown) => {
   const request = parseSnoozeRequest(input);
 
-  if (!request)
+  if (!request) {
     throw new WorkflowControlError(
       'invalid-request',
       'Choose a conversation and a future snooze time.',
     );
+  }
 
   return request;
 };

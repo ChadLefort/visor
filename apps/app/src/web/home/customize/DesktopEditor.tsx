@@ -1,4 +1,5 @@
-import { type FC, lazy, Suspense, useId } from 'react';
+import { lazy, Suspense, useId } from 'react';
+import type { FC } from 'react';
 
 import { CardLibrary } from './CardLibrary';
 import { CardSettings } from './CardSettings';
@@ -15,12 +16,13 @@ const PickedPanel: FC<{ editor: Editor }> = ({ editor }) => {
   const title = useId();
   const card = editor.cards.find((item) => item.id === editor.picked);
 
-  if (!card)
+  if (!card) {
     return (
       <aside className="se-panel se-picked" aria-label="Picked card">
         <p className="se-note">Pick a card on Home to change its size or remove it.</p>
       </aside>
     );
+  }
 
   return (
     <aside className="se-panel se-picked" aria-labelledby={title}>

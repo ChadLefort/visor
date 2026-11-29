@@ -7,7 +7,8 @@ import { RequestError } from '@visor/shared/responses';
 import { eq, like } from 'drizzle-orm';
 
 import { strictArguments } from '~/server/cli/arguments';
-import { openOwnedStore, type OwnedStore, profileHeld } from '~/server/database/owned-store';
+import { openOwnedStore, profileHeld } from '~/server/database/owned-store';
+import type { OwnedStore } from '~/server/database/owned-store';
 import { sharedProfilePaths } from '~/server/database/profile-paths';
 import {
   passkey,
@@ -91,8 +92,9 @@ const COMMAND_OPTIONS = {
 } as const;
 
 const resolveRoot = (root: string | undefined) => {
-  if (root !== undefined && !isAbsolute(root))
+  if (root !== undefined && !isAbsolute(root)) {
     throw new AuthRecoveryCliError('Profile --root path must be absolute.');
+  }
 
   return root ?? sharedProfilePaths().root;
 };
@@ -129,14 +131,16 @@ const isLockError = (error: unknown) =>
   ('code' in error ? error.code === 'ELOCKED' : error.message.includes('Lock file is already'));
 
 const openOfflineStore = async (database: string): Promise<OwnedStore> => {
-  if (await profileHeld(database).catch(() => false))
+  if (await profileHeld(database).catch(() => false)) {
     throw new AuthRecoveryCliError('Stop the backend first with visor durable stop.');
+  }
 
   try {
     return await openOwnedStore({ database });
   } catch (error) {
-    if (isLockError(error))
+    if (isLockError(error)) {
       throw new AuthRecoveryCliError('Stop the backend first with visor durable stop.');
+    }
 
     throw error;
   }
@@ -257,13 +261,15 @@ const confirmInteractive = async (question: string) => {
 };
 
 const runResetPassword = async (database: string, dependencies: RecoveryCliDependencies) => {
-  if (await profileHeld(database).catch(() => false))
+  if (await profileHeld(database).catch(() => false)) {
     throw new AuthRecoveryCliError('Stop the backend first with visor durable stop.');
+  }
 
   const isTty = dependencies.isTty ?? (() => Boolean(process.stdin.isTTY && process.stdout.isTTY));
 
-  if (!dependencies.promptPassword && !isTty())
+  if (!dependencies.promptPassword && !isTty()) {
     throw new AuthRecoveryCliError('A local TTY is required to reset the owner password.');
+  }
 
   const prompt = dependencies.promptPassword ?? passwordPrompt;
   const password = await prompt(`New password (${PASSWORD_LENGTH}; not echoed): `);
@@ -274,8 +280,9 @@ const runResetPassword = async (database: string, dependencies: RecoveryCliDepen
   try {
     await resetOwnerPassword(database, password);
   } catch (error) {
-    if (isLockError(error))
+    if (isLockError(error)) {
       throw new AuthRecoveryCliError('Stop the backend first with visor durable stop.');
+    }
 
     if (error instanceof RequestError) throw new AuthRecoveryCliError(error.message);
 
@@ -299,8 +306,9 @@ const runRecover = async (
     const isTty =
       dependencies.isTty ?? (() => Boolean(process.stdin.isTTY && process.stdout.isTTY));
 
-    if (!dependencies.confirm && !isTty())
+    if (!dependencies.confirm && !isTty()) {
       throw new AuthRecoveryCliError('Pass --yes to run recover without an interactive TTY.');
+    }
 
     const confirmed = await (dependencies.confirm ?? confirmInteractive)(
       'Disable 2FA, clear passkeys, disable OIDC, and clear lockouts? [y/N]: ',

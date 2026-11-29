@@ -12,7 +12,8 @@ import { parseRequest } from '@visor/shared/responses';
 import { withSendNote } from '@visor/shared/send-notes';
 import type { SettingsValues } from '@visor/shared/settings';
 import type { Ticket } from '@visor/shared/types';
-import { DEFAULT_WORKFLOW, type NamedWorkflow } from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
+import type { NamedWorkflow } from '@visor/shared/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { normalizedLinks } from '~/server/chats/links';
@@ -64,22 +65,26 @@ const scriptedFirst = (transcript: TranscriptContext, block: ScriptedBlock) => {
   const last = transcript.messages.at(-1);
   const result = last?.role === 'toolResult' ? last : undefined;
 
-  if (result?.toolName === 'stage_report' && !textOf(result).includes('## Stage:'))
+  if (result?.toolName === 'stage_report' && !textOf(result).includes('## Stage:')) {
     return fauxAssistantMessage('Waiting for the owner.');
+  }
 
-  if (block.writeAfterReport && result?.toolName === 'write')
+  if (block.writeAfterReport && result?.toolName === 'write') {
     return fauxAssistantMessage('Waiting for the owner.');
+  }
 
-  if (block.write && !transcript.messages.some((message) => message.role === 'toolResult'))
+  if (block.write && !transcript.messages.some((message) => message.role === 'toolResult')) {
     return toolUse(fauxToolCall('write', { path: block.write, content: 'too early' }));
+  }
 
-  if (currentStage(transcript) === 'publish' && result?.toolName !== 'link')
+  if (currentStage(transcript) === 'publish' && result?.toolName !== 'link') {
     return toolUse(
       fauxToolCall('link', {
         kind: 'pull_request',
         target: 'https://github.com/example/site/pull/7',
       }),
     );
+  }
 
   return undefined;
 };
@@ -109,11 +114,12 @@ const openScriptedApp = async (
         summary: `Finished ${stage}.`,
       });
 
-      if (block.writeAfterReport && stage === 'research')
+      if (block.writeAfterReport && stage === 'research') {
         return toolUse([
           report,
           fauxToolCall('write', { path: block.writeAfterReport, content: 'too soon' }),
         ]);
+      }
 
       return toolUse(
         fauxToolCall('stage_report', {
@@ -1202,8 +1208,9 @@ describe('messages sent now', () => {
 
     const tasks = (await reopened.harness.inspect(context)).tasks;
 
-    for (const task of tasks.filter((task) => task.record.kind === 'durable.send-now'))
+    for (const task of tasks.filter((task) => task.record.kind === 'durable.send-now')) {
       await reopened.harness.waitForTask(task.record.id, context);
+    }
 
     await settle(reopened, chat.key);
 

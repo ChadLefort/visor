@@ -1,6 +1,7 @@
 import type { InstanceIcon } from '@visor/shared/instances';
 /* oxlint-disable react-doctor/only-export-components -- The icon labels sit beside the icons. */
-import { Cloud, House, Laptop, type LucideIcon, Monitor, Server } from 'lucide-react';
+import { Cloud, House, Laptop, Monitor, Server } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { FC } from 'react';
 
 import { BRAND_ICONS } from './instance-brand-icons';

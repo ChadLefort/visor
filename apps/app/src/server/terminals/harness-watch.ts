@@ -3,9 +3,9 @@ import type { TerminalChatStatus } from '@visor/shared/terminal-harness';
 
 const SETTLE_MS = 300;
 
-const FOLLOW_MS = 2_000;
+const FOLLOW_MS = 2000;
 
-const QUIET_MS = 2_000;
+const QUIET_MS = 2000;
 
 const ENDS_COMMAND = ['\r', '\n', '\u0003', '\u0004'];
 

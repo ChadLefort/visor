@@ -19,12 +19,13 @@ const Loaded: FC = () => {
 
   if (settings.data) return <HomeEditor />;
 
-  if (settings.error)
+  if (settings.error) {
     return (
       <main className="se-page">
         <ErrorNotice retry={() => void settings.refetch()}>{errorText(settings.error)}</ErrorNotice>
       </main>
     );
+  }
 
   return (
     <div className="se-page hb-page" aria-busy="true">

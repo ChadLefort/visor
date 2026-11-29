@@ -5,13 +5,13 @@ import {
   councilToken,
   findMentions,
   instanceHandle,
-  type MentionConversation,
-  type MentionSources,
   messageIntent,
   modelToken,
   workflowToken,
 } from './mentions';
-import { type ModelOption, parseModelReference } from './types';
+import type { MentionConversation, MentionSources } from './mentions';
+import { parseModelReference } from './types';
+import type { ModelOption } from './types';
 
 const opus: ModelOption = {
   provider: 'anthropic',

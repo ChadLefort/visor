@@ -295,8 +295,9 @@ test('a review keeps its verdict, summary and inline comments, and refuses empty
       comments: [{ path: 'a', side: 'middle', start: 1, end: 1, body: 'x' }],
     },
     { event: 'COMMENT', head, comments: [{ path: 'a', side: 'new', start: 4, end: 2, body: 'x' }] },
-  ])
+  ]) {
     expect((await routes.fetch(post(path, body))).status).toBe(400);
+  }
 
   expect(review).toHaveBeenCalledTimes(1);
 });
@@ -364,8 +365,9 @@ test("a merge takes one of GitHub's methods and the full head commit", async () 
     { method: 'FAST_FORWARD', head },
     { method: 'SQUASH' },
     { method: 'SQUASH', head: 'abc123' },
-  ])
+  ]) {
     expect((await routes.fetch(post(path, body))).status).toBe(400);
+  }
 
   expect(merge).toHaveBeenCalledTimes(1);
 });
@@ -389,8 +391,9 @@ test('a reviewer is asked or taken off by login, or a team by its slug', async (
     { action: 'request' },
     { action: 'request', login: 'not a login' },
     { action: 'request', login: 'sam', team: '../admins' },
-  ])
+  ]) {
     expect((await routes.fetch(post(path, body))).status).toBe(400);
+  }
 
   expect(changeReviewer).toHaveBeenCalledTimes(2);
 });
@@ -414,8 +417,9 @@ test('a label goes on or comes off by name, and a bad one never reaches GitHub',
     { action: 'add', name: '   ' },
     { action: 'add', name: 'x'.repeat(51) },
     { action: 'add', name: 'two\nlines' },
-  ])
+  ]) {
     expect((await routes.fetch(post(path, body))).status).toBe(400);
+  }
 
   expect(changeLabel).toHaveBeenCalledTimes(2);
 
@@ -433,8 +437,12 @@ test('a job is re-run by its repository and id, and nothing else matches', async
   expect((await routes.fetch(post(path, {})))?.status).toBe(200);
   expect(rerunJob.mock.calls).toEqual([['example/site', 71]]);
 
-  for (const other of ['/api/github/jobs/example/site/abc/rerun', '/api/github/jobs/site/71/rerun'])
+  for (const other of [
+    '/api/github/jobs/example/site/abc/rerun',
+    '/api/github/jobs/site/71/rerun',
+  ]) {
     expect((await routes.fetch(post(other, {}))).status).toBe(404);
+  }
 
   expect(rerunJob).toHaveBeenCalledTimes(1);
 });
@@ -450,8 +458,9 @@ test('a description can be rewritten or emptied, but not left out', async () => 
     ['example/site', 4, ''],
   ]);
 
-  for (const body of [{}, { body: 5 }, { body: 'x'.repeat(65_001) }])
+  for (const body of [{}, { body: 5 }, { body: 'x'.repeat(65_001) }]) {
     expect((await routes.fetch(post(path, body))).status).toBe(400);
+  }
 
   expect(describe).toHaveBeenCalledTimes(2);
 });

@@ -1,4 +1,5 @@
-import { type LucideIcon, Maximize2, Minimize2, SquareTerminal } from 'lucide-react';
+import { Maximize2, Minimize2, SquareTerminal } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 import type { useTerminalLayout } from '~/web/router/workspace-state';
 

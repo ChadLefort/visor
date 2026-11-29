@@ -4,13 +4,8 @@ import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import {
-  type ApiEnv,
-  noQuery,
-  paramOf,
-  requestContext,
-  stillSignedIn,
-} from '~/lib/http/middleware.server';
+import { noQuery, paramOf, requestContext, stillSignedIn } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import { json } from '~/lib/http/response.server';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 

@@ -2,25 +2,27 @@ import { Database } from 'bun:sqlite';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
-import { isRecord, type Raw, text } from '@visor/shared/json-shape';
+import { isRecord, text } from '@visor/shared/json-shape';
+import type { Raw } from '@visor/shared/json-shape';
 import type {
   TerminalChatQuestion,
   TerminalChatQuestionSubmitMode,
 } from '@visor/shared/terminal-chat';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
-import { type Message, type ThinkingLevel, ThinkingLevelSchema } from '@visor/shared/types';
+import { ThinkingLevelSchema } from '@visor/shared/types';
+import type { Message, ThinkingLevel } from '@visor/shared/types';
 
 import type { PendingLocalImage } from '../images';
 import {
   finalizeTranscript,
   normalizeCwd,
   normalizeToolName,
-  type OpenTool,
   openToolsToLive,
   parseQuestionInput,
   sanitizeSessionId,
   toolCallMessage,
 } from '../normalize';
+import type { OpenTool } from '../normalize';
 import { assertSafeTranscriptFile } from '../safe-fs';
 import type { ParsedTranscript, TranscriptCandidate } from './types';
 
@@ -290,7 +292,7 @@ type CandidateMetaReader = (filePath: string, mtimeMs: number) => Promise<Candid
 
 const readDirSafe = (dir: string) => readdir(dir, { withFileTypes: true }).catch(() => []);
 
-const META_CACHE_LIMIT = 2_048;
+const META_CACHE_LIMIT = 2048;
 
 export const metaByModification = <T>(read: (filePath: string) => Promise<T>) => {
   const cache = new Map<string, { mtimeMs: number; meta: T }>();
@@ -391,8 +393,9 @@ export const discoverProjectJsonls = async ({
       readMeta,
     );
 
-    if (direct.length > 0)
+    if (direct.length > 0) {
       return direct.toSorted((a, b) => b.updatedAt - a.updatedAt).slice(0, MAX_CANDIDATES);
+    }
   }
 
   const dirs = (await readDirSafe(root))

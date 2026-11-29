@@ -1,14 +1,8 @@
 import { join } from 'node:path';
 
 import type { Locator, Page } from '@playwright/test';
-import {
-  expect,
-  fakeBackend,
-  type OpenFixture,
-  scrollEnd,
-  sheetSettled,
-  test,
-} from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, scrollEnd, sheetSettled, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 test.use({
   viewport: { width: 390, height: 844 },
@@ -20,8 +14,9 @@ test.use({
 const screenshot = async (page: Page, name: string) => {
   const directory = process.env.PHONE_COMPOSER_SCREENSHOT_DIR;
 
-  if (directory)
+  if (directory) {
     await page.screenshot({ path: join(directory, `${name}.png`), animations: 'disabled' });
+  }
 };
 
 const PNG = Buffer.from(
@@ -193,8 +188,9 @@ test('a conversation is one row at rest, and typing grows the field over one row
 
   await page.keyboard.insertText('Ship the release');
 
-  for (const line of ['Then tell the team', 'And close the ticket', 'And the next', 'And more'])
+  for (const line of ['Then tell the team', 'And close the ticket', 'And the next', 'And more']) {
     await page.keyboard.press('Shift+Enter').then(() => page.keyboard.insertText(line));
+  }
 
   await expect.poll(() => height(page, '.composer-wrap .composer-pill')).toBeGreaterThan(resting);
   expect(await height(page, '.composer-wrap .cm-editor')).toBeLessThanOrEqual(117);
@@ -331,7 +327,7 @@ test('the commands menu over the field fits its rows', async ({ page, openFixtur
 for (const [search, problem] of [
   ['?unavailable', '[data-unavailable]'],
   ['?catalog-error', '.runtime-error'],
-] as const)
+] as const) {
   test(`a conversation shows its chips by itself for ${search.slice(1)}`, async ({
     page,
     openFixture,
@@ -341,6 +337,7 @@ for (const [search, problem] of [
     await expect(chips(page)).toBeVisible();
     await expect(page.locator('.composer-wrap .composer-toolbar')).toHaveCount(0);
   });
+}
 
 test.describe('a narrow window without touch', () => {
   test.use({ isMobile: false, hasTouch: false });

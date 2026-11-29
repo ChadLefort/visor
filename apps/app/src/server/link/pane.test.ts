@@ -22,10 +22,11 @@ const refusedWith = (value: unknown, status = 409) =>
 test('only a current member is asked, signed and never redirected', async () => {
   const f = linkedState(() => Response.json({ browser, screen: 'T1' }));
 
-  for (const origin of [LOCAL, 'https://unlinked.example', 'https://remote.example/path'])
+  for (const origin of [LOCAL, 'https://unlinked.example', 'https://remote.example/path']) {
     await expect(paneRequest(f.state, origin, 'open', { conversation: '7' })).rejects.toThrow(
       'currently linked',
     );
+  }
 
   expect(f.requests).toEqual([]);
   expect(await paneRequest(f.state, REMOTE, 'open', { conversation: '7' })).toEqual({
@@ -106,8 +107,9 @@ test('anything else that fails is a plain failure, whatever it says', async () =
     refusedWith({ code: 'refused' }),
     refusedWith({ error: 'x'.repeat(4096) }, 500),
     linkedState(() => new Response('not JSON', { status: 502 })),
-  ])
+  ]) {
     await expect(paneRequest(f.state, REMOTE, 'list', { conversation: '7' })).rejects.toMatchObject(
       { refusal: { code: 'failed' } },
     );
+  }
 });

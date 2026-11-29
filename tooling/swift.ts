@@ -6,7 +6,8 @@ import { join, relative } from 'node:path';
 
 import { SKIPPED } from './check-output';
 import { git, ROOT } from './repo';
-import { type AnalyzedModule, analyzeSwift, fetchSwiftLint, lintSwift } from './swiftlint';
+import { analyzeSwift, fetchSwiftLint, lintSwift } from './swiftlint';
+import type { AnalyzedModule } from './swiftlint';
 import {
   appWarnings,
   GHOSTTY_PACKAGE as GHOSTTY,
@@ -64,10 +65,11 @@ const format = async (mode: string | undefined) => {
 
   for (const file of unformatted) console.log(relative(ROOT, `${ROOT}/${file}`));
 
-  if (unformatted.length)
+  if (unformatted.length) {
     console.log(
       `${unformatted.length} Swift files need formatting. Run bun run swift:format to fix them.`,
     );
+  }
 
   return unformatted.length ? 1 : 0;
 };

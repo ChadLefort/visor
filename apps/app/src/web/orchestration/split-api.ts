@@ -1,11 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
-import {
-  type CombineRuns,
-  type Split,
-  type SplitLine,
-  SplitSchema,
-} from '@visor/shared/orchestration';
+import { SplitSchema } from '@visor/shared/orchestration';
+import type { CombineRuns, Split, SplitLine } from '@visor/shared/orchestration';
 import { ApiError, call, post, ticketPath } from '@visor/ui/api';
 import * as z from 'zod/mini';
 

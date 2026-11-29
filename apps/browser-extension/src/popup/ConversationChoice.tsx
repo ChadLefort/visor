@@ -29,7 +29,7 @@ type InstanceStatusProps = { availability: ExtensionInstance['availability'] };
 const InstanceStatus: FC<InstanceStatusProps> = ({ availability }) => {
   const status = AVAILABILITY[availability];
 
-  if (availability === 'available')
+  if (availability === 'available') {
     return (
       <span
         className="instance-status"
@@ -39,6 +39,7 @@ const InstanceStatus: FC<InstanceStatusProps> = ({ availability }) => {
         title={status.label}
       />
     );
+  }
 
   return (
     <span className="instance-status-text">
@@ -188,12 +189,13 @@ export const ConversationChoice: FC<ConversationChoiceProps> = ({
 }) => {
   const form = useForm({ defaultValues: { target: '', receiverId: '' } });
 
-  if (conversations.length === 0)
+  if (conversations.length === 0) {
     return (
       <p className="secondary" role="status">
         No conversations available. Open or create one in the desktop app.
       </p>
     );
+  }
 
   return (
     <form.Field name="target">

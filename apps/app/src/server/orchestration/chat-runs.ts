@@ -1,9 +1,5 @@
-import {
-  defaultStopsAfter,
-  opensPullRequest,
-  type SplitLine,
-  stopStages,
-} from '@visor/shared/orchestration';
+import { defaultStopsAfter, opensPullRequest, stopStages } from '@visor/shared/orchestration';
+import type { SplitLine } from '@visor/shared/orchestration';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { WorkflowConfig } from '@visor/shared/workflow-config';
 
@@ -23,11 +19,12 @@ export const stopsAfterOf = (
 
   if (!project) return stages[0]?.id;
 
-  if (line.stopsAfter && !stages.some((stage) => stage.id === line.stopsAfter))
+  if (line.stopsAfter && !stages.some((stage) => stage.id === line.stopsAfter)) {
     throw new WorkflowControlError(
       'invalid-request',
       `"${line.title}" can't stop after ${line.stopsAfter}: its workflow's stages are ${stages.map((stage) => stage.id).join(', ')}.`,
     );
+  }
 
   return line.stopsAfter ?? defaultStopsAfter(workflow);
 };

@@ -1,4 +1,5 @@
-import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import { readdir } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { parseEnv } from 'node:util';
@@ -10,7 +11,7 @@ import { killWithGrace, signalGroup } from '~/lib/process-termination.server';
 const OUTPUT_LIMIT = 64_000;
 const TIMEOUT_MS = SCRIPT_TIMEOUT_MINUTES * 60_000;
 
-const KILL_GRACE_MS = 5_000;
+const KILL_GRACE_MS = 5000;
 const NAME = /^[\w-][\w.-]{0,199}$/;
 
 // Scripts carry no exec bit when copied around, so each kind names its runner.
@@ -211,8 +212,9 @@ export const describeFailure = (
   { exitCode, timedOut }: ScriptResult,
   timeoutMinutes = SCRIPT_TIMEOUT_MINUTES,
 ) => {
-  if (timedOut)
+  if (timedOut) {
     return `${name} was stopped after ${timeoutMinutes} ${timeoutMinutes === 1 ? 'minute' : 'minutes'}`;
+  }
 
   return exitCode === null ? `${name} couldn't start` : `${name} failed with exit code ${exitCode}`;
 };

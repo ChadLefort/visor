@@ -127,18 +127,20 @@ test('a chat without a project can run the scripts, and a project chat never see
         JSON.stringify(transcript.messages.filter((message) => message.role === 'system')),
       );
 
-      if (done === 0)
+      if (done === 0) {
         return fauxAssistantMessage(fauxToolCall('tool_search', { query: 'run_script' }), {
           stopReason: 'toolUse',
         });
+      }
 
-      if (done === 1)
+      if (done === 1) {
         return fauxAssistantMessage(
           fauxToolCall('run_script', { name: 'greet.ts', args: ['Visor'] }),
           {
             stopReason: 'toolUse',
           },
         );
+      }
 
       if (last?.role === 'toolResult') results.push(JSON.stringify(last.content));
 

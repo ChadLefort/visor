@@ -120,8 +120,9 @@ const measure = ({ server, chat, reply, header }: Run, destination: string, resu
     { env, stdout: 'pipe', stderr: 'pipe' },
   );
 
-  if (metrics.exitCode !== 0)
+  if (metrics.exitCode !== 0) {
     throw new Error(`xcresulttool failed: ${metrics.stderr.toString().trim()}`);
+  }
 
   return JSON.parse(metrics.stdout.toString());
 };
@@ -131,10 +132,11 @@ const test = (run: Run) => {
   const results = join(scratch, 'bench.xcresult');
   const runtime = run.device ? undefined : pinnedRuntime();
 
-  if (!run.device && !runtime)
+  if (!run.device && !runtime) {
     throw new Error(
       "The bench runs on iOS 27.2's first release, which this Mac doesn't have. Add it in Xcode's Components settings.",
     );
+  }
 
   const simulator = runtime
     ? simctl(['create', `Visor bench ${process.pid}`, SIMULATOR_DEVICE, runtime.identifier])
@@ -200,7 +202,7 @@ else if (
   values.chat &&
   values.reply &&
   values.out
-)
+) {
   test({
     server: values.server,
     chat: values.chat,
@@ -209,7 +211,7 @@ else if (
     device: values.device,
     header: values.header,
   });
-else {
+} else {
   console.error(USAGE);
   process.exit(2);
 }

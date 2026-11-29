@@ -1,7 +1,9 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import { waitingWords } from '@visor/shared/needs-you-words';
-import { priorityItems, type RemoteItem } from '@visor/shared/priority';
-import { needsOwner, type RemoteWaiting, type Ticket, TICKET_KINDS } from '@visor/shared/types';
+import { priorityItems } from '@visor/shared/priority';
+import type { RemoteItem } from '@visor/shared/priority';
+import { needsOwner, TICKET_KINDS } from '@visor/shared/types';
+import type { RemoteWaiting, Ticket } from '@visor/shared/types';
 import { TICKET_STATUS } from '@visor/ui/status-presentation';
 
 import { rowKey } from '~/web/conversation-list/row-key';
@@ -56,9 +58,9 @@ export const useOpenAttention = () => {
   const open = (item: AttentionItem) => {
     const waiting = item.remoteWaiting;
 
-    if (isRemote(item))
+    if (isRemote(item)) {
       void instance.open(remoteInstanceName(item, linked), () => openRemote(item, linked));
-    else if (waiting) void instance.open(waiting.instance.name, () => openRemoteWaiting(waiting));
+    } else if (waiting) void instance.open(waiting.instance.name, () => openRemoteWaiting(waiting));
     else select(item.key);
   };
 

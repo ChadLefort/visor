@@ -7,7 +7,8 @@ import { basename, join } from 'node:path';
 
 import { testRender } from '@opentui/react/test-utils';
 import { AppShell } from '@visor/cli-shared/app/AppShell';
-import { managedClient, type ManagedRunner } from '@visor/cli-shared/managed/client';
+import { managedClient } from '@visor/cli-shared/managed/client';
+import type { ManagedRunner } from '@visor/cli-shared/managed/client';
 import { genericProvider } from '@visor/cli-shared/managed/generic-provider';
 import { queryClient } from '@visor/cli-shared/query-client';
 import type { ManagedEndpoint } from '@visor/shared/managed-services';
@@ -17,7 +18,8 @@ import { z } from 'zod';
 import { defaultConfig } from '~/config';
 import { definition } from '~/definition';
 
-import { scriptSchema, type Step } from './containers-steps.fixture';
+import { scriptSchema } from './containers-steps.fixture';
+import type { Step } from './containers-steps.fixture';
 
 const WAIT_TIMEOUT_MS = 15_000;
 const POLL_MS = 10;
@@ -34,7 +36,7 @@ const git = (cwd: string, ...args: string[]) =>
 const endpoints = (workspace: string, services: string[]): ManagedEndpoint[] =>
   services.map((service, index) => ({
     service,
-    port: 54001 + index,
+    port: 54_001 + index,
     origin: `http://${basename(workspace).toLowerCase()}.${service}.repo.localhost`,
   }));
 
@@ -60,8 +62,9 @@ const prepare = async (input: object) => {
 
   const workspace = join(root, name);
 
-  if (!existsSync(workspace))
+  if (!existsSync(workspace)) {
     await git(script.repo, 'worktree', 'add', '--quiet', workspace, branch);
+  }
 
   const directory = (await git(workspace, 'rev-parse', '--absolute-git-dir')).stdout.trim();
 
@@ -190,7 +193,9 @@ const focus = async (text: string) => {
   for (let moves = 0; moves < MAX_FOCUS_MOVES; moves += 1) {
     const frame = await waitForFrame(`a row with "${text}"`, (current) => current.includes(text));
 
-    if (focusedLine(frame).includes(text)) return;
+    if (focusedLine(frame).includes(text)) {
+      return;
+    }
 
     const lines = frame.split('\n');
     const target = lines.findIndex((line) => line.includes(text));
@@ -230,12 +235,14 @@ const runStep = async (step: Step) => {
   }
 };
 
-let error: string | undefined;
+let failure: string | undefined;
 
 try {
-  for (const step of script.steps) await runStep(step);
-} catch (caught) {
-  error = `${caught instanceof Error ? caught.message : String(caught)}\n${lastFrame
+  for (const step of script.steps) {
+    await runStep(step);
+  }
+} catch (error) {
+  failure = `${error instanceof Error ? error.message : String(error)}\n${lastFrame
     .split('\n')
     .map((line) => line.trimEnd())
     .filter(Boolean)
@@ -245,5 +252,7 @@ try {
   setup.renderer.destroy();
 }
 
-process.stdout.write(`${JSON.stringify({ frames, calls, ...(error ? { error } : {}) })}\n`);
+process.stdout.write(
+  `${JSON.stringify({ frames, calls, ...(failure ? { error: failure } : {}) })}\n`,
+);
 process.exit(0);

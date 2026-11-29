@@ -1,6 +1,5 @@
 import { getLogger } from '@logtape/logtape';
 import {
-  type ExtensionControlAction,
   ExtensionControlExecuteSchema,
   ExtensionControlGrantSchema,
   ExtensionControlLookupSchema,
@@ -8,6 +7,7 @@ import {
   LINK_EXTENSION_CONTROL_EXECUTE,
   LINK_EXTENSION_CONTROL_LIST,
 } from '@visor/shared/browser-extension-control';
+import type { ExtensionControlAction } from '@visor/shared/browser-extension-control';
 
 import type { LinkCaller } from '~/server/link/group-document';
 import type { LinkService } from '~/server/link/service';
@@ -143,8 +143,9 @@ export const createExtensionControlService = (options: Options) => {
       if (grantId) {
         const local = await broker.list(origin, key);
 
-        if (local.grants.some((tab) => tab.grantId === grantId))
+        if (local.grants.some((tab) => tab.grantId === grantId)) {
           return broker.execute(origin, key, grantId, action, signal);
+        }
       }
 
       const available = (await candidates(key, signal)).filter(
@@ -153,15 +154,17 @@ export const createExtensionControlService = (options: Options) => {
 
       const selected = available[0];
 
-      if (available.length > 1)
+      if (available.length > 1) {
         throw new ExtensionControlRefusedError(
           'Several tabs are already approved. Call connected_tab_list and pass an existing grantId for the intended tab. No action was dispatched.',
         );
+      }
 
       if (!selected) throw unavailable();
 
-      if (selected.url === origin)
+      if (selected.url === origin) {
         return broker.execute(origin, key, selected.grantId, action, signal);
+      }
 
       if (!member(selected.url)) throw unavailable();
 

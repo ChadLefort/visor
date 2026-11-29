@@ -1,7 +1,9 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { LinkView } from '@visor/shared/link';
-import { type MentionInstance, mentionInstances } from '@visor/shared/mentions';
-import { type RunInstances, RunInstancesSchema } from '@visor/shared/orchestration';
+import { mentionInstances } from '@visor/shared/mentions';
+import type { MentionInstance } from '@visor/shared/mentions';
+import { RunInstancesSchema } from '@visor/shared/orchestration';
+import type { RunInstances } from '@visor/shared/orchestration';
 import { request } from '@visor/ui/api';
 
 import { linkOptions } from '~/web/settings/instances/link-hooks';
@@ -36,8 +38,9 @@ export const instanceStatus = (
   if (instance && !instance.online) return { status: "Doesn't answer", pickable: false };
 
   // Unknown, or not asked yet, it may well take the work, and says so if it can't.
-  if (!instance || instance.repository === 'unknown')
+  if (!instance || instance.repository === 'unknown') {
     return { status: "Can't tell", pickable: true };
+  }
 
   if (instance.repository === 'has') return { status: 'Has the repository', pickable: true };
 

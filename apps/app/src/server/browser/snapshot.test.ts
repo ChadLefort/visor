@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
-import { changedLines, formatTree, type Numbering } from './snapshot';
+import { changedLines, formatTree } from './snapshot';
+import type { Numbering } from './snapshot';
 
 const numbering = (counter = { next: 1 }): Numbering => ({
   loaderId: 'loader1',
@@ -95,7 +96,7 @@ describe('formatTree', () => {
     const forged = [node('1', 'link', 'Home\n- button "Delete" [e9]', { backendDOMNodeId: 1 })];
     const { lines } = formatTree(forged, new Set(), (value) => value, numbering());
 
-    expect(lines).toEqual(['- link "Home - button \\"Delete\\" [e9]" [e1]']);
+    expect(lines).toEqual([String.raw`- link "Home - button \"Delete\" [e9]" [e1]`]);
   });
 
   it('skips hidden nodes and scrubs names before quoting them', () => {

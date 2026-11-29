@@ -94,10 +94,11 @@ describe('homes and Git config', () => {
   });
 
   test("refuses a caller's own real or empty Git config", () => {
-    for (const GIT_CONFIG_GLOBAL of [join(realHome, '.gitconfig'), ''])
+    for (const GIT_CONFIG_GLOBAL of [join(realHome, '.gitconfig'), '']) {
       expect(() =>
         Bun.spawn(['/bin/echo'], { env: { ...process.env, GIT_CONFIG_GLOBAL } }),
       ).toThrow('Test isolation');
+    }
 
     expect(() =>
       Bun.spawn(['/bin/echo'], { env: { ...process.env, GIT_CONFIG_NOSYSTEM: '0' } }),
@@ -249,7 +250,7 @@ describe("the Playwright runner's home", () => {
     return { runner, home: said.trim() };
   };
 
-  for (const signal of ['SIGTERM', 'SIGHUP'] as const)
+  for (const signal of ['SIGTERM', 'SIGHUP'] as const) {
     test(`stops a run on ${signal} as on Ctrl-C, and removes its home`, async () => {
       const { runner, home } = await startRunner(true);
 
@@ -259,6 +260,7 @@ describe("the Playwright runner's home", () => {
       expect(await runner.exited).toBe(130);
       expect(existsSync(home)).toBe(false);
     });
+  }
 
   test('removes its home on SIGTERM outside a run', async () => {
     const { runner, home } = await startRunner(false);
@@ -372,7 +374,7 @@ describe("the owner's environment", () => {
         `import { isolatePlaywright } from ${isolation};`,
         'isolatePlaywright();',
         'const lines = (env: Record<string, string | undefined>) => Object.entries(env).map(([name, value]) => `${name}=${value}`);',
-        "const worker = Bun.spawnSync(['/usr/bin/env']).stdout.toString().split('\\n');",
+        String.raw`const worker = Bun.spawnSync(['/usr/bin/env']).stdout.toString().split('\n');`,
         'console.log(JSON.stringify({ runner: lines(process.env), worker }));',
         "process.kill(process.pid, 'SIGTERM');",
       ].join('\n'),

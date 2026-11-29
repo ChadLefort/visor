@@ -1,5 +1,6 @@
 import { usePaneFocused } from '@visor/cli-shared/app/focus';
-import { type CliColors, useHex } from '@visor/cli-shared/theme/colors';
+import { useHex } from '@visor/cli-shared/theme/colors';
+import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 
 const getPackageUpdateIconColor = (hex: CliColors, isFocused: boolean, hasUpdate: boolean) => {

@@ -11,7 +11,8 @@ import {
   Harness,
   MemoryStorage,
 } from '@earendil-works/pi-durable';
-import { DEFAULT_JIRA_BOARD, type JiraBoard, jiraInProgressJql } from '@visor/shared/jira-panel';
+import { DEFAULT_JIRA_BOARD, jiraInProgressJql } from '@visor/shared/jira-panel';
+import type { JiraBoard } from '@visor/shared/jira-panel';
 import type { CreateTicket } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 
@@ -258,7 +259,7 @@ describe('read-only Jira intake', () => {
       // The no-result line counts only on its own, from exit 1 with nothing on stdout.
       NO_RESULT.replace('exit 1', 'exit 2'),
       `echo "token ${SECRET}" >&2; ${NO_RESULT}`,
-      `printf '{"issues":' ; ${NO_RESULT.replace("printf '\\n'; ", '')}`,
+      `printf '{"issues":' ; ${NO_RESULT.replace(String.raw`printf '\n'; `, '')}`,
     ]) {
       const failure = await (await readThrough(body))(signal).catch((error: unknown) => error);
 

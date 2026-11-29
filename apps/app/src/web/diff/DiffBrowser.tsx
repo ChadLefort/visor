@@ -1,12 +1,6 @@
 import type { DiffLineAnnotation, FileDiffMetadata, SelectedLineRange } from '@pierre/diffs';
-import {
-  CodeView,
-  type CodeViewDiffItem,
-  type CodeViewHandle,
-  type CodeViewReactOptions,
-  useWorkerPool,
-  WorkerPoolContextProvider,
-} from '@pierre/diffs/react';
+import { CodeView, useWorkerPool, WorkerPoolContextProvider } from '@pierre/diffs/react';
+import type { CodeViewDiffItem, CodeViewHandle, CodeViewReactOptions } from '@pierre/diffs/react';
 import { hashText } from '@visor/editor/code-view/hash-text';
 import {
   HIGHLIGHT_OPTIONS,
@@ -38,10 +32,6 @@ import {
   PanelLeftOpen,
 } from 'lucide-react';
 import {
-  type CSSProperties,
-  type FC,
-  type ReactNode,
-  type RefObject,
   use,
   useEffect,
   useEffectEvent,
@@ -51,6 +41,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import type { CSSProperties, FC, ReactNode, RefObject } from 'react';
 import { Checkbox, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 
 import { createScrollKeys, isJump } from '~/web/conversation/scroll-keys';
@@ -173,12 +164,15 @@ const useOutsidePicks = (
 const countComments = (comments: CodeComment[], scope: DiffScope, threads: DiffThread[]) => {
   const commentCounts = new Map<string, number>();
 
-  for (const comment of comments)
-    if (comment.scope === scope)
+  for (const comment of comments) {
+    if (comment.scope === scope) {
       commentCounts.set(comment.path, (commentCounts.get(comment.path) ?? 0) + 1);
+    }
+  }
 
-  for (const thread of threads)
+  for (const thread of threads) {
     commentCounts.set(thread.file, (commentCounts.get(thread.file) ?? 0) + 1);
+  }
 
   return commentCounts;
 };
@@ -275,14 +269,14 @@ const useFileJump = (
   useEffect(() => {
     if (!arrivalName || !drawable) return;
 
-    if (firstLine)
+    if (firstLine) {
       view.current?.scrollTo({
         type: 'line',
         id: arrivalName,
         lineNumber: firstLine,
         align: 'center',
       });
-    else view.current?.scrollTo({ type: 'item', id: arrivalName, align: 'start' });
+    } else view.current?.scrollTo({ type: 'item', id: arrivalName, align: 'start' });
   }, [arrivalName, firstLine, drawable]);
 
   return { view, drawable, selected, jumpTo };
@@ -688,9 +682,9 @@ const useDiffScrollKeys = (
     event.preventDefault();
 
     if (isJump(action)) onStep(action === 'next-item' ? 1 : -1);
-    else if (action === 'top' || action === 'bottom')
+    else if (action === 'top' || action === 'bottom') {
       element.scrollTo({ top: action === 'top' ? 0 : element.scrollHeight });
-    else element.scrollBy({ top: scrollDistance(action, element.clientHeight) });
+    } else element.scrollBy({ top: scrollDistance(action, element.clientHeight) });
   });
 
   useEffect(() => {

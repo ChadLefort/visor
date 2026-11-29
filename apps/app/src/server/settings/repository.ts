@@ -1,26 +1,18 @@
 import { RequestError } from '@visor/shared/responses';
-import {
-  restartSettings,
-  type SettingsSnapshot,
-  type SettingsUpdate,
-  SettingsUpdateSchema,
-  type SettingsValues,
-} from '@visor/shared/settings';
+import { restartSettings, SettingsUpdateSchema } from '@visor/shared/settings';
+import type { SettingsSnapshot, SettingsUpdate, SettingsValues } from '@visor/shared/settings';
 import type { SettingsFile } from '@visor/shared/settings-file';
 import * as z from 'zod/mini';
 
 import type { OwnedStore } from '~/server/database/owned-store';
 import { settings } from '~/server/database/schema';
-import {
-  type ChosenModelRepository,
-  createChosenModelRepository,
-} from '~/server/models/settings/chosen-models';
-import {
-  createFavoriteRepository,
-  type FavoriteRepository,
-} from '~/server/models/settings/favorites';
+import { createChosenModelRepository } from '~/server/models/settings/chosen-models';
+import type { ChosenModelRepository } from '~/server/models/settings/chosen-models';
+import { createFavoriteRepository } from '~/server/models/settings/favorites';
+import type { FavoriteRepository } from '~/server/models/settings/favorites';
 
-import { createSettingsFiles, openSettingsFiles, type SettingsFiles } from './file-settings';
+import { createSettingsFiles, openSettingsFiles } from './file-settings';
+import type { SettingsFiles } from './file-settings';
 import { defaultSettings, parseSettings } from './settings';
 
 export type SavedSnapshot = Omit<SettingsSnapshot, 'sharing'>;
@@ -57,8 +49,9 @@ const settingsSnapshot = async (
 export const parseSettingsUpdate = (input: unknown): SettingsUpdate => {
   const update = z.safeParse(z.extend(SettingsUpdateSchema, { settings: z.unknown() }), input);
 
-  if (!update.success)
+  if (!update.success) {
     throw new RequestError('invalid-request', 'Provide settings and their current revision.');
+  }
 
   return { revision: update.data.revision, settings: parseSettings(update.data.settings) };
 };

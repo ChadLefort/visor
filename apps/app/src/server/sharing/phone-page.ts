@@ -1,4 +1,5 @@
-import { BUILT_IN_THEMES, type Theme } from '@visor/shared/appearance/themes';
+import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
+import type { Theme } from '@visor/shared/appearance/themes';
 import { APP_ICON } from '@visor/shared/web-shell';
 import { themeCss } from '@visor/ui/themes/css';
 

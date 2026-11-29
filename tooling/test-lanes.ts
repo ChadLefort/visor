@@ -253,8 +253,9 @@ export const laneOptions = (argv: readonly string[]): LaneOptions | undefined =>
   const shard = argv.slice(1).find((given) => SHARD.test(given));
   const rest = argv.slice(1).filter((given) => given !== shard);
 
-  if (!Number.isInteger(parallel) || parallel < 1 || (shard && !validShard(shard)))
+  if (!Number.isInteger(parallel) || parallel < 1 || (shard && !validShard(shard))) {
     return undefined;
+  }
 
   if (rest[0] === '--changed') {
     const [, base, ...extra] = rest;
@@ -284,8 +285,9 @@ export const testsNamingPaths = async (root: string, components: readonly string
   const glob = new Bun.Glob('{apps,packages}/**/*.test.{ts,tsx}');
 
   for await (const file of glob.scan({ cwd: root })) {
-    if (file.includes('node_modules/') || file.includes('/dist/') || components.includes(file))
+    if (file.includes('node_modules/') || file.includes('/dist/') || components.includes(file)) {
       continue;
+    }
 
     if (namedBeside(await Bun.file(`${root}/${file}`).text()).length) files.push(file);
   }

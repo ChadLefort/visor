@@ -22,8 +22,9 @@ const slowBackend = () => {
 
     if (pathname === '/api/profile/photo') return new Response(null, { status: 404 });
 
-    if (pathname === '/api/session')
+    if (pathname === '/api/session') {
       return Response.json({ authenticated: true, requiresAuth: true, owner: owner() });
+    }
 
     if (pathname !== '/api/profile') return undefined;
 

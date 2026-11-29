@@ -4,7 +4,8 @@ import type { GithubPull } from './github';
 import type { JiraIssue } from './jira-panel';
 import { DELIVERY_BOARD } from './jira-panel.fixture';
 import { needsYouItems } from './needs-you';
-import { calendarNeeds, type CalendarNeedsInput } from './needs-you-calendar';
+import { calendarNeeds } from './needs-you-calendar';
+import type { CalendarNeedsInput } from './needs-you-calendar';
 import type { Todo } from './todo-list';
 
 const HOUR = 3_600_000;

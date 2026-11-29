@@ -103,9 +103,11 @@ const standIns: Bun.BunPlugin = {
     for (const [patterns, namespace] of [
       [REFUSED, 'refused'],
       [INERT, 'inert'],
-    ] as const)
-      for (const filter of patterns)
+    ] as const) {
+      for (const filter of patterns) {
         build.onResolve({ filter }, ({ path }) => ({ path, namespace }));
+      }
+    }
 
     build.onLoad({ filter: /.*/, namespace: 'refused' }, () => ({
       loader: 'js',
@@ -192,10 +194,11 @@ export const cliTarget = (env: NodeJS.ProcessEnv, outArgument?: string): CliTarg
     const entrypoint = absoluteFile('VISOR_CLI_ENTRY', env.VISOR_CLI_ENTRY);
 
     // Written over this checkout's own visor, it would pass for this checkout's build.
-    if (!named || outfile === checkout)
+    if (!named || outfile === checkout) {
       throw new Error(
         `VISOR_CLI_ENTRY needs VISOR_CLI_OUT, an absolute path other than ${checkout}.`,
       );
+    }
 
     const own = dirname(entrypoint);
 
@@ -225,17 +228,19 @@ export const bundledInputs = (result: Pick<Bun.BuildOutput, 'metafile'>) => {
 const checkBuild = (result: Bun.BuildOutput) => {
   for (const diagnostic of result.logs) console.error(diagnostic);
 
-  if (!result.success || result.logs.length > 0)
+  if (!result.success || result.logs.length > 0) {
     throw new Error('Build failed: compiler diagnostics must be fixed.');
+  }
 
   const duplicates = duplicatePackages(bundledInputs(result));
 
-  if (duplicates.length > 0)
+  if (duplicates.length > 0) {
     throw new Error(
       `Build failed: it carries more than one copy of ${duplicates
         .map(({ name, folders }) => `${name} (${folders.join(', ')})`)
         .join('; ')}. A visor outside this repository has to use this checkout's copies.`,
     );
+  }
 };
 
 /**
@@ -273,10 +278,11 @@ const minifyScript = async (path: string) => {
     sourcemap: false,
   });
 
-  if (result.errors.length > 0)
+  if (result.errors.length > 0) {
     throw new Error(
       `Build failed: minifying ${basename(path)}: ${result.errors.map(({ message }) => message).join('; ')}`,
     );
+  }
 
   await Bun.write(path, result.code);
 };
@@ -297,8 +303,9 @@ if (import.meta.main) {
   const bundle = args[0] === '--bundle';
   const [out, ...rest] = bundle ? args.slice(1) : args;
 
-  if (rest.length || (bundle && !out))
+  if (rest.length || (bundle && !out)) {
     throw new Error('Usage: build.ts [outfile], or build.ts --bundle <outdir>');
+  }
 
   const target = cliTarget(process.env, out);
 

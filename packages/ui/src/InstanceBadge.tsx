@@ -1,5 +1,6 @@
 import { badgeInk } from '@visor/shared/appearance/themes';
-import { type Instance, instanceColor } from '@visor/shared/instances';
+import { instanceColor } from '@visor/shared/instances';
+import type { Instance } from '@visor/shared/instances';
 import type { FC } from 'react';
 
 import { InstanceGlyph } from './instance-icons';

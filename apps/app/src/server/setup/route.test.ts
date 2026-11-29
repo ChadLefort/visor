@@ -84,8 +84,9 @@ test('linking answers with the link itself, and installing takes a list of skill
     200,
   );
 
-  for (const names of [undefined, 'pr-description', ['../evil'], [5]])
+  for (const names of [undefined, 'pr-description', ['../evil'], [5]]) {
     expect((await send('/api/setup/skills/install', { names }))?.status).toBe(400);
+  }
 
   expect(installed).toEqual([['pr-description']]);
 });

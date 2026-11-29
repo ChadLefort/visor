@@ -6,7 +6,8 @@ import type {
 
 import type { SecretRow } from '~/server/database/secret-rows';
 
-import { createImmichClient, type ImmichPhoto, ImmichSearchRefusedError } from './client';
+import { createImmichClient, ImmichSearchRefusedError } from './client';
+import type { ImmichPhoto } from './client';
 import { applyImmichUpdate, createImmichConfigStore } from './config';
 import { createFaceCache } from './faces';
 import { createPhotoCache } from './photos';

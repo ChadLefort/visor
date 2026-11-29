@@ -3,7 +3,8 @@ import { WorkflowControlError } from '@visor/shared/responses';
 
 import { PaneRefusedError } from '~/server/link/pane';
 
-import { type DesktopBrowsers, PaneMissing } from './desktop';
+import { PaneMissing } from './desktop';
+import type { DesktopBrowsers } from './desktop';
 import type { RelayedPanes } from './relay/client';
 import { ownerMessage } from './relay/refusal-messages';
 
@@ -43,8 +44,9 @@ export const createChatPanes = (own: DesktopBrowsers, linked: RelayedPanes) => {
         return;
       }
 
-      if (!own.available())
+      if (!own.available()) {
         throw new WorkflowControlError('unavailable', 'The browser pane needs the desktop app.');
+      }
 
       await own.open(conversation, undefined, AbortSignal.timeout(OWN_OPEN_MS));
     },

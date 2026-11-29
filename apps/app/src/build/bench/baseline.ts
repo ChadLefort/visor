@@ -5,48 +5,57 @@ import {
   environmentDifferences,
   formatValue,
   median,
-  type Metric,
-  type Result,
   table,
 } from './metrics';
+import type { Metric, Result } from './metrics';
 
 const valuesOf = (results: Result[], name: string) =>
   results.flatMap((result) => result.metrics.find((metric) => metric.name === name)?.value ?? []);
 
 export const combineRuns = (results: Result[]): Result => {
-  if (!results.length) throw new Error('A baseline needs at least one run.');
+  const latest = results.at(-1);
 
-  const latest = results[results.length - 1];
+  if (!latest) {
+    throw new Error('A baseline needs at least one run.');
+  }
 
-  for (const result of results) assertMeasurementContract(result);
+  for (const result of results) {
+    assertMeasurementContract(result);
+  }
 
   for (const result of results) {
     const differences = environmentDifferences(latest.machine, result.machine);
 
-    if (differences.length)
+    if (differences.length) {
       throw new Error(`Incompatible bench environments: ${differences.join(', ')}.`);
+    }
 
-    if (result.contractVersion !== latest.contractVersion)
+    if (result.contractVersion !== latest.contractVersion) {
       throw new Error('Incompatible measurement contract across baseline runs.');
+    }
 
     const metrics = new Map(result.metrics.map((metric) => [metric.name, metric]));
 
     if (
       metrics.size !== latest.metrics.length ||
       latest.metrics.some(({ name }) => !metrics.has(name))
-    )
+    ) {
       throw new Error('Baseline runs have different required metrics.');
+    }
 
     for (const metric of latest.metrics) {
       const earlier = metrics.get(metric.name);
 
-      if (earlier) assertMetricMetadata(earlier, metric);
+      if (earlier) {
+        assertMetricMetadata(earlier, metric);
+      }
     }
 
-    if (result.sha !== latest.sha || result.sourceFingerprint !== latest.sourceFingerprint)
+    if (result.sha !== latest.sha || result.sourceFingerprint !== latest.sourceFingerprint) {
       throw new Error(
         'A baseline cannot combine different source fingerprints or commits. Measure the same working tree each time.',
       );
+    }
   }
 
   return {
@@ -73,7 +82,7 @@ const percentOf = (part: number, whole: number) =>
 export const formatSpreads = (results: Result[]) =>
   table([
     ['metric', 'median', 'spread', '% of median', 'tolerance', '% of median', 'uses', ''],
-    ...results[results.length - 1].metrics.map(({ name, kind, unit }) => {
+    ...(results.at(-1)?.metrics ?? []).map(({ name, kind, unit }) => {
       const values = valuesOf(results, name);
       const middle = median(values);
       const spread = Math.max(...values) - Math.min(...values);

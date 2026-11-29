@@ -310,11 +310,12 @@ const codeStepAt = (source: string, at: number, unclosed: Set<number>): Step => 
   const size = runOf(source, at, '`');
   const end = unclosed.has(size) ? -1 : closingTicks(source, at + size, size);
 
-  if (end >= 0)
+  if (end >= 0) {
     return {
       token: { kind: 'code', text: codeText(source.slice(at + size, end)) },
       end: end + size,
     };
+  }
 
   unclosed.add(size);
 
@@ -340,8 +341,9 @@ const stepAt = (
   const char = source[at] ?? '';
   const next = source[at + 1];
 
-  if (char === '\\' && next !== undefined && PUNCTUATION.includes(next))
+  if (char === '\\' && next !== undefined && PUNCTUATION.includes(next)) {
     return { words: next, end: at + 2 };
+  }
 
   if (char === '\n') return { token: { kind: 'break' }, end: at + 1 };
 
@@ -428,8 +430,9 @@ const build = (tokens: readonly Token[], from: number, to: number, depth: number
           candidate.close &&
           candidate.char === token.char &&
           candidate.size === token.size
-        )
+        ) {
           break;
+        }
       }
 
       if (close < to) {
@@ -505,8 +508,9 @@ const headingOf = (line: string) => {
   let content = strip(line.slice(indent + level));
   const hashes = runOfEnd(content, '#');
 
-  if (hashes && (hashes === content.length || content[content.length - hashes - 1] === ' '))
+  if (hashes && (hashes === content.length || content[content.length - hashes - 1] === ' ')) {
     content = strip(content.slice(0, content.length - hashes));
+  }
 
   return { level, content };
 };
@@ -575,7 +579,7 @@ const cellsOf = (line: string) => {
 
   if (row.startsWith('|')) row = row.slice(1);
 
-  if (row.endsWith('|') && !row.endsWith('\\|')) row = row.slice(0, -1);
+  if (row.endsWith('|') && !row.endsWith(String.raw`\|`)) row = row.slice(0, -1);
 
   const cells: string[] = [];
   let cell = '';
@@ -677,9 +681,9 @@ const parseQuote = (lines: readonly string[], at: number, depth: number) => {
       const rest = line.slice(indentOf(line) + 1);
 
       body.push(rest.startsWith(' ') ? rest.slice(1) : rest);
-    } else if (!isBlank(line) && !isBlank(body.at(-1) ?? '') && !startsBlock(line, depth))
+    } else if (!isBlank(line) && !isBlank(body.at(-1) ?? '') && !startsBlock(line, depth)) {
       body.push(line);
-    else break;
+    } else break;
 
     next++;
   }
@@ -822,7 +826,7 @@ const parseBlocks = (lines: readonly string[], depth: number): Block[] => {
 };
 
 export const parseMarkdown = (source: string): Block[] =>
-  parseBlocks(source.replace(/\r\n?/g, '\n').replaceAll('\t', '    ').split('\n'), 0);
+  parseBlocks(source.replaceAll(/\r\n?/g, '\n').replaceAll('\t', '    ').split('\n'), 0);
 
 const escape = (value: string) =>
   value

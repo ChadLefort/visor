@@ -4,7 +4,8 @@ import { createKeyReader, matchesAction } from '@visor/ui/keys/keymap';
 import { KEY_OVERLAY, VIM_ATTRIBUTE, VIM_SELECTOR } from '@visor/ui/vim/dom';
 import { isEditable } from '@visor/ui/vim/keys';
 import { useVimPreference } from '@visor/ui/vim/preference';
-import { type KeyboardEvent, useState } from 'react';
+import { useState } from 'react';
+import type { KeyboardEvent } from 'react';
 
 import {
   CLOSE_PANE,
@@ -14,7 +15,8 @@ import {
   SPLIT_RIGHT,
 } from '../tab-commands';
 import type { CodeSplit, PaneName } from '../workspace/store';
-import { type PaneMove, paneToward } from './code-split';
+import { paneToward } from './code-split';
+import type { PaneMove } from './code-split';
 
 const MOVES = {
   'nav.pane-left': 'left',
@@ -87,8 +89,9 @@ const terminalKeys = (keys: SplitKeys, event: KeyboardEvent<HTMLElement>, target
   );
 
   if (move ? moveToward(keys, target, MOVES[move]) : false) claim(event);
-  else if (matchesAction(event, 'app.code-terminal') && runCommand(CODE_TERMINAL_PANE))
+  else if (matchesAction(event, 'app.code-terminal') && runCommand(CODE_TERMINAL_PANE)) {
     claim(event);
+  }
 };
 
 const claim = (event: KeyboardEvent<HTMLElement>) => {

@@ -1,13 +1,12 @@
-import {
-  type DeployEvent,
-  type DeploySelection,
-  DeploySelectionSchema,
-} from '@visor/shared/deploy';
+import { DeploySelectionSchema } from '@visor/shared/deploy';
+import type { DeployEvent, DeploySelection } from '@visor/shared/deploy';
 import { Hono } from 'hono';
 
-import { type ApiEnv, failure, jsonBody } from '~/lib/http/middleware.server';
+import { failure, jsonBody } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import { json } from '~/lib/http/response.server';
-import { type createDeploy, DEPLOY_BUSY, DeployError } from '~/server/deploy/deploy';
+import { DEPLOY_BUSY, DeployError } from '~/server/deploy/deploy';
+import type { createDeploy } from '~/server/deploy/deploy';
 
 type Deploys = { deploy: ReturnType<typeof createDeploy> };
 
@@ -71,8 +70,9 @@ export const createDeployRoutes = (app: Deploys) =>
       error instanceof DeployError ? json(502, { error: error.message }) : failure(error, c),
     )
     .use('/deploy/*', async (c, next) => {
-      if (!(await app.deploy.status()).available)
+      if (!(await app.deploy.status()).available) {
         return json(404, { error: 'This visor doesn’t deploy.' });
+      }
 
       await next();
     })

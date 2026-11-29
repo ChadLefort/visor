@@ -1,4 +1,5 @@
-import { FRAME_LIMITS, type FrameEntity } from '@visor/shared/frame';
+import { FRAME_LIMITS } from '@visor/shared/frame';
+import type { FrameEntity } from '@visor/shared/frame';
 
 import type { LiveEntity } from '../live';
 import type { Registry } from '../registry';

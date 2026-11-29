@@ -69,8 +69,9 @@ const setup = async ({ on = true } = {}) => {
 };
 
 const reply = <T>(answer: { reply: T } | { refusal: unknown } | undefined) => {
-  if (!answer || !('reply' in answer))
+  if (!answer || !('reply' in answer)) {
     throw new Error(`Expected a reply, got ${JSON.stringify(answer)}.`);
+  }
 
   return answer.reply;
 };

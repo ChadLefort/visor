@@ -1,25 +1,19 @@
 import { Button, Input } from '@visor/ui/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, Search } from 'lucide-react';
-import {
-  type CSSProperties,
-  type FC,
-  type Key,
-  type RefObject,
-  useDeferredValue,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useDeferredValue, useEffect, useRef, useState } from 'react';
+import type { CSSProperties, FC, Key, RefObject } from 'react';
 import { TextField, Tree, TreeItem, TreeItemContent } from 'react-aria-components';
 
 import { TreeResize } from '../code-view/TreeResize';
 import { SYMBOL_MAP_WIDTH, useEditorLayout } from '../layout';
 import { NO_SERVER } from '../lsp/language';
 import { useSymbolKeys } from './map-keys';
-import { askOutlineAgain, type OutlineFile, showingSymbolPanel, useOutline } from './outline-feed';
+import { askOutlineAgain, showingSymbolPanel, useOutline } from './outline-feed';
+import type { OutlineFile } from './outline-feed';
 import { SymbolIcon } from './SymbolIcon';
-import { filterSymbols, firstMatch, matchIn, parentIds, type SymbolNode } from './tree';
+import { filterSymbols, firstMatch, matchIn, parentIds } from './tree';
+import type { SymbolNode } from './tree';
 import './assets/symbols.css';
 
 // It's on the right, so it grows as the handle goes left.

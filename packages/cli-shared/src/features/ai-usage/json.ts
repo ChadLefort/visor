@@ -1,16 +1,18 @@
 import type { AiUsageConfig } from '@visor/cli-shared/types/common';
 import {
-  type CliUsageFamily,
   isOwnUsageFamily,
   PROVIDER_USAGE_LABELS,
   PROVIDER_USAGE_MAX_LIMITS,
   PROVIDER_USAGE_MAX_READINGS,
   PROVIDER_USAGE_PROTOCOL_VERSION,
   PROVIDER_USAGE_RESET_LABEL,
-  type ProviderUsageAccount,
-  type ProviderUsageCredentialSource,
-  type ProviderUsageRequest,
-  type ProviderUsageResponse,
+} from '@visor/shared/models/provider-usage';
+import type {
+  CliUsageFamily,
+  ProviderUsageAccount,
+  ProviderUsageCredentialSource,
+  ProviderUsageRequest,
+  ProviderUsageResponse,
 } from '@visor/shared/models/provider-usage';
 
 import { switchedOff, USAGE_READERS } from './providers';
@@ -75,8 +77,9 @@ export const queryUsageJson = async (
   const { toggles, ...rest } = options;
   const { family } = request;
 
-  if (switchedOff(family, toggles))
+  if (switchedOff(family, toggles)) {
     return { protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION, ok: true, family, account: null };
+  }
 
   let source: ProviderUsageCredentialSource = isOwnUsageFamily(family) ? 'unknown' : 'pi';
 

@@ -1,20 +1,14 @@
 import { insertNewline } from '@codemirror/commands';
 import { deleteMarkupBackward, insertNewlineContinueMarkup } from '@codemirror/lang-markdown';
 // oxlint-disable-next-line react-doctor/prefer-dynamic-import -- The composer is on screen at once, so CodeMirror loads eagerly.
-import { Compartment, EditorSelection, type Extension, type StateCommand } from '@codemirror/state';
+import { Compartment, EditorSelection } from '@codemirror/state';
+import type { Extension, StateCommand } from '@codemirror/state';
 import type { EditorView, KeyBinding } from '@codemirror/view';
 import { fileSyntax } from '@visor/editor/file-editor/file-syntax';
 import type { MentionSources } from '@visor/shared/mentions';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
-import {
-  type FC,
-  type Ref,
-  type RefObject,
-  useImperativeHandle,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
+import type { FC, Ref, RefObject } from 'react';
 
 import { showPinnedBar } from '~/web/shared/layout/pinned-bar';
 import { useTextEditor } from '~/web/shared/useTextEditor';

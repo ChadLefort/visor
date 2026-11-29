@@ -59,8 +59,8 @@ test('long Settings content scrolls without moving the Mac nav or document', asy
 
   const top = await navTop();
 
-  await page.locator('.settings-main').evaluate((main) => main.scrollTo(0, 100000));
-  await page.evaluate(() => window.scrollTo(0, 100000));
+  await page.locator('.settings-main').evaluate((main) => main.scrollTo(0, 100_000));
+  await page.evaluate(() => window.scrollTo(0, 100_000));
   expect(await page.locator('.settings-main').evaluate((main) => main.scrollTop)).toBeGreaterThan(
     0,
   );
@@ -83,7 +83,7 @@ test('long Settings content scrolls without moving the Mac nav or document', asy
   });
 
   expect(backgrounds).toEqual([true, true, true]);
-  await page.locator('.settings-nav-groups').evaluate((groups) => groups.scrollTo(0, 100000));
+  await page.locator('.settings-nav-groups').evaluate((groups) => groups.scrollTo(0, 100_000));
   expect(
     await page.locator('.settings-search').evaluate((search) => search.getBoundingClientRect().top),
   ).toBeGreaterThanOrEqual(48);
@@ -464,7 +464,7 @@ for (const [section, list, row] of [
         .locator(list)
         .evaluateAll((lists) => lists.every((list) => list.scrollHeight === list.clientHeight)),
     ).toBe(true);
-    await page.locator('.settings-main').evaluate((main) => main.scrollTo(0, 100000));
+    await page.locator('.settings-main').evaluate((main) => main.scrollTo(0, 100_000));
     await expectSettingsDocumentStill(page);
   });
 }

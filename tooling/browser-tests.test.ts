@@ -61,12 +61,14 @@ const reachingPlaywright = (starts: readonly string[]) => {
   const reaching = new Set<string>();
   const back = [PLAYWRIGHT];
 
-  for (let file = back.pop(); file; file = back.pop())
-    for (const importer of importers.get(file) ?? [])
+  for (let file = back.pop(); file; file = back.pop()) {
+    for (const importer of importers.get(file) ?? []) {
       if (!reaching.has(importer)) {
         reaching.add(importer);
         back.push(importer);
       }
+    }
+  }
 
   return reaching;
 };

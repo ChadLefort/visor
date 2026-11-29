@@ -163,13 +163,13 @@ test('on Linux a systemd user service starts the backend as the app does, back a
   );
 
   expect(unit).toContain(
-    'ExecStart="/opt/visor-desktop/bin/bun" "--no-env-file" "/opt/visor-desktop/Resources/app/server/shared-backend.js" "--root" "/home/owner/50%% \\"Visor\\" $$HOME"',
+    String.raw`ExecStart="/opt/visor-desktop/bin/bun" "--no-env-file" "/opt/visor-desktop/Resources/app/server/shared-backend.js" "--root" "/home/owner/50%% \"Visor\" $$HOME"`,
   );
   // systemd takes a working directory as written, quotes and all, and $ only means a variable on the command line.
   expect(unit).toContain('WorkingDirectory=/opt/visor-desktop/Resources/app\n');
   expect(unit).toContain('Environment="HOME=/home/owner"');
   expect(loginServiceUnit(linuxLaunch, { PS: 'a$b "c"' })).toContain(
-    'Environment="PS=a$b \\"c\\""',
+    String.raw`Environment="PS=a$b \"c\""`,
   );
   expect(unit).toContain('StandardOutput=append:/home/owner/50%% "Visor" $HOME/backend.log');
   expect(unit).toContain('UMask=0077');

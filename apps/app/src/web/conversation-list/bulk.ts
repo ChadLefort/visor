@@ -1,4 +1,5 @@
-import { createContext, type MouseEvent } from 'react';
+import { createContext } from 'react';
+import type { MouseEvent } from 'react';
 
 export type BulkRequest = {
   event: MouseEvent<HTMLElement>;

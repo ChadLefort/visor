@@ -1,19 +1,14 @@
 import type { Context } from '@earendil-works/chord/context';
-import {
-  type Api,
-  type AssistantMessage,
-  createAssistantMessageEventStream,
-  type Model,
-  type Models,
-} from '@earendil-works/pi-ai';
+import { createAssistantMessageEventStream } from '@earendil-works/pi-ai';
+import type { Api, AssistantMessage, Model, Models } from '@earendil-works/pi-ai';
 import {
   CompactionTask,
   defineExtension,
   GenerationTask,
   hook,
-  type HookApi,
   ProviderDoc,
 } from '@earendil-works/pi-durable';
+import type { HookApi } from '@earendil-works/pi-durable';
 
 import { providerTraits } from '~/server/models/provider-traits';
 
@@ -66,13 +61,15 @@ const gateModels = (models: Models, refused: Refused): Models =>
       const call = (model: Model<Api>, request: unknown, options?: { sessionId?: string }) =>
         value.call(target, model, request, options);
 
-      if (STREAMS.has(property))
+      if (STREAMS.has(property)) {
         return (model: Model<Api>, request: unknown, options?: { sessionId?: string }) =>
           refused(model, options) ? refusedStream(model) : call(model, request, options);
+      }
 
-      if (COMPLETIONS.has(property))
+      if (COMPLETIONS.has(property)) {
         return (model: Model<Api>, request: unknown, options?: { sessionId?: string }) =>
           refused(model, options) ? Promise.resolve(refusal(model)) : call(model, request, options);
+      }
 
       return value;
     },

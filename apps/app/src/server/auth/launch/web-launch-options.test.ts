@@ -15,6 +15,7 @@ test('development and production stay headless unless opening is explicitly requ
     ['--open=false'],
     ['--open', '--no-open'],
     ['https://evil.invalid'],
-  ])
+  ]) {
     expect(() => parseWebLaunchOptions(args)).toThrow('Use --open');
+  }
 });

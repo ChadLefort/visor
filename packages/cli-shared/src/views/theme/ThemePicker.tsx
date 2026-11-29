@@ -9,7 +9,8 @@ import { currentTheme, useThemeStore } from '@visor/cli-shared/theme/appearance'
 import { cliColors, useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { restoreValue } from '@visor/cli-shared/utils/navigation-restore';
-import { BUILT_IN_THEMES, type Theme } from '@visor/shared/appearance/themes';
+import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
+import type { Theme } from '@visor/shared/appearance/themes';
 import { useState } from 'react';
 
 const SWATCHES = ['primary', 'blue', 'success', 'warn', 'error', 'purple'] as const;

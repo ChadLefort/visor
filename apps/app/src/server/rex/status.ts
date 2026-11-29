@@ -1,8 +1,10 @@
-import { REX_STATUSES, type RexStatus } from '@visor/shared/rex';
+import { REX_STATUSES } from '@visor/shared/rex';
+import type { RexStatus } from '@visor/shared/rex';
 import * as z from 'zod/mini';
 
 import type { RexStatusListener } from './bridge';
-import { callTerminal, type RexControl } from './control';
+import { callTerminal } from './control';
+import type { RexControl } from './control';
 import { TERMINAL } from './protocol';
 
 const StatusSchema = z.object({

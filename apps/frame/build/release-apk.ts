@@ -27,13 +27,15 @@ const versionCode = (major ?? 0) * 10_000 + (minor ?? 0) * 100 + (patch ?? 0);
 
 const keystore = process.env.VISOR_FRAME_KEYSTORE;
 
-if (!keystore || !process.env.VISOR_FRAME_KEYSTORE_PASS)
+if (!keystore || !process.env.VISOR_FRAME_KEYSTORE_PASS) {
   throw new Error(
     'A release APK is signed with the frame release key: set VISOR_FRAME_KEYSTORE and VISOR_FRAME_KEYSTORE_PASS (and VISOR_FRAME_KEY_ALIAS and VISOR_FRAME_KEY_PASS when they differ).',
   );
+}
 
-if (!(await Bun.file(keystore).exists()))
+if (!(await Bun.file(keystore).exists())) {
   throw new Error('VISOR_FRAME_KEYSTORE names a file that does not exist.');
+}
 
 console.log(`Building Visor Frame ${version} (version code ${versionCode})…`);
 

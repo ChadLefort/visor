@@ -41,8 +41,9 @@ it('logs the route template, never the path, query, headers or body', async () =
   expect(lines).toHaveLength(1);
   expect(lines[0]).toMatch(/\[DBG\] visor·http: POST \/api\/tickets\/:key\/todos 204 \d+ms$/);
 
-  for (const secret of [token, 'query-secret', 'header-secret', 'cookie-secret', 'body-secret'])
+  for (const secret of [token, 'query-secret', 'header-secret', 'cookie-secret', 'body-secret']) {
     expect(lines[0]).not.toContain(secret);
+  }
 });
 
 it('hides a token however its path is encoded, and names the route a sign-in check refused', async () => {

@@ -20,8 +20,9 @@ for (const width of [390, 1280]) {
 
       await expect(rows).toHaveCount(3);
 
-      for (const row of await rows.all())
+      for (const row of await rows.all()) {
         expect((await row.boundingBox())?.height).toBeLessThanOrEqual(48);
+      }
 
       const [banner, card] = await Promise.all([
         page.locator('.sidebar .project-row').first().boundingBox(),
@@ -35,11 +36,11 @@ for (const width of [390, 1280]) {
         left(page, '.project-toggle .ticket-heading-chevron'),
       ]);
 
-      expect(Math.abs((section ?? NaN) - (project ?? NaN))).toBeLessThan(1);
+      expect(Math.abs((section ?? Number.NaN) - (project ?? Number.NaN))).toBeLessThan(1);
       expect(
         Math.abs(
-          ((await left(page, '.project-row')) ?? NaN) -
-            ((await left(page, '.project-toggle')) ?? NaN),
+          ((await left(page, '.project-row')) ?? Number.NaN) -
+            ((await left(page, '.project-toggle')) ?? Number.NaN),
         ),
       ).toBeLessThan(1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -110,7 +111,7 @@ const homeBoxes = (page: Page) =>
 for (const [width, isMobile] of [
   [390, true],
   [1280, false],
-] as const)
+] as const) {
   test.describe(`loading at ${width}px`, () => {
     test.use({ viewport: { width, height: 900 }, hasTouch: isMobile, isMobile });
 
@@ -120,7 +121,7 @@ for (const [width, isMobile] of [
       [0, 'no projects, as last time,', false],
       // A card that says 0 chats is as tall as one whose count opens its chats.
       [2, 'a project without chats', true],
-    ] as const)
+    ] as const) {
       test(`${name} lands where its bones were`, async ({ page, openFixture }) => {
         const fixture = new URL('./ProjectLayout.fixture.tsx', import.meta.url);
         const search = `?projects=${count}${bare ? '&bare' : ''}`;
@@ -144,4 +145,6 @@ for (const [width, isMobile] of [
         await expect(page.locator('.projects-home .bone')).toHaveCount(0);
         expect(await homeBoxes(page)).toEqual(loading);
       });
+    }
   });
+}

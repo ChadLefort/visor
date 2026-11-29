@@ -23,11 +23,11 @@ export const STATE_WORDS: Record<CouncilMember['state'], string> = {
   stopped: 'Stopped',
 };
 
-const WORKING: readonly CouncilPhase[] = ['workers', 'reviewers', 'decide', 'apply'];
+const WORKING: ReadonlySet<CouncilPhase> = new Set(['workers', 'reviewers', 'decide', 'apply']);
 
-export const councilWorking = (run: Pick<CouncilRun, 'phase'>) => WORKING.includes(run.phase);
+export const councilWorking = (run: Pick<CouncilRun, 'phase'>) => WORKING.has(run.phase);
 
-const SETTLED: readonly CouncilMember['state'][] = ['done', 'failed', 'stopped'];
+const SETTLED: ReadonlySet<CouncilMember['state']> = new Set(['done', 'failed', 'stopped']);
 
 const PHASE_OF: Record<Role, CouncilPhase> = {
   worker: 'workers',
@@ -45,10 +45,11 @@ export const roleLine = (run: CouncilRun, role: Role) => {
   const members = run.members.filter((member) => member.role === role);
   const started = members.some((member) => member.state !== 'waiting');
 
-  if (!started && councilWorking(run))
+  if (!started && councilWorking(run)) {
     return run.phase === PHASE_OF[role] ? 'starting' : (WAITS_FOR[role] ?? 'starting');
+  }
 
-  const settled = members.filter((member) => SETTLED.includes(member.state)).length;
+  const settled = members.filter((member) => SETTLED.has(member.state)).length;
 
   return `${settled} of ${members.length} done`;
 };
@@ -65,7 +66,9 @@ const count = (value: number | undefined, one: string) =>
 export const memberMeta = (member: CouncilMember, now?: number) => {
   const end = member.endedAt ?? now;
 
-  if (member.error) return member.error;
+  if (member.error) {
+    return member.error;
+  }
 
   const parts = [
     count(member.turns, 'turn'),
@@ -93,13 +96,16 @@ export const changedWorkers = (run: Pick<CouncilRun, 'members'>) =>
 export const landedWords = (run: Pick<CouncilRun, 'decision' | 'phase'>, branch: string) => {
   const { decision } = run;
 
-  if (!decision || decision.state === 'failed') return undefined;
+  if (!decision || decision.state === 'failed') {
+    return undefined;
+  }
 
   const what =
     decision.choice === 'plan' ? "The reviewers' plan" : `Worker ${decision.worker}'s changes`;
 
-  if (decision.choice === 'none')
+  if (decision.choice === 'none') {
     return decision.state === 'done' ? 'Nothing was applied.' : undefined;
+  }
 
   return decision.state === 'done'
     ? `${what} landed on ${branch}, uncommitted.`

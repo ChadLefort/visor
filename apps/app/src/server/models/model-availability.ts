@@ -1,11 +1,11 @@
 import type { AssistantMessage } from '@earendil-works/pi-ai';
 import { defineExtension, GenerationTask, hook } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import {
-  type ModelAvailability,
-  type ModelFallback,
-  type ModelMark,
-  refusedReason,
+import { refusedReason } from '@visor/shared/models/model-availability';
+import type {
+  ModelAvailability,
+  ModelFallback,
+  ModelMark,
 } from '@visor/shared/models/model-availability';
 import { modelReference } from '@visor/shared/types';
 
@@ -55,8 +55,9 @@ const change = async (
 };
 
 const dropFallbacks = (state: AvailabilityState, test: (fallback: ModelFallback) => boolean) => {
-  for (const [source, fallback] of Object.entries(state.fallbacks))
+  for (const [source, fallback] of Object.entries(state.fallbacks)) {
     if (test(fallback)) delete state.fallbacks[source];
+  }
 };
 
 const sameFallback = (a: ModelFallback | undefined, b: ModelFallback) =>
@@ -126,8 +127,9 @@ export const createModelAvailability = (store: FeatureContext) => ({
       ({ marks, fallbacks }) =>
         Object.values(marks).some(refused) || Object.values(fallbacks).some(from),
       (state) => {
-        for (const [key, mark] of Object.entries(state.marks))
+        for (const [key, mark] of Object.entries(state.marks)) {
           if (refused(mark)) delete state.marks[key];
+        }
 
         dropFallbacks(state, from);
       },

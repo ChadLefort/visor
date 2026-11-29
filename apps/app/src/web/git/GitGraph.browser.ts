@@ -126,8 +126,9 @@ const clippedRing = (pill: Locator) =>
       const clips = getComputedStyle(parent).overflow !== 'visible';
       const box = parent.getBoundingClientRect();
 
-      if (clips)
+      if (clips) {
         cut = Math.max(cut, box.top - (ring.top - reach), ring.bottom + reach - box.bottom);
+      }
     }
 
     return cut;
@@ -404,8 +405,9 @@ test("the author list shows each author's picture, name and email without counts
     'cave.johnson@aperture.example',
   );
 
-  for (const option of await page.getByRole('option').all())
+  for (const option of await page.getByRole('option').all()) {
     await expect(option).not.toContainText(/\d/);
+  }
 });
 
 test("a branch's menu focuses the graph on it, and Unfocus lets go", async ({

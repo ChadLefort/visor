@@ -1,12 +1,8 @@
-import { defineExtension, hook, type ToolHookCall, ToolTask } from '@earendil-works/pi-durable';
+import { defineExtension, hook, ToolTask } from '@earendil-works/pi-durable';
+import type { ToolHookCall } from '@earendil-works/pi-durable';
 import { TOOL_NAMES, toolInfo } from '@visor/shared/tool-catalog';
-import {
-  hasStages,
-  isChat,
-  needsOwnerDecision,
-  supportsRepository,
-  type Ticket,
-} from '@visor/shared/types';
+import { hasStages, isChat, needsOwnerDecision, supportsRepository } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import type { WorkflowConfig } from '@visor/shared/workflow-config';
 import {
   jiraHandoff,
@@ -17,7 +13,8 @@ import {
   WORKFLOW_RESTRICTIONS,
 } from '@visor/shared/workflow-policy';
 
-import { councilMemberRule, type MemberRule, ownWorktree } from '~/server/council/access';
+import { councilMemberRule, ownWorktree } from '~/server/council/access';
+import type { MemberRule } from '~/server/council/access';
 import { DEFAULT_BRANCHES, PUSH_HOOKS } from '~/server/workspaces/git-policy';
 
 import {
@@ -26,7 +23,6 @@ import {
   apiCalls,
   ghSubcommands,
   graphqlUnread,
-  type JiraCommand,
   jiraWrites,
   pushesCode,
   pushLocated,
@@ -38,14 +34,9 @@ import {
   unreadable,
   visorDeploys,
 } from './command-analysis';
-import {
-  type CheckedOutBranch,
-  ghRunEvent,
-  gitCheckedOut,
-  gitDefaultBranch,
-  type RemoteDefaultBranch,
-  type RunEvent,
-} from './command-lookups';
+import type { JiraCommand } from './command-analysis';
+import { ghRunEvent, gitCheckedOut, gitDefaultBranch } from './command-lookups';
+import type { CheckedOutBranch, RemoteDefaultBranch, RunEvent } from './command-lookups';
 import { has, hasShort, plainWords } from './command-options';
 import { readOwnedItem } from './documents';
 import { gitCommand, PUSH_GIT_OPTIONS } from './git-command';
@@ -80,15 +71,17 @@ const pushProblem = (words: string[]) => {
     has(args, '--all', '--mirror', '--branches') ||
     pushRefspecs(args).some((spec) => MATCHING.has(spec)) ||
     pushWords(args).some((word) => DEFAULT_BRANCHES.has(pushTarget(word)))
-  )
+  ) {
     return DEFAULT_PUSH;
+  }
 
   if (
     has(args, '--force') ||
     hasShort(args, 'f') ||
     pushRefspecs(args).some((spec) => spec.startsWith('+'))
-  )
+  ) {
     return 'Use --force-with-lease instead of a plain force push.';
+  }
 
   if (has(args, '--no-verify')) return HOOK_KEPT;
 
@@ -172,7 +165,7 @@ const deployProblem = (script: string) => {
 
 // The pr-description skill's handoff: move the ticket on once the PR is up, without a comment, since
 // the owner doesn't want Visor writing on tickets. jira-cli also spells move as transition and mv.
-const JIRA_HANDOFF = ['move', 'transition', 'mv'];
+const JIRA_HANDOFF = new Set(['move', 'transition', 'mv']);
 
 const COMPUTER_USE =
   'Computer use, through agent-desktop, stays in chats. Tickets and tasks leave the Mac alone.';
@@ -186,10 +179,11 @@ const unreadableBlock = (problem: string) =>
 const handoff = ({ group, verb, words }: JiraCommand, { jira }: WorkflowConfig) => {
   if (
     group !== 'issue' ||
-    !JIRA_HANDOFF.includes(verb) ||
+    !JIRA_HANDOFF.has(verb) ||
     words.some((word) => word.startsWith('-') && word !== '--web')
-  )
+  ) {
     return false;
+  }
 
   const status = words.filter((word) => !word.startsWith('-'))[4]?.toLowerCase();
 
@@ -221,8 +215,9 @@ const gitConfigProblem = (words: string[]) => {
   if (
     has(args, '--get', '--get-all', '--get-regexp', '--list') ||
     ['get', 'list'].includes(keys[0] ?? '')
-  )
+  ) {
     return undefined;
+  }
 
   if (keys.some((key) => /^alias\./i.test(key))) return ALIASES;
 
@@ -231,8 +226,9 @@ const gitConfigProblem = (words: string[]) => {
     args.includes('-e') ||
     CONFIG_EDITS.has(keys[0] ?? '') ||
     keys.some((key) => HOOK_CONFIG.test(key))
-  )
+  ) {
     return HOOK_KEPT;
+  }
 
   return keys.some((key) => PUSH_CONFIG.test(key)) ? CONFIG_GUARDED : undefined;
 };
@@ -277,8 +273,9 @@ export const forbiddenCommand = (
   if (
     apiCalls(script).some((call) => API_MERGES.test(call)) ||
     ghSubcommands(script).some((command) => command === 'pr merge' || command === 'stack merge')
-  )
+  ) {
     return MERGES;
+  }
 
   const deploy = deployProblem(script);
 
@@ -286,8 +283,9 @@ export const forbiddenCommand = (
 
   if (
     ghSubcommands(script).some((command) => command === 'alias set' || command === 'alias import')
-  )
+  ) {
     return ALIASES;
+  }
 
   if (graphqlUnread(script)) return GRAPHQL_UNREAD;
 
@@ -364,14 +362,16 @@ const stageMutationBlock = (
   refused: string | undefined,
 ) => {
   // A pause holds even for a script that carries on after its stage_report.
-  if (needsOwnerDecision(item))
+  if (needsOwnerDecision(item)) {
     return explained(
       `The ${item.stage} stage is waiting for the owner. Stop here until they answer.`,
       refused,
     );
+  }
 
-  if (!supportsRepository(item))
+  if (!supportsRepository(item)) {
     return explained('This task has no repository, so it is read-only.', refused);
+  }
 
   const stageBlock = stageRefusal(item, 'mutate', workflow);
 

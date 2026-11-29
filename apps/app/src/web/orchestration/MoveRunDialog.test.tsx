@@ -46,8 +46,9 @@ const render = async (move: (body: unknown) => Response) => {
   const page = await renderWebComponent(<Panel />, {
     queryClient,
     handleRequest: async (request) => {
-      if (new URL(request.url).pathname.endsWith('/runs/chat-fixtures/move'))
+      if (new URL(request.url).pathname.endsWith('/runs/chat-fixtures/move')) {
         return move(await request.json());
+      }
 
       return answerInstances(request);
     },

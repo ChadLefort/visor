@@ -1,5 +1,6 @@
 import { Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { createElement, type FC, Fragment, type ReactNode } from 'react';
+import { createElement, Fragment } from 'react';
+import type { FC, ReactNode } from 'react';
 import { Link } from 'react-aria-components';
 
 import {
@@ -8,10 +9,9 @@ import {
   linkTarget,
   namesPlace,
   parseRichText,
-  type RichNode,
-  type RichTextFormat,
   textOf,
 } from './rich-text';
+import type { RichNode, RichTextFormat } from './rich-text';
 import './assets/rich-text.css';
 
 const BARE_URL = /\bhttps?:\/\/[^\s<>"']+/g;

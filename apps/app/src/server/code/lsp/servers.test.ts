@@ -166,11 +166,13 @@ it('takes rustup’s stub for a component that isn’t installed as no server', 
 it('keeps JSON, CSS and HTML out of the heavy servers’ one place', async () => {
   const lookup = { home: '/nobody', path: '/tools', executable: async () => true };
 
-  for (const language of ['json', 'css', 'html'])
+  for (const language of ['json', 'css', 'html']) {
     expect((await languageServer(language, lookup))?.light).toBe(true);
+  }
 
-  for (const language of ['python', 'go'])
+  for (const language of ['python', 'go']) {
     expect((await languageServer(language, lookup))?.light).toBeFalsy();
+  }
 
   expect((await languageServer('typescript'))?.light).toBeFalsy();
 });

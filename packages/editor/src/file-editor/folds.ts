@@ -6,7 +6,8 @@ import {
   forceParsing,
   toggleFold,
 } from '@codemirror/language';
-import { EditorState, type Extension } from '@codemirror/state';
+import { EditorState } from '@codemirror/state';
+import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 
 export const rowOf = (state: EditorState, line: number) => {
@@ -45,8 +46,9 @@ export const lineAfterMove = (state: EditorState, line: number, amount: number) 
 
   let reached = line;
 
-  for (let step = 0; step < Math.abs(amount); step += 1)
+  for (let step = 0; step < Math.abs(amount); step += 1) {
     reached = rowStep(state, reached, amount > 0);
+  }
 
   return reached;
 };

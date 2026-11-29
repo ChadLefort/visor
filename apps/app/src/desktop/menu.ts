@@ -1,11 +1,7 @@
-import {
-  bindingProblem,
-  definition,
-  type KeyAction,
-  keyActions,
-  menuAccelerator,
-} from '@visor/shared/keybindings';
-import { offeredViews, type ViewId, ViewIdSchema, VIEWS } from '@visor/shared/views';
+import { bindingProblem, definition, keyActions, menuAccelerator } from '@visor/shared/keybindings';
+import type { KeyAction } from '@visor/shared/keybindings';
+import { offeredViews, ViewIdSchema, VIEWS } from '@visor/shared/views';
+import type { ViewId } from '@visor/shared/views';
 import { SHELL_COMMANDS } from '@visor/shared/web-shell';
 import * as z from 'zod/mini';
 

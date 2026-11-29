@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'bun:test';
 
-import { type ConnectorOptions, createDiscordConnector } from './connector';
+import { createDiscordConnector } from './connector';
+import type { ConnectorOptions } from './connector';
 import type { DiscordGateway } from './gateway';
 
 const tokenRejected = Object.assign(new Error('An invalid token was provided.'), {

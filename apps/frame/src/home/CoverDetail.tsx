@@ -1,7 +1,8 @@
 import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame';
 import { useState } from 'react';
 
-import { Icon, type IconName } from '../ui/Icon';
+import { Icon } from '../ui/Icon';
+import type { IconName } from '../ui/Icon';
 import { Choices } from './Choices';
 import { DetailHeader } from './DetailHeader';
 import { coverWords, POSITION_STEPS, positionText, tiltAt, TILTS } from './devices';
@@ -48,8 +49,9 @@ const CoverWindow = ({
         setDragging(openAt(event.currentTarget, event.clientY));
       }}
       onPointerMove={(event) => {
-        if (event.currentTarget.hasPointerCapture(event.pointerId))
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
           setDragging(openAt(event.currentTarget, event.clientY));
+        }
       }}
       onPointerUp={release}
       onPointerCancel={() => setDragging(undefined)}

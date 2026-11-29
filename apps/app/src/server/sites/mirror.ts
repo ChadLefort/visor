@@ -6,7 +6,8 @@ import type { Server, ServerWebSocket } from 'bun';
 import { AUTH_COOKIE_PREFIX } from '~/server/auth/engine-options';
 import { isThisComputer } from '~/server/browser/local-address';
 
-import { SITE_SESSION_MS, type SiteTickets } from './tickets';
+import { SITE_SESSION_MS } from './tickets';
+import type { SiteTickets } from './tickets';
 
 const logger = getLogger(['visor', 'sites', 'mirror']);
 
@@ -88,8 +89,9 @@ const allowMirror = (
 
   const vary = headers.get('vary');
 
-  if (!vary?.split(',').some((name) => ['origin', '*'].includes(name.trim().toLowerCase())))
+  if (!vary?.split(',').some((name) => ['origin', '*'].includes(name.trim().toLowerCase()))) {
     headers.set('vary', vary ? `${vary}, Origin` : 'Origin');
+  }
 };
 
 // Fetch has already decoded the body. A site can't set Visor's own cookies, and a cookie for its own
@@ -105,9 +107,11 @@ const downstreamHeaders = (
 
   for (const name of [...HOP, 'content-encoding', 'set-cookie']) headers.delete(name);
 
-  for (const cookie of source.getSetCookie())
-    if (!OWN_COOKIE.test(cookie))
-      headers.append('set-cookie', cookie.replace(/;\s*domain=[^;]*/gi, ''));
+  for (const cookie of source.getSetCookie()) {
+    if (!OWN_COOKIE.test(cookie)) {
+      headers.append('set-cookie', cookie.replaceAll(/;\s*domain=[^;]*/gi, ''));
+    }
+  }
 
   const given = source.get('location');
   const location = given === null ? undefined : URL.parse(given, target)?.href;
@@ -216,8 +220,9 @@ const upgrade = (request: Request, bun: Server<Relay>, target: string) => {
       data,
       ...(protocol ? { headers: { 'Sec-WebSocket-Protocol': protocol } } : {}),
     })
-  )
+  ) {
     return undefined;
+  }
 
   return new Response('That connection could not be upgraded.', { status: 400 });
 };
@@ -340,8 +345,9 @@ export const openMirror = (
 
     if (!signed && !isPreflight(request, now)) return refused();
 
-    if (request.headers.get('upgrade')?.toLowerCase() === 'websocket')
+    if (request.headers.get('upgrade')?.toLowerCase() === 'websocket') {
       return fromMirror(request, now) ? upgrade(request, bun, target) : refused('', 403);
+    }
 
     return forward(request, target, now, signed);
   };

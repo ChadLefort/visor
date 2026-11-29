@@ -1,6 +1,7 @@
 import { isBundledLanguage } from '@visor/editor/code-view/highlight-language';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
-import { type CSSProperties, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 
 import './assets/code-output.css';
 
@@ -61,7 +62,7 @@ export const CodeOutput = ({ text, language, plain = false, startLine }: CodeOut
       ? {}
       : { 'data-numbered': '', style: numberedStyle(text, startLine) as CSSProperties };
 
-  if (!plain && highlighted?.text === text && highlighted.language === lang)
+  if (!plain && highlighted?.text === text && highlighted.language === lang) {
     return (
       <div
         className="tool-code"
@@ -69,6 +70,7 @@ export const CodeOutput = ({ text, language, plain = false, startLine }: CodeOut
         dangerouslySetInnerHTML={{ __html: highlighted.html }}
       />
     );
+  }
 
   const shown = lang === 'ansi' ? text.replace(ANSI_COLORS, '') : text;
 

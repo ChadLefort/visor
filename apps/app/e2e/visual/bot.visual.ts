@@ -30,7 +30,7 @@ for (const [section, ready] of [
   ['persona', 'Persona'],
   ['connectors', 'Connectors'],
   ['heartbeat', 'Heartbeat'],
-] as const)
+] as const) {
   test(`the Bot's ${section}`, async ({ page }) => {
     await visit(page, `/bot/${section}`);
 
@@ -39,3 +39,4 @@ for (const [section, ready] of [
     ).toHaveAttribute('aria-current', 'page');
     await capture(page, `one-dark-bot-${section}.png`);
   });
+}

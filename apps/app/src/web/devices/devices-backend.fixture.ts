@@ -117,11 +117,12 @@ export const devicesBackend = ({
         return Response.json({ error: 'The device hub could not do that.' }, { status: 503 });
       }
 
-      if (url.pathname.endsWith('/boot'))
+      if (url.pathname.endsWith('/boot')) {
         current = {
           ...current,
           devices: current.devices.map((device) => ({ ...device, booted: true })),
         };
+      }
 
       return Response.json(url.pathname.endsWith('/input') ? { ok: true } : { id: UDID });
     }

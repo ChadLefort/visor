@@ -1,14 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 
-import {
-  clearSelection,
-  deselect,
-  type ListSelection,
-  openIn,
-  readSelection,
-  selectIn,
-  shownSelection,
-} from './store';
+import { clearSelection, deselect, openIn, readSelection, selectIn, shownSelection } from './store';
+import type { ListSelection } from './store';
 
 const shown = (from: ListSelection, list: string, current: string) => {
   const keys = shownSelection(from, list, current);

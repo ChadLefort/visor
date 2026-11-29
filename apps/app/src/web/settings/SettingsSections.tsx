@@ -1,4 +1,5 @@
-import { type FC, use } from 'react';
+import { use } from 'react';
+import type { FC } from 'react';
 import { Form } from 'react-aria-components';
 
 import { PermissionsSection } from '~/web/settings/permissions/PermissionsSection';

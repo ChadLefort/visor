@@ -1,5 +1,6 @@
 import { hasFields, persistedStore } from '@visor/ui/state/persisted';
-import { type RefObject, useEffect } from 'react';
+import { useEffect } from 'react';
+import type { RefObject } from 'react';
 import { useStore } from 'zustand';
 
 import { isHeights, sizeOf } from '~/web/shared/element-size';
@@ -24,8 +25,9 @@ export const useRememberAgenda = (list: RefObject<HTMLElement | null>, events: s
     const keep = () => {
       const rows = [...(element?.querySelectorAll(':scope > li') ?? [])].map((row) => sizeOf(row));
 
-      if (JSON.stringify(rows) !== JSON.stringify(agendaShape.getState().rows))
+      if (JSON.stringify(rows) !== JSON.stringify(agendaShape.getState().rows)) {
         agendaShape.setState({ rows });
+      }
     };
 
     const observer = new ResizeObserver(keep);

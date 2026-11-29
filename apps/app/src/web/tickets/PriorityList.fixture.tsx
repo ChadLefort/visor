@@ -6,7 +6,8 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import type { LinkedItem } from '@visor/shared/link';
-import { priorityItems, type RemoteItem, remoteItems } from '@visor/shared/priority';
+import { priorityItems, remoteItems } from '@visor/shared/priority';
+import type { RemoteItem } from '@visor/shared/priority';
 import type { Ticket } from '@visor/shared/types';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';

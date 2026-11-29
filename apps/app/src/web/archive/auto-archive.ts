@@ -1,15 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AUTO_ARCHIVE_MAX, isArchived } from '@visor/shared/archive';
 import { chatTickets } from '@visor/shared/chats';
-import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
-import { type GithubPulls, PULL_REQUEST_URL, pullId } from '@visor/shared/github';
-import {
-  boardStage,
-  type JiraBoard,
-  type JiraIssue,
-  type JiraStage,
-} from '@visor/shared/jira-panel';
-import { isChat, type Ticket, waitsOnOwner } from '@visor/shared/types';
+import { conversationsOf } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
+import { PULL_REQUEST_URL, pullId } from '@visor/shared/github';
+import type { GithubPulls } from '@visor/shared/github';
+import { boardStage } from '@visor/shared/jira-panel';
+import type { JiraBoard, JiraIssue, JiraStage } from '@visor/shared/jira-panel';
+import { isChat, waitsOnOwner } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { viewById } from '@visor/shared/views';
 import { call } from '@visor/ui/api';
 import { useEffect, useRef } from 'react';
@@ -91,10 +90,11 @@ export const autoArchiveReasons = (
     const done = (ticket: JiraIssue | undefined) => ticket !== undefined && shipped(board, ticket);
     const unlisted = (other: string) => !keyed.has(other);
 
-    if (key)
+    if (key) {
       return done(issue) && others.every((other) => unlisted(other) || done(keyed.get(other)))
         ? [{ key: item.key, reason: `jira:${key}:${issue?.status}` }]
         : [];
+    }
 
     const pull = chatPull(item);
 

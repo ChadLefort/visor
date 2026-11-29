@@ -1,21 +1,16 @@
-import {
-  CALENDAR_COLORS,
-  CALENDAR_ICONS,
-  type CalendarColor,
-  type CalendarInfo,
-  type CalendarStyle,
-} from '@visor/shared/calendar-sources';
+import { CALENDAR_COLORS, CALENDAR_ICONS } from '@visor/shared/calendar-sources';
+import type { CalendarColor, CalendarInfo, CalendarStyle } from '@visor/shared/calendar-sources';
 import { IconButton } from '@visor/ui/controls';
 import type { FC } from 'react';
 import { Dialog, DialogTrigger, Popover, Radio, RadioGroup } from 'react-aria-components';
 
 import {
   CALENDAR_ICON_TABLE,
-  type CalendarLook,
   calendarLook,
   colorValue,
   lookStyle,
 } from '~/web/calendar/calendar-style';
+import type { CalendarLook } from '~/web/calendar/calendar-style';
 import { CalendarItemIcon } from '~/web/calendar/CalendarItemIcon';
 import { useReadable } from '~/web/calendar/useReadable';
 

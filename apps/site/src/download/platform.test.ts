@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { detectPlatform, type Platform } from './platform';
+import { detectPlatform } from './platform';
+import type { Platform } from './platform';
 
 test.each<[string, string, Platform]>([
   ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36', '', 'mac'],

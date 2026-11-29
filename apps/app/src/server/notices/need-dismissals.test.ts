@@ -7,7 +7,8 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { NeedDismissal, NeedDismissalInput } from '@visor/shared/needs-you-dismissals';
 import { Hono } from 'hono';
 
-import { type ApiEnv, failure } from '~/lib/http/middleware.server';
+import { failure } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
@@ -113,8 +114,9 @@ test('the route rejects malformed dismissals and keeps what was there', async ()
     { add: [{ ...mute, key: '' }] },
     { add: [{ ...mute, secret: 'x' }] },
     { remove: 'all' },
-  ])
+  ]) {
     expect((await send(body)).status).toBe(400);
+  }
 
   expect((await app.dashboard()).needDismissals?.map(({ key }) => key)).toEqual([mute.key]);
 });

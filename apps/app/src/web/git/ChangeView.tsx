@@ -9,13 +9,15 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Minus, Plus, Undo2 } from 'lucide-react';
-import { type FC, use, useState } from 'react';
+import { use, useState } from 'react';
+import type { FC } from 'react';
 import { SharedElementTransition, Toolbar } from 'react-aria-components';
 
 import { ToolbarEnd } from '~/web/diff/toolbar-end';
 
 import { useGitActions } from './git-actions';
-import { fileDiffQuery, type GitSide, statusQuery } from './git-api';
+import { fileDiffQuery, statusQuery } from './git-api';
+import type { GitSide } from './git-api';
 import { GitDialogs } from './GitDialogs';
 import { HunkBones } from './GitViewBones';
 import { hunkPatches } from './hunk-patches';
@@ -35,12 +37,13 @@ type HunkBarProps = {
 const HunkBar: FC<HunkBarProps> = ({ path, side, hunk, run, conflicted }) => {
   const selection = { path, hunk: hunk.id };
 
-  if (conflicted)
+  if (conflicted) {
     return (
       <div className="git-hunk-bar">
         <code>{hunk.header}</code>
       </div>
     );
+  }
 
   return (
     <div className="git-hunk-bar">

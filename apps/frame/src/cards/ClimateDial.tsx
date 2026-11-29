@@ -1,5 +1,7 @@
-import { FRAME_SCALES, type FrameEntity, type FrameHomeCall } from '@visor/shared/frame';
-import { type CardSize, dialRange } from '@visor/shared/frame-cards';
+import { FRAME_SCALES } from '@visor/shared/frame';
+import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame';
+import { dialRange } from '@visor/shared/frame-cards';
+import type { CardSize } from '@visor/shared/frame-cards';
 import type { FrameIconName } from '@visor/shared/frame-icons';
 
 import type { View } from '../active/view';
@@ -9,9 +11,11 @@ import { CardHead } from '../home/SmallCards';
 import { useClimateTarget } from '../home/useClimateTarget';
 import { useHomeCall } from '../home/useHomeCall';
 import { degrees } from '../today/weather';
-import { Icon, type IconName } from '../ui/Icon';
+import { Icon } from '../ui/Icon';
+import type { IconName } from '../ui/Icon';
 import { CardIcon } from '../ui/OwnerIcon';
-import { DIAL, dialPaths, type DialPlan, dialPlan } from './dial';
+import { DIAL, dialPaths, dialPlan } from './dial';
+import type { DialPlan } from './dial';
 
 const MODE_ICONS: Record<string, IconName> = {
   off: 'power',

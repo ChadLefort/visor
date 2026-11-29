@@ -66,8 +66,9 @@ describe('grant', () => {
     });
     expect((await connect(f, 1)).ok).toBe(true);
 
-    for (const action of ['capture', 'pick'])
+    for (const action of ['capture', 'pick']) {
       expect((await handle(f, { action, tabId: 3 })).ok).toBe(false);
+    }
 
     expect((await control(f, 3, true)).ok).toBe(false);
     expect(calls(f, '/control-grant')).toHaveLength(0);
@@ -118,8 +119,9 @@ describe('revoke', () => {
     await controlled(f, 3);
     expect(await handle(f, { action: 'forget' })).toEqual({ ok: true, pairing: null });
 
-    for (const tabId of [1, 3])
+    for (const tabId of [1, 3]) {
       expect(await status(f, tabId)).toMatchObject({ state: { binding: null, control: off } });
+    }
 
     expect(calls(f, '/disconnect')).toHaveLength(1);
     expect(calls(f, '/control-revoke')).toHaveLength(2);
@@ -137,8 +139,9 @@ describe('revoke', () => {
     await until(() => f.badges.get(1) === '' && f.badges.get(3) === '');
     expect(await handle(f, { action: 'pair-status' })).toEqual({ ok: true, pairing: null });
 
-    for (const tabId of [1, 3])
+    for (const tabId of [1, 3]) {
       expect(await status(f, tabId)).toMatchObject({ state: { binding: null, control: off } });
+    }
 
     expect(f.local).toEqual({});
     await f.arrived('control-revoke', 2);
@@ -308,8 +311,9 @@ describe('reconnect', () => {
     expect((await connect(f, 3)).ok).toBe(true);
     expect((await handle(f, { action: 'pair', code: f.code })).ok).toBe(true);
 
-    for (const tabId of [1, 3])
+    for (const tabId of [1, 3]) {
       expect(await status(f, tabId)).toMatchObject({ state: { binding: null } });
+    }
 
     expect(await handle(f, { action: 'forget' })).toEqual({ ok: true, pairing: null });
     expect(await connect(f, 1)).toEqual({

@@ -1,11 +1,8 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import {
-  type GithubPull,
-  type GithubPulls,
-  type GithubRun,
-  uniquePulls,
-} from '@visor/shared/github';
+import { uniquePulls } from '@visor/shared/github';
+import type { GithubPull, GithubPulls, GithubRun } from '@visor/shared/github';
 import { GithubIcon } from '@visor/ui/BrandIcons';
 import { IconButton } from '@visor/ui/controls';
 import { relativeTime } from '@visor/ui/display-time';
@@ -13,7 +10,8 @@ import { listOf, listValue } from '@visor/ui/search-params';
 import { Bone, TextBone } from '@visor/ui/Skeleton';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { BookMarked, Link2, RefreshCw } from 'lucide-react';
-import { type FC, type ReactNode, useEffect } from 'react';
+import { useEffect } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { useInstalledTools } from '~/web/data/installed-tools';
 import { DeploySkeleton } from '~/web/deploy/DeploySkeleton';
@@ -21,15 +19,15 @@ import { DeployView } from '~/web/deploy/DeployView';
 import { CountBone } from '~/web/panels/PageSkeletons';
 import { PageTabs } from '~/web/panels/PageTabs';
 import { FilterChips, FilteredEmpty, FilterSelect } from '~/web/shared/filters/FilterChips';
-import { ClearFilters, FilterMenu, type MenuOption } from '~/web/shared/filters/FilterMenu';
+import { ClearFilters, FilterMenu } from '~/web/shared/filters/FilterMenu';
+import type { MenuOption } from '~/web/shared/filters/FilterMenu';
 import {
   applyFilter,
   countFilters,
-  type FilterDef,
-  type FilterOption,
   includesText,
   valueOptions,
 } from '~/web/shared/filters/filters';
+import type { FilterDef, FilterOption } from '~/web/shared/filters/filters';
 import { PageSearch } from '~/web/shared/filters/PageSearch';
 import { useTypedFilter } from '~/web/shared/filters/useTypedFilter';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
@@ -37,36 +35,30 @@ import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import { CiStatusIcon } from './CiStatusIcon';
 import {
   AUTHORED_FILTERS,
-  type GithubSearch,
   HISTORY_FILTERS,
   isPullHistory,
   REVIEW_FILTERS,
   RUN_FILTERS,
 } from './filters';
-import {
-  type EntryShape,
-  type FilterSlot,
-  FIRST_SHAPES,
-  isListTab,
-  type ListShape,
-  rememberShapes,
-  type RowShape,
-  useListShapes,
-} from './list-shapes';
+import type { GithubSearch } from './filters';
+import { FIRST_SHAPES, isListTab, rememberShapes, useListShapes } from './list-shapes';
+import type { EntryShape, FilterSlot, ListShape, RowShape } from './list-shapes';
 import { FilterBone, ListSkeleton } from './ListSkeleton';
 import { LabelPill, PullStateIcon, ReviewBadge, StackPlace } from './parts';
 import { pullHistoryOptions, pullsOptions, runsOptions } from './queries';
 import { StackGroup } from './StackGroup';
 import { stackEntries } from './stacks';
-import { COUNTED_TABS, GITHUB_TABS, type GithubTab } from './tabs';
+import { COUNTED_TABS, GITHUB_TABS } from './tabs';
+import type { GithubTab } from './tabs';
 import '~/web/panels/assets/panels.css';
 import './assets/github.css';
 
 const byRepository = <T extends { repository: string }>(items: T[]) => {
   const groups = new Map<string, T[]>();
 
-  for (const item of items)
+  for (const item of items) {
     groups.set(item.repository, [...(groups.get(item.repository) ?? []), item]);
+  }
 
   return [...groups];
 };
@@ -567,7 +559,7 @@ const FilterControl: FC<Omit<GithubFiltersProps, 'reading'> & { slot: FilterSlot
   const change = (field: 'show' | 'label' | 'workflow') => (value: string[]) =>
     onChange({ [field]: listValue(value) });
 
-  if (slot === 'state')
+  if (slot === 'state') {
     return stateOptions ? (
       <FilterMenu
         label="Pull request state"
@@ -586,8 +578,9 @@ const FilterControl: FC<Omit<GithubFiltersProps, 'reading'> & { slot: FilterSlot
         clearable={false}
       />
     );
+  }
 
-  if (slot === 'repo')
+  if (slot === 'repo') {
     return (
       <FilterSelect
         label="Repository"
@@ -598,8 +591,9 @@ const FilterControl: FC<Omit<GithubFiltersProps, 'reading'> & { slot: FilterSlot
         onChange={(repo) => onChange({ repo: listValue(repo), workflow: undefined })}
       />
     );
+  }
 
-  if (slot === 'label')
+  if (slot === 'label') {
     return tab === 'actions' ? null : (
       <FilterSelect
         label="Label"
@@ -610,6 +604,7 @@ const FilterControl: FC<Omit<GithubFiltersProps, 'reading'> & { slot: FilterSlot
         onChange={change('label')}
       />
     );
+  }
 
   return tab === 'actions' ? (
     <FilterSelect

@@ -25,18 +25,20 @@ const open = async (
   // The screen's stream stays open, as serve-sim's does, so the worker's server answers it.
   await page.route(/\/api\/devices\/[^/]+\/video/, (route) => route.continue());
 
-  if (noWebCodecs)
+  if (noWebCodecs) {
     await page.addInitScript(() => {
       Reflect.deleteProperty(window, 'VideoDecoder');
       Reflect.deleteProperty(window, 'EncodedVideoChunk');
     });
+  }
 
-  if (stored)
+  if (stored) {
     await page.addInitScript(
       (state) =>
         localStorage.setItem('visor:devices:panels', JSON.stringify({ state, version: 1 })),
       stored,
     );
+  }
 
   await openFixture(new URL('./DevicePane.fixture.tsx', import.meta.url));
 

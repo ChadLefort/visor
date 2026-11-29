@@ -1,36 +1,25 @@
 import { useDebouncer } from '@tanstack/react-pacer/debouncer';
 import {
   bindingProblem,
-  type Chord,
   clashes,
   definition,
   formatSequence,
   KEY_GROUPS,
-  type KeyAction,
   keyActions,
-  type Keybindings,
-  type KeyGroup,
   keyLabelOf,
   keysOf,
   MAX_CHORDS,
   parseKeybindings,
 } from '@visor/shared/keybindings';
+import type { Chord, KeyAction, Keybindings, KeyGroup } from '@visor/shared/keybindings';
 import { offActions, sidebarLayout } from '@visor/shared/views';
 import { Button, IconButton, Input } from '@visor/ui/controls';
 import { isMac, pressedChord } from '@visor/ui/keys/keymap';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { KeyGroupIcon } from '@visor/ui/vim/KeyGroupIcon';
 import { X } from 'lucide-react';
-import {
-  type FC,
-  type KeyboardEvent,
-  type ReactNode,
-  type Ref,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { FC, KeyboardEvent, ReactNode, Ref } from 'react';
 import { Dialog, DialogTrigger, Popover, TextField } from 'react-aria-components';
 
 import { useDashboard } from '~/web/data/dashboard';

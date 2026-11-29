@@ -1,15 +1,16 @@
 import { expect, it } from 'bun:test';
 
-import { type Todo, TodoInputSchema } from './todo-list';
+import { TodoInputSchema } from './todo-list';
+import type { Todo } from './todo-list';
 import {
   sameWords,
-  type TodoConversation,
   todoMessage,
   todoProgress,
   todoStartKind,
   todoStartRefusal,
   todoWorkOn,
 } from './todo-start';
+import type { TodoConversation } from './todo-start';
 
 const todo: Todo = {
   id: 'todo-12345678-1234-4234-8234-123456789abc',

@@ -31,8 +31,9 @@ const codeBackend = () => {
 
     saves.push(body);
 
-    if (state.conflict.has(body.path))
+    if (state.conflict.has(body.path)) {
       return Response.json({ error: 'This file changed on disk.' }, { status: 409 });
+    }
 
     const revision = `saved${saves.length}`;
 
@@ -44,8 +45,9 @@ const codeBackend = () => {
   const read = (url: URL) => {
     const path = url.searchParams.get('path') ?? '';
 
-    if (state.conflict.has(path))
+    if (state.conflict.has(path)) {
       return Response.json({ path, size: 1, text: TEXTS[path] ?? '', revision: 'r-disk' });
+    }
 
     const { text, revision } = disk.get(path) ?? { text: TEXTS[path] ?? '', revision: `r-${path}` };
 
@@ -55,19 +57,22 @@ const codeBackend = () => {
   const handleRequest = (request: Request) => {
     const url = new URL(request.url);
 
-    if (url.pathname === '/api/code/file')
+    if (url.pathname === '/api/code/file') {
       return request.method === 'POST' ? save(request) : read(url);
+    }
 
-    if (url.pathname === '/api/code/tree')
+    if (url.pathname === '/api/code/tree') {
       return Response.json({
         files: [...Object.keys(TEXTS), 'logo.png'].map((path) => ({ path })),
         truncated: false,
       });
+    }
 
-    if (url.pathname === '/api/code/image')
+    if (url.pathname === '/api/code/image') {
       return new Response(Buffer.from(PIXEL, 'base64'), {
         headers: { 'content-type': 'image/png' },
       });
+    }
 
     return undefined;
   };

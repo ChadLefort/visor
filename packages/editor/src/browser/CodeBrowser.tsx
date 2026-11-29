@@ -1,5 +1,6 @@
 import { FILE_TREE_TAG_NAME } from '@pierre/trees';
-import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
 import type { CodeFolder, CodeTree } from '@visor/shared/code/code';
 import { errorText } from '@visor/ui/api';
 import { runCommand, useCommands } from '@visor/ui/commands/registry';
@@ -23,17 +24,8 @@ import {
   PanelLeftOpen,
   TextSearch,
 } from 'lucide-react';
-import {
-  type CSSProperties,
-  type FC,
-  type KeyboardEvent,
-  type ReactNode,
-  type RefObject,
-  Suspense,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import type { CSSProperties, FC, KeyboardEvent, ReactNode, RefObject } from 'react';
 import { useStore } from 'zustand';
 
 import { TreeResize } from '../code-view/TreeResize';
@@ -65,7 +57,8 @@ import { CodePanes } from './CodePanes';
 import { CodeNavigationState, CodeNavigationToolbar, CodeSidebar } from './CodeSidebar';
 import { codeGrid, setFileTreeOpen, toggleFileTree, useFileTreeOpen } from './file-tree';
 import type { CodeViewSearch } from './search';
-import { type CodePanesState, useCodePanes } from './useCodePanes';
+import { useCodePanes } from './useCodePanes';
+import type { CodePanesState } from './useCodePanes';
 import { paneKeysAvailable, useSplitKeys } from './useSplitKeys';
 import './assets/code.css';
 
@@ -251,8 +244,9 @@ const handlePaneKeys = (
     !event.nativeEvent.isComposing &&
     event.target instanceof Element &&
     paneKeysAvailable(event.target)
-  )
+  ) {
     movePane(event, showTree, panes);
+  }
 };
 
 // A project opens on the file it was showing, or else its README. Whatever shows has a tab, so edits
@@ -482,7 +476,7 @@ type CodeBrowserBodyProps = {
 const CodeBrowserBody: FC<CodeBrowserBodyProps> = ({ code, panes }) => {
   const { folder, folders, showTree, show } = code;
 
-  if (folders.isPending)
+  if (folders.isPending) {
     return (
       <>
         <CodeToolbar showTree={showTree} onToggleTree={() => toggleFileTree(showTree)}>
@@ -491,8 +485,9 @@ const CodeBrowserBody: FC<CodeBrowserBodyProps> = ({ code, panes }) => {
         <CodeContentSkeleton label="Finding your folders" tree={showTree} />
       </>
     );
+  }
 
-  if (!folder)
+  if (!folder) {
     return (
       <>
         <CodeNavigationToolbar />
@@ -513,6 +508,7 @@ const CodeBrowserBody: FC<CodeBrowserBodyProps> = ({ code, panes }) => {
         </CodeNavigationState>
       </>
     );
+  }
 
   return (
     <>
@@ -537,10 +533,11 @@ const CodeFolderContent: FC<CodeBrowserBodyProps & { folder: string }> = ({
 }) => {
   const { tree } = code;
 
-  if (tree.isPending)
+  if (tree.isPending) {
     return <CodeContentSkeleton label="Indexing the folder" tree={code.showTree} />;
+  }
 
-  if (!tree.data)
+  if (!tree.data) {
     return (
       <CodeNavigationState>
         <ErrorNotice
@@ -552,6 +549,7 @@ const CodeFolderContent: FC<CodeBrowserBodyProps & { folder: string }> = ({
         </ErrorNotice>
       </CodeNavigationState>
     );
+  }
 
   return (
     <>

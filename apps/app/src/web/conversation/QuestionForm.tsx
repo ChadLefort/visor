@@ -3,15 +3,8 @@ import { Button, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM, VIM_SELECTOR } from '@visor/ui/vim/dom';
 import { ArrowUp, Check, MessageCircleQuestion } from 'lucide-react';
-import {
-  type FC,
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { FC, KeyboardEvent, ReactNode } from 'react';
 import { Checkbox, Form, ListBox, ListBoxItem, TextField } from 'react-aria-components';
 
 import './assets/question.css';
@@ -88,8 +81,14 @@ export const QuestionForm: FC<QuestionFormProps> = ({
   const multiSelect = Boolean(item.multiSelect);
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.target instanceof HTMLInputElement || event.metaKey || event.ctrlKey || event.altKey)
+    if (
+      event.target instanceof HTMLInputElement ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey
+    ) {
       return;
+    }
 
     const index = Number(event.key) - 1;
 

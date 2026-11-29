@@ -1,39 +1,30 @@
 import { getLogger } from '@logtape/logtape';
-import {
-  FRAME_SYSTEMS_MAX,
-  type FrameServers,
-  NO_FRAME_SERVERS,
-} from '@visor/shared/frame-servers';
-import {
-  BESZEL_POLL_MS,
-  type BeszelSettingsView,
-  type BeszelStatus,
-  type BeszelUpdate,
-  type ServerAlert,
-  serverAlerts,
-  type ServerDetail,
-  type ServerRange,
-  type ServersOverview,
+import { FRAME_SYSTEMS_MAX, NO_FRAME_SERVERS } from '@visor/shared/frame-servers';
+import type { FrameServers } from '@visor/shared/frame-servers';
+import { BESZEL_POLL_MS, serverAlerts } from '@visor/shared/integrations/beszel';
+import type {
+  BeszelSettingsView,
+  BeszelStatus,
+  BeszelUpdate,
+  ServerAlert,
+  ServerDetail,
+  ServerRange,
+  ServersOverview,
 } from '@visor/shared/integrations/beszel';
-import {
-  BUSY_CONTAINERS,
-  type BusyContainer,
-  type ServerContainer,
-  type ServerSeries,
-  type ServerSystem,
+import { BUSY_CONTAINERS } from '@visor/shared/integrations/beszel-system';
+import type {
+  BusyContainer,
+  ServerContainer,
+  ServerSeries,
+  ServerSystem,
 } from '@visor/shared/integrations/beszel-system';
 import { RequestError } from '@visor/shared/responses';
 
 import { createPromiseCache } from '~/server/cache/promises';
 import type { SecretRow } from '~/server/database/secret-rows';
 
-import {
-  type ContainerRecord,
-  createBeszelClient,
-  pocketInstant,
-  type StatsRecord,
-  tokenExpiry,
-} from './client';
+import { createBeszelClient, pocketInstant, tokenExpiry } from './client';
+import type { ContainerRecord, StatsRecord } from './client';
 import { applyBeszelUpdate, createBeszelConfigStore } from './config';
 import { bySystem, containersOf, RANGE_RECORDS, seriesOf, systemOf } from './readings';
 
@@ -78,8 +69,11 @@ const latestContainers = (records: readonly ContainerRecord[]) => {
   const latest = new Map<string, ServerContainer[]>();
 
   // Newest first, so each system's first record is the one that counts.
-  for (const record of records)
-    if (!latest.has(record.system)) latest.set(record.system, containersOf(record.stats));
+  for (const record of records) {
+    if (!latest.has(record.system)) {
+      latest.set(record.system, containersOf(record.stats));
+    }
+  }
 
   return latest;
 };
@@ -150,12 +144,18 @@ const createAlertClock = (now: () => number) => {
       const alerts = serverAlerts(systems, (key) => {
         current.add(key);
 
-        if (!seen.has(key)) seen.set(key, new Date(now()).toISOString());
+        if (!seen.has(key)) {
+          seen.set(key, new Date(now()).toISOString());
+        }
 
         return seen.get(key) ?? '';
       });
 
-      for (const key of seen.keys()) if (!current.has(key)) seen.delete(key);
+      for (const key of seen.keys()) {
+        if (!current.has(key)) {
+          seen.delete(key);
+        }
+      }
 
       return alerts;
     },
@@ -188,7 +188,7 @@ const createPoller = ({ config, client, now, intervalMs }: PollerParts) => {
   const listeners = new Set<() => void>();
   let snapshot: Snapshot | undefined;
   let alerts: ServerAlert[] = [];
-  let error: string | undefined;
+  let lastError: string | undefined;
   let running: Promise<void> | undefined;
   let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -197,21 +197,23 @@ const createPoller = ({ config, client, now, intervalMs }: PollerParts) => {
 
     if (!saved.url || !(await client.configured())) {
       snapshot = undefined;
-      error = undefined;
+      lastError = undefined;
     } else {
       try {
         snapshot = await readSnapshot(client, saved.url, now(), snapshot);
-        error = undefined;
-      } catch (failure) {
+        lastError = undefined;
+      } catch (error) {
         // The last reading stays for the page and the frame; the status says why it's old.
-        error = message(failure);
-        logger.warning('Beszel could not be read: {error}', { error });
+        lastError = message(error);
+        logger.warning('Beszel could not be read: {error}', { error: lastError });
       }
     }
 
     alerts = snapshot ? clock.alerts(snapshot.systems) : [];
 
-    for (const listener of listeners) listener();
+    for (const listener of listeners) {
+      listener();
+    }
   };
 
   const refresh = () => {
@@ -234,10 +236,12 @@ const createPoller = ({ config, client, now, intervalMs }: PollerParts) => {
       void refresh();
     },
     snapshot: () => snapshot,
-    error: () => error,
+    error: () => lastError,
     alerts: () => alerts,
     current: async () => {
-      if (!snapshot && (await client.configured())) await refresh();
+      if (!snapshot && (await client.configured())) {
+        await refresh();
+      }
 
       return snapshot;
     },
@@ -275,7 +279,9 @@ const createRangeReads = (client: Client, now: () => number) => {
 
   return {
     spark: async (range: ServerRange, found: Snapshot) => {
-      if (range === '1h') return (id: string) => sparkOf(found.hour.get(id) ?? EMPTY_SERIES);
+      if (range === '1h') {
+        return (id: string) => sparkOf(found.hour.get(id) ?? EMPTY_SERIES);
+      }
 
       const { type, span } = RANGE_RECORDS[range];
       const grouped = bySystem(await cache.read(range, () => client.stats(type, now() - span)));
@@ -283,7 +289,9 @@ const createRangeReads = (client: Client, now: () => number) => {
       return (id: string) => sparkOf(seriesOf(grouped.get(id) ?? []));
     },
     series: async (id: string, range: ServerRange, found: Snapshot) => {
-      if (range === '1h') return found.hour.get(id) ?? EMPTY_SERIES;
+      if (range === '1h') {
+        return found.hour.get(id) ?? EMPTY_SERIES;
+      }
 
       const { type, span } = RANGE_RECORDS[range];
 
@@ -298,7 +306,9 @@ const createRangeReads = (client: Client, now: () => number) => {
 const frameServers = (poller: Poller): FrameServers => {
   const snapshot = poller.snapshot();
 
-  if (!snapshot) return NO_FRAME_SERVERS;
+  if (!snapshot) {
+    return NO_FRAME_SERVERS;
+  }
 
   return {
     connected: !poller.error(),
@@ -314,7 +324,9 @@ const statusOf = (poller: Poller): BeszelStatus => {
   const snapshot = poller.snapshot();
   const error = poller.error();
 
-  if (error || !snapshot) return { connected: false, error: error ?? 'Beszel did not answer.' };
+  if (error || !snapshot) {
+    return { connected: false, error: error ?? 'Beszel did not answer.' };
+  }
 
   return { connected: true, systems: snapshot.systems.length };
 };
@@ -348,7 +360,9 @@ const serversOverview = async (
   const found = await poller.current();
   const error = poller.error();
 
-  if (!found) return { connected: false, ...(error ? { error } : {}), range, systems: [] };
+  if (!found) {
+    return { connected: false, ...(error ? { error } : {}), range, systems: [] };
+  }
 
   const cpu = await ranges.spark(range, found);
 
@@ -395,7 +409,9 @@ export const openBeszel = ({
       const found = await poller.current();
       const system = found?.systems.find((item) => item.id === id);
 
-      if (!found || !system) throw new RequestError('not-found', 'Beszel has no such system.');
+      if (!found || !system) {
+        throw new RequestError('not-found', 'Beszel has no such system.');
+      }
 
       return {
         url: found.url,

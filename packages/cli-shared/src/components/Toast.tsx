@@ -1,5 +1,6 @@
 import { TextAttributes } from '@opentui/core';
-import { type CliColor, useHex } from '@visor/cli-shared/theme/colors';
+import { useHex } from '@visor/cli-shared/theme/colors';
+import type { CliColor } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { create } from 'zustand';
 
@@ -59,9 +60,11 @@ export const ToastDisplay = () => {
 
   const toasts = useToastStore((state) => state.toasts);
 
-  if (toasts.length === 0) return null;
+  const latest = toasts.at(-1);
 
-  const latest = toasts[toasts.length - 1];
+  if (!latest) {
+    return null;
+  }
 
   return (
     <box position="absolute" bottom={2} right={0} flexDirection="row" justifyContent="flex-end">

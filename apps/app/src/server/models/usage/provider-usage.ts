@@ -1,26 +1,26 @@
 import { readFileSync } from 'node:fs';
 
 import {
-  type AppUsageFamily,
   isAppUsageFamily,
   PROVIDER_USAGE_ANSWER_MS,
   PROVIDER_USAGE_PROTOCOL_VERSION,
-  type ProviderUsageAccount,
-  type ProviderUsageFamily,
   providerUsageFamily,
-  type ProviderUsageRead,
   ProviderUsageReadSchema,
   providerUsageSnapshot,
+} from '@visor/shared/models/provider-usage';
+import type {
+  AppUsageFamily,
+  ProviderUsageAccount,
+  ProviderUsageFamily,
+  ProviderUsageRead,
 } from '@visor/shared/models/provider-usage';
 
 import { within } from '~/server/cache/promises';
 import { writeFileAtomicSync } from '~/server/files/write-atomic';
 
 import { OutdatedCliError } from './provider-usage-protocol';
-import {
-  createProviderUsageTransport,
-  type ProviderUsageTransport,
-} from './provider-usage-transport';
+import { createProviderUsageTransport } from './provider-usage-transport';
+import type { ProviderUsageTransport } from './provider-usage-transport';
 
 export type ProviderUsageSelection = { provider: string; modelId?: string };
 
@@ -80,7 +80,9 @@ type UsageContext = {
 };
 
 const restoreCache = ({ options, cache }: UsageContext) => {
-  if (!options.cacheFile) return;
+  if (!options.cacheFile) {
+    return;
+  }
 
   try {
     const saved: unknown = JSON.parse(readFileSync(options.cacheFile, 'utf8'));
@@ -94,8 +96,9 @@ const restoreCache = ({ options, cache }: UsageContext) => {
 
       const parsed = ProviderUsageReadSchema.safeParse(snapshot);
 
-      if (!parsed.success || parsed.data.providerId !== key || typeof receivedAt !== 'number')
+      if (!parsed.success || parsed.data.providerId !== key || typeof receivedAt !== 'number') {
         continue;
+      }
 
       cache.set(key, {
         snapshot: { ...parsed.data, cacheAgeMs: 0, stale: true },
@@ -112,7 +115,9 @@ const restoreCache = ({ options, cache }: UsageContext) => {
 };
 
 const persistCache = ({ options, cache }: UsageContext) => {
-  if (!options.cacheFile) return;
+  if (!options.cacheFile) {
+    return;
+  }
 
   const good = [...cache].filter(
     ([, entry]) => entry.receivedAt !== null && hasReadings(entry.snapshot.account),
@@ -143,7 +148,9 @@ const cachedEntry = (
 ) => {
   const existing = cache.get(key);
 
-  if (existing) return existing;
+  if (existing) {
+    return existing;
+  }
 
   const entry: Entry = {
     snapshot: empty('loading', selection, family),
@@ -181,23 +188,29 @@ const keepLastGood = (current: Entry, account: ProviderUsageAccount | null, elap
 };
 
 const observedState = (observed: ProviderUsageAccount | null): ProviderUsageRead['state'] => {
-  if (observed?.status === 'error') return 'error';
+  if (observed?.status === 'error') {
+    return 'error';
+  }
 
   if (
     observed?.status === 'success' &&
     (observed.limits.some((limit) => limit.percentage !== null || limit.amount) ||
       observed.readings?.length)
-  )
+  ) {
     return 'ready';
+  }
 
   return 'unavailable';
 };
 
 const observedReason = (observed: ProviderUsageAccount | null) => {
-  if (!observed || observed.status === 'not-configured') return 'account-not-configured' as const;
+  if (!observed || observed.status === 'not-configured') {
+    return 'account-not-configured' as const;
+  }
 
-  if (observed.status === 'success' && observedState(observed) !== 'ready')
+  if (observed.status === 'success' && observedState(observed) !== 'ready') {
     return 'no-limits-reported' as const;
+  }
 
   return undefined;
 };
@@ -207,7 +220,9 @@ const applyAccount = (
   current: Entry,
   account: ProviderUsageAccount | null,
 ) => {
-  if (context.closed) return;
+  if (context.closed) {
+    return;
+  }
 
   const elapsed = current.receivedAt === null ? 0 : Math.max(0, context.now() - current.receivedAt);
 
@@ -324,10 +339,11 @@ const snapshotView = (context: UsageContext, entry: Entry): ProviderUsageRead =>
 };
 
 const readerFor = ({ transport, appReader }: UsageContext, family: ProviderUsageFamily) => {
-  if (isAppUsageFamily(family))
+  if (isAppUsageFamily(family)) {
     return appReader
       ? { read: (signal: AbortSignal) => appReader(family, signal), deadlineMs: APP_DEADLINE_MS }
       : undefined;
+  }
 
   return transport
     ? {
@@ -341,31 +357,39 @@ const readerFor = ({ transport, appReader }: UsageContext, family: ProviderUsage
 const readUsage = (context: UsageContext, input?: ProviderUsageSelection): ProviderUsageRead => {
   const selection = input && /^[a-zA-Z0-9_-]{1,100}$/.test(input.provider) ? input : undefined;
 
-  if (context.closed)
+  if (context.closed) {
     return empty(
       'unavailable',
       selection,
       selection ? providerUsageFamily(selection.provider) : null,
       'closed',
     );
+  }
 
-  if (!selection) return empty('unavailable', undefined, null, 'provider-not-selected');
+  if (!selection) {
+    return empty('unavailable', undefined, null, 'provider-not-selected');
+  }
 
   const family = providerUsageFamily(selection.provider);
 
-  if (!family) return empty('unavailable', selection, family, 'unsupported-provider');
+  if (!family) {
+    return empty('unavailable', selection, family, 'unsupported-provider');
+  }
 
   const reader = readerFor(context, family);
 
-  if (!reader) return empty('unavailable', selection, family, 'adapter-not-configured');
+  if (!reader) {
+    return empty('unavailable', selection, family, 'adapter-not-configured');
+  }
 
   const entry = cachedEntry(context, selection.provider, selection, family);
 
   if (
     !entry.pending &&
     context.now() - entry.attemptedAt >= context.ttl * 2 ** Math.min(entry.failures, 4)
-  )
+  ) {
     startRead(context, entry, reader.read, context.options.deadlineMs ?? reader.deadlineMs);
+  }
 
   return snapshotView(context, entry);
 };
@@ -374,8 +398,9 @@ const REFRESH_SPACING_MS = 30_000;
 
 const refreshUsage = ({ cache, now }: UsageContext) => {
   for (const entry of cache.values()) {
-    if (!entry.pending && now() - entry.attemptedAt >= REFRESH_SPACING_MS)
+    if (!entry.pending && now() - entry.attemptedAt >= REFRESH_SPACING_MS) {
       entry.attemptedAt = -Infinity;
+    }
   }
 };
 
@@ -388,10 +413,12 @@ const forgetUsage = (context: UsageContext, provider: string) => {
 const closeUsage = async (context: UsageContext) => {
   context.closed = true;
 
-  for (const entry of context.cache.values()) entry.controller.abort();
+  for (const entry of context.cache.values()) {
+    entry.controller.abort();
+  }
 
   context.cache.clear();
-  await within(Promise.allSettled([...context.operations]), 1500, []);
+  await within(Promise.allSettled(context.operations), 1500, []);
 };
 
 // Providers rate-limit their usage endpoints, so read rarely and lean on the last good result.
@@ -419,7 +446,9 @@ export const createProviderUsage = (options: ProviderUsageOptions) => {
     readSnapshot: (input?: ProviderUsageSelection) =>
       providerUsageSnapshot(readUsage(context, input), input?.modelId),
     readAgain: () => {
-      for (const provider of [...context.cache.keys()]) readUsage(context, { provider });
+      for (const provider of context.cache.keys()) {
+        readUsage(context, { provider });
+      }
     },
     refresh: () => refreshUsage(context),
     forget: (provider: string) => forgetUsage(context, provider),

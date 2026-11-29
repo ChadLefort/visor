@@ -6,10 +6,10 @@ import { join, resolve } from 'node:path';
 import type { Result } from '@visor/cli-shared/types/result';
 import {
   ownsProcess,
-  type ProcessOwner,
   ProcessOwnerSchema,
   readProcessOwner,
 } from '@visor/cli-shared/utils/process-owner';
+import type { ProcessOwner } from '@visor/cli-shared/utils/process-owner';
 import { isMissing } from '@visor/shared/fs-errors';
 
 type WorkspaceMaintenanceRelease = () => Promise<void>;
@@ -84,10 +84,11 @@ const ownStateBase = async () => {
 
   const info = await lstat(base);
 
-  if (!info.isDirectory() || info.uid !== process.getuid?.() || info.mode & 0o022)
+  if (!info.isDirectory() || info.uid !== process.getuid?.() || info.mode & 0o022) {
     throw new Error(
       `${base} belongs to someone else or others can write to it, so visor won't use it.`,
     );
+  }
 };
 
 const prepareStateDirectories = async (cwd: string) => {

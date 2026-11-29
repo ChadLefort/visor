@@ -38,13 +38,15 @@ for (const width of [390, 1280]) {
       await fakeBackend(page, (request) => {
         const { pathname } = new URL(request.url);
 
-        if (request.method !== 'GET')
+        if (request.method !== 'GET') {
           return Response.json({ error: 'Read-only fixture.' }, { status: 405 });
+        }
 
         if (pathname === '/api/github/runs/example/fixture/7') return Response.json(RUN);
 
-        if (pathname === '/api/github/jobs/example/fixture/9/log')
+        if (pathname === '/api/github/jobs/example/fixture/9/log') {
           return Response.json({ text: 'fixture log output' });
+        }
 
         return undefined;
       });

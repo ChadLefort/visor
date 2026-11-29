@@ -1,6 +1,7 @@
-import { type CliColor, type CliColors } from '@visor/cli-shared/theme/colors';
+import type { CliColor, CliColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import { checkState, type GithubCheckState } from '@visor/shared/github';
+import { checkState } from '@visor/shared/github';
+import type { GithubCheckState } from '@visor/shared/github';
 
 const CHECK_ICONS: Record<GithubCheckState, string> = {
   passed: icons.checkmark,

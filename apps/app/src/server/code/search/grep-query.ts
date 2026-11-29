@@ -1,5 +1,6 @@
 import type { GrepMode } from '@ff-labs/fff-bun';
-import { type CodeGrepOptions, wholeWordPattern } from '@visor/shared/code/code';
+import { wholeWordPattern } from '@visor/shared/code/code';
+import type { CodeGrepOptions } from '@visor/shared/code/code';
 
 const pathGlob = (path: string) => {
   if (path.endsWith('/')) return path;

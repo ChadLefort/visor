@@ -1,4 +1,5 @@
-import { AGENT_MCP_PATH, type McpClient } from '@visor/shared/agent-mcp';
+import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
+import type { McpClient } from '@visor/shared/agent-mcp';
 
 import type { BackendClient } from './control';
 
@@ -49,8 +50,9 @@ export const runMcpCommand = async (
   }
 
   if (command.action === 'revoke') {
-    if (!(await client.revokeMcpClient(command.name)))
+    if (!(await client.revokeMcpClient(command.name))) {
       throw new Error(`No MCP client is named ${command.name}.`);
+    }
 
     log(`MCP client ${command.name} was revoked.`);
 

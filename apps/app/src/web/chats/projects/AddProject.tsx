@@ -8,7 +8,8 @@ import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { Loading } from '@visor/ui/ui';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { Check, FolderGit2, FolderPlus, FolderSearch } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Checkbox, CheckboxGroup, DialogTrigger, Heading, Label } from 'react-aria-components';
 
 import { FolderPathField } from '~/web/chats/links/FolderPathField';

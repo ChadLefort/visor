@@ -3,11 +3,13 @@ import { Button } from '@visor/ui/controls';
 import { KeyHint } from '@visor/ui/keys/KeyHint';
 /* oxlint-disable react-doctor/only-export-components -- The row renderer sits beside the rows it draws. */
 import { Check, Replace as ReplaceIcon } from 'lucide-react';
-import { createContext, type FC, type ReactNode, useContext } from 'react';
+import { createContext, useContext } from 'react';
+import type { FC, ReactNode } from 'react';
 import { ToggleButton } from 'react-aria-components';
 
 import type { Row } from './FinderResults';
-import { FinderField, type FinderFieldShared } from './GrepFilters';
+import { FinderField } from './GrepFilters';
+import type { FinderFieldShared } from './GrepFilters';
 import type { FileRow, MatchRow, ReplaceRow } from './replace-plan';
 import type { Replace } from './useReplace';
 import './assets/replace.css';

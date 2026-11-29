@@ -3,7 +3,8 @@ import { afterEach, expect, test } from 'bun:test';
 import { FrameForecastSchema } from '@visor/shared/frame';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { FAKE_TOKEN, type FakeHomeOptions, startFakeHome } from '../fake-home.fixture';
+import { FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';
+import type { FakeHomeOptions } from '../fake-home.fixture';
 import { createHomeAssistantLive } from '../live';
 import { createFrameForecast } from './forecast';
 import { createForecastLease } from './forecast-lease';
@@ -113,8 +114,9 @@ test('a Home Assistant that refuses the hours still answers with the days at onc
         data === null ||
         !('type' in data) ||
         data.type !== 'hourly'
-      )
+      ) {
         return false;
+      }
 
       send({
         id: message.id,

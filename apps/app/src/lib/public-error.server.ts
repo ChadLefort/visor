@@ -1,8 +1,9 @@
 import { RequestError } from '@visor/shared/responses';
 
 export const publicFailure = (error: unknown) => {
-  if (error instanceof RequestError)
+  if (error instanceof RequestError) {
     return { status: error.status, code: error.code, error: error.message };
+  }
 
   return {
     status: 500,

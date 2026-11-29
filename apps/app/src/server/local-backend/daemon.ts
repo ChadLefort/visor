@@ -83,8 +83,9 @@ const startLoadedDaemon = async (
   const build = await builtFrom(resourcesPath);
 
   // Backups and restores happen here, before anything has the profile open.
-  if (isSharedProfile(profilePath, home))
+  if (isSharedProfile(profilePath, home)) {
     await backUpAtStart({ home, platform: hostPlatform(), now: () => new Date(), build });
+  }
 
   keepBackendLogRotated(profilePath);
   noteStartupBuild(build);

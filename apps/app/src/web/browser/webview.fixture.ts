@@ -36,8 +36,9 @@ export const defineFakeWebview = (host?: FakeHost) => {
       this.listeners.set(event, listener);
 
       // A started view's first page has loaded by the time anything asks.
-      if (event === 'dom-ready' && this.started)
+      if (event === 'dom-ready' && this.started) {
         listener(new CustomEvent('dom-ready', { detail: 'views://internal/index.html' }));
+      }
     }
     syncDimensions(force?: boolean) {
       if (!force) return;

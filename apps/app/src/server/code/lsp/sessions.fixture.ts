@@ -1,4 +1,5 @@
-import { createLspSessions, type LspSessions } from './sessions';
+import { createLspSessions } from './sessions';
+import type { LspSessions } from './sessions';
 
 export const createTrackedLspSessions = (limit?: number, idleMs?: number) => {
   const sessions = createLspSessions(limit, idleMs);

@@ -1,13 +1,7 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { ticketDescription } from '@visor/shared/ticket-description';
-import {
-  canReportStage,
-  canReturnStage,
-  hasPlanningStep,
-  hasStages,
-  type Stage,
-  type WorkflowContext,
-} from '@visor/shared/types';
+import { canReportStage, canReturnStage, hasPlanningStep, hasStages } from '@visor/shared/types';
+import type { Stage, WorkflowContext } from '@visor/shared/types';
 import {
   DEFAULT_WORKFLOW_ID,
   DEFAULT_WORKFLOW_NAME,
@@ -18,10 +12,12 @@ import {
   splitStage,
   stageNeedsApproval,
   stageOutline,
-  type WorkflowChoice,
-  type WorkflowConfig,
-  type WorkflowOf,
-  type WorkflowStage,
+} from '@visor/shared/workflow-config';
+import type {
+  WorkflowChoice,
+  WorkflowConfig,
+  WorkflowOf,
+  WorkflowStage,
 } from '@visor/shared/workflow-config';
 import {
   pushHoldRefusal,
@@ -356,13 +352,14 @@ const passStages = (item: StoredItem, next: Stage | undefined, now: string) => {
 
   const to = next === undefined ? -1 : order.indexOf(next);
 
-  for (const stage of order.slice(from + 1, to === -1 ? undefined : to))
+  for (const stage of order.slice(from + 1, to === -1 ? undefined : to)) {
     item.results.push({
       stage,
       outcome: 'skipped',
       summary: plan.includes(stage) ? 'Removed from the workflow.' : 'Not needed.',
       recordedAt: now,
     });
+  }
 };
 
 const advanceStage = (
@@ -416,20 +413,23 @@ export const recordStageReport = (
 ) => {
   if (!hasStages(item)) throw new Error('Chats have no stages to report.');
 
-  if (args.stage !== item.stage)
+  if (args.stage !== item.stage) {
     throw new Error(`The current stage is ${item.stage}. Report that stage instead.`);
+  }
 
-  if (!canReportStage(item))
+  if (!canReportStage(item)) {
     throw new Error(`The ticket is ${item.status}; there is no stage to report.`);
+  }
 
   const now = new Date().toISOString();
   const blocked = args.outcome === 'blocked';
   const stage = findStage(workflow, item.stage);
 
-  if (stage?.requiresPullRequest && !blocked && !item.pullRequest)
+  if (stage?.requiresPullRequest && !blocked && !item.pullRequest) {
     throw new Error(
       `Not recorded: call \`link\` with kind \`pull_request\` and the pull request’s URL as \`target\` first, then report ${stage.name}.`,
     );
+  }
 
   const leftOut = blocked ? undefined : leaveOutRefusal(item, args, workflow);
 
@@ -512,8 +512,9 @@ const nextPartRefusal = (item: StoredItem, args: ReturnArgs, start: Stage | unde
   if (!item.pullRequest) return 'Publish this part as a pull request before starting the next.';
 
   // The ticket's branches carry its key, which the diff view checks for.
-  if (!args.nextBranch?.startsWith(`${item.key}-`))
+  if (!args.nextBranch?.startsWith(`${item.key}-`)) {
     return `Name the next part's branch ${item.key}-<description>.`;
+  }
 
   if (args.nextBranch === item.branch) return 'Give the next part its own branch.';
 
@@ -537,10 +538,11 @@ export const returnStageRefusal = (
 
   const targets = returnTargets(item, workflow);
 
-  if (!targets.includes(args.stage))
+  if (!targets.includes(args.stage)) {
     return targets.length
       ? `From ${item.stage}, the work can go back to ${EITHER.format(targets)}.`
       : `The work can't go back from ${item.stage}.`;
+  }
 
   if (!item.workspace) return 'This item has no worktree to work in again.';
 

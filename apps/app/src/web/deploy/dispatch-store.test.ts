@@ -32,8 +32,9 @@ const backend = (response: Response) =>
         const request = new Request(new URL(String(input), 'http://visor.test'), init);
         const { pathname } = new URL(request.url);
 
-        if (request.method !== 'POST' || pathname !== '/api/deploy/dispatch')
+        if (request.method !== 'POST' || pathname !== '/api/deploy/dispatch') {
           throw new Error(`Unexpected ${request.method} ${pathname}`);
+        }
 
         sent.push(await request.json());
 

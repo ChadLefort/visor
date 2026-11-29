@@ -56,8 +56,9 @@ export const carryBranch = async (
   try {
     for (const full of [false, true]) {
       // No commits past the base is nothing to carry: the new run starts the branch afresh.
-      if (!(await fetchBundle(caller.url, full ? { ...asked, full } : asked, file)))
+      if (!(await fetchBundle(caller.url, full ? { ...asked, full } : asked, file))) {
         return full ? `${caller.name} sent nothing for ${carry.branch}.` : undefined;
+      }
 
       const landing = await landBundle({
         repository: project,

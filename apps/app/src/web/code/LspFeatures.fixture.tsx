@@ -40,7 +40,9 @@ const Editor = () => {
   const { data } = useQuery(codeFileOptions(folder, 'src/app.ts'));
   const readOnly = search.has('read-only');
 
-  if (!data || !('text' in data)) return null;
+  if (!data || !('text' in data)) {
+    return null;
+  }
 
   return search.has('twice') ? (
     <>
@@ -56,8 +58,9 @@ const Editor = () => {
   );
 };
 
-const element = document.body.appendChild(document.createElement('main'));
+const element = document.createElement('main');
 
+document.body.append(element);
 element.style.cssText = 'display:flex;height:100vh';
 createRoot(element).render(
   <PreferencesProvider>

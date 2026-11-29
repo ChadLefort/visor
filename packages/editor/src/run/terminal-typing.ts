@@ -19,7 +19,7 @@ const send = ({ command, say }: Waiting) => {
 
   post(`/api/terminals/${encodeURIComponent(terminal.id)}/input`, OkSchema, {
     data: `\u0015${command}\r`,
-  }).catch((failure: unknown) => say(errorText(failure)));
+  }).catch((error: unknown) => say(errorText(error)));
 };
 
 export const connectCodeTerminal = (next: CodeTerminal) => {

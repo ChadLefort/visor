@@ -56,7 +56,9 @@ const watchDefault = (page: Page) =>
     document.addEventListener(
       'keydown',
       (event) => {
-        if (event.key !== 's') return;
+        if (event.key !== 's') {
+          return;
+        }
 
         setTimeout(() => {
           document.body.dataset.prevented = String(event.defaultPrevented);
@@ -177,7 +179,9 @@ test('a dragged height stays out of focus mode and is there again after', async 
 
   await handle.focus();
 
-  for (let step = 0; step < 4; step += 1) await page.keyboard.press('ArrowDown');
+  for (let step = 0; step < 4; step += 1) {
+    await page.keyboard.press('ArrowDown');
+  }
 
   await expect(editor(page)).toHaveAttribute('data-resized', 'true');
 
@@ -241,11 +245,15 @@ const macWindow = (page: Page, rail: boolean) =>
     root.setAttribute('data-window-translucent', '');
     root.style.setProperty('--window-opacity', '40%');
 
-    if (!collapsed) return;
+    if (!collapsed) {
+      return;
+    }
 
-    const shell = document.body.appendChild(document.createElement('div'));
-    const sidebar = shell.appendChild(document.createElement('nav'));
+    const shell = document.createElement('div');
+    const sidebar = document.createElement('nav');
 
+    document.body.append(shell);
+    shell.append(sidebar);
     shell.className = 'app-shell';
     sidebar.className = 'sidebar';
     sidebar.dataset.collapsed = 'true';
@@ -258,7 +266,9 @@ const surfaces = (page: Page) =>
     const alpha = (selector: string) => {
       const element = document.querySelector(selector);
 
-      if (!context || !element) return -1;
+      if (!context || !element) {
+        return -1;
+      }
 
       context.clearRect(0, 0, 1, 1);
       context.fillStyle = getComputedStyle(element).backgroundColor;
@@ -275,7 +285,7 @@ const surfaces = (page: Page) =>
     };
   });
 
-for (const rail of [false, true])
+for (const rail of [false, true]) {
   test(`in the Mac app's see-through window, focus mode is solid and clears the window's buttons${rail ? ' beside the rail' : ''}`, async ({
     page,
   }) => {
@@ -292,7 +302,9 @@ for (const rail of [false, true])
       expect(bar).toBe(255);
       expect([0, 255]).toContain(panel);
 
-      if (view === 'Write') expect([0, 255]).toContain(toolbar);
+      if (view === 'Write') {
+        expect([0, 255]).toContain(toolbar);
+      }
     }
 
     // The window's buttons: 52px wide at x 20, y 28 by the sidebar's heading, or x 81, y 19 beside
@@ -316,6 +328,7 @@ for (const rail of [false, true])
     expect(exit?.y).toBeCloseTo(write?.y ?? 0, 0);
     expect(exit?.width).toBeCloseTo(exit?.height ?? 0, 0);
   });
+}
 
 test('a host can leave Focus out', async ({ page }) => {
   await expect(focusButton(page)).toBeVisible();
@@ -324,11 +337,13 @@ test('a host can leave Focus out', async ({ page }) => {
   await expect(text(page)).toBeVisible();
 });
 
-for (const vim of ['off', 'insert', 'normal'])
+for (const vim of ['off', 'insert', 'normal']) {
   test(`the save key saves the host's form with the text in focus mode, Vim ${vim}`, async ({
     page,
   }) => {
-    if (vim !== 'off') await vimOn(page);
+    if (vim !== 'off') {
+      await vimOn(page);
+    }
 
     await enterFocus(page);
     await focusText(page);
@@ -347,6 +362,7 @@ for (const vim of ['off', 'insert', 'normal'])
     await expect(layer(page).getByRole('status')).toHaveText('Saved');
     await expect(layer(page)).toBeVisible();
   });
+}
 
 test('the save key works from Preview, and Ctrl+S too on a Mac', async ({ page }) => {
   await enterFocus(page);

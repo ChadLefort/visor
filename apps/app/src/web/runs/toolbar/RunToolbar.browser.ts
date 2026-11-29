@@ -27,12 +27,13 @@ test.beforeEach(async ({ page, openFixture }) => {
 
     payloads.push(await request.json());
 
-    if (path.endsWith('/move-to-project'))
+    if (path.endsWith('/move-to-project')) {
       return Response.json({
         ...generalTicket,
         kind: 'chat',
         repository: '/fixture/project-59',
       });
+    }
 
     return Response.json({ checkpointId: 'checkpoint', ok: true });
   });

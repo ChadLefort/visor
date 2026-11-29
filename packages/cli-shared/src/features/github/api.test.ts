@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, type Mock, mock } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
+import type { Mock } from 'bun:test';
 
 import type { GithubPullPage } from '@visor/cli-shared/features/github/api';
 import { singleQuote } from '@visor/shared/shell-quote';

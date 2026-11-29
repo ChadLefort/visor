@@ -25,8 +25,9 @@ const smallestFirst = (spans: readonly Span[]) => {
 export const serverSpans = (doc: Text, first: ServerRange) => {
   const spans: Span[] = [];
 
-  for (let step: ServerRange | undefined = first; step; step = step.parent)
+  for (let step: ServerRange | undefined = first; step; step = step.parent) {
     spans.push({ from: offsetOf(doc, step.range.start), to: offsetOf(doc, step.range.end) });
+  }
 
   return smallestFirst(spans);
 };

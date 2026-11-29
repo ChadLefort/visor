@@ -74,7 +74,7 @@ test('a body still arriving at its deadline is cancelled and refused as too slow
     body,
   });
 
-  const error = await readBody(request, 1024, 20).catch((caught: unknown) => caught);
+  const error = await readBody(request, 1024, 20).catch((error: unknown) => error);
 
   expect(error).toBeInstanceOf(Error);
   expect(publicFailure(error)).toEqual({ status: 408, code: 'body-timeout', error: BODY_TIMEOUT });

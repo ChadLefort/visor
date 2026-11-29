@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 // A ticket or a chat opening with its reads held: the skeleton holds every part where it lands, so
 // letting the reads through moves nothing.
@@ -43,7 +44,10 @@ const expectSameBoxes = (loading: Boxes, loaded: Boxes, parts = PARTS) => {
     expect(loaded[part]?.length, part).toBe(loading[part]?.length);
     loaded[part]?.forEach((box, index) =>
       box.forEach((side, at) =>
-        expect(Math.abs(side - (loading[part]?.[index]?.[at] ?? NaN)), part).toBeLessThanOrEqual(1),
+        expect(
+          Math.abs(side - (loading[part]?.[index]?.[at] ?? Number.NaN)),
+          part,
+        ).toBeLessThanOrEqual(1),
       ),
     );
   }
@@ -73,7 +77,7 @@ const release = async (page: Page) => {
   return boxes(page);
 };
 
-for (const item of ['ticket', 'chat'] as const)
+for (const item of ['ticket', 'chat'] as const) {
   test(`a ${item} lands where its skeleton stood, from the header to the composer, on a laptop`, async ({
     page,
     openFixture,
@@ -95,6 +99,7 @@ for (const item of ['ticket', 'chat'] as const)
     );
     expectSameBoxes(loading, loaded);
   });
+}
 
 test('a ticket with no checklist or agents keeps its composer and timeline top where they stood', async ({
   page,
@@ -148,7 +153,7 @@ test("the owner's messages take their side in the skeleton, as Appearance puts t
 for (const [item, search] of [
   ['ticket', '?item=ticket&bare'],
   ['chat', '?item=chat'],
-] as const)
+] as const) {
   test(`a ${item} opens on the shape it showed last time, down to its details' sections`, async ({
     page,
     openFixture,
@@ -174,12 +179,13 @@ for (const [item, search] of [
     expect(loading['.evidence-panel > *']?.length).toBeGreaterThan(1);
     expectSameBoxes(loading, loaded, parts);
   });
+}
 
 test.describe('on a phone', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  for (const item of ['ticket', 'chat'] as const)
-    for (const near of [true, false])
+  for (const item of ['ticket', 'chat'] as const) {
+    for (const near of [true, false]) {
       test(`a ${item} lands where its skeleton stood, with the composer resting${near ? ' while the account is near its limits' : ''}`, async ({
         page,
         openFixture,
@@ -195,4 +201,6 @@ test.describe('on a phone', () => {
 
         expectSameBoxes(loading, loaded);
       });
+    }
+  }
 });

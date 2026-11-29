@@ -17,12 +17,8 @@ import type { TodoActions } from '~/server/todos/actions';
 
 import type { FrameAuthoritiesSource } from './authorities';
 import type { FrameLan } from './pairing';
-import {
-  createFrame,
-  type FrameDependencies,
-  type FramePhotoLibrary,
-  type FrameServersSource,
-} from './service';
+import { createFrame } from './service';
+import type { FrameDependencies, FramePhotoLibrary, FrameServersSource } from './service';
 
 type FrameHomeAssistant = Pick<
   FrameDependencies,

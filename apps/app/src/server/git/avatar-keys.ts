@@ -5,7 +5,7 @@ import { GIT_LANE_COLORS } from '@visor/shared/git';
 export const AVATAR_HOST = 'https://avatars.githubusercontent.com';
 const SIZE = 64;
 
-const ID = '[1-9]\\d{0,11}';
+const ID = String.raw`[1-9]\d{0,11}`;
 const LOGIN = '[a-z0-9](?:[a-z0-9-]{0,38})';
 
 export const AVATAR_KEY = new RegExp(`^(?:u${ID}|l-${LOGIN})$`);

@@ -1,10 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import {
-  LIVE_ACTIVITY_LIMITS,
-  type LiveActivityContent,
-  LiveActivityContentSchema,
-} from '@visor/shared/push';
+import { LIVE_ACTIVITY_LIMITS, LiveActivityContentSchema } from '@visor/shared/push';
+import type { LiveActivityContent } from '@visor/shared/push';
 import { TicketSchema } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
@@ -26,7 +23,7 @@ const inputOf = (item: (typeof cases)[number]) => {
 };
 
 // The iPhone app's `RunsActivity` tests run the same cases.
-for (const item of cases)
+for (const item of cases) {
   it(item.name, () => {
     const input = inputOf(item);
 
@@ -41,6 +38,7 @@ for (const item of cases)
       z.parse(LiveActivityContentSchema, item.ended);
     }
   });
+}
 
 it('keeps the start push, its largest, under the 4 KB APNs takes', () => {
   const wide = 'é漢'.repeat(4000);

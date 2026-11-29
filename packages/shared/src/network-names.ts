@@ -36,7 +36,7 @@ export const shortNameFrom = (name: string) =>
     .toLowerCase()
     .normalize('NFKD')
     .replace(/^mac\s+/, '')
-    .replace(/[^a-z0-9]+/g, '-')
+    .replaceAll(/[^a-z0-9]+/g, '-')
     .replace(/^-+/, '')
     .slice(0, SHORT_NAME_MAX)
     .replace(/-+$/, '');

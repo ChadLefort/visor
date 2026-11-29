@@ -29,8 +29,9 @@ const count = (text: string, character: string) => text.split(character).length 
 const trimUrl = (url: string) => {
   let trimmed = url.replace(TRAILING, '');
 
-  while (trimmed.endsWith(')') && count(trimmed, '(') < count(trimmed, ')'))
+  while (trimmed.endsWith(')') && count(trimmed, '(') < count(trimmed, ')')) {
     trimmed = trimmed.slice(0, -1).replace(TRAILING, '');
+  }
 
   return trimmed;
 };
@@ -92,7 +93,7 @@ const decodeReference = (reference: string, decimal?: string, hex?: string, name
   if (name) return decodeNamedCharacterReference(name) || reference;
 
   const code = decimal ? Number(decimal) : Number.parseInt(hex ?? '', 16);
-  const valid = code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
+  const valid = code > 0 && code <= 0x10_ff_ff && (code < 0xd8_00 || code > 0xdf_ff);
 
   return valid ? String.fromCodePoint(code) : '�';
 };

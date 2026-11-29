@@ -1,13 +1,15 @@
 import type { RemoteItem } from '@visor/shared/priority';
 import type { Project, Ticket } from '@visor/shared/types';
-import { type ContextMenuItem, useContextMenu } from '@visor/ui/context-menu/ContextMenu';
+import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
+import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { reflow } from '@visor/ui/disclosure-motion';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { StatusIcon } from '@visor/ui/ui';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react';
-import { type FC, useId, useState } from 'react';
+import { useId, useState } from 'react';
+import type { FC } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 import { useStore } from 'zustand';
 
@@ -78,7 +80,7 @@ const useProjectMenu = ({ project, onNew, onRemove }: ProjectMenuProps): Context
 };
 
 const ProjectName: FC<Pick<ProjectRowProps, 'project' | 'fold'>> = ({ project, fold }) => {
-  if (!fold)
+  if (!fold) {
     return (
       <>
         <ProjectIcon project={project} />
@@ -87,6 +89,7 @@ const ProjectName: FC<Pick<ProjectRowProps, 'project' | 'fold'>> = ({ project, f
         </span>
       </>
     );
+  }
 
   return (
     <Button

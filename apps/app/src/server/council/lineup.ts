@@ -1,11 +1,7 @@
-import {
-  APPLY_SLOT,
-  type CouncilLineup,
-  CouncilLineupSchema,
-  type CouncilSlot,
-  slotId,
-} from '@visor/shared/council';
-import { parseModelReference, THINKING_LEVELS, type ThinkingLevel } from '@visor/shared/types';
+import { APPLY_SLOT, CouncilLineupSchema, slotId } from '@visor/shared/council';
+import type { CouncilLineup, CouncilSlot } from '@visor/shared/council';
+import { parseModelReference, THINKING_LEVELS } from '@visor/shared/types';
+import type { ThinkingLevel } from '@visor/shared/types';
 import * as z from 'zod';
 
 // One row of Pi's `bestOfN` lineup, as its prompt files write it. `cwd` is Pi's own and ignored.
@@ -86,8 +82,9 @@ const issueText = (error: z.core.$ZodError | { issues: readonly { message: strin
 export const lineupOf = (bestOfN: unknown, reviewer: string | undefined): CouncilLineup => {
   const parsed = BestOfNSchema.safeParse(bestOfN ?? {});
 
-  if (!parsed.success)
+  if (!parsed.success) {
     throw new Error(`Its bestOfN block is unreadable: ${issueText(parsed.error)}`);
+  }
 
   const { workers = [], reviewers = [], finalApplier } = parsed.data;
   const mode = parsed.data.worktree === true ? 'changes' : 'review';

@@ -146,11 +146,13 @@ const destination = async (
 ): Promise<Landing | undefined> => {
   const format = await git(['check-ref-format', '--branch', local]);
 
-  if (!BRANCH_NAME.test(local) || format.code !== 0)
+  if (!BRANCH_NAME.test(local) || format.code !== 0) {
     return { refused: `${local} isn't a branch name Visor takes.` };
+  }
 
-  if (local === (await defaultBranch(repository))?.name)
+  if (local === (await defaultBranch(repository))?.name) {
     return { refused: `${local} is the default branch, which a run's work never lands on.` };
+  }
 
   const exists = await git([
     '-C',
@@ -180,8 +182,9 @@ const bundleTip = async (
     .map((line) => line.trim().split(/\s+/))
     .filter(([sha]) => sha);
 
-  if (heads.code !== 0 || refs.length !== 1 || refs[0]?.[1] !== `refs/heads/${branch}`)
+  if (heads.code !== 0 || refs.length !== 1 || refs[0]?.[1] !== `refs/heads/${branch}`) {
     return { refused: "The bundle holds something other than the run's branch." };
+  }
 
   const format = await git(['check-ref-format', '--branch', branch]);
 
@@ -203,10 +206,11 @@ export const landBundle = async ({
 }): Promise<Landing> => {
   const verified = await git(['-C', repository, 'bundle', 'verify', file]);
 
-  if (verified.code !== 0)
+  if (verified.code !== 0) {
     return /lacks these prerequisite|prerequisite commits/i.test(verified.stderr)
       ? { thin: true }
       : { refused: "The run's branch didn't arrive whole." };
+  }
 
   const contents = await bundleTip(repository, file, branch);
 

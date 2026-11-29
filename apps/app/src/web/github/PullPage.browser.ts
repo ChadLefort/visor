@@ -73,8 +73,9 @@ const fixture = async (
     if (path === '/api/github/pulls/fixture/ready/1/comments' && request.method === 'POST') {
       const body: unknown = await request.json();
 
-      if (!body || typeof body !== 'object' || !('body' in body) || typeof body.body !== 'string')
+      if (!body || typeof body !== 'object' || !('body' in body) || typeof body.body !== 'string') {
         return Response.json({ error: 'Invalid fixture comment' }, { status: 400 });
+      }
 
       try {
         await panel.comment('fixture/ready', 1, body.body);
@@ -87,11 +88,12 @@ const fixture = async (
 
     if (path.endsWith('/diff')) return Response.json({ patch: '' });
 
-    if (path === '/api/github/avatar')
+    if (path === '/api/github/avatar') {
       return new Response(
         '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><rect width="24" height="24" fill="blue"/></svg>',
         { headers: { 'content-type': 'image/svg+xml' } },
       );
+    }
 
     return undefined;
   });
@@ -228,7 +230,7 @@ const places = (page: Page) =>
     HEADER_PARTS,
   );
 
-for (const width of [1280, 390])
+for (const width of [1280, 390]) {
   test(`the pull request lands where its skeleton stood: header, actions, tabs and the feed's top, at ${width}px`, async ({
     page,
     openFixture,
@@ -270,6 +272,7 @@ for (const width of [1280, 390])
       resolve();
     }
   });
+}
 
 const conversationBoxes = (page: Page) =>
   page.evaluate(() =>
@@ -282,7 +285,7 @@ const conversationBoxes = (page: Page) =>
     ),
   );
 
-for (const width of [1280, 390])
+for (const width of [1280, 390]) {
   test(`coming back, the feed and the side column are as the pull request showed them last time, at ${width}px`, async ({
     page,
     openFixture,
@@ -320,3 +323,4 @@ for (const width of [1280, 390])
       resolve();
     }
   });
+}

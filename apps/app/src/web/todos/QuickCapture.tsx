@@ -7,10 +7,12 @@ import { toast } from '@visor/ui/toast';
 import { useTextFieldVim } from '@visor/ui/vim/useTextFieldVim';
 import { VimMode } from '@visor/ui/vim/VimMode';
 import { Plus } from 'lucide-react';
-import { type FC, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { FC } from 'react';
 import { FieldError, Form, TextField } from 'react-aria-components';
 
-import { type CapturedLinks, linkedInput, NO_LINKS } from './capture-links';
+import { linkedInput, NO_LINKS } from './capture-links';
+import type { CapturedLinks } from './capture-links';
 import type { CaptureLinksProps } from './CaptureLinks';
 import { useTodoActions } from './hooks';
 import './assets/todos.css';

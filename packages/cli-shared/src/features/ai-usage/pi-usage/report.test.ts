@@ -150,11 +150,12 @@ it("turns malformed answers or another provider's report into an error, never da
       metrics: [],
     }),
     ready('openai', { buckets: [], metrics: [] }),
-  ])
+  ]) {
     expect(toProviderResult('openai-codex', answer, 'oauth')).toMatchObject({
       status: 'error',
       limits: [],
     });
+  }
 });
 
 it("shows an allowance with no limit, like Copilot's unlimited one, as unlimited, named by its login", () => {

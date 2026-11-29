@@ -1,6 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { StringEnum } from '@earendil-works/pi-ai';
-import { defineTool, type ToolExecutionApi } from '@earendil-works/pi-durable';
+import { defineTool } from '@earendil-works/pi-durable';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { obj, opt, str } from '@earendil-works/pi-schema';
 import { startedChatText } from '@visor/shared/chats';
 import type { LinkedChat, LinkedChatRequest, LinkMember } from '@visor/shared/link';
@@ -9,17 +10,17 @@ import { toolRegistration } from '@visor/shared/tool-catalog';
 import {
   hasStages,
   isChat,
-  type ModelChoice,
   parseModelReference,
   supportsRepository,
-  type Ticket,
   TICKET_KINDS,
 } from '@visor/shared/types';
+import type { ModelChoice, Ticket } from '@visor/shared/types';
 import type { WorkflowConfig } from '@visor/shared/workflow-config';
 import { pushHoldRefusal, stageRefusal } from '@visor/shared/workflow-policy';
 
 import { isUnattended } from '~/server/automation/gate';
-import { readOwnedItem, type StoredItem } from '~/server/workflow/documents';
+import { readOwnedItem } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
 import { PRIMARY_ONLY } from '~/server/workflow/primary-only';
 import type { ReadWorkflows } from '~/server/workflow/transitions';
@@ -56,8 +57,9 @@ const ticketRefusal = (item: StoredItem, workflow: WorkflowConfig) => {
 // Whether this primary conversation may start a chat now: only one a person started, with no push
 // held for the owner, and a ticket only once its stage may change code.
 const startRefusal = async (item: StoredItem, readWorkflows: ReadWorkflows) => {
-  if (item.origin === 'agent')
+  if (item.origin === 'agent') {
     return 'A chat Visor started cannot start more; ask the owner instead.';
+  }
 
   // A chat it started would work in the project without the review's limits.
   if (item.readOnly) return 'A memory review only reads, so it cannot start chats.';
@@ -199,8 +201,9 @@ const execute =
 
     const mode = hasStages(item) ? 'worktree' : (args.workspace ?? 'folder');
 
-    if (mode === 'worktree' && !item.sourceRepo)
+    if (mode === 'worktree' && !item.sourceRepo) {
       throw new Error('A worktree needs a project; start the chat in folder mode.');
+    }
 
     const ticket = ticketOf(item);
 

@@ -1,4 +1,5 @@
-import { GITHUB_REPOSITORY, type GithubPull, type GithubRun } from '@visor/shared/github';
+import { GITHUB_REPOSITORY } from '@visor/shared/github';
+import type { GithubPull, GithubRun } from '@visor/shared/github';
 import { pullStanding } from '@visor/shared/needs-you';
 import { listParam, param, searchSchema } from '@visor/ui/search-params';
 import * as z from 'zod/mini';

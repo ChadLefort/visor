@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import type { Message } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { Check, Users } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Checkbox } from 'react-aria-components';
 
 import { useMessageQuote } from '~/web/conversation/QuoteContext';
@@ -10,7 +11,8 @@ import { snapshotOptions } from '~/web/data/snapshots';
 import { Markdown } from '~/web/shared/markdown/Markdown';
 
 import { CouncilCompare } from './CouncilCompare';
-import { type Finding, fixMessage, parseReport, reportFindings, severityTone } from './findings';
+import { fixMessage, parseReport, reportFindings, severityTone } from './findings';
+import type { Finding } from './findings';
 import { ReviewTabs } from './ReviewTabs';
 import '~/web/settings/assets/checkbox.css';
 import './assets/council.css';

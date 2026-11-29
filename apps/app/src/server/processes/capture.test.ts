@@ -35,7 +35,7 @@ it('feeds input, uses the folder and environment it is given, and can drop stder
 });
 
 it('keeps bytes as they were printed', async () => {
-  const { stdout } = await captureBytes(sh("printf 'a\\000b'"));
+  const { stdout } = await captureBytes(sh(String.raw`printf 'a\000b'`));
 
   expect([...stdout]).toEqual([97, 0, 98]);
 });

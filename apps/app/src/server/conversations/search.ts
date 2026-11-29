@@ -13,7 +13,7 @@ const snippet = (text: string, at: number) => {
   const start = Math.max(0, at - SNIPPET);
   const end = Math.min(text.length, at + SNIPPET);
 
-  return `${start ? '…' : ''}${text.slice(start, end).replace(/\s+/g, ' ').trim()}${end < text.length ? '…' : ''}`;
+  return `${start ? '…' : ''}${text.slice(start, end).replaceAll(/\s+/g, ' ').trim()}${end < text.length ? '…' : ''}`;
 };
 
 const occurrences = (text: string, term: string) => text.split(term).length - 1;

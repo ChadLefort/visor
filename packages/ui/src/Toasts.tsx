@@ -1,24 +1,19 @@
+import { CircleAlert, CircleCheck, Info, LoaderCircle, TriangleAlert, X } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { useEffect } from 'react';
+import type { FC } from 'react';
 import {
-  CircleAlert,
-  CircleCheck,
-  Info,
-  LoaderCircle,
-  type LucideIcon,
-  TriangleAlert,
-  X,
-} from 'lucide-react';
-import { type FC, useEffect } from 'react';
-import {
-  type QueuedToast,
   Text,
   UNSTABLE_Toast as Toast,
   UNSTABLE_ToastContent as ToastContent,
   UNSTABLE_ToastRegion as ToastRegion,
 } from 'react-aria-components';
+import type { QueuedToast } from 'react-aria-components';
 import { useStore } from 'zustand';
 
 import { Button, IconButton } from './controls';
-import { isAssertive, type ToastKind, toastQueue, type ToastView, toastViews } from './toast';
+import { isAssertive, toastQueue, toastViews } from './toast';
+import type { ToastKind, ToastView } from './toast';
 
 const ICONS: Partial<Record<ToastKind, LucideIcon>> = {
   success: CircleCheck,

@@ -1,12 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { GithubPullDetail } from '@visor/shared/github';
-import {
-  expect,
-  fakeBackend,
-  type OpenFixture,
-  sheetSettled,
-  test,
-} from '@visor/testing/browser.fixture';
+import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 // The draft, merge, ordering and unavailable flows are in PullReady.test.tsx.
 const detail = (): GithubPullDetail => ({
@@ -142,7 +137,9 @@ const sidebarFills = (page: Page) =>
     const style = getComputedStyle(parent);
 
     const width =
-      parent.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      parent.clientWidth -
+      Number.parseFloat(style.paddingLeft) -
+      Number.parseFloat(style.paddingRight);
 
     return Math.abs(button.getBoundingClientRect().width - width) < 1;
   });
@@ -161,7 +158,7 @@ const readyItemFits = (page: Page) =>
     return (
       text.left >= image.right &&
       text.right <= bounds.right &&
-      text.height <= parseFloat(getComputedStyle(label).lineHeight) + 1
+      text.height <= Number.parseFloat(getComputedStyle(label).lineHeight) + 1
     );
   });
 

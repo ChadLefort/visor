@@ -1,6 +1,8 @@
-import { canCarryOn, type Run } from '@visor/shared/orchestration';
+import { canCarryOn } from '@visor/shared/orchestration';
+import type { Run } from '@visor/shared/orchestration';
 import type { Ticket } from '@visor/shared/types';
-import { type ContextMenuSections, useContextMenu } from '@visor/ui/context-menu/ContextMenu';
+import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
+import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { Button, IconButton } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { toast } from '@visor/ui/toast';
@@ -15,7 +17,8 @@ import {
   Plus,
   Square,
 } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Link, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { useProjectOf } from '~/web/chats/projects/useProjectOf';
@@ -27,7 +30,8 @@ import { CarryOnDialog } from './CarryOnDialog';
 import { CombineDialog } from './CombineDialog';
 import { useRunPlace } from './instances';
 import { MoveRunDialog } from './MoveRunDialog';
-import { type RunWorkflows, useRunWorkflows } from './run-workflows';
+import { useRunWorkflows } from './run-workflows';
+import type { RunWorkflows } from './run-workflows';
 import { canStopRun, combinableRuns, runDetail, runStatus } from './runs';
 import { useStopRun } from './split-api';
 import { useOpenRun } from './useOpenRun';

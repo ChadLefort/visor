@@ -2,7 +2,8 @@ import { useForm, useSelector } from '@tanstack/react-form';
 import { MAX_MEMORY_ENTRY } from '@visor/shared/memory';
 import { Button, TextArea } from '@visor/ui/controls';
 import { draftForm, onDraftSubmit } from '@visor/ui/form';
-import { type FC, useEffect, useEffectEvent } from 'react';
+import { useEffect, useEffectEvent } from 'react';
+import type { FC } from 'react';
 import { FieldError, Form, TextField } from 'react-aria-components';
 
 import { cleanEntry, entryProblem } from './entries';

@@ -1,7 +1,8 @@
 import { useEditorPreferences } from '@visor/editor/open-in/preferences';
 import type { SettingsSnapshot, SettingsValues } from '@visor/shared/settings';
 import { toast } from '@visor/ui/toast';
-import { type FormEvent, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import type { FormEvent } from 'react';
 
 import { settingsConflict, settingsProblem } from './data';
 import { prepareSettings, rebaseSettings } from './draft';
@@ -39,10 +40,10 @@ const useSaving = () => {
     try {
       await action();
       setSaved(true);
-    } catch (cause) {
+    } catch (error) {
       // A clash stays on the page until it's sorted out; anything else is a save that failed.
-      if (settingsConflict(cause)) setConflict(true);
-      else toast.error("Couldn't save your settings", { error: cause });
+      if (settingsConflict(error)) setConflict(true);
+      else toast.error("Couldn't save your settings", { error });
     }
 
     busy.current = false;
@@ -103,10 +104,10 @@ const useSettingsDraft = (snapshot: SettingsSnapshot, feedback: ReturnType<typeo
 
     try {
       await sharing.persist();
-    } catch (cause) {
-      if (!others) throw cause;
+    } catch (error) {
+      if (!others) throw error;
 
-      toast.error("Saved your other changes, but couldn't change sharing", { error: cause });
+      toast.error("Saved your other changes, but couldn't change sharing", { error });
     }
   };
 

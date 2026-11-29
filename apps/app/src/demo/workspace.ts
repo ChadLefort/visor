@@ -28,8 +28,9 @@ const gitWith = async (cwd: string, env: Record<string, string>, ...args: string
   // oxlint-disable-next-line react-doctor/async-defer-await -- Stdout drains before waiting on exit so a full pipe can't stall the child.
   const output = await new Response(child.stdout).text();
 
-  if ((await child.exited) !== 0)
+  if ((await child.exited) !== 0) {
     throw new Error(`git ${args[0]} failed: ${await new Response(child.stderr).text()}`);
+  }
 
   return output.trim();
 };
@@ -360,8 +361,9 @@ const addOrigin = async (path: string) => {
     'TEST-412-show-saved-carts',
     'TEST-440-turret-voice-lines',
     'TEST-431-add-greeting-banner',
-  ])
+  ]) {
     await git(path, 'branch', '--quiet', `--set-upstream-to=origin/${branch}`, branch);
+  }
 };
 
 export const createDemoRepository = async (path: string) => {
@@ -386,7 +388,7 @@ export const createDemoRepository = async (path: string) => {
 
   for (const step of HISTORY) {
     if ('branch' in step) await git(path, 'branch', step.branch, step.from);
-    else if ('tag' in step)
+    else if ('tag' in step) {
       await gitWith(
         path,
         signed({ by: 'cave', at: step.at }),
@@ -396,7 +398,7 @@ export const createDemoRepository = async (path: string) => {
         '--message',
         `Release ${step.tag.slice(1)}`,
       );
-    else if ('merge' in step) {
+    } else if ('merge' in step) {
       await git(path, 'switch', '--quiet', 'main');
       await gitWith(
         path,

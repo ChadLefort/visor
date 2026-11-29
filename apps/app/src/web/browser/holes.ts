@@ -22,7 +22,9 @@ const corner = (radius: string, { width, height }: Box): Corner => {
 const fitted = (corners: Corner[], { width, height }: Box) => {
   const [topLeft, topRight, bottomRight, bottomLeft] = corners;
 
-  if (!topLeft || !topRight || !bottomRight || !bottomLeft) return [];
+  if (!topLeft || !topRight || !bottomRight || !bottomLeft) {
+    return [];
+  }
 
   const sides = [
     [width, topLeft.x + topRight.x],
@@ -37,7 +39,9 @@ const fitted = (corners: Corner[], { width, height }: Box) => {
 };
 
 const inset = ({ x, y }: Corner, depth: number) => {
-  if (depth >= y) return 0;
+  if (depth >= y) {
+    return 0;
+  }
 
   const rise = (y - depth) / y;
 
@@ -47,7 +51,9 @@ const inset = ({ x, y }: Corner, depth: number) => {
 const roundedRows = (box: Box, corners: Corner[]) => {
   const [topLeft, topRight, bottomRight, bottomLeft] = fitted(corners, box);
 
-  if (!topLeft || !topRight || !bottomRight || !bottomLeft) return [];
+  if (!topLeft || !topRight || !bottomRight || !bottomLeft) {
+    return [];
+  }
 
   const rows: Hole[] = [];
 
@@ -78,7 +84,9 @@ const RADII = [
 ] as const;
 
 const overlayHoles = ({ overlay, box: { left, top, width, height } }: Measured) => {
-  if (width <= 0 || height <= 0) return [];
+  if (width <= 0 || height <= 0) {
+    return [];
+  }
 
   const style = getComputedStyle(overlay);
   const box = { width, height };
@@ -115,7 +123,9 @@ let layer: HTMLElement | undefined;
 export const sliceLayer = () => {
   layer ??= document.createElement('div');
 
-  if (layer.isConnected) return layer;
+  if (layer.isConnected) {
+    return layer;
+  }
 
   layer.setAttribute('aria-hidden', 'true');
   Object.assign(layer.style, {
@@ -137,8 +147,9 @@ const newSlice = (into: HTMLElement) => {
 
   slice.setAttribute(SLICE, '');
   slice.style.position = 'absolute';
+  into.append(slice);
 
-  return into.appendChild(slice);
+  return slice;
 };
 
 // Electrobun cuts one rectangle per element its masks match, so each overlay's rounded shape is
@@ -156,7 +167,9 @@ export const cutSlices = (overlays: Iterable<Element>) => {
   holes.forEach(({ left, top, width, height }, index) => {
     const slice = into.children.item(index) ?? newSlice(into);
 
-    if (!(slice instanceof HTMLElement)) return;
+    if (!(slice instanceof HTMLElement)) {
+      return;
+    }
 
     Object.assign(slice.style, {
       left: `${left}px`,
@@ -166,5 +179,7 @@ export const cutSlices = (overlays: Iterable<Element>) => {
     });
   });
 
-  while (into.children.length > holes.length) into.lastElementChild?.remove();
+  while (into.children.length > holes.length) {
+    into.lastElementChild?.remove();
+  }
 };

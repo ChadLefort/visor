@@ -1,13 +1,6 @@
 /* oxlint-disable react-doctor/only-export-components -- The context hook and quote helper sit beside the provider. */
-import {
-  createContext,
-  type FC,
-  type ReactNode,
-  type RefObject,
-  useContext,
-  useRef,
-  useState,
-} from 'react';
+import { createContext, useContext, useRef, useState } from 'react';
+import type { FC, ReactNode, RefObject } from 'react';
 
 import type { ComposerField } from './composer/ComposerEditor';
 

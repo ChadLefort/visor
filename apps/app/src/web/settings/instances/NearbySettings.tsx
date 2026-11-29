@@ -1,12 +1,14 @@
 import { shortFingerprint } from '@visor/shared/certificates';
 import { hostnameOf } from '@visor/shared/network-names';
-import { type Nearby, nearbyKey } from '@visor/shared/sharing';
+import { nearbyKey } from '@visor/shared/sharing';
+import type { Nearby } from '@visor/shared/sharing';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';
 import { skeleton } from '@visor/ui/Skeleton';
-import { type FC, useId, useState } from 'react';
+import { useId, useState } from 'react';
+import type { FC } from 'react';
 
 import { useRememberCounts, useRememberedCount } from '../remembered-counts';
 import { TextBones } from '../SettingsBones';
@@ -31,14 +33,15 @@ const NearbyBones: FC = () => {
   const count = useRememberedCount(INSTANCE_COUNT_KEYS.nearby, USUAL_NEARBY);
   const found = useRememberedCount(INSTANCE_COUNT_KEYS.nearbyFound, USUAL_NEARBY);
 
-  if (!count && found)
+  if (!count && found) {
     return (
       <p className="settings-section-description" {...skeleton('Looking for Visors nearby')}>
         <TextBones text={ALL_LINKED} />
       </p>
     );
+  }
 
-  if (!count)
+  if (!count) {
     return (
       <div className="settings-nearby-empty" {...skeleton('Looking for Visors nearby')}>
         <strong>
@@ -49,6 +52,7 @@ const NearbyBones: FC = () => {
         </span>
       </div>
     );
+  }
 
   return <MemberBones count={count} label="Looking for Visors nearby" detail={USUAL_ADDRESS} />;
 };

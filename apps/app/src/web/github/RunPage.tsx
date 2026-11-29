@@ -8,7 +8,8 @@ import { RefreshButton } from '@visor/ui/controls';
 import { displayTime, relativeTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { ExternalLink } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import { ActionsRunLink } from './ActionsRunLink';
 import { CiStatusIcon } from './CiStatusIcon';

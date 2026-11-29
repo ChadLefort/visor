@@ -21,7 +21,8 @@ import {
   LANE_GUTTER_MIN,
   stagePlaces,
 } from './stage-places';
-import { addStage, placeStages, type StageDraft, stagesDraft, tidyStages } from './workflow-draft';
+import { addStage, placeStages, stagesDraft, tidyStages } from './workflow-draft';
+import type { StageDraft } from './workflow-draft';
 
 const stages = () => stagesDraft(DEFAULT_WORKFLOW.stages);
 const ids = (list: readonly StageDraft[] | undefined) => list?.map((stage) => stage.id);
@@ -161,10 +162,11 @@ it('a next line drawn to a stage moves it straight after, keeping ways back that
   expect(ids(moved)?.slice(3, 6)).toEqual(['implement', 'review', 'validate']);
   expect(back(moved, 'review')).toEqual(['implement']);
 
-  for (const target of ['validate', 'implement', 'gone'])
+  for (const target of ['validate', 'implement', 'gone']) {
     expect(
       connectedStages(stages(), { source: 'implement', sourceHandle: HANDLE.next, target }),
     ).toBeUndefined();
+  }
 });
 
 it('a back line drawn to an earlier stage that changes files adds it, and others are refused', () => {
@@ -182,8 +184,9 @@ it('a back line drawn to an earlier stage that changes files adds it, and others
     ['implement', HANDLE.back],
     ['validate', HANDLE.back],
     ['reproduce', HANDLE.top],
-  ])
+  ]) {
     expect(connectedStages(stages(), { source: 'validate', sourceHandle, target })).toBeUndefined();
+  }
 });
 
 it('removes a way back, and nothing else, when its line is removed', () => {

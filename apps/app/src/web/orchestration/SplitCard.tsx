@@ -4,11 +4,13 @@ import { Button, IconButton, Input, TextArea } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, GitFork, Plus, X } from 'lucide-react';
-import { type FC, useId, useState } from 'react';
+import { useId, useState } from 'react';
+import type { FC } from 'react';
 import { Disclosure, DisclosurePanel, Form, Heading, TextField } from 'react-aria-components';
 
 import { InstancePicker } from './InstancePicker';
-import { type LineReadiness, useLineReadiness } from './line-readiness';
+import { useLineReadiness } from './line-readiness';
+import type { LineReadiness } from './line-readiness';
 import { ModelChoiceChips, ProjectChoice, WorkflowChoice } from './LineChoices';
 import { startLabel } from './runs';
 import { addLine, canAddLine, canRemoveLine, changeLine, removeLine } from './split-lines';
@@ -102,13 +104,14 @@ const AddLine: FC<AddLineProps> = ({ onAdd }) => {
   const [title, setTitle] = useState('');
   const [brief, setBrief] = useState('');
 
-  if (!adding)
+  if (!adding) {
     return (
       <Button className="button button-quiet split-add" onPress={() => setAdding(true)}>
         <Plus size={15} aria-hidden="true" />
         Add a part
       </Button>
     );
+  }
 
   return (
     <Form
@@ -163,12 +166,13 @@ const HeldStart: FC<HeldStartProps> = ({ lines, readiness }) => {
   const blocked = lines.find((line) => readiness.get(line.id)?.state === 'blocked');
   const checking = lines.find((line) => readiness.get(line.id)?.state === 'checking');
 
-  if (blocked)
+  if (blocked) {
     return (
       <p className="split-card-held" role="status" data-state="blocked">
         "{blocked.title}" can't start yet. {readiness.get(blocked.id)?.text}
       </p>
     );
+  }
 
   if (!checking) return null;
 

@@ -1,5 +1,7 @@
-import { type ErrorCode, ErrorSchema } from '@visor/shared/responses';
-import { type ClientResponse, DetailedError, parseResponse } from 'hono/client';
+import { ErrorSchema } from '@visor/shared/responses';
+import type { ErrorCode } from '@visor/shared/responses';
+import { DetailedError, parseResponse } from 'hono/client';
+import type { ClientResponse } from 'hono/client';
 import * as z from 'zod/mini';
 
 export class ApiError extends Error {
@@ -61,7 +63,7 @@ export const request = async <T>(
 
   const parsed = z.safeParse(schema, await response.json().catch(() => null));
 
-  if (!parsed.success)
+  if (!parsed.success) {
     throw unexpected({
       path,
       issues: parsed.error.issues.map((issue) => ({
@@ -69,6 +71,7 @@ export const request = async <T>(
         code: issue.code,
       })),
     });
+  }
 
   const etag = response.headers.get('ETag');
 

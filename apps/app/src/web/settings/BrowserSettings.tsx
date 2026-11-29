@@ -7,7 +7,8 @@ import { useOwnWindow } from '~/web/shared/desktop-bridge';
 import { HelpTip } from '~/web/shared/HelpTip';
 
 import { ABOUT, CHROME_ADDRESS_LABEL, LINKED_PANE_ABOUT } from './browser-words';
-import { optionalText, type SettingsGroupProps } from './draft';
+import { optionalText } from './draft';
+import type { SettingsGroupProps } from './draft';
 import { turnFailure, useSettingChanges } from './setting-changes';
 
 type SwitchProps = Pick<SettingsGroupProps, 'value' | 'disabled'>;

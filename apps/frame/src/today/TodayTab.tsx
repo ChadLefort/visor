@@ -1,7 +1,9 @@
 import type { FrameToday } from '@visor/shared/frame';
-import { type CardSize, eventsVariant } from '@visor/shared/frame-cards';
+import { eventsVariant } from '@visor/shared/frame-cards';
+import type { CardSize } from '@visor/shared/frame-cards';
 import type { FrameIconName } from '@visor/shared/frame-icons';
-import { type CSSProperties, type ReactNode, useId, useState } from 'react';
+import { useId, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import type { TodayDetailKind, View } from '../active/view';
 import { doNeed, setTodoDone } from '../data/details-api';
@@ -9,7 +11,8 @@ import { showNotice, useFrame } from '../data/store';
 import { useMinute } from '../time/clock';
 import { dayNameText, spanText, timeText, untilText } from '../time/format';
 import { Glyph } from '../ui/Glyph';
-import { Icon, type IconName } from '../ui/Icon';
+import { Icon } from '../ui/Icon';
+import type { IconName } from '../ui/Icon';
 import { OwnerIcon } from '../ui/OwnerIcon';
 import { startsSoon, todaysEvents } from './agenda';
 import { dayLine, nextUp } from './day-line';
@@ -393,8 +396,9 @@ const nextRun = (next: string | undefined, minute: number, today: boolean) => {
 
   const at = Date.parse(next);
 
-  if (at > minute && at - minute < HOUR)
+  if (at > minute && at - minute < HOUR) {
     return { text: `In ${untilText(at - minute).slice(3)}`, soon: true };
+  }
 
   return {
     text: today ? timeText(new Date(at), new Date(minute)) : spanText(new Date(at), undefined),

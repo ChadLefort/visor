@@ -2,7 +2,8 @@ import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { SEARCH_MIN, SEARCH_WAIT } from '@visor/shared/search';
-import { GithubIcon, type IconComponent, JiraIcon } from '@visor/ui/BrandIcons';
+import { GithubIcon, JiraIcon } from '@visor/ui/BrandIcons';
+import type { IconComponent } from '@visor/ui/BrandIcons';
 
 import { searchPullsOptions } from '~/web/github/queries';
 import { searchOptions as jiraSearchOptions } from '~/web/jira/queries';

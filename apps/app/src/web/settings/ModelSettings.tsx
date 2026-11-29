@@ -1,5 +1,6 @@
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
-import { type ModelOption, modelReference, type ThinkingLevel } from '@visor/shared/types';
+import { modelReference } from '@visor/shared/types';
+import type { ModelOption, ThinkingLevel } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { Button, Input } from '@visor/ui/controls';
 import { Bone } from '@visor/ui/Skeleton';
@@ -24,7 +25,8 @@ import { ModelUnavailable } from '~/web/runs/model/ModelUnavailable';
 import { useAvailableModelCatalog } from '~/web/runs/model/queries';
 
 import { CacheSettings } from './CacheSettings';
-import { optionalText, type SettingsGroupProps } from './draft';
+import { optionalText } from './draft';
+import type { SettingsGroupProps } from './draft';
 import { PickerModels } from './PickerModels';
 import { turnFailure, useSettingChanges } from './setting-changes';
 

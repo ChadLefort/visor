@@ -11,8 +11,9 @@ export const memoryStore = (failure?: string) => {
   let release = () => {};
 
   const fail = () => {
-    if (failure)
+    if (failure) {
       throw Object.assign(new Error('Keychain says no: secret-in-message'), { code: failure });
+    }
   };
 
   const store: SecretStore = {

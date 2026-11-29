@@ -2,20 +2,19 @@ import { tmpdir } from 'node:os';
 import { relative } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
-import {
-  type ConversationId,
-  defineExtension,
-  type ToolExecutionApi,
-  type ToolRegistration,
+import { defineExtension } from '@earendil-works/pi-durable';
+import type {
+  ConversationId,
+  ToolExecutionApi,
+  ToolRegistration,
 } from '@earendil-works/pi-durable';
 import {
-  type BashExecution,
   createBashTool,
   createEditTool,
   createReadTool,
   createWriteTool,
-  type ImageProcessor,
 } from '@earendil-works/pi-durable/tools';
+import type { BashExecution, ImageProcessor } from '@earendil-works/pi-durable/tools';
 import { contains } from '@visor/shared/paths.node';
 
 import { memoPromise } from '~/server/cache/promises';
@@ -25,8 +24,10 @@ import type { FolderInstructionsNote } from '~/server/instructions/project-instr
 import { readOwnedItem } from '~/server/workflow/documents';
 import { keepsToWorktree } from '~/server/workflow/guard';
 
-import { accessTo, type SandboxRule } from './rules';
-import { type Sandbox, sandboxExecution } from './shell';
+import { accessTo } from './rules';
+import type { SandboxRule } from './rules';
+import { sandboxExecution } from './shell';
+import type { Sandbox } from './shell';
 
 const PRIVATE = "That's private to the app: no conversation can read or change it.";
 
@@ -121,8 +122,9 @@ export const conversationEnvironment = async ({
 
     if (write && item?.readOnly) throw new FileAccessDenied(REVIEW_ONLY);
 
-    if (write && folder && !writableRoots.some((root) => contains(root, path)))
+    if (write && folder && !writableRoots.some((root) => contains(root, path))) {
       throw new FileAccessDenied(`Edits stay in the worktree, ${folder}.`);
+    }
   });
 };
 
@@ -183,19 +185,23 @@ const explained = async (
 
   const failure = failureOf(error) ?? ((await isFolder(env, path, context)) ? 'folder' : undefined);
 
-  if (failure === 'missing')
+  if (failure === 'missing') {
     return new Error(
       `${path} doesn't exist. Relative paths start from ${env.cwd}, and find_files looks for a file there by name.${tool === 'edit' ? ' To make a new file, use write.' : ''}`,
     );
+  }
 
-  if (failure === 'folder')
+  if (failure === 'folder') {
     return new Error(`${path} is a folder, not a file. ${await listing(env, path, context)}`);
+  }
 
-  if (failure === 'through a file')
+  if (failure === 'through a file') {
     return new Error(`Part of ${path} is a file, so nothing can be inside it.`);
+  }
 
-  if (failure === 'denied')
+  if (failure === 'denied') {
     return new Error(`This machine's file permissions don't let Visor ${tool} ${path}.`);
+  }
 
   return error;
 };

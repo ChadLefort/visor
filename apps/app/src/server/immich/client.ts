@@ -1,4 +1,5 @@
-import { FRAME_LIMITS, FRAME_RECENT_PHOTOS, type FrameAlbum } from '@visor/shared/frame';
+import { FRAME_LIMITS, FRAME_RECENT_PHOTOS } from '@visor/shared/frame';
+import type { FrameAlbum } from '@visor/shared/frame';
 import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 
@@ -102,8 +103,9 @@ const refused = (status: number) => {
 };
 
 export const requireImmichId = (id: string) => {
-  if (!IMMICH_ID.test(id))
+  if (!IMMICH_ID.test(id)) {
     throw new RequestError('not-found', 'Immich has no such album or photo.');
+  }
 
   return id;
 };
@@ -164,20 +166,22 @@ const createImmichTransport = (config: () => Promise<ImmichConfig>, fetchImpl: t
         throw error instanceof ImmichForbiddenError ? new ImmichSearchRefusedError() : error;
       });
 
-      for (const asset of assets.items)
+      for (const asset of assets.items) {
         if (
           asset.type === 'IMAGE' &&
           !asset.isTrashed &&
           !asset.isArchived &&
           (asset.visibility ?? 'timeline') === 'timeline' &&
           IMMICH_ID.test(asset.id)
-        )
+        ) {
           photos.push({
             id: asset.id,
             ...(asset.width ? { width: asset.width } : {}),
             ...(asset.height ? { height: asset.height } : {}),
             ...(asset.thumbhash ? { thumbhash: asset.thumbhash } : {}),
           });
+        }
+      }
 
       page = Number(assets.nextPage ?? 0);
     }

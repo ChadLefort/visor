@@ -125,24 +125,25 @@ const restricted = (meta: LockMeta | undefined) => Boolean(meta?.os || meta?.cpu
 
 const label = ({ os, cpu }: Platform) => `${os}-${cpu}`;
 
+const lockKeyFor = (root: string, folder: string) => {
+  const workspace = /^((?:apps|packages)\/[^/]+)\/node_modules\//.exec(folder)?.[1];
+  const inner = folder.replace(/^(?:(?:apps|packages)\/[^/]+\/)?node_modules\//, '');
+  const key = inner.split('/node_modules/').join('/');
+
+  if (!workspace) return key;
+
+  const name = readJson(join(root, workspace, 'package.json')).name;
+
+  return `${String(name)}/${key}`;
+};
+
 export const createInstall = (root: string) => {
   const lock = Bun.JSONC.parse(readFileSync(join(root, 'bun.lock'), 'utf8')) as {
     packages: Record<string, LockEntry>;
   };
 
   const host: Platform = { os: process.platform, cpu: process.arch };
-
-  const lockKey = (folder: string) => {
-    const workspace = /^((?:apps|packages)\/[^/]+)\/node_modules\//.exec(folder)?.[1];
-    const inner = folder.replace(/^(?:(?:apps|packages)\/[^/]+\/)?node_modules\//, '');
-    const key = inner.split('/node_modules/').join('/');
-
-    if (!workspace) return key;
-
-    const name = readJson(join(root, workspace, 'package.json')).name;
-
-    return `${String(name)}/${key}`;
-  };
+  const lockKey = (folder: string) => lockKeyFor(root, folder);
 
   const entry = (folder: string) => lock.packages[lockKey(folder)];
 
@@ -152,8 +153,9 @@ export const createInstall = (root: string) => {
     const locked = entry(folder)?.[0];
 
     // A package pinned to a Git commit locks as `name@github:owner/repo#commit`, without a version.
-    if (locked && !locked.includes('@github:') && !locked.endsWith(`@${version}`))
+    if (locked && !locked.includes('@github:') && !locked.endsWith(`@${version}`)) {
       throw new Error(`${folder} is ${version} but bun.lock has ${locked}; run bun install.`);
+    }
 
     return { name: String(data.name), version, folder, whole: false };
   };
@@ -181,11 +183,13 @@ export const createInstall = (root: string) => {
 
       if (!targets.length) return [];
 
-      if (path && buildsFor(meta, host))
+      if (path && buildsFor(meta, host)) {
         return [{ ...installed(relative(root, dirname(path))), platforms: targets.map(label) }];
+      }
 
-      if (!sibling)
+      if (!sibling) {
         throw new Error(`${name}, which ${folder} loads, has no installed build to read.`);
+      }
 
       const id = lock.packages[key]?.[0] ?? '';
 
@@ -229,16 +233,20 @@ export const createInstall = (root: string) => {
         optionalPeers.filter(([, meta]) => record(meta).optional).map(([name]) => name),
       );
 
-      for (const name of Object.keys(record(data.dependencies)))
+      for (const name of Object.keys(record(data.dependencies))) {
         queue.push({ name, from: folder, optional: false });
+      }
 
-      for (const name of Object.keys(record(data.peerDependencies)))
+      for (const name of Object.keys(record(data.peerDependencies))) {
         if (!skipped.has(name)) queue.push({ name, from: folder, optional: false });
+      }
 
       // Platform builds are added for every package by platformBuilds.
-      for (const name of Object.keys(record(data.optionalDependencies)))
-        if (!restricted(lock.packages[name]?.[2]))
+      for (const name of Object.keys(record(data.optionalDependencies))) {
+        if (!restricted(lock.packages[name]?.[2])) {
           queue.push({ name, from: folder, optional: true });
+        }
+      }
     }
 
     return [...found.values()];

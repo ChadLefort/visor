@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test';
 
 import * as z from 'zod/mini';
 
-import { homeCardsOf, HomeCardsSchema, type StoredHomeCard, storedHomeCards } from './home-cards';
+import { homeCardsOf, HomeCardsSchema, storedHomeCards } from './home-cards';
+import type { StoredHomeCard } from './home-cards';
 
 test('a card keeps a field a newer build adds', () => {
   const card = { id: 'clock', kind: 'clock' as const, x: 0, y: 0, w: 4, h: 3, title: 'Desk' };

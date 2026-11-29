@@ -14,8 +14,9 @@ export const readFrontmatter = (content: string) => {
 
   if (!header) return { kind: 'missing' } as const;
 
-  if (parseDocument(header[1]).errors.length)
+  if (parseDocument(header[1]).errors.length) {
     return { kind: 'malformed', yaml: header[1] } as const;
+  }
 
   return { kind: 'parsed', ...parseFrontmatter(content) } as const;
 };
@@ -41,8 +42,9 @@ export const readStampedFile = async <T>(
   try {
     const stat = await file.stat();
 
-    if (!stat.isFile() || stat.size > DEFINITION_FILE_LIMIT)
+    if (!stat.isFile() || stat.size > DEFINITION_FILE_LIMIT) {
       throw new Error(`${name}.md exceeds the regular-file limit.`);
+    }
 
     const value = parse(await file.readFile('utf8'));
 

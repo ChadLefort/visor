@@ -164,7 +164,7 @@ describe('prepare', () => {
 describe('services', () => {
   it('starts dependencies first, reuses running services and stops them', async () => {
     const { workspace } = await prepare(provider(), { ...input, sourceRepo, root: worktrees });
-    const range = { min: 31000, max: 31100 };
+    const range = { min: 31_000, max: 31_100 };
     const started = await start(provider(), { workspace, services: ['web'], portRange: range });
 
     expect(started.services.map((service) => service.service)).toEqual(['api', 'web']);
@@ -202,7 +202,7 @@ describe('services', () => {
 
     const service = {
       service: 'api',
-      port: 31200,
+      port: 31_200,
       origin: 'http://127.0.0.1:31200',
       pid: bystander.pid,
     };
@@ -235,7 +235,7 @@ describe('services', () => {
     });
 
     const slow = provider(slowServer);
-    const range = { min: 31300, max: 31310 };
+    const range = { min: 31_300, max: 31_310 };
 
     const [a, b] = await Promise.all([
       start(slow, { workspace: first.workspace, services: ['api'], portRange: range }),
@@ -277,17 +277,17 @@ describe('services', () => {
     await writeFile(
       reservationsFile(),
       JSON.stringify({
-        reservations: [{ workspace: second.workspace, ports: [31320], owners: [owner] }],
+        reservations: [{ workspace: second.workspace, ports: [31_320], owners: [owner] }],
       }),
     );
 
     const started = await start(provider(), {
       workspace: first.workspace,
       services: ['api'],
-      portRange: { min: 31320, max: 31330 },
+      portRange: { min: 31_320, max: 31_330 },
     });
 
-    expect(started.services[0]?.port).toBe(31321);
+    expect(started.services[0]?.port).toBe(31_321);
   });
 
   it('treats reservations of removed worktrees and exited owners as stale', async () => {
@@ -300,8 +300,8 @@ describe('services', () => {
       reservationsFile(),
       JSON.stringify({
         reservations: [
-          { workspace: join(worktrees, 'gone'), ports: [31340], owners: [owner] },
-          { workspace: sourceRepo, ports: [31341], owners: [exited] },
+          { workspace: join(worktrees, 'gone'), ports: [31_340], owners: [owner] },
+          { workspace: sourceRepo, ports: [31_341], owners: [exited] },
         ],
       }),
     );
@@ -309,12 +309,12 @@ describe('services', () => {
     const started = await start(provider(), {
       workspace,
       services: ['web'],
-      portRange: { min: 31340, max: 31350 },
+      portRange: { min: 31_340, max: 31_350 },
     });
 
-    expect(started.services.map((service) => service.port)).toEqual([31340, 31341]);
+    expect(started.services.map((service) => service.port)).toEqual([31_340, 31_341]);
     expect(await reservations()).toEqual([
-      expect.objectContaining({ workspace, ports: [31340, 31341] }),
+      expect.objectContaining({ workspace, ports: [31_340, 31_341] }),
     ]);
   });
 

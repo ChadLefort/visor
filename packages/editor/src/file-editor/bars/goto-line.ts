@@ -1,4 +1,5 @@
-import { StateEffect, type Text } from '@codemirror/state';
+import { StateEffect } from '@codemirror/state';
+import type { Text } from '@codemirror/state';
 
 export const showGotoLine = StateEffect.define<boolean>();
 

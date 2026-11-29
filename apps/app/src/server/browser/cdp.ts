@@ -18,8 +18,9 @@ const READ_PAGE_MS = 10_000;
 const commandLimit = (method: Method) => {
   if (method === 'Page.navigate') return NAVIGATE_MS;
 
-  if (method === 'Page.captureScreenshot' || method === 'Accessibility.getFullAXTree')
+  if (method === 'Page.captureScreenshot' || method === 'Accessibility.getFullAXTree') {
     return READ_PAGE_MS;
+  }
 
   return TIMEOUT_MS;
 };
@@ -34,8 +35,9 @@ const localUrl = (value: string, protocols = ['http:', 'https:']) => {
     !isLoopbackHost(url.hostname) ||
     url.username ||
     url.password
-  )
+  ) {
     throw new Error('Only explicit loopback browser URLs are allowed.');
+  }
 
   return url;
 };
@@ -43,8 +45,9 @@ const localUrl = (value: string, protocols = ['http:', 'https:']) => {
 export const endpointUrl = (value: string) => {
   const url = localUrl(value);
 
-  if (url.pathname !== '/' || url.search || url.hash)
+  if (url.pathname !== '/' || url.search || url.hash) {
     throw new Error('Chrome endpoint must be a loopback HTTP(S) origin.');
+  }
 
   return url;
 };
@@ -59,8 +62,9 @@ export const debuggerUrl = (value: string, endpoint: URL, target: string) => {
     url.pathname !== `/devtools/page/${encodeURIComponent(target)}` ||
     url.search ||
     url.hash
-  )
+  ) {
     throw new Error('Chrome debugger URL does not match the configured endpoint and page.');
+  }
 
   return url;
 };
@@ -76,8 +80,9 @@ export const browserDebuggerUrl = (value: string, endpoint: URL) => {
     url.protocol !== (endpoint.protocol === 'https:' ? 'wss:' : 'ws:') ||
     url.search ||
     url.hash
-  )
+  ) {
     throw new Error('Chrome browser debugger URL does not match the configured endpoint.');
+  }
 
   return { url, browserId: match[1] };
 };

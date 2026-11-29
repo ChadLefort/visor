@@ -7,7 +7,8 @@ import { ImageAttachmentsSchema } from './images/attachments';
 import { JIRA_KEY } from './jira-panel';
 import { MessageMentionsSchema } from './mentions';
 import { MAX_MESSAGE_LENGTH } from './messages';
-import { type PlanningSource, PlanningSourceSchema } from './planning';
+import { PlanningSourceSchema } from './planning';
+import type { PlanningSource } from './planning';
 import { isTaskKey } from './tasks/local-tasks';
 import { AgentSettingsSchema } from './types';
 import { withError } from './wire';
@@ -193,17 +194,19 @@ export type ChatLink =
 export const parseChatLink = (link?: string): ChatLink | undefined => {
   if (!link) return undefined;
 
-  if (JIRA_KEY.test(link))
+  if (JIRA_KEY.test(link)) {
     return { kind: 'jira', label: link, links: { linkedTicket: { key: link } } };
+  }
 
   const pull = PULL_REQUEST_URL.exec(link);
 
-  if (pull)
+  if (pull) {
     return {
       kind: 'pull',
       label: `${pull[1]}/${pull[2]}#${pull[3]}`,
       links: { pullRequest: link },
     };
+  }
 
   const source = PlanningSourceSchema.safeParse({
     kind: link.startsWith('todo-') ? 'todo' : 'event',

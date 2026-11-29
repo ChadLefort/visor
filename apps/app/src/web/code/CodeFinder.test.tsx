@@ -24,7 +24,9 @@ const mod = (key: string) => (isMac() ? `{Meta>}${key}{/Meta}` : `{Control>}${ke
 const one = <T extends Element = HTMLElement>(selector: string) => {
   const found = document.querySelector<T>(selector);
 
-  if (!found) throw new Error(`Nothing matches ${selector}.`);
+  if (!found) {
+    throw new Error(`Nothing matches ${selector}.`);
+  }
 
   return found;
 };
@@ -46,7 +48,9 @@ const rowText = (row: Element) =>
       part.querySelector('del, ins')
         ? [...part.childNodes]
             .map((node) => {
-              if (node.nodeName === 'DEL') return `[-${node.textContent}-]`;
+              if (node.nodeName === 'DEL') {
+                return `[-${node.textContent}-]`;
+              }
 
               return node.nodeName === 'INS' ? `{+${node.textContent}+}` : node.textContent;
             })
@@ -90,7 +94,9 @@ const openIn = async (project: Project, { editingOff = false }: Options) => {
   editorSettings.setState({ inApp: !editingOff });
 
   const onKey = (event: KeyboardEvent) => {
-    if (!event.defaultPrevented && runShortcut(event)) event.preventDefault();
+    if (!event.defaultPrevented && runShortcut(event)) {
+      event.preventDefault();
+    }
   };
 
   window.addEventListener('keydown', onKey);
@@ -130,10 +136,12 @@ const openIn = async (project: Project, { editingOff = false }: Options) => {
   const confirm = async () => {
     await waitFor(() => expect(dialog()).not.toBeNull());
 
-    const buttons = dialog()?.querySelectorAll('button') ?? [];
-    const last = buttons[buttons.length - 1];
+    const buttons = Array.from(dialog()?.querySelectorAll('button') ?? []);
+    const last = buttons.at(-1);
 
-    if (!last) throw new Error('The dialog has no buttons.');
+    if (!last) {
+      throw new Error('The dialog has no buttons.');
+    }
 
     await user.click(last);
   };
@@ -179,7 +187,7 @@ const test = (name: string, run: (page: Page) => Promise<void>, options: Options
 test('Regex fills in capture groups', async ({ user, search, pressReplace, onDisk }) => {
   await user.keyboard(mod('{Shift>}h{/Shift}'));
   await user.click(await screen.findByRole('radio', { name: 'Regex' }));
-  await search('name: (\\w+)');
+  await search(String.raw`name: (\w+)`);
   await user.type(replaceField(), 'who=$1');
   await rowsAre(['three.ts', '[-name: alice-]{+who=alice+}', '[-name: bob-]{+who=bob+}']);
 

@@ -14,8 +14,9 @@ const verifyBackup = (path: string) => {
   const copy = new Database(path, { readonly: true, strict: true });
 
   try {
-    if (copy.query<{ quick_check: string }, []>('PRAGMA quick_check').get()?.quick_check !== 'ok')
+    if (copy.query<{ quick_check: string }, []>('PRAGMA quick_check').get()?.quick_check !== 'ok') {
       throw new Error('The profile backup failed its integrity check.');
+    }
   } finally {
     copy.close(true);
   }

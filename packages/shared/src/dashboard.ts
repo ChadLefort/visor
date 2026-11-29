@@ -11,13 +11,8 @@ import { PinSchema } from './pins';
 import { VoiceIdSchema } from './speech';
 import { LocalTaskSchema } from './tasks/local-tasks';
 import { TodoSchema } from './todo-list';
-import {
-  ProjectSchema,
-  type PullRequest,
-  RefusedProjectSchema,
-  type Ticket,
-  TicketSchema,
-} from './types';
+import { ProjectSchema, RefusedProjectSchema, TicketSchema } from './types';
+import type { PullRequest, Ticket } from './types';
 
 export const JiraCandidateSchema = z.object({ key: z.string(), summary: z.string() });
 

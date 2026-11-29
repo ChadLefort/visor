@@ -1,13 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { Ticket } from '@visor/shared/types';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Checkbox } from 'react-aria-components';
 
 import { snapshotKey } from '~/web/data/query-keys';
 
 import { removeTitle } from './remove-name';
-import { type RunName, runsChoice, useRemovableRuns, useRemoveWithRuns } from './remove-runs';
+import { runsChoice, useRemovableRuns, useRemoveWithRuns } from './remove-runs';
+import type { RunName } from './remove-runs';
 import { RemoveText } from './RemoveText';
 import '~/web/settings/assets/checkbox.css';
 

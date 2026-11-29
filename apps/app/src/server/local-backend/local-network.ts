@@ -4,7 +4,8 @@ import { getLogger } from '@logtape/logtape';
 import { isMissing } from '@visor/shared/fs-errors';
 
 import { writeFileAtomic } from '../files/write-atomic';
-import { BRIEF_CALL_MS, knock, type PeerFetch, unreachableReason } from '../link/peer-call';
+import { BRIEF_CALL_MS, knock, unreachableReason } from '../link/peer-call';
+import type { PeerFetch } from '../link/peer-call';
 import { capture } from '../processes/capture';
 import { macGateway } from '../sharing/lan-address';
 import { daemonLaunch, restartLoginAgent, startedByLoginAgent } from './login-agent';

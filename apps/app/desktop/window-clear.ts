@@ -1,4 +1,5 @@
-import { dlopen, FFIType, type Pointer, ptr } from 'bun:ffi';
+import { dlopen, FFIType, ptr } from 'bun:ffi';
+import type { Pointer } from 'bun:ffi';
 
 // What Electrobun's `transparent` window option does, done here instead: that option also turns
 // every CEF browser pane in the window into an off-screen view, which never learns its new size

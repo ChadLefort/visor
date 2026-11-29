@@ -82,7 +82,7 @@ export const getGroupTitle = (tree: LeaderTree, prefix: string): string => {
 
     if (!node || !isGroup(node)) return LEADER_KEY_LABEL;
 
-    if (char === prefix[prefix.length - 1]) return node.label;
+    if (char === prefix.at(-1)) return node.label;
 
     current = node.binds;
   }

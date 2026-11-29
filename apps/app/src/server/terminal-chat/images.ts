@@ -1,11 +1,7 @@
 import { readFile } from 'node:fs/promises';
 
-import {
-  IMAGE_TYPES,
-  type ImageAttachment,
-  MAX_IMAGE_LENGTH,
-  MAX_IMAGES,
-} from '@visor/shared/images/attachments';
+import { IMAGE_TYPES, MAX_IMAGE_LENGTH, MAX_IMAGES } from '@visor/shared/images/attachments';
+import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { imageType } from '@visor/shared/images/local-images';
 import type { Message } from '@visor/shared/types';
 

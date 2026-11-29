@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
-import {
-  filterSymbols,
-  firstMatch,
-  matchIn,
-  parentIds,
-  sameTrail,
-  type SymbolNode,
-  symbolTrail,
-} from './tree';
+import { filterSymbols, firstMatch, matchIn, parentIds, sameTrail, symbolTrail } from './tree';
+import type { SymbolNode } from './tree';
 
 const symbol = (name: string, from: number, to: number, children: SymbolNode[] = []) => ({
   id: name,

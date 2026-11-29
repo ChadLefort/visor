@@ -1,17 +1,12 @@
 import { mkdir } from 'node:fs/promises';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import {
-  AgentDoc,
-  configure,
-  type Conversation,
-  type ConversationId,
-  defineDoc,
-  Harness,
-} from '@earendil-works/pi-durable';
+import type { Conversation, ConversationId, Harness } from '@earendil-works/pi-durable';
+import { AgentDoc, configure, defineDoc } from '@earendil-works/pi-durable';
 import { isGeneralChat } from '@visor/shared/types';
 
-import { type ChatPruner, ChatPrunerDoc } from '~/server/chats/prune';
+import { ChatPrunerDoc } from '~/server/chats/prune';
+import type { ChatPruner } from '~/server/chats/prune';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { ensureTask } from '~/server/runtime/harness';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';

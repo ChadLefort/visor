@@ -3,7 +3,8 @@ import { basename, join, posix, sep } from 'node:path';
 
 import type { CodeEditorConfig } from '@visor/shared/code/code';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { type ECFile, parseFromFilesSync } from 'editorconfig';
+import { parseFromFilesSync } from 'editorconfig';
+import type { ECFile } from 'editorconfig';
 
 import { isCodePath } from '../files/code-access';
 
@@ -68,8 +69,9 @@ const foldersUp = (path: string) => {
  * and what comes back is only the four settings, never their text.
  */
 export const readEditorConfig = async (folder: string, path: string) => {
-  if (!isCodePath(path))
+  if (!isCodePath(path)) {
     throw new WorkflowControlError('invalid-request', 'Choose a file inside this folder.');
+  }
 
   const root = await realpath(folder);
 

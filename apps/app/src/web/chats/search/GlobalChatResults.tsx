@@ -1,4 +1,5 @@
-import { isChat, type Project, type Ticket } from '@visor/shared/types';
+import { isChat } from '@visor/shared/types';
+import type { Project, Ticket } from '@visor/shared/types';
 import type { FC } from 'react';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
@@ -47,12 +48,13 @@ const count = (items: readonly Ticket[]) =>
 export const GlobalChatResults: FC<GlobalChatResultsProps> = ({ search, selected, onSelect }) => {
   if (!search.active) return null;
 
-  if (search.loading)
+  if (search.loading) {
     return (
       <p className="sidebar-empty" role="status">
         Loading conversations…
       </p>
     );
+  }
 
   return (
     <section className="global-chat-results" aria-label="Conversation search results">

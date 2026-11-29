@@ -112,8 +112,9 @@ test.describe('on a wide screen', () => {
       'memory',
       'Loaded on demand',
       'screen_open',
-    ])
+    ]) {
       await page.keyboard.press('j').then(() => expect.poll(() => focusedRow(page)).toBe(name));
+    }
 
     await page.keyboard.press('k');
     await expect.poll(() => focusedRow(page)).toBe('Loaded on demand');
@@ -160,7 +161,7 @@ for (const [part, bones, loaded] of [
   ['', '[aria-label="Reading tools"] .capability-tree > *', 'Sent with every chat'],
   ['?part=skills', '[aria-label="Reading skills"] .capability-tree > *', 'Bundled with Visor'],
   ['?part=mcp', 'p[aria-label="Reading mcp servers"]', /^No servers in/],
-] as const)
+] as const) {
   test(`${part || 'Tools'} loads into its bones without a shift at 1440px`, async ({
     page,
     openFixture,
@@ -200,6 +201,7 @@ for (const [part, bones, loaded] of [
       ),
     ).toEqual(tops);
   });
+}
 
 const visorTools: Capabilities = {
   ...capabilitiesFixture,

@@ -3,7 +3,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LINK_SCHEME } from '~/web/shared/markdown/syntax';
 
 import { splitStreaming } from './streaming-markdown';
-import { type Progress, type TypingUnit, typingUnits } from './typing-units';
+import { typingUnits } from './typing-units';
+import type { Progress, TypingUnit } from './typing-units';
 
 export const BASE_PACE = 16;
 
@@ -50,8 +51,9 @@ export const startReveal = (text: string, shown: number, ended = false): Reveal 
 const unitsFor = (reveal: Reveal, text: string, progress: Progress) => {
   const split = splitStreaming(text).head.length;
 
-  if (reveal.text.length < split || !text.startsWith(reveal.text.slice(0, split)))
+  if (reveal.text.length < split || !text.startsWith(reveal.text.slice(0, split))) {
     return typingUnits(text, progress);
+  }
 
   const kept = reveal.units.filter((unit) => unit.end <= split);
 
@@ -228,8 +230,9 @@ export const useRevealedText = (text: string, fresh: boolean, ended: boolean) =>
   useLayoutEffect(() => {
     const mark = drawn.text.slice(0, drawn.shown).trimEnd().length;
 
-    if (reveal.current.text !== drawn.text)
+    if (reveal.current.text !== drawn.text) {
       reveal.current = followText(reveal.current, drawn.text, ended);
+    }
 
     base.current = { drawn, mark };
     run.current.typed = typedAfter(drawn.text, mark, reveal.current.shown);
@@ -254,9 +257,9 @@ export const useRevealedText = (text: string, fresh: boolean, ended: boolean) =>
         (shown === from.text.length ||
           !run.current.element ||
           !lengthensLine(from.text, mark, shown))
-      )
+      ) {
         setDrawn({ text: from.text, shown });
-      else run.current.typed = typedAfter(from.text, mark, shown);
+      } else run.current.typed = typedAfter(from.text, mark, shown);
 
       frame = requestAnimationFrame(step);
     });

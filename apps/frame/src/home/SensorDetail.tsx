@@ -8,7 +8,8 @@ import { sparkPaths } from '../cards/graph';
 import { useFrame } from '../data/store';
 import { useMinute } from '../time/clock';
 import { degrees } from '../today/weather';
-import { Icon, type IconName } from '../ui/Icon';
+import { Icon } from '../ui/Icon';
+import type { IconName } from '../ui/Icon';
 import { DetailHeader } from './DetailHeader';
 import { stateText } from './entity';
 import {
@@ -17,12 +18,13 @@ import {
   sensorDomain,
   sensorLook,
   sensorMarks,
-  type SensorRange,
   sensorScale,
   sensorStats,
 } from './sensor';
+import type { SensorRange } from './sensor';
 import { useAreaName } from './useAreaName';
-import { type RangeRead, useSensorRange } from './useSensorRange';
+import { useSensorRange } from './useSensorRange';
+import type { RangeRead } from './useSensorRange';
 
 import './sensor-speaker.css';
 

@@ -34,8 +34,9 @@ export const editDiffViews = ({ path, edits, patch, theme, themeType }: EditDiff
   const syntax = { theme, themeType };
   const readable = readablePatch(patch);
 
-  if (readable)
+  if (readable) {
     return [{ kind: 'patch', patch: readable, options: { ...PATCH_OPTIONS, ...syntax } } as const];
+  }
 
   return edits.map(
     (edit) =>

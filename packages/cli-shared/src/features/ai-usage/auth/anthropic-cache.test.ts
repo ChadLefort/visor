@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, type Mock, mock, spyOn } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from 'bun:test';
+import type { Mock } from 'bun:test';
 
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
 

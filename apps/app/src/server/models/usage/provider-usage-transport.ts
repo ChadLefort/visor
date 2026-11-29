@@ -4,8 +4,10 @@ import { statSync } from 'node:fs';
 import {
   PROVIDER_USAGE_ANSWER_MAX_BYTES,
   PROVIDER_USAGE_ANSWER_MS,
-  type ProviderUsageAccount,
-  type ProviderUsageRequest,
+} from '@visor/shared/models/provider-usage';
+import type {
+  ProviderUsageAccount,
+  ProviderUsageRequest,
 } from '@visor/shared/models/provider-usage';
 
 import { killWithGrace } from '~/lib/process-termination.server';
@@ -139,8 +141,9 @@ const runUsageCommand = (
       const text = Buffer.concat(run.chunks).toString('utf8');
 
       // An older visor turns this version's request down, or answers in its own version.
-      if (isOutdatedAnswer(text))
+      if (isOutdatedAnswer(text)) {
         return finishRun(run, undefined, new OutdatedCliError(executable));
+      }
 
       if (code !== 0) return finishRun(run);
 

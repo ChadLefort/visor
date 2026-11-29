@@ -76,7 +76,7 @@ export const prefixJobLog = (job: string, steps: Step[], log: string) => {
     .map((line) => {
       const { seconds: time, startsGroup } = logLineParts(line);
 
-      if (time)
+      if (time) {
         while (index + 1 < timed.length) {
           const current = timed[index];
           const next = timed[index + 1];
@@ -89,6 +89,7 @@ export const prefixJobLog = (job: string, steps: Step[], log: string) => {
 
           index++;
         }
+      }
 
       const first = index !== marked && !line.startsWith('\uFEFF');
 

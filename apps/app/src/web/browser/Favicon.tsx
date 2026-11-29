@@ -1,5 +1,6 @@
 import { Globe } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 /** The backend's copy of a page's icon; the app only loads images from itself. */
 const faviconSource = (url: string) => `/api/browser/favicon?url=${encodeURIComponent(url)}`;
@@ -9,8 +10,9 @@ type FaviconProps = { url?: string; size?: number };
 export const Favicon: FC<FaviconProps> = ({ url, size = 14 }) => {
   const [failed, setFailed] = useState<string>();
 
-  if (!url || failed === url)
+  if (!url || failed === url) {
     return <Globe className="browser-favicon" size={size} aria-hidden="true" />;
+  }
 
   return (
     <img

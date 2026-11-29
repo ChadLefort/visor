@@ -17,6 +17,7 @@ test('a line, a column, a step from here or a share of the file, kept inside it'
 });
 
 test('anything else goes nowhere', () => {
-  for (const text of ['', 'abc', '12x', '+', '%'])
+  for (const text of ['', 'abc', '12x', '+', '%']) {
     expect(lineTarget(text, doc, 50)).toBeUndefined();
+  }
 });

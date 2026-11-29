@@ -1,13 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import type { SettingsSnapshot } from '@visor/shared/settings';
-import {
-  DEFAULT_WORKFLOW,
-  withSplitLane,
-  type WorkflowConfig,
-} from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW, withSplitLane } from '@visor/shared/workflow-config';
+import type { WorkflowConfig } from '@visor/shared/workflow-config';
 import { moveTouches } from '@visor/testing/browser-touch.fixture';
-import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
 import { openSettings, settingsScreenshot } from './settings-layout.fixture';
@@ -232,8 +230,9 @@ const uprights = (page: Page, id: string) =>
 
         const end = points[at - 1];
 
-        if (from && end && Math.abs(end.y - from.y) > 16)
+        if (from && end && Math.abs(end.y - from.y) > 16) {
           runs.push({ x: from.x, top: Math.min(from.y, end.y), bottom: Math.max(from.y, end.y) });
+        }
 
         start = at;
       }
@@ -319,8 +318,9 @@ for (const [width, height] of [
     await expect(canvas(page).locator('.stage-line-skip')).toHaveCount(1);
     await expect(canvas(page).locator('.stage-line-back')).toHaveCount(0);
 
-    for (const id of [...DEFAULT_WORKFLOW.stages.map((stage) => stage.id), ':add'])
+    for (const id of [...DEFAULT_WORKFLOW.stages.map((stage) => stage.id), ':add']) {
       expect(await insideCanvas(page, id)).toBe(true);
+    }
 
     await expect(page.locator('.stage-list-item')).toHaveCount(0);
   });
@@ -762,8 +762,9 @@ test('eleven stages wrap onto a second row and stay in view', async ({ page, ope
 
   expect(last.y).toBeGreaterThan(first.y);
 
-  for (const id of ['research', 'stage-extra2', ':add'])
+  for (const id of ['research', 'stage-extra2', ':add']) {
     expect(await insideCanvas(page, id)).toBe(true);
+  }
 });
 
 test.describe('on a phone', () => {
@@ -814,8 +815,9 @@ test('with Orchestrator on, the rail forks after the first stage and rejoins at 
   await expect(node(page, 'validate').locator('.stage-node-circle')).toHaveText('5');
   await expect(node(page, 'run')).toHaveAccessibleName(/^3\. Run, Split it, Starts runs/);
 
-  for (const id of ['research', 'implement', 'split', 'combine', 'babysit', ':add'])
+  for (const id of ['research', 'implement', 'split', 'combine', 'babysit', ':add']) {
     expect(await insideCanvas(page, id)).toBe(true);
+  }
 
   const top = await Promise.all(
     [
@@ -840,11 +842,13 @@ test('with Orchestrator on, the rail forks after the first stage and rejoins at 
   expect(await crossings(page, 'next:combine:validate')).toBe(0);
   expect(await crossings(page, 'next:research:split')).toBe(0);
 
-  for (const id of ['next:research:split', 'next:combine:validate'])
+  for (const id of ['next:research:split', 'next:combine:validate']) {
     expect({ id, ...(await uprights(page, id)) }).toEqual({ id, count: 1, through: false });
+  }
 
-  for (const id of ['next:research:branch', 'next:implement:validate'])
+  for (const id of ['next:research:branch', 'next:implement:validate']) {
     expect({ id, ...(await uprights(page, id)) }).toEqual({ id, count: 0, through: false });
+  }
 
   const [branchName, splitLabel] = await Promise.all([
     node(page, 'branch').locator('.stage-node-tags, .stage-node-name').last().boundingBox(),
@@ -922,7 +926,7 @@ for (const [lane, here, dropped] of [
   ['longer than', ['branch'], []],
   ['shorter than', ['branch', 'reproduce', 'implement'], ['combine']],
   ['as long as', ['branch', 'reproduce', 'implement'], []],
-] as const)
+] as const) {
   test(`with Orchestrator on, a split lane ${lane} the stages it stands in for stays under them, its lines clear at 1214px`, async ({
     page,
     openFixture,
@@ -936,7 +940,7 @@ for (const [lane, here, dropped] of [
     await expect(canvas(page).locator('.react-flow__node-stage')).toHaveCount(ids.length);
 
     const places = await Promise.all(ids.map((id) => center(circle(page, id))));
-    const at = (id: string) => places[ids.indexOf(id)] ?? { x: NaN, y: NaN };
+    const at = (id: string) => places[ids.indexOf(id)] ?? { x: Number.NaN, y: Number.NaN };
     const lastHere = at(here.at(-1) ?? '');
 
     const ends = Math.max(lastHere.x, at(last).x);
@@ -957,14 +961,17 @@ for (const [lane, here, dropped] of [
 
     expect(lines).toContain(`next:${last}:validate`);
 
-    for (const id of ['next:research:split', `next:${last}:validate`])
+    for (const id of ['next:research:split', `next:${last}:validate`]) {
       expect({ id, ...(await uprights(page, id)) }).toEqual({ id, count: 1, through: false });
+    }
 
-    for (const id of lines)
+    for (const id of lines) {
       expect({ id, crossings: await crossings(page, id) }).toEqual({ id, crossings: 0 });
+    }
 
     for (const id of [...ids, ':add']) expect(await insideCanvas(page, id)).toBe(true);
   });
+}
 
 test('with Orchestrator on, a lane under stages placed by hand lines up under them and rejoins straight', async ({
   page,
@@ -989,6 +996,7 @@ test('with Orchestrator on, a lane under stages placed by hand lines up under th
   expect(Math.round(split.x)).toBe(Math.round(branch.x));
   expect(Math.round(combine.x)).toBe(Math.round(implement.x));
 
-  for (const id of ['next:research:split', 'next:combine:validate'])
+  for (const id of ['next:research:split', 'next:combine:validate']) {
     expect({ id, ...(await uprights(page, id)) }).toEqual({ id, count: 1, through: false });
+  }
 });

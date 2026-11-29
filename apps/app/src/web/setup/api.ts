@@ -1,10 +1,5 @@
-import {
-  type QueryClient,
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import type { ToolCheck } from '@visor/shared/setup';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';

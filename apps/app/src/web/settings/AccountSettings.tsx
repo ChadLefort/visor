@@ -33,10 +33,10 @@ const useAuthenticationMetadata = (session: Session) => {
   const updateAuthentication = async (action: () => Promise<unknown>) => {
     try {
       await action();
-    } catch (cause) {
+    } catch (error) {
       await client.invalidateQueries({ queryKey: SESSION_KEY });
       await client.invalidateQueries({ queryKey: AUTHENTICATION_KEY });
-      throw cause;
+      throw error;
     }
 
     await client.invalidateQueries({ queryKey: SESSION_KEY });

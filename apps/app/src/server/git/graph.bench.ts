@@ -1,4 +1,5 @@
-import { emptyLanes, type LaneState, layOut } from './layout';
+import { emptyLanes, layOut } from './layout';
+import type { LaneState } from './layout';
 
 // 20,000 commits on 60 lines that fork and merge back, laid out once to the middle, as a page deep
 // in a big repository's graph starts. Each run lays out the next 200 rows from there.

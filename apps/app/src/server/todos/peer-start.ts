@@ -3,15 +3,18 @@ import { createHash } from 'node:crypto';
 import { getLogger } from '@logtape/logtape';
 import type { LinkMember } from '@visor/shared/link';
 import {
-  type LinkedTodoProgress,
-  type LinkedTodoReply,
   LinkedTodoReplySchema,
-  type LinkedTodoRequest,
   LinkedTodoRequestSchema,
   LOOK_MAX,
 } from '@visor/shared/linked-todos';
+import type {
+  LinkedTodoProgress,
+  LinkedTodoReply,
+  LinkedTodoRequest,
+} from '@visor/shared/linked-todos';
 import { parseRequest, RequestError, WorkflowControlError } from '@visor/shared/responses';
-import { isGoing, type Todo, type TodoWork } from '@visor/shared/todo-list';
+import { isGoing } from '@visor/shared/todo-list';
+import type { Todo, TodoWork } from '@visor/shared/todo-list';
 import { sameWords, todoStartKind } from '@visor/shared/todo-start';
 import * as z from 'zod/mini';
 
@@ -44,8 +47,9 @@ const call = async (peers: TodoPeers, url: string, name: string, request: Linked
     return await peers.ask(url, request);
   } catch (error) {
     // A refusal is an answer, so a request turned away means one too old to know the path.
-    if (error instanceof WorkflowControlError && error.code === 'invalid-request')
+    if (error instanceof WorkflowControlError && error.code === 'invalid-request') {
       throw invalid(`${name} needs updating before it can start todos.`);
+    }
 
     throw unanswered(name);
   }
@@ -256,11 +260,12 @@ export const createLooks = (
       // The screens' next answer reads afresh, so what this press started or found shows at once.
       answers.clear();
 
-      if (work?.state === 'unknown')
+      if (work?.state === 'unknown') {
         throw new WorkflowControlError(
           'unavailable',
           `${peers?.other(work.on)?.name ?? work.on} doesn't answer, and it may still be working on this.`,
         );
+      }
 
       return { silent, settled: settled([todo]), ...(isGoing(work) ? { work } : {}) };
     },
@@ -391,11 +396,13 @@ export const startThere = async (
   const taken = reply.success && 'key' in reply.data;
   const alone = settle(taken);
 
-  if (reply.success && 'key' in reply.data)
+  if (reply.success && 'key' in reply.data) {
     return { key: reply.data.key, on: target, state: reply.data.state ?? 'in-progress' };
+  }
 
-  if (!reply.success || !('refused' in reply.data))
+  if (!reply.success || !('refused' in reply.data)) {
     throw invalid(`${name} answered in a way this instance can't read.`);
+  }
 
   if (added && alone) await note(false);
 
@@ -429,17 +436,20 @@ const projectHere = async (
 const already = async (dependencies: PeerDependencies, todo: Todo, attempt: string) => {
   const progress = (await dependencies.progress([todo.id], true))[todo.id];
 
-  if (progress?.state === 'unknown')
+  if (progress?.state === 'unknown') {
     return {
       refused: `${dependencies.name(progress.on)} doesn't answer, and it may still be working on this.`,
     };
+  }
 
   // A run on a third instance is that instance's to answer; the asking one opens only runs here.
-  if (isGoing(progress) && progress.on)
+  if (isGoing(progress) && progress.on) {
     return { refused: `It's already going on ${dependencies.name(progress.on)}.` };
+  }
 
-  if (progress?.state === 'in-progress' || progress?.state === 'needs-you')
+  if (progress?.state === 'in-progress' || progress?.state === 'needs-you') {
     return { key: progress.key, state: progress.state };
+  }
 
   // A press after its run finished asks for new work, as a press here would.
   if (progress?.state === 'finished') return undefined;
@@ -496,24 +506,27 @@ const answer = async (
   dependencies: PeerDependencies,
   request: LinkedTodoRequest,
 ): Promise<LinkedTodoReply> => {
-  if (request.action === 'look')
+  if (request.action === 'look') {
     return { progress: await dependencies.progress(request.todos, !request.alone) };
+  }
 
   if (request.record?.id === request.todo) await dependencies.catchUp(request.record);
 
   const todo = await dependencies.read(request.todo);
 
-  if (!todo)
+  if (!todo) {
     return {
       refused: "It hasn't got this todo. Turn on todo sync, or try again once it arrives.",
     };
+  }
 
   const made = await already(dependencies, todo, request.attempt);
 
   if (made) return made;
 
-  if (Date.parse(todo.updatedAt) !== request.at && !sameAsPressed(todo, request))
+  if (Date.parse(todo.updatedAt) !== request.at && !sameAsPressed(todo, request)) {
     return { refused: 'It has another version of this todo. Try again once todos have synced.' };
+  }
 
   return startFor(dependencies, todo, request);
 };
@@ -524,16 +537,18 @@ export const createTodoPeer =
     const request = parseRequest(LinkedTodoRequestSchema, input, 'Name the todo and the action.');
 
     // The screens look often, so only a start is worth noting.
-    if (request.action === 'look')
+    if (request.action === 'look') {
       logger.debug('{caller} asked after {count} todos.', {
         caller: caller.name,
         count: request.todos.length,
       });
-    else
+    } else {
       logger.info('{caller} asked to start todo {id}.', { caller: caller.name, id: request.todo });
+    }
 
-    if (!dependencies.hasOwner)
+    if (!dependencies.hasOwner) {
       return { refused: 'No owner is signed in there to start work for.' };
+    }
 
     try {
       return await answer(dependencies, request);

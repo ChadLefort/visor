@@ -1,22 +1,23 @@
 import { createHash } from 'node:crypto';
 
 import type { Context } from '@earendil-works/chord/context';
-import { AgentDoc, type Conversation } from '@earendil-works/pi-durable';
-import {
-  type LinkedChat,
-  type LinkedChatRequest,
-  LinkedChatsRequestSchema,
-  type LinkedChatState,
-  type LinkMember,
+import { AgentDoc } from '@earendil-works/pi-durable';
+import type { Conversation } from '@earendil-works/pi-durable';
+import { LinkedChatsRequestSchema } from '@visor/shared/link';
+import type {
+  LinkedChat,
+  LinkedChatRequest,
+  LinkedChatState,
+  LinkMember,
 } from '@visor/shared/link';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
-import {
-  type AgentSettings,
-  type LinkedFrom,
-  type ModelChoice,
-  modelReference,
-  type Ticket,
-  type TicketState,
+import { modelReference } from '@visor/shared/types';
+import type {
+  AgentSettings,
+  LinkedFrom,
+  ModelChoice,
+  Ticket,
+  TicketState,
 } from '@visor/shared/types';
 
 import { configureModel } from '~/server/models/agent-model';
@@ -67,11 +68,12 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
       const chat = await conversation.commit(async (tx) => {
         const item = await requireItem(tx, conversation.id);
 
-        if (!startedBy(item, caller, request.origin.key))
+        if (!startedBy(item, caller, request.origin.key)) {
           throw new WorkflowControlError(
             'invalid-request',
             "That chat wasn't started from this conversation.",
           );
+        }
 
         const { model, thinkingLevel } = await tx.doc(AgentDoc, conversation.id);
 
@@ -81,11 +83,12 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
             model.modelId !== settings.modelId ||
             thinkingLevel !== settings.thinkingLevel);
 
-        if (changed)
+        if (changed) {
           await configureModel(tx, conversation.id, {
             model: { provider: settings.provider, modelId: settings.modelId },
             thinkingLevel: settings.thinkingLevel,
           });
+        }
 
         return { key: item.key, summary: item.summary };
       }, context);

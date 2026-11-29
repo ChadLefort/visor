@@ -113,8 +113,9 @@ const stream = (response: Response) => {
 };
 
 const listening = async (response: Response) => {
-  if (response.status !== 200)
+  if (response.status !== 200) {
     throw new Error(`No watcher: ${response.status} ${await response.text()}`);
+  }
 
   return stream(response);
 };

@@ -36,8 +36,9 @@ export const HomeDetail = ({
 
   if (detail.kind === 'camera') return <CameraDetail camera={detail.id} onBack={onBack} />;
 
-  if (!entity)
+  if (!entity) {
     return <DetailHeader title={TITLES[detail.kind]} subtitle="No longer pinned" onBack={onBack} />;
+  }
 
   switch (detail.kind) {
     case 'light':

@@ -1,31 +1,15 @@
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronDown, ChevronRight, Lock } from 'lucide-react';
-import { type FC, lazy, Suspense, useRef, useState } from 'react';
-import {
-  Button,
-  type Key,
-  type Selection,
-  Switch,
-  Tree,
-  TreeItem,
-  TreeItemContent,
-} from 'react-aria-components';
+import { lazy, Suspense, useRef, useState } from 'react';
+import type { FC } from 'react';
+import { Button, Switch, Tree, TreeItem, TreeItemContent } from 'react-aria-components';
+import type { Key, Selection } from 'react-aria-components';
 
 import { useRememberHeights } from '~/web/shared/remembered-heights';
 
-import {
-  type CapabilityGroup,
-  type CapabilityItem,
-  compact,
-  countLine,
-  type ListView,
-  matches,
-  type Scope,
-  type Show,
-  shows,
-  tokensOn,
-} from './capability-list';
+import { compact, countLine, matches, shows, tokensOn } from './capability-list';
+import type { CapabilityGroup, CapabilityItem, ListView, Scope, Show } from './capability-list';
 import { CapabilityMenu } from './CapabilityMenu';
 import { PanelFilter, SettingsPanel } from './SettingsPanel';
 
@@ -253,8 +237,9 @@ const CapabilityTree: FC<TreeProps> = ({
     {groups.map((group) => {
       const shown = group.items.filter(narrowing.passes);
 
-      if (!group.title)
+      if (!group.title) {
         return shown.map((item) => <CapabilityRow key={item.name} item={item} {...rows} />);
+      }
 
       return shown.length ? (
         <CapabilityGroupItem

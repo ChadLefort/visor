@@ -1,4 +1,5 @@
-import { type MessagePick, selectorName } from '@visor/shared/browser-pick';
+import { selectorName } from '@visor/shared/browser-pick';
+import type { MessagePick } from '@visor/shared/browser-pick';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { ChevronRight, Monitor } from 'lucide-react';
 import type { FC } from 'react';
@@ -40,7 +41,7 @@ const framework = (details: string) =>
     .find(Boolean);
 
 const DetailValue: FC<{ label: string; value: string }> = ({ label, value }) => {
-  if (label === 'Styles')
+  if (label === 'Styles') {
     return (
       <dd className="mono">
         {value.split('; ').map((style) => (
@@ -48,6 +49,7 @@ const DetailValue: FC<{ label: string; value: string }> = ({ label, value }) => 
         ))}
       </dd>
     );
+  }
 
   return <dd className={label === 'Selector' ? 'mono' : undefined}>{value}</dd>;
 };

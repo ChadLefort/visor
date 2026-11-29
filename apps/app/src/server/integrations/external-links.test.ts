@@ -39,7 +39,7 @@ it('accepts only matching GitHub PR, run and job identities', () => {
     prUrl.replace('github.com', '@github.com'),
     prUrl.replace('/pull/', '/foo/../pull/'),
     `${prUrl}\n`,
-    prUrl.replace('/pull', '\\pull'),
+    prUrl.replace('/pull', String.raw`\pull`),
   ]) {
     expect(githubLink(url, repo, { pr: 42 }).state).toBe('unavailable');
   }

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { commitScope } from '@visor/shared/diff-scopes';
-import { type DiffScope } from '@visor/shared/types';
+import type { DiffScope } from '@visor/shared/types';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { Toasts } from '@visor/ui/Toasts';
 import { useState } from 'react';

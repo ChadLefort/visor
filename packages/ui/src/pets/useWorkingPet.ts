@@ -1,7 +1,8 @@
 import { use } from 'react';
 
 import { UiPreferencesContext } from '../preferences/context';
-import { type Pet, petFor } from './pick';
+import { petFor } from './pick';
+import type { Pet } from './pick';
 
 export const useWorkingPet = (
   status: string,

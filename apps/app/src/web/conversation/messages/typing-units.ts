@@ -1,6 +1,7 @@
 import { TABLE_DIVIDER } from '~/web/shared/markdown/stream-cursor';
 
-import { closes, type Fence, fenceAt } from './streaming-markdown';
+import { closes, fenceAt } from './streaming-markdown';
+import type { Fence } from './streaming-markdown';
 
 export type TypingUnit = { from: number; end: number };
 
@@ -25,11 +26,11 @@ const openEmphasis = (text: string, mark: string) => {
 export const opensInline = (line: string) => {
   if (count(line, /`+/g) % 2) return true;
 
-  const plain = line.replace(/(`+)[^`]*?\1/g, '');
+  const plain = line.replaceAll(/(`+)[^`]*?\1/g, '');
 
   if (count(plain, /\*\*/g) % 2 || count(plain, /__/g) % 2 || count(plain, /~~/g) % 2) return true;
 
-  const single = plain.replace(/\*\*|__/g, '');
+  const single = plain.replaceAll(/\*\*|__/g, '');
 
   if (openEmphasis(single, '*') || openEmphasis(single, '_')) return true;
 
@@ -79,8 +80,9 @@ const scanWords = (scan: Scan, { text: line, start, last }: Line) => {
       arriving &&
       scan.progress !== 'ended' &&
       (scan.progress === 'streaming' || MARKUP.test(text))
-    )
+    ) {
       return false;
+    }
 
     if (opensInline(line.slice(0, token.index + text.length))) continue;
 

@@ -27,7 +27,7 @@ export const useEditorLaunch = () => {
     setError('');
     void native
       .open(target)
-      .catch((cause: unknown) => setError(errorText(cause)))
+      .catch((error: unknown) => setError(errorText(error)))
       .finally(() => setPending(false));
   };
 

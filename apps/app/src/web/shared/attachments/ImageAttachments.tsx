@@ -1,7 +1,9 @@
-import { type ImageAttachment, imageUrl } from '@visor/shared/images/attachments';
+import { imageUrl } from '@visor/shared/images/attachments';
+import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { Button, IconButton, Modal } from '@visor/ui/controls';
 import { Check, Copy, X } from 'lucide-react';
-import { type FC, type ReactNode, useState } from 'react';
+import { useState } from 'react';
+import type { FC, ReactNode } from 'react';
 import { Dialog, DialogTrigger, Heading, ModalOverlay } from 'react-aria-components';
 import './assets/image-attachments.css';
 

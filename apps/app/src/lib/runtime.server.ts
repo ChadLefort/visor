@@ -8,10 +8,8 @@ import {
   BrowserHandoffCleanupError,
   createBrowserHandoff,
 } from '~/server/auth/launch/browser-handoff';
-import {
-  type PreparedLocalProfile,
-  prepareLocalProfile,
-} from '~/server/auth/profiles/prepared-profile';
+import { prepareLocalProfile } from '~/server/auth/profiles/prepared-profile';
+import type { PreparedLocalProfile } from '~/server/auth/profiles/prepared-profile';
 import { prepareWebLocalProfile } from '~/server/auth/profiles/web-profile';
 import { assertSafeBinding } from '~/server/auth/service';
 import type { OwnedStore } from '~/server/database/owned-store';
@@ -30,7 +28,7 @@ import { createMcpClientRows } from '~/server/mcp/client-rows';
 import { openApplication } from '~/server/runtime/application';
 import type { Config } from '~/server/runtime/config';
 import { logLaunchTiming } from '~/server/runtime/launch-timing';
-import { type ApplicationOptions } from '~/server/runtime/options';
+import type { ApplicationOptions } from '~/server/runtime/options';
 import {
   logStartupTiming,
   markStartup,
@@ -110,14 +108,17 @@ const listening = () => (state.listening ??= Promise.withResolvers<void>());
 const RESTART_SHARING = 'VISOR_RESTART_SHARING';
 
 export const getRuntimeConfig = () => {
-  if (state.stopped || !state.config)
+  if (state.stopped || !state.config) {
     throw new Error('Visor must initialize its private owner profile before serving.');
+  }
 
   return state.config;
 };
 
 const drainRuntime = (): Promise<void> => {
-  if (state.draining) return state.draining;
+  if (state.draining) {
+    return state.draining;
+  }
 
   state.stopped = true;
   state.abort?.abort();
@@ -141,7 +142,9 @@ const drainRuntime = (): Promise<void> => {
     if (state.opening) {
       const runtime = await state.opening.catch(() => undefined);
 
-      if (state.startupRetained) errors.push(state.startupRetained);
+      if (state.startupRetained) {
+        errors.push(state.startupRetained);
+      }
 
       if (runtime) {
         try {
@@ -161,18 +164,24 @@ const drainRuntime = (): Promise<void> => {
         }
 
         // A failed drain cannot prove that no consumer still needs the owned connection.
-        if (!errors.length) await runtime.profile.close();
+        if (!errors.length) {
+          await runtime.profile.close();
+        }
       }
     }
 
-    if (errors.length) throw new AggregateError(errors, 'Visor could not close cleanly.');
+    if (errors.length) {
+      throw new AggregateError(errors, 'Visor could not close cleanly.');
+    }
   });
 
   return state.draining;
 };
 
 const endIfNotRestarting = () => {
-  if (!state.restart.replacing) state.restart.ended.resolve();
+  if (!state.restart.replacing) {
+    state.restart.ended.resolve();
+  }
 };
 
 /**
@@ -216,8 +225,11 @@ const backendRestart = createBackendRestart({
       ),
     );
 
-    if (state.restart.sharing) env[RESTART_SHARING] = state.restart.sharing;
-    else delete env[RESTART_SHARING];
+    if (state.restart.sharing) {
+      env[RESTART_SHARING] = state.restart.sharing;
+    } else {
+      delete env[RESTART_SHARING];
+    }
 
     process.execve!(
       process.execPath,
@@ -244,9 +256,13 @@ type RuntimeOptions = {
 };
 
 const backendRootFor = (database: string, options?: RuntimeOptions) => {
-  if (options?.backendRoot) return resolve(options.backendRoot);
+  if (options?.backendRoot) {
+    return resolve(options.backendRoot);
+  }
 
-  if (database === resolve(sharedProfilePaths().database)) return dirname(database);
+  if (database === resolve(sharedProfilePaths().database)) {
+    return dirname(database);
+  }
 };
 
 const claimProfile = (options?: RuntimeOptions) => {
@@ -261,7 +277,9 @@ const claimProfile = (options?: RuntimeOptions) => {
 };
 
 const closeOnSignals = () => {
-  if (state.signals) return;
+  if (state.signals) {
+    return;
+  }
 
   state.signals = true;
 
@@ -353,23 +371,25 @@ const abandonStartup = async (
   for (const close of [() => api?.close(), () => app?.close()]) {
     try {
       await close();
-    } catch (failure) {
-      errors.push(failure);
+    } catch (error) {
+      errors.push(error);
     }
   }
 
   if (errors.length === 1) {
     try {
       await profile.close();
-    } catch (failure) {
-      errors.push(failure);
+    } catch (error) {
+      errors.push(error);
     }
   }
 
   const failure = new AggregateError(errors, 'Visor startup failed.', { cause: error });
 
   // Cleanup that failed keeps ownership, so a later drain can't report this startup closed.
-  if (errors.length > 1) state.startupRetained = failure;
+  if (errors.length > 1) {
+    state.startupRetained = failure;
+  }
 
   throw failure;
 };
@@ -421,15 +441,18 @@ const openRuntime = async (options: RuntimeOptions | undefined, signal: AbortSig
 };
 
 export const getRuntime = (options?: RuntimeOptions): Promise<Runtime> => {
-  if (state.stopped) return Promise.reject(new Error('Dashboard is shutting down.'));
+  if (state.stopped) {
+    return Promise.reject(new Error('Dashboard is shutting down.'));
+  }
 
   if (state.opening) {
     if (
       (options?.database && resolve(options.database) !== state.database) ||
       (options?.profile && options.profile !== state.profile) ||
       (options?.backendRoot && resolve(options.backendRoot) !== state.backendRoot)
-    )
+    ) {
       return Promise.reject(new Error('This process already owns another profile.'));
+    }
 
     return state.opening;
   }
@@ -438,10 +461,11 @@ export const getRuntime = (options?: RuntimeOptions): Promise<Runtime> => {
     options?.profile &&
     options.database &&
     resolve(options.database) !== options.profile.store.path
-  )
+  ) {
     return Promise.reject(
       new Error('Prepared profile and database must identify the same profile.'),
     );
+  }
 
   claimProfile(options);
   state.abort = new AbortController();
@@ -450,14 +474,14 @@ export const getRuntime = (options?: RuntimeOptions): Promise<Runtime> => {
 
   process.umask(0o077);
   closeOnSignals();
-  state.opening = openRuntime(options, signal).catch((cause: unknown) => {
+  state.opening = openRuntime(options, signal).catch((error: unknown) => {
     state.config = undefined;
     logger.error('Visor could not start: {reason}', {
-      reason: cause instanceof Error ? cause.message : String(cause),
+      reason: error instanceof Error ? error.message : String(error),
     });
     throw new Error(
       'Visor could not initialize its private profile. Run local owner setup before starting Visor.',
-      { cause },
+      { cause: error },
     );
   });
 
@@ -469,10 +493,13 @@ export const openRuntimeBrowserAfterListen = (options?: {
   uid: number;
   openFile?: (path: string) => Promise<void>;
 }) => {
-  if (state.stopped) return Promise.reject(new Error('Visor is shutting down.'));
+  if (state.stopped) {
+    return Promise.reject(new Error('Visor is shutting down.'));
+  }
 
-  if (!state.listenerBound)
+  if (!state.listenerBound) {
     return Promise.reject(new Error('Mac sign-in requires the owned listener to be ready.'));
+  }
 
   return (state.browserLaunch ??= (async () => {
     const runtime = await getRuntime();
@@ -487,7 +514,9 @@ export const openRuntimeBrowserAfterListen = (options?: {
 
     const uid = process.getuid?.();
 
-    if (!options && uid === undefined) throw new Error('Mac sign-in is unavailable.');
+    if (!options && uid === undefined) {
+      throw new Error('Mac sign-in is unavailable.');
+    }
 
     const handoff = await createBrowserHandoff(
       runtime.auth,
@@ -507,7 +536,9 @@ export const openRuntimeBrowserAfterListen = (options?: {
 
     return handoff;
   })().catch((error: unknown) => {
-    if (error instanceof BrowserHandoffCleanupError) throw error;
+    if (error instanceof BrowserHandoffCleanupError) {
+      throw error;
+    }
 
     authLogger.warning('Mac sign-in could not open. Use your password at the configured address.');
 
@@ -539,7 +570,9 @@ const startControl = async (runtime: Runtime, root: string) => {
     },
     sharing: {
       share: (options, atLaunch) => {
-        if (state.stopped) return Promise.reject(new Error('Backend is shutting down.'));
+        if (state.stopped) {
+          return Promise.reject(new Error('Backend is shutting down.'));
+        }
 
         return runtime.app.sharing.fromControl(options, atLaunch);
       },
@@ -557,7 +590,9 @@ const startControl = async (runtime: Runtime, root: string) => {
     launchTiming: (timing) => {
       logLaunchTiming(timing);
 
-      if (timing.environment) noteLaunchEnvironment(timing.environment);
+      if (timing.environment) {
+        noteLaunchEnvironment(timing.environment);
+      }
     },
     paneHost: () => runtime.app.lentPanes.address(),
     paneSeen: (seen) => runtime.app.lentPanes.seen(seen),
@@ -575,17 +610,28 @@ const startControl = async (runtime: Runtime, root: string) => {
 
   delete process.env[RESTART_SHARING];
 
-  if (state.restart.enabled && sharing)
+  if (state.restart.enabled && sharing) {
     await state.sharing.share(parseSharingOptions(JSON.parse(sharing))).catch((error: unknown) => {
       sharingLogger.error('Visor could not turn LAN sharing back on: {reason}', {
         reason: error instanceof Error ? error.message : 'unknown error',
       });
     });
+  }
 
   void runtime.app.sharing.resume();
 };
 
 // Only bind after the real profile/auth is ready. A collision is terminal, never adoption.
+const closeAfterBindFailure = async (bindError: unknown) => {
+  try {
+    await closeRuntime();
+  } catch (error) {
+    throw new AggregateError([bindError, error], 'Visor could not bind or close cleanly.', {
+      cause: error,
+    });
+  }
+};
+
 export const bindRuntimeListener = async <T>(bind: () => T): Promise<T> => {
   try {
     const runtime = await getRuntime();
@@ -611,13 +657,7 @@ export const bindRuntimeListener = async <T>(bind: () => T): Promise<T> => {
 
     return listener;
   } catch (error) {
-    try {
-      await closeRuntime();
-    } catch (failure) {
-      throw new AggregateError([error, failure], 'Visor could not bind or close cleanly.', {
-        cause: failure,
-      });
-    }
+    await closeAfterBindFailure(error);
 
     throw new Error('Visor could not bind its configured listener.', { cause: error });
   }

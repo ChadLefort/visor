@@ -1,13 +1,10 @@
 import { expect, it, mock } from 'bun:test';
 
 import type { CredentialStore, Provider } from '@earendil-works/pi-ai';
-import {
-  createModels,
-  type ModelsRefreshOptions,
-  type RefreshModelsContext,
-} from '@earendil-works/pi-ai/models';
+import { createModels } from '@earendil-works/pi-ai/models';
+import type { ModelsRefreshOptions, RefreshModelsContext } from '@earendil-works/pi-ai/models';
 import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
-import { type CreateModelRuntimeOptions } from '@earendil-works/pi-coding-agent';
+import type { CreateModelRuntimeOptions } from '@earendil-works/pi-coding-agent';
 
 import { createApplicationModels } from './model-runtime';
 

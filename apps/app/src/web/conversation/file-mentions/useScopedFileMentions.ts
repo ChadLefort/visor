@@ -1,5 +1,6 @@
 import type { FileMention } from '@visor/shared/code/file-mentions';
-import { type SetStateAction, useState } from 'react';
+import { useState } from 'react';
+import type { SetStateAction } from 'react';
 
 export const useScopedFileMentions = (folder: string | undefined) => {
   const [draft, setDraft] = useState<{ folder?: string; value: FileMention[] }>({

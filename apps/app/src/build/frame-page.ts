@@ -12,6 +12,8 @@ const target = join(app, 'dist', DESKTOP_RUNTIME.frame);
 
 await rm(target, { recursive: true, force: true });
 
-if (await Bun.file(join(FRAME_PAGE_ROOT, 'index.html')).exists())
+if (await Bun.file(join(FRAME_PAGE_ROOT, 'index.html')).exists()) {
   await cp(FRAME_PAGE_ROOT, target, { recursive: true });
-else console.log('No frame page in this build: run `bun run frame:build` first to serve /frame/.');
+} else {
+  console.log('No frame page in this build: run `bun run frame:build` first to serve /frame/.');
+}

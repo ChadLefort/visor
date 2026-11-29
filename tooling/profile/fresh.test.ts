@@ -36,8 +36,9 @@ test('a no-pi stash sets everything aside and restore puts it back, keeping the 
 
   await stash(profile, 'no-pi');
 
-  for (const gone of ['.config/visor', '.pi', '.agents', 'bin/pi'])
+  for (const gone of ['.config/visor', '.pi', '.agents', 'bin/pi']) {
     expect(await exists(join(home.path, gone))).toBe(false);
+  }
 
   expect(await exists(join(elsewhere.path, 'pi'))).toBe(true);
 

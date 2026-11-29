@@ -25,11 +25,11 @@ export const StartedChatCard: FC<StartedChatCardProps> = ({ chat }) => {
   const unlinked = Boolean(instance) && !member;
 
   const open = () => {
-    if (instance)
+    if (instance) {
       void elsewhere.open(instance.name, () =>
         switchInstance(instance.url, `/chat/${chat.key}`, instance.name),
       );
-    else void navigate({ to: '/chat/$key', params: { key: chat.key } });
+    } else void navigate({ to: '/chat/$key', params: { key: chat.key } });
   };
 
   return (

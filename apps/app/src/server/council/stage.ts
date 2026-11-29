@@ -9,7 +9,8 @@ import type { StoredItem } from '~/server/workflow/documents';
 
 import { CouncilDoc } from './documents';
 import { proposeCouncil } from './proposal';
-import { type ConversationSources, conversationSources, type CouncilDependencies } from './sources';
+import { conversationSources } from './sources';
+import type { ConversationSources, CouncilDependencies } from './sources';
 
 const logger = getLogger(['visor', 'council']);
 

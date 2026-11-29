@@ -148,7 +148,7 @@ const applySgrCode = (style: AnsiStyle, codes: number[]) => {
 const pushSegment = (segments: AnsiSegment[], text: string, style: AnsiStyle) => {
   if (!text) return;
 
-  const previous = segments[segments.length - 1];
+  const previous = segments.at(-1);
 
   if (previous && previous.fg === style.fg && previous.bold === style.bold) {
     previous.text += text;

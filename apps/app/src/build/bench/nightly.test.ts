@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import type { Outcome } from './cli';
 import { compareResults } from './compare';
 import { nightlyHistory, recordResult } from './history';
-import { CONTRACT_VERSION, measured, type Result, ResultSchema } from './metrics';
+import { CONTRACT_VERSION, measured, ResultSchema } from './metrics';
+import type { Result } from './metrics';
 import { formatNightly, formatWarning } from './nightly';
 
 const directories: string[] = [];

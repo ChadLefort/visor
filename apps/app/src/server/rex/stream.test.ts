@@ -1,8 +1,9 @@
 import { expect, test } from 'bun:test';
 
-import { type RexPart, rexStreamParser } from './stream';
+import { rexStreamParser } from './stream';
+import type { RexPart } from './stream';
 
-const NONCE = 11241854674655972643n;
+const NONCE = 11_241_854_674_655_972_643n;
 const bytes = (text: string) => new TextEncoder().encode(text);
 const message = (json: object, nonce = NONCE) => `\x1b_rex1;${nonce};${JSON.stringify(json)}\x1b\\`;
 

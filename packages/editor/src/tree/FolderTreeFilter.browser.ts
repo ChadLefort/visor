@@ -12,10 +12,11 @@ test.beforeEach(async ({ page, openFixture }) => {
   await fakeBackend(page, (request) => {
     const { pathname } = new URL(request.url);
 
-    if (pathname === '/api/code/lsp/events')
+    if (pathname === '/api/code/lsp/events') {
       return new Response('event: unavailable\ndata: {"reason":"not installed"}\n\n', {
         headers: { 'Content-Type': 'text/event-stream' },
       });
+    }
 
     return Response.json({ files: [], truncated: false });
   });

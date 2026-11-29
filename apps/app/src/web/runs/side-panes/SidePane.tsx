@@ -1,17 +1,15 @@
 import { ToggleIconButton } from '@visor/ui/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { type FC, type ReactNode, useRef } from 'react';
+import { useRef } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { desktopBrowserView } from '~/web/browser/views';
 import { useDividerDrag, useDividerKeys } from '~/web/dashboard/resize/divider';
 
-import { type PaneSpace, useSidePaneLayout } from './layout';
-import {
-  setSidePaneWidth,
-  SIDE_PANE_MIN,
-  type SidePaneKind,
-  type SidePaneVisibility,
-} from './state';
+import { useSidePaneLayout } from './layout';
+import type { PaneSpace } from './layout';
+import { setSidePaneWidth, SIDE_PANE_MIN } from './state';
+import type { SidePaneKind, SidePaneVisibility } from './state';
 import '../assets/side-pane.css';
 
 type PaneResizeProps = {

@@ -6,8 +6,10 @@ import { Pressable } from 'react-aria-components';
 import { useRoomAbove } from '~/web/shared/layout/useRoomAbove';
 
 import { InlineMention, OwnModelIdentity } from './InlineMention';
-import { mentionKind, MENU_GROUPS, type MenuGroup } from './mention-kinds';
-import { type MentionItem, unavailable, type useMentionMenu } from './useMentionMenu';
+import { mentionKind, MENU_GROUPS } from './mention-kinds';
+import type { MenuGroup } from './mention-kinds';
+import { unavailable } from './useMentionMenu';
+import type { MentionItem, useMentionMenu } from './useMentionMenu';
 
 type Menu = ReturnType<typeof useMentionMenu>;
 
@@ -34,14 +36,17 @@ const groupLabel = (
 };
 
 const status = (menu: Menu) => {
-  if (menu.files && menu.limitReached)
+  if (menu.files && menu.limitReached) {
     return 'Include up to 10 files. Remove a file to include another.';
+  }
 
-  if (menu.items.length && menu.levelsOf)
+  if (menu.items.length && menu.levelsOf) {
     return '↑↓ to choose a thinking level · Enter or Tab to pick · Esc to keep it';
+  }
 
-  if (menu.items.length && menu.modelsFor)
+  if (menu.items.length && menu.modelsFor) {
     return '↑↓ to choose a model · Enter or Tab to pick · Esc to keep its own';
+  }
 
   if (menu.items.length) return '↑↓ to choose · Enter or Tab to pick · Esc to cancel';
 

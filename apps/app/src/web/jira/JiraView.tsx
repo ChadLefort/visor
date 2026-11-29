@@ -5,11 +5,10 @@ import {
   boardColumns,
   boardLanes,
   boardProjects,
-  type JiraBoard as BoardConfig,
-  type JiraIssue,
   onLane,
   subtaskCards,
 } from '@visor/shared/jira-panel';
+import type { JiraBoard as BoardConfig, JiraIssue } from '@visor/shared/jira-panel';
 import { reachableStatuses } from '@visor/shared/jira-reachable';
 import { call } from '@visor/ui/api';
 import { JiraIcon } from '@visor/ui/BrandIcons';
@@ -19,7 +18,8 @@ import { listOf, listValue } from '@visor/ui/search-params';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Link2, RefreshCw } from 'lucide-react';
-import { type FC, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { FC } from 'react';
 import { ToggleButton, Toolbar } from 'react-aria-components';
 import { flushSync } from 'react-dom';
 
@@ -40,12 +40,12 @@ import { showBacklog, useBacklogShown } from './board-choice';
 import { useRereadBoard } from './board-queries';
 import {
   boardKey,
-  type BoardShape,
   FIRST_BOARD,
   rememberBoard,
   rememberCardHeights,
   useBoardShape,
 } from './board-shape';
+import type { BoardShape } from './board-shape';
 import { BoardPicker } from './BoardPicker';
 import { rereadIssue, usePendingIssueChanges } from './issue-changes';
 import {
@@ -54,7 +54,8 @@ import {
   JiraBoardSkeleton,
   SearchSkeleton,
 } from './JiraSkeletons';
-import { type JiraBoardColumn, JiraStack } from './JiraStack';
+import { JiraStack } from './JiraStack';
+import type { JiraBoardColumn } from './JiraStack';
 import { JiraStatus, JiraStatusDot } from './JiraStatus';
 import { PersonAvatar } from './PersonAvatar';
 import { issues, searchOptions, transitionsOptions } from './queries';
@@ -496,10 +497,11 @@ const BacklogToggle: FC<BacklogToggleProps> = ({ backlog: { shown, count, onShow
     onChange={(next) => {
       flushSync(() => onShow(next));
 
-      if (next)
+      if (next) {
         document
           .querySelector('.jira-board > .board-column')
           ?.scrollIntoView({ block: 'nearest', inline: 'start' });
+      }
     }}
     aria-label={shown ? 'Backlog' : `Backlog, ${count} hidden`}
   >

@@ -44,8 +44,9 @@ it('waits on a start already running elsewhere instead of starting the issue twi
         const { pathname } = new URL(String(input), 'http://visor.test');
         const key = /^\/api\/jira\/([^/]+)\/start$/.exec(pathname)?.[1];
 
-        if (init?.method !== 'POST' || !key)
+        if (init?.method !== 'POST' || !key) {
           throw new Error(`Unexpected ${init?.method} ${pathname}`);
+        }
 
         started.push(key);
 

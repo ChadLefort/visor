@@ -1,4 +1,5 @@
-import { type Command, useCommands } from '@visor/ui/commands/registry';
+import { useCommands } from '@visor/ui/commands/registry';
+import type { Command } from '@visor/ui/commands/registry';
 import { Columns2, ListChecks, Rows2, SquareTerminal, SwitchCamera, X } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef } from 'react';
 
@@ -15,12 +16,8 @@ import {
 import { useFolderTabs } from '../tabs/code-tabs';
 import type { CodeSplit } from '../workspace/store';
 import { changeSplit, paneFileAfter, useCodeSplit } from './code-split';
-import {
-  type CodePanesOptions,
-  type PaneActions,
-  paneActions,
-  secondHasFocus,
-} from './pane-actions';
+import { paneActions, secondHasFocus } from './pane-actions';
+import type { CodePanesOptions, PaneActions } from './pane-actions';
 
 const otherFile = (split: CodeSplit | undefined, first: string | undefined) => {
   if (!split || split.terminal) return undefined;
@@ -55,8 +52,9 @@ const useFollowTabs = (options: CodePanesOptions, split: CodeSplit | undefined) 
 
     seen.current = { folder, paths };
 
-    if (folder && split && before.folder === folder && before.paths !== paths)
+    if (folder && split && before.folder === folder && before.paths !== paths) {
       followTabs({ ...options, folder }, split, before.paths, paths);
+    }
   });
 
   useEffect(() => follow(), [folder, paths]);

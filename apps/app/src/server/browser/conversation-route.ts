@@ -5,7 +5,8 @@ import {
 } from '@visor/shared/conversation';
 import { Hono } from 'hono';
 
-import { type ApiEnv, jsonBody } from '~/lib/http/middleware.server';
+import { jsonBody } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 import type { createBrowserActions } from '~/server/browser/actions';
 import { TICKET } from '~/server/conversations/paths';
 

@@ -3,7 +3,6 @@ import { CalendarDays } from 'lucide-react';
 import {
   DateInput,
   DatePicker,
-  type DatePickerProps,
   DateSegment,
   Dialog,
   FieldError,
@@ -11,6 +10,7 @@ import {
   Label,
   Popover,
 } from 'react-aria-components';
+import type { DatePickerProps } from 'react-aria-components';
 
 import { Button } from './controls';
 import { MonthCalendar } from './MonthCalendar';

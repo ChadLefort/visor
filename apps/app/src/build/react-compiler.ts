@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
-import { type ReactCompilerOptions, transform } from 'oxc-transform-react';
+import { transform } from 'oxc-transform-react';
+import type { ReactCompilerOptions } from 'oxc-transform-react';
 
 export const reactCompilerOptions = {
   target: '19',

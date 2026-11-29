@@ -1,4 +1,5 @@
-import { SelectMenu, type SelectMenuItem } from '@visor/cli-shared/components/SelectMenu';
+import { SelectMenu } from '@visor/cli-shared/components/SelectMenu';
+import type { SelectMenuItem } from '@visor/cli-shared/components/SelectMenu';
 
 import type { NavigationRestore } from '../types/common';
 import type { View } from '../types/view';

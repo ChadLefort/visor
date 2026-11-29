@@ -1,34 +1,31 @@
 import type { Context } from '@earendil-works/chord/context';
 import { fromAbsolute, toCalendarDate } from '@internationalized/date';
-import {
-  type CalendarEvent,
-  type CalendarRange,
-  DEFAULT_REMINDER,
-  type Reminder,
-} from '@visor/shared/calendar';
-import {
-  calendarHidden,
-  type CalendarInfo,
-  calendarKey,
-  type CalendarList,
-  type CalendarSource,
-  type CalendarSources,
-  type CalendarStyle,
+import { DEFAULT_REMINDER } from '@visor/shared/calendar';
+import type { CalendarEvent, CalendarRange, Reminder } from '@visor/shared/calendar';
+import { calendarHidden, calendarKey } from '@visor/shared/calendar-sources';
+import type {
+  CalendarInfo,
+  CalendarList,
+  CalendarSource,
+  CalendarSources,
+  CalendarStyle,
 } from '@visor/shared/calendar-sources';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { createPromiseCache, within } from '~/server/cache/promises';
 import type { GoogleCalendar } from '~/server/google/calendar';
 
-import { googleListError, type GoogleRead, type GoogleSource, readGoogle } from './google-source';
-import { failure, type HomeCalendars, homeCalendars, type HomeRead, readHome } from './home-source';
+import { googleListError, readGoogle } from './google-source';
+import type { GoogleRead, GoogleSource } from './google-source';
+import { failure, homeCalendars, readHome } from './home-source';
+import type { HomeCalendars, HomeRead } from './home-source';
 
 const TTL_MS = 2 * 60_000;
 // Reads kept at once: each source's list, the dashboard's range, a month or two the Calendar
 // shows, and some to spare.
 const CACHED_READS = 12;
 // The dashboard waits this long on a range's first read before showing Visor's events alone.
-const FIRST_READ_MS = 2_000;
+const FIRST_READ_MS = 2000;
 
 const NO_REMINDERS: Record<string, Reminder> = {};
 const NOTHING_HIDDEN: readonly string[] = [];

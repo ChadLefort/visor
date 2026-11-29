@@ -71,8 +71,9 @@ if (import.meta.main) {
 
   const measured = await measureBuild(outDir);
 
-  for (const { path, gzip } of measured.sized)
+  for (const { path, gzip } of measured.sized) {
     console.log(`${path}  ${(gzip / 1024).toFixed(1)} KB gzip`);
+  }
 
   console.log(
     `Initial JS ${(measured.initialJs / 1024).toFixed(1)} KB, lazy JS ${(measured.lazyJs / 1024).toFixed(1)} KB, CSS ${(measured.css / 1024).toFixed(1)} KB, all gzip`,

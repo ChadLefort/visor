@@ -1,4 +1,5 @@
-import { WINDOW_BLUR, WINDOW_OPACITY, type WindowLook } from '@visor/shared/appearance/window-look';
+import { WINDOW_BLUR, WINDOW_OPACITY } from '@visor/shared/appearance/window-look';
+import type { WindowLook } from '@visor/shared/appearance/window-look';
 import type { FC } from 'react';
 import { Label, Slider, SliderOutput, SliderThumb, SliderTrack } from 'react-aria-components';
 

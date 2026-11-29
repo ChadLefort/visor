@@ -57,7 +57,7 @@ const fakeChrome = (options: Options) => {
 
     if (command.action === 'pair-status') return { ok: true, pairing: PAIRING };
 
-    if (command.action === 'instances')
+    if (command.action === 'instances') {
       return {
         ok: true,
         instances: [
@@ -70,9 +70,11 @@ const fakeChrome = (options: Options) => {
           },
         ],
       };
+    }
 
-    if (command.action === 'capture' && options.deferCapture)
+    if (command.action === 'capture' && options.deferCapture) {
       return deferred({ ok: true, state }, 'finishCapture');
+    }
 
     if (command.action === 'set-control') {
       if (options.controlError) return { ok: false, error: 'Fixture control refusal' };

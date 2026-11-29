@@ -32,8 +32,9 @@ import {
 const packageData = async (path: string) => {
   const value: unknown = await Bun.file(join(path, 'package.json')).json();
 
-  if (!value || typeof value !== 'object' || !('name' in value) || typeof value.name !== 'string')
+  if (!value || typeof value !== 'object' || !('name' in value) || typeof value.name !== 'string') {
     throw new Error('Invalid dependency metadata.');
+  }
 
   const fields: Record<string, unknown> = Object.fromEntries(Object.entries(value));
 
@@ -126,11 +127,13 @@ const productionFilter = (dependency: string, trim: boolean) => async (path: str
       local.split(sep).includes('node_modules') ||
       local.endsWith('.map') ||
       (trim && unused(local)))
-  )
+  ) {
     return false;
+  }
 
-  if ((await lstat(path)).isSymbolicLink())
+  if ((await lstat(path)).isSymbolicLink()) {
     throw new Error('Production package contains a symlink.');
+  }
 
   return true;
 };
@@ -166,8 +169,9 @@ const visitDependencies = async (context: CopyContext, directory: string, entrie
 
     const path = relative(root, dependency);
 
-    if (!path.startsWith(`node_modules${sep}`) || !allowedResourcePath(path))
+    if (!path.startsWith(`node_modules${sep}`) || !allowedResourcePath(path)) {
       throw new Error('Dependency escapes local installation.');
+    }
 
     if (visited.has(dependency) || context.bundled.has(path.split(sep).join('/'))) continue;
 
@@ -523,8 +527,9 @@ const bundle = async (
   for (const path of context.loaded) {
     const owner = packageOf(fromModules(path));
 
-    if (owner && owner !== context.name)
+    if (owner && owner !== context.name) {
       context.folded.set(owner, (context.folded.get(owner) ?? new Set()).add(context.name));
+    }
   }
 
   // Bun spells a require it keeps as a call of its own helper, so only the build knows them all.
@@ -557,8 +562,9 @@ const bundleImports = async (context: BundleContext, entries: string[]) => {
 const bundleScript = async (context: BundleContext, script: string) => {
   const externals = await bundle(context, [join(context.modules, script)], context.modules, false);
 
-  if (builtPath(script) !== script)
+  if (builtPath(script) !== script) {
     await rename(join(context.destination, builtPath(script)), join(context.destination, script));
+  }
 
   return externals;
 };
@@ -826,8 +832,9 @@ const bundlePass = async ({ modules, imports, destination, shared }: Pass) => {
     await copyFiles(modules, destination, extra.files ?? []);
     await writeManifest(context, entries);
 
-    for (const optional of (await packageData(join(modules, name))).optional)
+    for (const optional of (await packageData(join(modules, name))).optional) {
       if (await Bun.file(join(modules, optional, 'package.json')).exists()) runtime.add(optional);
+    }
 
     bundled.push(name);
   }
@@ -840,12 +847,15 @@ const scanner = new Bun.Transpiler({ loader: 'js' });
 const importsUnder = async (sources: string[]) => {
   const imports: string[] = [];
 
-  for (const source of sources)
-    for await (const path of new Bun.Glob('**/*.{js,mjs}').scan({ cwd: source }))
+  for (const source of sources) {
+    for await (const path of new Bun.Glob('**/*.{js,mjs}').scan({ cwd: source })) {
       for (const { path: imported } of scanner.scanImports(
         await Bun.file(join(source, path)).text(),
-      ))
+      )) {
         imports.push(imported);
+      }
+    }
+  }
 
   return imports;
 };

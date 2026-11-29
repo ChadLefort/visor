@@ -1,9 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  type FrameSettingsUpdate,
-  FrameSettingsUpdateSchema,
-  type FrameSettingsView,
-} from '@visor/shared/frame';
+import { FrameSettingsUpdateSchema } from '@visor/shared/frame';
+import type { FrameSettingsUpdate, FrameSettingsView } from '@visor/shared/frame';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import * as z from 'zod/mini';
@@ -82,11 +79,12 @@ export const useFrameChange = () => {
       await queryClient.cancelQueries({ queryKey: FRAME_KEY, exact: true });
       queryClient.setQueryData(FRAME_KEY, saved);
 
-      if (done && undo)
+      if (done && undo) {
         toast.show(done, {
           id: UNDO_TOAST,
           action: { label: 'Undo', onPress: () => push({ update: undo }) },
         });
+      }
     },
     failed: () => 'save that change to the frame',
     refresh: (queryClient) => queryClient.invalidateQueries({ queryKey: FRAME_KEY, exact: true }),

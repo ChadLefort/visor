@@ -1,5 +1,5 @@
-import { ViewPlugin, type ViewUpdate } from '@codemirror/view';
-import type { EditorView } from '@codemirror/view';
+import { ViewPlugin } from '@codemirror/view';
+import type { EditorView, ViewUpdate } from '@codemirror/view';
 import { Debouncer } from '@tanstack/pacer/debouncer';
 
 import { lintCodeText } from '../queries';
@@ -50,8 +50,9 @@ export const lspLint = (folder: string, path: string) =>
         if (this.again) {
           this.again = false;
           this.lintLater.maybeExecute();
-        } else if (problems && this.view.state.doc === doc)
+        } else if (problems && this.view.state.doc === doc) {
           setChannel(this.view, 'lint', toDiagnostics(doc, problems));
+        }
       }
 
       destroy() {

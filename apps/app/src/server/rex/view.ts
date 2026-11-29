@@ -149,8 +149,9 @@ export const placeOf = (window: Window, block: string) => {
       const other = side === 'before' ? split.after : split.before;
       const anchor = side === 'before' ? leaves(other)[0]?.block : leaves(other).at(-1)?.block;
 
-      if (node(split[side])?.block_id === block && anchor)
+      if (node(split[side])?.block_id === block && anchor) {
         return { anchor, direction: split.direction, side, ratio: split.ratio };
+      }
     }
 
     return find(split.before) ?? find(split.after);
@@ -192,13 +193,14 @@ export const balanced = (window: Window): Balance[] => {
     const near = leaves(split.before).at(-1)?.block;
     const far = leaves(split.after)[0]?.block;
 
-    if (near && far)
+    if (near && far) {
       steps.push({
         direction: split.direction,
         before: near,
         after: far,
         ratio: before / (before + after),
       });
+    }
 
     walk(split.before);
     walk(split.after);

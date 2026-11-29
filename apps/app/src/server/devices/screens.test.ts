@@ -128,7 +128,7 @@ it("types a simulator's text key by key, with Shift where a US keyboard needs it
     'KeyO',
     'Enter',
   ]);
-  expect(codes('\\|/?')).toEqual([
+  expect(codes(String.raw`\|/?`)).toEqual([
     'Backslash',
     'ShiftLeft',
     'Backslash',

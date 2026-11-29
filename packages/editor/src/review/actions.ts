@@ -21,7 +21,8 @@ import { refreshHead } from '../git/markers';
 import { saveCodeFile } from '../queries';
 import { CLOSE_TAB } from '../tab-commands';
 import { forgetBaseline, readBaseline, writeBaseline } from './baselines';
-import { acceptedLines, rejectedLines, type ReviewChange, reviewChanges } from './changes';
+import { acceptedLines, rejectedLines, reviewChanges } from './changes';
+import type { ReviewChange } from './changes';
 import {
   baselineOf,
   dropRegions,
@@ -29,10 +30,10 @@ import {
   regionChange,
   revertedChanges,
   reviewOf,
-  type ReviewRegion,
   setBaseline,
   setReview,
 } from './field';
+import type { ReviewRegion } from './field';
 
 const remember = (session: FileSession, view: EditorView) =>
   void writeBaseline(session.key, baselineOf(view.state, session.saved).toString());
@@ -90,8 +91,8 @@ export const startCompare = async (session: FileSession) => {
 
     if (!('text' in disk)) session.publish({ error: disk.unavailable });
     else if (session.view === view) showCompare(session, view, disk);
-  } catch (failure) {
-    session.publish({ error: errorText(failure) });
+  } catch (error) {
+    session.publish({ error: errorText(error) });
   }
 };
 
@@ -105,8 +106,9 @@ export const stopCompare = (session: FileSession) => {
 };
 
 const settleCompare = (session: FileSession, view: EditorView) => {
-  if (session.comparing && !reviewOf(view.state).regions.length)
+  if (session.comparing && !reviewOf(view.state).regions.length) {
     finishCompare(session, view, session.comparing);
+  }
 };
 
 const takeFromDisk = (session: FileSession, view: EditorView, regions: readonly ReviewRegion[]) => {
@@ -218,9 +220,9 @@ const landRejected = (session: FileSession, rejecting: Rejecting, written: TextF
   if (current?.view) {
     current.status = { ...current.status, gone: false };
 
-    if (current.view.state.doc.eq(rejecting.before))
+    if (current.view.state.doc.eq(rejecting.before)) {
       reloadFile(current, written, reviewOf(current.view.state).by);
-    else landOnEdits(current, current.view, rejecting, written);
+    } else landOnEdits(current, current.view, rejecting, written);
 
     current.publish({
       saving: false,
@@ -239,8 +241,8 @@ export const refreshFromDisk = async (session: FileSession) => {
     const latest = await session.files.read(session.path);
 
     if ('text' in latest) followFile(session, latest);
-  } catch (failure) {
-    if (failure instanceof ApiError && failure.status < 500) fileRemoved(session);
+  } catch (error) {
+    if (error instanceof ApiError && error.status < 500) fileRemoved(session);
   }
 };
 
@@ -278,8 +280,8 @@ const writeRejected = async (
     });
 
     landRejected(session, rejecting, written);
-  } catch (failure) {
-    await rejectFailed(session, failure);
+  } catch (error) {
+    await rejectFailed(session, error);
   }
 };
 
@@ -319,13 +321,13 @@ export const rejectChange = (session: FileSession, id: string) => {
 
   if (!view) return;
 
-  if (comparing)
+  if (comparing) {
     takeFromDisk(
       session,
       view,
       reviewOf(view.state).regions.filter((region) => region.id === id),
     );
-  else rejectOnDisk(session, view, [id]);
+  } else rejectOnDisk(session, view, [id]);
 };
 
 export const rejectAll = (session: FileSession) => {
@@ -336,12 +338,13 @@ export const rejectAll = (session: FileSession) => {
   const { regions } = reviewOf(view.state);
 
   if (comparing) takeFromDisk(session, view, regions);
-  else
+  else {
     rejectOnDisk(
       session,
       view,
       regions.map(({ id }) => id),
     );
+  }
 };
 
 export const followFile = (session: FileSession, file: TextFile) => {
@@ -369,8 +372,9 @@ const lookBack = async (session: FileSession, view: EditorView) => {
     stored === text ||
     !view.state.doc.eq(session.saved) ||
     reviewOf(view.state).regions.length
-  )
+  ) {
     return;
+  }
 
   const baseline = documentOf(stored);
 

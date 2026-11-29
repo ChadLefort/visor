@@ -17,12 +17,12 @@ it('treats cleared optional values as unset without inventing a source path or e
 });
 
 it('requires both port bounds instead of silently filling a permission range', () => {
-  expect(changePortRange(undefined, 'min', 55000)).toEqual({ min: 55000, max: Number.NaN });
-  expect(changePortRange({ min: 55000, max: 55999 }, 'max', 55020)).toEqual({
-    min: 55000,
-    max: 55020,
+  expect(changePortRange(undefined, 'min', 55_000)).toEqual({ min: 55_000, max: Number.NaN });
+  expect(changePortRange({ min: 55_000, max: 55_999 }, 'max', 55_020)).toEqual({
+    min: 55_000,
+    max: 55_020,
   });
-  expect(changePortRange({ min: Number.NaN, max: 55999 }, 'max', Number.NaN)).toBeUndefined();
+  expect(changePortRange({ min: Number.NaN, max: 55_999 }, 'max', Number.NaN)).toBeUndefined();
 });
 
 it('counts a port range and says what is wrong with one, for the pair as a whole', () => {

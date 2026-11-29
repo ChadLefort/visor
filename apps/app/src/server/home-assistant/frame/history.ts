@@ -1,10 +1,8 @@
 import { getLogger } from '@logtape/logtape';
-import { FRAME_HISTORY, FRAME_LIMITS, type FrameHistory } from '@visor/shared/frame';
-import {
-  FRAME_SENSOR_RANGES,
-  type FrameSensorDays,
-  type FrameSensorHistory,
-} from '@visor/shared/frame-devices';
+import { FRAME_HISTORY, FRAME_LIMITS } from '@visor/shared/frame';
+import type { FrameHistory } from '@visor/shared/frame';
+import { FRAME_SENSOR_RANGES } from '@visor/shared/frame-devices';
+import type { FrameSensorDays, FrameSensorHistory } from '@visor/shared/frame-devices';
 import { record } from '@visor/shared/json-shape';
 
 import type { HomeAssistantLive, LiveChange, LiveEntity } from '../live';

@@ -61,8 +61,9 @@ it('lets apps use packages, and the CLI share the protocol and its own implement
     ['apps/browser-extension/src/a.ts', '@visor/design-system/tokens.json'],
     ['packages/design-system/tooling/a.ts', '@visor/ui/themes/css'],
     ['apps/app/src/web/a.fixture.ts', '../../../browser-extension/build'],
-  ] as const)
+  ] as const) {
     expect(workspaceImportViolation(file, specifier)).toBeUndefined();
+  }
 });
 
 const siteDeclares = new Set(['react', 'lucide-react']);
@@ -152,6 +153,7 @@ it('lets the frame use the contract, the brand, the design system and, in tests,
     ['apps/frame/src/frame.browser.ts', '@visor/testing/browser.fixture'],
     ['apps/frame/src/testing/frame.fixture.ts', '@visor/testing/browser.fixture'],
     ['apps/frame/src/App.tsx', 'react'],
-  ] as const)
+  ] as const) {
     expect(frameImportViolation(file, specifier)).toBeUndefined();
+  }
 });

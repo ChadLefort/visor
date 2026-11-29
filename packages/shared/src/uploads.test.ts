@@ -41,9 +41,11 @@ test('a message of only files, and text that just mentions a paperclip, both rea
 test('the cases the phone shares read the same here', () => {
   for (const { bytes, text } of fixtures.sizes) expect(formatSize(bytes)).toBe(text);
 
-  for (const { text, files, message } of fixtures.lists)
+  for (const { text, files, message } of fixtures.lists) {
     expect(withFiles(text, files)).toBe(message);
+  }
 
-  for (const { message, text, files } of fixtures.reads)
+  for (const { message, text, files } of fixtures.reads) {
     expect(messageFiles(message)).toEqual({ text, files });
+  }
 });

@@ -257,8 +257,9 @@ const sendVoice = (message: string) => {
     return typeof callback === 'function' ? callback : undefined;
   };
 
-  while (fiber && typeof fiber === 'object' && !onVoice(fiber))
+  while (fiber && typeof fiber === 'object' && !onVoice(fiber)) {
     fiber = Reflect.get(fiber, 'return');
+  }
 
   const callback = onVoice(fiber);
 
@@ -307,8 +308,9 @@ test('repeated delivery UUIDs import exactly once and unknown conversation keys 
 });
 
 test('a full draft rejects delivery without dropping picks and accepts after removal', async (page) => {
-  for (const name of ['first', 'second', 'third', 'fourth'])
+  for (const name of ['first', 'second', 'third', 'fourth']) {
     expect((await page.deliver(extensionPick(name))).ok).toBe(true);
+  }
 
   expect((await page.deliver(extensionPick('fifth'))).ok).toBe(false);
   await waitForChips([

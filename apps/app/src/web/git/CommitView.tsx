@@ -6,10 +6,12 @@ import { Button, CopyButton, IconButton } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Disclosure, DisclosurePanel } from 'react-aria-components';
 
-import { DiffBrowser, type DiffSurface, type OutsideTree } from '~/web/diff/DiffBrowser';
+import { DiffBrowser } from '~/web/diff/DiffBrowser';
+import type { DiffSurface, OutsideTree } from '~/web/diff/DiffBrowser';
 import { parsePatch } from '~/web/diff/parse-patch';
 import { useReviewDraft } from '~/web/shared/review/draft';
 

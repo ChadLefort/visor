@@ -11,7 +11,8 @@ import { PI_USAGE_FAMILIES } from '@visor/shared/models/provider-usage';
 
 import type { ProviderResult } from '../types';
 import { requestUsage } from './client';
-import { type AuthProblem, type PiSignIn, toProviderResult } from './report';
+import { toProviderResult } from './report';
+import type { AuthProblem, PiSignIn } from './report';
 
 /**
  * The model the usage session reports as selected, from a provider no usage reader knows, so

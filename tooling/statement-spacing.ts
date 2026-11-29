@@ -190,9 +190,11 @@ export const collectSpacingFiles = async (root: string) => {
 
   for (const directory of SPACED_FOLDERS) await visit(join(root, directory));
 
-  for (const folder of ['.', 'apps/app'])
-    for (const entry of await readdir(join(root, folder), { withFileTypes: true }))
+  for (const folder of ['.', 'apps/app']) {
+    for (const entry of await readdir(join(root, folder), { withFileTypes: true })) {
       if (entry.isFile() && isSource(entry.name)) files.push(join(root, folder, entry.name));
+    }
+  }
 
   return files.sort();
 };
@@ -293,10 +295,11 @@ const runStagedCommand = async (root: string, excluded: string[]) => {
 
   for (const path of fixed) console.log(path);
 
-  for (const path of blocked)
+  for (const path of blocked) {
     console.error(
       `${path} needs statement spacing but has unstaged changes; spacing it would commit them.`,
     );
+  }
 
   console.log(`Spaced ${fixed.length} staged files.`);
 

@@ -7,26 +7,20 @@ import { desktopBridge } from '~/web/shared/desktop-bridge';
 import { cutSlices, sliceLayer, SLICES } from './holes';
 import {
   confirmScript,
-  type FrameMessage,
   frameReplyScript,
   fromOpenerScript,
   fromPopupScript,
   OPENER_CLOSED_SCRIPT,
-  type OpenerFrame,
   openerFrames,
-  type PageMessage,
   pageMessage,
   popupClosedScript,
-  type RelayedMessage,
   viewPreload,
 } from './popups';
-import {
-  browserProfile,
-  dropBrowserProfiles,
-  type GoneConversations,
-  keepBrowserProfile,
-} from './profiles';
-import { startPage, type StartServer, startTheme } from './start-page';
+import type { FrameMessage, OpenerFrame, PageMessage, RelayedMessage } from './popups';
+import { browserProfile, dropBrowserProfiles, keepBrowserProfile } from './profiles';
+import type { GoneConversations } from './profiles';
+import { startPage, startTheme } from './start-page';
+import type { StartServer } from './start-page';
 
 type WebviewElement = HTMLElement & {
   /** Electrobun's own: the native view's id once it has started. */
@@ -102,8 +96,9 @@ let resizes: ResizeObserver | undefined;
 
 // A sheet that slides in is measured part way off screen, so the end of its animation syncs again.
 const settled = ({ target }: Event) => {
-  if (target instanceof Element && (target.closest(MASKS) ?? target.querySelector(MASKS)))
+  if (target instanceof Element && (target.closest(MASKS) ?? target.querySelector(MASKS))) {
     syncAll();
+  }
 };
 
 let frame: number | undefined;
@@ -121,11 +116,13 @@ const watchOverlays = () => {
 
   overlays ??= new MutationObserver((records) => {
     for (const record of records) {
-      for (const node of record.addedNodes)
+      for (const node of record.addedNodes) {
         for (const element of masked(node)) resizes?.observe(element);
+      }
 
-      for (const node of record.removedNodes)
+      for (const node of record.removedNodes) {
         for (const element of masked(node)) resizes?.unobserve(element);
+      }
     }
 
     syncAll();
@@ -388,22 +385,25 @@ const receive = (
       return;
     }
     case 'visor:popup-message':
-      if (popupOf(key, tab, message.id))
+      if (popupOf(key, tab, message.id)) {
         relay(slot, message, () =>
           popupOf(key, tab, message.id)?.element.executeJavascript(fromOpenerScript(message)),
         );
+      }
 
       return;
     case 'visor:opener-message': {
       const { link } = slot;
 
-      if (link)
+      if (link) {
         relay(slot, message, () => {
-          if (slot.link === link)
+          if (slot.link === link) {
             tabSlot(key, link.tab)?.element.executeJavascript(
               fromPopupScript(link.handle, message),
             );
+          }
         });
+      }
 
       return;
     }
@@ -558,8 +558,9 @@ const free = (key: string, ticket: TicketViews, browser: BrowserTabs | undefined
 
     unlink(key, slot);
 
-    for (const popup of ticket.slots)
+    for (const popup of ticket.slots) {
       if (popup.link?.tab === tab) popup.element.executeJavascript(OPENER_CLOSED_SCRIPT);
+    }
 
     slot.element.loadURL('about:blank');
     park(slot.element);
@@ -691,8 +692,9 @@ export const placeDesktopBrowser = (key: string, slot?: HTMLElement, tab?: strin
 
   const rect = shownRect(slot);
 
-  for (const other of views.get(key)?.slots ?? [])
+  for (const other of views.get(key)?.slots ?? []) {
     if (other !== active || !rect) park(other.element);
+  }
 
   if (!active || !rect) return;
 

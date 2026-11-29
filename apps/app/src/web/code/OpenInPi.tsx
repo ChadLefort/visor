@@ -9,12 +9,13 @@ export const OpenInPi: FC<OpenInPiProps> = ({ compact, isDisabled, folder, path,
   const openCode = useOpenCode();
   const open = () => openCode(folder, path, line);
 
-  if (compact)
+  if (compact) {
     return (
       <IconButton label="Open in Visor" isDisabled={isDisabled} onPress={open}>
         <SquarePen size={16} aria-hidden="true" />
       </IconButton>
     );
+  }
 
   return (
     <Button className="button button-quiet" isDisabled={isDisabled} onPress={open}>

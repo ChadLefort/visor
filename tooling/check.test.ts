@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { report, type Result, STAGES, summary } from './check';
+import { report, STAGES, summary } from './check';
+import type { Result } from './check';
 import { readable } from './check-output';
 
 const [types, , , lint] = STAGES;

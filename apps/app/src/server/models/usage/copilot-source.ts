@@ -4,10 +4,10 @@ import { dirname, join } from 'node:path';
 import { GITHUB_LOGIN } from '@visor/shared/github';
 import {
   copilotBillingPath,
-  type CopilotUsageSources,
   parseUsageAccounts,
   USAGE_ACCOUNTS_FILE,
 } from '@visor/shared/models/provider-usage';
+import type { CopilotUsageSources } from '@visor/shared/models/provider-usage';
 import * as z from 'zod/mini';
 
 import { writeFileAtomic } from '~/server/files/write-atomic';

@@ -46,8 +46,9 @@ const readToken = async (stdout: ReadableStream<Uint8Array>, signal: AbortSignal
 
     if (token) {
       void (async () => {
-        // The hub prints its own diagnostics, which nobody reads; the pipe mustn't fill.
-        while (!(await reader.read().catch(() => ({ done: true }))).done);
+        while (!(await reader.read().catch(() => ({ done: true }))).done) {
+          // The hub prints its own diagnostics, which nobody reads; the pipe mustn't fill.
+        }
       })();
 
       return token;
@@ -65,6 +66,36 @@ type HubOptions = {
 };
 
 type Running = { hub: Hub; process: Bun.Subprocess };
+
+const launchHub = async ({
+  command,
+  args,
+  env,
+}: Required<Pick<HubOptions, 'command' | 'args' | 'env'>>): Promise<Running> => {
+  const port = freePort();
+
+  const child = Bun.spawn(
+    [...command(), '--host', '127.0.0.1', '--port', String(port), '--require-token', ...args()],
+    { env: env(), stdin: 'ignore', stdout: 'pipe', stderr: 'ignore' },
+  );
+
+  const timeout = AbortSignal.timeout(READY_TIMEOUT);
+  // The hub outlives nothing: when Visor exits, even without closing, so does the hub.
+  const orphaned = () => child.kill();
+
+  process.once('exit', orphaned);
+  void child.exited.then(() => process.off('exit', orphaned));
+
+  try {
+    const token = await readToken(child.stdout, timeout);
+
+    return { hub: { origin: `http://127.0.0.1:${port}`, token }, process: child };
+  } catch (error) {
+    child.kill('SIGKILL');
+
+    throw timeout.aborted ? new Error('The device hub took too long to start.') : error;
+  }
+};
 
 export const createHubSupervisor = ({
   command = hubCommand,
@@ -96,37 +127,13 @@ export const createHubSupervisor = ({
     idle?.unref();
   };
 
-  const launch = async (): Promise<Running> => {
-    const port = freePort();
-
-    const child = Bun.spawn(
-      [...command(), '--host', '127.0.0.1', '--port', String(port), '--require-token', ...args()],
-      { env: env(), stdin: 'ignore', stdout: 'pipe', stderr: 'ignore' },
-    );
-
-    const timeout = AbortSignal.timeout(READY_TIMEOUT);
-    // The hub outlives nothing: when Visor exits, even without closing, so does the hub.
-    const orphaned = () => child.kill();
-
-    process.once('exit', orphaned);
-    void child.exited.then(() => process.off('exit', orphaned));
-
-    try {
-      const token = await readToken(child.stdout, timeout);
-
-      return { hub: { origin: `http://127.0.0.1:${port}`, token }, process: child };
-    } catch (error) {
-      child.kill('SIGKILL');
-
-      throw timeout.aborted ? new Error('The device hub took too long to start.') : error;
-    }
-  };
-
   const start = () => {
-    const launched = launch();
+    const launched = launchHub({ command, args, env });
 
     const forget = () => {
-      if (starting === launched) starting = undefined;
+      if (starting === launched) {
+        starting = undefined;
+      }
     };
 
     launched.then(
@@ -158,7 +165,9 @@ export const createHubSupervisor = ({
       let released = false;
 
       return () => {
-        if (released) return;
+        if (released) {
+          return;
+        }
 
         released = true;
         holds -= 1;

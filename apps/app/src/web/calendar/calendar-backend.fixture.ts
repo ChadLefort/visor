@@ -2,8 +2,8 @@ import {
   CalendarEventEditSchema,
   CalendarEventInputSchema,
   ExternalReminderSchema,
-  type Reminder,
 } from '@visor/shared/calendar';
+import type { Reminder } from '@visor/shared/calendar';
 import { GoogleEventInputSchema } from '@visor/shared/calendar-sources';
 
 import {
@@ -143,7 +143,7 @@ export const calendarBackend = (options: CalendarBackendOptions = {}) => {
           });
     }
 
-    if (path === '/api/calendar/calendars' && (options.google || options.home))
+    if (path === '/api/calendar/calendars' && (options.google || options.home)) {
       return Response.json({
         ...GOOGLE_CALENDARS,
         calendars: [
@@ -154,6 +154,7 @@ export const calendarBackend = (options: CalendarBackendOptions = {}) => {
           ...(options.birthdays ? [BIRTHDAYS_CALENDAR] : []),
         ],
       });
+    }
 
     if (path === '/api/calendar/google-events' && request.method === 'POST') {
       saved.push({ google: GoogleEventInputSchema.parse(await request.json()) });
@@ -161,8 +162,9 @@ export const calendarBackend = (options: CalendarBackendOptions = {}) => {
       return Response.json(fixtureGoogleEvents[0], { status: 201 });
     }
 
-    if (path === '/api/calendar/external-reminders' && request.method === 'POST')
+    if (path === '/api/calendar/external-reminders' && request.method === 'POST') {
       return saveExternalReminder(request, saved, externalReminders);
+    }
 
     if (path === '/api/calendar' && request.method === 'POST') {
       const input = CalendarEventInputSchema.parse(await request.json());
@@ -174,22 +176,25 @@ export const calendarBackend = (options: CalendarBackendOptions = {}) => {
       return Response.json(current);
     }
 
-    if (path === `/api/calendar/${current.id}` && request.method === 'GET')
+    if (path === `/api/calendar/${current.id}` && request.method === 'GET') {
       return Response.json(current);
+    }
 
     if (path === `/api/calendar/${current.id}/edit` && request.method === 'POST') {
       const input = CalendarEventEditSchema.parse(await request.json());
 
       saved.push(input);
 
-      if (input.revision !== current.revision)
+      if (input.revision !== current.revision) {
         return Response.json(
           { error: 'Event changed elsewhere. Reopen it before saving.' },
           { status: 409 },
         );
+      }
 
-      if (options.failSave && saved.length === 1)
+      if (options.failSave && saved.length === 1) {
         return Response.json({ error: 'Fixture save conflict' }, { status: 409 });
+      }
 
       current = { ...current, ...input, revision: input.revision + 1 };
 

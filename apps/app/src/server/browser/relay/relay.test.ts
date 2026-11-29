@@ -78,8 +78,9 @@ const agent = (context: Context) => {
   const asked = messages.findLastIndex((message) => message.role === 'user');
   const steps = said(messages[asked]).match(/screen_\w+/g) ?? [];
 
-  if (!messages.some((message) => toolName(message) === 'tool_search'))
+  if (!messages.some((message) => toolName(message) === 'tool_search')) {
     return call('tool_search', { query: 'screen tools' });
+  }
 
   const done = messages
     .slice(asked + 1)

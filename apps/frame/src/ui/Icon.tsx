@@ -2,8 +2,8 @@ import { FRAME_FILLED_GLYPHS, FRAME_GLYPHS } from '@visor/shared/frame-glyphs';
 import {
   FRAME_WEATHER_GLYPH_PARTS,
   FRAME_WEATHER_GLYPHS,
-  type FrameWeatherGlyphName,
 } from '@visor/shared/frame-weather-glyphs';
+import type { FrameWeatherGlyphName } from '@visor/shared/frame-weather-glyphs';
 
 import { drawGlyph } from './draw-glyph';
 import { Glyph } from './Glyph';

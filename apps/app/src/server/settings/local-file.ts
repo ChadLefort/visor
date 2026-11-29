@@ -14,8 +14,9 @@ const LIMIT = 128 * 1024;
 const settingsOf = (text: string) => {
   const value = parseSettingsJson(text);
 
-  if (!isRecord(value) || value.version !== 1 || !isRecord(value.settings))
+  if (!isRecord(value) || value.version !== 1 || !isRecord(value.settings)) {
     throw new ConfigFileError('It has an unknown format.', 1, 1);
+  }
 
   return value.settings;
 };

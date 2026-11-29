@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import type { useNavigate } from '@tanstack/react-router';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { ITEM_PATHS } from '@visor/shared/web-shell';
 

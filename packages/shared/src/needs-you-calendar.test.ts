@@ -7,11 +7,11 @@ import { needsYouItems } from './needs-you';
 import {
   calendarNeedPath,
   calendarNeeds,
-  type CalendarNeedsInput,
   createReminderQueue,
   nextCalendarNeed,
   todayEvents,
 } from './needs-you-calendar';
+import type { CalendarNeedsInput } from './needs-you-calendar';
 import type { Todo } from './todo-list';
 
 const MINUTE = 60_000;

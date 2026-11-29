@@ -3,7 +3,8 @@ import { expect, test } from 'bun:test';
 import type { ManagedService } from '@visor/shared/managed-services';
 import type { Ticket } from '@visor/shared/types';
 
-import { type DevServer, proxyRoutes } from '~/server/browser/dev-servers';
+import { proxyRoutes } from '~/server/browser/dev-servers';
+import type { DevServer } from '~/server/browser/dev-servers';
 
 import { apiIds, listSites, shownServers } from './list';
 import { createServiceKinds } from './service-kinds';
@@ -18,7 +19,7 @@ const server = (url: string, port: number, title = ''): DevServer => ({
 const item = (fields: Partial<Ticket>) =>
   ({ key: 'PROJ-12', summary: 'Checkout keeps the cart', ...fields }) as Ticket;
 
-const mirrored = (id: string) => `https://visor.local:${id.length + 50000}/`;
+const mirrored = (id: string) => `https://visor.local:${id.length + 50_000}/`;
 
 test('a running server says which conversation started it, by its proxy name or its port', () => {
   const owner = item({

@@ -1,5 +1,6 @@
 import type { Ticket } from '@visor/shared/types';
-import { type ContextMenuSections, useContextMenu } from '@visor/ui/context-menu/ContextMenu';
+import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
+import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { CSSProperties, FC, ReactNode } from 'react';
 import { GridListItem } from 'react-aria-components';

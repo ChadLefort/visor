@@ -6,7 +6,8 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { View } from '../active/view';
 import { runHomeCall } from '../data/actions';
 import { useMinute } from '../time/clock';
-import { Icon, type IconName } from '../ui/Icon';
+import { Icon } from '../ui/Icon';
+import type { IconName } from '../ui/Icon';
 import { CardIcon } from '../ui/OwnerIcon';
 import { coverHasView } from './devices';
 import {

@@ -1,6 +1,7 @@
 import { getFiletypeFromFileName } from '@pierre/diffs';
 import { commentHint, commentIdLine } from '@visor/shared/code/comment-ids';
-import { type CodeComment, commentEndLine } from '@visor/shared/code/comments';
+import { commentEndLine } from '@visor/shared/code/comments';
+import type { CodeComment } from '@visor/shared/code/comments';
 
 const REVIEW_HEADING = '## Code review';
 

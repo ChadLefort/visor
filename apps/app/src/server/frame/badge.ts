@@ -1,6 +1,8 @@
 import { badgeInk } from '@visor/shared/appearance/themes';
-import { FRAME_LIMITS, type FrameInstance } from '@visor/shared/frame';
-import { instanceColor, type InstanceIcon } from '@visor/shared/instances';
+import { FRAME_LIMITS } from '@visor/shared/frame';
+import type { FrameInstance } from '@visor/shared/frame';
+import { instanceColor } from '@visor/shared/instances';
+import type { InstanceIcon } from '@visor/shared/instances';
 import type { LinkMember } from '@visor/shared/link';
 
 import { clip } from '~/server/chats/text';

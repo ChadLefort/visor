@@ -2,7 +2,7 @@ export const toolOutputText = (output: string) => {
   try {
     const blocks: unknown = JSON.parse(output);
 
-    if (Array.isArray(blocks))
+    if (Array.isArray(blocks)) {
       return blocks
         .map((block: unknown) =>
           block && typeof block === 'object' && 'text' in block && typeof block.text === 'string'
@@ -10,6 +10,7 @@ export const toolOutputText = (output: string) => {
             : '',
         )
         .join('\n');
+    }
   } catch {
     // Plain text already.
   }

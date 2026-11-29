@@ -81,12 +81,13 @@ const BotHeader: FC<{ summary: BotSummary }> = ({ summary }) => (
 );
 
 const TabCount: FC<{ count: number | undefined }> = ({ count }) => {
-  if (count === undefined)
+  if (count === undefined) {
     return (
       <span className="bot-tab-count">
         <Bone width="1ch" />
       </span>
     );
+  }
 
   return count ? <span className="bot-tab-count">{count}</span> : null;
 };

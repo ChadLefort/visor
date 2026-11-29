@@ -12,7 +12,8 @@ import { AgentGlyph } from '~/web/runs/agents/agent-identity';
 
 import { CouncilGlyph } from './CouncilEditor';
 import { draftKey } from './data';
-import { COUNCIL_KIND, type DefinitionFile, SUBAGENT_KIND, subagentOff } from './kinds';
+import { COUNCIL_KIND, SUBAGENT_KIND, subagentOff } from './kinds';
+import type { DefinitionFile } from './kinds';
 
 type FileLinkProps = {
   project?: string;

@@ -3,7 +3,8 @@ import { afterEach, expect, test } from 'bun:test';
 import { FrameVacuumUpkeepSchema } from '@visor/shared/frame-vacuum';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { FAKE_TOKEN, type FakeHomeOptions, startFakeHome } from '../fake-home.fixture';
+import { FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';
+import type { FakeHomeOptions } from '../fake-home.fixture';
 import { createHomeAssistantLive } from '../live';
 import { createFrameHome } from './home';
 import { cleansOf } from './vacuum-upkeep';
@@ -11,7 +12,9 @@ import { cleansOf } from './vacuum-upkeep';
 const cleanup: (() => unknown)[] = [];
 
 afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
+  for (const close of cleanup.splice(0).reverse()) {
+    await close();
+  }
 });
 
 const VACUUM = 'vacuum.scooter';
@@ -131,8 +134,7 @@ const fixture = async (options: FakeHomeOptions = HOME) => {
     now: () => NOW,
   });
 
-  cleanup.push(home.stop, live.close, frame.close);
-  cleanup.push(live.retain());
+  cleanup.push(home.stop, live.close, frame.close, live.retain());
   await eventually(() => live.connected() && live.entities().has(VACUUM));
 
   return { frame, calls };
@@ -231,15 +233,17 @@ test("Do Not Disturb and the voice are set on the vacuum's own switch and number
   for (const data of [
     { part: 'binary_sensor.scooter_mop_attached' },
     { part: 'switch.scooter_do_not_disturb', value: 1 },
-  ])
+  ]) {
     await expect(frame.call({ entity: VACUUM, service: 'turn_on', data })).rejects.toThrow();
+  }
 
   for (const data of [
     { part: 'number.scooter_volume', value: 101 },
     { part: 'sensor.scooter_battery', value: 10 },
     { part: 'number.scooter_volume' },
-  ])
+  ]) {
     await expect(frame.call({ entity: VACUUM, service: 'set_value', data })).rejects.toThrow();
+  }
 
   expect(calls).toHaveLength(2);
 });

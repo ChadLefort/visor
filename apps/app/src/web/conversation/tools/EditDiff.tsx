@@ -1,11 +1,14 @@
 import { MultiFileDiff, PatchDiff } from '@pierre/diffs/react';
 import { useQuery } from '@tanstack/react-query';
-import { type EditDiffView, editDiffViews } from '@visor/editor/code-view/edit-diff';
-import { type EditDiffInput, EditDiffSchema } from '@visor/shared/code/edit-diff';
+import { editDiffViews } from '@visor/editor/code-view/edit-diff';
+import type { EditDiffView } from '@visor/editor/code-view/edit-diff';
+import { EditDiffSchema } from '@visor/shared/code/edit-diff';
+import type { EditDiffInput } from '@visor/shared/code/edit-diff';
 import { editorApiPath } from '@visor/shared/code/paths';
 import { post } from '@visor/ui/api';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import type { FileEdit } from '../presentation';
 import '@visor/editor/code-view/assets/diff.css';

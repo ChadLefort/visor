@@ -34,7 +34,7 @@ afterEach(async () => {
   await sandbox.cleanup();
 });
 
-const prose = (frame = '') => frame.replace(/\s+/g, ' ');
+const prose = (frame = '') => frame.replaceAll(/\s+/g, ' ');
 
 const requests = (calls: [string, Record<string, unknown>][], command: string) =>
   calls.filter(([name]) => name === command).map(([, input]) => input);

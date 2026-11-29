@@ -1,15 +1,13 @@
 import type { FrameDevice, FrameSettingsView } from '@visor/shared/frame';
-import {
-  type FrameApp,
-  frameUpdateRefusal,
-  type FrameUpdateStatus,
-} from '@visor/shared/frame-update';
+import { frameUpdateRefusal } from '@visor/shared/frame-update';
+import type { FrameApp, FrameUpdateStatus } from '@visor/shared/frame-update';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Check, Smartphone, Upload } from 'lucide-react';
-import { type FC, useId, useState } from 'react';
+import { useId, useState } from 'react';
+import type { FC } from 'react';
 import { Checkbox, FileTrigger } from 'react-aria-components';
 
 import { FRAME_APP_INTRO, heldText, shortFingerprint } from './frame-app-text';

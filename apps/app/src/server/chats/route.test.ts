@@ -91,7 +91,7 @@ it('starts a side chat with the conversation it was asked from as its background
   expect(context).toContain('Owner: The deploy keeps failing on Tower.\n\nVisor: It retries');
   expect(context).not.toContain('Stage instructions');
   expect(context).not.toContain('Owner: ls');
-  expect(context).toEndWith(`Visor: ${long.slice(0, 2_000)}…`);
+  expect(context).toEndWith(`Visor: ${long.slice(0, 2000)}…`);
 });
 
 it('keeps a chat without a parent as it was asked', async () => {

@@ -1,6 +1,7 @@
 import { laterStages, opensPullRequest, stopName, stoppedAfter } from '@visor/shared/orchestration';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { findStage, type WorkflowConfig, workflowLookup } from '@visor/shared/workflow-config';
+import { findStage, workflowLookup } from '@visor/shared/workflow-config';
+import type { WorkflowConfig } from '@visor/shared/workflow-config';
 
 import { requireItem } from '~/server/workflow/documents';
 import { moveItemToStage, stageInstructions } from '~/server/workflow/transitions';
@@ -15,8 +16,9 @@ const invalid = (message: string) => new WorkflowControlError('invalid-request',
 // Only a chat's run on a workflow here that handed back carries on, or one whose Carry on to the
 // same stage stopped partway, which a retry finishes.
 const carryOnRefusal = (run: StoredRun, stage: string) => {
-  if (run.instance)
+  if (run.instance) {
     return `"${run.title}" runs on ${run.instance.name}, which carries runs on only from there.`;
+  }
 
   if (!run.stopsAfter) return `"${run.title}" has no stage to stop after, so it can't carry on.`;
 
@@ -28,12 +30,13 @@ const carryOnRefusal = (run: StoredRun, stage: string) => {
 const nextStage = (workflow: WorkflowConfig, run: StoredRun, stopped: string, stage: string) => {
   const later = laterStages(workflow, stopped);
 
-  if (!later.some((each) => each.id === stage))
+  if (!later.some((each) => each.id === stage)) {
     throw invalid(
       later.length
         ? `"${run.title}" stopped after ${stopName(workflow, stopped)}, so it carries on to one of ${later.map((each) => each.id).join(', ')}.`
         : `"${run.title}" stopped after its workflow's last stage, so there's nothing to carry on to.`,
     );
+  }
 
   return later[0]?.id ?? stage;
 };
@@ -52,8 +55,9 @@ const resume = async (
 
     if (resumed && item.status === 'running') return;
 
-    if (item.status !== 'completed')
+    if (item.status !== 'completed') {
       throw new WorkflowControlError('stale', 'It is working again.');
+    }
 
     moveItemToStage(item, next, new Date().toISOString(), plan);
   }, dependencies.context);

@@ -1,6 +1,7 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { Spinner } from '@visor/cli-shared/components/Spinner';
-import { type FreshProgress, freshWorkspace } from '@visor/cli-shared/features/env-tools/fresh';
+import { freshWorkspace } from '@visor/cli-shared/features/env-tools/fresh';
+import type { FreshProgress } from '@visor/cli-shared/features/env-tools/fresh';
 import { icons } from '@visor/cli-shared/theme/icons';
 import {
   FreshStartConfirm,
@@ -63,10 +64,10 @@ export const FreshStart = ({ onBack }: FreshStartProps) => {
 
         setError(result.ok ? '' : result.error);
         setStep('result');
-      } catch (reason) {
+      } catch (error) {
         if (controller.signal.aborted) return;
 
-        setError(reason instanceof Error ? reason.message : String(reason));
+        setError(error instanceof Error ? error.message : String(error));
         setStep('result');
       }
     })();

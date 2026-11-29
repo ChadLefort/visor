@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { APPLE_APP_ATTESTATION_ROOT, type AttestationCheck, verifyAttestation } from './app-attest';
+import { APPLE_APP_ATTESTATION_ROOT, verifyAttestation } from './app-attest';
+import type { AttestationCheck } from './app-attest';
 import { createTestAuthority } from './app-attest.fixture';
 import sample from './app-attest.fixtures.json';
 
@@ -31,8 +32,9 @@ it('refuses a real attestation for another app, key, challenge, day, or root', a
     { now: new Date('2026-11-27T00:00:00Z') },
     { root: authority.root },
     { attestation: bytes(sample.attestation).subarray(0, 900) },
-  ])
+  ]) {
     expect(await verifyAttestation({ ...genuine, ...changed })).toBe(false);
+  }
 });
 
 const appId = 'N4VK8ABGJL.com.visor.ios';
@@ -65,6 +67,7 @@ it('takes an attestation only as a genuine device makes it', async () => {
     { credentialId: new Uint8Array(32) },
     { fmt: 'packed' },
     { issuer: authority.stranger },
-  ])
+  ]) {
     expect(await check('production', forge)).toBe(false);
+  }
 });

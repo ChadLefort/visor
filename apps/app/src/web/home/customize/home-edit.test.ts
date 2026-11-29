@@ -6,14 +6,13 @@ import {
   HOME_CARDS_MAX,
   HOME_GRID,
   HOME_WEATHER_SHOWS,
-  type HomeCard,
 } from '@visor/shared/home-cards';
+import type { HomeCard } from '@visor/shared/home-cards';
 import { findSpot, homeCardPresets, overlappingHomeCards } from '@visor/shared/home-grid';
 
 import {
   addCard,
   nextSystem,
-  type PlacedCard,
   placedCards,
   presetOf,
   removeCard,
@@ -24,6 +23,7 @@ import {
   sizeCard,
   withBox,
 } from './home-edit';
+import type { PlacedCard } from './home-edit';
 
 const boxes = (cards: readonly PlacedCard[]) =>
   cards.map(({ id, x, y, w, h }) => `${id} ${x},${y} ${w}x${h}`);
@@ -176,7 +176,7 @@ test('a second server card starts on a system no server card shows yet', () => {
 
 // A seeded random number from 0 up to 1, so a failing layout comes back the same every run.
 const seeded = (seed: number) => () => {
-  seed = (seed + 0x6d2b79f5) | 0;
+  seed = (seed + 0x6d_2b_79_f5) | 0;
 
   let value = Math.imul(seed ^ (seed >>> 15), 1 | seed);
 
@@ -233,8 +233,9 @@ const expectValid = (next: readonly PlacedCard[], from: readonly HomeCard[]) => 
     const was = from.find((item) => item.id === card.id);
 
     // The fields an edit doesn't touch: one a newer build added, a server's and a weather card's.
-    for (const field of ['note', 'system', 'shows'] as const)
+    for (const field of ['note', 'system', 'shows'] as const) {
       if (was?.[field] !== undefined) expect(card[field]).toBe(was[field]);
+    }
   }
 };
 

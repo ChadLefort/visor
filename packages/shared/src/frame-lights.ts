@@ -1,4 +1,5 @@
-import { FRAME_LIGHT_STEPS, type FrameCard, type FrameEntity } from './frame';
+import { FRAME_LIGHT_STEPS } from './frame';
+import type { FrameCard, FrameEntity } from './frame';
 
 export const lightSteps = (card: Pick<FrameCard, 'steps'>): readonly number[] =>
   card.steps ?? FRAME_LIGHT_STEPS;

@@ -1,39 +1,31 @@
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import {
-  type AriaLabelConfig,
-  type EdgeChange,
-  type FitViewOptions,
-  type NodeChange,
-  type OnConnectStart,
-  ReactFlow,
-  type ReactFlowProps,
-  ReactFlowProvider,
-  useReactFlow,
-  type XYPosition,
+import { ReactFlow, ReactFlowProvider, useReactFlow } from '@xyflow/react';
+import type {
+  AriaLabelConfig,
+  EdgeChange,
+  FitViewOptions,
+  NodeChange,
+  OnConnectStart,
+  ReactFlowProps,
+  XYPosition,
 } from '@xyflow/react';
-import {
-  type FC,
-  type KeyboardEvent,
-  useEffect,
-  useId,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { useEffect, useId, useState, useSyncExternalStore } from 'react';
+import type { FC, KeyboardEvent } from 'react';
 
 import {
-  type CanvasEdge,
   canvasEdges,
-  type CanvasNode,
   canvasNodes,
   connectedStages,
   readNodeChanges,
   tabStop,
   withoutLine,
 } from './stage-canvas';
+import type { CanvasEdge, CanvasNode } from './stage-canvas';
 import { ADD_NODE, canvasHeight, stagePlaces } from './stage-places';
 import { CanvasBar, CanvasLegend } from './StageCanvasFrame';
 import { AddNode, StageLine, StageNode } from './StageNode';
-import { placeStages, type StageDraft, tidyStages } from './workflow-draft';
+import { placeStages, tidyStages } from './workflow-draft';
+import type { StageDraft } from './workflow-draft';
 import '@xyflow/react/dist/base.css';
 
 const NODE_TYPES = { stage: StageNode, add: AddNode };
@@ -138,8 +130,9 @@ const useCanvasKeys = ({ stages, picked, edges, editable, setStages }: KeysOptio
   const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target instanceof Element ? event.target : undefined;
 
-    if (event.key === 'Escape' && target?.closest('.react-flow__node, .react-flow__edge'))
+    if (event.key === 'Escape' && target?.closest('.react-flow__node, .react-flow__edge')) {
       event.stopPropagation();
+    }
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -227,8 +220,9 @@ const useFlowGraph = ({
   };
 
   const onEdgesChange = (changes: EdgeChange<CanvasEdge>[]) => {
-    for (const change of changes)
+    for (const change of changes) {
       if (change.type === 'select') setChosenLine(change.selected ? change.id : undefined);
+    }
   };
 
   return { nodes, edges, editable, onNodesChange, onEdgesChange };

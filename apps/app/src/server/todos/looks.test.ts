@@ -1,10 +1,12 @@
 import { expect, it } from 'bun:test';
 
 import type { LinkedTodoRequest } from '@visor/shared/linked-todos';
-import { preferredWork as preferred, type Todo } from '@visor/shared/todo-list';
+import { preferredWork as preferred } from '@visor/shared/todo-list';
+import type { Todo } from '@visor/shared/todo-list';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createForwards, createLooks, startThere, type TodoPeers } from './peer-start';
+import { createForwards, createLooks, startThere } from './peer-start';
+import type { TodoPeers } from './peer-start';
 
 const A = 'https://a.example.test';
 const B = 'https://b.example.test';

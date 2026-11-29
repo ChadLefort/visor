@@ -6,11 +6,11 @@ it('gives up on a server that keeps dying soon after starting, for a while', () 
   let now = 1_000_000;
   const guard = createCrashGuard(() => now);
 
-  guard.exited('rust', now - 1_000);
-  guard.exited('rust', now - 1_000);
+  guard.exited('rust', now - 1000);
+  guard.exited('rust', now - 1000);
   expect(guard.keepsStopping('rust')).toBe(false);
 
-  guard.exited('rust', now - 1_000);
+  guard.exited('rust', now - 1000);
   expect(guard.keepsStopping('rust')).toBe(true);
   expect(guard.keepsStopping('go')).toBe(false);
 

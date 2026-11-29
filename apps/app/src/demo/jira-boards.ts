@@ -1,8 +1,5 @@
-import {
-  boardStatusNames,
-  type JiraBoard,
-  type JiraStatusCategory,
-} from '@visor/shared/jira-panel';
+import { boardStatusNames } from '@visor/shared/jira-panel';
+import type { JiraBoard, JiraStatusCategory } from '@visor/shared/jira-panel';
 
 const STATUSES = {
   '10000': ['To Do', 'new'],
@@ -171,13 +168,15 @@ export const demoBoardRequest = (path: string) => {
 
   if (!board) return undefined;
 
-  if (part === 'project')
+  if (part === 'project') {
     return { values: board.projects.map((key) => ({ key, name: PROJECTS[key] })) };
+  }
 
-  if (part === 'features')
+  if (part === 'features') {
     return {
       features: [{ boardFeature: 'BACKLOG', state: board.backlog ? 'ENABLED' : 'DISABLED' }],
     };
+  }
 
   return {
     id: board.id,

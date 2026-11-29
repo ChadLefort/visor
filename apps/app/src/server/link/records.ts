@@ -1,15 +1,19 @@
 import { createHash } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
-import { LINK_RECORDS_PATH, LINK_VERSION, type LinkSync, LinkSyncSchema } from '@visor/shared/link';
+import { LINK_RECORDS_PATH, LINK_VERSION, LinkSyncSchema } from '@visor/shared/link';
+import type { LinkSync } from '@visor/shared/link';
 import type { HeldReminders } from '@visor/shared/needs-you-calendar';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { type LinkConfig, STAMP_SKEW_MS } from './config';
+import { STAMP_SKEW_MS } from './config';
+import type { LinkConfig } from './config';
 import { canonical } from './group-document';
-import { RECORD_KINDS, type RecordKind, type RecordStore, type SyncRecord } from './record-store';
-import { call, type LinkState, save } from './trade';
+import { RECORD_KINDS } from './record-store';
+import type { RecordKind, RecordStore, SyncRecord } from './record-store';
+import { call, save } from './trade';
+import type { LinkState } from './trade';
 
 const logger = getLogger(['visor', 'link', 'records']);
 
@@ -89,8 +93,9 @@ export const answerOffer = (
     else if (order < 0 && theirs !== undefined && wanted(record.id, theirs)) want.push(record.id);
   }
 
-  for (const [id, stamp] of Object.entries(offered))
+  for (const [id, stamp] of Object.entries(offered)) {
     if (!seen.has(id) && wanted(id, stamp)) want.push(id);
+  }
 
   return { records: batch(records), want: want.slice(0, RECORD_BATCH) };
 };
@@ -203,8 +208,9 @@ const receiveRecords = async (state: LinkState, refused: Refused, input: unknown
 
   const request = RecordsRequestSchema.safeParse(input);
 
-  if (!request.success)
+  if (!request.success) {
     throw new WorkflowControlError('invalid-request', 'Send synced records this can read.');
+  }
 
   if (request.data.version > LINK_VERSION) throw new WorkflowControlError('unavailable', NEWER);
 
@@ -293,8 +299,9 @@ const syncRecords = async (state: LinkState, refused: Refused, current: LinkConf
 
     if (!answer) continue;
 
-    if (answer.records.length)
+    if (answer.records.length) {
       await keep(keeping({ state, current, refused }, kind, store), answer.records);
+    }
 
     const wanted = new Set(answer.want);
     const asked = batch(records.filter((record) => wanted.has(record.id)));
@@ -341,8 +348,9 @@ export const createRecordSync = (state: LinkState, settle: () => Promise<void>) 
     state.serial(async () => {
       const current = state.config;
 
-      if (!current)
+      if (!current) {
         throw new WorkflowControlError('invalid-request', 'This instance isn’t linked yet.');
+      }
 
       const value = { ...linkSync(current) };
 

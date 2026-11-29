@@ -1,6 +1,8 @@
 import { X } from 'lucide-react';
-import { type FC, useContext, useEffect, useRef, useState } from 'react';
-import { type DialogProps, Heading, MenuContext } from 'react-aria-components';
+import { useContext, useEffect, useRef, useState } from 'react';
+import type { FC } from 'react';
+import { Heading, MenuContext } from 'react-aria-components';
+import type { DialogProps } from 'react-aria-components';
 import { Sheet, SheetBackdrop, SheetContent, SheetOverlay } from 'react-aria-components/Sheet';
 
 import { Button } from '../controls';

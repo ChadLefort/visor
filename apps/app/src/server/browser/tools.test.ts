@@ -23,7 +23,9 @@ import { createBrowserTools } from './tools';
 const cleanup: (() => Promise<unknown>)[] = [];
 
 afterEach(async () => {
-  for (const clean of cleanup.splice(0).reverse()) await clean();
+  for (const clean of cleanup.splice(0).reverse()) {
+    await clean();
+  }
 });
 
 const origin = 'http://127.0.0.1:43210';
@@ -42,7 +44,9 @@ const invoke = (
 ) => {
   const tool = tools.find((item) => item.name === name);
 
-  if (!tool) throw new Error('Missing test tool.');
+  if (!tool) {
+    throw new Error('Missing test tool.');
+  }
 
   return tool.execute(args, toolApi, {
     ...BACKGROUND_CONTEXT,
@@ -53,7 +57,9 @@ const invoke = (
 const parsed = (result: ToolExecutionResult): unknown => {
   const item = result.output?.[0];
 
-  if (!item || item.type !== 'text') throw new Error('Missing text output.');
+  if (!item || item.type !== 'text') {
+    throw new Error('Missing text output.');
+  }
 
   return JSON.parse(item.text);
 };
@@ -61,7 +67,9 @@ const parsed = (result: ToolExecutionResult): unknown => {
 const snapshotText = async (tools: ToolRegistration[], args: Record<string, unknown> = {}) => {
   const item = (await invoke(tools, 'screen_snapshot', { screen: 'page1', ...args })).output?.[0];
 
-  if (!item || item.type !== 'text') throw new Error('Missing text output.');
+  if (!item || item.type !== 'text') {
+    throw new Error('Missing text output.');
+  }
 
   return item.text;
 };
@@ -69,7 +77,9 @@ const snapshotText = async (tools: ToolRegistration[], args: Record<string, unkn
 const snapshot = async (tools: ToolRegistration[]) => {
   const ref = /\[(e\d+)\]/.exec(await snapshotText(tools))?.[1];
 
-  if (!ref) throw new Error('Missing element number.');
+  if (!ref) {
+    throw new Error('Missing element number.');
+  }
 
   return ref;
 };
@@ -168,16 +178,21 @@ type FakeDom = ReturnType<typeof fakeDom>;
 const metadataResponse = (state: ChromeState, request: Request, port: number | undefined) => {
   state.metadataReads++;
 
-  if (state.metadataSilent)
+  if (state.metadataSilent) {
     return new Promise<Response>((resolve) => {
       request.signal.addEventListener('abort', () => resolve(new Response('cancelled')), {
         once: true,
       });
     });
+  }
 
-  if (state.metadataRedirect) return Response.redirect('https://remote.invalid/json/list');
+  if (state.metadataRedirect) {
+    return Response.redirect('https://remote.invalid/json/list');
+  }
 
-  if (state.oversizedMetadata) return new Response(' '.repeat(1_000_001));
+  if (state.oversizedMetadata) {
+    return new Response(' '.repeat(1_000_001));
+  }
 
   return Response.json([
     ...Array.from({ length: state.parked }, (_, index) => ({
@@ -234,7 +249,9 @@ const axNodes = (state: ChromeState) => [
 ];
 
 const callFunction = (state: ChromeState, dom: FakeDom, params: Record<string, unknown>) => {
-  if (state.raceUrl) state.url = state.raceUrl;
+  if (state.raceUrl) {
+    state.url = state.raceUrl;
+  }
 
   dom.element.isConnected = state.connected;
 
@@ -269,7 +286,9 @@ const cdpResult = (
     case 'Page.getFrameTree':
       state.frameReads++;
 
-      if (state.redirectAt && state.frameReads >= state.redirectAt) state.url = state.redirectTo;
+      if (state.redirectAt && state.frameReads >= state.redirectAt) {
+        state.url = state.redirectTo;
+      }
 
       return { frameTree: { frame: { id: 'frame1', loaderId: state.loader, url: state.url } } };
     case 'Accessibility.getFullAXTree':
@@ -279,7 +298,9 @@ const cdpResult = (
     case 'DOM.resolveNode':
       return { object: { objectId: 'object7' } };
     case 'Page.navigate':
-      if (state.navigateError) return { frameId: 'frame1', errorText: state.navigateError };
+      if (state.navigateError) {
+        return { frameId: 'frame1', errorText: state.navigateError };
+      }
 
       state.url = String(params.url);
       state.loader = 'loader2';
@@ -302,7 +323,9 @@ const cdpMessage = (
   socket: { send: (data: string) => unknown },
   message: string,
 ) => {
-  if (state.silent) return;
+  if (state.silent) {
+    return;
+  }
 
   if (state.malformed) {
     socket.send('{not-json');
@@ -313,7 +336,9 @@ const cdpMessage = (
   if (state.oversized) {
     const padding = JSON.stringify({ method: 'Fixture.padding', params: { pad: ' '.repeat(1e6) } });
 
-    for (let sent = 0; sent < 33; sent++) socket.send(padding);
+    for (let sent = 0; sent < 33; sent++) {
+      socket.send(padding);
+    }
 
     return;
   }
@@ -334,8 +359,11 @@ const cdpMessage = (
 
   const reply = JSON.stringify({ id, result: cdpResult(state, dom, method, params) });
 
-  if (method === state.slow.method) setTimeout(() => socket.send(reply), state.slow.ms);
-  else socket.send(reply);
+  if (method === state.slow.method) {
+    setTimeout(() => socket.send(reply), state.slow.ms);
+  } else {
+    socket.send(reply);
+  }
 };
 
 const fakeChrome = () => {
@@ -349,9 +377,13 @@ const fakeChrome = () => {
       const url = new URL(request.url);
 
       if (url.pathname.startsWith('/devtools/page/')) {
-        if (state.socketRedirect) return Response.redirect(state.socketRedirect);
+        if (state.socketRedirect) {
+          return Response.redirect(state.socketRedirect);
+        }
 
-        if (server.upgrade(request)) return;
+        if (server.upgrade(request)) {
+          return;
+        }
 
         return new Response('upgrade failed', { status: 400 });
       }
@@ -397,7 +429,9 @@ const credentials = async (
 const connectionsClosed = async (state: { active: number }) => {
   const deadline = Date.now() + 3000;
 
-  while (state.active && Date.now() < deadline) await delay(5);
+  while (state.active && Date.now() < deadline) {
+    await delay(5);
+  }
 
   expect(state.active).toBe(0);
 };
@@ -450,8 +484,9 @@ const endpointTests = () => {
   it('navigates to any web address or local file and rejects other schemes before network use', async () => {
     const { state, tools } = fakeChrome();
 
-    for (const url of ['javascript:alert(1)', 'data:text/html,hi', 'chrome://settings'])
+    for (const url of ['javascript:alert(1)', 'data:text/html,hi', 'chrome://settings']) {
       await expect(invoke(tools, 'screen_navigate', { screen: 'page1', url })).rejects.toThrow();
+    }
 
     expect(state.metadataReads).toBe(0);
     await invoke(tools, 'screen_navigate', { screen: 'page1', url: 'https://example.com/' });
@@ -510,10 +545,11 @@ const endpointTests = () => {
       'https://remote.invalid',
       'http://127.0.0.1:1/not-an-origin',
       'http://user:pass@localhost:1',
-    ])
+    ]) {
       await expect(
         invoke(createBrowserTools({ ...config, chromeEndpoint: endpoint }), 'screen_list'),
       ).rejects.toThrow();
+    }
   });
 
   it('rejects HTTP redirects and bounded oversized metadata without following remote URLs', async () => {
@@ -634,8 +670,14 @@ const credentialFillTests = () => {
     const { state, config } = fakeChrome();
     const tools = createBrowserTools({ ...config, workspace: await credentials() });
 
-    for (const name of ['screen_click', 'screen_type', 'screen_fill_credential', 'screen_navigate'])
+    for (const name of [
+      'screen_click',
+      'screen_type',
+      'screen_fill_credential',
+      'screen_navigate',
+    ]) {
       expect(tools.find((tool) => tool.name === name)?.executionMode).toBe('sequential');
+    }
 
     state.url = 'http://app.localhost:5173/login';
     state.type = 'password';
@@ -669,7 +711,7 @@ const credentialFileTests = () => {
     cleanup.push(() => rm(linkRoot, { force: true, recursive: true }));
     await symlink(join(root, '.env.agent.local'), join(linkRoot, '.env.agent.local'));
 
-    const bigRoot = await credentials('ADMIN_PASSWORD=' + 'x'.repeat(65537));
+    const bigRoot = await credentials('ADMIN_PASSWORD=' + 'x'.repeat(65_537));
     const missingRoot = await mkdtemp(join(tmpdir(), 'visor-browser-missing-'));
 
     cleanup.push(() => rm(missingRoot, { force: true, recursive: true }));
@@ -731,7 +773,7 @@ const scopeAndRedactionTests = () => {
 
   it('omits editable descendants and reflected values, and redacts escaped credentials before truncation/serialization', async () => {
     const { state, config } = fakeChrome();
-    const secret = 'private-"quote\\backslash-' + 'x'.repeat(350);
+    const secret = String.raw`private-"quote\backslash-` + 'x'.repeat(350);
     const workspace = await credentials(`ADMIN_PASSWORD='${secret}'\n`);
     const tools = createBrowserTools({ ...config, workspace });
     const initial = JSON.stringify(await invoke(tools, 'screen_snapshot', { screen: 'page1' }));
@@ -794,7 +836,7 @@ const boundsTests = () => {
     await expect(invoke(tools, 'screen_click', { screen: 'page1', node: 'e400' })).rejects.toThrow(
       'Stale',
     );
-    state.extraAxNodes = 60001;
+    state.extraAxNodes = 60_001;
     await expect(snapshot(tools)).rejects.toThrow();
   });
 
@@ -847,14 +889,19 @@ const cdpFailureTests = () => {
     it(`bounds ${failure} CDP responses and closes the socket`, async () => {
       const { state, tools } = fakeChrome();
 
-      if (failure === 'abort') state.silent = true;
-      else state[failure] = true;
+      if (failure === 'abort') {
+        state.silent = true;
+      } else {
+        state[failure] = true;
+      }
 
       const controller = new AbortController();
       const pending = snapshotWithSignal(tools, controller.signal);
 
       if (failure === 'abort') {
-        while (!state.active) await delay(2);
+        while (!state.active) {
+          await delay(2);
+        }
 
         controller.abort();
       }
@@ -909,7 +956,7 @@ const clearFailureTests = () => {
   it('says a page has too many elements to snapshot, and what to use instead', async () => {
     const { state, tools } = fakeChrome();
 
-    state.extraAxNodes = 60001;
+    state.extraAxNodes = 60_001;
     await expect(snapshot(tools)).rejects.toThrow('screen_screenshot');
   });
 
@@ -958,18 +1005,17 @@ const clearFailureTests = () => {
         node: await snapshot(tools),
         text: 'typed-private-text',
         key: 'ADMIN_PASSWORD',
-      }).then(
-        () => '',
-        (error: unknown) => String(error),
-      );
+      }).then(() => '', String);
 
       expect(failure, reason).toContain(reason);
 
-      for (const hidden of ['typed-private', 'fake-private', 'page-private', 'query-private'])
+      for (const hidden of ['typed-private', 'fake-private', 'page-private', 'query-private']) {
         expect(failure, reason).not.toContain(hidden);
+      }
 
-      if (reason !== 'screen_fill_credential' && reason !== 'local page')
+      if (reason !== 'screen_fill_credential' && reason !== 'local page') {
         expect(failure, reason).not.toContain('screen_fill_credential');
+      }
 
       expect(state.value).toBe('');
       expect(state.clicks).toBe(0);
@@ -1059,8 +1105,9 @@ const screenshotTests = () => {
       { type: 'image', mimeType: 'image/png', data: PNG },
     ]);
 
-    for (const pageId of ['remote', 'other'])
+    for (const pageId of ['remote', 'other']) {
       await expect(screenshot(tools, pageId)).rejects.toThrow('not found');
+    }
 
     const owned = { list: async () => new Set(['other']), open: async () => 'other' };
 
@@ -1225,7 +1272,7 @@ const deviceTests = () => {
     const { asked, devices } = fakeDevices();
     const tools = createBrowserTools(config, undefined, [], devices);
 
-    for (const name of ['screen_snapshot', 'screen_navigate', 'screen_fill_credential'])
+    for (const name of ['screen_snapshot', 'screen_navigate', 'screen_fill_credential']) {
       await expect(
         invoke(tools, name, {
           screen: 'device:SIM-1',
@@ -1234,15 +1281,17 @@ const deviceTests = () => {
           key: 'ADMIN_EMAIL',
         }),
       ).rejects.toThrow('browser pages');
+    }
 
     for (const [name, args] of [
       ['screen_swipe', { fromX: 0, fromY: 0, toX: 0, toY: 0 }],
       ['screen_press', { button: 'home' }],
       ['screen_boot', {}],
-    ] as const)
+    ] as const) {
       await expect(invoke(tools, name, { screen: 'page:page1', ...args })).rejects.toThrow(
         'works on devices',
       );
+    }
 
     await expect(
       invoke(tools, 'screen_click', { screen: 'page:page1', x: 1, y: 1 }),

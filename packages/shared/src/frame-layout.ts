@@ -4,12 +4,8 @@ import {
   FRAME_IDLE_KINDS,
   FRAME_LIMITS,
   FRAME_PANEL,
-  type FrameCard,
-  type FrameCardKind,
-  type FrameLayout,
-  type FramePage,
-  type FrameScreen,
 } from './frame';
+import type { FrameCard, FrameCardKind, FrameLayout, FramePage, FrameScreen } from './frame';
 
 type Size = { w: number; h: number };
 
@@ -58,9 +54,11 @@ export const clampCard = <T extends Box>(card: T, top: number): T => {
 };
 
 export const findSpot = (cards: readonly Box[], { w, h }: Size, top: number) => {
-  for (let y = top; y + h <= FRAME_GRID.rows; y++)
-    for (let x = 0; x + w <= FRAME_GRID.columns; x++)
+  for (let y = top; y + h <= FRAME_GRID.rows; y++) {
+    for (let x = 0; x + w <= FRAME_GRID.columns; x++) {
       if (!cards.some((card) => overlaps(card, { x, y, w, h }))) return { x, y };
+    }
+  }
 
   return undefined;
 };
@@ -102,8 +100,9 @@ export const tidyCards = (
       kept.some(
         (other) => other.id === card.id || sameContent(other, placed) || overlaps(other, placed),
       )
-    )
+    ) {
       continue;
+    }
 
     kept.push(placed);
   }
@@ -199,8 +198,9 @@ export const packEntityCards = (
 
     const spot = fits && findSpot(cards, fits, firstRow(false));
 
-    if (fits && spot)
+    if (fits && spot) {
       cards.push({ id: entity.slice(0, 64), kind: 'entity', entity, ...spot, ...fits });
+    }
   }
 
   return cards.slice(existing.length);
@@ -215,16 +215,18 @@ export const packCards = <T extends Box>(
   const pages: T[][] = [[]];
 
   const spotOn = (placed: readonly Box[], { w, h }: Size) => {
-    for (let y = top; y + h <= top + rows; y++)
-      for (let x = 0; x + w <= columns; x++)
+    for (let y = top; y + h <= top + rows; y++) {
+      for (let x = 0; x + w <= columns; x++) {
         if (!placed.some((card) => overlaps(card, { x, y, w, h }))) return { x, y };
+      }
+    }
 
     return undefined;
   };
 
   for (const card of cards) {
     const size = { w: Math.min(card.w, columns), h: Math.min(card.h, rows) };
-    const page = pages[pages.length - 1];
+    const page = pages.at(-1);
     const spot = page && spotOn(page, size);
 
     if (page && spot) page.push({ ...card, ...size, ...spot });

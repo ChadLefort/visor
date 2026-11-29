@@ -3,12 +3,8 @@ import { randomUUID } from 'node:crypto';
 import type { TaskId, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import { nextRun } from '@visor/shared/cron-schedule';
-import {
-  type CronEdit,
-  type CronEnabled,
-  type CronInput,
-  CronInputSchema,
-} from '@visor/shared/crons';
+import { CronInputSchema } from '@visor/shared/crons';
+import type { CronEdit, CronEnabled, CronInput } from '@visor/shared/crons';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 
@@ -21,16 +17,10 @@ import type { FeatureContext } from '~/server/runtime/feature-context';
 import { startBackgroundTask } from '~/server/runtime/harness';
 import { reviveCutOff } from '~/server/runtime/revive';
 
-import {
-  CronsDoc,
-  hasCronContext,
-  publicCron,
-  recordRun,
-  requireCron,
-  runChat,
-  type StoredCron,
-} from './documents';
-import { type CronTask, type CronTaskDependencies, type StartCronChat, startRun } from './task';
+import { CronsDoc, hasCronContext, publicCron, recordRun, requireCron, runChat } from './documents';
+import type { StoredCron } from './documents';
+import { startRun } from './task';
+import type { CronTask, CronTaskDependencies, StartCronChat } from './task';
 
 const logger = getLogger(['visor', 'crons', 'actions']);
 
@@ -68,11 +58,12 @@ const requireSandboxCron = (
 };
 
 const checkProject = async (options: CronActionOptions, input: CronInput) => {
-  if (input.project)
+  if (input.project) {
     requireProject(
       await projectFolders(options.harness(), options.root(), options.context),
       input.project,
     );
+  }
 };
 
 // Each change gets a fresh task for its revision; the one it replaces is aborted after commit.
@@ -99,13 +90,14 @@ const schedule = async (options: CronActionOptions, tx: Tx, cron: StoredCron) =>
 };
 
 const retire = async (options: CronActionOptions, task: TaskId | undefined) => {
-  if (task)
+  if (task) {
     await options
       .harness()
       .abortTask(task, options.context)
       .catch(() => {
         logger.warning('The cron task could not be cancelled.');
       });
+  }
 };
 
 const change = async (
@@ -183,11 +175,13 @@ const editCron = async (
     requireSandboxCron({ ...cron, sandboxed: input.sandboxed }, caller);
 
     // A continued chat keeps the project and sandbox it started with, so the next run starts anew.
-    if (cron.project !== input.project || Boolean(cron.sandboxed) !== Boolean(input.sandboxed))
+    if (cron.project !== input.project || Boolean(cron.sandboxed) !== Boolean(input.sandboxed)) {
       delete cron.last;
+    }
 
-    for (const key of Object.keys(CronInputSchema.shape))
+    for (const key of Object.keys(CronInputSchema.shape)) {
       if (!(key in input)) Reflect.deleteProperty(cron, key);
+    }
 
     Object.assign(cron, input);
   });
@@ -229,11 +223,12 @@ const deleteCron = async (options: CronActionOptions, id: string, caller?: CronC
     const cron = requireCron(crons[id]);
 
     // What a sandboxed conversation couldn't have made or run, it can't take away either.
-    if (caller?.sandboxed && (!cron.sandboxed || hasCronContext(cron.context)))
+    if (caller?.sandboxed && (!cron.sandboxed || hasCronContext(cron.context))) {
       throw new WorkflowControlError(
         'invalid-request',
         'Sandboxed conversations can delete only sandboxed crons without linked private context.',
       );
+    }
 
     delete crons[id];
 
@@ -250,8 +245,9 @@ const reviveCrons = async (options: CronActionOptions) => {
 
   await root.commit(async (tx) => {
     for (const cron of Object.values((await tx.doc(CronsDoc, root.id)).crons)) {
-      if (cron.enabled && nextRun(cron.schedule, cron.timeZone, new Date(options.now())))
+      if (cron.enabled && nextRun(cron.schedule, cron.timeZone, new Date(options.now()))) {
         await reviveCutOff(tx, cron.task, () => schedule(options, tx, cron));
+      }
     }
   }, options.context);
 };

@@ -8,14 +8,8 @@ import { buildApp, root } from './build';
 import { startDemo } from './demo';
 import { withSignalCleanup } from './process';
 import { seeded, settle } from './server';
-import {
-  type Box,
-  largestMove,
-  measurePages,
-  outOfPlace,
-  type PageShift,
-  screenshotPath,
-} from './shift';
+import { largestMove, measurePages, outOfPlace, screenshotPath } from './shift';
+import type { Box, PageShift } from './shift';
 import { SHIFT_PAGES, SIZES, VISITS } from './shift-pages';
 
 const USAGE = `Usage: bun run bench:shift [--origin url] [--out dir] [--pages names] [--sizes names] [--visits names]
@@ -166,7 +160,7 @@ const audit = async (origin: string, flags: ReturnType<typeof parseFlags>) => {
   console.log(join(flags.out, 'shift.md'));
 };
 
-if (import.meta.main)
+if (import.meta.main) {
   await withSignalCleanup(async () => {
     const flags = parseFlags(process.argv.slice(2));
 
@@ -194,3 +188,4 @@ if (import.meta.main)
     console.error(`bench:shift: ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 2;
   });
+}

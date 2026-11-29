@@ -59,8 +59,9 @@ const heldBackend = () => {
     if (found && request.method === 'POST') {
       const { enabled } = (await request.json()) as { enabled: boolean };
 
-      if ((await hold(`${enabled ? 'on' : 'off'} ${found.name}`)) === 'fail')
+      if ((await hold(`${enabled ? 'on' : 'off'} ${found.name}`)) === 'fail') {
         return Response.json({ error: 'The schedule could not be saved.' }, { status: 500 });
+      }
 
       found.enabled = enabled;
 
@@ -70,8 +71,9 @@ const heldBackend = () => {
       return Response.json(found);
     }
 
-    if (pathname.startsWith('/api/'))
+    if (pathname.startsWith('/api/')) {
       return Response.json({ error: 'Unexpected fixture request' }, { status: 404 });
+    }
 
     return undefined;
   };

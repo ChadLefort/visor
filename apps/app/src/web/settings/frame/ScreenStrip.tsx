@@ -1,10 +1,5 @@
-import {
-  FRAME_IDLE_AFTER_DEFAULT,
-  FRAME_PAGES_MAX,
-  type FrameLayout,
-  type FrameNight,
-  type FrameScreen,
-} from '@visor/shared/frame';
+import { FRAME_IDLE_AFTER_DEFAULT, FRAME_PAGES_MAX } from '@visor/shared/frame';
+import type { FrameLayout, FrameNight, FrameScreen } from '@visor/shared/frame';
 import { Button } from '@visor/ui/controls';
 import { GripVertical, Image, Moon, Plus } from 'lucide-react';
 import type { FC, ReactNode } from 'react';

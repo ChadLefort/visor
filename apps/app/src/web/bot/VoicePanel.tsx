@@ -4,7 +4,8 @@ import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Bone, skeleton } from '@visor/ui/Skeleton';
 import { AudioLines, ChevronDown } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import {
   Label,
   ListBox,
@@ -31,12 +32,13 @@ const Preview: FC<{ voice: VoiceInfo }> = ({ voice }) => {
 
   if (spoken.error) return <p className="bot-muted">{errorText(spoken.error)}</p>;
 
-  if (!spoken.data)
+  if (!spoken.data) {
     return (
       <p className="bot-muted" role="status">
         {voice.installed ? 'Warming up…' : `Downloading ${voice.name}…`}
       </p>
     );
+  }
 
   return <VoicePlayer clip={spoken.data} label={`${voice.name} sample`} autoPlay />;
 };

@@ -1,21 +1,13 @@
-import { type QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
-import { type Session } from '@visor/shared/auth';
-import {
-  type AgentStatus,
-  type ConversationSnapshot,
-  type ModelCatalog,
-  ModelCatalogSchema,
-} from '@visor/shared/conversation';
+import { queryOptions, useQuery } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
+import type { Session } from '@visor/shared/auth';
+import { ModelCatalogSchema } from '@visor/shared/conversation';
+import type { AgentStatus, ConversationSnapshot, ModelCatalog } from '@visor/shared/conversation';
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
 import { settingsForModel } from '@visor/shared/models/model-settings';
 import { selectModelUsage } from '@visor/shared/models/provider-usage';
-import {
-  type ModelOption,
-  ModelOptionSchema,
-  modelReference,
-  type ThinkingLevel,
-  ThinkingLevelSchema,
-} from '@visor/shared/types';
+import { ModelOptionSchema, modelReference, ThinkingLevelSchema } from '@visor/shared/types';
+import type { ModelOption, ThinkingLevel } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import * as z from 'zod/mini';
@@ -172,7 +164,7 @@ const writeFavorites = async (client: QueryClient, favorites: readonly string[])
   // A read already on its way may predate the star, so those go first.
   await Promise.all(lists.map(({ queryKey }) => client.cancelQueries({ queryKey, exact: true })));
 
-  for (const { queryKey, catalog, preferences } of lists)
+  for (const { queryKey, catalog, preferences } of lists) {
     client.setQueryData<ModelCatalog>(queryKey, {
       ...catalog,
       preferences: {
@@ -186,6 +178,7 @@ const writeFavorites = async (client: QueryClient, favorites: readonly string[])
         ],
       },
     });
+  }
 };
 
 export const useModelFavorites = (

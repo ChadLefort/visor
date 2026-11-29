@@ -65,12 +65,12 @@ export const storePasswordHash = (
     const existing = credentials[0];
     const now = new Date();
 
-    if (existing)
+    if (existing) {
       tx.update(account)
         .set({ password: hash, updatedAt: now })
         .where(eq(account.id, existing.id))
         .run();
-    else
+    } else {
       tx.insert(account)
         .values({
           id: randomUUID(),
@@ -82,6 +82,7 @@ export const storePasswordHash = (
           updatedAt: now,
         })
         .run();
+    }
 
     storeChanged(store, change.at);
 

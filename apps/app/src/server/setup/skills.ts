@@ -69,13 +69,15 @@ export const installSkills = async (
       }),
   );
 
-  if (blocked.length)
+  if (blocked.length) {
     throw new Error(
       `Your skills folder already has ${blocked.sort().join(', ')}, which Visor can't read as a skill. Move it aside, then install again.`,
     );
+  }
 
-  if (copies.some((copy) => copy.status === 'rejected'))
+  if (copies.some((copy) => copy.status === 'rejected')) {
     throw new Error("Some skills couldn't be copied into your skills folder.");
+  }
 
   return checkSkills(folder, bundled);
 };

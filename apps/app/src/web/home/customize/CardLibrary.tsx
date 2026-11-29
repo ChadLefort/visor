@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
-import { HOME_CARD_KINDS, type HomeCardKind } from '@visor/shared/home-cards';
+import { HOME_CARD_KINDS } from '@visor/shared/home-cards';
+import type { HomeCardKind } from '@visor/shared/home-cards';
 import { Plus } from 'lucide-react';
 import type { FC } from 'react';
 import { GridList, GridListItem, useDragAndDrop } from 'react-aria-components';

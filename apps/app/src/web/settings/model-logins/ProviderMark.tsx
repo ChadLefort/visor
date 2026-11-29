@@ -1,4 +1,5 @@
-import { IMAGE_LOGIN, type ModelProvider } from '@visor/shared/setup';
+import { IMAGE_LOGIN } from '@visor/shared/setup';
+import type { ModelProvider } from '@visor/shared/setup';
 import { hasProviderMark, providerColor, ProviderIcon } from '@visor/ui/BrandIcons';
 import type { CSSProperties, FC } from 'react';
 

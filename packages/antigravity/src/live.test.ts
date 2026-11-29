@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { createLiveSessions, type LiveSession } from './live';
+import { createLiveSessions } from './live';
+import type { LiveSession } from './live';
 
 const session = (generation: string) => {
   const state = { closed: false };

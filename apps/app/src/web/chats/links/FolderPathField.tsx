@@ -4,7 +4,8 @@ import type { FolderSuggestion } from '@visor/shared/folders';
 import { keepDeleteKeys } from '@visor/ui/autocomplete-keys';
 import { Input } from '@visor/ui/controls';
 import { Folder } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Autocomplete, Menu, MenuItem, SearchField, Text } from 'react-aria-components';
 
 import { folderSuggestionsOptions } from './folders';

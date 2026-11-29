@@ -47,11 +47,12 @@ export const startDemoSite = () =>
     fetch: (request) => {
       const { pathname } = new URL(request.url);
 
-      if (pathname === '/login')
+      if (pathname === '/login') {
         return page(
           'Log on',
           '<form class="card"><h1>Log on</h1><p>Welcome back to Test Chambers.</p><label>Email <input type="email" name="email" autocomplete="username"></label><label>Password <input type="password" name="password" autocomplete="current-password"></label><button type="submit">Log on</button></form>',
         );
+      }
 
       if (pathname === '/chambers') return page('Chamber status · Test Chambers', CHAMBERS);
 

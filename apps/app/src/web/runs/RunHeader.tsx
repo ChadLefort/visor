@@ -1,10 +1,5 @@
-import {
-  hasStages,
-  isChat,
-  supportsRepository,
-  type Ticket,
-  TICKET_KINDS,
-} from '@visor/shared/types';
+import { hasStages, isChat, supportsRepository, TICKET_KINDS } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import { ChevronDown, Heading, Ticket as TicketIcon } from 'lucide-react';
 import { Button } from 'react-aria-components';
 

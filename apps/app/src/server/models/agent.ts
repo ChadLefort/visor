@@ -1,17 +1,15 @@
 import type { Api, Message, Model } from '@earendil-works/pi-ai';
-import { getSupportedThinkingLevels, type Models } from '@earendil-works/pi-ai/models';
+import { getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
+import type { Models } from '@earendil-works/pi-ai/models';
 import { getCurrentSystemPrompt, getCurrentTools } from '@earendil-works/pi-ai/utils/transcript';
 import { calculateContextTokens, estimateTokens } from '@earendil-works/pi-coding-agent';
-import {
-  AgentDoc,
-  type ContextView,
-  type ConversationId,
-  type Tx,
-} from '@earendil-works/pi-durable';
+import { AgentDoc } from '@earendil-works/pi-durable';
+import type { ContextView, ConversationId, Tx } from '@earendil-works/pi-durable';
 import type { AgentStatus } from '@visor/shared/conversation';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { parseRequest } from '@visor/shared/responses';
-import { AgentSettingsSchema, type ModelOption } from '@visor/shared/types';
+import { AgentSettingsSchema } from '@visor/shared/types';
+import type { ModelOption } from '@visor/shared/types';
 
 import { FastDoc, supportsFast } from './fast-mode';
 import type { ProviderUsageSelection } from './usage/provider-usage';

@@ -57,7 +57,11 @@ const fakePage = ({ click = true } = {}) => {
 
         socket.send(JSON.stringify({ id: message.id, result: results[message.method] ?? {} }));
 
-        if (click && message.method === 'Overlay.setInspectMode' && message.params?.mode !== 'none')
+        if (
+          click &&
+          message.method === 'Overlay.setInspectMode' &&
+          message.params?.mode !== 'none'
+        ) {
           setTimeout(() => {
             socket.send(
               JSON.stringify({
@@ -66,6 +70,7 @@ const fakePage = ({ click = true } = {}) => {
               }),
             );
           }, 10);
+        }
       },
     },
   });

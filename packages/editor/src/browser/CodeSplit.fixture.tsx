@@ -46,7 +46,9 @@ const FILES = [
 const client = new QueryClient();
 
 window.addEventListener('keydown', (event) => {
-  if (!event.defaultPrevented && runShortcut(event)) event.preventDefault();
+  if (!event.defaultPrevented && runShortcut(event)) {
+    event.preventDefault();
+  }
 });
 
 const editorHost = createTestEditorHost();
@@ -81,7 +83,9 @@ const App = () => {
   });
 
   useEffect(() => {
-    if (first.file) openTab(FOLDER, first.file);
+    if (first.file) {
+      openTab(FOLDER, first.file);
+    }
   }, [first.file]);
 
   const showFile = panes.showFile;
@@ -90,7 +94,9 @@ const App = () => {
     editorHost.navigation.connect({
       files: () => FILES,
       open: (path, line) => {
-        if (FILES.includes(path)) showFile(path, line);
+        if (FILES.includes(path)) {
+          showFile(path, line);
+        }
 
         return FILES.includes(path);
       },
@@ -128,8 +134,9 @@ const App = () => {
   );
 };
 
-const element = document.body.appendChild(document.createElement('main'));
+const element = document.createElement('main');
 
+document.body.append(element);
 element.style.cssText = 'display:flex;height:100vh';
 
 createRoot(element).render(

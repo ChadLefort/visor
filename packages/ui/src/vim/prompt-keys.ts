@@ -213,8 +213,9 @@ const resultKey = (state: PromptState, key: string, count: number | undefined) =
 
   const move = RESULT_MOVES[key];
 
-  if (move && (quiet || /^\d+$/.test(state.pending)))
+  if (move && (quiet || /^\d+$/.test(state.pending))) {
     return done(state, {}, { kind: 'move', motion: move, ...(count ? { count } : {}) });
+  }
 
   return undefined;
 };
@@ -226,8 +227,9 @@ const fieldKey = (state: PromptState, key: string) => {
 
   if ((quiet && key === 'Escape') || key === 'Enter') return { ...done(state, {}), claim: false };
 
-  if ((RESULT_MOVES[key] || key === 'q') && (quiet || /^\d+$/.test(state.pending)))
+  if ((RESULT_MOVES[key] || key === 'q') && (quiet || /^\d+$/.test(state.pending))) {
     return done(state, key === 'G' ? { cursor: firstNonBlank(state.text) } : {});
+  }
 
   return undefined;
 };
@@ -246,10 +248,11 @@ const normalKey = (state: PromptState, key: string, kind: PromptKind): PromptKey
 
   if (key === 'Escape') return done(state, {});
 
-  if (!operator && rest === 'gg')
+  if (!operator && rest === 'gg') {
     return kind === 'picker'
       ? done(state, {}, { kind: 'move', motion: 'first', ...(count ? { count } : {}) })
       : done(state, { cursor: firstNonBlank(state.text) });
+  }
 
   if (startsCommand(operator, rest)) return { state: { ...state, pending: typed }, claim: true };
 

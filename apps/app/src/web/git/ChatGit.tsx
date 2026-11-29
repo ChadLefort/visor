@@ -1,11 +1,13 @@
 import { commitScope } from '@visor/shared/diff-scopes';
-import { type DiffScope } from '@visor/shared/types';
+import type { DiffScope } from '@visor/shared/types';
 import { FolderGit2 } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import { DEFAULT_SCOPE } from '~/web/diff/scopes';
 
-import { ChatGitTab, type ChatGitView } from './ChatGitPanel';
+import { ChatGitTab } from './ChatGitPanel';
+import type { ChatGitView } from './ChatGitPanel';
 import { CompareWithWorkingTree } from './compare-context';
 import { GitEmpty } from './GitEmpty';
 import type { GitPanelTab } from './GitPanel';
@@ -24,12 +26,13 @@ export const ChatGit: FC<ChatGitProps> = ({ ticketKey, checkout, tab, onTab, dra
   const [scope, setScope] = useState<DiffScope>(DEFAULT_SCOPE);
   const [view, setView] = useState<ChatGitView>();
 
-  if (!checkout)
+  if (!checkout) {
     return (
       <GitEmpty icon={FolderGit2} title="No checkout yet">
         <p>Its changes and history show here once Visor makes its worktree.</p>
       </GitEmpty>
     );
+  }
 
   return (
     <>

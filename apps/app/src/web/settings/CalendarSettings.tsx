@@ -1,14 +1,12 @@
-import {
-  CALENDAR_SOURCES,
-  type CalendarInfo,
-  type CalendarStyle,
-} from '@visor/shared/calendar-sources';
+import { CALENDAR_SOURCES } from '@visor/shared/calendar-sources';
+import type { CalendarInfo, CalendarStyle } from '@visor/shared/calendar-sources';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Bone } from '@visor/ui/Skeleton';
 import { ChevronDown } from 'lucide-react';
-import { type FC, useId } from 'react';
+import { useId } from 'react';
+import type { FC } from 'react';
 import {
   Label,
   ListBox,

@@ -1,7 +1,9 @@
-import { parseTime, Time } from '@internationalized/date';
+import type { Time } from '@internationalized/date';
+import { parseTime } from '@internationalized/date';
 import type { FrameNight, FrameSettingsView } from '@visor/shared/frame';
 import { Moon } from 'lucide-react';
-import { type FC, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import type { FC } from 'react';
 import { mergeProps, useFocusRing, useSlider, useSliderThumb, VisuallyHidden } from 'react-aria';
 import { DateInput, DateSegment, TimeField } from 'react-aria-components';
 import { useSliderState } from 'react-stately';

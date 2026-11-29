@@ -4,7 +4,8 @@ import { chatTickets } from '@visor/shared/chats';
 import { ticketPulls } from '@visor/shared/dashboard';
 import type { PlanningEvent, PlanningTodo } from '@visor/shared/planning';
 import type { Ticket } from '@visor/shared/types';
-import { type ContextMenuSections, useContextMenu } from '@visor/ui/context-menu/ContextMenu';
+import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
+import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { IconButton } from '@visor/ui/controls';
 import {
   CalendarDays,
@@ -21,11 +22,13 @@ import { useDashboardPart } from '~/web/data/dashboard';
 import type { LinkChoice } from '~/web/link-picker/link-choice';
 import { LinkPicker, LinkSheet } from '~/web/link-picker/LinkPicker';
 import type { LinkSearchProps } from '~/web/link-picker/LinkSearch';
-import { type ChatPlanningLinks, useChatPlanningLinks } from '~/web/planning/chat-planning-links';
+import { useChatPlanningLinks } from '~/web/planning/chat-planning-links';
+import type { ChatPlanningLinks } from '~/web/planning/chat-planning-links';
 import { eventSearch } from '~/web/planning/event-search';
 import { useTodosWith } from '~/web/todos/data';
 
-import { type ChatLinkChanges, useChatLinkChanges } from './chat-links';
+import { useChatLinkChanges } from './chat-links';
+import type { ChatLinkChanges } from './chat-links';
 import { pullOf } from './link-targets';
 
 const openExternal = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
@@ -39,7 +42,7 @@ type HeaderLinkTarget =
 const useOpenItems = (target: HeaderLinkTarget): ContextMenuSections[number] => {
   const navigate = useNavigate();
 
-  if (target.kind === 'todo')
+  if (target.kind === 'todo') {
     return [
       {
         id: 'open',
@@ -48,8 +51,9 @@ const useOpenItems = (target: HeaderLinkTarget): ContextMenuSections[number] => 
         onAction: () => void navigate({ to: '/todos', search: { todo: target.item.id } }),
       },
     ];
+  }
 
-  if (target.kind === 'event')
+  if (target.kind === 'event') {
     return [
       {
         id: 'open',
@@ -58,8 +62,9 @@ const useOpenItems = (target: HeaderLinkTarget): ContextMenuSections[number] => 
         onAction: () => void navigate({ to: '/calendar', search: eventSearch(target.item) }),
       },
     ];
+  }
 
-  if (target.kind === 'ticket')
+  if (target.kind === 'ticket') {
     return [
       {
         id: 'open',
@@ -74,6 +79,7 @@ const useOpenItems = (target: HeaderLinkTarget): ContextMenuSections[number] => 
         onAction: () => target.url && openExternal(target.url),
       },
     ];
+  }
 
   const pull = pullOf(target.url);
 

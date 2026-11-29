@@ -4,9 +4,11 @@ import { MAX_UPLOAD_BODY_BYTES, UPLOAD_ID, UploadSchema } from '@visor/shared/up
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, jsonBody, paramOf } from '~/lib/http/middleware.server';
+import { jsonBody, paramOf } from '~/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 
-import { UPLOAD_ERROR, type Uploads } from './uploads';
+import { UPLOAD_ERROR } from './uploads';
+import type { Uploads } from './uploads';
 
 // Types a browser shows without running anything, like its PDF viewer or its player, which a
 // sandbox would block.

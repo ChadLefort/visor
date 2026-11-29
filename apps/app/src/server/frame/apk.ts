@@ -39,14 +39,14 @@ export type ApkSource = {
 
 const MANIFEST = 'AndroidManifest.xml';
 const MANIFEST_MAX_BYTES = 1024 * 1024;
-const EOCD = 0x06054b50;
-const CENTRAL = 0x02014b50;
-const LOCAL = 0x04034b50;
+const EOCD = 0x06_05_4b_50;
+const CENTRAL = 0x02_01_4b_50;
+const LOCAL = 0x04_03_4b_50;
 const EOCD_MIN = 22;
-const EOCD_SEARCH = EOCD_MIN + 0xffff;
+const EOCD_SEARCH = EOCD_MIN + 0xff_ff;
 const SIG_BLOCK_MAGIC = 'APK Sig Block 42';
-const SIGNATURE_V2 = 0x7109871a;
-const SIGNATURE_V3 = 0xf05368c0;
+const SIGNATURE_V2 = 0x71_09_87_1a;
+const SIGNATURE_V3 = 0xf0_53_68_c0;
 
 const view = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
@@ -61,8 +61,9 @@ class Reader {
   }
 
   private need(length: number) {
-    if (length < 0 || this.at + length > this.bytes.byteLength)
+    if (length < 0 || this.at + length > this.bytes.byteLength) {
       throw new ApkError('The APK is cut short or damaged.');
+    }
   }
 
   u8() {
@@ -174,16 +175,18 @@ const findEntry = (central: Uint8Array, name: string): Entry => {
 
     reader.at += extraLength + commentLength;
 
-    if (entryName.length === wanted.length && entryName.every((byte, i) => byte === wanted[i]))
+    if (entryName.length === wanted.length && entryName.every((byte, i) => byte === wanted[i])) {
       return { method, compressed, size, local };
+    }
   }
 
   throw new ApkError('That file isn’t an APK: it has no AndroidManifest.xml.');
 };
 
 const readEntry = async (source: ApkSource, entry: Entry) => {
-  if (entry.size > MANIFEST_MAX_BYTES || entry.compressed > MANIFEST_MAX_BYTES)
+  if (entry.size > MANIFEST_MAX_BYTES || entry.compressed > MANIFEST_MAX_BYTES) {
     throw new ApkError('The APK’s manifest is too large.');
+  }
 
   const header = new Reader(await source.read(entry.local, 30));
 
@@ -199,8 +202,9 @@ const readEntry = async (source: ApkSource, entry: Entry) => {
 
   if (entry.method === 0) return data;
 
-  if (entry.method !== 8)
+  if (entry.method !== 8) {
     throw new ApkError('The APK’s manifest is compressed in a way Android doesn’t use.');
+  }
 
   try {
     return new Uint8Array(inflateRawSync(data, { maxOutputLength: MANIFEST_MAX_BYTES }));
@@ -209,16 +213,16 @@ const readEntry = async (source: ApkSource, entry: Entry) => {
   }
 };
 
-const ANDROID_VERSION_CODE = 0x0101021b;
-const ANDROID_VERSION_NAME = 0x0101021c;
-const XML_STRING_POOL = 0x0001;
-const XML_RESOURCE_MAP = 0x0180;
-const XML_START_ELEMENT = 0x0102;
+const ANDROID_VERSION_CODE = 0x01_01_02_1b;
+const ANDROID_VERSION_NAME = 0x01_01_02_1c;
+const XML_STRING_POOL = 0x00_01;
+const XML_RESOURCE_MAP = 0x01_80;
+const XML_START_ELEMENT = 0x01_02;
 const TYPE_STRING = 0x03;
 const TYPE_INT_DEC = 0x10;
 const TYPE_INT_HEX = 0x11;
 const UTF8_FLAG = 1 << 8;
-const NO_INDEX = 0xffffffff;
+const NO_INDEX = 0xff_ff_ff_ff;
 
 /** A UTF-8 length: one byte, or two when the first's high bit is set. */
 const utf8Length = (reader: Reader) => {
@@ -253,7 +257,7 @@ const stringPool = (chunk: Uint8Array) => {
     }
 
     const first = at.u16();
-    const length = first & 0x8000 ? ((first & 0x7fff) << 16) | at.u16() : first;
+    const length = first & 0x80_00 ? ((first & 0x7f_ff) << 16) | at.u16() : first;
 
     return new TextDecoder('utf-16le').decode(at.take(length * 2));
   };
@@ -270,7 +274,9 @@ type Attribute = {
 const manifestAttributes = (xml: Uint8Array) => {
   const reader = new Reader(xml);
 
-  if (reader.u16() !== 0x0003) throw new ApkError('The APK’s manifest isn’t Android’s binary XML.');
+  if (reader.u16() !== 0x00_03) {
+    throw new ApkError('The APK’s manifest isn’t Android’s binary XML.');
+  }
 
   reader.u16();
 
@@ -359,8 +365,9 @@ const readManifest = (xml: Uint8Array) => {
 
   if (!pkg) throw new ApkError('The APK’s manifest names no package.');
 
-  if (!code || (code.type !== TYPE_INT_DEC && code.type !== TYPE_INT_HEX) || code.data < 1)
+  if (!code || (code.type !== TYPE_INT_DEC && code.type !== TYPE_INT_HEX) || code.data < 1) {
     throw new ApkError('The APK’s manifest has no version code.');
+  }
 
   return {
     package: pkg,
@@ -388,13 +395,15 @@ const readSigner = async (source: ApkSource, centralOffset: number) => {
   const footer = new Reader(await source.read(centralOffset - 24, 24));
   const blockSize = footer.u64();
 
-  if (new TextDecoder('latin1').decode(footer.take(16)) !== SIG_BLOCK_MAGIC)
+  if (new TextDecoder('latin1').decode(footer.take(16)) !== SIG_BLOCK_MAGIC) {
     throw new ApkError('The APK isn’t signed with APK Signature Scheme v2.');
+  }
 
   const start = centralOffset - blockSize - 8;
 
-  if (blockSize < 32 || start < 0 || blockSize > MANIFEST_MAX_BYTES * 4)
+  if (blockSize < 32 || start < 0 || blockSize > MANIFEST_MAX_BYTES * 4) {
     throw new ApkError('The APK’s signing block is damaged.');
+  }
 
   const pairs = new Reader(await source.read(start + 8, blockSize - 24));
   let v3: Reader | undefined;
@@ -442,8 +451,9 @@ export const apkFile = (path: string): ApkSource => {
 export const apkBytes = (bytes: Uint8Array): ApkSource => ({
   size: bytes.byteLength,
   read: async (offset, length) => {
-    if (offset < 0 || offset + length > bytes.byteLength)
+    if (offset < 0 || offset + length > bytes.byteLength) {
       throw new ApkError('The APK is cut short.');
+    }
 
     return bytes.subarray(offset, offset + length);
   },

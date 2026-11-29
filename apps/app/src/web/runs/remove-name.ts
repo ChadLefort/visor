@@ -1,5 +1,6 @@
 import { isTicketKey } from '@visor/shared/tasks/local-tasks';
-import { isChat, type Ticket } from '@visor/shared/types';
+import { isChat } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 
 const TITLE_LIMIT = 60;
 

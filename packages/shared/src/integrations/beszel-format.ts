@@ -1,5 +1,6 @@
 import { amount, BYTE_UNITS, formatBytes, unitFor } from '../bytes';
-import { DISK_FULL_PERCENT, DISK_WARN_PERCENT, type ServerSystem } from './beszel-system';
+import { DISK_FULL_PERCENT, DISK_WARN_PERCENT } from './beszel-system';
+import type { ServerSystem } from './beszel-system';
 
 export const formatUsage = ({ used, total }: { used: number; total: number }) => {
   const unit = unitFor(total);

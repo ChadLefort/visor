@@ -3,11 +3,11 @@ import {
   PULL_REVIEWS,
   pullConflicts,
   pullIconStage,
-  type PullLike,
   pullStage,
   pullState,
   pullStatusLabel,
 } from '@visor/shared/github-stage';
+import type { PullLike } from '@visor/shared/github-stage';
 import { Layers } from 'lucide-react';
 import type { CSSProperties, FC } from 'react';
 

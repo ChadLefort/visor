@@ -1,7 +1,8 @@
 import { usePatchState } from '@visor/cli-shared/hooks/usePatchState';
 import { useMemo } from 'react';
 
-import { initialPackageUpgradeState, type PackageUpgradeState, type Step } from './types';
+import { initialPackageUpgradeState } from './types';
+import type { PackageUpgradeState, Step } from './types';
 
 export const usePackageUpgradeStore = () => {
   const [{ step, state }, update] = usePatchState({

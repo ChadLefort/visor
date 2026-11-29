@@ -1,13 +1,14 @@
-import {
-  FRAME_IDLE_KINDS,
-  type FrameCard,
-  type FrameCardKind,
-  type FrameEntityCatalog,
-  type FrameEntityOption,
+import { FRAME_IDLE_KINDS } from '@visor/shared/frame';
+import type {
+  FrameCard,
+  FrameCardKind,
+  FrameEntityCatalog,
+  FrameEntityOption,
 } from '@visor/shared/frame';
 import { Input } from '@visor/ui/controls';
 import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import {
   Button,
   GridList,
@@ -52,13 +53,13 @@ type PanelProps = {
   onPick: (id: string) => void;
 };
 
-const SERVER_KINDS: readonly FrameCardKind[] = ['server', 'containers'];
+const SERVER_KINDS: ReadonlySet<FrameCardKind> = new Set(['server', 'containers']);
 
 const Cards: FC<PanelProps> = ({ idle, servers, onAdd }) => {
   const kinds: readonly string[] = FRAME_IDLE_KINDS;
 
   const items = LIBRARY.filter(
-    ({ kind }) => (!idle || kinds.includes(kind)) && (servers || !SERVER_KINDS.includes(kind)),
+    ({ kind }) => (!idle || kinds.includes(kind)) && (servers || !SERVER_KINDS.has(kind)),
   );
 
   const { dragAndDropHooks } = useDragAndDrop({
@@ -76,7 +77,9 @@ const Cards: FC<PanelProps> = ({ idle, servers, onAdd }) => {
         onAction={(key) => {
           const item = items.find(({ kind }) => kind === key);
 
-          if (item) onAdd({ kind: item.kind });
+          if (item) {
+            onAdd({ kind: item.kind });
+          }
         }}
         dragAndDropHooks={dragAndDropHooks}
       >
@@ -226,10 +229,11 @@ const Devices: FC<PanelProps> = ({ title, placed: onTab, catalog, onAdd, onPick 
     name: KINDS[id].label,
   }));
 
-  if (!catalog?.connected)
+  if (!catalog?.connected) {
     return (
       <p className="se-note">Connect Home Assistant under Bot, Connectors to add its devices.</p>
     );
+  }
 
   return (
     <>
@@ -245,11 +249,15 @@ const Devices: FC<PanelProps> = ({ title, placed: onTab, catalog, onAdd, onPick 
           const id = String(key);
           const card = placed.get(id);
 
-          if (card) return onPick(card);
+          if (card) {
+            return onPick(card);
+          }
 
           const option = catalog.entities.find((item) => item.id === id);
 
-          if (option) onAdd({ kind: option.kind === 'camera' ? 'camera' : 'entity', entity: id });
+          if (option) {
+            onAdd({ kind: option.kind === 'camera' ? 'camera' : 'entity', entity: id });
+          }
         }}
         renderEmptyState={() => <p className="se-note">No devices match.</p>}
         data-vim-list
@@ -276,12 +284,13 @@ export const AddPanel: FC<PanelProps> = (props) => {
   const [source, setSource] = useState<'cards' | 'devices'>('cards');
   const shown = props.idle ? 'cards' : source;
 
-  if (props.screen === NIGHT_SCREEN)
+  if (props.screen === NIGHT_SCREEN) {
     return (
       <aside className="se-panel se-add-panel" aria-label="Night">
         <p className="se-note">Nothing goes on the night screen.</p>
       </aside>
     );
+  }
 
   return (
     <aside className="se-panel se-add-panel" aria-label={`Add to ${props.title}`}>

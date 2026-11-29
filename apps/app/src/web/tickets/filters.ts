@@ -1,15 +1,13 @@
 import { isArchived } from '@visor/shared/archive';
-import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
+import { conversationsOf } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
 import { priorityItems } from '@visor/shared/priority';
-import { needsOwner, type Ticket } from '@visor/shared/types';
+import { needsOwner } from '@visor/shared/types';
+import type { Ticket } from '@visor/shared/types';
 import type { ViewId } from '@visor/shared/views';
 
-import {
-  type LinkedOrchestratorRow,
-  runsUnder,
-  runsUnderLinked,
-  sidebarRows,
-} from '~/web/orchestration/fold';
+import { runsUnder, runsUnderLinked, sidebarRows } from '~/web/orchestration/fold';
+import type { LinkedOrchestratorRow } from '~/web/orchestration/fold';
 import type { FilterDef } from '~/web/shared/filters/filters';
 
 export const TICKET_FILTERS: FilterDef<Ticket>[] = [

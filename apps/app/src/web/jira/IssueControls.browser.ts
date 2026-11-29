@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 // Ordering, refusals beside other changes and the sidebar are in IssueControls.test.tsx; here is
 // what a move or an assignee shows on the page while Jira is still working.

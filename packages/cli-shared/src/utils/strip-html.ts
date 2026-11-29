@@ -21,5 +21,5 @@ export const stripHtml = (content: string): string => {
     })
     .join('');
 
-  return stripped.replace(/\n{3,}/g, '\n\n');
+  return stripped.replaceAll(/\n{3,}/g, '\n\n');
 };

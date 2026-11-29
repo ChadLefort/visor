@@ -1,6 +1,7 @@
 import { isMissing } from '@visor/shared/fs-errors';
 
-import { type Handle, openDirectory } from '~/server/files/access';
+import { openDirectory } from '~/server/files/access';
+import type { Handle } from '~/server/files/access';
 
 import { refuseIgnored } from './code-access';
 
@@ -70,9 +71,11 @@ export const findEmptyFolders = async (root: string, files: readonly string[]) =
 
   const holding = new Set(['']);
 
-  for (const file of files)
-    for (let folder = parentOf(file); !holding.has(folder); folder = parentOf(folder))
+  for (const file of files) {
+    for (let folder = parentOf(file); !holding.has(folder); folder = parentOf(folder)) {
       holding.add(folder);
+    }
+  }
 
   const read = await readAll(directory, [...holding], walk);
 

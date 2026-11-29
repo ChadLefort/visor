@@ -1,7 +1,8 @@
 import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
 import { loadConfig } from '~/server/runtime/config.fixture';
-import { type CountedApplication, openCountedApplication } from '~/server/work-count.fixture';
+import { openCountedApplication } from '~/server/work-count.fixture';
+import type { CountedApplication } from '~/server/work-count.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -30,11 +31,12 @@ const addTodos = async ({ request }: CountedApplication, count: number, done: bo
 
     const todo: Todo = JSON.parse(created.text);
 
-    if (done)
+    if (done) {
       expect(
         (await request('POST', `/api/todos/${todo.id}/complete`, { revision: todo.revision }))
           .status,
       ).toBe(200);
+    }
   }
 };
 

@@ -1,4 +1,5 @@
-import { type FC, type ReactNode, useId } from 'react';
+import { useId } from 'react';
+import type { FC, ReactNode } from 'react';
 
 type ConnectorSectionProps = {
   name: string;

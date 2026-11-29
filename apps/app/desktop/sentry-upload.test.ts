@@ -106,8 +106,9 @@ test('every source map goes, wherever it is, and the scripts stay', async () => 
     'assets/a.js',
     'assets/a.js.map',
     'assets/deep/b.css.map',
-  ])
+  ]) {
     await writeFile(join(folder, name), 'x');
+  }
 
   await removeSourceMaps(folder);
 

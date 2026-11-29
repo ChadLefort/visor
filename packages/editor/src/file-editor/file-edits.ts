@@ -1,7 +1,8 @@
 import type { CodeFile } from '@visor/shared/code/code';
 
 import { saveCodeFile } from '../queries';
-import { applyTextEdits, type FileEdits } from './text-edits';
+import { applyTextEdits } from './text-edits';
+import type { FileEdits } from './text-edits';
 
 export type OtherFiles = {
   read: (path: string) => Promise<CodeFile>;

@@ -1,4 +1,5 @@
-import { CLI_CAPABILITIES, type CliCapabilities, offers } from '@visor/shared/cli-capabilities';
+import { CLI_CAPABILITIES, offers } from '@visor/shared/cli-capabilities';
+import type { CliCapabilities } from '@visor/shared/cli-capabilities';
 import { savedBoard } from '@visor/shared/jira-boards';
 import { linkedProjectKeys } from '@visor/shared/jira-panel';
 import { WorkflowControlError } from '@visor/shared/responses';
@@ -16,8 +17,8 @@ import { createJiraBoards } from '~/server/jira/boards';
 import { createInProgressReader } from '~/server/jira/jira';
 import { createTicketFinder } from '~/server/jira/tickets';
 import { createRepositoryProvider } from '~/server/repositories/repositories';
-import { type ApplicationOptions } from '~/server/runtime/options';
-import { type ReadSettings } from '~/server/settings/repository';
+import type { ApplicationOptions } from '~/server/runtime/options';
+import type { ReadSettings } from '~/server/settings/repository';
 import { which } from '~/server/setup/search-path';
 
 export const createIntegrations = (
@@ -88,7 +89,7 @@ export const createIntegrations = (
         return linkedProjectKeys([board, ...jiraBoards]);
       },
       // Short, since a list of worktrees waits on it; a failure is remembered for a minute.
-      exists: async (key) => jiraView?.exists(key, AbortSignal.timeout(3_000)),
+      exists: async (key) => jiraView?.exists(key, AbortSignal.timeout(3000)),
     }),
   };
 };
@@ -101,8 +102,9 @@ export const createPanels = (
   settings: Parameters<typeof createJiraBoards>[0]['settings'],
 ) => {
   const jira = () => {
-    if (!jiraView)
+    if (!jiraView) {
       throw new WorkflowControlError('unavailable', 'Set JIRA_API_TOKEN to use the Jira view.');
+    }
 
     return jiraView;
   };

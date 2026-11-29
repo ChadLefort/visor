@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
-import { viewById, type ViewId } from '@visor/shared/views';
+import { viewById } from '@visor/shared/views';
+import type { ViewId } from '@visor/shared/views';
 import { Empty } from '@visor/ui/ui';
 import type { FC, ReactNode } from 'react';
 

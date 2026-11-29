@@ -1,4 +1,5 @@
-import { isFlagged, joinEntries, MAX_MEMORY_ENTRY, type MemoryEntry } from '@visor/shared/memory';
+import { isFlagged, joinEntries, MAX_MEMORY_ENTRY } from '@visor/shared/memory';
+import type { MemoryEntry } from '@visor/shared/memory';
 
 export const orderedEntries = (entries: readonly MemoryEntry[], flaggedOnly = false) => {
   const flagged = entries.filter((entry) => isFlagged(entry));
@@ -6,7 +7,7 @@ export const orderedEntries = (entries: readonly MemoryEntry[], flaggedOnly = fa
   return flaggedOnly ? flagged : [...flagged, ...entries.filter((entry) => !isFlagged(entry))];
 };
 
-export const cleanEntry = (text: string) => text.trim().replace(/\n\s*\n/g, '\n');
+export const cleanEntry = (text: string) => text.trim().replaceAll(/\n\s*\n/g, '\n');
 
 export const usedBy = (next: readonly string[]) => joinEntries([...next]).length;
 
@@ -15,13 +16,15 @@ export const entryProblem = (text: string, next: readonly string[], limit: numbe
 
   if (!entry) return 'Write the entry first.';
 
-  if (entry.length > MAX_MEMORY_ENTRY)
+  if (entry.length > MAX_MEMORY_ENTRY) {
     return `An entry holds up to ${MAX_MEMORY_ENTRY.toLocaleString()} characters.`;
+  }
 
   const used = usedBy(next);
 
-  if (used > limit)
+  if (used > limit) {
     return `That makes ${used.toLocaleString()} of ${limit.toLocaleString()} characters. Shorten it, or remove another entry first.`;
+  }
 
   return undefined;
 };

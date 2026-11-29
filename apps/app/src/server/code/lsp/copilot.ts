@@ -47,6 +47,24 @@ type CopilotOptions = {
   checkout?: (platform: string) => string | undefined;
 };
 
+const unpackServer = async (bytes: Uint8Array, folder: string, downloaded: string) => {
+  const part = join(folder, `.${randomUUID()}.part`);
+
+  try {
+    await new Bun.Archive(bytes).extract(part);
+    await chmod(join(part, 'package', BINARY), 0o755);
+    await rename(join(part, 'package'), dirname(downloaded));
+  } finally {
+    await rm(part, { recursive: true, force: true });
+  }
+
+  for (const entry of await readdir(folder)) {
+    if (entry !== COPILOT_SERVER.version) {
+      await rm(join(folder, entry), { recursive: true, force: true });
+    }
+  }
+};
+
 // A release leaves the server out for its size, and downloads it only when the owner asks.
 export const createCopilotServer = ({
   folder,
@@ -98,30 +116,19 @@ export const createCopilotServer = ({
 
     const bytes = await readBody(response);
 
-    if (integrityOf(bytes) !== expected)
+    if (integrityOf(bytes) !== expected) {
       throw new Error('The Copilot language server didn’t match its published checksum.');
-
-    const part = join(folder, `.${randomUUID()}.part`);
-
-    try {
-      await new Bun.Archive(bytes).extract(part);
-      // npm packs every package under `package/`, and doesn't promise the server's mode.
-      await chmod(join(part, 'package', BINARY), 0o755);
-      await rename(join(part, 'package'), dirname(downloaded));
-    } finally {
-      await rm(part, { recursive: true, force: true });
     }
 
-    for (const entry of await readdir(folder))
-      if (entry !== COPILOT_SERVER.version)
-        await rm(join(folder, entry), { recursive: true, force: true });
+    await unpackServer(bytes, folder, downloaded);
   };
 
   const install = () => {
     if (binary()) return Promise.resolve();
 
-    if (!integrity)
+    if (!integrity) {
       return Promise.reject(new Error('GitHub has no Copilot language server for this computer.'));
+    }
 
     installing ??= mkdir(folder, { recursive: true })
       .then(() => fetchAndUnpack(integrity))
@@ -144,8 +151,9 @@ export const createCopilotServer = ({
   };
 
   const remove = async () => {
-    if (installing)
+    if (installing) {
       throw new WorkflowControlError('unavailable', 'Wait for the download to finish.');
+    }
 
     failed = undefined;
     await rm(folder, { recursive: true, force: true });

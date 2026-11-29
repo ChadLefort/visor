@@ -1,15 +1,12 @@
-import {
-  checkVimMapping,
-  VIM_MAPPING_MODES,
-  type VimMapping,
-  type VimMappingMode,
-} from '@visor/shared/code/vim-mappings';
+import { checkVimMapping, VIM_MAPPING_MODES } from '@visor/shared/code/vim-mappings';
+import type { VimMapping, VimMappingMode } from '@visor/shared/code/vim-mappings';
 import { definition, parseKeybindings } from '@visor/shared/keybindings';
 import { Button, IconButton, Input } from '@visor/ui/controls';
 import { keyLabel } from '@visor/ui/keys/keymap';
 import { leaderKeysTaken } from '@visor/ui/keys/vim-leader';
 import { ChevronDown, X } from 'lucide-react';
-import { type FC, type KeyboardEvent, useState } from 'react';
+import { useState } from 'react';
+import type { FC, KeyboardEvent } from 'react';
 import {
   Label,
   ListBox,

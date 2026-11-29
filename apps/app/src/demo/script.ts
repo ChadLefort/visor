@@ -48,7 +48,7 @@ const quote = (message: Message) => {
   const skill = /^<skill name="([^"]+)"[\s\S]*?<\/skill>(?:\n\n([\s\S]*))?$/.exec(text);
 
   return (skill ? `/skill:${skill[1]} ${skill[2] ?? ''}` : text)
-    .replace(/\s+/g, ' ')
+    .replaceAll(/\s+/g, ' ')
     .trim()
     .slice(0, 160);
 };
@@ -588,7 +588,7 @@ const changelogSteps: Step[] = [
 
 const changelogDraft = (grouping: string) =>
   [
-    `Here is a first draft, going with "${grouping.replace(/\s+/g, ' ').slice(0, 80)}":`,
+    `Here is a first draft, going with "${grouping.replaceAll(/\s+/g, ' ').slice(0, 80)}":`,
     '',
     '### This week',
     '',
@@ -623,18 +623,20 @@ const chatReply = (scenarios: Scenario[], messages: Message[]) => {
   else if (slow) steps = slowChatSteps;
   else if (changelog) steps = changelogSteps;
 
-  if (changelog && !scenario && owners.length === 2 && last?.role === 'user')
+  if (changelog && !scenario && owners.length === 2 && last?.role === 'user') {
     return reply(
       changelogDraft(textOf(last)),
       fauxToolCall('suggest_replies', {
         replies: ['Make it shorter', 'Add a Fixes section', 'Looks good, ship it'],
       }),
     );
+  }
 
   const answered = messages.some((message) => message.role === 'assistant');
 
-  if (answered && results.length >= steps.length && last?.role === 'user')
+  if (answered && results.length >= steps.length && last?.role === 'user') {
     return reply(`Noted: "${quote(last)}".`);
+  }
 
   const next = steps[results.length];
 
@@ -709,12 +711,13 @@ const subagentReply = async (subagent: Subagent, assignment: string, messages: M
 const followUpReply = (stage: string, last: Message, since: Message[]) => {
   const quoted = quote(last);
 
-  if (lastReport(since) === 'completed')
+  if (lastReport(since) === 'completed') {
     return reply(
       hasImage(last)
         ? 'Got the mockup. It matches `designs/chambers-mobile.png`, which I already planned around: one column below 720px with chambers in test first. Approve the stage when you are ready.'
         : `Noted: "${quoted}". Approve the stage when you are ready.`,
     );
+  }
 
   return report(stage, {
     outcome: 'completed',
@@ -730,17 +733,19 @@ const stageReply = (scenarios: Scenario[], messages: Message[], start: number) =
   const since = messages.slice(start + 1);
   const results = since.filter((message): message is ToolResult => message.role === 'toolResult');
 
-  if (last?.role === 'user' && start < messages.length - 1)
+  if (last?.role === 'user' && start < messages.length - 1) {
     return followUpReply(stage, last, since);
+  }
 
   const failed = results.find((result) => result.isError);
 
-  if (failed)
+  if (failed) {
     return report(stage, {
       outcome: 'blocked',
       summary: `A tool failed during ${stage}.`,
       blockers: [textOf(failed).slice(0, 500)],
     });
+  }
 
   const steps = key
     ? (scenario?.steps?.[stage] ?? DEFAULT_STEPS[stage]?.(key) ?? [])
@@ -777,8 +782,9 @@ export const createDemoResponder = (scenarios: Scenario[]) => (transcript: Trans
   const messages = transcript.messages.filter((message) => message.role !== 'system');
   const last = messages.at(-1);
 
-  if (getCurrentSystemPrompt(transcript.messages) === COMMIT_MESSAGE_SYSTEM_PROMPT)
+  if (getCurrentSystemPrompt(transcript.messages) === COMMIT_MESSAGE_SYSTEM_PROMPT) {
     return reply(demoCommitMessage(last ? textOf(last) : ''));
+  }
 
   const assigned = messages.filter((message) => message.role === 'user').map(textOf);
   const commented = demoCommentReply(last, last ? textOf(last) : '');
@@ -791,14 +797,15 @@ export const createDemoResponder = (scenarios: Scenario[]) => (transcript: Trans
 
   if (subagent) return subagentReply(subagent[1], subagent[0], messages);
 
-  if (last?.role === 'toolResult' && last.toolName === 'stage_report' && !stageIn(last))
+  if (last?.role === 'toolResult' && last.toolName === 'stage_report' && !stageIn(last)) {
     return reply(
       last.isError ? `I could not report the stage: ${textOf(last)}` : 'Waiting for you.',
     );
+  }
 
   const start = messages.findLastIndex((message) => stageIn(message));
 
-  if (start === -1)
+  if (start === -1) {
     return (
       sideChatReply(
         assigned[0] ?? '',
@@ -806,6 +813,7 @@ export const createDemoResponder = (scenarios: Scenario[]) => (transcript: Trans
         assigned.length,
       ) ?? chatReply(scenarios, messages)
     );
+  }
 
   return stageReply(scenarios, messages, start);
 };

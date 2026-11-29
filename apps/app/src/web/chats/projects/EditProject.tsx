@@ -1,13 +1,11 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { defaultWorktreeFolder, type EditProjectDto } from '@visor/shared/projects';
+import { defaultWorktreeFolder } from '@visor/shared/projects';
+import type { EditProjectDto } from '@visor/shared/projects';
 import type { Project } from '@visor/shared/types';
-import {
-  DEFAULT_WORKFLOW_ID,
-  type WorkflowChoice,
-  workflowChoices,
-} from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW_ID, workflowChoices } from '@visor/shared/workflow-config';
+import type { WorkflowChoice } from '@visor/shared/workflow-config';
 import { call, errorText } from '@visor/ui/api';
 import { Button, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';

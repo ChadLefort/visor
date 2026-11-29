@@ -1,6 +1,7 @@
 import { useStore } from 'zustand';
 
-import { type CodeSplit, type PaneName, type SplitDirection, workspace } from '../workspace/store';
+import { workspace } from '../workspace/store';
+import type { CodeSplit, PaneName, SplitDirection } from '../workspace/store';
 
 export const codeSplit = (folder: string): CodeSplit | undefined =>
   workspace.getState().splits[folder];

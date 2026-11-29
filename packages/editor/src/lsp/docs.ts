@@ -1,6 +1,7 @@
 import type { EditorView } from '@codemirror/view';
 import { fromHtmlIsomorphic } from 'hast-util-from-html-isomorphic';
-import { sanitize, type Schema } from 'hast-util-sanitize';
+import { sanitize } from 'hast-util-sanitize';
+import type { Schema } from 'hast-util-sanitize';
 import { toHtml } from 'hast-util-to-html';
 
 import { colorCode } from '../file-editor/file-syntax';
@@ -39,8 +40,9 @@ type DocsNode = ReturnType<typeof sanitize>;
 const openOutside = (node: DocsNode) => {
   if (node.type !== 'root' && node.type !== 'element') return;
 
-  if (node.type === 'element' && node.tagName === 'a' && node.properties.href)
+  if (node.type === 'element' && node.tagName === 'a' && node.properties.href) {
     Object.assign(node.properties, { target: '_blank', rel: ['noopener', 'noreferrer'] });
+  }
 
   for (const child of node.children) openOutside(child);
 };

@@ -113,9 +113,10 @@ const router = createRouter({
 
 const container = document.getElementById('root');
 
-if (container)
+if (container) {
   createRoot(container).render(
     <PreferencesProvider>
       <RouterProvider router={router} />
     </PreferencesProvider>,
   );
+}

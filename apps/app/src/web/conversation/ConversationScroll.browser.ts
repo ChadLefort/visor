@@ -38,11 +38,13 @@ const readEarlier = (page: Page, start: (typeof READING_STARTS)[number]) =>
       view.dispatchEvent(new TouchEvent('touchmove', { touches: [touch(148)], bubbles: true }));
     }
 
-    if (how === 'wheel')
+    if (how === 'wheel') {
       view.dispatchEvent(new WheelEvent('wheel', { deltaY: -48, bubbles: true }));
+    }
 
-    if (how === 'arrow')
+    if (how === 'arrow') {
       view.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    }
 
     view.scrollTop -= 48;
     await new Promise((resolve) => requestAnimationFrame(resolve));

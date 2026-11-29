@@ -1,8 +1,10 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { GitRef, GitTarget } from '@visor/shared/git';
-import { Check, Cloud, GitBranch, type LucideIcon, Tag } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { Check, Cloud, GitBranch, Tag } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import {
   Collection,
   Header,

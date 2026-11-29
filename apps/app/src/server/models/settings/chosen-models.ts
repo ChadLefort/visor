@@ -1,4 +1,5 @@
-import { type ChosenModels, ChosenModelsSchema } from '@visor/shared/models/model-preferences';
+import { ChosenModelsSchema } from '@visor/shared/models/model-preferences';
+import type { ChosenModels } from '@visor/shared/models/model-preferences';
 import * as z from 'zod/mini';
 
 import type { OwnedStore } from '~/server/database/owned-store';

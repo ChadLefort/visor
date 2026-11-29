@@ -2,7 +2,8 @@ import type { FrameCard, FrameLayout, FrameScreen } from '@visor/shared/frame';
 import { FRAME_PAGES_MAX } from '@visor/shared/frame';
 import { Button } from '@visor/ui/controls';
 import { ChevronDown, GripVertical, Plus, Trash2 } from 'lucide-react';
-import { type FC, useId } from 'react';
+import { useId } from 'react';
+import type { FC } from 'react';
 import {
   Button as AriaButton,
   GridList,

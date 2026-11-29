@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 
-import { isRecord, type Raw, record, text } from '@visor/shared/json-shape';
+import { isRecord, record, text } from '@visor/shared/json-shape';
+import type { Raw } from '@visor/shared/json-shape';
 
 import {
   cleanUserText,
@@ -26,8 +27,8 @@ import {
   qualifyProviderModel,
   readLiveSettings,
   recordThinkingLevel,
-  type TranscriptParseState,
 } from './shared';
+import type { TranscriptParseState } from './shared';
 import type { ParsedTranscript, TranscriptAdapter, TranscriptEnrichContext } from './types';
 
 const piDir = (home: string) => join(home, '.pi', 'agent');

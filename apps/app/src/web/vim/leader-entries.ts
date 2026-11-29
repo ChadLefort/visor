@@ -1,13 +1,10 @@
-import {
-  type Chord,
-  chordLabel,
-  definition,
-  type KeyAction,
-  parseSequence,
-} from '@visor/shared/keybindings';
+import { chordLabel, definition, parseSequence } from '@visor/shared/keybindings';
+import type { Chord, KeyAction } from '@visor/shared/keybindings';
 import type { Command } from '@visor/ui/commands/registry';
-import { chordMatches, isMac, type KeyPress, keysFor } from '@visor/ui/keys/keymap';
-import { chainLook, type KeyLook, shortcutLook } from '@visor/ui/vim/key-looks';
+import { chordMatches, isMac, keysFor } from '@visor/ui/keys/keymap';
+import type { KeyPress } from '@visor/ui/keys/keymap';
+import { chainLook, shortcutLook } from '@visor/ui/vim/key-looks';
+import type { KeyLook } from '@visor/ui/vim/key-looks';
 
 import { LEADER, leaderCommand, offered } from './useLeaderKeys';
 
@@ -30,21 +27,24 @@ export const leaderEntries = (
 ): Entry[] => {
   const entries: Entry[] = [];
 
-  for (const action of LEADER.filter((item) => offered(item, commands)))
+  for (const action of LEADER.filter((item) => offered(item, commands))) {
     for (const chords of keysFor(action).map(parseSequence)) {
       if (!chords || chords.length <= pressed.length) continue;
 
-      if (!pressed.every((press, index) => chordMatches(chords[index] as Chord, press, mac)))
+      if (!pressed.every((press, index) => chordMatches(chords[index] as Chord, press, mac))) {
         continue;
+      }
 
       const key = chordLabel(chords[pressed.length] as Chord, mac);
       const { label, chain } = definition(action);
       const leads = chords.length > pressed.length + 1;
 
       if (!leads) entries.push({ action, key, label, look: entryLook(action, commands) });
-      else if (!entries.some((entry) => entry.key === key))
+      else if (!entries.some((entry) => entry.key === key)) {
         entries.push({ action, key, label: chain ?? label, look: chainLook(chain), leads: true });
+      }
     }
+  }
 
   return entries;
 };

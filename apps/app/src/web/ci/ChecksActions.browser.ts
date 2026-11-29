@@ -1,13 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
-import {
-  backendCaughtUp,
-  expect,
-  fakeBackend,
-  type OpenFixture,
-  test,
-} from '@visor/testing/browser.fixture';
+import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
-import { checksApi, type ChecksApiOptions, link } from './checks-api.fixture';
+import { checksApi, link } from './checks-api.fixture';
+import type { ChecksApiOptions } from './checks-api.fixture';
 
 // Phones, touch, the log editor, scrolling and layout need Chrome; the desktop checks' requests,
 // menus and navigation are in ChecksActions.test.tsx.
@@ -82,11 +78,13 @@ const openChecks = async (
 };
 
 const openJobMenu = async (page: Page) => {
-  if ((await page.locator('.checks-mobile-heading [aria-label="Job actions"]').count()) === 0)
+  if ((await page.locator('.checks-mobile-heading [aria-label="Job actions"]').count()) === 0) {
     return;
+  }
 
-  if ((await page.locator('.checks-job-menu').count()) === 0)
+  if ((await page.locator('.checks-job-menu').count()) === 0) {
     await press(page, page.locator('[aria-label="Job actions"]'));
+  }
 
   await holds(
     page,
@@ -295,8 +293,9 @@ for (const view of ['conversation', 'pr']) {
       expect(await rerunDisabled(page)).toBe(true);
 
       if (view === 'conversation') {
-        for (const mode of ['job', 'failed', 'all'])
+        for (const mode of ['job', 'failed', 'all']) {
           await tapDisabled(page, page.locator(`.checks-job-menu [data-key="${mode}"]`));
+        }
       } else {
         await tapDisabled(page, rerunButton(page));
       }

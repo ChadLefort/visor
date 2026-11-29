@@ -1,5 +1,4 @@
 import {
-  type CalendarDate,
   DateFormatter,
   parseAbsolute,
   parseDate,
@@ -7,23 +6,28 @@ import {
   startOfWeek,
   toCalendarDate,
 } from '@internationalized/date';
-import { type CalendarEvent, DEFAULT_REMINDER, type Reminder } from '@visor/shared/calendar';
-import {
-  type CalendarInfo,
-  calendarKey,
-  type CalendarSources,
-  type GoogleCalendarEvent,
-  type HomeCalendarEvent,
+import type { CalendarDate } from '@internationalized/date';
+import { DEFAULT_REMINDER } from '@visor/shared/calendar';
+import type { CalendarEvent, Reminder } from '@visor/shared/calendar';
+import { calendarKey } from '@visor/shared/calendar-sources';
+import type {
+  CalendarInfo,
+  CalendarSources,
+  GoogleCalendarEvent,
+  HomeCalendarEvent,
 } from '@visor/shared/calendar-sources';
 import { describeSchedule, nextRun } from '@visor/shared/cron-schedule';
-import { type Cron, MIN_INTERVAL_MINUTES } from '@visor/shared/crons';
-import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
+import { MIN_INTERVAL_MINUTES } from '@visor/shared/crons';
+import type { Cron } from '@visor/shared/crons';
+import { conversationsOf } from '@visor/shared/dashboard';
+import type { Dashboard } from '@visor/shared/dashboard';
 import type { Todo } from '@visor/shared/todo-list';
 import type { Ticket } from '@visor/shared/types';
 
 import { tryParse } from '~/web/shared/try-parse';
 
-import { type CalendarLook, calendarLook, type Readable } from './calendar-style';
+import { calendarLook } from './calendar-style';
+import type { CalendarLook, Readable } from './calendar-style';
 
 export type CalendarView = 'month' | 'week' | 'agenda';
 
@@ -208,7 +212,7 @@ const dueTodoItems = (todos: Todo[], zone: string): CalendarItem[] => {
   const items: CalendarItem[] = [];
 
   for (const todo of todos) {
-    if (todo.dueAt && !todo.completedAt)
+    if (todo.dueAt && !todo.completedAt) {
       items.push({
         id: todo.id,
         kind: 'todo',
@@ -217,6 +221,7 @@ const dueTodoItems = (todos: Todo[], zone: string): CalendarItem[] => {
         at: todo.dueAt,
         todo,
       });
+    }
   }
 
   return items;
@@ -269,9 +274,9 @@ const scheduledItems = (
       const [first] = times;
       const shared = { kind: 'run', title: cron.name, day: day.toString(), cron } as const;
 
-      if (first && times.length > RUNS_PER_DAY)
+      if (first && times.length > RUNS_PER_DAY) {
         items.push({ ...shared, id: `${cron.id}:${day}`, at: first, times });
-      else for (const at of times) items.push({ ...shared, id: `${cron.id}:${at}`, at });
+      } else for (const at of times) items.push({ ...shared, id: `${cron.id}:${at}`, at });
     }
   }
 
@@ -343,10 +348,11 @@ const FULL_DAY = new DateFormatter('en-US', {
 });
 
 export const periodLabel = (date: CalendarDate, view: CalendarView) => {
-  if (view === 'month')
+  if (view === 'month') {
     return new DateFormatter('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
       date.toDate('UTC'),
     );
+  }
 
   const { start } = calendarRange(date, view);
   const last = start.add({ days: 6 });
@@ -355,8 +361,9 @@ export const periodLabel = (date: CalendarDate, view: CalendarView) => {
 
   if (start.year !== last.year) return `${FULL_DAY.format(from)} to ${FULL_DAY.format(to)}`;
 
-  if (start.month !== last.month)
+  if (start.month !== last.month) {
     return `${MONTH_DAY.format(from)} to ${MONTH_DAY.format(to)}, ${last.year}`;
+  }
 
   return `${MONTH_DAY.format(from)} to ${last.day}, ${last.year}`;
 };

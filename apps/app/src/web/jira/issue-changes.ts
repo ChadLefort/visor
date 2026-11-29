@@ -1,11 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
-import {
-  type JiraIssue,
-  type JiraIssueDetail,
-  type JiraPerson,
-  JiraPersonSchema,
-  JiraStatusCategorySchema,
-} from '@visor/shared/jira-panel';
+import { JiraPersonSchema, JiraStatusCategorySchema } from '@visor/shared/jira-panel';
+import type { JiraIssue, JiraIssueDetail, JiraPerson } from '@visor/shared/jira-panel';
 import * as z from 'zod/mini';
 
 import { NEEDS_KEY } from '~/web/data/query-keys';

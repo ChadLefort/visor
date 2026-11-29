@@ -11,8 +11,9 @@ import { loadAgentCatalog, parseAgentDefinition, resolveAgentModel } from './age
 const directories: string[] = [];
 
 afterEach(async () => {
-  for (const directory of directories.splice(0))
+  for (const directory of directories.splice(0)) {
     await rm(directory, { recursive: true, force: true });
+  }
 });
 
 const temporary = async () => {
@@ -232,8 +233,9 @@ it('parses native settings and strictly resolves configured model/thinking witho
   ).rejects.toThrow('does not support');
   expect(parseAgentDefinition('Coder', '---\ntools: none\n---\nCode').tools).toEqual([]);
 
-  for (const field of ['enabled: yes', 'tools: 123', 'thinking: invented', 'model: unqualified'])
+  for (const field of ['enabled: yes', 'tools: 123', 'thinking: invented', 'model: unqualified']) {
     expect(() => parseAgentDefinition('Bad', `---\n${field}\n---\nPrompt`)).toThrow();
+  }
 });
 
 it('reads the color and Nerd Font icon from frontmatter, ignoring ones it cannot show', () => {

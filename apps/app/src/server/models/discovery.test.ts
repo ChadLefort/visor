@@ -151,7 +151,7 @@ it('bounds discovery sources and rejects symlinks, devices, malformed and unsupp
 
   try {
     expect(readPiJson(path)).toBeUndefined();
-    writeFileSync(path, ' '.repeat(262145));
+    writeFileSync(path, ' '.repeat(262_145));
     expect(() => readPiJson(path)).toThrow('unavailable');
     rmSync(path);
     symlinkSync('/dev/null', path);

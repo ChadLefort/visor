@@ -48,9 +48,9 @@ const handle = (message: Message) => {
   const { id, method, params } = message;
 
   if (method === 'initialize') {
-    if (params?.initializationOptions?.editorInfo?.name === 'Visor')
+    if (params?.initializationOptions?.editorInfo?.name === 'Visor') {
       send({ id, result: { capabilities: { textDocumentSync: 1, inlineCompletionProvider: {} } } });
-    else send({ id, error: { code: -32_602, message: 'editorInfo is required' } });
+    } else send({ id, error: { code: -32_602, message: 'editorInfo is required' } });
 
     return;
   }

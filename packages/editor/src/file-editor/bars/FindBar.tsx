@@ -20,11 +20,13 @@ import {
   WholeWord,
   X,
 } from 'lucide-react';
-import { type FC, type KeyboardEvent, useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+import type { FC, KeyboardEvent } from 'react';
 import { Button, TextField } from 'react-aria-components';
 
 import { countText, matchCount } from './count';
-import { type EditorStateSource, focusOnOpen } from './react-bar';
+import { focusOnOpen } from './react-bar';
+import type { EditorStateSource } from './react-bar';
 
 type FindBarProps = { view: EditorView; source: EditorStateSource };
 

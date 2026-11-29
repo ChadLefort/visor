@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
-import { type GithubPull, uniquePulls } from '@visor/shared/github';
+import { uniquePulls } from '@visor/shared/github';
+import type { GithubPull } from '@visor/shared/github';
 
 import { countFilters } from '~/web/shared/filters/filters';
 
@@ -130,8 +131,9 @@ describe('GitHub filters', () => {
   test("puts each of the owner's pull requests in exactly one group", () => {
     expect(counts(AUTHORED_FILTERS)).toEqual({ attention: 2, waiting: 2, ready: 1, draft: 1 });
 
-    for (const item of PULLS)
+    for (const item of PULLS) {
       expect(AUTHORED_FILTERS.filter((def) => def.test(item))).toHaveLength(1);
+    }
   });
 
   test.each(['merged', 'closed'] as const)(

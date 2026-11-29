@@ -25,8 +25,9 @@ export const parseDestination = (argument: string | undefined): Destination => {
 
   const remote = REMOTE.exec(value);
 
-  if (remote?.[1] && remote[2] && !remote[1].startsWith('.'))
+  if (remote?.[1] && remote[2] && !remote[1].startsWith('.')) {
     return { kind: 'remote', host: remote[1], path: remote[2] };
+  }
 
   return { kind: 'local', path: resolve(value) };
 };
@@ -38,8 +39,9 @@ const exists = (path: string) =>
   );
 
 export const copyLocal = async (config: string, source = SOURCE) => {
-  if (!(await exists(join(config, 'configuration.yaml'))))
+  if (!(await exists(join(config, 'configuration.yaml')))) {
     throw new Error(`${config} has no configuration.yaml. ${USAGE}`);
+  }
 
   const target = join(config, 'custom_components', 'visor');
   // Home Assistant writes `__pycache__` as its own user, often root, so the old copy's files go

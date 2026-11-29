@@ -21,14 +21,15 @@ const gitIn = (cwd: string, args: string[]) => {
     },
   });
 
-  if (result.exitCode !== 0)
+  if (result.exitCode !== 0) {
     throw new Error(`git ${args.join(' ')} failed: ${result.stderr.toString()}`);
+  }
 };
 
 test('flags new comments in TS/TSX while skipping URLs, regexes, directives and empty catches', async () => {
   const source = [
     'const url = "https://example.com//path";',
-    'const re = /foo\\/\\/bar/;',
+    String.raw`const re = /foo\/\/bar/;`,
     'export const View = () => <div>https://visor.example</div>;',
     '// oxlint-disable-next-line no-console -- needed for smoke check',
     'console.log(url, re);',
@@ -179,15 +180,21 @@ test('only reports comments on added lines in a git diff while leaving existing 
   }
 });
 
-test('parseAddedLines collects added 1-based line numbers from unified=0 diffs', () => {
+test('parseAddedLines tracks context lines and ignores re-indented identical lines', () => {
   const diff = [
     'diff --git a/foo.ts b/foo.ts',
     '--- a/foo.ts',
     '+++ b/foo.ts',
-    '@@ -10,0 +11,2 @@',
-    '+// added',
-    '+const x = 1;',
+    '@@ -10,4 +10,5 @@',
+    '-if (ok) return;',
+    '+if (ok) {',
+    '+  return;',
+    '+}',
+    ' // existing context comment',
+    '-  // reindented existing comment',
+    '+    // reindented existing comment',
+    '+// genuinely new comment',
   ].join('\n');
 
-  expect([...(parseAddedLines(diff).get('foo.ts') ?? [])]).toEqual([11, 12]);
+  expect([...(parseAddedLines(diff).get('foo.ts') ?? [])]).toEqual([10, 11, 12, 15]);
 });

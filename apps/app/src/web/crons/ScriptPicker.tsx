@@ -28,12 +28,13 @@ export const ScriptPicker: FC<ScriptPickerProps> = ({ value, onChange, isDisable
 
   if (!scripts) return null;
 
-  if (!names.length && !value)
+  if (!names.length && !value) {
     return (
       <p className="cron-script-hint">
         Put a script in <code>{scripts.folder}</code> to run it before the prompt.
       </p>
     );
+  }
 
   return (
     <Select

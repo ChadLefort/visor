@@ -33,8 +33,9 @@ const shellCommand = (page: Page) => page.locator('.shell-command');
 
 const computedColor = (page: Page, value: string) =>
   page.evaluate((color) => {
-    const probe = document.body.appendChild(document.createElement('i'));
+    const probe = document.createElement('i');
 
+    document.body.append(probe);
     probe.style.color = color;
 
     const computed = getComputedStyle(probe).color;
@@ -71,7 +72,9 @@ test.describe('at 1024px', () => {
     await expect(badge(page)).toHaveText('bash');
     await expect(content(page)).toHaveText('printf "$HOME" # hello');
 
-    for (const _ of 'printf "$HOME" # hello') await page.keyboard.press('Backspace');
+    for (const _ of 'printf "$HOME" # hello') {
+      await page.keyboard.press('Backspace');
+    }
 
     await expect(content(page)).toHaveText('');
     await expect(badge(page)).toHaveText('bash');

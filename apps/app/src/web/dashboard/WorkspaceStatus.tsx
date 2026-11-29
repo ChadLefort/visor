@@ -2,26 +2,22 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import { Button, IconButton } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { Bone } from '@visor/ui/Skeleton';
-import {
-  Activity,
-  GitBranch,
-  LogOut,
-  type LucideIcon,
-  Radio,
-  Search,
-  ShieldCheck,
-} from 'lucide-react';
+import { Activity, GitBranch, LogOut, Radio, Search, ShieldCheck } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
 import type { useSignOut } from '~/web/auth/useSignOut';
 import { openCommandPalette } from '~/web/commands/CommandPalette';
-import { type ConnectionHealth, useConnectionHealth } from '~/web/data/connection-health';
+import { useConnectionHealth } from '~/web/data/connection-health';
+import type { ConnectionHealth } from '~/web/data/connection-health';
 import type { useEventStream } from '~/web/data/event-stream';
 import { Notifications } from '~/web/notifications/Notifications';
 import { useOpenNotification } from '~/web/notifications/useNotificationNavigation';
-import { type AttentionItem, useWorking } from '~/web/tickets/attention';
+import { useWorking } from '~/web/tickets/attention';
+import type { AttentionItem } from '~/web/tickets/attention';
 import { AttentionMenu } from '~/web/tickets/AttentionMenu';
-import { type Need, useNeeds } from '~/web/tickets/needs-you';
+import { useNeeds } from '~/web/tickets/needs-you';
+import type { Need } from '~/web/tickets/needs-you';
 import { NeedsMenu } from '~/web/tickets/NeedsMenu';
 
 const DOWN_LABELS = { reconnecting: 'Reconnecting...', offline: 'Offline, retrying' };
@@ -132,12 +128,13 @@ const SummaryBadge: FC<SummaryBadgeProps> = ({ icon: Icon, label, plural, loaded
 
   const button = <Button className="summary-badge">{content}</Button>;
 
-  if ('needs' in list)
+  if ('needs' in list) {
     return (
       <NeedsMenu needs={list.needs} placement="bottom start">
         {button}
       </NeedsMenu>
     );
+  }
 
   return (
     <AttentionMenu title={list.title} items={list.items}>

@@ -2,7 +2,8 @@ import { expect, it } from 'bun:test';
 
 import type { Message } from '@visor/shared/types';
 
-import { followReplies, type LiveReplies } from './useLiveReplies';
+import { followReplies } from './useLiveReplies';
+import type { LiveReplies } from './useLiveReplies';
 
 const ask: Message = { id: 'ask', role: 'user', text: 'Is the cake real?' };
 const answer: Message = { id: 'answer', role: 'assistant', text: 'The cake is a lie.' };

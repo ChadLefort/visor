@@ -1,17 +1,19 @@
-import { type ModelOption, modelReference } from '../types';
+import { modelReference } from '../types';
+import type { ModelOption } from '../types';
 
 type SearchModel = Pick<ModelOption, 'id' | 'name' | 'provider'>;
 
 type MatchMode = 'literal' | 'words' | 'handle';
 
-const handle = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+const handle = (text: string) => text.toLowerCase().replaceAll(/[^\p{L}\p{N}]+/gu, '');
 
 /** Slash commands keep literal names; the picker takes words and mentions take handles. */
 export const modelMatches = (model: SearchModel, query: string, mode: MatchMode) => {
   const fields = [model.name, model.id];
 
-  if (mode !== 'literal')
+  if (mode !== 'literal') {
     fields.push(mode === 'handle' ? modelReference(model.provider, model.id) : model.provider);
+  }
 
   const normalize = mode === 'handle' ? handle : (text: string) => text.toLowerCase();
   const normalized = fields.map(normalize);

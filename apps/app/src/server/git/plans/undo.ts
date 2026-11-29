@@ -1,8 +1,10 @@
 import type { GitActionResult } from '@visor/shared/git';
 
-import { deletedRef, tag, type UndoEntry } from '../reflog';
+import { deletedRef, tag } from '../reflog';
+import type { UndoEntry } from '../reflog';
 import { READ_TIMEOUT_MS } from '../run';
-import { operationBlocking, outcome, type PlanContext } from './plan';
+import { operationBlocking, outcome } from './plan';
+import type { PlanContext } from './plan';
 
 // Default to --keep so undoing other actions refuses rather than overwriting uncommitted work.
 const RESETS: Record<string, string> = {
@@ -51,8 +53,9 @@ export const runUndo = async (context: PlanContext, entry: UndoEntry): Promise<G
         .split('\n')
         .filter(Boolean);
 
-      for (const marker of markers)
+      for (const marker of markers) {
         await git.run(['update-ref', '-d', marker], { timeout: READ_TIMEOUT_MS });
+      }
     }
   }
 

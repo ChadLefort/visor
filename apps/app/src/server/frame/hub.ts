@@ -112,11 +112,12 @@ export const createFrameHub = (
       if (!signal.aborted) publish(subscribers, section, value, state);
     } catch (error) {
       // The last good reading stays; the frame marks it stale itself if nothing comes.
-      if (!signal.aborted)
+      if (!signal.aborted) {
         logger.warning('The frame section {section} could not be read: {error}', {
           section,
           error: error instanceof Error ? error.name : 'unknown',
         });
+      }
     } finally {
       state.reading = false;
 

@@ -22,8 +22,9 @@ export const AsyncResultView = <T,>({
 }: AsyncResultViewProps<T>) => {
   if (query.isFetching || query.status === 'pending') return <PaneLoader label={loadingLabel} />;
 
-  if (query.status === 'error')
+  if (query.status === 'error') {
     return <ErrorMessage message={query.error.message} hint={errorHint} onBack={onBack} />;
+  }
 
   return renderData(query.data);
 };

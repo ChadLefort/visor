@@ -1,14 +1,6 @@
 /* oxlint-disable react-doctor/only-export-components -- The portal target is shared by the workspace and its expanded views. */
-import {
-  createContext,
-  type Dispatch,
-  type FC,
-  type SetStateAction,
-  use,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { createContext, use, useLayoutEffect, useRef, useState } from 'react';
+import type { Dispatch, FC, SetStateAction } from 'react';
 
 import { useFrameButtons } from '~/web/commands/useDesktopMenu';
 

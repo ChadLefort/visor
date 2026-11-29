@@ -1,15 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { defineExtension, defineTool, type ToolRegistration } from '@earendil-works/pi-durable';
+import { defineExtension, defineTool } from '@earendil-works/pi-durable';
+import type { ToolRegistration } from '@earendil-works/pi-durable';
 import {
   McpClient,
-  type McpTransport,
   StdioTransport,
   StreamableHttpTransport,
   toLlmContent,
-  type Tool,
 } from '@earendil-works/pi-mcp';
+import type { McpTransport, Tool } from '@earendil-works/pi-mcp';
 import type { Schema } from '@earendil-works/pi-schema';
 import { getLogger } from '@logtape/logtape';
 import type { McpServerInfo } from '@visor/shared/capabilities';
@@ -79,7 +79,10 @@ const expand = (values: Record<string, string> | undefined, env: NodeJS.ProcessE
   Object.fromEntries(
     Object.entries(values).map(([key, value]) => [
       key,
-      value.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (_match, name: string) => env[name] ?? ''),
+      value.replaceAll(
+        /\$\{([A-Za-z_][A-Za-z0-9_]*)\}/g,
+        (_match, name: string) => env[name] ?? '',
+      ),
     ]),
   );
 
@@ -132,7 +135,7 @@ const serverOf = (
     return [];
   }
 
-  if (entry.url !== undefined)
+  if (entry.url !== undefined) {
     return [
       {
         ...base,
@@ -141,6 +144,7 @@ const serverOf = (
         headers: expand(strings(entry.headers), env),
       },
     ];
+  }
 
   if (entry.command === undefined) return [];
 
@@ -177,19 +181,21 @@ export const readMcpConfig = (
 export const toolExposure = (server: McpServerConfig, tool: string): Exposure => {
   if (server.toolExposure[tool]) return server.toolExposure[tool];
 
-  for (const [pattern, value] of Object.entries(server.toolExposure))
+  for (const [pattern, value] of Object.entries(server.toolExposure)) {
     if (
       pattern.includes('*') &&
       new RegExp(`^${pattern.split('*').map(escapeStringRegexp).join('.*')}$`).test(tool)
-    )
+    ) {
       return value;
+    }
+  }
 
   return server.exposure;
 };
 
 // Providers allow tool names of at most 64 characters of [A-Za-z0-9_-].
 export const mcpToolName = (server: string, tool: string) =>
-  `mcp__${server}__${tool}`.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64);
+  `mcp__${server}__${tool}`.replaceAll(/[^A-Za-z0-9_-]/g, '_').slice(0, 64);
 
 const mcpToolRegistration = (
   server: McpServerConfig,
@@ -322,13 +328,14 @@ const syncServers = async (context: McpServersContext, disabled: readonly string
       .map((server) => [server.name, server]),
   );
 
-  for (const [name, connection] of connections)
+  for (const [name, connection] of connections) {
     if (!wanted.has(name) || !Bun.deepEquals(wanted.get(name), connection.config)) {
       connections.delete(name);
       await connection.client?.close().catch(() => {
         logger.warning('An obsolete MCP connection could not close.');
       });
     }
+  }
 
   const started = [...wanted.values()]
     .filter((server) => !connections.has(server.name))
@@ -355,8 +362,7 @@ const connectedTools = (connections: Map<string, Connection>, codemode: boolean)
             mcpToolRegistration(
               connection.config,
               tool,
-              (name, args, signal) =>
-                client.callTool(name, args, { ...(signal ? { signal } : {}) }),
+              (name, args, signal) => client.callTool(name, args, signal ? { signal } : {}),
               codemode,
             );
 

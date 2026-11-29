@@ -1,12 +1,9 @@
-import {
-  type FrameBrightness,
-  framePath,
-  type FramePhotoChoice,
-  FramePhotoChoicesSchema,
-} from '@visor/shared/frame';
+import { framePath, FramePhotoChoicesSchema } from '@visor/shared/frame';
+import type { FrameBrightness, FramePhotoChoice } from '@visor/shared/frame';
 
 import { FrameRequestError, post, request } from '../data/api';
-import { type FrameStore, showNotice, store as frameStore } from '../data/store';
+import { showNotice, store as frameStore } from '../data/store';
+import type { FrameStore } from '../data/store';
 
 /**
  * Sets every frame's brightness. It applies here at once, and when Visor doesn't take it goes back

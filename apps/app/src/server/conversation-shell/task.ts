@@ -1,11 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { OutputBuffer, Progress } from '@earendil-works/chord/output';
-import {
-  type ConversationId,
-  defineTask,
-  type Harness,
-  type TaskRuntime,
-} from '@earendil-works/pi-durable';
+import { defineTask } from '@earendil-works/pi-durable';
+import type { ConversationId, Harness, TaskRuntime } from '@earendil-works/pi-durable';
 import type { BashExecution } from '@earendil-works/pi-durable/tools';
 import type { ShellCommand } from '@visor/shared/shell-command';
 
@@ -75,8 +71,9 @@ const executeCommand = async (
   output.push(command.output);
 
   try {
-    if (await runtime.memo('executed', context))
+    if (await runtime.memo('executed', context)) {
       throw new Error('Command interrupted. It was not run again.');
+    }
 
     await runtime.memo('executed', true, context);
 

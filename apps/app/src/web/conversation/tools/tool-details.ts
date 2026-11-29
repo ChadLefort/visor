@@ -31,7 +31,7 @@ export const splitCommand = (command: string) => {
 
   if (!match?.[1] || !rest) return { text: command.trim() };
 
-  return { folder: match[1].replace(/^["']|["']$/g, ''), text: rest };
+  return { folder: match[1].replaceAll(/^["']|["']$/g, ''), text: rest };
 };
 
 const DIAGNOSTICS = /\s*<harness>\n([\s\S]*?)\n<\/harness>\s*$/;
@@ -52,7 +52,7 @@ const TRAILER = /^(?:command exited with code \d+|\[.*\])$/i;
 
 export const failureLine = (text: string) =>
   text
-    .slice(-2_000)
+    .slice(-2000)
     .split('\n')
     .map((line) => line.trim())
     .findLast((line) => line && !TRAILER.test(line)) ?? 'Failed';
@@ -71,8 +71,9 @@ const countChange = ({ before, after }: LineChange) => {
     end < removed.length - start &&
     end < added.length - start &&
     removed.at(-1 - end) === added.at(-1 - end)
-  )
+  ) {
     end++;
+  }
 
   return { added: added.length - start - end, removed: removed.length - start - end };
 };
@@ -89,8 +90,9 @@ export const editStats = (changes: LineChange[]) => {
 const fieldText = (value: unknown) => {
   if (typeof value === 'string') return value;
 
-  if (Array.isArray(value) && value.every((item) => typeof item === 'string'))
+  if (Array.isArray(value) && value.every((item) => typeof item === 'string')) {
     return value.join(', ');
+  }
 
   return typeof value === 'number' || typeof value === 'boolean'
     ? String(value)
@@ -103,5 +105,5 @@ export const inputFields = (fields: Record<string, unknown>, subject: string): I
   Object.entries(fields).flatMap(([name, value]) => {
     if (value === null || value === undefined || value === '' || value === subject) return [];
 
-    return [{ name: name.replace(/_/g, ' '), value: fieldText(value) }];
+    return [{ name: name.replaceAll('_', ' '), value: fieldText(value) }];
   });

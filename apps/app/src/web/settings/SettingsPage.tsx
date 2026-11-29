@@ -3,7 +3,8 @@ import type { Session } from '@visor/shared/auth';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { useIsMobile } from '@visor/ui/useIsMobile';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 
 import { AuthGate } from '~/web/auth/AuthGate';
 import { NavigationSidebar } from '~/web/dashboard/resize/NavigationSidebar';

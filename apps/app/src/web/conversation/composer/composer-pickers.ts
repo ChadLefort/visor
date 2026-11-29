@@ -1,4 +1,5 @@
-import { Folder, Link2, type LucideIcon } from 'lucide-react';
+import { Folder, Link2 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 type SheetState = { isOpen: boolean; onOpenChange: (open: boolean) => void };

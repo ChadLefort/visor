@@ -2,13 +2,11 @@
 import { expect, it } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
-import { type EditProjectDto, EditProjectSchema } from '@visor/shared/projects';
+import { EditProjectSchema } from '@visor/shared/projects';
+import type { EditProjectDto } from '@visor/shared/projects';
 import type { Project } from '@visor/shared/types';
-import {
-  DEFAULT_WORKFLOW,
-  type NamedWorkflow,
-  RESEARCH_ONLY_WORKFLOW,
-} from '@visor/shared/workflow-config';
+import { DEFAULT_WORKFLOW, RESEARCH_ONLY_WORKFLOW } from '@visor/shared/workflow-config';
+import type { NamedWorkflow } from '@visor/shared/workflow-config';
 
 import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';

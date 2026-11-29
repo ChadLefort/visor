@@ -7,7 +7,8 @@ import { IconButton } from '@visor/ui/controls';
 import { relativeTime } from '@visor/ui/display-time';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { MessageSquare, MessagesSquare } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { useState } from 'react';
+import type { FC } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { useDashboard } from '~/web/data/dashboard';
@@ -45,12 +46,13 @@ export const SideChats: FC<{ folder: string }> = ({ folder }) => {
 
   if (!only) return null;
 
-  if (chats.length === 1)
+  if (chats.length === 1) {
     return (
       <IconButton label={LABEL} onPress={reopen}>
         <MessagesSquare size={17} aria-hidden="true" />
       </IconButton>
     );
+  }
 
   return (
     <MenuTrigger isOpen={menuOpen} onOpenChange={setMenuOpen}>

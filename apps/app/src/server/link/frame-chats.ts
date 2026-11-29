@@ -2,7 +2,8 @@ import { FrameChatSchema } from '@visor/shared/frame';
 import { FrameChatAskSchema, LINK_FRAME_CHAT_PATH } from '@visor/shared/link';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 
-import { call, type LinkState, others } from './trade';
+import { call, others } from './trade';
+import type { LinkState } from './trade';
 
 export const createLinkedFrameChats = (state: LinkState) => ({
   frameChatFor: async (input: unknown) => {

@@ -1,14 +1,12 @@
 import {
   onAccent,
   PALETTE_KEYS,
-  type PaletteKey,
   readablePalette,
-  type Scheme,
   TERMINAL_KEYS,
   terminalPalette,
   terminalVariable,
-  type Theme,
 } from '@visor/shared/appearance/themes';
+import type { PaletteKey, Scheme, Theme } from '@visor/shared/appearance/themes';
 
 const VARIABLES: Record<PaletteKey, string> = {
   bg: 'bg-solid',

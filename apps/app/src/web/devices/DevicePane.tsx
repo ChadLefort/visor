@@ -1,4 +1,5 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
 import type { Device, DeviceInput, DeviceList } from '@visor/shared/devices';
 import { errorText } from '@visor/ui/api';
 import { Button, IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls';
@@ -14,7 +15,8 @@ import {
   Smartphone,
   X,
 } from 'lucide-react';
-import { type FC, useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import type { FC } from 'react';
 import {
   Button as AriaButton,
   Header,
@@ -133,7 +135,7 @@ const BootPrompt: FC<{ device: Device }> = ({ device }) => {
   const boot = useDeviceAction('boot');
   const shape = useScreenShape(device);
 
-  if (boot.isPending)
+  if (boot.isPending) {
     return (
       <DeviceShell shape={shape}>
         <ScreenBones>
@@ -141,6 +143,7 @@ const BootPrompt: FC<{ device: Device }> = ({ device }) => {
         </ScreenBones>
       </DeviceShell>
     );
+  }
 
   return (
     <DeviceShell shape={shape}>
@@ -208,7 +211,7 @@ const DeviceBody: FC<BodyProps> = ({ devices, device, send }) => {
   const shape = useScreenShape(device);
   const list = devices.data;
 
-  if (!list && devices.error)
+  if (!list && devices.error) {
     return (
       <DeviceShell shape={shape}>
         <DeviceMessage
@@ -225,8 +228,9 @@ const DeviceBody: FC<BodyProps> = ({ devices, device, send }) => {
         </DeviceMessage>
       </DeviceShell>
     );
+  }
 
-  if (!list)
+  if (!list) {
     return (
       <DeviceShell shape={shape}>
         {/* Waits a beat like other skeletons, since the list is usually quick. */}
@@ -235,8 +239,9 @@ const DeviceBody: FC<BodyProps> = ({ devices, device, send }) => {
         </ScreenBones>
       </DeviceShell>
     );
+  }
 
-  if (!device)
+  if (!device) {
     return (
       <DeviceShell shape={shape} kind="empty">
         <DeviceMessage icon={Smartphone} title="No devices">
@@ -244,6 +249,7 @@ const DeviceBody: FC<BodyProps> = ({ devices, device, send }) => {
         </DeviceMessage>
       </DeviceShell>
     );
+  }
 
   if (!device.booted) return <BootPrompt key={device.id} device={device} />;
 

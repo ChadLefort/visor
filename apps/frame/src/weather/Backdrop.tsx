@@ -1,9 +1,6 @@
 import type { FrameIconElement } from '@visor/shared/frame-icons';
-import {
-  backdropParts,
-  FRAME_BACKDROP_SIZE,
-  type FrameBackdropArt,
-} from '@visor/shared/frame-weather';
+import { backdropParts, FRAME_BACKDROP_SIZE } from '@visor/shared/frame-weather';
+import type { FrameBackdropArt } from '@visor/shared/frame-weather';
 import { createElement } from 'react';
 
 const VIEW_BOX = `0 0 ${FRAME_BACKDROP_SIZE.width} ${FRAME_BACKDROP_SIZE.height}`;
@@ -12,7 +9,7 @@ const VIEW_BOX = `0 0 ${FRAME_BACKDROP_SIZE.width} ${FRAME_BACKDROP_SIZE.height}
 const props = (attributes: Readonly<Record<string, string>>) =>
   Object.fromEntries(
     Object.entries(attributes).map(([name, value]) => [
-      name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()),
+      name.replaceAll(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()),
       value,
     ]),
   );

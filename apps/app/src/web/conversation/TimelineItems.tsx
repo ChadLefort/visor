@@ -1,5 +1,6 @@
 import type { LiveTool, Message, TicketStage } from '@visor/shared/types';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment } from 'react';
+import type { ReactNode } from 'react';
 
 import { batchState, timelineItems } from './tools/tool-batches';
 import { ToolBatch } from './tools/ToolBatch';

@@ -8,16 +8,18 @@ import { sharedStatePath } from '@visor/cli-shared/cli/state';
 import { HELD_LOCK, SHARED_LOCK_RETRIES, writeJsonFile } from '@visor/cli-shared/utils/json-file';
 import { isMissing } from '@visor/shared/fs-errors';
 import {
-  type ManagedEndpoint as Endpoint,
   PROXY_DASHBOARD_HOST,
   PROXY_ROUTE_KEY_LENGTH,
   proxyRouteName,
 } from '@visor/shared/managed-services';
+import type { ManagedEndpoint as Endpoint } from '@visor/shared/managed-services';
 import { execa } from 'execa';
 import lockfile from 'proper-lockfile';
 
-import { ContainerFailure, type ContainerRun, runContainer } from '../containers/run';
-import { ManagedError, type ManagedProvider, PROXY_HOST, PROXY_NAME } from '../provider';
+import { ContainerFailure, runContainer } from '../containers/run';
+import type { ContainerRun } from '../containers/run';
+import { ManagedError, PROXY_HOST, PROXY_NAME } from '../provider';
+import type { ManagedProvider } from '../provider';
 import { workspaceFiles } from '../workspace-files';
 
 export type Routing = { host: string; repo: string; key: string };
@@ -26,18 +28,19 @@ export const validateHost = (host: unknown) => {
   if (
     host !== undefined &&
     (typeof host !== 'string' || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(host))
-  )
+  ) {
     throw new ManagedError(
       'host must be a DNS label: 1-63 lowercase letters, digits or internal hyphens.',
     );
+  }
 };
 
 const dnsLabel = (value: string) =>
   value
     .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, '-')
+    .replaceAll(/[^a-z0-9-]+/g, '-')
     .slice(0, 63)
-    .replace(/^-+|-+$/g, '') || 'repo';
+    .replaceAll(/^-+|-+$/g, '') || 'repo';
 
 const routingFile = async (workspace: string) => (await workspaceFiles(workspace)).routing;
 
@@ -81,8 +84,9 @@ export const saveRouting = async (workspace: string, host?: string, sourceRepo?:
     const existing = await readRouting(workspace);
 
     if (existing) {
-      if (host !== undefined && existing.host !== host)
+      if (host !== undefined && existing.host !== host) {
         throw new ManagedError(`This workspace already uses host ${existing.host}.`);
+      }
 
       return existing;
     }
@@ -136,10 +140,11 @@ const startProxy = async (run: ContainerRun) => {
     if (
       error instanceof ManagedError &&
       /port.*(?:in use|allocated)|address already in use/i.test(error.message)
-    )
+    ) {
       throw new ManagedError(
         'Port 80 is already in use. Check another Traefik container, a web server, or Docker port bindings (lsof -nP -iTCP:80 -sTCP:LISTEN).',
       );
+    }
 
     throw error;
   }
@@ -271,8 +276,9 @@ export const writeRoutes = async (
   // JSON is valid YAML.
   if (
     !writeJsonFile(join(proxyDirectory(), `${routing.key}.yaml`), { http: { routers, services } })
-  )
+  ) {
     throw new ManagedError('Could not write proxy routes.');
+  }
 
   return { routers, services };
 };
@@ -403,8 +409,9 @@ export const leaveProxy = async (project: string, run: ContainerRun) => {
       if (
         !(error instanceof ContainerFailure) ||
         !/is not connected|No such container|network \S+ not found/i.test(error.output)
-      )
+      ) {
         throw error;
+      }
     },
   );
 };
@@ -431,10 +438,11 @@ export const routeCompose = (
   if (!workspace) throw new ManagedError('Managed Compose requires a workspace service.');
 
   // A workspace with fixed names forwards its own port 80 to the proxy, so they resolve to itself.
-  if (provider.hosts)
+  if (provider.hosts) {
     workspace.extra_hosts = Object.keys(provider.hosts.services).map(
       (service) => `${new URL(serviceOrigin(provider, routing, service, 80)).hostname}:127.0.0.1`,
     );
+  }
 
   workspace.labels = {
     ...workspace.labels,

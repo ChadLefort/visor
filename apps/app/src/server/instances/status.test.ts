@@ -142,19 +142,22 @@ const every = (ms: number, until: number) =>
 const settled = (up: (at: number) => boolean, at: number) => {
   const lag = up(at) ? AWAY_RETRY_MS + TIMEOUT_MS : FRESH_MS;
 
-  for (let past = Math.max(0, at - lag); past <= at; past += STEP_MS)
+  for (let past = Math.max(0, at - lag); past <= at; past += STEP_MS) {
     if (up(past) !== up(at)) return false;
+  }
 
   return true;
 };
 
 const expectRecovery = (up: (at: number) => boolean, found: Poll[], downs: number) => {
-  for (const poll of found)
-    if (settled(up, poll.at))
+  for (const poll of found) {
+    if (settled(up, poll.at)) {
       expect({ at: poll.at, online: poll.online }).toEqual({
         at: poll.at,
         online: up(poll.at),
       });
+    }
+  }
 
   expect(found.filter(({ waited }) => waited).length).toBeLessThanOrEqual(downs);
 };

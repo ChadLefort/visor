@@ -25,7 +25,7 @@ const VIM_CSS = expandMedia(
     fileURLToPath(new URL('../../../../../packages/ui/src/vim/assets/vim.css', import.meta.url)),
     'utf8',
   ),
-).replace(/@import[^;]*;/g, '');
+).replaceAll(/@import[^;]*;/g, '');
 
 const RUN_HEADER = ['header[data-vim-pane="run-header"]', 'section[data-vim-pane="run-header"]'];
 
@@ -49,8 +49,9 @@ const strength = (page: Page, selector: string) =>
     .evaluate((element) => {
       let value = 1;
 
-      for (let node: Element | null = element; node; node = node.parentElement)
+      for (let node: Element | null = element; node; node = node.parentElement) {
         value *= Number(getComputedStyle(node).opacity);
+      }
 
       return value;
     });
@@ -58,8 +59,9 @@ const strength = (page: Page, selector: string) =>
 const spotlit = async (page: Page, lit: readonly string[], dimmed: readonly string[]) => {
   for (const selector of lit) await expect.poll(() => strength(page, selector)).toBe(1);
 
-  for (const selector of dimmed)
+  for (const selector of dimmed) {
     await expect.poll(() => strength(page, selector)).toBeLessThan(0.75);
+  }
 };
 
 const undimmed = (page: Page) => spotlit(page, AREAS, []);
@@ -413,7 +415,7 @@ const ACTIONS: Record<string, { land: string; act: (page: Page) => Promise<unkno
   Escape: { land: ' wt', act: (page) => page.keyboard.press('Escape') },
 };
 
-for (const [name, { land, act }] of Object.entries(ACTIONS))
+for (const [name, { land, act }] of Object.entries(ACTIONS)) {
   test(`${name} lifts the dim around where a pane key landed`, async ({ page }) => {
     await timeline(page).focus();
     await typeSequence(page, land);
@@ -421,6 +423,7 @@ for (const [name, { land, act }] of Object.entries(ACTIONS))
     await act(page);
     await undimmed(page);
   });
+}
 
 test('a menu opened beside the page isn’t dimmed, and focus moving into it lifts the dim', async ({
   page,

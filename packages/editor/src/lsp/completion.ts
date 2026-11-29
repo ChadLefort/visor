@@ -1,11 +1,5 @@
-import {
-  type Completion,
-  type CompletionContext,
-  type CompletionResult,
-  insertCompletionText,
-  pickedCompletion,
-  snippet,
-} from '@codemirror/autocomplete';
+import { insertCompletionText, pickedCompletion, snippet } from '@codemirror/autocomplete';
+import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete';
 import { LSPPlugin } from '@codemirror/lsp-client';
 
 import { completionMenu } from '../file-editor/completion-menu';
@@ -122,9 +116,11 @@ const toOption = (plugin: LSPPlugin, item: CompletionItem): Completion => {
         const tokens = /\\([$}\\])|\$(?:(\d+)|\{(\d+)(?::((?:\\.|[^}\\])*))?\})|[{}]/g;
         const defaults = new Map<string, string>();
 
-        for (const match of text.matchAll(tokens))
-          if (match[3] && match[4] !== undefined && !defaults.has(match[3]))
+        for (const match of text.matchAll(tokens)) {
+          if (match[3] && match[4] !== undefined && !defaults.has(match[3])) {
             defaults.set(match[3], match[4]);
+          }
+        }
 
         const template = text.replace(tokens, (match, escaped, short, braced, _default, offset) => {
           if (escaped) return escaped === '$' && text[offset + 2] === '{' ? '$\\' : escaped;
@@ -133,9 +129,9 @@ const toOption = (plugin: LSPPlugin, item: CompletionItem): Completion => {
 
           return field === undefined
             ? match === '{' && text[offset - 1] === '#'
-              ? '\\{'
+              ? String.raw`\{`
               : match
-            : `\${${field}:${(defaults.get(field) ?? '').replace(/\\([$}\\])/g, '$1')}}`;
+            : `\${${field}:${(defaults.get(field) ?? '').replaceAll(/\\([$}\\])/g, '$1')}}`;
         });
 
         snippet(template)(view, completion, from, to);
@@ -157,8 +153,9 @@ const triggerFor = (plugin: LSPPlugin, context: CompletionContext) => {
   const typed = context.state.sliceDoc(context.pos - 1, context.pos);
   const capabilities = plugin.client.serverCapabilities?.completionProvider;
 
-  if (capabilities?.triggerCharacters?.includes(typed))
+  if (capabilities?.triggerCharacters?.includes(typed)) {
     return { triggerKind: 2, triggerCharacter: typed };
+  }
 
   return /[a-zA-Z_$]/.test(typed) ? { triggerKind: 1 } : undefined;
 };

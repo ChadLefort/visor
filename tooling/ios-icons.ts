@@ -29,7 +29,9 @@ const markSvg = (accent: string, size: number) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" shape-rendering="crispEdges">${mascotPaths(accent)}</svg>`;
 
 const rgb = (hex: string) => {
-  const [red, green, blue] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+  const [red, green, blue] = [1, 3, 5].map(
+    (at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255,
+  );
 
   return { red: red?.toFixed(3), green: green?.toFixed(3), blue: blue?.toFixed(3), alpha: '1.000' };
 };
@@ -109,9 +111,11 @@ const fileIconTable = async () => {
 
   for (const [, tokens = '', color = ''] of css.matchAll(
     /:is\(([^)]*)\)\s*\{\s*color:\s*var\(--([\w-]+)\)/g,
-  ))
-    for (const [, item] of tokens.matchAll(/data-icon-token='([\w-]+)'/g))
+  )) {
+    for (const [, item] of tokens.matchAll(/data-icon-token='([\w-]+)'/g)) {
       if (item) colors[item] = color;
+    }
+  }
 
   return { names, extensions, colors };
 };

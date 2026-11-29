@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import type { SettingsSnapshot } from '@visor/shared/settings';
-import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
+import { expect, test } from '@visor/testing/browser.fixture';
+import type { OpenFixture } from '@visor/testing/browser.fixture';
 
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
@@ -69,8 +70,9 @@ test('an unavailable default model keeps its label and id beside the picker, wit
   await openSettings(page, openFixture, '/settings/models', (request) => {
     const { pathname } = new URL(request.url);
 
-    if (pathname === '/api/models/available')
+    if (pathname === '/api/models/available') {
       return Response.json({ models: [OPUS], workspace: { path: null, branch: null } });
+    }
 
     if (pathname === '/api/settings') return Response.json(snapshot);
   });
@@ -240,8 +242,9 @@ const drag = async (page: Page, source: string, target: string) => {
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
 
-  for (const step of [0.2, 0.5, 0.8, 1])
+  for (const step of [0.2, 0.5, 0.8, 1]) {
     await page.mouse.move(from.x + (to.x - from.x) * step, from.y + (to.y - from.y) * step + 6);
+  }
 
   await page.mouse.up();
 };
@@ -414,9 +417,9 @@ const headingSizes = (page: Page) =>
     const headings = [...document.querySelectorAll('.settings-page-body :is(legend,h2,h3)')];
 
     return {
-      title: parseFloat(getComputedStyle(title).fontSize),
+      title: Number.parseFloat(getComputedStyle(title).fontSize),
       visible: title.getBoundingClientRect().height > 1,
-      subsections: headings.map((heading) => parseFloat(getComputedStyle(heading).fontSize)),
+      subsections: headings.map((heading) => Number.parseFloat(getComputedStyle(heading).fontSize)),
     };
   });
 
@@ -561,8 +564,9 @@ const openThemed = async (
     openFixture,
     at,
     async (request) => {
-      if (new URL(request.url).pathname === '/fixture-appearance')
+      if (new URL(request.url).pathname === '/fixture-appearance') {
         return Response.json({ theme, custom: [] });
+      }
 
       return (await handle(request)) ?? settings(request);
     },

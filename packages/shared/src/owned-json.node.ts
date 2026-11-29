@@ -32,8 +32,9 @@ export const readOwnedJson = (path: string, unavailable: string, maxBytes = 262_
 
     const stat = fstatSync(fd);
 
-    if (!stat.isFile() || stat.uid !== process.getuid?.() || stat.size > maxBytes)
+    if (!stat.isFile() || stat.uid !== process.getuid?.() || stat.size > maxBytes) {
       throw new Error('Unsafe file');
+    }
 
     const bytes = readUpTo(fd, maxBytes);
 

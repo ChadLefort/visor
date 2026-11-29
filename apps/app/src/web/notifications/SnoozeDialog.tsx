@@ -5,7 +5,8 @@ import { Button, Modal } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { preloadable } from '@visor/ui/preloadable';
 import { useIsMobile } from '@visor/ui/useIsMobile';
-import { type FC, Suspense, useState } from 'react';
+import { Suspense, useState } from 'react';
+import type { FC } from 'react';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 import '@visor/ui/assets/confirm-dialog.css';
 

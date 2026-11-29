@@ -1,10 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  type Appearance,
-  parseAppearance,
-  resolveTheme,
-  type Theme,
-} from '@visor/shared/appearance/themes';
+import { parseAppearance, resolveTheme } from '@visor/shared/appearance/themes';
+import type { Appearance, Theme } from '@visor/shared/appearance/themes';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { call } from '@visor/ui/api';
 import { themeCache, themeSheet } from '@visor/ui/themes/cache';

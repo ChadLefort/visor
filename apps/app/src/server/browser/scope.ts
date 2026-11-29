@@ -6,7 +6,8 @@ import { readOwnedItem } from '~/server/workflow/documents';
 
 import { BrowserUnreachable } from './cdp';
 import { chromePages, openChromePage } from './context';
-import { type DesktopBrowsers, PaneMissing } from './desktop';
+import { PaneMissing } from './desktop';
+import type { DesktopBrowsers } from './desktop';
 import type { OwnedPages } from './page';
 import type { ChatPanes } from './panes';
 import type { BrowserScopeResolver } from './tools';
@@ -26,12 +27,12 @@ const orChrome =
     } catch (error) {
       if (!chrome || !(error instanceof PaneMissing)) throw error;
 
-      const page = await chrome.owned.open(url).catch((failure: unknown) => {
-        if (!(failure instanceof BrowserUnreachable)) throw failure;
+      const page = await chrome.owned.open(url).catch((error: unknown) => {
+        if (!(error instanceof BrowserUnreachable)) throw error;
 
         throw new Error(
           `The browser pane didn't appear, and the Chrome at ${chrome.chromeEndpoint} set in Settings isn't answering. Ask the owner to open this chat in the Visor window, or to start that Chrome with remote debugging, then try again.`,
-          { cause: failure },
+          { cause: error },
         );
       });
 
@@ -90,24 +91,26 @@ export const resolveBrowserScope = (
     const stayInChrome = chrome && inChrome.has(ownerKey) && !panes.get(ownerKey);
     const relay = stayInChrome ? undefined : panes.place(ownerKey);
 
-    if (relay)
+    if (relay) {
       return {
         ...scope,
         relayed: true,
         relay: { ...relay, open: fallback(relay.open) },
       };
+    }
 
-    if (desktopBrowsers.available() && !stayInChrome)
+    if (desktopBrowsers.available() && !stayInChrome) {
       return {
         ...scope,
         chromeEndpoint: desktopBrowsers.endpoint,
         owned: {
           list: async () => desktopBrowsers.pages(ownerKey),
           open: fallback(async (url, signal) =>
-            desktopBrowsers.open(ownerKey, url, signal ?? AbortSignal.timeout(30000)),
+            desktopBrowsers.open(ownerKey, url, signal ?? AbortSignal.timeout(30_000)),
           ),
         },
       };
+    }
 
     if (chrome) return chrome;
 

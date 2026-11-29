@@ -51,7 +51,7 @@ it("keeps each test's median in the bench's units, with the app's size", () => {
     ['ios: launch to content', 'ios timing', 'ms', 5976],
     ['ios: open long chat', 'ios timing', 'ms', 2253],
     ['ios: scroll cpu', 'ios cpu', 'ms', 1903],
-    ['ios: streaming cpu', 'ios cpu', 'ms', 13308],
+    ['ios: streaming cpu', 'ios cpu', 'ms', 13_308],
     ['ios: streaming instructions', 'ios instructions', 'count', 108_630_639_097],
     ['ios: memory after browsing', 'ios memory', 'B', 91_687_432],
     ['ios: peak memory while browsing', 'ios memory', 'B', 103_926_280],

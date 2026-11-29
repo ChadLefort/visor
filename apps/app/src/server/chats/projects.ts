@@ -2,16 +2,16 @@ import { realpath } from 'node:fs/promises';
 import { basename } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
-import { type Conversation, defineDoc, type Harness } from '@earendil-works/pi-durable';
+import { defineDoc } from '@earendil-works/pi-durable';
+import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import { contains } from '@visor/shared/paths.node';
 import {
   defaultWorktreeFolder,
-  type EditProjectDto,
   EditProjectSchema,
-  type ProjectMetadata,
   ProjectPathSchema,
   ProjectPathsSchema,
 } from '@visor/shared/projects';
+import type { EditProjectDto, ProjectMetadata } from '@visor/shared/projects';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import type { Project, RefusedProject } from '@visor/shared/types';
 
@@ -20,9 +20,9 @@ import {
   checkOwnerFolder,
   checkOwnerTarget,
   folderRefusals,
-  type FolderRules,
   realFolder,
 } from '~/server/folders/owner-folders';
+import type { FolderRules } from '~/server/folders/owner-folders';
 import {
   folderRepositories,
   isRepository,
@@ -202,7 +202,7 @@ const checkStored = async (feature: FeatureContext, rules: FolderRules) => {
       current.get(path)?.worktreeRefused !== (worktreeRefused || undefined),
   );
 
-  if (changed.length)
+  if (changed.length) {
     await feature.root().commit(async (tx) => {
       const { projects } = await tx.doc(ProjectsDoc, feature.root().id);
 
@@ -218,6 +218,7 @@ const checkStored = async (feature: FeatureContext, rules: FolderRules) => {
         else delete entry.worktreeRefused;
       }
     }, feature.context);
+  }
 
   return found.filter(({ refused, worktreeRefused }) => refused || worktreeRefused).length;
 };

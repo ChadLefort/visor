@@ -18,11 +18,12 @@ export const createSubagents = (options: {
     const owner = await options.conversationFor(key);
     const agent = (await options.harness.snapshot(AgentsDoc, owner.id, context))?.agents[id];
 
-    if (!agent)
+    if (!agent) {
       throw new WorkflowControlError(
         'invalid-request',
         'That subagent is not part of this ticket.',
       );
+    }
 
     return agent;
   };
@@ -44,11 +45,12 @@ export const createSubagents = (options: {
     const agent = await find(key, id);
 
     // A record left `running` by Stop would start a run that nothing tracks, so its task decides.
-    if (!(await options.harness.commit((tx) => agentWorking(tx, agent), context)))
+    if (!(await options.harness.commit((tx) => agentWorking(tx, agent), context))) {
       throw new WorkflowControlError(
         'stale',
         'This subagent has finished or was stopped. Message the primary agent instead.',
       );
+    }
 
     const conversation = await options.harness.conversation(agent.conversationId, context);
 

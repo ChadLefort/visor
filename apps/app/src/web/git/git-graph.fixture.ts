@@ -1,11 +1,5 @@
-import {
-  GIT_DEFAULT_LANES,
-  GIT_LANE_COLORS,
-  type GitCommitSummary,
-  type GitGraphPage,
-  type GitGraphRow,
-  type GitSegment,
-} from '@visor/shared/git';
+import { GIT_DEFAULT_LANES, GIT_LANE_COLORS } from '@visor/shared/git';
+import type { GitCommitSummary, GitGraphPage, GitGraphRow, GitSegment } from '@visor/shared/git';
 
 const colorOf = (lane: number) => GIT_LANE_COLORS[lane % GIT_LANE_COLORS.length] ?? 'blue';
 
@@ -30,13 +24,14 @@ export const graphLayout = (cap = GIT_DEFAULT_LANES) => {
     const segments: GitSegment[] = [];
 
     lanes.forEach((expected, at) => {
-      if (expected !== null)
+      if (expected !== null) {
         segments.push({
           from: at,
           to: expected === commit.id ? lane : at,
           half: 'top',
           color: colorOf(at),
         });
+      }
     });
     lanes.forEach((expected, at) => {
       if (expected === commit.id) lanes[at] = null;
@@ -60,8 +55,9 @@ export const graphLayout = (cap = GIT_DEFAULT_LANES) => {
     }
 
     lanes.forEach((expected, at) => {
-      if (expected !== null && !fresh.has(at))
+      if (expected !== null && !fresh.has(at)) {
         segments.push({ from: at, to: at, half: 'bottom', color: colorOf(at) });
+      }
     });
 
     while (lanes.length && lanes.at(-1) === null) lanes.pop();

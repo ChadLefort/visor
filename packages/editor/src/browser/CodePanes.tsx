@@ -1,5 +1,6 @@
 import { keyLabel, useKeybindings } from '@visor/ui/keys/keymap';
-import { type CSSProperties, type FC, type ReactNode, Suspense, useRef, useState } from 'react';
+import { Suspense, useRef, useState } from 'react';
+import type { CSSProperties, FC, ReactNode } from 'react';
 
 import { TreeResize } from '../code-view/TreeResize';
 import { useEditorHost } from '../host';
@@ -39,7 +40,7 @@ const CodeFileView: FC<CodeFileViewProps> = ({
   const { git } = useEditorHost();
   const find = keyLabel('app.find-files');
 
-  if (file && isViewTab(file))
+  if (file && isViewTab(file)) {
     return (
       git && (
         <Suspense fallback={null}>
@@ -47,6 +48,7 @@ const CodeFileView: FC<CodeFileViewProps> = ({
         </Suspense>
       )
     );
+  }
 
   return (
     <>
@@ -114,7 +116,7 @@ const SecondPane: FC<SecondPaneProps> = ({ folder, panes, inCode }) => {
   const { split, terminal, secondFile, toggleTerminal } = panes;
   const autoFocus = inCode && split?.focus === 'second';
 
-  if (split?.terminal && terminal)
+  if (split?.terminal && terminal) {
     return (
       <Suspense fallback={null}>
         <TerminalPane
@@ -127,6 +129,7 @@ const SecondPane: FC<SecondPaneProps> = ({ folder, panes, inCode }) => {
         />
       </Suspense>
     );
+  }
 
   return (
     <CodeFileView
@@ -163,8 +166,9 @@ const useSplitSize = (folder: string, panes: CodePanesState) => {
       setDragging(next);
     },
     onResizeEnd: () => {
-      if (split && latest.current !== undefined)
+      if (split && latest.current !== undefined) {
         changeSplit(folder, { ...split, size: latest.current });
+      }
 
       latest.current = undefined;
       setDragging(undefined);

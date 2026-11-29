@@ -1,7 +1,8 @@
 import { EditorIcon } from '@visor/editor/open-in/EditorIcon';
 import { IconButton, ToggleIconButton } from '@visor/ui/controls';
 import { FolderCode, GitBranch, GitFork } from 'lucide-react';
-import { type FC, use } from 'react';
+import { use } from 'react';
+import type { FC } from 'react';
 import { MenuItem, Text } from 'react-aria-components';
 
 import { RunPanelContext } from '~/web/runs/run-panel';

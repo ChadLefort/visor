@@ -1,4 +1,5 @@
-import { type AssistantMessage, isRetryableAssistantError } from '@earendil-works/pi-ai';
+import { isRetryableAssistantError } from '@earendil-works/pi-ai';
+import type { AssistantMessage } from '@earendil-works/pi-ai';
 
 // Failures that pass or that are the provider's own trouble: limits that lift by themselves, quotas,
 // timeouts, overload, server errors, cancelled requests, network drops and prompts that are too

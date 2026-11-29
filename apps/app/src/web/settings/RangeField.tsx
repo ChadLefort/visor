@@ -1,4 +1,5 @@
-import { type FC, type FormEvent, type ReactNode, useId } from 'react';
+import { useId } from 'react';
+import type { FC, FormEvent, ReactNode } from 'react';
 
 type RangeEnd = 'start' | 'end';
 

@@ -1,11 +1,9 @@
 import {
-  type ManagedCommand,
   ManagedReplySchema,
-  type ManagedRequest,
   ManagedRequests,
-  type ManagedResult,
   ManagedResults,
 } from '@visor/shared/managed-protocol';
+import type { ManagedCommand, ManagedRequest, ManagedResult } from '@visor/shared/managed-protocol';
 import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 
@@ -68,8 +66,9 @@ const run = async ({ executable, timeout, signal }: Run, command: string, input:
     );
   });
 
-  if (stop.aborted)
+  if (stop.aborted) {
     throw new ManagedError(`${name} failed: ${ABORTED}`, timer.aborted ? 'timeout' : 'unavailable');
+  }
 
   const line = stdout.trim().split('\n').at(-1) ?? '';
   let reply: z.infer<typeof ManagedReplySchema>;
@@ -106,8 +105,9 @@ const call = async <C extends ManagedCommand>(
 
   const answer = z.safeParse(results[command], sent);
 
-  if (!answer.success)
+  if (!answer.success) {
     throw new ManagedError('The managed CLI returned an invalid answer.', 'unavailable');
+  }
 
   return answer.data;
 };

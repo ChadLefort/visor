@@ -31,8 +31,9 @@ export const textImports = (): Plugin => ({
     if (
       !importer ||
       !TEXT_IMPORTS.some((item) => item.importer.test(importer) && item.source.test(source))
-    )
+    ) {
       return;
+    }
 
     const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
 

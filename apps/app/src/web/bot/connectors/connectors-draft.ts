@@ -199,8 +199,8 @@ export const useConnectorsDraft = (current: Saved) => {
           },
         );
         setSaved(true);
-      } catch (failure) {
-        setError(errorText(failure));
+      } catch (error) {
+        setError(errorText(error));
       }
 
       formApi.reset({ ...baseline, ...settled });

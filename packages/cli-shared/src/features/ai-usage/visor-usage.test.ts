@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test';
 
-import {
-  type ProviderUsageAccount,
-  type ProviderUsageFamily,
-  providerUsageSnapshot,
+import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
+import type {
+  ProviderUsageAccount,
+  ProviderUsageFamily,
 } from '@visor/shared/models/provider-usage';
 
 import { readVisorUsage } from './visor-usage';

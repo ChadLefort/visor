@@ -140,8 +140,9 @@ export const moveThroughPane = (target: Element, motion: RowMotion) => {
   if (
     !stops.length ||
     (at < 0 && (!target.closest(VIM_SELECTOR.list) || target.closest(COLLECTION)))
-  )
+  ) {
     return false;
+  }
 
   const before = stops.filter(
     (stop) => stop.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING,

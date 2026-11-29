@@ -1,10 +1,8 @@
-import {
-  FRAME_BRIGHTNESS_RANGE,
-  type FrameBrightness,
-  type FrameSettingsView,
-} from '@visor/shared/frame';
+import { FRAME_BRIGHTNESS_RANGE } from '@visor/shared/frame';
+import type { FrameBrightness, FrameSettingsView } from '@visor/shared/frame';
 import { Sun } from 'lucide-react';
-import { type FC, useId, useState } from 'react';
+import { useId, useState } from 'react';
+import type { FC } from 'react';
 import {
   Label,
   Slider,

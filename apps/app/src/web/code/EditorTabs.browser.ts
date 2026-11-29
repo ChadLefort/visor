@@ -22,27 +22,30 @@ const tabsBackend = () => {
     if (url.pathname === '/api/code/file') {
       const path = url.searchParams.get('path') ?? '';
 
-      if (gone.has(path))
+      if (gone.has(path)) {
         return Response.json(
           { error: 'That file is not in this folder, or Git ignores it.', code: 'invalid-request' },
           { status: 400 },
         );
+      }
 
       return Response.json({ path, size: 1, text: TEXTS[path] ?? '', revision: `r-${path}` });
     }
 
-    if (url.pathname === '/api/code/tree')
+    if (url.pathname === '/api/code/tree') {
       return Response.json({
         files: [...Object.keys(TEXTS), 'logo.png']
           .filter((path) => !gone.has(path))
           .map((path) => ({ path })),
         truncated: false,
       });
+    }
 
-    if (url.pathname === '/api/code/image')
+    if (url.pathname === '/api/code/image') {
       return new Response(Buffer.from(PIXEL, 'base64'), {
         headers: { 'content-type': 'image/png' },
       });
+    }
 
     return undefined;
   };

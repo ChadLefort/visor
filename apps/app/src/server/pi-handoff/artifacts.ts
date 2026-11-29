@@ -3,20 +3,14 @@ import { isAbsolute, join } from 'node:path';
 
 import { isMissing } from '@visor/shared/fs-errors';
 import { contains } from '@visor/shared/paths.node';
-import {
-  type PiFork,
-  type PiForkCommand,
-  type PiForkInput,
-  PiForkInputSchema,
-  type PiForkRejection,
-  PiForkRejectionSchema,
-  PiForkSchema,
-} from '@visor/shared/pi-handoff';
+import { PiForkInputSchema, PiForkRejectionSchema, PiForkSchema } from '@visor/shared/pi-handoff';
+import type { PiFork, PiForkCommand, PiForkInput, PiForkRejection } from '@visor/shared/pi-handoff';
 import { singleQuote } from '@visor/shared/shell-quote';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import * as z from 'zod';
 
-import { buildPiForkJsonl, PI_FORK_MAX_BYTES, type PiForkSource, sha256 } from './context';
+import { buildPiForkJsonl, PI_FORK_MAX_BYTES, sha256 } from './context';
+import type { PiForkSource } from './context';
 
 export class PiForkRejected extends Error {
   constructor(readonly rejection: PiForkRejection) {
@@ -46,8 +40,9 @@ const assertPrivatePiPath = async (path: string, directory: boolean, maxBytes?: 
     (process.getuid && stat.uid !== process.getuid()) ||
     (!directory && stat.nlink !== 1) ||
     (maxBytes !== undefined && stat.size > maxBytes)
-  )
+  ) {
     throw new Error('Pi fork storage must be private, owned, bounded, and not linked.');
+  }
 };
 
 const HashSchema = z.string().regex(/^[a-f0-9]{64}$/);
@@ -69,8 +64,9 @@ export const assertPiStorageOutside = async (root: string, forbiddenRoots: reado
   for (const forbidden of forbiddenRoots) {
     const canonical = await realpath(forbidden);
 
-    if (contains(canonical, root))
+    if (contains(canonical, root)) {
       throw new Error('Pi fork storage must be outside checkouts and application bundles.');
+    }
   }
 };
 
@@ -102,8 +98,9 @@ const readFork = async (root: string, ownerId: string, ticketKey: string, id: st
     manifest.fork.id !== id ||
     manifest.fork.ticketKey !== ticketKey ||
     manifest.cwd !== join(path, 'context')
-  )
+  ) {
     throw new Error('Pi fork does not belong to this owner and ticket.');
+  }
 
   await assertPrivatePiPath(manifest.cwd, true);
 
@@ -113,8 +110,9 @@ const readFork = async (root: string, ownerId: string, ticketKey: string, id: st
 
   const jsonl = await readFile(sessionPath, 'utf8');
 
-  if (sha256(jsonl) !== manifest.fork.sha256 || Buffer.byteLength(jsonl) !== manifest.fork.bytes)
+  if (sha256(jsonl) !== manifest.fork.sha256 || Buffer.byteLength(jsonl) !== manifest.fork.bytes) {
     throw new Error('Pi fork artifact integrity could not be verified.');
+  }
 
   return { ...manifest, sessionPath, jsonl };
 };
@@ -137,8 +135,9 @@ const readRejection = async (root: string, ownerScope: string, payloadHash: stri
   const parsed = StoredRejectionSchema.safeParse(await Bun.file(rejectionPath).json());
   const value = parsed.success ? parsed.data : undefined;
 
-  if (!value || value.ownerScope !== ownerScope || value.payloadHash !== payloadHash)
+  if (!value || value.ownerScope !== ownerScope || value.payloadHash !== payloadHash) {
     throw new Error('This request ID has a different payload or an unverifiable rejection.');
+  }
 
   await missing(join(path, 'session.jsonl'));
   await missing(join(path, 'manifest.json'));
@@ -172,10 +171,11 @@ const existingFork = async (attempt: Attempt, error: unknown) => {
     throw new Error('This fork request is incomplete or uncertain. It will not be replayed.');
   }
 
-  if (existing.payloadHash !== payloadHash)
+  if (existing.payloadHash !== payloadHash) {
     throw new Error('This request ID was already used for a different checkpoint.', {
       cause: error,
     });
+  }
 
   return existing.fork;
 };
@@ -250,8 +250,9 @@ const createAttempt = async (
   request: PiForkInput,
   capture: () => Promise<PiForkSource>,
 ): Promise<PiFork> => {
-  if (!ownerId || !isTaskKey(ticketKey) || !z.validate(PiForkInputSchema, request))
+  if (!ownerId || !isTaskKey(ticketKey) || !z.validate(PiForkInputSchema, request)) {
     throw new Error('Invalid Pi fork request.');
+  }
 
   const { root } = storage;
   const ownerScope = scope(ownerId, ticketKey);
@@ -291,10 +292,11 @@ const createOnce = (
   const payload = JSON.stringify([request.checkpointId]);
   const previous = active.get(key);
 
-  if (previous)
+  if (previous) {
     return previous.payload === payload
       ? previous.result
       : Promise.reject(new Error('This request ID was already used for a different checkpoint.'));
+  }
 
   const result = createAttempt(storage, ownerId, ticketKey, request, capture).finally(() =>
     active.delete(key),
@@ -329,11 +331,13 @@ export const openPiForkArtifacts = async (input: {
   forbiddenRoots: readonly string[];
   now?: () => Date;
 }) => {
-  if (!isAbsolute(input.root))
+  if (!isAbsolute(input.root)) {
     throw new Error('Pi fork storage requires an absolute private path.');
+  }
 
-  if (!input.forbiddenRoots.length)
+  if (!input.forbiddenRoots.length) {
     throw new Error('Declare the application bundle and ticket checkout roots before exporting.');
+  }
 
   await mkdir(input.root, { recursive: true, mode: 0o700 });
   await assertPrivatePiPath(input.root, true);

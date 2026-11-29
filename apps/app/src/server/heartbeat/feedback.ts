@@ -4,7 +4,8 @@ import type {
   GithubPullDetail,
   GithubPulls,
 } from '@visor/shared/github';
-import { acceptsFeedback, type TicketState } from '@visor/shared/types';
+import { acceptsFeedback } from '@visor/shared/types';
+import type { TicketState } from '@visor/shared/types';
 
 import { fenced } from '~/server/scripts/scripts';
 

@@ -99,7 +99,7 @@ test('the model picker', async ({ page }) => {
 for (const [menu, typed] of [
   ['Mentions', '@'],
   ['Commands', '/'],
-] as const)
+] as const) {
   test(`the composer's ${menu.toLowerCase()} menu`, async ({ page }) => {
     await openLoginChat(page);
     await page.getByRole('region', { name: 'Conversation' }).getByRole('textbox').last().click();
@@ -110,6 +110,7 @@ for (const [menu, typed] of [
     await expect(list.getByRole('option').first()).toBeVisible();
     await capturePart(list, `one-dark-composer-${menu.toLowerCase()}.png`);
   });
+}
 
 test("a chat's changes", async ({ page }) => {
   await openLoginChat(page);

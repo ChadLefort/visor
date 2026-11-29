@@ -247,7 +247,7 @@ test.describe('on a Retina screen', () => {
 
       for (let index = 0; index < image.data.length; index += 4) {
         for (let channel = 0; channel < 3; channel++) {
-          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+          seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
           image.data[index + channel] = seed >>> 24;
         }
 

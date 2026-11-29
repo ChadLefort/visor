@@ -2,17 +2,20 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { HOME_GRID } from '@visor/shared/home-cards';
 import { clampHomeBox } from '@visor/shared/home-grid';
-import { viewById, type ViewId } from '@visor/shared/views';
+import { viewById } from '@visor/shared/views';
+import type { ViewId } from '@visor/shared/views';
 import type { FC } from 'react';
 import { mergeProps, useFocusRing, usePress } from 'react-aria';
 
 import { HOME_GAP, HOME_ROW } from '~/web/home/home-card-size';
-import { type HomeSources, useHomeSources } from '~/web/home/home-sources';
+import { useHomeSources } from '~/web/home/home-sources';
+import type { HomeSources } from '~/web/home/home-sources';
 import { HomeCardView } from '~/web/home/HomeCardView';
 import { useFrameWidth } from '~/web/settings/useFrameWidth';
 import { useGridCard, useGridEdit } from '~/web/shared/grid-edit';
 
-import { HOME_CARD_DRAG, type PlacedCard, presetOf, settle } from './home-edit';
+import { HOME_CARD_DRAG, presetOf, settle } from './home-edit';
+import type { PlacedCard } from './home-edit';
 import { usePreviewClient } from './preview-data';
 
 // Home's grid at its widest, as the splash draws it: the preview lays it out the same and scales
