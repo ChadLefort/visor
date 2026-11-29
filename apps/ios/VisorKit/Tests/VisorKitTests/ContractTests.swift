@@ -34,6 +34,7 @@ import Testing
   #expect(ReviewerState.allCases.map(\.rawValue) == Contract.shared.reviewerStates)
   #expect(TwoFactorMethod.allCases.map(\.rawValue) == Contract.shared.twoFactorMethods)
   #expect(OidcPreset.allCases.map(\.rawValue) == Contract.shared.oidcPresetIds)
+  #expect(TerminalChatAgentState.allCases.map(\.rawValue) == Contract.shared.terminal.chatAgentStates)
 }
 
 @Test func everyMobileOidcErrorCodeHasDedicatedCopy() {

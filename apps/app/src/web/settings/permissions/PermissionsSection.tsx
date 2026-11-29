@@ -32,8 +32,7 @@ export const PermissionsSection: FC = () => {
         </Button>
       </div>
       <p className="setup-muted">
-        macOS doesn’t let apps read these switches, so Visor shows a check only when it can confirm
-        access itself. No check doesn’t always mean a switch is off.
+        macOS hides these switches from apps, so a missing check doesn’t always mean access is off.
       </p>
       {permissions.error && <ErrorNotice>{errorText(permissions.error)}</ErrorNotice>}
       {permissions.isPending && <p role="status">Checking macOS permissions…</p>}
@@ -47,7 +46,7 @@ export const PermissionsSection: FC = () => {
         ))}
       </ul>
       <p className="setup-muted">
-        If macOS asks to restart Visor, finish active work, then restart its backend in Settings →
+        If macOS asks to restart Visor, finish active work, then restart its backend in Settings,
         Instances. Quitting Visor or closing its window leaves the backend running. If macOS asks to
         restart this Mac, do that instead.
       </p>

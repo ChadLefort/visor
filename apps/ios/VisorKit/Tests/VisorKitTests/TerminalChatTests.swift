@@ -160,6 +160,27 @@ import Testing
   #expect(
     RexConnection.chatPath(session: "s", block: "b", sessionId: "", limit: 60)
       == "/api/rex/blocks/s/b/chat/events?limit=60")
+  #expect(
+    RexConnection.chatPath(session: "s", block: "b", agentId: "agent-1", limit: 60)
+      == "/api/rex/blocks/s/b/chat/events?agentId=agent-1&limit=60")
+}
+
+@Test func decodesTheSessionsSubagentsAndWhichOneIsShown() throws {
+  let json = """
+    {"harness":"claude","mark":"claude-code","name":"Claude Code","interrupt":"escape","status":"working",
+     "sessionId":"session-abc","agentId":"agent-1",
+     "agents":[
+       {"id":"agent-1","name":"Explore","description":"Find the routes","state":"running"},
+       {"id":"agent-2","name":"Reviewer","state":"stopped"}],
+     "messages":[],"tools":[],"hasEarlier":false,"candidates":[],"state":"ready","revision":1}
+    """
+  let snapshot = try JSONDecoder().decode(TerminalChatSnapshot.self, from: Data(json.utf8))
+
+  #expect(snapshot.agentId == "agent-1")
+  #expect(snapshot.subagents.map(\.name) == ["Explore", "Reviewer"])
+  #expect(snapshot.subagents.map(\.state) == [.running, .done])
+  #expect(snapshot.subagents[1].description == nil)
+  #expect(snapshot.withModel("opus").subagents == snapshot.subagents)
 }
 
 @Test func decodesChatEventsFromSSEStream() {

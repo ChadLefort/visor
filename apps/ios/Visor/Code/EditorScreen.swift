@@ -63,7 +63,6 @@ struct EditorScreen: View {
     .toolbarTitleMenu {
       if editor.ready && !editor.tabs.isEmpty { OpenFilesMenu(editor: editor) }
     }
-    .toolbar(.hidden, for: .tabBar)
     .commentSheets(editor)
     .toolbar {
       ToolbarItemGroup(placement: .topBarTrailing) {

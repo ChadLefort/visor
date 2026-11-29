@@ -42,7 +42,12 @@ Tests must never touch owner config, credentials, CLIs, or network (Git config, 
 - Initialize fresh Git repos per test instead of reading checkout history (shallow clones lack it). Lint bans `git` spawns without `cwd`.
 - Use fixture servers and explicit path-injected stub CLIs, never PATH mutation. `loadConfig` (`config.fixture.ts`) creates isolated profiles.
 
-[`isolation.ts`](../../packages/testing/src/isolation.ts) enforces this in Bun tests, Playwright, and the demo. It clears Git config, prepends refusing stubs on `PATH`, unsets `VISOR_CLI_PATH`/`VISOR_CLI_ENTRY`/`VISOR_CLI_OUT`, and fails on real CLI spawns, `dscacheutil`/`getent`, daemon launches missing `--owner-environment-ready`, real/missing `HOME`, or non-loopback network calls. Product code avoids `Bun.$` because it bypasses this guard; unwrapped child entries need an explicit `env`, and account-lookup code (like `ensureBackend`) takes an injected `account`.
+[`isolation.ts`](../../packages/testing/src/isolation.ts) enforces this in Bun tests, Playwright, and the demo.
+
+- **Environment by allowlist.** `forgetOwnerEnvironment` keeps only `KEPT` (locale, `TZ`, `TMPDIR`, the account, runner and terminal variables, and test switches like `*_SCREENSHOT_DIR`) and drops the owner's own folders from `PATH`. Everything else (`REX_*`, `HERDR_*`, `SSH_AUTH_SOCK`, tokens, API keys, `VISOR_*`, ...) is gone before any test runs. A test that needs a variable sets it; a new runner switch goes in `KEPT`.
+- **Home and config.** Temp `HOME`/XDG dirs, `homedir()` and `userInfo().homedir` answer the test home, Git config is cleared, and refusing stubs come first on `PATH`.
+- **Refused, failing the test even when caught:** real CLI spawns (including `rex`, `herdr`, `tmux`, `dns-sd`/`avahi-*`, `osascript`, `open`, `launchctl`, `defaults`), `dscacheutil`/`getent`, daemon launches missing `--owner-environment-ready`, real/missing `HOME`, non-loopback network calls, loopback ports 3141/3142, Unix sockets the test didn't make (one whose folder predates the test process), `Bun.secrets`, and files in the real home outside the checkout through `node:fs`, `Bun.file` or `Bun.write` (lookups of files that aren't there pass).
+- **Not covered:** `node:fs` in Playwright and the demo (only Bun's preload can mock it), `bun:sqlite`, `Bun.Glob` and FFI. Product code avoids `Bun.$` because it bypasses this guard; unwrapped child entries need an explicit `env`, and account-lookup code (like `ensureBackend`) takes an injected `account`.
 
 ## Gates
 

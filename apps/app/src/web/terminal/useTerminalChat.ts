@@ -10,7 +10,11 @@ import { SSE_EVENTS } from '@visor/shared/transport';
 
 import { type StreamEntries, useEventStream } from '~/web/data/event-stream';
 
-import { type ActiveTerminalChatHarness, terminalChatEventsUrl } from './api';
+import {
+  type ActiveTerminalChatHarness,
+  terminalChatEventsUrl,
+  type TerminalChatStreamOptions,
+} from './api';
 
 /** Each shell's harness, which the app's `/api/events` stream keeps for every open shell. */
 export const TERMINAL_HARNESSES: StreamEntries<TerminalHarnessEvent> = {
@@ -46,14 +50,14 @@ const chatSnapshotKey = (terminalId: string, url: string) => [
   url,
 ];
 
-export const useTerminalChatStream = (terminalId: string, sessionId?: string, limit?: number) => {
-  const url = terminalChatEventsUrl(terminalId, { sessionId, limit });
+export const useTerminalChatStream = (terminalId: string, options: TerminalChatStreamOptions) => {
+  const url = terminalChatEventsUrl(terminalId, options);
 
   const key = chatSnapshotKey(terminalId, url);
 
   useEventStream(url, TERMINAL_CHAT_EVENTS.snapshot, key, TerminalChatSnapshotSchema);
 
-  // Another session or a longer page of the same terminal stays shown until its own stream answers.
+  // Another session, agent or longer page of the same terminal stays shown until its stream answers.
   const { data, isPlaceholderData } = useQuery<TerminalChatSnapshot>({
     queryKey: key,
     queryFn: skipToken,

@@ -9,6 +9,7 @@ import {
   chatHarnessForProgram,
   chatHarnessInfo,
   TERMINAL_CHAT_LIMITS,
+  type TerminalChatAgent,
   type TerminalChatHarness,
   type TerminalChatModel,
   type TerminalChatSession,
@@ -37,6 +38,7 @@ import {
 import { clampMessageLimit } from './normalize';
 import { readPromptId } from './prompt';
 import { assertSafeTranscriptFile, DEFAULT_MAX_BYTES, readBoundedTail, readRange } from './safe-fs';
+import { agentStatus, shownTranscript } from './subagents';
 import { watchTranscript } from './watcher';
 
 const logger = getLogger(['visor', 'terminal-chat']);
@@ -61,32 +63,40 @@ export type FollowPaneTarget = {
   subscribeStatus?: (cb: (status: RexStatus) => void) => () => void;
   readScreen?: ScreenTextReader;
   sessionId?: string;
+  /** The subagent of the session to show; none shows the session's own transcript. */
+  agentId?: string;
   limit?: number;
 };
 
 export type TerminalChatStreamQuery = {
   sessionId?: string;
+  agentId?: string;
   limit: number;
+};
+
+/** A query's id, undefined when it names none, or null when what it names isn't one. */
+const queryId = (params: URLSearchParams, name: string) => {
+  const raw = params.get(name);
+
+  if (raw === null || raw === '') return undefined;
+
+  return TerminalChatSessionIdSchema.safeParse(raw).data ?? null;
 };
 
 export const parseChatStreamQuery = (
   url: string,
 ): { ok: true; query: TerminalChatStreamQuery } | { ok: false; error: string } => {
   const params = new URL(url).searchParams;
-  const rawSession = params.get('sessionId');
+  const sessionId = queryId(params, 'sessionId');
+  const agentId = queryId(params, 'agentId');
   const rawLimit = params.get('limit');
-  let sessionId: string | undefined;
 
-  if (rawSession !== null && rawSession !== '') {
-    const parsed = TerminalChatSessionIdSchema.safeParse(rawSession);
+  if (sessionId === null) return { ok: false, error: 'Invalid terminal chat session id.' };
 
-    if (!parsed.success) return { ok: false, error: 'Invalid terminal chat session id.' };
-
-    sessionId = parsed.data;
-  }
+  if (agentId === null) return { ok: false, error: 'Invalid terminal chat agent id.' };
 
   if (rawLimit === null || rawLimit === '')
-    return { ok: true, query: { sessionId, limit: TERMINAL_CHAT_LIMITS.default } };
+    return { ok: true, query: { sessionId, agentId, limit: TERMINAL_CHAT_LIMITS.default } };
 
   const numeric = Number(rawLimit);
 
@@ -97,6 +107,7 @@ export const parseChatStreamQuery = (
     ok: true,
     query: {
       sessionId,
+      agentId,
       limit: Math.min(Math.max(numeric, TERMINAL_CHAT_LIMITS.streamMin), TERMINAL_CHAT_LIMITS.max),
     },
   };
@@ -123,6 +134,8 @@ const unsupportedSnapshot = (program: string, status?: RexStatus): TerminalChatS
   interrupt: 'ctrl-c',
   ...(status ? { status } : {}),
   sessionId: null,
+  agentId: null,
+  agents: [],
   messages: [],
   tools: [],
   hasEarlier: false,
@@ -181,6 +194,8 @@ type SnapshotFields = {
   promptId?: string;
   error?: string;
   sessionId: string | null;
+  agentId: string | null;
+  agents: TerminalChatAgent[];
   parsed: ParsedTranscript;
   availableModels: TerminalChatModel[];
   context?: ContextSnapshot;
@@ -216,6 +231,8 @@ const buildSnapshot = (fields: SnapshotFields, revision: number): TerminalChatSn
     ...(fields.promptId ? { promptId: fields.promptId } : {}),
     ...(fields.error ? { error: fields.error } : {}),
     sessionId: fields.sessionId,
+    agentId: fields.agentId,
+    agents: fields.agents,
     ...(fields.parsed.model ? { model: fields.parsed.model } : {}),
     ...(fields.availableModels.length > 0 ? { availableModels: fields.availableModels } : {}),
     ...(fields.context ? { context: fields.context } : {}),
@@ -278,6 +295,8 @@ const createEmitter = (
         ...(lastFields ?? {
           harness,
           sessionId: null,
+          agentId: null,
+          agents: [],
           parsed: emptyTranscript(),
           availableModels: [],
           candidates: [],
@@ -407,12 +426,48 @@ const emitWaitingSnapshot = async (
     status: getStatus(),
     promptId: prompt.promptId,
     sessionId: null,
+    agentId: null,
+    agents: [],
     parsed: withScreenQuestion(state, model ? { ...enriched, model } : enriched, prompt.question),
     availableModels,
     providerUsage,
     candidates: toSessionList(candidates),
     state: 'waiting',
   });
+};
+
+const readTranscript = async (
+  state: PaneRefreshState,
+  currentHome: string,
+  root: string,
+  transcript: TranscriptCandidate,
+  agentId: string | undefined,
+): Promise<ParsedTranscript | undefined> => {
+  const { context, limit, tail, isClosed } = state;
+  let raw = '';
+  let base: ParsedTranscript;
+
+  if (context.adapter.readSession) {
+    resetTail(tail);
+    base = await context.adapter.readSession(transcript.id, currentHome, limit);
+  } else {
+    raw = await readTranscriptText(root, transcript.filePath, tail);
+
+    if (isClosed()) return undefined;
+
+    base = context.adapter.parse(raw, limit, agentId);
+  }
+
+  if (isClosed()) return undefined;
+
+  return context.adapter.enrich
+    ? await context.adapter.enrich(base, {
+        sessionId: transcript.id,
+        raw,
+        home: currentHome,
+        limit,
+      })
+    : base;
 };
 
 const emitSelectedSnapshot = async (
@@ -424,37 +479,27 @@ const emitSelectedSnapshot = async (
   candidates: readonly TranscriptCandidate[],
   onModelsLoaded: () => void,
 ) => {
-  const { context, limit, tail, emitter, isClosed, getStatus, rebindWatcher } = state;
-  const extraPaths = context.adapter.extraWatchPaths?.(selected.id, currentHome) ?? [];
+  const { context, emitter, isClosed, getStatus, rebindWatcher } = state;
 
-  rebindWatcher(dirname(selected.filePath), selected.filePath, extraPaths);
+  const shown = await shownTranscript(
+    context.adapter,
+    selected,
+    currentHome,
+    context.target.agentId,
+  );
 
-  let raw = '';
-  let base: ParsedTranscript;
-
-  if (context.adapter.readSession) {
-    resetTail(tail);
-    base = await context.adapter.readSession(selected.id, currentHome, limit);
-  } else {
-    raw = await readTranscriptText(root, selected.filePath, tail);
-
-    if (isClosed()) return;
-
-    base = context.adapter.parse(raw, limit);
-  }
+  const { transcript, agent } = shown;
 
   if (isClosed()) return;
 
-  const enriched = context.adapter.enrich
-    ? await context.adapter.enrich(base, {
-        sessionId: selected.id,
-        raw,
-        home: currentHome,
-        limit,
-      })
-    : base;
+  rebindWatcher(dirname(transcript.filePath), transcript.filePath, [
+    ...(context.adapter.extraWatchPaths?.(transcript.id, currentHome) ?? []),
+    ...shown.watchPaths,
+  ]);
 
-  if (isClosed()) return;
+  const enriched = await readTranscript(state, currentHome, root, transcript, agent?.id);
+
+  if (!enriched || isClosed()) return;
 
   const messages = await context.imageLoader.attach(
     root,
@@ -472,16 +517,21 @@ const emitSelectedSnapshot = async (
   );
 
   const parsed = model ? { ...enriched, model, messages } : { ...enriched, messages };
-  const prompt = await blockedPrompt(state, parsed);
+  // A subagent's transcript is only read: what the pane asks is the session's to answer.
+  const prompt = agent ? undefined : await blockedPrompt(state, parsed);
 
   if (isClosed()) return;
 
   emitter.emit({
     harness: context.harness,
-    status: getStatus(),
-    promptId: prompt.promptId,
+    status: agent ? agentStatus(agent.state) : getStatus(),
+    promptId: prompt?.promptId,
     sessionId: selected.id,
-    parsed: withScreenQuestion(state, parsed, prompt.question),
+    agentId: agent?.id ?? null,
+    agents: shown.agents,
+    parsed: agent
+      ? { ...parsed, question: undefined }
+      : withScreenQuestion(state, parsed, prompt?.question),
     availableModels,
     context: buildContext(context.harness, parsed),
     providerUsage,

@@ -1,5 +1,6 @@
 import react from '@astrojs/react';
 import starlight from '@astrojs/starlight';
+import { SITE_ORIGIN } from '@visor/shared/site';
 import { defineConfig } from 'astro/config';
 
 import { CODE_FRAME_STYLES, codeThemes, codeThemeSelector } from './src/docs/code-themes';
@@ -7,7 +8,7 @@ import { CODE_FRAME_STYLES, codeThemes, codeThemeSelector } from './src/docs/cod
 // Visor's site: static HTML, with the animated scenes as React islands, and the docs under /docs.
 // The React Compiler runs as it does in the app.
 export default defineConfig({
-  site: 'https://visor.chadlefort.com',
+  site: SITE_ORIGIN,
   trailingSlash: 'always',
   output: 'static',
   server: { port: 3180 },

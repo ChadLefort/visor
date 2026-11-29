@@ -35,6 +35,23 @@ public struct TerminalChatModel: Identifiable, Hashable, Decodable, Sendable {
   public let label: String
 }
 
+/// Whether a subagent still works; a state from a newer server reads as done.
+public enum TerminalChatAgentState: String, OpenEnum, Hashable, Sendable, CaseIterable {
+  case running, done
+
+  public init(unknown: String) { self = .done }
+}
+
+/// A subagent the agent's session started, as its harness records it.
+public struct TerminalChatAgent: Identifiable, Hashable, Decodable, Sendable {
+  public let id: String
+  /// Its name or type, like `Explore`.
+  public let name: String
+  /// What it was asked to do.
+  public let description: String?
+  public let state: TerminalChatAgentState
+}
+
 public struct TerminalChatQuestionOption: Hashable, Decodable, Sendable {
   public let label: String
   public let description: String?
@@ -212,6 +229,10 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   /// Why the transcript couldn't be read, while the last one read stays shown.
   public let error: String?
   public let sessionId: String?
+  /// The subagent of the session the transcript is, or nil for the session's own.
+  public let agentId: String?
+  /// The session's subagents, newest first; an older server sends none.
+  public let agents: [TerminalChatAgent]?
   public let model: String?
   public let availableModels: [TerminalChatModel]?
   public let context: AgentStatus.Context?
@@ -228,6 +249,8 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public let revision: Int
 
   public var models: [TerminalChatModel] { availableModels ?? [] }
+
+  public var subagents: [TerminalChatAgent] { agents ?? [] }
 
   public var contextPercent: Double? {
     guard let tokens = context?.tokens, let window = context?.window, window > 0 else { return nil }
@@ -257,7 +280,7 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public func withModel(_ nextModel: String?) -> TerminalChatSnapshot {
     TerminalChatSnapshot(
       harness: harness, mark: mark, name: name, interrupt: interrupt, status: status, promptId: promptId,
-      error: error, sessionId: sessionId,
+      error: error, sessionId: sessionId, agentId: agentId, agents: agents,
       model: nextModel, availableModels: availableModels, context: context, providerUsage: providerUsage,
       thinking: thinking, thinkingLevel: thinkingLevel, question: question, messages: messages, tools: tools,
       hasEarlier: hasEarlier,
@@ -334,11 +357,16 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
 }
 
 extension RexConnection {
-  public static func chatPath(session: String, block: String, sessionId: String? = nil, limit: Int? = nil) -> String {
+  /// A pane's chat stream, of a session of its agent or a subagent of it.
+  public static func chatPath(
+    session: String, block: String, sessionId: String? = nil, agentId: String? = nil, limit: Int? = nil
+  ) -> String {
     let base = "/api/rex/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/chat/events"
     var query: [String] = []
 
     if let sessionId, !sessionId.isEmpty { query.append("sessionId=\(VisorClient.escape(sessionId))") }
+
+    if let agentId, !agentId.isEmpty { query.append("agentId=\(VisorClient.escape(agentId))") }
 
     if let limit { query.append("limit=\(limit)") }
 
@@ -346,9 +374,12 @@ extension RexConnection {
   }
 
   public static func chatStream(
-    _ client: VisorClient, session: String, block: String, sessionId: String? = nil, limit: Int? = nil
+    _ client: VisorClient, session: String, block: String, sessionId: String? = nil, agentId: String? = nil,
+    limit: Int? = nil
   ) -> LiveStream {
-    LiveStream(client: client, path: chatPath(session: session, block: block, sessionId: sessionId, limit: limit))
+    LiveStream(
+      client: client,
+      path: chatPath(session: session, block: block, sessionId: sessionId, agentId: agentId, limit: limit))
   }
 
   public static func chatSnapshot(from event: ServerSentEvent) -> TerminalChatSnapshot? {

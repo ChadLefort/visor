@@ -28,7 +28,7 @@ export const useLiveSnapshot = (key: string, paused = false) => {
     snapshotKey(key),
     ConversationSnapshotSchema,
     'messages',
-    { event: VIEW_STREAMS.snapshot.notice, key: controlledTabsKey(key) },
+    [{ event: VIEW_STREAMS.snapshot.notice, key: controlledTabsKey(key) }],
   );
 
   return snapshot;

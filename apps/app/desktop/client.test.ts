@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
+import type { InstanceList } from '@visor/shared/instances';
 
 import { attachDesktopHost, type DesktopHost } from '../src/desktop/host';
 import { startDesktopClient } from './client';
@@ -25,6 +26,9 @@ const backend = () => async () => ({
   chooseTheme: async () => DEFAULT_APPEARANCE,
   instances: async () => {
     throw new Error('No instances check here.');
+  },
+  instanceList: async () => {
+    throw new Error('No instance list here.');
   },
   usage: async () => [],
   reportLaunch: async () => {},
@@ -143,7 +147,11 @@ test('failed backend drain stays visible, attached, and does not quit', async ()
   let failures = 0;
 
   const host: DesktopHost = {
-    createWindow: () => ({ setFullScreen: () => {}, isFullScreen: () => false }),
+    createWindow: () => ({
+      setFullScreen: () => {},
+      isFullScreen: () => false,
+      setInstances: () => {},
+    }),
     onBeforeQuit: () => {},
     onQuit: () => {},
     onEscape: () => {},
@@ -240,4 +248,65 @@ test("the window's reports and asks reach the backend as they are", async () => 
   await application.paneSeen?.(seen);
   expect(await application.paneHost?.()).toBe('https://visor-mac.example');
   expect(calls).toEqual([timing, seen]);
+});
+
+test('the window follows the instance list from whichever backend answers, until it detaches', async () => {
+  const tower = { instances: [{ name: 'Tower', url: 'https://tower.example.com' }] };
+  const joined = { instances: [...tower.instances, { name: 'M1', url: 'https://m1.example.com' }] };
+  const asked: (string | undefined)[] = [];
+  const held = Promise.withResolvers<{ list: InstanceList; tag: string }>();
+  let found = 0;
+
+  // The backend the window started with answers once, then stops as a restart does.
+  const first = {
+    ...(await backend()()),
+    instanceList: async (tag?: string) => {
+      asked.push(tag);
+
+      if (asked.length === 1) return { list: tower, tag: 'tower' };
+
+      throw new Error('Local backend is no longer available.');
+    },
+  };
+
+  const restarted = {
+    ...(await backend()()),
+    instanceList: async (tag?: string) => {
+      asked.push(tag);
+
+      return tag === 'tower' ? { list: joined, tag: 'joined' } : held.promise;
+    },
+  };
+
+  const application = await startDesktopClient(
+    options,
+    async () => first,
+    async () => {},
+    async () => {
+      found += 1;
+
+      return restarted;
+    },
+  );
+
+  const heard: InstanceList[] = [];
+
+  application.followInstances?.((list) => heard.push(list));
+  await Bun.sleep(100);
+  // It waits before looking for another backend, rather than asking again at once.
+  expect([heard, asked, found]).toEqual([[tower], [undefined, 'tower'], 0]);
+
+  await Bun.sleep(1100);
+  expect([heard, asked, found]).toEqual([
+    [tower, joined],
+    [undefined, 'tower', 'tower', 'joined'],
+    1,
+  ]);
+
+  // A list that arrives once the window has detached goes nowhere, and nothing is asked again.
+  await application.close();
+  held.resolve({ list: tower, tag: 'tower' });
+  await Bun.sleep(0);
+  expect(heard).toEqual([tower, joined]);
+  expect(asked).toHaveLength(4);
 });

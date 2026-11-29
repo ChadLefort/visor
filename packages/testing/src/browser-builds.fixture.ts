@@ -31,7 +31,12 @@ export const findFixturePages = async () => {
   const pages = new Set<string>();
 
   for (const file of files.split('\n').filter(Boolean)) {
-    const code = (await Bun.file(join(ROOT, file)).text())
+    const source = Bun.file(join(ROOT, file));
+
+    // The index still lists a file deleted or renamed since the last commit.
+    if (!(await source.exists())) continue;
+
+    const code = (await source.text())
       .split('\n')
       .filter((line) => !/^\s*(?:\*|\/\/)/.test(line))
       .join('\n');

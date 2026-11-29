@@ -352,7 +352,8 @@ const SecurityDisclosure: FC<SecurityDisclosureProps> = ({
     <fieldset className="settings-section authentication-group" data-setting-id="account.security">
       <legend>Additional sign-in methods</legend>
       <p className="settings-section-description">
-        Two-factor authentication, passkeys and single sign-on (Authentik, Google, GitHub and more).
+        Two-factor authentication, passkeys and single sign-on with Authentik, Google, GitHub and
+        more.
       </p>
       <Disclosure className="auth-security-disclosure" isExpanded={open} onExpandedChange={setOpen}>
         <Button slot="trigger" className="button button-quiet" isDisabled={reading || !details}>

@@ -388,11 +388,8 @@ const Workflows: FC<WorkflowsProps> = (props) => {
       <fieldset className="settings-section" data-setting-id="stages.workflows">
         <legend>Workflow stages</legend>
         <p className="settings-section-description">
-          The stages coding work runs through, in order. Pick a workflow to see its stages, and a
-          stage to change it. Visor&apos;s own rules stay: agents never merge, deploy or push the
-          default branch. Importing a workflow file fills in the form, and Save keeps it. Changes
-          apply to work that hasn&apos;t finished its first stage yet; work past it keeps the stages
-          it planned.
+          The stages coding work runs through, in order. Changes reach only work that hasn&apos;t
+          finished its first stage, and agents never merge, deploy or push the default branch.
         </p>
         <WorkflowPicker
           form={form}

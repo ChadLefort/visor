@@ -43,8 +43,8 @@ const CloneFolder: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
     <Label>Clone folder</Label>
     <Input />
     <Text slot="description">
-      When another of your instances sends work for a repository this one doesn't have, Visor clones
-      it here and adds it as a project. Leave it empty to refuse.
+      When your other instances send work for a repository this one lacks, Visor clones it here and
+      adds it as a project. Leave it empty to refuse.
     </Text>
     <FieldError />
   </TextField>
@@ -58,8 +58,8 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({ editable = true, ...
     <fieldset className="settings-section">
       <legend>Projects</legend>
       <p className="settings-section-description">
-        The repositories chats, tickets and local tasks work in, wherever they are on this computer.
-        Each project's worktrees go beside it, unless it names a folder of its own.
+        The repositories chats, tickets and local tasks work in. Each project keeps its worktrees
+        beside it unless it names a folder.
       </p>
       <ProjectList projects={shown} editable={editable} />
       <VisorInUse />

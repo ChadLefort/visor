@@ -6,13 +6,14 @@ import type { Plugin } from 'vite';
 // The modules that read a file as text with `with { type: 'text' }`, which Bun does on its own, and
 // what each reads so. Vite ignores that attribute and would load a stylesheet as styles or a script
 // as code, so these come in as strings here too.
-const TEXT_IMPORTS = [
+const TEXT_IMPORTS: { importer: RegExp; source: RegExp; packageName?: string }[] = [
   // Resolves themes on the server.
   { importer: /\/packages\/ui\/src\/themes\/theme-tokens\.ts$/, source: /\.css$/ },
   // Serves Visor's own copy of Mermaid to diagram artifacts.
   {
     importer: /\/apps\/app\/src\/server\/workflow\/artifacts\.ts$/,
     source: /^mermaid\/dist\/mermaid\.min\.js$/,
+    packageName: 'mermaid',
   },
 ];
 
@@ -23,6 +24,11 @@ const SUFFIX = '.text';
 export const textImports = (): Plugin => ({
   name: 'visor-text-imports',
   enforce: 'pre',
+  // The dev server hands a package it would externalize straight to Bun without asking any plugin
+  // to resolve it, so Bun would run Mermaid's build as code. Vite matches these by package name.
+  configEnvironment: () => ({
+    resolve: { noExternal: TEXT_IMPORTS.flatMap(({ packageName }) => packageName ?? []) },
+  }),
   async resolveId(source, importer, options) {
     if (
       !importer ||

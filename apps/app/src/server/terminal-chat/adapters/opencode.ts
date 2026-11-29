@@ -31,8 +31,10 @@ import {
 import type {
   ParsedTranscript,
   SessionTranscriptAdapter,
+  SubagentListing,
   TranscriptCandidate,
   TranscriptEnrichContext,
+  TranscriptSubagent,
 } from './types';
 
 const MAX_QUERY_SESSIONS = 60;
@@ -435,6 +437,72 @@ const enrichOpenCode = async (
   return applyLiveSettings(parsed, state);
 };
 
+// OpenCode titles a subagent's session with what it was asked and `(@<agent> subagent)`.
+const SUBAGENT_TITLE = /\s*\(@([^)]+) subagent\)$/;
+
+const finished = (latest: Raw) =>
+  text(latest.role) === 'assistant' &&
+  record(latest.time).completed !== undefined &&
+  text(latest.finish) !== 'tool-calls';
+
+const toSubagent = (
+  dbPath: string,
+  row: SessionRow,
+  latest: Raw,
+): TranscriptSubagent | undefined => {
+  const id = sanitizeSessionId(row.id);
+
+  if (!id) return undefined;
+
+  const title = row.title ?? '';
+  const description = trimTitle(title.replace(SUBAGENT_TITLE, ''));
+
+  return {
+    id,
+    filePath: dbPath,
+    name: text(latest.agent).trim() || SUBAGENT_TITLE.exec(title)?.[1] || 'Subagent',
+    ...(description ? { description } : {}),
+    state: finished(latest) ? 'done' : 'running',
+    ...(row.time_created > 0 ? { createdAt: row.time_created } : {}),
+    updatedAt: row.time_updated,
+  };
+};
+
+// The database is watched as the session's already.
+const NO_SUBAGENTS: SubagentListing = { agents: [], watchPaths: [] };
+
+const listOpenCodeSubagents = async (
+  session: TranscriptCandidate,
+  home: string,
+): Promise<SubagentListing> => {
+  const dbPath = opencodeDbPath(home);
+  const db = openReadonlySqlite(dbPath);
+
+  if (!db) return NO_SUBAGENTS;
+
+  try {
+    const rows = db
+      .query<SessionRow, [string]>(
+        'SELECT id, directory, title, time_created, time_updated FROM session WHERE parent_id = ?',
+      )
+      .all(session.id);
+
+    const latest = db.query<{ data: string }, [string]>(
+      'SELECT data FROM message WHERE session_id = ? ORDER BY time_created DESC, id DESC LIMIT 1',
+    );
+
+    const agents = rows
+      .map((row) => toSubagent(dbPath, row, parseJsonRecord(latest.get(row.id)?.data ?? '')))
+      .filter((agent): agent is TranscriptSubagent => agent !== undefined);
+
+    return { ...NO_SUBAGENTS, agents };
+  } catch {
+    return NO_SUBAGENTS;
+  } finally {
+    db.close();
+  }
+};
+
 export const opencodeAdapter: SessionTranscriptAdapter = {
   harness: 'opencode',
   rootDir: opencodeRoot,
@@ -442,4 +510,5 @@ export const opencodeAdapter: SessionTranscriptAdapter = {
   readSession: readOpenCodeSession,
   extraWatchPaths: extraOpenCodeWatchPaths,
   enrich: enrichOpenCode,
+  subagents: listOpenCodeSubagents,
 };

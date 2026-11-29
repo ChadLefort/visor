@@ -3,7 +3,7 @@ import { DEFAULT_LAUNCH_COLORS, type LaunchColors } from '@visor/shared/appearan
 import { DEFAULT_WINDOW_LOOK, type WindowLook } from '@visor/shared/appearance/window-look';
 import type { PaneSeen } from '@visor/shared/browser-pane-check';
 import { DEFAULT_EDITOR_PREFERENCES, type EditorPreferences } from '@visor/shared/code/editor';
-import type { Instance, InstanceColor, InstanceIcon } from '@visor/shared/instances';
+import type { Instance, InstanceColor, InstanceIcon, InstanceList } from '@visor/shared/instances';
 
 import type { LaunchTiming } from '~/server/runtime/launch-timing';
 
@@ -24,6 +24,8 @@ export type DesktopApplication = DesktopLifetime & {
   reportLaunch?: (timing: LaunchTiming) => Promise<void>;
   paneHost?: () => Promise<string | undefined>;
   paneSeen?: (seen: PaneSeen) => Promise<void>;
+  /** Hands `changed` the backend's instance list, and again each time it changes. */
+  followInstances?: (changed: (list: InstanceList) => void) => void;
 };
 
 /** What the window needs to open, read from the profile's own files before the backend answers. */
@@ -60,6 +62,8 @@ export type DesktopLaunch = {
 export type DesktopWindow = {
   setFullScreen: (enabled: boolean) => void;
   isFullScreen: () => boolean;
+  /** The instances the window switches to from now on. */
+  setInstances: (instances: readonly DesktopInstance[]) => void;
 };
 
 export type DesktopHost = {
@@ -240,6 +244,15 @@ export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
       void launch.application.then((application) => launch.loaded?.(application));
     },
   });
+
+  // Instances join and leave the group while the window is open, and the backend says when.
+  void launch.application.then(
+    (application) =>
+      application.followInstances?.((list) =>
+        window.setInstances(desktopInstances(origin, list.instances, list)),
+      ),
+    () => {},
+  );
 
   host.onEscape(() => window.setFullScreen(false));
   host.onToggleFullScreen(() => window.setFullScreen(!window.isFullScreen()));

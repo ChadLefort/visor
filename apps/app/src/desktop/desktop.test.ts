@@ -215,6 +215,7 @@ const fakeHost = (calls: string[], state: FakeHostState): DesktopHost => ({
       calls.push(`fullscreen:${enabled}`);
     },
     isFullScreen: () => state.fullscreen,
+    setInstances: () => {},
   }),
   onBeforeQuit: (handler) => {
     state.beforeQuit = handler;
@@ -360,7 +361,7 @@ test('the window opens on its launch page at once and loads the app only once th
         expect(options.launchPage).not.toContain('<script');
         expect(Math.abs(options.launchShown - Date.now())).toBeLessThan(1000);
 
-        return { setFullScreen: () => {}, isFullScreen: () => false };
+        return { setFullScreen: () => {}, isFullScreen: () => false, setInstances: () => {} };
       },
     },
   );
@@ -416,7 +417,7 @@ test("the window's pane calls wait for the backend, and an application without t
     createWindow: (options) => {
       windows.push(options);
 
-      return { setFullScreen: () => {}, isFullScreen: () => false };
+      return { setFullScreen: () => {}, isFullScreen: () => false, setInstances: () => {} };
     },
   };
 

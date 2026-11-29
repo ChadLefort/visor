@@ -313,3 +313,74 @@ test('keeps one thinking message for a reasoning item Codex also streams part by
     'Read the config\nThen run the tests',
   ]);
 });
+
+describe('Codex subagents', () => {
+  test('lists the threads a session spawned as its subagents, and keeps them out of its sessions', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-codex-agents-'));
+
+    try {
+      const dayDir = join(home, '.codex', 'sessions', '2026', '11', '26');
+
+      const rollout = (name: string, meta: object, ...entries: object[]) =>
+        writeFile(
+          join(dayDir, `rollout-2026-11-26-${name}.jsonl`),
+          jsonl({ type: 'session_meta', payload: { cwd: '/work/visor', ...meta } }, ...entries),
+        );
+
+      const spawned = (id: string, spawn: object) => ({
+        id,
+        source: { subagent: { thread_spawn: { parent_thread_id: 'cx-main', depth: 1, ...spawn } } },
+      });
+
+      const said = (message: string) => ({
+        type: 'event_msg',
+        payload: { type: 'user_message', message },
+      });
+
+      const turn = (type: string) => ({ type: 'event_msg', payload: { type, turn_id: 't1' } });
+
+      await mkdir(dayDir, { recursive: true });
+      await rollout('main', { id: 'cx-main' }, said('Fix the build'));
+      await rollout(
+        'explorer',
+        {
+          ...spawned('cx-ada', { agent_nickname: 'Ada', agent_role: 'explorer' }),
+          agent_nickname: 'Ada',
+        },
+        said('Map the routes'),
+        turn('task_started'),
+        turn('task_complete'),
+      );
+      await rollout(
+        'worker',
+        spawned('cx-worker', { agent_role: 'worker' }),
+        said('Fix the test'),
+        turn('task_started'),
+      );
+      await rollout(
+        'review',
+        { id: 'cx-review', source: { subagent: 'review' } },
+        said('Review the diff'),
+      );
+
+      const sessions = await codexAdapter.discover('/work/visor', home);
+      const main = sessions.find(({ id }) => id === 'cx-main');
+      const listing = main ? await codexAdapter.subagents?.(main, home) : undefined;
+
+      expect(sessions.map(({ id }) => id)).toEqual(['cx-main']);
+      expect(
+        listing?.agents
+          .map(({ id, name, description, state }) => ({ id, name, description, state }))
+          .toSorted((a, b) => a.id.localeCompare(b.id)),
+      ).toEqual([
+        { id: 'cx-ada', name: 'Ada', description: 'Map the routes', state: 'done' },
+        { id: 'cx-worker', name: 'worker', description: 'Fix the test', state: 'running' },
+      ]);
+      expect(listing?.watchPaths).toEqual(
+        listing?.agents.filter(({ id }) => id === 'cx-worker').map(({ filePath }) => filePath),
+      );
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+});

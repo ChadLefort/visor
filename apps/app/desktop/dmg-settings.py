@@ -5,7 +5,8 @@ import os.path
 app = defines["app"]  # noqa: F821, dmgbuild supplies `defines`
 name = os.path.basename(app)
 
-format = "UDZO"
+# LZMA, which macOS mounts from 10.15 on; Visor needs Sequoia anyway.
+format = "ULMO"
 files = [app]
 symlinks = {"Applications": "/Applications"}
 icon = os.path.join(app, "Contents/Resources/AppIcon.icns")

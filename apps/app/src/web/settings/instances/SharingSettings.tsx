@@ -14,21 +14,18 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { toast } from '@visor/ui/toast';
 import { useCopy } from '@visor/ui/useCopy';
 import { Check, ChevronRight, CircleCheck, Copy, ShieldAlert, Smartphone } from 'lucide-react';
-import { type FC, useId, useState } from 'react';
+import { type FC, use, useId, useState } from 'react';
 import { Disclosure, DisclosurePanel, Label, Switch, Text, TextField } from 'react-aria-components';
 
+import { HelpTip } from '~/web/shared/HelpTip';
+
+import { SettingsDraftContext } from '../draft-context';
 import { useRememberCounts, useRememberedCount } from '../remembered-counts';
 import { AddPhoneDialog } from './AddPhoneDialog';
 import { INSTANCE_COUNT_KEYS } from './count-keys';
 import { SharedBones } from './LinkSkeleton';
 import { type NameStatus, useNetworkName } from './network-name';
-import {
-  useConfirmAuthority,
-  useSetOwnAddress,
-  useSetSharing,
-  useSharing,
-  useTrustOnThisMac,
-} from './sharing-hooks';
+import { useConfirmAuthority, useSetSharing, useSharing, useTrustOnThisMac } from './sharing-hooks';
 import { TrustMacDialog } from './TrustMacDialog';
 
 const DEFAULT_PORT = '3141';
@@ -49,6 +46,14 @@ const withHostname = (url: string, hostname: string) => {
 
 const machine = (view: SharingView) =>
   view.publishing === 'bonjour' ? 'this Mac' : 'this machine';
+
+const useSettingsDraft = () => {
+  const draft = use(SettingsDraftContext);
+
+  if (!draft) throw new Error('Sharing settings need the Settings draft.');
+
+  return draft;
+};
 
 const NameCheck: FC<{ status: NameStatus; onUse: (name: string) => void }> = ({
   status,
@@ -91,10 +96,15 @@ const NameCheck: FC<{ status: NameStatus; onUse: (name: string) => void }> = ({
   );
 };
 
-const renamedAddress = (view: SharingView, name: string) =>
-  view.url && SHORT_NAME.test(name) && hostnameOf(view.url) === view.hostname
+const renamedAddress = (view: SharingView, name: string) => {
+  if (!SHORT_NAME.test(name)) return '';
+
+  if (view.ownAddress) return ' Then have your proxy send the new name as its Host and Origin.';
+
+  return view.url && hostnameOf(view.url) === view.hostname
     ? ` Others will reach ${machine(view)} at ${withHostname(view.url, networkHostname(name))}.`
     : '';
+};
 
 const OwnCertificateName: FC<{ view: SharingView }> = ({ view }) => (
   <>
@@ -118,7 +128,8 @@ const OwnCertificateName: FC<{ view: SharingView }> = ({ view }) => (
 );
 
 const NetworkName: FC<{ view: SharingView }> = ({ view }) => {
-  const field = useNetworkName(view);
+  const { sharing, props } = useSettingsDraft();
+  const field = useNetworkName(view, sharing);
 
   if (view.certificate === 'own') return <OwnCertificateName view={view} />;
 
@@ -128,16 +139,22 @@ const NetworkName: FC<{ view: SharingView }> = ({ view }) => {
         className="field"
         value={field.name}
         onChange={field.type}
-        onBlur={field.commit}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') field.commit();
-        }}
-        isDisabled={field.pending}
+        isDisabled={props.disabled || Boolean(view.nameLocked)}
         autoComplete="off"
         data-setting-id="instances.networkName"
         data-setting-field
       >
-        <Label>Network name</Label>
+        <div className="settings-control-help">
+          <Label>Network name</Label>
+          {view.nameLocked && (
+            <HelpTip label="How to change a locked network name">
+              Your linked instances reach {machine(view)} by this name, so renaming it while linked
+              would cut them off. To change it, choose Leave on {machine(view)} under Linked
+              instances, rename it here and save, then link it again from Nearby on another instance
+              or with an invite code.
+            </HelpTip>
+          )}
+        </div>
         <div className="settings-share-name">
           <div className="settings-share-affix">
             <span aria-hidden="true">{NAME_PREFIX}</span>
@@ -153,6 +170,7 @@ const NetworkName: FC<{ view: SharingView }> = ({ view }) => {
             Lower case letters, numbers and dashes.{renamedAddress(view, field.name)}
           </Text>
         )}
+        {view.nameLocked && <Text slot="description">{view.nameLocked}</Text>}
       </TextField>
       {!field.editing && <Advertising view={view} />}
     </>
@@ -197,9 +215,9 @@ const AuthorityChangeNotice: FC<{ change: AuthorityChange }> = ({ change }) => {
           {shortFingerprint(change.previous)}.
         </p>
         <p>
-          Take them only if that matches the certificate {hostnameOf(change.holder)} shows here in
-          its own Settings. Phones and Macs that trusted the old ones need setting up again, and
-          should have the old profile removed.
+          Take them only if this matches what {hostnameOf(change.holder)} shows in its own Settings.
+          Phones and Macs that trusted the old ones need their old profile removed and setting up
+          again.
         </p>
       </div>
       <Button
@@ -214,19 +232,11 @@ const AuthorityChangeNotice: FC<{ change: AuthorityChange }> = ({ change }) => {
 };
 
 const OwnAddress: FC<{ view: SharingView }> = ({ view }) => {
+  const { sharing, props } = useSettingsDraft();
   const [open, setOpen] = useState(Boolean(view.ownAddress));
-  const [draft, setDraft] = useState<string>();
-  const change = useSetOwnAddress();
-  const address = draft ?? view.ownAddress ?? '';
-
-  const save = (next: string | null) =>
-    change.mutate(
-      { address: next },
-      {
-        onSuccess: () => setDraft(undefined),
-        onError: (error) => toast.error("Couldn't change the address", { error }),
-      },
-    );
+  const saved = view.ownAddress ?? null;
+  const typed = sharing.edits.address;
+  const address = typed === undefined ? (saved ?? '') : (typed ?? '');
 
   return (
     <Disclosure isExpanded={open} onExpandedChange={setOpen} style={{ display: 'contents' }}>
@@ -242,12 +252,8 @@ const OwnAddress: FC<{ view: SharingView }> = ({ view }) => {
             <TextField
               className="field field-mono"
               value={address}
-              onChange={setDraft}
-              onBlur={() => {
-                if (draft !== undefined && draft !== (view.ownAddress ?? ''))
-                  save(draft.trim() || null);
-              }}
-              isDisabled={change.isPending}
+              onChange={(value) => sharing.change('address', value.trim() || null, saved)}
+              isDisabled={props.disabled}
               autoComplete="off"
               data-setting-id="instances.ownAddress"
               data-setting-field
@@ -255,15 +261,20 @@ const OwnAddress: FC<{ view: SharingView }> = ({ view }) => {
               <Label>Address</Label>
               <Input placeholder="https://visor.home.lan" />
               <Text slot="description">
-                Nearby Visors and new phones get this instead of {view.hostname}. Point your proxy
-                at port {portOf(view.url)} on {machine(view)}.
+                {view.addressFromGroup
+                  ? `Your linked instances reach ${machine(view)} here, so it stays while it's linked.`
+                  : `Nearby Visors and new phones get this instead of ${view.usualHost}.`}{' '}
+                Point your proxy at port {portOf(view.url)} on {machine(view)}.
               </Text>
             </TextField>
-            {change.error && <ErrorNotice>{errorText(change.error)}</ErrorNotice>}
-            {view.ownAddress && (
+            {saved && !view.addressFromGroup && typed !== null && (
               <div className="settings-actions">
-                <Button className="button" onPress={() => save(null)} isDisabled={change.isPending}>
-                  Go back to {view.hostname}
+                <Button
+                  className="button"
+                  onPress={() => sharing.change('address', null, saved)}
+                  isDisabled={props.disabled}
+                >
+                  Go back to {view.usualHost}
                 </Button>
               </div>
             )}

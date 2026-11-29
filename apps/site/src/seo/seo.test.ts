@@ -1,11 +1,12 @@
 import { expect, test } from 'bun:test';
 
-import { SITE } from '../links';
+import { SITE_ORIGIN } from '@visor/shared/site';
+
 import { articleLd, canonical, ldJson, SHARE_IMAGE, softwareLd, websiteLd } from './seo';
 
 test("a page's canonical address is on the site, whatever host served it", () => {
-  expect(canonical('/')).toBe(`${SITE}/`);
-  expect(canonical('/docs/install/macos/')).toBe(`${SITE}/docs/install/macos/`);
+  expect(canonical('/')).toBe(`${SITE_ORIGIN}/`);
+  expect(canonical('/docs/install/macos/')).toBe(`${SITE_ORIGIN}/docs/install/macos/`);
 });
 
 test('describes Visor as free software for macOS and Linux, by its author', () => {
@@ -15,7 +16,7 @@ test('describes Visor as free software for macOS and Linux, by its author', () =
     '@type': 'SoftwareApplication',
     name: 'Visor',
     description: 'Runs on your machine.',
-    url: SITE,
+    url: SITE_ORIGIN,
     image: SHARE_IMAGE.url,
     operatingSystem: 'macOS, Linux',
     offers: { price: '0' },
@@ -29,7 +30,7 @@ test('describes a docs page as an article about Visor, with its own address', ()
   expect(article).toMatchObject({
     '@type': 'TechArticle',
     headline: 'Install on macOS',
-    url: `${SITE}/docs/install/macos/`,
+    url: `${SITE_ORIGIN}/docs/install/macos/`,
     about: { '@id': softwareLd('').url + '/#visor' },
   });
   // A page with no description says nothing rather than an empty one.

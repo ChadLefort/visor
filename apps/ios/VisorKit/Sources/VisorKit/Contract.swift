@@ -27,6 +27,7 @@ struct Contract: Decodable, Sendable {
   let visorService: String
   let visorTitle: String
   let siteTicketParam: String
+  let siteOrigin: String
   let eventStream: EventStreamRules
   let sessionCookieSuffix: String
   let trustDeviceCookieSuffix: String
@@ -88,6 +89,11 @@ struct Contract: Decodable, Sendable {
       fatalError("contract.json didn't load: \(error)")
     }
   }()
+}
+
+/// Visor's public site (`SITE_ORIGIN`), for pages the app links out to.
+public enum VisorSite {
+  public static func page(_ path: String) -> URL? { URL(string: Contract.shared.siteOrigin + path) }
 }
 
 extension Contract {
@@ -179,6 +185,7 @@ struct TerminalContract: Decodable, Sendable {
   let chatCompactCommand: String
   let chatLimits: TerminalChatLimits
   let chatEvents: TerminalChatEventNames
+  let chatAgentStates: [String]
 
   struct AgentMark: Decodable, Sendable {
     let command: String

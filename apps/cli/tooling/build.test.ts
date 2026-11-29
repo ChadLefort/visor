@@ -84,19 +84,34 @@ it.each(['glibc', 'musl'])(
   },
 );
 
-it('keeps React state and effects in the compiled TUI', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'pi-cli-react-'));
+const progressBar = resolve(import.meta.dir, 'progress-bar.fixture.tsx');
+
+const compiled = async (root: string) => {
   const outfile = join(root, process.platform === 'win32' ? 'fixture.exe' : 'fixture');
+  const result = await Bun.build(cliBuildOptions(progressBar, outfile));
+
+  expect(result.logs).toEqual([]);
+  expect(result.success).toBe(true);
+
+  return [outfile];
+};
+
+const bundled = async (root: string) => {
+  const outdir = join(root, 'visor-cli');
+
+  await bundleCli({ entrypoint: progressBar, outdir });
+
+  return [process.execPath, join(outdir, 'visor.js')];
+};
+
+it.each([
+  ['compiled', compiled],
+  ['bundled', bundled],
+])('keeps React state and effects in the %s TUI', async (_, build) => {
+  const root = await mkdtemp(join(tmpdir(), 'pi-cli-react-'));
 
   try {
-    const result = await Bun.build(
-      cliBuildOptions(resolve(import.meta.dir, 'progress-bar.fixture.tsx'), outfile),
-    );
-
-    expect(result.logs).toEqual([]);
-    expect(result.success).toBe(true);
-
-    const child = Bun.spawn([outfile], { cwd: root, stdout: 'pipe', stderr: 'ignore' });
+    const child = Bun.spawn(await build(root), { cwd: root, stdout: 'pipe', stderr: 'ignore' });
     const [stdout, exitCode] = await Promise.all([new Response(child.stdout).text(), child.exited]);
 
     expect(exitCode).toBe(0);
@@ -141,6 +156,67 @@ it('finds a bundle’s native files beside it when it runs from another folder',
     expect(stderr).toBe('');
     expect(exitCode).toBe(0);
     expect(stdout.trim()).toBe('native fixture');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('highlights code from the bundle’s minified parser worker', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'pi-cli-highlight-'));
+  const outdir = join(root, 'visor-cli');
+
+  try {
+    await bundleCli({ entrypoint: resolve(import.meta.dir, 'highlight.fixture.ts'), outdir });
+
+    const child = Bun.spawn([process.execPath, join(outdir, 'visor.js')], {
+      cwd: root,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+
+    const [stdout, stderr, exitCode] = await Promise.all([
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text(),
+      child.exited,
+    ]);
+
+    expect(stderr).toBe('');
+    expect(exitCode).toBe(0);
+    expect(Number(stdout)).toBeGreaterThan(0);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('minifies the bundle without a sourcemap, keeping the names code reads at runtime', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'pi-cli-minify-'));
+  const entrypoint = join(root, 'index.ts');
+  const outdir = join(root, 'visor-cli');
+
+  try {
+    await writeFile(
+      entrypoint,
+      `class VisorRefusal extends Error {}
+      function StatusBanner() {}
+      const describe = (reason: string) => {
+        const refusal = \`refused: \${reason}\`;
+        return refusal;
+      };
+      console.log(new VisorRefusal().constructor.name, StatusBanner.name, describe(process.argv[2]));`,
+    );
+
+    await bundleCli({ entrypoint, outdir });
+
+    const bundle = await readFile(join(outdir, 'visor.js'), 'utf8');
+
+    const child = Bun.spawn([process.execPath, join(outdir, 'visor.js'), 'no'], {
+      stdout: 'pipe',
+    });
+
+    expect(await new Response(child.stdout).text()).toBe('VisorRefusal StatusBanner refused: no\n');
+    expect(bundle).not.toMatch(/\n\s+/);
+    expect(bundle).not.toContain('sourceMappingURL');
+    expect(await readdir(outdir)).toEqual(['visor.js']);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

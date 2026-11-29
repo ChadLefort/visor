@@ -38,6 +38,9 @@ const client: BackendClient = {
   instances: async () => {
     throw new Error('No instances check here.');
   },
+  instanceList: async () => {
+    throw new Error('No instance list here.');
+  },
   usage: async () => [],
   reportLaunch: async () => {},
   paneHost: async () => undefined,

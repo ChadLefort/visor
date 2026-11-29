@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type ConversationId, type Harness, MemoryStorage } from '@earendil-works/pi-durable';
+import { INSTANCES_EVENT } from '@visor/shared/instances';
 import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 import type { TerminalChatStatus } from '@visor/shared/terminal-chat';
 import { dashboardEventsPath, SSE_EVENTS } from '@visor/shared/transport';
@@ -336,6 +337,7 @@ const windowOf = async (query: string) => {
     dashboard: async () => ({}),
     browserExtension: { pairings: { subscribe: () => () => {} } },
     terminals: { watchHarnesses: () => () => {} },
+    settings: { instances: { watch: () => () => {} } },
     browser: createBrowserActions({
       harness: {} as Harness,
       engine: {} as Engine,
@@ -405,6 +407,7 @@ test('the dashboard stream tells a page what each open shell runs, then each cha
         return () => (stopped = true);
       },
     },
+    settings: { instances: { watch: () => () => {} } },
   } as unknown as Application;
 
   const events = createEvents({
@@ -446,4 +449,22 @@ test('the dashboard stream tells a page what each open shell runs, then each cha
     { terminalId: 'home', status: { harness: 'pi', mark: 'pi', name: 'Pi', interrupt: 'escape' } },
   ]);
   expect(stopped).toBe(true);
+});
+
+test('the dashboard stream tells a page once the instance list changes, as linking saves it', async () => {
+  const { app, events, request, reader } = await openStreams();
+  const stream = reader(events.dashboard(request()));
+
+  expect(await stream.next()).toStartWith('event: dashboard\n');
+
+  const saved = await app.settings.snapshot();
+
+  await app.settings.update({
+    revision: saved.revision,
+    settings: {
+      ...saved.settings,
+      instances: [{ name: 'Mac M1', url: 'https://visor-m1.local:3141' }],
+    },
+  });
+  expect(await stream.next()).toBe(`event: ${INSTANCES_EVENT}\ndata: {}\n\n`);
 });

@@ -1,4 +1,5 @@
 import { type Dashboard, DashboardSchema } from '@visor/shared/dashboard';
+import { INSTANCES_EVENT } from '@visor/shared/instances';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { dashboardEventsPath, VIEW_STREAMS } from '@visor/shared/transport';
 import { viewById } from '@visor/shared/views';
@@ -26,6 +27,7 @@ import {
   useTerminalLayout,
   useZenMode,
 } from '~/web/router/workspace-state';
+import { SETTINGS_KEY } from '~/web/settings/data';
 import { useRerunSetup } from '~/web/settings/rerun-setup';
 import { useSettings } from '~/web/settings/useSettings';
 import { useSidebarCommand } from '~/web/shell/useSidebarCommand';
@@ -87,7 +89,11 @@ const useWorkspaceCommands = ({
   ]);
 };
 
-const useDashboardStream = (paused: boolean, { desktop, paneHost }: DesktopBrowser) => {
+/** The dashboard, as its stream keeps it, and what else the stream says has changed. */
+export const useDashboardStream = (
+  paused: boolean,
+  { desktop, paneHost }: Pick<DesktopBrowser, 'desktop' | 'paneHost'>,
+) => {
   const from = paneHost === undefined ? 'own' : { paneHost };
 
   return useEventStream(
@@ -96,7 +102,11 @@ const useDashboardStream = (paused: boolean, { desktop, paneHost }: DesktopBrows
     DASHBOARD_KEY,
     DashboardSchema,
     undefined,
-    { event: VIEW_STREAMS.dashboard.notice, key: EXTENSION_PAIRINGS_KEY },
+    // The instance list lives in Settings, which linking changes as instances join and leave.
+    [
+      { event: VIEW_STREAMS.dashboard.notice, key: EXTENSION_PAIRINGS_KEY },
+      { event: INSTANCES_EVENT, key: SETTINGS_KEY },
+    ],
     TERMINAL_HARNESSES,
   );
 };

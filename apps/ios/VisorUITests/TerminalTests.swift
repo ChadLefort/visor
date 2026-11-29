@@ -111,7 +111,7 @@ final class TerminalTests: DemoTestCase {
 
   /// A Rex terminal's panes, tabs and sessions, against a Visor whose Rex holds a session to try
   /// things on: `VISOR_REX` is a `visor://rex/<session>/<block>` link in it and `VISOR_SERVER` that
-  /// Visor, for a demo started with `REX_SERVER`. It splits a pane and closes it again.
+  /// Visor, for a demo started with `DEMO_REX_SERVER`. It splits a pane and closes it again.
   func testRex() throws {
     guard let link = ProcessInfo.processInfo.environment["VISOR_REX"] else {
       throw XCTSkip("VISOR_REX names no Rex terminal to open.")
@@ -162,7 +162,7 @@ final class TerminalTests: DemoTestCase {
   }
 
   /// The +, against a Visor whose Rex server starts with no sessions: `VISOR_REX_EMPTY=1` says the
-  /// demo was started with `REX_SERVER` naming a throwaway one. From the list it starts a session,
+  /// demo was started with `DEMO_REX_SERVER` naming a throwaway one. From the list it starts a session,
   /// then in that session's terminal opens a window, and from the list again another.
   func testNewRexTerminals() throws {
     guard ProcessInfo.processInfo.environment["VISOR_REX_EMPTY"] == "1" else {
@@ -205,7 +205,7 @@ final class TerminalTests: DemoTestCase {
   }
 
   /// An agent from the terminal list's + runs where it's asked to: a new window in a Rex session, on a
-  /// demo whose `REX_SERVER` is a throwaway Rex (`VISOR_REX_EMPTY=1`). It starts the session, doesn't
+  /// demo whose `DEMO_REX_SERVER` is a throwaway Rex (`VISOR_REX_EMPTY=1`). It starts the session, doesn't
   /// type to the agent, and closes the session after, leaving Rex as empty as it found it.
   func testAgentInRexWindow() throws {
     guard ProcessInfo.processInfo.environment["VISOR_REX_EMPTY"] == "1" else {
@@ -243,7 +243,7 @@ final class TerminalTests: DemoTestCase {
   }
 
   /// A Rex session's long-press menu in the terminal list closes it after saying how many windows go,
-  /// on a demo whose `REX_SERVER` is a throwaway Rex (`VISOR_REX_EMPTY=1`).
+  /// on a demo whose `DEMO_REX_SERVER` is a throwaway Rex (`VISOR_REX_EMPTY=1`).
   func testCloseRexSession() throws {
     guard ProcessInfo.processInfo.environment["VISOR_REX_EMPTY"] == "1" else {
       throw XCTSkip("VISOR_REX_EMPTY says no Rex server of the test's own.")

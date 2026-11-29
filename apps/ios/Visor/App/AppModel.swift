@@ -76,6 +76,7 @@ final class AppModel {
 
         if DemoMode.quickAsk { DemoMode.walkQuickAsk() }
         if let activity = DemoMode.activity { DemoMode.showRuns(activity) }
+        if let key = DemoMode.replyNotice { DemoMode.sendReplyNotice(key) }
 
         return
       }

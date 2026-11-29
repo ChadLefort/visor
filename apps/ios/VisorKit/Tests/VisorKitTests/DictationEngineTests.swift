@@ -7,14 +7,11 @@ import VisorKit
   #expect(WhisperModel.resolve(preferred: "small.en", installed: ["tiny.en", "base"])?.id == "tiny.en")
 }
 
-@Test func englishModelsPassEnglishLanguageAndMultilingualAutoDetect() {
-  for model in WhisperModel.models(in: .englishOnly) {
-    #expect(model.language == "en")
-    #expect(model.downloadURL != nil)
-  }
+@Test func whisperModelsAreEnglishOnlyAndDownloadable() {
+  #expect(WhisperModel.language == "en")
 
-  for model in WhisperModel.models(in: .multilingual) {
-    #expect(model.language == nil)
+  for model in WhisperModel.all {
+    #expect(model.filename.hasSuffix(".en.bin"))
     #expect(model.downloadURL != nil)
   }
 }

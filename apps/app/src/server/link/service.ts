@@ -768,6 +768,11 @@ export const createLinkService = (options: LinkOptions) => {
       onNow.close();
     },
     view: () => view(state),
+    // A round already going may have described this instance before a change.
+    trade: async () => {
+      await state.round?.catch(() => undefined);
+      await tick(state);
+    },
     backends: backends.all,
     extensionRequest: <O extends ExtensionLinkedOperation>(
       url: string,

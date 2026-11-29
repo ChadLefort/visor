@@ -142,7 +142,7 @@ final class WhisperStore {
     let onGPU = UIApplication.shared.applicationState != .background
 
     return try await runner.transcribe(
-      samples: samples, modelPath: url.path, language: model.language, onGPU: onGPU)
+      samples: samples, modelPath: url.path, language: WhisperModel.language, onGPU: onGPU)
   }
 
   private func fileURL(for model: WhisperModel) -> URL? {

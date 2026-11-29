@@ -173,6 +173,9 @@ private struct AppTabs: View {
               if place == .home { HomeView() } else { RouteScreen(route: place.path[0]) }
             }
             .routes()
+            // From the path, so a screen however it opens, from a notification or the Live Activity too,
+            // hides the bar. On the root, since on the stack it overrides a folder's diff hiding it.
+            .toolbarVisibility(barHidden(place) ? .hidden : .automatic, for: .tabBar)
           }
         } label: {
           Label {
@@ -202,23 +205,17 @@ private struct AppTabs: View {
     }
     .tint(Palette.accent)
     .overlay(alignment: .bottomTrailing) {
-      if !barHidden {
+      if !barHidden(app.shownTab) {
         MascotButton()
           .padding([.trailing, .bottom], MascotButton.inset)
           .ignoresSafeArea()
           .transition(.opacity)
       }
     }
-    .animation(.snappy, value: barHidden)
+    .animation(.snappy, value: barHidden(app.shownTab))
   }
 
-  // The screens that hide the tab bar for bars of their own hide the mascot's button with it.
-  private var barHidden: Bool {
-    switch app.path.last {
-    case .conversation, .linked, .terminal, .rexTerminal, .editor, .site, .newPage: true
-    default: false
-    }
-  }
+  private func barHidden(_ place: Place) -> Bool { app.paths[place]?.last?.hidesTabBar == true }
 
   private var selection: Binding<Slot> {
     Binding {

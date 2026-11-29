@@ -1,6 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type ConversationId, LiveDoc } from '@earendil-works/pi-durable';
 import type { AgentStatus } from '@visor/shared/conversation';
+import { INSTANCES_EVENT } from '@visor/shared/instances';
 import type { TerminalHarnessEvent } from '@visor/shared/terminal-chat';
 import { type DashboardWindow, SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/transport';
 import type { Message } from '@visor/shared/types';
@@ -160,7 +161,8 @@ export const createEvents = (context: EventsContext) => {
       // A reply's streaming text shows only in its conversation, so it doesn't wake the dashboard.
       commits: () => app.commits.settled,
       // Desktop windows listen for the extension's captures once one is paired, and every page for
-      // the agents its terminals run, starting with what each open one runs now.
+      // the agents its terminals run, starting with what each open one runs now, and for instances
+      // joining or leaving the switcher.
       notices: (notify) => {
         const pairings = app.browserExtension.pairings.subscribe(() =>
           notify(VIEW_STREAMS.dashboard.notice, {}),
@@ -170,9 +172,12 @@ export const createEvents = (context: EventsContext) => {
           notify(SSE_EVENTS.terminalHarness, { terminalId, status } satisfies TerminalHarnessEvent),
         );
 
+        const instances = app.settings.instances.watch(() => notify(INSTANCES_EVENT, {}));
+
         return () => {
           pairings();
           harnesses();
+          instances();
         };
       },
       onClose: () => {

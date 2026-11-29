@@ -50,6 +50,8 @@ type GroupOptions = {
   memberHost: (url: string) => string | undefined;
   /** The SHA-256 of the changed group authority the owner confirmed, if they did. */
   confirmed: () => Promise<string | undefined>;
+  /** Tells the group the `.local` name this instance is about to share under, so its holder signs it. */
+  announce?: (hostname: string) => Promise<void>;
   now: () => number;
 };
 
@@ -86,24 +88,31 @@ const awaitingOwner = async ({ certificates, authority, confirmed }: GroupOption
     : { holder: group.holder, fingerprint, previous: certificateFingerprint(held.authority) };
 };
 
+const takenFrom = async (options: GroupOptions) => {
+  const group = options.authority();
+
+  if (
+    !group ||
+    group.holder === options.self() ||
+    (await options.listener.ownFiles()) ||
+    (await awaitingOwner(options))
+  )
+    return undefined;
+
+  return group;
+};
+
 /**
  * Asks the holder for this instance's certificate when it shares with Visor's own, as a member of a
  * group with an authority, and has none from that authority yet, one from another, or one nearing
  * its end. Undefined when there's nothing to ask, or whom to ask otherwise.
  */
 const wanted = async (options: GroupOptions) => {
-  const { certificates, listener, authority, self } = options;
-  const group = authority();
+  const { certificates, listener } = options;
+  const group = await takenFrom(options);
   const hostname = hostnameOf(listener);
 
-  if (
-    !group ||
-    !hostname ||
-    group.holder === self() ||
-    (await listener.ownFiles()) ||
-    (await awaitingOwner(options))
-  )
-    return undefined;
+  if (!group || !hostname) return undefined;
 
   const held = await certificates.held();
 
@@ -112,17 +121,16 @@ const wanted = async (options: GroupOptions) => {
     : undefined;
 };
 
-/** Asks the holder for this instance's certificate, keeps it and serves it. */
-const adoptFrom = async (options: GroupOptions, holder: string) => {
-  const { certificates, listener, ask } = options;
-
-  const hostname = hostnameOf(listener);
-
-  if (!hostname || !ask || (await listener.ownFiles()) || (await awaitingOwner(options))) return;
+const signedBy = async (
+  { certificates, ask, authority }: GroupOptions,
+  holder: string,
+  hostname: string,
+) => {
+  if (!ask) throw new WorkflowControlError('unavailable', "This instance can't reach the holder.");
 
   // The key this server already serves with, so a frame that pinned it still reaches this one.
   const privateKey = await certificates.serverKey();
-  const expected = options.authority()?.certificate;
+  const expected = authority()?.certificate;
 
   const answer = IssuedSchema.safeParse(
     await ask(holder, {
@@ -140,12 +148,48 @@ const adoptFrom = async (options: GroupOptions, holder: string) => {
   )
     throw new WorkflowControlError('unavailable', "The group's certificate didn't check out.");
 
-  await certificates.adopt({
+  return {
     authority: issued.authority,
     holder,
     leaf: { certificate: issued.certificate, privateKey, hostname },
-  });
+  };
+};
+
+/** Asks the holder for this instance's certificate, keeps it and serves it. */
+const adoptFrom = async (options: GroupOptions, holder: string) => {
+  const { certificates, listener, ask } = options;
+  const hostname = hostnameOf(listener);
+
+  if (!hostname || !ask || (await listener.ownFiles()) || (await awaitingOwner(options))) return;
+
+  await certificates.adopt(await signedBy(options, holder, hostname));
   logger.info("This instance now shares with the group's certificate.");
+};
+
+// The holder only signs a name the group has heard, and signing first keeps the authority the same.
+const renameIn = async (options: GroupOptions, hostname: string) => {
+  // The certificate it holds is for the old name, and the new one would come from its own authority.
+  if (await awaitingOwner(options))
+    throw new WorkflowControlError(
+      'invalid-request',
+      "Compare and take the group's new certificates first, then change the name.",
+    );
+
+  const group = await takenFrom(options);
+
+  if (!group || !options.ask) return;
+
+  try {
+    await options.announce?.(hostname);
+    await options.certificates.take(await signedBy(options, group.holder, hostname));
+  } catch (error) {
+    logger.warning('The group did not sign {hostname}: {error}', { hostname, error });
+
+    throw new WorkflowControlError(
+      'invalid-request',
+      `The linked group couldn't sign a certificate for ${hostname} yet, so this instance keeps its current name. Try again in a minute.`,
+    );
+  }
 };
 
 /**
@@ -191,6 +235,7 @@ export const createGroupCertificates = (options: GroupOptions) => {
       );
     },
     adopt,
+    rename: (hostname: string) => renameIn(options, hostname),
     /** A changed group authority the owner has yet to confirm, with both SHA-256s to compare. */
     awaitingOwner: () => awaitingOwner(options),
     /**

@@ -1,4 +1,6 @@
-import { DOCS, FROM_CHECKOUT, GITHUB, INSTALL_STEPS, SITE } from '../links';
+import { docsUrl, SITE_ORIGIN } from '@visor/shared/site';
+
+import { FROM_CHECKOUT, GITHUB, INSTALL_STEPS } from '../links';
 
 /** The README's sections an agent needs to install, run and understand Visor, in this order. */
 const SECTIONS = ['Install', 'Run from a checkout', 'How it works', 'Docs'];
@@ -45,9 +47,9 @@ export const llmsIndex = (readme: string) =>
     'This is the canonical reading list for agents. For the install steps, how it works and the docs in one file, fetch llms-full.txt.',
     '',
     '## Site',
-    `- [Home](${SITE}/): Visor itself, the software factory, Needs you, linked machines, features, themes, the tour and the download. One request can split into runs on several machines and models, Combine stacks their work, and a council of models can review it.`,
-    `- [Docs](${DOCS}): Install, connect models, GitHub and Jira, use Visor, and troubleshoot it.`,
-    `- [llms-full.txt](${SITE}/llms-full.txt): Install, run from a checkout, how it works and the docs, in one file.`,
+    `- [Home](${SITE_ORIGIN}/): Visor itself, the software factory, Needs you, linked machines, features, themes, the tour and the download. One request can split into runs on several machines and models, Combine stacks their work, and a council of models can review it.`,
+    `- [Docs](${docsUrl('')}): Install, connect models, GitHub and Jira, use Visor, and troubleshoot it.`,
+    `- [llms-full.txt](${SITE_ORIGIN}/llms-full.txt): Install, run from a checkout, how it works and the docs, in one file.`,
     '',
     '## Install',
     `- [Latest release](${GITHUB}/releases/latest): The DMG for macOS on Apple silicon, and .deb, .rpm and Arch packages for Linux on x86-64.`,
@@ -71,7 +73,7 @@ export const llmsFull = (readme: string) => {
     '',
     SUMMARY,
     '',
-    `- Site: ${SITE}`,
+    `- Site: ${SITE_ORIGIN}`,
     `- Source: ${GITHUB}`,
     `- Latest release: ${GITHUB}/releases/latest`,
     '',

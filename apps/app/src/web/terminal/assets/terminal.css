@@ -172,6 +172,25 @@
   min-height: 0;
 }
 
+/* Over the messages' top right, which start below it so it covers none of them. */
+.terminal-chat-agents {
+  position: absolute;
+  z-index: 1;
+  top: var(--space-2);
+  right: var(--space-4);
+  max-width: min(260px, calc(100% - var(--space-8)));
+}
+
+.terminal-chat-messages[data-agents] {
+  padding-top: calc(var(--control-height) + var(--space-4));
+}
+
+.terminal-chat-agents-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .terminal-chat-messages {
   flex: 1;
   min-height: 0;
@@ -251,4 +270,8 @@
 .terminal-session-text {
   display: grid;
   min-width: 0;
+}
+
+.terminal-agent-row {
+  grid-template-columns: minmax(0, 1fr) auto 18px;
 }

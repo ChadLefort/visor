@@ -15,6 +15,7 @@ import { type Appearance, parseAppearance } from '@visor/shared/appearance/theme
 import { readBoundedJson } from '@visor/shared/bounded-body';
 import { type PaneSeen, PaneSeenSchema } from '@visor/shared/browser-pane-check';
 import { isMissing } from '@visor/shared/fs-errors';
+import { InstanceListSchema } from '@visor/shared/instances';
 import {
   type ProviderUsageSnapshot,
   ProviderUsageSnapshotSchema,
@@ -22,6 +23,7 @@ import {
 import { isLoopbackHost } from '@visor/shared/network';
 import * as z from 'zod';
 
+import type { TaggedInstanceList } from '~/server/settings/instance-list';
 import {
   parseSharingOptions,
   parseSharingStatus,
@@ -72,6 +74,11 @@ export type BackendClient = {
   chooseTheme: (theme: string) => Promise<Appearance>;
   /** Checks this instance and the linked ones from the backend, changing nothing. */
   instances: () => Promise<InstancesReport>;
+  /**
+   * The instance list once its tag is other than `tag`; the backend holds the call a few seconds
+   * for a change before it answers with the list unchanged.
+   */
+  instanceList: (tag?: string) => Promise<TaggedInstanceList>;
   /** Each signed-in account's usage, as the Usage page reads it. */
   usage: () => Promise<ProviderUsageSnapshot[]>;
   /** Hands the desktop launcher's times to the backend's log. */
@@ -109,6 +116,10 @@ type OwnerInput = {
   launchTiming?: (timing: LaunchTiming) => void;
   /** Checks this instance and the linked ones, for `backend-cli instances`. */
   instances?: () => Promise<InstancesReport>;
+  /** The instance list, which the Mac app's window follows. */
+  instanceList?: {
+    next: (tag: string | undefined, signal: AbortSignal) => Promise<TaggedInstanceList>;
+  };
   /** Each signed-in account's usage, for `backend-cli usage`, which visor's TUI shows. */
   usage?: () => Promise<ProviderUsageSnapshot[]>;
   paneHost?: () => Promise<string | undefined>;
@@ -131,6 +142,7 @@ type ControlAction =
   | 'appearance'
   | 'choose-theme'
   | 'instances'
+  | 'instance-list'
   | 'usage'
   | 'launch-timing'
   | 'pane-host'
@@ -231,20 +243,26 @@ const CONTROL_BODY = { limit: 8192, deadline: 3000 };
 // Except the appearance, which carries up to twenty custom themes back.
 const APPEARANCE_REPLY = { ...CONTROL_BODY, limit: 65_536 };
 
-// And the instances check, with a line or two for each linked instance and each one nearby, and
-// the usage, with every signed-in account's limits.
+// And the instances check, with a line or two for each linked instance and each one nearby, the
+// instance list, and the usage, with every signed-in account's limits.
 const INSTANCES_REPLY = { ...CONTROL_BODY, limit: 262_144 };
 
 const replyLimit = (action: ControlAction) => {
-  if (action === 'instances' || action === 'usage' || action === 'mcp-clients')
+  if (['instances', 'instance-list', 'usage', 'mcp-clients'].includes(action))
     return INSTANCES_REPLY;
 
   return action === 'appearance' || action === 'choose-theme' ? APPEARANCE_REPLY : CONTROL_BODY;
 };
 
-// Sharing waits as long as it takes; the instances check asks each linked one for a few seconds.
+// Bun ends a connection that has sent nothing for ten seconds, so a wait for the list answers first.
+const LIST_HOLD_MS = 8000;
+
+// Sharing waits as long as it takes; the instances check asks each linked one for a few seconds,
+// and the instance list waits for a change.
 const controlSignal = (action: ControlAction) => {
   if (action === 'instances') return AbortSignal.timeout(60_000);
+
+  if (action === 'instance-list') return AbortSignal.timeout(LIST_HOLD_MS + 3000);
 
   return ['shutdown', 'share', 'unshare'].includes(action) ? undefined : AbortSignal.timeout(3000);
 };
@@ -282,6 +300,7 @@ type ControlExtra = {
   seen?: PaneSeen;
   client?: Pick<McpClient, 'name' | 'tier'>;
   name?: string;
+  tag?: string;
 };
 
 const postControl = async (
@@ -401,6 +420,8 @@ const callControl = async (
   return value;
 };
 
+const TaggedListSchema = z.object({ list: InstanceListSchema, tag: z.string().max(64) });
+
 const paneHostOf = (value: Record<string, unknown>) => {
   const reply = PaneHostReplySchema.safeParse(value);
 
@@ -454,6 +475,13 @@ const backendClient = (
       if (!report.success) throw new Error('Local backend returned an invalid instances check.');
 
       return report.data;
+    },
+    instanceList: async (tag) => {
+      const reply = TaggedListSchema.safeParse(await call('instance-list', { tag }));
+
+      if (!reply.success) throw new Error('Local backend returned an invalid instance list.');
+
+      return reply.data;
     },
     usage: async () => {
       const { usage } = await call('usage');
@@ -528,6 +556,8 @@ type ControlState = {
   draining: boolean;
   published: boolean;
   closing?: Promise<void>;
+  /** Ends the calls waiting for the instance list to change, so closing needn't wait on them. */
+  held: AbortController;
   descriptorIdentity?: Stats;
   close: () => Promise<void>;
 };
@@ -581,6 +611,8 @@ const closeControl = async (
 
   const { paths } = state;
 
+  state.held.abort();
+
   // Bun.stop unlinks its original pathname even if somebody replaced the socket.
   paths.assertCurrent();
 
@@ -627,6 +659,8 @@ const allowedRequest = (value: Record<string, unknown>, action: string) => {
 
   if (action === '/mcp-revoke') allowedKeys.push('name');
 
+  if (action === '/instance-list') allowedKeys.push('tag');
+
   return Object.keys(value).every((key) => allowedKeys.includes(key));
 };
 
@@ -654,6 +688,21 @@ const shutdownControl = async (state: ControlState, response: ControlResponse) =
   });
 
   return Response.json(response, { headers: { connection: 'close' } });
+};
+
+const TagSchema = z.string().max(64).optional();
+
+const instanceListControl = async (
+  { input, held }: ControlState,
+  value: Record<string, unknown>,
+  response: ControlResponse,
+) => {
+  if (!input.instanceList) throw new Error('The instance list is unavailable.');
+
+  const tag = TagSchema.parse(value.tag);
+  const signal = AbortSignal.any([AbortSignal.timeout(LIST_HOLD_MS), held.signal]);
+
+  return Response.json({ ...response, ...(await input.instanceList.next(tag, signal)) });
 };
 
 const paneHostControl = async (input: OwnerInput, response: ControlResponse) => {
@@ -766,6 +815,8 @@ const runControlAction = async (
 
     return Response.json(response);
   }
+
+  if (action === '/instance-list') return instanceListControl(state, value, response);
 
   if (action === '/pane-host') return paneHostControl(input, response);
 
@@ -919,6 +970,7 @@ export const startBackendControl = async (
     socket: socketPath(paths, descriptor),
     draining: false,
     published: false,
+    held: new AbortController(),
     close: async () => closeControl(state, server, socketIdentity),
   };
 

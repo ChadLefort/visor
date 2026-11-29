@@ -38,18 +38,18 @@ Logs rotate past 10 MB, keeping one backup (`backend.log.1`). The default level 
 
 Change your password in Settings, Account with the current password. This signs out every other session, forgets browsers trusted to skip two-factor codes and removes every [MCP client](/docs/using/agent-tools/#let-a-harness-in), while keeping device sign-in.
 
-To recover local access (forgotten password, lost authenticator, broken OIDC provider or passkey lockout):
+To recover access after a forgotten password, a lost authenticator, a broken single sign-on provider or a passkey lockout, work on the machine Visor runs on:
 
-1. Stop the backend on that machine (`systemctl --user stop visor` for systemd, or `bun run backend:stop`). Stopping drains active work, and recovery requires an idle profile.
-2. Run a recovery command from the checkout (or with the `visor` CLI):
-   - `bun run auth status`: inspect owner sign-in state without printing secrets.
-   - `bun run auth reset-password` (or `bun run owner:reset-password`, the same command): set a new password, sign out every session but this machine's, forget trusted browsers and remove every MCP client.
-   - `bun run auth reset-2fa`: remove 2FA, trusted-device tokens and every MCP client.
-   - `bun run auth clear-passkeys`: delete registered passkeys.
-   - `bun run auth disable-oidc`: disable OIDC sign-in (add `--unlink` to remove the linked subject too).
-   - `bun run auth unlock`: clear a 2FA attempt lockout.
-   - `bun run auth recover`: one-step interactive emergency unlock (disables 2FA, clears passkeys, disables OIDC and clears lockouts).
-3. Start the backend again.
+1. Stop the backend. In the Mac app, choose **Stop Backend** from the Visor menu, or stop it in Settings, Background. The app stays signed in on its own machine, so this needs no password. For a systemd service, run `systemctl --user stop visor`. From a checkout, run `bun run backend:stop`. Recovery needs the backend stopped, and stopping it lets running work finish first.
+2. Run a recovery command with `visor auth`. If `visor` isn't on your PATH, run the copy the app carries: `/Applications/Visor.app/Contents/Resources/app/bin/visor` on a Mac, or `/opt/visor-desktop/Resources/app/bin/visor` from the Linux package. From a checkout, `bun run auth` takes the same commands.
+   - `visor auth status`: show the owner's sign-in state without printing secrets.
+   - `visor auth reset-password`: set a new password, sign out every session but this machine's, forget trusted browsers and remove every MCP client.
+   - `visor auth reset-2fa`: remove 2FA, trusted-device tokens and every MCP client.
+   - `visor auth clear-passkeys`: delete registered passkeys.
+   - `visor auth disable-oidc`: turn off single sign-on. Add `--unlink` to remove the linked identity too.
+   - `visor auth unlock`: clear a 2FA attempt lockout.
+   - `visor auth recover`: an interactive emergency unlock that turns off 2FA, clears passkeys, turns off single sign-on and clears lockouts.
+3. Start Visor again: open the app, run `systemctl --user start visor`, or run `bun run backend:start`.
 
 ## Where accounts and secrets live
 

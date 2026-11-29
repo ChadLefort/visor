@@ -44,9 +44,19 @@ export const HOST_PACKAGES = [
   'zod',
 ] as const;
 
+// The Code view's TypeScript language server: the native tsc that typescript installs for this
+// platform, with the lib declarations it loads from beside itself. typescript itself only finds it.
+export const LANGUAGE_SERVER = `@typescript/typescript-${process.platform}-${process.arch}`;
+
 // Pi Durable (@opentelemetry/api), discord.js (zlib-sync) and the proxy agents' Negotiate auth
-// (kerberos) catch these missing optional integrations themselves.
-export const OPTIONAL_RUNTIME_IMPORTS = new Set(['@opentelemetry/api', 'zlib-sync', 'kerberos']);
+// (kerberos) catch these missing optional integrations themselves, and unzipper loads its S3 source
+// (@aws-sdk/client-s3) only when asked to open one, which Antigravity never does.
+export const OPTIONAL_RUNTIME_IMPORTS = new Set([
+  '@opentelemetry/api',
+  'zlib-sync',
+  'kerberos',
+  '@aws-sdk/client-s3',
+]);
 
 export const stageRelease = () => ({
   title: release.title,

@@ -12,6 +12,7 @@ const sharing: SharingView = {
   url: 'https://visor-loft.local:3141',
   name: 'loft',
   hostname: 'visor-loft.local',
+  usualHost: 'visor-loft.local',
   certificate: 'visor',
   phones: 3,
   publishing: 'bonjour',
@@ -53,8 +54,9 @@ const openInstances = async (
   openFixture: OpenFixture,
   sent: [string, unknown][],
   width = 1280,
+  initial = sharing,
 ) => {
-  let view = sharing;
+  let view = initial;
   let pairing: object = { incoming: [] };
 
   await fakeBackend(page, async (request) => {
@@ -65,6 +67,16 @@ const openInstances = async (
     if (body !== undefined) sent.push([pathname, body]);
 
     if (pathname === '/api/sharing' && request.method === 'GET') return Response.json(view);
+
+    if (pathname === '/api/sharing/name' && body?.name === 'attic')
+      return Response.json(
+        {
+          error:
+            "The linked group couldn't sign a certificate for visor-attic.local yet, so this instance keeps its current name. Try again in a minute.",
+          code: 'invalid-request',
+        },
+        { status: 400 },
+      );
 
     if (pathname === '/api/sharing/name')
       return request.method === 'GET'
@@ -81,6 +93,14 @@ const openInstances = async (
               url: `https://${networkHostname(body.name)}:3141`,
             }),
           );
+
+    if (pathname === '/api/sharing/address')
+      return Response.json(
+        (view = {
+          ...view,
+          ...(body.address ? { ownAddress: body.address, url: body.address } : {}),
+        }),
+      );
 
     if (pathname === '/api/sharing/nearby') return Response.json(nearby);
 
@@ -131,10 +151,99 @@ test('sharing shows its network name, checks a new one and offers the next free 
   await share.getByRole('textbox', { name: 'Network name' }).fill('tower');
   await expect(share.getByText('Taken by another device, try visor-tower-2')).toBeVisible();
   await share.getByRole('textbox', { name: 'Network name' }).blur();
-  expect(sent.some(([path]) => path === '/api/sharing/name')).toBe(false);
+
+  // A typed name waits for Save, and a taken one can't be saved.
+  const bar = page.getByRole('region', { name: 'Save settings' });
+
+  await expect(bar.getByText('Unsaved: Network name')).toBeVisible();
+  await bar.getByRole('button', { name: 'Save changes' }).click();
+  await expect(
+    bar.getByText('That network name is taken. Pick one that shows Available.'),
+  ).toBeVisible();
+
   await share.getByRole('button', { name: 'Use visor-tower-2' }).click();
+  await expect(share.getByText('Available')).toBeVisible();
+  expect(sent.some(([path]) => path === '/api/sharing/name')).toBe(false);
+  await bar.getByRole('button', { name: 'Save changes' }).click();
   await expect.poll(() => sent).toContainEqual(['/api/sharing/name', { name: 'tower-2' }]);
   await expect(share.getByRole('link', { name: 'https://visor-tower-2.local:3141' })).toBeVisible();
+});
+
+test('a rename the group refuses says why, keeps what was typed and leaves the old name working', async ({
+  page,
+  openFixture,
+}) => {
+  await openInstances(page, openFixture, []);
+
+  const share = page.locator('#sharing');
+  const name = share.getByRole('textbox', { name: 'Network name' });
+
+  await name.fill('attic');
+  await expect(share.getByText('Available')).toBeVisible();
+  await page
+    .getByRole('region', { name: 'Save settings' })
+    .getByRole('button', { name: 'Save changes' })
+    .click();
+
+  await expect(page.getByText(/so this instance keeps its current name/)).toBeVisible();
+  await expect(name).toHaveValue('attic');
+  await expect(
+    page.getByRole('region', { name: 'Save settings' }).getByText('Unsaved: Network name'),
+  ).toBeVisible();
+});
+
+test('an own address waits for Save, and stays in the field once saved', async ({
+  page,
+  openFixture,
+}) => {
+  const sent: [string, unknown][] = [];
+
+  await openInstances(page, openFixture, sent);
+
+  const share = page.locator('#sharing');
+  const bar = page.getByRole('region', { name: 'Save settings' });
+
+  await share.getByRole('button', { name: 'Use my own address instead' }).click();
+  await share.getByRole('textbox', { name: 'Address' }).fill('https://visor.home.lan');
+  await expect(bar.getByText('Unsaved: Own address')).toBeVisible();
+  expect(sent.some(([path]) => path === '/api/sharing/address')).toBe(false);
+
+  await bar.getByRole('button', { name: 'Save changes' }).click();
+  await expect
+    .poll(() => sent)
+    .toContainEqual(['/api/sharing/address', { address: 'https://visor.home.lan' }]);
+  await expect(share.getByRole('textbox', { name: 'Address' })).toHaveValue(
+    'https://visor.home.lan',
+  );
+});
+
+test("a linked Mac shows the address its group reaches it at, and why its name can't change", async ({
+  page,
+  openFixture,
+}) => {
+  await openInstances(page, openFixture, [], 1280, {
+    ...sharing,
+    url: 'https://loft.home.example',
+    ownAddress: 'https://loft.home.example',
+    addressFromGroup: true,
+    nameLocked:
+      "The linked group knows this instance as visor-loft.local, so the name stays while it's linked.",
+  });
+
+  const share = page.locator('#sharing');
+
+  await expect(share.getByRole('textbox', { name: 'Network name' })).toBeDisabled();
+  await expect(share.getByText('so the name stays while it')).toBeVisible();
+  await share.getByRole('button', { name: 'How to change a locked network name' }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'How to change a locked network name' }),
+  ).toContainText('so renaming it while linked would cut them off');
+  await page.keyboard.press('Escape');
+  await expect(share.getByRole('textbox', { name: 'Address' })).toHaveValue(
+    'https://loft.home.example',
+  );
+  await expect(share.getByText('Your linked instances reach this Mac here')).toBeVisible();
+  await expect(share.getByRole('button', { name: /Go back to/ })).toHaveCount(0);
 });
 
 test('Nearby links a Visor once its owner confirms the code on both', async ({

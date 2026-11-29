@@ -24,6 +24,12 @@ export type SharingView = {
   name: string;
   hostname: string;
   ownAddress?: string;
+  /** The host others reach this instance at without an own address: the group's, or the network name. */
+  usualHost: string;
+  /** The own address is the one the linked group reaches this instance at, which stays while it's linked. */
+  addressFromGroup?: true;
+  /** Why the network name can't change now, when it can't. */
+  nameLocked?: string;
   /** Visor's own certificates, or the owner's from the profile's `credentials/tls`. */
   certificate: 'visor' | 'own';
   /** How many phones have been set up with Add a phone. */

@@ -15,6 +15,6 @@ export const aboutInstructions = (name: InstructionsFile['name'], inProject: boo
 
 const PROJECT: About = {
   description:
-    "The repository's own instructions, in every conversation that works in this project, after yours. Saving changes the file in your checkout, and new worktrees get it once it's committed.",
+    "The repository's own instructions, read after yours in this project's conversations. Saving changes your checkout, and new worktrees get it once it's committed.",
   placeholder: 'How agents should work in this repository.',
 };

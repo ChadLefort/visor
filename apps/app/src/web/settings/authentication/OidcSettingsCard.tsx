@@ -392,7 +392,7 @@ const OidcProviderFields: FC<OidcProviderFieldsProps> = ({
       <CopyCode
         label="Redirect URI"
         code={redirectUri}
-        description="Register this callback URL with your identity provider. Visor sends the one at this instance's address in Settings, Instances."
+        description="Register this callback URL with your identity provider. It uses this instance's address from Settings, Instances."
       />
       <form.Field name="displayName">
         {(field) => {
@@ -675,8 +675,7 @@ const OidcCardHeader: FC<OidcCardHeaderProps> = ({ status, notice }) => {
         </span>
       </h3>
       <p className="settings-section-description">
-        Connect an OpenID Connect identity provider. Your local password always remains available as
-        a fallback.
+        Connect an OpenID Connect identity provider. Your local password still works.
       </p>
       {status.linked && boundIdentity && (
         <p className="settings-section-description">

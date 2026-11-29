@@ -4,6 +4,7 @@ import type { Ticket } from '@visor/shared/types';
 
 import { desktopBridge } from '~/web/shared/desktop-bridge';
 
+import { cutSlices, sliceLayer, SLICES } from './holes';
 import {
   confirmScript,
   type FrameMessage,
@@ -76,13 +77,19 @@ const PARKED = { left: '-20000px', top: '0px', width: '1280px', height: '800px' 
 
 const park = (element: WebviewElement) => Object.assign(element.style, PARKED);
 
+const OVERLAYS =
+  '[data-placement],[role="tooltip"],[role="dialog"],[role="alertdialog"],[role="menu"]';
+
 // The native view can't be dimmed, so a modal's backdrop is cut out too, found by its viewport size.
-const MASKS =
-  '[data-placement],[role="tooltip"],[role="dialog"],[role="alertdialog"],[role="menu"],[data-rac][style*="--visual-viewport-height"]';
+const BACKDROP = '[data-rac][style*="--visual-viewport-height"]';
+
+const MASKS = `${OVERLAYS},${BACKDROP}`;
 
 const allSlots = () => [...views.values()].flatMap((ticket) => ticket.slots);
 
 const syncAll = () => {
+  cutSlices(document.querySelectorAll(OVERLAYS));
+
   for (const { element } of allSlots()) element.syncDimensions(true);
 };
 
@@ -99,6 +106,16 @@ const settled = ({ target }: Event) => {
     syncAll();
 };
 
+let frame: number | undefined;
+
+// React Aria moves a popover on resize and scroll without resizing it, so those sync once a frame.
+const syncNextFrame = () => {
+  frame ??= requestAnimationFrame(() => {
+    frame = undefined;
+    syncAll();
+  });
+};
+
 const watchOverlays = () => {
   resizes ??= new ResizeObserver(syncAll);
 
@@ -113,9 +130,12 @@ const watchOverlays = () => {
 
     syncAll();
   });
+  sliceLayer();
   overlays.observe(document.body, { childList: true });
   document.addEventListener('animationend', settled, true);
   document.addEventListener('transitionend', settled, true);
+  window.addEventListener('resize', syncNextFrame, { passive: true });
+  document.addEventListener('scroll', syncNextFrame, { capture: true, passive: true });
 };
 
 // Views outlive a leaving page, and Electrobun's frame timer won't run again, so send it here.
@@ -410,7 +430,7 @@ const create = (
   element.setAttribute('transparent', '');
   element.setAttribute('sandbox', '');
   element.setAttribute('partition', profile);
-  element.setAttribute('masks', MASKS);
+  element.setAttribute('masks', `${SLICES},${BACKDROP}`);
   element.setAttribute('html', html);
   element.setAttribute('preload', preload);
   Object.assign(element.style, { position: 'fixed', ...PARKED });

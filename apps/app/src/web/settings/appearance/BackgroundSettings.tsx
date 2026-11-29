@@ -15,7 +15,7 @@ import { useBackground, useSetBackground, useSetKeepEnvironment } from '../backg
 // Names and reasons only, never a value.
 const noticeText = ({ changes, unread }: EnvironmentNotice) =>
   unread
-    ? `Visor couldn't read your shell environment (${describeShellProblem(unread)}), so the backend runs with the one Visor read at an earlier launch. Fix your shell profile, then restart the backend.`
+    ? `Visor couldn't read your shell environment because ${describeShellProblem(unread)}, so the backend uses the one from an earlier launch. Fix your shell profile, then restart the backend.`
     : `Your shell environment changed since the backend started (${changes ? describeEnvironmentChanges(changes) : ''}). Restart the backend to apply it.`;
 
 /**
@@ -43,9 +43,8 @@ const KeepEnvironmentSwitch: FC<{ keep: boolean }> = ({ keep }) => {
       <span className="settings-switch-label" data-setting-label>
         <strong>Start with the environment from the last launch</strong>
         <span>
-          The backend starts at once with a copy of your shell environment kept in the Keychain, and
-          reads your shell behind it. Turn this off if your shell profile asks before giving a
-          secret: the copy holds the answer.
+          Starts the backend at once from a Keychain copy of your shell environment. Turn this off
+          if your shell profile prompts for a secret, since the copy keeps it.
         </span>
       </span>
       <span className="switch-track" aria-hidden="true" />

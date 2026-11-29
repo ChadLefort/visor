@@ -136,7 +136,7 @@ test('guides permission setup and verifies changes on return, including revocati
   await expect(body(page)).toContainText(
     'Quitting Visor or closing its window leaves the backend running.',
   );
-  await expect(body(page)).toContainText('Settings → Instances');
+  await expect(body(page)).toContainText('Settings, Instances');
   await button(page, 'Open Accessibility Settings').click();
   await expect(body(page)).toHaveAttribute('data-pane', 'accessibility');
   await expect(body(page)).toContainText('Let the bot see and use other apps.');

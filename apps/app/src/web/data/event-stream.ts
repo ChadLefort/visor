@@ -33,7 +33,7 @@ type EventStreamOptions<T> = {
   schema: z.core.$ZodType<T>;
   client: QueryClient;
   setState: (state: EventStreamState) => void;
-  notice?: StreamNotice;
+  notices?: readonly StreamNotice[];
   entries?: StreamEntries<unknown>;
 };
 
@@ -402,21 +402,23 @@ export const keepOpen = (
   );
 };
 
-const noticeListeners = (client: QueryClient, notice?: StreamNotice): StreamListener[] => {
-  if (!notice) return [];
+const noticeListeners = (
+  client: QueryClient,
+  notices: readonly StreamNotice[] = [],
+): StreamListener[] =>
+  notices.flatMap(({ event, key }) => {
+    // A first read still on its way may have left before the change, and a read in flight without
+    // data is joined rather than started again, so it's called off first.
+    const refetch = () =>
+      void client
+        .cancelQueries({ queryKey: key })
+        .then(() => client.invalidateQueries({ queryKey: key }));
 
-  // A first read still on its way may have left before the change, and a read in flight without data
-  // is joined rather than started again, so it's called off first.
-  const refetch = () =>
-    void client
-      .cancelQueries({ queryKey: notice.key })
-      .then(() => client.invalidateQueries({ queryKey: notice.key }));
-
-  return [
-    [notice.event, refetch],
-    ['open', refetch],
-  ];
-};
+    return [
+      [event, refetch],
+      ['open', refetch],
+    ] satisfies StreamListener[];
+  });
 
 const entryListeners = <T>(options: EventStreamOptions<T>): StreamListener[] => {
   const { path, client, setState, entries } = options;
@@ -451,7 +453,7 @@ export const openEventStream = <T>(input: EventStreamOptions<T>) => {
     },
   };
 
-  const { path, event, split, key, schema, client, setState, notice } = options;
+  const { path, event, split, key, schema, client, setState, notices } = options;
   const id = JSON.stringify(key);
   let closed = false;
   const publish = publishing(options, () => closed);
@@ -470,7 +472,7 @@ export const openEventStream = <T>(input: EventStreamOptions<T>) => {
 
   const close = keepOpen(
     path,
-    [...listeners, ...noticeListeners(client, notice), ...entryListeners(options)],
+    [...listeners, ...noticeListeners(client, notices), ...entryListeners(options)],
     {
       onOpen: () => {
         streaming.add(id);
@@ -509,13 +511,17 @@ const parseKey = (json: string) => {
     : undefined;
 };
 
+const NoticesSchema = z.array(z.object({ event: z.string(), key: z.array(z.string()) }));
+
+const parseNotices = (json: string) => z.safeParse(NoticesSchema, JSON.parse(json)).data;
+
 export const useEventStream = <T, E = never>(
   path: string | null,
   event: string,
   queryKey: readonly string[],
   schema: z.core.$ZodType<T>,
   split?: string,
-  notice?: { event: string; key: readonly string[] },
+  notices?: readonly { event: string; key: readonly string[] }[],
   /** Kept the same between renders, like a module's constant, or the stream opens again. */
   entries?: StreamEntries<E>,
 ) => {
@@ -527,14 +533,12 @@ export const useEventStream = <T, E = never>(
   });
 
   const cacheKey = JSON.stringify(queryKey);
-  const noticeEvent = notice?.event;
-  const noticeKey = notice && JSON.stringify(notice.key);
+  const noticeKeys = notices && JSON.stringify(notices);
 
   useEffect(() => {
     if (!path) return;
 
     const key = parseKey(cacheKey);
-    const noticed = noticeKey === undefined ? undefined : parseKey(noticeKey);
 
     if (!key) return;
 
@@ -546,10 +550,10 @@ export const useEventStream = <T, E = never>(
       schema,
       client,
       setState,
-      notice: noticeEvent && noticed ? { event: noticeEvent, key: noticed } : undefined,
+      notices: noticeKeys === undefined ? undefined : parseNotices(noticeKeys),
       entries,
     });
-  }, [path, event, split, cacheKey, noticeEvent, noticeKey, schema, client, entries]);
+  }, [path, event, split, cacheKey, noticeKeys, schema, client, entries]);
 
   const status = state.path === path ? state.status : 'connecting';
   const id = useId();

@@ -193,9 +193,8 @@ export const SidebarSettings: FC<SettingsGroupProps> = (group) => {
   return (
     <>
       <p className="settings-section-description">
-        Drag to reorder the rail and add dividers to group it. A feature that’s off leaves the rail,
-        the command palette, the Mac menu, its shortcuts and Needs you. Calendar off also stops
-        event reminders, and Todos off stops todo reminders.
+        Drag to reorder the rail and add dividers to group it. Turning a feature off hides it
+        everywhere and stops its reminders.
       </p>
       {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- It only hears Alt+arrows on its rows, which keep their own roles. */}
       <div onKeyDownCapture={onKeyDownCapture}>

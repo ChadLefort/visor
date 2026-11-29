@@ -1,12 +1,12 @@
 import { rmSync } from 'node:fs';
 import { cp, mkdir, mkdtemp, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
-import { isBuiltin } from 'node:module';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 
 import { describeBuild } from '@visor/shared/build-version';
 import { bundleLayout, DESKTOP_RUNTIME, desktopPlatform } from '@visor/shared/desktop-runtime';
 import { isMissing } from '@visor/shared/fs-errors';
+import { PRODUCTION_DEFINE, REACT_DEVELOPMENT } from '@visor/shared/production-build';
 
 import { FRAME_APP } from '~/server/frame/page-root';
 
@@ -18,7 +18,7 @@ import { firstLoadBudget } from './first-load-budget';
 import { createDesktopIcon, createLinuxIcon } from './icon';
 import { SYSTEM_PATH } from './identity';
 import { bundleManagedClis } from './managed-clis';
-import { copyProductionDependencies, linkDependencies } from './package-assets';
+import { linkDependencies, packageOf, stageNodeModules } from './package-assets';
 import { materializeReleaseArchive } from './release-archive';
 import { inspectResources } from './resources';
 import {
@@ -34,6 +34,7 @@ import { ARTIFACTS, STAGE, STAGED } from './stage-layout';
 import {
   APP,
   HOST_PACKAGES,
+  LANGUAGE_SERVER,
   OPTIONAL_RUNTIME_IMPORTS,
   RUNTIME_ENTRIES,
   runtimePackages,
@@ -243,20 +244,6 @@ await cp(
   join(project, STAGED.licenses, 'THIRD-PARTY-NOTICES.md'),
 );
 
-const productionPackages = await copyProductionDependencies(repository, output, runtimeRoots);
-
-await mkdir(join(project, STAGED.bin), { recursive: true });
-
-if (mac) {
-  await stageAgentDesktop(output);
-}
-
-const shipped = new Set(
-  productionPackages
-    .filter((path) => path.split('node_modules/').length === 2)
-    .map((path) => path.slice('node_modules/'.length)),
-);
-
 const serverOutput = join(project, STAGED.server);
 const ssrOutput = join(output, 'server-ssr');
 
@@ -268,6 +255,7 @@ const backendBuild = await Bun.build({
   ),
   outdir: serverOutput,
   target: 'bun',
+  define: PRODUCTION_DEFINE,
   splitting: true,
   // Drops Bun's comments naming each bundled module's source path; names stay readable.
   minify: { whitespace: true },
@@ -294,34 +282,47 @@ for (const entry of RUNTIME_ENTRIES) {
     await rename(join(serverOutput, entry.generated), destination);
 }
 
+await stageNodeModules(repository, [serverOutput], output, [...HOST_PACKAGES, LANGUAGE_SERVER]);
+await mkdir(join(project, STAGED.bin), { recursive: true });
+
+if (mac) {
+  await stageAgentDesktop(output);
+}
+
 const scanner = new Bun.Transpiler({ loader: 'js' });
 
+// Each import resolves from where it ships; a bundled package answers only to what was bundled
+// from it.
 const assertShipped = async (directory: string, what: string) => {
   for (const file of await inspectResources(directory)) {
     if (!file.path.endsWith('.js')) continue;
 
-    for (const imported of scanner.scanImports(await Bun.file(join(directory, file.path)).text())) {
-      const name = imported.path
-        .split('/')
-        .slice(0, imported.path.startsWith('@') ? 2 : 1)
-        .join('/');
+    const path = join(directory, file.path);
 
-      if (
-        /^[./]/.test(imported.path) ||
-        isBuiltin(imported.path) ||
-        imported.path === 'bun' ||
-        imported.path.startsWith('bun:') ||
-        shipped.has(name) ||
-        OPTIONAL_RUNTIME_IMPORTS.has(name)
-      )
+    for (const { path: imported } of scanner.scanImports(await Bun.file(path).text())) {
+      const name = packageOf(imported);
+
+      if (name === undefined ? !/^[./]/.test(imported) : OPTIONAL_RUNTIME_IMPORTS.has(name))
         continue;
 
-      throw new Error(`${what} imports ${name}, which is neither bundled nor shipped.`);
+      try {
+        Bun.resolveSync(imported, dirname(path));
+      } catch {
+        throw new Error(`${what} imports ${imported}, which isn't shipped.`);
+      }
     }
   }
 };
 
 await assertShipped(serverOutput, 'The backend');
+
+for (const file of await inspectResources(serverOutput)) {
+  if (
+    file.path.endsWith('.js') &&
+    (await Bun.file(join(serverOutput, file.path)).text()).includes(REACT_DEVELOPMENT)
+  )
+    throw new Error(`${file.path} carries React's development build.`);
+}
 
 await Bun.write(join(project, STAGED.packageJson), '{"private":true,"type":"module"}\n');
 await mkdir(join(project, STAGED.runtime), { recursive: true });

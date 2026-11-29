@@ -26,7 +26,6 @@ struct TerminalScreen: View {
           "The terminal didn't start", systemImage: "apple.terminal", description: Text(failure ?? ""))
       }
     }
-    .toolbar(.hidden, for: .tabBar)
     .task {
       if host == nil {
         do {

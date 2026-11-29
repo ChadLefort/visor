@@ -48,7 +48,11 @@ export const startDesktopClient = async (
 };
 
 export const createElectrobunHost = (): DesktopHost => ({
-  createWindow: () => ({ setFullScreen: () => {}, isFullScreen: () => true }),
+  createWindow: () => ({
+    setFullScreen: () => {},
+    isFullScreen: () => true,
+    setInstances: () => {},
+  }),
   onBeforeQuit: () => {},
   onQuit: () => {},
   onEscape: () => {},

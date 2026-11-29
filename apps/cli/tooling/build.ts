@@ -1,6 +1,8 @@
 import { rename, rm } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path';
 
+import { minify } from 'rolldown/experimental';
+
 import { checkCompiler } from './compiler';
 
 export const nativeDefines = (
@@ -42,6 +44,7 @@ export const cliBuildOptions = (entrypoint: string, outfile: string): Bun.BuildC
   ...sharedOptions(entrypoint),
   plugins: [standIns],
   compile: { outfile },
+  minify: { whitespace: true, syntax: true },
   // Precompiled bytecode spares each start parsing the whole bundle, most of visor's startup.
   bytecode: true,
 });
@@ -260,8 +263,37 @@ export const buildCli = async ({
   }
 };
 
-export const bundleCli = async ({ entrypoint, outdir }: { entrypoint: string; outdir: string }) =>
-  checkBuild(await Bun.build(cliBundleOptions(entrypoint, outdir)));
+// Bun's minifier can't keep names (oven-sh/bun#12304), and errors, React and the bundled libraries
+// read class and function names at runtime.
+const NAMES = { function: true, class: true };
+
+const minifyScript = async (path: string) => {
+  const result = await minify(path, await Bun.file(path).text(), {
+    module: true,
+    compress: { target: 'esnext', keepNames: NAMES },
+    mangle: { toplevel: true, keepNames: NAMES },
+    codegen: { removeWhitespace: true },
+    sourcemap: false,
+  });
+
+  if (result.errors.length > 0)
+    throw new Error(
+      `Build failed: minifying ${basename(path)}: ${result.errors.map(({ message }) => message).join('; ')}`,
+    );
+
+  await Bun.write(path, result.code);
+};
+
+export const bundleCli = async ({ entrypoint, outdir }: { entrypoint: string; outdir: string }) => {
+  const result = await Bun.build(cliBundleOptions(entrypoint, outdir));
+
+  checkBuild(result);
+  await Promise.all(
+    result.outputs
+      .filter(({ path }) => extname(path) === '.js')
+      .map(({ path }) => minifyScript(path)),
+  );
+};
 
 if (import.meta.main) {
   const args = process.argv.slice(2);

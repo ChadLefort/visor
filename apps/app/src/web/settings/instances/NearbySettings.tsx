@@ -21,7 +21,7 @@ const USUAL_NEARBY = 1;
 const NONE_NEARBY = 'No other Visors on this network';
 
 const NONE_NEARBY_HELP =
-  'Turn on Share on this network on the other one. For a Visor somewhere else, use an invite code in Linked instances.';
+  'Turn on Share on this network on the other Visor, or link one elsewhere with an invite code.';
 
 const ALL_LINKED = 'Every Visor on this network is linked.';
 
@@ -107,8 +107,8 @@ export const NearbySettings: FC = () => {
     >
       <h3 id={title}>Nearby</h3>
       <p className="settings-section-description">
-        Visors sharing on this network. Linking one shares your profile and preferences with it, so
-        check its address and certificate against what that Visor shows under Share on this network.
+        Linking a Visor shares your profile and preferences with it. First check that its address
+        and certificate match what it shows under Share on this network.
       </p>
       {nearby.isPending && <NearbyBones />}
       {nearby.error && <ErrorNotice>{errorText(nearby.error)}</ErrorNotice>}

@@ -14,8 +14,7 @@ export const GeneralSettings: FC<SettingsGroupProps> = ({ value, onChange, disab
     <div className="settings-control-help">
       <p className="settings-section-description">Connection changes require a restart.</p>
       <HelpTip label="About network access">
-        127.0.0.1 keeps access on this computer. Other devices need your password; use HTTPS for
-        network access. Saving does not change the active listener.
+        127.0.0.1 keeps Visor on this computer. Other devices need your password and HTTPS.
       </HelpTip>
     </div>
     <div className="settings-fields">

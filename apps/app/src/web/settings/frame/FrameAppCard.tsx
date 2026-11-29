@@ -34,7 +34,7 @@ const progressText = ({ state, versionName, reason, at }: FrameUpdateStatus) => 
     case 'installing':
       return `Installing ${versionName}…`;
     case 'blocked':
-      return 'Unknown sources is off on the frame. The frame shows where to turn it on, then send it again.';
+      return 'Unknown sources is off on the frame. Turn it on where the frame shows, then send it again.';
     case 'failed':
       return `Couldn’t install ${versionName}: ${reason ?? 'the frame didn’t say why'}.`;
     case 'installed':

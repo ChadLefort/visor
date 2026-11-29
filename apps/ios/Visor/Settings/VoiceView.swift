@@ -46,7 +46,7 @@ struct VoiceView: View {
       } footer: {
         if speech.engine == .whisper {
           Text(
-            "Whisper runs locally on your iPhone for dictation, Ask Visor, and Talk to Visor. Download a model below to start."
+            "Whisper runs on your iPhone for dictation and voice. Download a model below to start."
           )
         }
       }
@@ -63,14 +63,9 @@ struct VoiceView: View {
 
       if speech.engine == .whisper {
         modelSection(
-          title: "English only",
-          footer: "Optimized for English. Faster and more accurate for English speech.",
-          models: WhisperModel.models(in: .englishOnly))
-
-        modelSection(
-          title: "Multilingual",
-          footer: "Supports 99 languages including English. Use for non-English or mixed-language speech.",
-          models: WhisperModel.models(in: .multilingual))
+          title: "Whisper model",
+          footer: "English only. Larger models are slower and more accurate.",
+          models: WhisperModel.all)
       }
 
       Section("Spoken replies") {

@@ -28,6 +28,7 @@ import {
   finishParsedTranscript,
   jsonSettings,
   type LiveSettings,
+  metaByModification,
   openReadonlySqlite,
   positiveNumber,
   readLiveSettings,
@@ -38,9 +39,11 @@ import {
 } from './shared';
 import type {
   ParsedTranscript,
+  SubagentListing,
   TranscriptAdapter,
   TranscriptCandidate,
   TranscriptEnrichContext,
+  TranscriptSubagent,
 } from './types';
 
 const MAX_CONVERSATIONS = 40;
@@ -50,6 +53,10 @@ const HEAD_SCAN_BYTES = 65_536;
 const antigravityDir = (home: string) => join(home, '.gemini', 'antigravity-cli');
 const antigravityRoot = (home: string) => join(antigravityDir(home), 'brain');
 const antigravitySettingsPath = (home: string) => join(antigravityDir(home), 'settings.json');
+const summariesPath = (home: string) => join(antigravityDir(home), 'conversation_summaries.db');
+
+const transcriptPath = (root: string, id: string) =>
+  join(root, id, '.system_generated', 'logs', 'transcript.jsonl');
 
 type SummaryRow = {
   conversation_id: string;
@@ -89,7 +96,7 @@ const parseWorkspaceUri = (raw: string): string | undefined => {
 
 const readConversationSummaries = (home: string): Map<string, ConversationSummary> => {
   const summaries = new Map<string, ConversationSummary>();
-  const db = openReadonlySqlite(join(antigravityDir(home), 'conversation_summaries.db'));
+  const db = openReadonlySqlite(summariesPath(home));
 
   if (!db) return summaries;
 
@@ -203,8 +210,9 @@ const listTranscripts = async (root: string, summaries: Map<string, Conversation
 
     if (summary?.isSubagent) continue;
 
-    const filePath = join(root, dir.name, '.system_generated', 'logs', 'transcript.jsonl');
-    const safe = await assertSafeTranscriptFile(root, filePath).catch(() => undefined);
+    const safe = await assertSafeTranscriptFile(root, transcriptPath(root, dir.name)).catch(
+      () => undefined,
+    );
 
     if (!safe) continue;
 
@@ -551,11 +559,85 @@ const enrichAntigravity = async (
   return parseAntigravityTranscript(context.raw, context.limit, { errors, settingsModel });
 };
 
+type ChildRow = {
+  conversation_id: string;
+  title: string;
+  agent_name: string;
+  status: string;
+  killed: number;
+};
+
+const RUNNING_STATUSES = new Set([
+  'CASCADE_RUN_STATUS_RUNNING',
+  'CASCADE_RUN_STATUS_BUSY',
+  'CASCADE_RUN_STATUS_CANCELING',
+]);
+
+const readChildRows = (home: string, parentId: string): ChildRow[] => {
+  const db = openReadonlySqlite(summariesPath(home));
+
+  if (!db) return [];
+
+  try {
+    return db
+      .query<ChildRow, [string]>(
+        'SELECT conversation_id, title, agent_name, status, killed FROM conversation_summaries WHERE parent_conversation_id = ?',
+      )
+      .all(parentId);
+  } catch {
+    return [];
+  } finally {
+    db.close();
+  }
+};
+
+const subagentMeta = metaByModification(antigravityMeta);
+
+const readSubagent = async (
+  root: string,
+  row: ChildRow,
+): Promise<TranscriptSubagent | undefined> => {
+  const id = sanitizeSessionId(row.conversation_id);
+
+  if (!id) return undefined;
+
+  const safe = await assertSafeTranscriptFile(root, transcriptPath(root, id));
+  // A subagent's summary has no title, so what it was asked comes from its first input.
+  const description = trimTitle(row.title) ?? (await subagentMeta(safe.path, safe.mtimeMs)).title;
+
+  return {
+    id,
+    filePath: safe.path,
+    name: row.agent_name.trim() || 'Subagent',
+    ...(description ? { description } : {}),
+    state: RUNNING_STATUSES.has(row.status) && !row.killed ? 'running' : 'done',
+    ...(safe.birthtimeMs > 0 ? { createdAt: safe.birthtimeMs } : {}),
+    updatedAt: safe.mtimeMs,
+  };
+};
+
+const listAntigravitySubagents = async (
+  session: TranscriptCandidate,
+  home: string,
+): Promise<SubagentListing> => {
+  const root = antigravityRoot(home);
+
+  const agents = await Promise.all(
+    readChildRows(home, session.id).map((row) => readSubagent(root, row).catch(() => undefined)),
+  );
+
+  return {
+    agents: agents.filter((agent): agent is TranscriptSubagent => agent !== undefined),
+    watchPaths: [summariesPath(home), `${summariesPath(home)}-wal`],
+  };
+};
+
 export const antigravityAdapter: TranscriptAdapter = {
   harness: 'antigravity',
   rootDir: antigravityRoot,
   discover: discoverAntigravity,
-  parse: parseAntigravityTranscript,
+  parse: (raw, limit) => parseAntigravityTranscript(raw, limit),
   extraWatchPaths: extraAntigravityWatchPaths,
   enrich: enrichAntigravity,
+  subagents: listAntigravitySubagents,
 };

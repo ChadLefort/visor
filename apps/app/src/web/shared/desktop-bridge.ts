@@ -27,6 +27,15 @@ export const useDesktopBridge = () =>
 
 export const useOwnWindow = () => hasBackendControls(useDesktopBridge());
 
+const followInstances = (changed: () => void) =>
+  desktopBridge()?.onInstances?.(changed) ?? (() => {});
+
+const windowInstances = () => desktopBridge()?.instances;
+
+/** The instances the desktop window switches to, as instances join or leave; none in a browser. */
+export const useDesktopInstances = () =>
+  useSyncExternalStore(followInstances, windowInstances, windowInstances);
+
 export const windowInstance = () =>
   desktopBridge()?.instances.find((instance) => instance.url === location.origin);
 

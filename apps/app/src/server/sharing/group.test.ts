@@ -4,6 +4,7 @@ import { X509Certificate } from 'node:crypto';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { UNCONSTRAINED_AUTHORITY } from '~/server/link/unconstrained-authority.fixture';
 
+import { createAuthority } from './authority';
 import { createCertificates } from './certificates';
 import { createGroupCertificates, type GroupAuthority } from './group';
 
@@ -27,6 +28,7 @@ const instance = async ({
   hosts = {},
   confirmed = () => undefined,
   now = () => Date.now(),
+  announce,
 }: {
   hostname: string;
   label: string;
@@ -38,6 +40,8 @@ const instance = async ({
   hosts?: Record<string, string>;
   confirmed?: () => string | undefined;
   now?: () => number;
+  /** What the group hears when this one tells it a new name. */
+  announce?: (hostname: string) => Promise<void>;
 }): Promise<Instance> => {
   const restarts: string[] = [];
 
@@ -66,6 +70,7 @@ const instance = async ({
       memberHost: (url) => hosts[url],
       confirmed: async () => confirmed(),
       now,
+      announce,
     }),
   };
 };
@@ -73,7 +78,7 @@ const instance = async ({
 const issuedBy = (certificate: string, authority: string) =>
   new X509Certificate(certificate).checkIssued(new X509Certificate(authority));
 
-const studioHolding = async () => {
+const studioHolding = async (hosts: Record<string, string> = { [LAB]: 'visor-lab.local' }) => {
   const ref: { held?: GroupAuthority } = {};
 
   const studio = await instance({
@@ -82,7 +87,7 @@ const studioHolding = async () => {
     self: STUDIO,
     ownFiles: true,
     authority: () => ref.held,
-    hosts: { [LAB]: 'visor-lab.local' },
+    hosts,
   });
 
   ref.held = {
@@ -124,6 +129,72 @@ test('a member behind a proxy takes its certificate from the holder, which serve
   // Kept until it nears its end.
   await lab.group.keep();
   expect(lab.restarts).toHaveLength(1);
+});
+
+test('a member renames by telling the group first, so the holder signs the new name under the same authority', async () => {
+  const hosts: Record<string, string> = { [LAB]: 'visor-lab.local' };
+  const { studio, authority } = await studioHolding(hosts);
+
+  const lab = await instance({
+    hostname: 'visor-lab.local',
+    label: 'Visor on Lab Mac',
+    self: LAB,
+    authority,
+    ask: (_holder, body) => studio.group.sign(LAB, body),
+    announce: async (hostname) => {
+      hosts[LAB] = hostname;
+    },
+  });
+
+  await lab.group.keep();
+  await lab.group.rename('visor-tower.local');
+
+  expect(await lab.certificates.issuing('visor-tower.local')).toEqual({
+    certificate: authority()?.certificate ?? '',
+    holder: STUDIO,
+  });
+  // Nothing served the old name with another authority on the way.
+  expect(lab.restarts).toEqual(['visor-lab.local']);
+});
+
+test("a rename the holder hasn't heard of is refused, and the old name keeps the group's certificate", async () => {
+  const { studio, authority } = await studioHolding();
+
+  const lab = await instance({
+    hostname: 'visor-lab.local',
+    label: 'Visor on Lab Mac',
+    self: LAB,
+    authority,
+    ask: (_holder, body) => studio.group.sign(LAB, body),
+    announce: async () => {},
+  });
+
+  await lab.group.keep();
+
+  await expect(lab.group.rename('visor-tower.local')).rejects.toThrow('keeps its current name');
+  expect(await lab.certificates.issuing('visor-lab.local')).toEqual({
+    certificate: authority()?.certificate ?? '',
+    holder: STUDIO,
+  });
+});
+
+test("a rename waits while the group's new authority waits on the owner", async () => {
+  const { studio, authority } = await studioHolding();
+  let current = authority();
+
+  const lab = await instance({
+    hostname: 'visor-lab.local',
+    label: 'Visor on Lab Mac',
+    self: LAB,
+    authority: () => current,
+    ask: (_holder, body) => studio.group.sign(LAB, body),
+    announce: async () => {},
+  });
+
+  await lab.group.keep();
+  current = { holder: STUDIO, certificate: createAuthority('Visor on Annex').certificate };
+
+  await expect(lab.group.rename('visor-tower.local')).rejects.toThrow('new certificates first');
 });
 
 test('the holder signs only names that are the member’s own', async () => {

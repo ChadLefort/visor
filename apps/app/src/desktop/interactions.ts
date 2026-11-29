@@ -50,6 +50,11 @@ export type DesktopBrowserBridge = {
   capabilities: Readonly<{ notifications: boolean; windowLook: boolean; frame: boolean }>;
   /** This Mac's backend first, then the other instances the window can switch to. */
   instances: readonly DesktopInstance[];
+  /**
+   * Hears the instances again each time they change, as one joins or leaves the group. An older
+   * Mac app's bridge, around a newer instance's page, has none.
+   */
+  onInstances?: (listener: (instances: readonly DesktopInstance[]) => void) => () => void;
   /** Opens another instance, at a linked sign-in when one is given. */
   switchInstance: (url: string, page?: string) => void;
   notify: (notification: DesktopNotification) => boolean;

@@ -655,3 +655,170 @@ it('gives no view at home to a key whose own profile would pass for a linked one
 
   expect(desktopBrowserView(key, 'tab')).toBeUndefined();
 });
+
+// happy-dom lays nothing out, so an element's box is wherever its inline style puts it.
+const boxesFromStyles = () => {
+  const px = (value: string) => Number.parseFloat(value) || 0;
+
+  const measure = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: Element,
+  ) {
+    const { left, top, width, height } = this instanceof HTMLElement ? this.style : {};
+
+    return new DOMRect(px(left ?? ''), px(top ?? ''), px(width ?? ''), px(height ?? ''));
+  });
+
+  restoreAfterTest(() => measure.mockRestore());
+};
+
+type Box = { left: number; top: number; width: number; height: number };
+
+const showOverlay = (
+  [name, value]: [string, string],
+  { left, top, width, height }: Box,
+  css: string,
+) => {
+  const overlay = document.createElement('div');
+
+  overlay.setAttribute(name, value);
+  overlay.setAttribute(
+    'style',
+    `position: fixed; left: ${left}px; top: ${top}px; width: ${width}px; height: ${height}px; ${css}`,
+  );
+  document.body.append(overlay);
+  restoreAfterTest(() => overlay.remove());
+};
+
+const covered = (holes: DOMRect[], x: number, y: number) =>
+  holes.some((hole) => x >= hole.x && x < hole.right && y >= hole.y && y < hole.bottom);
+
+const within =
+  ({ left, top, width, height }: Box) =>
+  (hole: DOMRect) =>
+    hole.x >= left && hole.y >= top && hole.right <= left + width && hole.bottom <= top + height;
+
+it("cuts a rounded overlay's shape out of the view, so the page shows through its corners", async () => {
+  boxesFromStyles();
+
+  const { key } = open();
+  const view = viewOf(key, 'tab');
+  const box = { left: 100, top: 50, width: 200, height: 120 };
+  const radius = 12;
+
+  showOverlay(['data-placement', 'bottom'], box, `border-radius: ${radius}px`);
+
+  // Each corner's arc is centred `radius` in from both of its sides.
+  const centres = [
+    [box.left + radius, box.top + radius],
+    [box.left + box.width - radius, box.top + radius],
+    [box.left + box.width - radius, box.top + box.height - radius],
+    [box.left + radius, box.top + box.height - radius],
+  ];
+
+  const nearest = (x: number, y: number) =>
+    Math.min(...centres.map(([cx = 0, cy = 0]) => Math.hypot(x - cx, y - cy)));
+
+  const inCorner = (x: number, y: number) =>
+    (x < box.left + radius || x > box.left + box.width - radius) &&
+    (y < box.top + radius || y > box.top + box.height - radius);
+
+  await waitFor(() => expect(view.holes.some(within(box))).toBe(true));
+
+  const wrong: string[] = [];
+
+  for (let x = box.left + 0.25; x < box.left + box.width; x += 0.5)
+    for (let y = box.top + 0.25; y < box.top + box.height; y += 0.5) {
+      const distance = inCorner(x, y) ? nearest(x, y) : 0;
+      const hole = covered(view.holes, x, y);
+
+      if (distance <= radius - 1 && !hole) wrong.push(`${x},${y} uncut`);
+
+      if (distance >= radius + 1 && hole) wrong.push(`${x},${y} cut`);
+    }
+
+  expect(wrong).toEqual([]);
+});
+
+it('cuts an overlay rounded only at the bottom square at its top', async () => {
+  boxesFromStyles();
+
+  const { key } = open();
+  const view = viewOf(key, 'tab');
+  const box = { left: 100, top: 50, width: 200, height: 120 };
+
+  showOverlay(['data-placement', 'top'], box, 'border-radius: 0 0 12px 12px');
+
+  await waitFor(() => expect(view.holes.some(within(box))).toBe(true));
+  expect(covered(view.holes, box.left + 0.5, box.top + 0.5)).toBe(true);
+  expect(covered(view.holes, box.left + box.width - 0.5, box.top + 0.5)).toBe(true);
+  expect(covered(view.holes, box.left + 0.5, box.top + box.height - 0.5)).toBe(false);
+  expect(covered(view.holes, box.left + box.width - 0.5, box.top + box.height - 0.5)).toBe(false);
+});
+
+it('cuts a square overlay and a modal backdrop out whole, as one rectangle each', async () => {
+  boxesFromStyles();
+
+  const { key } = open();
+  const view = viewOf(key, 'tab');
+  const menu = { left: 100, top: 50, width: 200, height: 120 };
+  const backdrop = { left: 0, top: 0, width: 1280, height: 800 };
+
+  showOverlay(['role', 'menu'], menu, '');
+  showOverlay(['data-rac', ''], backdrop, '--visual-viewport-height: 800px; border-radius: 12px');
+
+  const rects = () =>
+    view.holes.map(({ x, y, width, height }) => ({ left: x, top: y, width, height }));
+
+  await waitFor(() => expect(rects()).toEqual([menu, backdrop]));
+});
+
+it('keeps the corners of a rounded popover cut when a square menu fills it', async () => {
+  boxesFromStyles();
+
+  const { key } = open();
+  const view = viewOf(key, 'tab');
+  const box = { left: 100, top: 50, width: 200, height: 120 };
+
+  showOverlay(['data-placement', 'bottom'], box, 'border-radius: 12px');
+
+  const menu = document.createElement('div');
+
+  menu.setAttribute('role', 'menu');
+  menu.setAttribute(
+    'style',
+    'position: fixed; left: 100px; top: 50px; width: 200px; height: 120px',
+  );
+  document.body.lastElementChild?.append(menu);
+
+  await waitFor(() => expect(view.holes.length).toBeGreaterThan(1));
+  expect(covered(view.holes, box.left + 0.5, box.top + 0.5)).toBe(false);
+  expect(covered(view.holes, box.left + box.width - 0.5, box.top + box.height - 0.5)).toBe(false);
+  expect(covered(view.holes, box.left + box.width / 2, box.top + box.height / 2)).toBe(true);
+});
+
+it("moves an overlay's hole with it when a resize or scroll moves it without resizing it", async () => {
+  boxesFromStyles();
+
+  const { key } = open();
+  const view = viewOf(key, 'tab');
+  const box = { left: 100, top: 50, width: 200, height: 120 };
+
+  showOverlay(['role', 'menu'], box, '');
+
+  const overlay = document.body.lastElementChild;
+
+  if (!(overlay instanceof HTMLElement)) throw new Error('No overlay.');
+
+  const rects = () =>
+    view.holes.map(({ x, y, width, height }) => ({ left: x, top: y, width, height }));
+
+  await waitFor(() => expect(rects()).toEqual([box]));
+
+  overlay.style.left = '400px';
+  window.dispatchEvent(new Event('resize'));
+  await waitFor(() => expect(rects()).toEqual([{ ...box, left: 400 }]));
+
+  overlay.style.top = '300px';
+  overlay.dispatchEvent(new Event('scroll'));
+  await waitFor(() => expect(rects()).toEqual([{ ...box, left: 400, top: 300 }]));
+});

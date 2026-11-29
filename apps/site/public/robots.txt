@@ -1,8 +1,0 @@
-# Search engines, agents looking something up and crawlers gathering pages for models are all
-# welcome. See https://contentsignals.org for what Content-Signal means.
-
-User-agent: *
-Content-Signal: search=yes, ai-train=yes, ai-input=yes
-Allow: /
-
-Sitemap: https://visor.chadlefort.com/sitemap-index.xml

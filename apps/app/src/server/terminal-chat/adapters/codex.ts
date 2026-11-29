@@ -16,7 +16,7 @@ import {
   toolResultMessage,
   trimTitle,
 } from '../normalize';
-import { assertSafeTranscriptFile } from '../safe-fs';
+import { assertSafeTranscriptFile, readBoundedTail } from '../safe-fs';
 import {
   applyLiveSettings,
   createParseState,
@@ -31,9 +31,11 @@ import {
 } from './shared';
 import type {
   ParsedTranscript,
+  SubagentListing,
   TranscriptAdapter,
   TranscriptCandidate,
   TranscriptEnrichContext,
+  TranscriptSubagent,
 } from './types';
 
 const MAX_RECENT_DAYS = 14;
@@ -113,11 +115,33 @@ const collectRolloutFiles = async (root: string): Promise<string[]> => {
 
 const CODEX_TEXT_TYPES = new Set(['text', 'input_text', 'output_text']);
 
+type CodexSpawn = { parentId?: string; name?: string };
+
+// A thread Codex runs as a subagent says so in its source. One spawned for another thread names
+// that thread, which other kinds, like a review, leave out.
+const spawnOf = (meta: Raw): CodexSpawn | undefined => {
+  const source = record(meta.source).subagent;
+
+  if (source === undefined) return undefined;
+
+  const spawned = record(record(source).thread_spawn);
+
+  const name = [meta.agent_nickname, spawned.agent_nickname, meta.agent_role, spawned.agent_role]
+    .map((value) => text(value).trim())
+    .find(Boolean);
+
+  return {
+    parentId: sanitizeSessionId(text(spawned.parent_thread_id) || text(meta.parent_thread_id)),
+    ...(name ? { name } : {}),
+  };
+};
+
 const codexCandidateMeta = async (filePath: string) => {
   const head = await readHeadLines(filePath);
   let id: string | undefined;
   let cwd: string | undefined;
   let title: string | undefined;
+  let spawn: CodexSpawn | undefined;
 
   for (const entry of head) {
     const payload = record(entry.payload);
@@ -126,6 +150,8 @@ const codexCandidateMeta = async (filePath: string) => {
       if (typeof payload.id === 'string') id = sanitizeSessionId(payload.id);
 
       if (typeof payload.cwd === 'string' && payload.cwd) cwd = normalizeCwd(payload.cwd);
+
+      spawn = spawnOf(payload);
     }
 
     if (!title && entry.type === 'event_msg' && payload.type === 'user_message')
@@ -140,48 +166,96 @@ const codexCandidateMeta = async (filePath: string) => {
       title = trimTitle(cleanUserText(extractTextBlocks(payload.content, CODEX_TEXT_TYPES)));
   }
 
-  return { id, cwd, title };
+  return { id, cwd, title, spawn };
 };
 
 const codexMeta = metaByModification(codexCandidateMeta);
+
+const UNREAD_META: Awaited<ReturnType<typeof codexCandidateMeta>> = {
+  id: undefined,
+  cwd: undefined,
+  title: undefined,
+  spawn: undefined,
+};
+
+/** The recent rollouts, each as a candidate with how Codex started its thread. */
+const readRollouts = async (root: string) => {
+  const read = await Promise.all(
+    (await collectRolloutFiles(root)).map(async (filePath) => {
+      const safe = await assertSafeTranscriptFile(root, filePath).catch(() => undefined);
+
+      if (!safe) return undefined;
+
+      const meta = await codexMeta(safe.path, safe.mtimeMs).catch(() => UNREAD_META);
+      const id = meta.id ?? sanitizeSessionId(basename(filePath, '.jsonl'));
+
+      if (!id) return undefined;
+
+      const candidate: TranscriptCandidate = {
+        id,
+        filePath: safe.path,
+        cwd: meta.cwd,
+        title: meta.title,
+        ...(safe.birthtimeMs > 0 ? { createdAt: safe.birthtimeMs } : {}),
+        updatedAt: safe.mtimeMs,
+      };
+
+      return { candidate, spawn: meta.spawn };
+    }),
+  );
+
+  return read.filter((rollout) => rollout !== undefined);
+};
 
 const discoverCodex = async (
   cwd: string | undefined,
   home: string,
 ): Promise<TranscriptCandidate[]> => {
-  const root = codexRoot(home);
   const expectedCwd = cwd ? normalizeCwd(cwd) : undefined;
-  const files = await collectRolloutFiles(root);
-  const candidates: TranscriptCandidate[] = [];
 
-  for (const filePath of files) {
-    const safe = await assertSafeTranscriptFile(root, filePath).catch(() => undefined);
+  // A subagent's thread shows as its session's subagent rather than a session of its own.
+  return (await readRollouts(codexRoot(home)))
+    .filter(({ candidate, spawn }) => !spawn && (!expectedCwd || candidate.cwd === expectedCwd))
+    .map(({ candidate }) => candidate)
+    .toSorted((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, MAX_CANDIDATES);
+};
 
-    if (!safe) continue;
+const TURN_STARTS = new Set(['task_started', 'turn_started']);
+const TURN_ENDS = new Set(['task_complete', 'turn_complete', 'turn_aborted']);
 
-    const meta = await codexMeta(safe.path, safe.mtimeMs).catch(() => ({
-      id: undefined,
-      cwd: undefined,
-      title: undefined,
-    }));
+const lastTurnRunning = metaByModification(async (filePath: string) => {
+  const kinds = parseJsonLines((await readBoundedTail(filePath, 65_536)).text)
+    .filter((entry) => entry.type === 'event_msg')
+    .map((entry) => text(record(entry.payload).type));
 
-    if (expectedCwd && meta.cwd !== expectedCwd) continue;
+  const last = kinds.findLast((kind) => TURN_STARTS.has(kind) || TURN_ENDS.has(kind));
 
-    const id = meta.id ?? sanitizeSessionId(basename(filePath, '.jsonl'));
+  return !last || TURN_STARTS.has(last);
+});
 
-    if (!id) continue;
+const listCodexSubagents = async (
+  session: TranscriptCandidate,
+  home: string,
+): Promise<SubagentListing> => {
+  const children = (await readRollouts(codexRoot(home))).filter(
+    ({ spawn }) => spawn?.parentId === session.id,
+  );
 
-    candidates.push({
-      id,
-      filePath: safe.path,
-      cwd: meta.cwd,
-      title: meta.title,
-      ...(safe.birthtimeMs > 0 ? { createdAt: safe.birthtimeMs } : {}),
-      updatedAt: safe.mtimeMs,
-    });
-  }
+  const agents = await Promise.all(
+    children.map(async ({ candidate, spawn }): Promise<TranscriptSubagent> => ({
+      ...candidate,
+      name: spawn?.name ?? 'Subagent',
+      ...(candidate.title ? { description: candidate.title } : {}),
+      state: (await lastTurnRunning(candidate.filePath, candidate.updatedAt)) ? 'running' : 'done',
+    })),
+  );
 
-  return candidates.toSorted((a, b) => b.updatedAt - a.updatedAt).slice(0, MAX_CANDIDATES);
+  // A running thread's rollout changes as it works and when its turn ends.
+  return {
+    agents,
+    watchPaths: agents.filter(({ state }) => state === 'running').map(({ filePath }) => filePath),
+  };
 };
 
 const pushUniqueMessage = (
@@ -400,4 +474,5 @@ export const codexAdapter: TranscriptAdapter = {
   parse: parseCodexTranscript,
   extraWatchPaths: (_sessionId, home) => [codexConfigPath(home)],
   enrich: enrichCodex,
+  subagents: listCodexSubagents,
 };

@@ -26,7 +26,7 @@ Check **Keep me signed in** on the sign-in form for a persistent 30-day session 
 | Authentication is temporarily unavailable. Try again shortly. | The backend couldn't check the password. Try again, then check logs.        |
 | Connection failed                                             | The browser can't reach the backend. Check that it's running.               |
 
-Changing your password signs out every other session (password, passkey and single sign-on alike), forgets browsers trusted to skip two-factor codes and removes every [MCP client](/docs/using/agent-tools/#let-a-harness-in), while keeping device sign-in. Resetting it offline does the same. Passkeys and a linked identity provider stay, so remove any you don't recognize. If you forget it, stop the backend with `visor durable stop` and run `visor auth reset-password` (or `bun run owner:reset-password`) on its machine. See [password recovery](/docs/settings/machines/#change-or-recover-the-password) for details.
+Changing your password signs out every other session (password, passkey and single sign-on alike), forgets browsers trusted to skip two-factor codes and removes every [MCP client](/docs/using/agent-tools/#let-a-harness-in), while keeping device sign-in. Resetting it offline does the same. Passkeys and a linked identity provider stay, so remove any you don't recognize. If you forget it, reset it on the machine Visor runs on, as [password recovery](/docs/settings/machines/#change-or-recover-the-password) describes.
 
 ## Two-factor authentication, passkeys and SSO
 
@@ -38,7 +38,7 @@ Configure extra sign-in methods in Settings, Account:
 
 ## Settings, Account
 
-**Sign-in** shows password status, device sign-in status, 2FA, passkeys, OIDC linking and your active session type. Don't click **Turn off device sign-in** unless a password is set. To reset a forgotten password, stop the backend with `visor durable stop` and run `visor auth reset-password` (or `bun run owner:reset-password`). To clear 2FA, passkeys and OIDC or restore local access after a lockout, stop the backend and run `visor auth recover` (or `bun run auth recover`) on the machine.
+**Sign-in** shows password status, device sign-in status, 2FA, passkeys, OIDC linking and your active session type. Don't click **Turn off device sign-in** unless a password is set. To reset a forgotten password, clear 2FA, passkeys or single sign-on, or get back in after a lockout, follow [password recovery](/docs/settings/machines/#change-or-recover-the-password) on the machine Visor runs on.
 
 ## Signing out
 

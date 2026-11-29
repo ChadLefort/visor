@@ -84,7 +84,6 @@ struct ConversationPanelScreen: View {
       git.asked = nil
       dismiss()
     }
-    .toolbar(.hidden, for: .tabBar)
     .toolbar {
       ToolbarItemGroup(placement: .topBarTrailing) {
         if tab == .changes, diff.ready {

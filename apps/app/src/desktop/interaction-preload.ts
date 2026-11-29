@@ -27,7 +27,13 @@ export const desktopInteractionPreload = (
       restoreHistory();
       document.addEventListener('DOMContentLoaded', restoreHistory, { once: true });
     }
-    const instances = Object.freeze(${JSON.stringify(instances)}.map(item => Object.freeze(item)));
+    const listOf = items => Object.freeze(items
+      .filter(item => typeof item?.name === 'string' && typeof item?.url === 'string')
+      .map(item => Object.freeze({ ...item })));
+    // The window's list as it opened decides whether the page gets the bridge. The host sends the
+    // list it has now, which the bridge shows and switches by; a page can hand itself any list,
+    // but the host checks every switch against its own.
+    let instances = listOf(${JSON.stringify(instances)});
     // The document's own origin: an opaque, CSP-sandboxed page (an artifact) reads "null" here
     // though its address is this Mac's, so it never gets the bridge.
     const here = self.origin;
@@ -43,6 +49,7 @@ export const desktopInteractionPreload = (
     const listeners = new Set();
     const menuListeners = new Set();
     const lookListeners = new Set();
+    const instanceListeners = new Set();
     let permission;
     let finishPermission;
     let status;
@@ -59,10 +66,10 @@ export const desktopInteractionPreload = (
     };
     // Links to other sites open in the default browser instead of this window, whether the page
     // follows them or calls window.open. Visor's own pages and the instances still load here.
-    const listed = [here, ...instances.map(item => item.url)];
     const elsewhere = value => {
       try {
         const url = new URL(String(value), location.href);
+        const listed = [here, ...instances.map(item => item.url)];
         return ['http:', 'https:'].includes(url.protocol) && !listed.includes(url.origin) ? url.href : undefined;
       } catch { return undefined; }
     };
@@ -80,7 +87,8 @@ export const desktopInteractionPreload = (
     };
     Object.defineProperty(window, 'visorDesktop', { value: Object.freeze({
       capabilities: Object.freeze({ notifications, windowLook, frame }),
-      instances,
+      get instances() { return instances; },
+      onInstances: listener => { instanceListeners.add(listener); return () => instanceListeners.delete(listener); },
       switchInstance: (url, page) => {
         if (url !== here && instances.some(item => item.url === url))
           send('switch', page ? { url, page } : url);
@@ -164,17 +172,29 @@ export const desktopInteractionPreload = (
       if (message.kind === 'navigate') for (const listener of listeners) listener(message.target);
       if (message.kind === 'menu') for (const listener of menuListeners) listener(message.action);
       if (message.kind === 'look') for (const listener of lookListeners) listener(message.look);
+      if (message.kind === 'instances' && Array.isArray(message.instances)) {
+        instances = listOf(message.instances);
+        for (const listener of instanceListeners) listener(instances);
+      }
     } });
+    // The window may have heard of instances joining or leaving since it opened.
+    send('instances-request');
   })();`;
 };
 
-// Menu items act on whichever instance the window shows; only Visor pages can receive them.
+// Reaches whichever instance the window shows; only Visor pages can receive it.
+const shownPageDelivery = (message: unknown) =>
+  `(() => { if (window === window.top) window.__durableDesktopReceive?.(${JSON.stringify(message)}); })();`;
+
 export const desktopMenuDelivery = (action: DesktopMenuAction) =>
-  `(() => { if (window === window.top) window.__durableDesktopReceive?.(${JSON.stringify({ kind: 'menu', action })}); })();`;
+  shownPageDelivery({ kind: 'menu', action });
 
 // The window's look reaches whichever instance it shows, since its background is the window's.
-export const desktopLookDelivery = (look: WindowLook) =>
-  `(() => { if (window === window.top) window.__durableDesktopReceive?.(${JSON.stringify({ kind: 'look', look })}); })();`;
+export const desktopLookDelivery = (look: WindowLook) => shownPageDelivery({ kind: 'look', look });
+
+// As do the instances it switches between, which every instance's switcher lists.
+export const desktopInstancesDelivery = (instances: readonly DesktopInstance[]) =>
+  shownPageDelivery({ kind: 'instances', instances });
 
 export const desktopInteractionDelivery = (origin: string, message: unknown) =>
   `(() => { if (window === window.top && self.origin === ${JSON.stringify(origin)}) window.__durableDesktopReceive?.(${JSON.stringify(message)}); })();`;

@@ -18,6 +18,8 @@ export const defineFakeWebview = (host?: FakeHost) => {
     listeners = new Map<string, (event: CustomEvent) => void>();
     // Whether this view got a browser, decided as it joins the page.
     started = false;
+    /** What Electrobun cut out of the view at its last forced sync: a box per element its masks match. */
+    holes: DOMRect[] = [];
     connectedCallback() {
       this.started = host?.starts?.(this) ?? true;
     }
@@ -48,7 +50,15 @@ export const defineFakeWebview = (host?: FakeHost) => {
         listener(new CustomEvent('dom-ready', { detail: 'views://internal/index.html' }));
     }
     syncDimensions(force?: boolean) {
-      if (force) syncs.push(this.style.left);
+      if (!force) return;
+
+      syncs.push(this.style.left);
+
+      const selectors = (this.getAttribute('masks') ?? '').split(',').filter(Boolean);
+
+      this.holes = selectors
+        .flatMap((selector) => [...document.querySelectorAll(selector.trim())])
+        .map((element) => element.getBoundingClientRect());
     }
   }
 

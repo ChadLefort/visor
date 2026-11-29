@@ -213,10 +213,8 @@ export const JiraKeyProjects: FC<JiraKeyProjectsProps> = ({ keys, value, onChang
         })}
       </ul>
       <span className="jira-settings-note">
-        From the default board and the boards you've opened. A key's tickets start in its first
-        project, and with more than one, a ticket's agent moves it to the one the work belongs in.
-        Branches and pull request titles with these keys link their tickets, once Jira says the
-        issue exists.
+        Keys from the boards you've opened link branches and pull requests to their tickets. A
+        ticket starts in its key's first project, and its agent can move it to another.
       </span>
     </div>
   );

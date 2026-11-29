@@ -57,7 +57,7 @@ const Connect: FC<{ jira: JiraSetup }> = ({ jira }) => {
               ? [data.site && new URL(data.site).host, data.account?.name]
                   .filter(Boolean)
                   .join(' · ')
-              : 'Sign in with the jira CLI and set JIRA_API_TOKEN, then check again. Continue skips Jira for now.'}
+              : 'Sign in with the jira CLI and set JIRA_API_TOKEN, then check again. Or continue without Jira.'}
           </span>
         </div>
         <Button
@@ -81,8 +81,7 @@ const PickBoard: FC<{ jira: JiraSetup }> = ({ jira }) => {
   if (!jira.boards.data?.boards.length)
     return (
       <p className="setup-muted" role="status">
-        Jira has no boards you can see. Skip Jira for now, or make a board in Jira and come back
-        from Settings, Jira.
+        Jira has no boards you can see. Make one in Jira, or skip and add it later in Settings.
       </p>
     );
 
@@ -113,8 +112,8 @@ const PickBoard: FC<{ jira: JiraSetup }> = ({ jira }) => {
 const KeyProjects: FC<StepProps> = ({ value, onChange, disabled }) => (
   <div className="setup-jira-mapping">
     <p className="setup-muted">
-      Choose the projects each key's tickets work in. A ticket starts in its key's first project,
-      and with more than one, its agent picks the one the work belongs in.
+      Choose the projects each key's tickets work in. A ticket starts in the first project, and its
+      agent can move it to another.
     </p>
     <JiraKeyProjects
       value={value}

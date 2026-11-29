@@ -568,7 +568,7 @@ const ScreenNote: FC<PanelProps> = ({ screen, layout, onLayout, onDraft }) => {
       <p className="se-note">
         {night
           ? 'A dim clock and nothing else. Its hours are under Night in Settings, Frame.'
-          : 'The album while the frame is idle, with these cards over it. The album and its order are under Photos in Settings, Frame.'}
+          : 'Your album while the frame is idle, with these cards on top. Pick the album under Photos in Settings, Frame.'}
       </p>
       {!night && <PanelLook layout={layout} onLayout={onLayout} onDraft={onDraft} />}
     </aside>

@@ -134,10 +134,10 @@ it('offers a current-password change with recovery commands independent of local
   expect(current.hasAttribute('data-bwignore')).toBe(false);
   expect(next.hasAttribute('data-bwignore')).toBe(false);
   expect(current.disabled).toBe(false);
-  expect(passwordGroup.getByText('visor durable stop')).toBeTruthy();
-  expect(passwordGroup.getByText('visor auth reset-password')).toBeTruthy();
-  expect(passwordGroup.getByText('bun run owner:reset-password')).toBeTruthy();
-  expect(passwordGroup.queryByText(/visor auth recover/)).toBeNull();
+  expect(passwordGroup.getByText(/Reset it on the machine Visor runs on/)).toBeTruthy();
+  expect(
+    passwordGroup.getByRole('button', { name: 'How to reset a forgotten password' }),
+  ).toBeTruthy();
   expect(change).not.toHaveBeenCalled();
 });
 

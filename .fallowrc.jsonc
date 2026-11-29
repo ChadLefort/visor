@@ -39,9 +39,10 @@
     "apps/cli/src/shell-driver.fixture.tsx",
     "packages/antigravity/src/fake-agent.fixture.ts",
     "packages/cli-shared/src/cli/visor.fixture.ts",
-    "packages/testing/src/owner-cli.fixture.ts",
+    "packages/testing/src/owner-environment.fixture.ts",
     // The CLI's build test compiles and bundles these by path.
     "apps/cli/tooling/progress-bar.fixture.tsx",
+    "apps/cli/tooling/highlight.fixture.ts",
     "apps/cli/tooling/shared-react.fixture.ts",
     // The end-to-end demo preloads it, the site's screenshots run the frame's, and the Android
     // tests run the fake Visor, each by path.

@@ -64,6 +64,8 @@ export type SharingServiceOptions = ListenerOptions & {
   spawn?: Parameters<typeof createAdvertiser>[1];
   /** Calls the instance holding the linked group's authority, in a call this one signs. */
   ask?: (holder: string, body: unknown) => Promise<unknown>;
+  /** Trades with the linked group now, so it hears the name this instance is about to share under. */
+  tellGroup?: () => Promise<unknown>;
   /** Starts the phone setup server; tests pass a fake. */
   listenBootstrap?: Parameters<typeof createBootstrap>[0]['listen'];
   /** How often to check the LAN address and what's advertised. */
@@ -97,6 +99,8 @@ const createParts = (options: SharingServiceOptions) => {
   const shortName = async (saved: Prefs) =>
     saved.name ?? defaultShortName((await options.own()).name);
 
+  let renaming: string | undefined;
+
   return {
     platform: tools?.platform ?? process.platform,
     available: Boolean(options.control),
@@ -129,7 +133,17 @@ const createParts = (options: SharingServiceOptions) => {
       memberHost: options.memberHost,
       confirmed: async () => (await prefs.read()).confirmedAuthority,
       now: options.now ?? Date.now,
+      announce: async (hostname) => {
+        renaming = hostname;
+
+        try {
+          await options.tellGroup?.();
+        } finally {
+          renaming = undefined;
+        }
+      },
     }),
+    hostname: () => renaming ?? listener.current()?.hostname,
     linked: options.linked,
     members: options.members,
     linkedAddress: options.linkedAddress,
@@ -203,10 +217,13 @@ const viewOf = async (parts: Parts): Promise<SharingView> => {
     ...(url ? { url } : {}),
     name,
     hostname: status.url ? new URL(status.url).hostname : networkHostname(name),
-    // The address the group reaches it by is kept as its own, and isn't the owner's to clear.
-    ...(saved.ownAddress && saved.ownAddress !== parts.linkedAddress()
-      ? { ownAddress: saved.ownAddress }
+    ...(saved.ownAddress ? { ownAddress: saved.ownAddress } : {}),
+    usualHost: new URL(parts.linkedAddress() ?? status.url ?? `https://${networkHostname(name)}`)
+      .hostname,
+    ...(saved.ownAddress && saved.ownAddress === parts.linkedAddress()
+      ? { addressFromGroup: true as const }
       : {}),
+    ...(nameLock(parts) ? { nameLocked: nameLock(parts) } : {}),
     certificate: own ? 'own' : 'visor',
     phones: saved.phones,
     publishing: parts.mdns.publishing(),
@@ -463,19 +480,18 @@ const syncAfter = async <T>(parts: Parts, work: Promise<T>) => {
 };
 
 /**
- * A linked instance the group knows by its network name keeps the name, or the others would lose
- * it. One the group knows by another address, like a reverse proxy's, may change it, and so may
- * one left alone in its group, with no others to lose it.
+ * Why the network name can't change now. A linked instance the group knows by its network name
+ * keeps the name, or the others would lose it. One the group knows by another address, like a
+ * reverse proxy's, may change it, and so may one left alone in its group, with no others to lose it.
  */
-const nameLockedByGroup = (parts: Parts) => {
+const nameLock = (parts: Parts) => {
   const self = parts.linkedAddress();
   const host = self && URL.canParse(self) ? new URL(self).hostname : undefined;
   const others = parts.members().some((url) => url !== self);
 
-  if (host && isLocalHostname(host) && others)
-    throw refuse(
-      `The linked group knows this instance as ${host}. Leave it before changing the network name.`,
-    );
+  return host && isLocalHostname(host) && others
+    ? `The linked group knows this instance as ${host}, so the name stays while it's linked.`
+    : undefined;
 };
 
 const createSettings = (options: SharingServiceOptions, parts: Parts) => {
@@ -519,10 +535,15 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
       }),
     setName: (short: string) =>
       serial(async () => {
-        nameLockedByGroup(parts);
+        const locked = nameLock(parts);
+        const hostname = networkHostname(short);
+
+        if (locked) throw refuse(locked);
 
         if (!(await parts.checkName(short)).available)
-          throw refuse(`${networkHostname(short)} is taken by another device.`);
+          throw refuse(`${hostname} is taken by another device.`);
+
+        if (listener.current()) await parts.group.rename(hostname);
 
         const saved = await prefs.save({ name: short });
 
@@ -537,6 +558,13 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
      */
     setOwnAddress: (address: string | null) =>
       serial(async () => {
+        const linked = parts.linkedAddress();
+
+        if (address === null && linked && (await prefs.read()).ownAddress === linked)
+          throw refuse(
+            `Linked instances reach this one at ${linked}, so it stays while it's linked.`,
+          );
+
         await prefs.save({ ownAddress: address ?? undefined });
         await sync(parts).catch(warn('Checking what is advertised'));
 
@@ -629,8 +657,8 @@ export const createSharingService = (options: SharingServiceOptions) => {
       };
     },
     describe: () => describeSharing(parts),
-    /** The `.local` name this instance shares under now, which a linked one registers. */
-    hostname: () => listener.current()?.hostname,
+    /** The `.local` name a linked instance registers with its group. */
+    hostname: parts.hostname,
     checkName: parts.checkName,
     ...createNearby(parts, options.members),
     ...createSettings(options, parts),

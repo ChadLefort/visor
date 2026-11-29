@@ -17,6 +17,7 @@ import {
   createTerminalChatService,
   parseChatStreamQuery,
   type TerminalChatService,
+  type TerminalChatStreamQuery,
 } from '~/server/terminal-chat/service';
 import type { AgentLauncher } from '~/server/terminals/agents';
 import { writeKeySteps } from '~/server/terminals/key-steps';
@@ -98,8 +99,9 @@ const terminalChatEvents = (
     program,
     pid,
     sessionId,
+    agentId,
     limit,
-  }: { cwd?: string; program: string; pid?: number; sessionId?: string; limit: number },
+  }: { cwd?: string; program: string; pid?: number } & TerminalChatStreamQuery,
   hooks: StreamHooks,
 ) =>
   ownedEventStream(
@@ -115,6 +117,7 @@ const terminalChatEvents = (
           pid,
           readScreen: () => terminals.replay(id),
           sessionId,
+          agentId,
           limit,
         },
         (snapshot) => send(TERMINAL_CHAT_EVENTS.snapshot, JSON.stringify(snapshot)),
@@ -169,8 +172,7 @@ export const createTerminalRoutes = (
           cwd,
           program: active?.program ?? '',
           pid: active?.pid,
-          sessionId: parsed.query.sessionId,
-          limit: parsed.query.limit,
+          ...parsed.query,
         },
         hooks(c),
       );

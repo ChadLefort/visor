@@ -39,7 +39,7 @@ struct CustomizeHomeView: View {
         Text("On Home")
       } footer: {
         Text(
-          "Drag a card to change its order. A phone shows one card per row; the desktop's wide layout follows the same order."
+          "Drag a card to change its order. The desktop follows the same order."
         )
       }
       .listRowBackground(Palette.panel)

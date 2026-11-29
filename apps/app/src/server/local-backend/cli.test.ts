@@ -146,6 +146,9 @@ const cliFixture = (status: SharingStatus = { state: 'off' }) => {
       nearby: [{ name: 'Mac Mini', url: 'https://visor-mini.local:3141', linked: true }],
     })),
     usage: mock(async () => []),
+    instanceList: async () => {
+      throw new Error('No instance list here.');
+    },
     reportLaunch: async () => {},
     paneHost: async () => undefined,
     paneSeen: async () => {},

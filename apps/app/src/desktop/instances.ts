@@ -4,6 +4,7 @@ import {
   InstanceColorSchema,
   type InstanceIcon,
   InstanceIconSchema,
+  type InstanceList,
   InstanceNameSchema,
   InstanceSchema,
 } from '@visor/shared/instances';
@@ -21,15 +22,11 @@ const SettingsSchema = z.object({
   instances: z.catch(z.array(z.unknown()), []),
 });
 
-/** This instance's name and the others saved in Settings, read when the window opens. */
-export const readDesktopInstances = async (
-  root: string,
-): Promise<{
-  name?: string;
-  color?: InstanceColor;
-  icon?: InstanceIcon;
-  instances: Instance[];
-}> => {
+/**
+ * This instance's name and the others saved in Settings, read when the window opens, before the
+ * backend answers with its own.
+ */
+export const readDesktopInstances = async (root: string): Promise<InstanceList> => {
   const { instanceName, instanceColor, instanceIcon, instances } = z.parse(
     SettingsSchema,
     await readMachineSettings(root),

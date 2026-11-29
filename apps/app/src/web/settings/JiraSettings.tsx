@@ -77,7 +77,7 @@ const Connection: FC = () => {
     <fieldset className="settings-section" data-setting-id="jira.connection">
       <legend>Connection</legend>
       <p className="settings-section-description">
-        Visor uses the jira CLI's site and login, with your API token. Change them there.
+        Visor uses the jira CLI's site and login with your API token. Change them in the CLI.
       </p>
       {connection.error && <ErrorNotice>{errorText(connection.error)}</ErrorNotice>}
       {connection.isPending && <ConnectionBones />}
@@ -152,7 +152,7 @@ const DefaultBoard: FC<SectionProps> = ({ value, unsaved, disabled }) => {
         <Text slot="description">
           {unsaved
             ? 'Save or discard your changes first.'
-            : "What the Jira view opens with on a device that hasn't picked a board. Its columns set the workflow below."}
+            : "The board the Jira view opens on a device that hasn't picked one. Its columns set the workflow below."}
         </Text>
       </Select>
       {list.error && <ErrorNotice>{errorText(list.error)}</ErrorNotice>}

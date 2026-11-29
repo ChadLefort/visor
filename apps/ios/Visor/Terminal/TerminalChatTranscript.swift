@@ -91,7 +91,16 @@ struct TerminalChatTranscript: View {
       if next.nearStart { model.loadEarlier() }
     }
     .pinnedBar(.top, inset: false) {
-      ConnectionBanner(trouble: model.status.trouble) { model.reconnect() }
+      VStack(spacing: 6) {
+        if let snapshot = model.snapshot, !snapshot.subagents.isEmpty {
+          TerminalAgentSwitcher(agents: snapshot.subagents, shownId: snapshot.agentId, onSelect: model.selectAgent)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.horizontal, 12)
+            .padding(.top, 4)
+        }
+
+        ConnectionBanner(trouble: model.status.trouble) { model.reconnect() }
+      }
     }
   }
 

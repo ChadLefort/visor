@@ -23,6 +23,8 @@ import { Check, Copy, KeyRound, Trash2, TriangleAlert } from 'lucide-react';
 import { type FC, useId, useState } from 'react';
 import { Form, Label, Radio, RadioGroup, TextField } from 'react-aria-components';
 
+import { HelpTip } from '~/web/shared/HelpTip';
+
 import { mcpClientsQuery, useCreateMcpClient, useRevokeMcpClient } from './mcp-clients';
 import { useRememberCounts, useRememberedCount } from './remembered-counts';
 import { InlineBone } from './SettingsBones';
@@ -295,11 +297,16 @@ export const McpClients: FC = () => {
   return (
     <fieldset className="settings-section" data-setting-id="mcp.clients">
       <legend>MCP clients</legend>
-      <p className="settings-section-description">
-        Let agents like Claude Code, Codex or Pi use Visor&apos;s tools over MCP. Each client gets
-        its own token and a chat in Visor, named for it, where its calls show. Changing your
-        password removes every client. With no password set, make one with visor mcp connect.
-      </p>
+      <div className="settings-control-help">
+        <p className="settings-section-description">
+          Let agents like Claude Code, Codex or Pi use Visor&apos;s tools over MCP, each with its
+          own token. Changing your password removes every client.
+        </p>
+        <HelpTip label="About MCP clients">
+          Each client gets a chat in Visor where its calls show. With no password set, run{' '}
+          <code>visor mcp connect</code> to make one.
+        </HelpTip>
+      </div>
       <ClientList onRemove={setRemoving} />
       {shown && <TokenPanel {...shown} onDone={() => setShown(null)} />}
       <AddClientForm

@@ -2,6 +2,7 @@ import type { SettingsSnapshot, SettingsUpdate, SettingsValues } from '@visor/sh
 
 import { createApplicationModelState } from '~/server/models/application-models';
 import { type ApplicationOptions } from '~/server/runtime/options';
+import { createInstanceList } from '~/server/settings/instance-list';
 import { type ReadSettings, type SettingsRepository } from '~/server/settings/repository';
 
 export const openSettings = async ({
@@ -54,6 +55,8 @@ export const createSettingsFeature = (
       sharing,
     }),
     appearance: settings.appearance,
+    /** The instances the switchers list, which linking saves as they join and leave. */
+    instances: createInstanceList(settings),
     file: settings.file,
   };
 };

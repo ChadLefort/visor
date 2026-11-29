@@ -3,7 +3,8 @@ import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
-import { forgetOwnerEnvironment } from '~/lib/owner-environment.server';
+import { forgetOwnerEnvironment } from '@visor/testing/isolation';
+
 import { freePort } from '~/lib/ports.server';
 import { bundleEnvironment } from '~/server/runtime/app-bundle';
 
@@ -63,14 +64,18 @@ try {
   // The calendar, todos and reminders are seeded around it, so end-to-end runs pass a fixed one.
   const startedAt = options.now ?? Date.now();
 
-  // The owner's `VISOR_` variables go, but a run that tries error reports against a Sentry project
-  // of its own names its addresses this way.
-  const sentry = Object.entries(process.env).filter(([name]) =>
-    name.startsWith('VISOR_SENTRY_DSN_'),
+  // The demo keeps only what a test run would of the owner's environment, and its own switches: the
+  // production build the end-to-end run names, and the addresses of a Sentry project of its own
+  // that a run trying error reports names. A throwaway Rex, as the iPhone's terminal tests attach,
+  // comes as DEMO_REX_SERVER, since the owner's shell exports REX_SERVER for his real one.
+  const own = Object.entries(process.env).filter(
+    ([name]) => name === 'DEMO_PRODUCTION_BUILD' || name.startsWith('VISOR_SENTRY_DSN_'),
   );
 
-  forgetOwnerEnvironment(process.env);
-  Object.assign(process.env, Object.fromEntries(sentry));
+  const rex = process.env.DEMO_REX_SERVER;
+
+  forgetOwnerEnvironment();
+  Object.assign(process.env, Object.fromEntries(own), rex ? { REX_SERVER: rex } : {});
 
   Object.assign(process.env, {
     HOME: home,

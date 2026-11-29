@@ -73,8 +73,8 @@ export const WorkflowSettings: FC<SettingsGroupProps> = ({ value, onChange, disa
     <fieldset className="settings-section">
       <legend>Workflow</legend>
       <p className="settings-section-description">
-        Visor never merges a pull request or pushes the default branch. In Jira it only moves a
-        ticket, in the stages Workflow stages allows.
+        Visor never merges a pull request or pushes the default branch. In Jira it only moves
+        tickets where your stages allow.
       </p>
       {/* A pick of two, which saves the moment it's made, like the switches. */}
       <DefaultModeField

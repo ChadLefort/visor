@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, rm, symlink, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, symlink, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -368,4 +368,93 @@ test("reads Claude Code's effort from its `/effort` answer, as its transcript wr
 
   expect(parseClaudeTranscript(raw, 60).thinkingLevel).toBe('xhigh');
   expect(parseClaudeTranscript(jsonl(), 60).thinkingLevel).toBeUndefined();
+});
+
+describe('Claude Code subagents', () => {
+  const sidechain = (agentId: string, uuid: string, type: string, content: unknown) => ({
+    uuid,
+    type,
+    isSidechain: true,
+    agentId,
+    message: { role: type, content },
+  });
+
+  test("lists a session's subagents from the folder beside it, finished, working or stopped", async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-claude-agents-'));
+
+    try {
+      const project = join(home, '.claude', 'projects', '-work-visor');
+      const folder = join(project, 'sess-1', 'subagents');
+
+      const agent = (id: string, meta: object, last: object) =>
+        Promise.all([
+          writeFile(
+            join(folder, `agent-${id}.jsonl`),
+            jsonl(sidechain(id, `${id}-u`, 'user', 'Look into it'), last),
+          ),
+          writeFile(join(folder, `agent-${id}.meta.json`), JSON.stringify(meta)),
+        ]);
+
+      const working = (id: string) =>
+        sidechain(id, `${id}-a`, 'assistant', [{ type: 'text', text: 'On it.' }]);
+
+      await mkdir(folder, { recursive: true });
+      await writeFile(
+        join(project, 'sess-1.jsonl'),
+        jsonl({
+          uuid: 'u1',
+          type: 'user',
+          cwd: '/work/visor',
+          message: { content: 'Look around' },
+        }),
+      );
+      await agent(
+        'a1',
+        { agentType: 'Explore', description: 'Find the routes', finished: true },
+        working('a1'),
+      );
+      await agent(
+        'a2',
+        { agentType: 'general-purpose', description: 'Fix the bug' },
+        working('a2'),
+      );
+      await agent(
+        'a3',
+        { agentType: 'Reviewer', description: 'Review the fix' },
+        sidechain('a3', 'a3-stop', 'user', [
+          { type: 'text', text: '[Request interrupted by user]' },
+        ]),
+      );
+
+      const [session] = await claudeAdapter.discover('/work/visor', home);
+      const listing = session ? await claudeAdapter.subagents?.(session, home) : undefined;
+
+      expect(
+        listing?.agents
+          .map(({ id, name, description, state }) => ({ id, name, description, state }))
+          .toSorted((a, b) => a.id.localeCompare(b.id)),
+      ).toEqual([
+        { id: 'a1', name: 'Explore', description: 'Find the routes', state: 'done' },
+        { id: 'a2', name: 'general-purpose', description: 'Fix the bug', state: 'running' },
+        { id: 'a3', name: 'Reviewer', description: 'Review the fix', state: 'done' },
+      ]);
+      expect(listing?.watchPaths).toEqual([join(await realpath(project), 'sess-1', 'subagents')]);
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+
+  test('reads only the entries of the subagent asked for, which a session leaves out', () => {
+    const raw = jsonl(
+      sidechain('a1', 'u1', 'user', 'Find the routes'),
+      sidechain('a2', 'x1', 'assistant', [{ type: 'text', text: 'Another agent' }]),
+      sidechain('a1', 'r1', 'assistant', [{ type: 'text', text: 'They live in server.' }]),
+    );
+
+    expect(parseClaudeTranscript(raw, 60, 'a1').messages.map(({ text }) => text)).toEqual([
+      'Find the routes',
+      'They live in server.',
+    ]);
+    expect(parseClaudeTranscript(raw, 60).messages).toEqual([]);
+  });
 });

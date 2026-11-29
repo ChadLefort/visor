@@ -148,10 +148,13 @@ final class TerminalCanvas: UIView, UIKeyInput {
       context.translateBy(x: -offsetX, y: -offsetY)
     }
 
+    // The rect to redraw in the grid's own place, which a grid taller than the canvas moves up.
+    let shown = rect.offsetBy(dx: offsetX, dy: offsetY)
+
     for (row, cells) in frame.rows.enumerated() {
       let y = CGFloat(row) * cell.height
 
-      guard y < rect.maxY, y + cell.height > rect.minY else { continue }
+      guard y < shown.maxY, y + cell.height > shown.minY else { continue }
 
       drawBackgrounds(cells, y: y, frame: frame, in: context)
       drawText(cells, y: y, frame: frame)

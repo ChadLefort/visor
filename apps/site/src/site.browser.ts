@@ -1,6 +1,7 @@
 import { join, normalize } from 'node:path';
 
 import type { Page } from '@playwright/test';
+import { SITE_ORIGIN } from '@visor/shared/site';
 import { expect, test as base } from '@visor/testing/browser.fixture';
 
 import { SITE_BUILD_ENV } from './browser-setup';
@@ -215,18 +216,18 @@ const headOf = async (page: Page) => {
 test('tells search engines and link previews what each page is', async ({ page, site }) => {
   await page.goto(site);
   expect(await headOf(page)).toEqual({
-    canonical: 'https://visor.chadlefort.com/',
+    canonical: `${SITE_ORIGIN}/`,
     robots: 'index, follow, max-image-preview:large',
-    image: 'https://visor.chadlefort.com/share-card.png',
+    image: `${SITE_ORIGIN}/share-card.png`,
     card: 'summary_large_image',
     types: ['SoftwareApplication', 'WebSite'],
   });
 
   await page.goto(`${site}docs/install/macos/`);
   expect(await headOf(page)).toEqual({
-    canonical: 'https://visor.chadlefort.com/docs/install/macos/',
+    canonical: `${SITE_ORIGIN}/docs/install/macos/`,
     robots: 'index, follow, max-image-preview:large',
-    image: 'https://visor.chadlefort.com/share-card.png',
+    image: `${SITE_ORIGIN}/share-card.png`,
     card: 'summary_large_image',
     types: ['TechArticle'],
   });
@@ -236,7 +237,7 @@ test('tells search engines and link previews what each page is', async ({ page, 
     'image/png',
   );
   expect(await (await page.request.get(`${site}robots.txt`)).text()).toContain(
-    'Sitemap: https://visor.chadlefort.com/sitemap-index.xml',
+    `Sitemap: ${SITE_ORIGIN}/sitemap-index.xml`,
   );
 });
 

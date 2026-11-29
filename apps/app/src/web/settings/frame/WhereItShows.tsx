@@ -244,7 +244,7 @@ const SetupCode: FC<FrameSetupCreated> = ({ setup, expiresAt, command, ca }) => 
         code={setup}
         description={`Works once. Expires ${displayTime(expiresAt)}.${
           ca
-            ? ` The frame trusts Visor's certificate authority ${shortFingerprint(ca)}, so a renewed certificate needs no new code.`
+            ? ` The frame trusts Visor's certificate authority ${shortFingerprint(ca)}, so renewals need no new code.`
             : ''
         }`}
       />
@@ -278,12 +278,7 @@ export const PairFrame: FC<{ lan: boolean }> = ({ lan }) => {
         <Modal className="confirm-modal dialog-modal frame-pair-modal">
           <Dialog>
             <Heading slot="title">Pair a frame</Heading>
-            {!lan && (
-              <p>
-                Turn on Share on this network to pair a frame. The frame reaches Visor over your
-                network by its address.
-              </p>
-            )}
+            {!lan && <p>Turn on Share on this network to pair a frame.</p>}
             {setup.isPending && <p role="status">Making a setup code…</p>}
             {setup.error && <ErrorNotice>{errorText(setup.error)}</ErrorNotice>}
             {setup.data && <SetupCode key={setup.data.setup} {...setup.data} />}

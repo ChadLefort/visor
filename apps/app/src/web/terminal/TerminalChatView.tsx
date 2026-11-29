@@ -51,6 +51,7 @@ import {
   sendTerminalResumeSession,
 } from './api';
 import { earlierChatLimit, useChatHistory } from './chat-history';
+import { TerminalAgentSwitcher } from './TerminalAgentSwitcher';
 import { TerminalChatQuestionPrompt } from './TerminalChatQuestionPrompt';
 import { TerminalSessionPicker } from './TerminalSessionPicker';
 import { useTerminalChatStream } from './useTerminalChat';
@@ -316,6 +317,8 @@ type ChatEmptyStateProps = {
   name: string;
   state?: TerminalChatSnapshot['state'];
   hasCandidates: boolean;
+  /** A subagent's transcript, which the chat only reads. */
+  readOnly: boolean;
   error?: string;
   onSwitchToTerminal: () => void;
 };
@@ -325,6 +328,7 @@ const ChatEmptyState: FC<ChatEmptyStateProps> = ({
   name,
   state,
   hasCandidates,
+  readOnly,
   error,
   onSwitchToTerminal,
 }) => {
@@ -354,7 +358,9 @@ const ChatEmptyState: FC<ChatEmptyStateProps> = ({
         : `New ${name} session. Send a message below to start.`
       : !state
         ? `Waiting for ${name}...`
-        : `Send a message to ${name}.`;
+        : readOnly
+          ? 'No messages yet.'
+          : `Send a message to ${name}.`;
 
   return (
     <div className="terminal-chat-empty" role="status">
@@ -369,6 +375,8 @@ type ChatTranscriptProps = {
   name: string;
   snapshot?: TerminalChatSnapshot;
   error?: string;
+  /** The control that switches between the session and its subagents, over the messages. */
+  agents: ReactNode;
   loadingEarlier: boolean;
   viewport: RefObject<HTMLDivElement | null>;
   content: RefObject<HTMLDivElement | null>;
@@ -387,6 +395,7 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
   name,
   snapshot,
   error,
+  agents,
   loadingEarlier,
   viewport,
   content,
@@ -397,6 +406,7 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
 
   return (
     <div className="terminal-chat-scroll-wrap">
+      {agents}
       {loadingEarlier && (
         <div className="terminal-chat-loading-earlier" role="status">
           Loading earlier…
@@ -405,6 +415,7 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
       <div
         ref={viewport}
         className="terminal-chat-messages"
+        data-agents={Boolean(agents) || undefined}
         role="region"
         aria-label={`${name} chat messages`}
         onScroll={onScroll}
@@ -431,6 +442,7 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
             name={name}
             state={snapshot?.state}
             hasCandidates={Boolean(snapshot?.candidates.length)}
+            readOnly={Boolean(snapshot?.agentId)}
             error={error}
             onSwitchToTerminal={onSwitchToTerminal}
           />
@@ -481,6 +493,8 @@ type ChatFooterProps = {
   terminalId: string;
   name: string;
   question?: TerminalChatSnapshot['question'];
+  /** A subagent's transcript, which has no composer; hidden, so the session's draft waits. */
+  readOnly: boolean;
   /** What the box runs itself rather than typing into the agent. */
   commands: SlashCommand[];
   showJumpToLatest: boolean;
@@ -493,6 +507,7 @@ const ChatFooter: FC<ChatFooterProps> = ({
   terminalId,
   name,
   question,
+  readOnly,
   commands,
   showJumpToLatest,
   onJumpToLatest,
@@ -528,7 +543,7 @@ const ChatFooter: FC<ChatFooterProps> = ({
           onSent={onSent}
         />
       )}
-      <div hidden={Boolean(question)}>
+      <div hidden={Boolean(question) || readOnly}>
         <ComposerForm
           content={draft}
           onChange={setDraft}
@@ -641,9 +656,15 @@ const useTerminalChatSession = (
   onSwitchToTerminal: () => void,
 ) => {
   const [selectedSession, setSelectedSession] = useState<string>();
+  const [selectedAgent, setSelectedAgent] = useState<string>();
   const [limit, setLimit] = useState<number>();
 
-  const stream = useTerminalChatStream(terminalId, selectedSession, limit);
+  const stream = useTerminalChatStream(terminalId, {
+    sessionId: selectedSession,
+    agentId: selectedAgent,
+    limit,
+  });
+
   const snapshot = useChatHistory(stream.snapshot);
   const harness = snapshot?.harness ?? status.harness;
 
@@ -679,10 +700,16 @@ const useTerminalChatSession = (
     }
 
     setSelectedSession(nextId);
+    setSelectedAgent(undefined);
     setLimit(undefined);
     void sendTerminalResumeSession(terminalId, harness, nextId).catch((err) =>
       toast.error("Couldn't resume session in terminal", { error: err }),
     );
+  };
+
+  const selectAgent = (agentId: string | undefined) => {
+    setSelectedAgent(agentId);
+    setLimit(undefined);
   };
 
   return {
@@ -694,6 +721,7 @@ const useTerminalChatSession = (
     loadingEarlier,
     loadEarlier,
     selectSession,
+    selectAgent,
     openTerminalResume,
   };
 };
@@ -729,6 +757,15 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
         name={name}
         snapshot={snapshot}
         error={session.error}
+        agents={
+          snapshot?.agents.length ? (
+            <TerminalAgentSwitcher
+              agents={snapshot.agents}
+              shownId={snapshot.agentId}
+              onSelect={session.selectAgent}
+            />
+          ) : null
+        }
         loadingEarlier={session.loadingEarlier}
         viewport={viewport}
         content={content}
@@ -739,6 +776,7 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
         terminalId={terminalId}
         name={name}
         question={snapshot?.question}
+        readOnly={Boolean(snapshot?.agentId)}
         commands={actions.commands}
         showJumpToLatest={!atBottom && hasTranscriptContent(snapshot)}
         onJumpToLatest={jumpToBottom}

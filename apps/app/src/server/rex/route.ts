@@ -23,6 +23,7 @@ import {
   createTerminalChatService,
   parseChatStreamQuery,
   type TerminalChatService,
+  type TerminalChatStreamQuery,
 } from '~/server/terminal-chat/service';
 import type { AgentLaunch, AgentLauncher } from '~/server/terminals/agents';
 import { writeKeySteps } from '~/server/terminals/key-steps';
@@ -138,7 +139,7 @@ const rexChatEvents = (
   request: Request,
   { session, block }: { session: string; block: string },
   info: RexPaneInfo,
-  query: { sessionId?: string; limit: number },
+  query: TerminalChatStreamQuery,
   hooks: StreamHooks,
 ) =>
   ownedEventStream(
@@ -170,8 +171,7 @@ const rexChatEvents = (
               },
               ended: () => {},
             }),
-          sessionId: query.sessionId,
-          limit: query.limit,
+          ...query,
         },
         (snapshot) => send(TERMINAL_CHAT_EVENTS.snapshot, JSON.stringify(snapshot)),
       );

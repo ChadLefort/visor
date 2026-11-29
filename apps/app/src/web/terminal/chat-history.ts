@@ -1,13 +1,13 @@
 import { TERMINAL_CHAT_LIMITS, type TerminalChatSnapshot } from '@visor/shared/terminal-chat';
 import { useState } from 'react';
 
-/** What a terminal's chat view shows of one session of its agent, oldest first. */
-type ChatHistory = Pick<TerminalChatSnapshot, 'sessionId' | 'messages'>;
+/** What a terminal's chat view shows of its agent's session or a subagent, oldest first. */
+type ChatHistory = Pick<TerminalChatSnapshot, 'sessionId' | 'agentId' | 'messages'>;
 
 /**
  * Joins a snapshot's window onto what the chat shows. The server sends only the latest messages,
  * so each new one pushes the oldest out of its window; those stay shown, up to `max`, until the
- * agent's session changes or a window no longer meets them.
+ * agent's session or the subagent shown changes, or a window no longer meets them.
  */
 export const joinChatHistory = (
   shown: ChatHistory,
@@ -17,7 +17,7 @@ export const joinChatHistory = (
   const first = next.messages[0];
 
   const start =
-    first && shown.sessionId === next.sessionId
+    first && shown.sessionId === next.sessionId && shown.agentId === next.agentId
       ? shown.messages.findIndex((message) => message.id === first.id)
       : -1;
 
@@ -25,6 +25,7 @@ export const joinChatHistory = (
 
   return {
     sessionId: next.sessionId,
+    agentId: next.agentId,
     messages: [...shown.messages.slice(0, start), ...next.messages].slice(-max),
   };
 };

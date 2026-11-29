@@ -93,6 +93,8 @@ const claudeSnapshot = (overrides: Partial<TerminalChatSnapshot> = {}): Terminal
   name: 'Claude Code',
   interrupt: 'escape',
   sessionId: 'sess-1',
+  agentId: null,
+  agents: [],
   model: 'claude-sonnet-4-6',
   messages: [
     { id: 'u1', role: 'user', text: 'Check the build' },
@@ -702,6 +704,61 @@ test('keeps the messages newer ones push out of the window until the session cha
 
   await screen.findByText('New session reply');
   expect(screen.queryByText('First reply')).toBeNull();
+});
+
+test("shows a subagent's transcript only to read, and the session's again", async () => {
+  await openClaudeChat();
+
+  act(() => {
+    latestStream()?.pushSnapshot(claudeSnapshot({ revision: 1 }));
+  });
+
+  await screen.findByText('Running tests now.');
+  expect(screen.queryByRole('button', { name: /^Agent:/ })).toBeNull();
+
+  const agents: TerminalChatSnapshot['agents'] = [
+    {
+      id: 'agent-1',
+      name: 'Explore',
+      description: 'Find the routes',
+      state: 'running',
+    },
+    { id: 'agent-2', name: 'Reviewer', state: 'done' },
+  ];
+
+  act(() => {
+    latestStream()?.pushSnapshot(claudeSnapshot({ agents, revision: 2 }));
+  });
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Agent: Main session' }));
+  expect(screen.getByRole('option', { name: /Reviewer/ }).textContent).toContain('Done');
+  fireEvent.click(screen.getByRole('option', { name: /Explore/ }));
+
+  await waitFor(() =>
+    expect(latestStream()?.url).toBe('/api/terminals/home/chat/events?agentId=agent-1'),
+  );
+
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        agentId: 'agent-1',
+        agents,
+        status: 'working',
+        messages: [reply('s1', 'The routes live in server.')],
+        tools: [],
+        revision: 1,
+      }),
+    );
+  });
+
+  await screen.findByText('The routes live in server.');
+  expect(screen.queryByText('Running tests now.')).toBeNull();
+  expect(screen.queryByRole('textbox', { name: 'Message Claude Code' })).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Agent: Explore' }));
+  fireEvent.click(await screen.findByRole('option', { name: /Main session/ }));
+
+  await waitFor(() => expect(latestStream()?.url).toBe('/api/terminals/home/chat/events'));
 });
 
 test('automatically loads earlier messages when scrolling near the top without a Load earlier button', async () => {

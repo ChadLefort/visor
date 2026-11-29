@@ -4,4 +4,4 @@ export const ABOUT =
 export const CHROME_ADDRESS_LABEL = 'Chrome debugging address (optional)';
 
 export const LINKED_PANE_ABOUT =
-  "A linked instance's chat, open in this window, gets a browser pane here that its agent can use. Each chat has its own sign-ins.";
+  "A linked instance's chat open here gets a browser pane its agent can use. Each chat has its own sign-ins.";

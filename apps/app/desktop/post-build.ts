@@ -11,8 +11,9 @@ import {
   recordBuildVersion,
   versionKeys,
 } from './build-version';
+import { keepEnglishLocales, keepEnglishPaks } from './cef-locales';
 import { compileLauncher, compileNotifier } from './compile-launcher';
-import { signMacFramework } from './framework-signing';
+import { CEF_FRAMEWORK, signMacFramework } from './framework-signing';
 import { finishMacHelperBundles } from './helper-bundles';
 import { readInfoPlist, writeInfoPlist } from './info-plist';
 import { readBuild, recordedRuntime, recordRuntime, verifyRuntimeBytes } from './runtime-integrity';
@@ -87,6 +88,7 @@ const finishMacBundle = async () => {
 
   await writeInfoPlist(infoPlist, finished);
 
+  await keepEnglishLocales(join(app, 'Contents/Frameworks', CEF_FRAMEWORK));
   await signMacFramework(app);
   await finishMacHelperBundles(app, finished);
 
@@ -110,6 +112,7 @@ await compileLauncher(join(project, 'desktop/launcher.c'), join(binaries, 'launc
 chmodSync(join(binaries, 'launcher'), 0o755);
 
 if (platform === 'macos-arm64') await finishMacBundle();
+else await keepEnglishPaks(join(binaries, 'cef/locales'));
 
 await recordBuildVersion(resources, visorBuild);
 await recordRuntime(resources, record);

@@ -260,27 +260,24 @@ const listSessions = async (control: RexControl) => {
   return { sessions: read, ...ownerKeys(keymap) };
 };
 
-// First size takes ownership on the stream's control socket (Rex restores the Mac's size on disconnect).
+// Each size the phone asks for claims the pane on the stream's control socket, so it takes the pane
+// back from a client that claimed it since: Rex resizes a pane only for its owner, and restores the
+// Mac's size when the stream disconnects.
 const phoneSize = (session: string, block: string) => {
   const serial = createSerial();
   let control: RexControl | undefined;
   let wanted: TerminalSize | undefined;
-  let taken = false;
 
   const fit = async () => {
     if (!control || !wanted) return;
 
     const size = wanted;
 
-    if (!taken) {
-      await control.call(
-        'session.own_block',
-        { session_id: session, block_ids: [block], mode: 'take' },
-        AnySchema,
-      );
-      taken = true;
-    }
-
+    await control.call(
+      'session.own_block',
+      { session_id: session, block_ids: [block], mode: 'take' },
+      AnySchema,
+    );
     await callTerminal(
       control,
       TERMINAL.resize,

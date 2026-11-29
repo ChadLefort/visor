@@ -27,6 +27,7 @@ export const FIELDS = [
   'vim',
   'appearance',
   'windowLook',
+  'showThinking',
   'sync',
 ] as const;
 

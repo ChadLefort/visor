@@ -110,6 +110,7 @@ import {
   SUGGESTED,
 } from '@visor/shared/search';
 import { SETTINGS } from '@visor/shared/settings';
+import { SITE_ORIGIN } from '@visor/shared/site';
 import { SITE_TICKET_PARAM, VISOR_TITLE } from '@visor/shared/sites';
 import { SLASH_COMMANDS } from '@visor/shared/slash-commands';
 import { SNOOZE_MORNING_HOUR, SNOOZE_PRESETS } from '@visor/shared/snooze';
@@ -122,6 +123,7 @@ import {
   TERMINAL_CHAT_COMMANDS,
   TERMINAL_CHAT_EVENTS,
   TERMINAL_CHAT_LIMITS,
+  TerminalChatAgentStateSchema,
 } from '@visor/shared/terminal-chat';
 import { AGENT_CLIS, CHAT_HARNESS_IDS, TERMINAL_LIMITS } from '@visor/shared/terminals';
 import { THINKING_FOLD } from '@visor/shared/thinking';
@@ -271,6 +273,7 @@ const terminalContract = () => ({
   chatCompactCommand: COMPACT_COMMAND,
   chatLimits: TERMINAL_CHAT_LIMITS,
   chatEvents: TERMINAL_CHAT_EVENTS,
+  chatAgentStates: TerminalChatAgentStateSchema.options,
   fromPalette: terminalFromPalette(),
 });
 
@@ -356,6 +359,7 @@ export const iosContract = () =>
       visorService: VISOR_SERVICE,
       visorTitle: VISOR_TITLE,
       siteTicketParam: SITE_TICKET_PARAM,
+      siteOrigin: SITE_ORIGIN,
       eventStream: {
         staleMs: SSE_STALE_MS,
         backoffFirstMs: SSE_BACKOFF_FIRST_MS,

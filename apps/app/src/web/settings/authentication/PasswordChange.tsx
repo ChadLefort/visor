@@ -5,11 +5,14 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from '@visor/shared/auth';
+import { docsUrl } from '@visor/shared/site';
 import { Button } from '@visor/ui/controls';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
 import { PasswordField } from '@visor/ui/PasswordField';
 import type { FC } from 'react';
 import { Form } from 'react-aria-components';
+
+import { HelpTip } from '~/web/shared/HelpTip';
 
 import { isNewOwnerPassword } from './authentication';
 
@@ -20,6 +23,42 @@ type PasswordChangeProps = {
   connected: boolean;
   onChangePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 };
+
+const PasswordRecoveryHelp: FC = () => (
+  <HelpTip label="How to reset a forgotten password">
+    <ol>
+      <li>Stop the backend from the Visor menu in the Mac app, or in Settings, Background.</li>
+      <li>
+        In Terminal, run <code>visor auth reset-password</code>. If Terminal can't find{' '}
+        <code>visor</code>, use the app's copy at{' '}
+        <code className="help-tip-path">
+          /Applications/
+          <wbr />
+          Visor.app/
+          <wbr />
+          Contents/
+          <wbr />
+          Resources/
+          <wbr />
+          app/
+          <wbr />
+          bin/
+          <wbr />
+          visor
+        </code>
+        .
+      </li>
+      <li>Open Visor again and sign in with the new password.</li>
+    </ol>
+    <a
+      href={docsUrl('settings/machines/#change-or-recover-the-password')}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Every way to recover sign-in
+    </a>
+  </HelpTip>
+);
 
 type PasswordDraft = { current: string; password: string; confirmation: string };
 
@@ -117,9 +156,7 @@ export const PasswordChange: FC<PasswordChangeProps> = (props) => {
           {pending ? 'Changing password...' : 'Change password'}
         </Button>
         <p className="settings-section-description">
-          Forgot it? Stop the backend with <code>visor durable stop</code> and run{' '}
-          <code>visor auth reset-password</code> (or <code>bun run owner:reset-password</code>) on
-          its machine.
+          Forgot it? Reset it on the machine Visor runs on. <PasswordRecoveryHelp />
         </p>
       </fieldset>
     </Form>

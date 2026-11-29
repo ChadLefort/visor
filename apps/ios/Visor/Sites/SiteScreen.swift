@@ -85,7 +85,6 @@ private struct SitePage: View {
         }
       }
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar(.hidden, for: .tabBar)
       .toolbar {
         ToolbarItem(placement: .principal) { SiteTitle(browser: browser) }
         ToolbarItem(placement: .topBarTrailing) { menu }

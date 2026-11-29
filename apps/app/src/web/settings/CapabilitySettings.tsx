@@ -259,7 +259,7 @@ const ToolsSection: FC<CapabilitySectionProps> = ({ value, disabled, capabilitie
       <legend>Tools</legend>
       <p className="settings-section-description">
         What agents can call. A chat gets only the tools that apply to it, and on demand tools load
-        only when an agent asks for them, so they take up no room until then.
+        only when an agent asks.
       </p>
       <ProviderChoice
         label="Web search"
@@ -336,9 +336,8 @@ const SkillsSection: FC<CapabilitySectionProps> = ({
     <fieldset className="settings-section" data-setting-id="disabledSkills">
       <legend>Skills</legend>
       <p className="settings-section-description">
-        From your skills folder. A skill that's off here stays out of Visor's agents. One marked
-        with a lock runs on its slash command only, in every tool, until its own file says
-        otherwise.
+        From your skills folder. Visor's agents skip a skill that's off. A locked one runs only from
+        its slash command in every tool, because its own file says so.
       </p>
       <SkillsRootField value={value} onChange={onChange} disabled={disabled} />
       {!capabilities && <CapabilityListBones label="Skills" list="skills" />}

@@ -5035,6 +5035,10 @@
     "chatEvents": {
       "snapshot": "chat_snapshot"
     },
+    "chatAgentStates": [
+      "running",
+      "done"
+    ],
     "fromPalette": {
       "background": "panel",
       "foreground": "text",
@@ -5213,6 +5217,7 @@
   "visorService": "_visor._tcp",
   "visorTitle": "Visor",
   "siteTicketParam": "visor-site-ticket",
+  "siteOrigin": "https://visor.chadlefort.com",
   "eventStream": {
     "staleMs": 15000,
     "backoffFirstMs": 1000,

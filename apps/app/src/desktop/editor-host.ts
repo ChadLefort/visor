@@ -12,7 +12,8 @@ import type { DesktopBridgeTokens } from './interaction-preload';
 
 type EditorHostOptions = {
   home: string;
-  origins: readonly string[];
+  /** The instances' origins, as the window lists them now. */
+  origins: () => readonly string[];
   tokens: DesktopBridgeTokens;
   isOwnedView: () => boolean;
   execute: (script: string) => void;
@@ -51,7 +52,7 @@ const editorRequest = (detail: unknown, options: EditorHostOptions) => {
 
   const away =
     payload.origin !== options.home &&
-    options.origins.includes(payload.origin) &&
+    options.origins().includes(payload.origin) &&
     token === options.tokens.switching;
 
   if (home || away) return { kind, payload };

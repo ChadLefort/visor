@@ -25,7 +25,8 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0"
+    "@types/react": "^19.3.0",
+    "rolldown": "1.2.19"
   },
   "engines": {
     "node": ">=18"

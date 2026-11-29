@@ -1,13 +1,14 @@
 import * as z from 'zod/mini';
 
 import { RexPromptIdSchema } from './rex';
+import { SITE_ORIGIN } from './site';
 import type { ChatOrigin } from './types';
 
 /** A linked instance posts its notices here, to the one that leads, each one signed. */
 export const PUSH_RELAY_PATH = '/api/push/relay';
 
 /** Default stateless APNs relay for instances without their own Apple Push signing key. */
-export const DEFAULT_APNS_RELAY_URL = 'https://visor.chadlefort.com';
+export const DEFAULT_APNS_RELAY_URL = SITE_ORIGIN;
 
 /** Path on the APNs relay Worker that signs and forwards one notification to Apple. */
 export const APNS_RELAY_PUSH_PATH = '/push';

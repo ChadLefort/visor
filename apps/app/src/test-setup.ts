@@ -5,14 +5,14 @@ import { join } from 'node:path';
 
 import {
   failIfTouched,
-  forgetOwnerCli,
+  forgetOwnerEnvironment,
+  guardFiles,
   guardIsolation,
   refusingTools,
   testEnvironment,
 } from '@visor/testing/isolation';
 import { restoreStorage } from '@visor/testing/memory-storage.fixture';
 
-import { forgetOwnerEnvironment } from './lib/owner-environment.server';
 import { configureLogging } from './server/logging/logging';
 
 // Bun runs this preload again for every file it isolates, as `bun run test` does, so everything here
@@ -61,10 +61,9 @@ afterEach(async () => {
 // A test that gave itself a memory localStorage gets the real one back, or none.
 afterEach(restoreStorage);
 
-forgetOwnerEnvironment(process.env);
-
-// The owner's own visor too, whatever the pattern above becomes.
-forgetOwnerCli();
+// A test process starts from the few variables a run needs, not the owner's shell, so his
+// credentials, Rex, Herdr, SSH agent and own visor reach neither it nor anything it starts.
+forgetOwnerEnvironment();
 
 // Refusing stand-ins for every real workplace, keychain and provider tool come first on PATH, so no
 // lookup by name reaches one. A test that needs one passes its own stand-in's path.
@@ -80,9 +79,19 @@ Object.assign(process.env, {
   CLAUDE_CONFIG_DIR: join(home, '.claude'),
 });
 
-// From here a real CLI, a child with the real home or Git config, or a connection past loopback
-// throws where it happens and fails the test, even when the code under test catches it.
+// From here a real CLI, a child with the real home or Git config, a connection past loopback, to
+// the owner's Visor or to a socket no test made, the keychain, or a file in the real home throws
+// where it happens and fails the test, even when the code under test catches it.
 guardIsolation();
+
+// Bun's named imports of node:fs are copies the guard can't reach, so it's mocked in whole.
+const files = guardFiles(
+  { ...(await import('node:fs')) },
+  { ...(await import('node:fs/promises')) },
+);
+
+await mock.module('node:fs', () => files.fs);
+await mock.module('node:fs/promises', () => files.promises);
 
 afterEach(failIfTouched);
 afterAll(failIfTouched);
@@ -92,10 +101,17 @@ await configureLogging();
 
 // Bun reads the home once, as it starts, and ignores HOME changing after. App, CLI and package
 // modules, and libraries like Pi, call `homedir()` in some twenty places, so it answers the test
-// home here rather than in each.
+// home here rather than in each, and so does the account `userInfo()` reads, which ignores HOME.
 const os = { ...(await import('node:os')) };
 
 const homedir = () => process.env.HOME!;
 
+const userInfo = () => ({ ...os.userInfo(), homedir: homedir() });
+
 // A default import reads the same answer as a named one.
-await mock.module('node:os', () => ({ ...os, homedir, default: { ...os.default, homedir } }));
+await mock.module('node:os', () => ({
+  ...os,
+  homedir,
+  userInfo,
+  default: { ...os.default, homedir, userInfo },
+}));

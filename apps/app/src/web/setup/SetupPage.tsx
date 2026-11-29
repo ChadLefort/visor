@@ -63,21 +63,21 @@ const STEPS: Step[] = [
     title: 'Tools',
     hint: 'CLIs and Copilot',
     heading: 'Check your tools',
-    lead: 'Visor works through your own command-line tools and their sign-ins, and keeps no GitHub or Jira credentials of its own. Copilot’s editor suggestions are an optional download.',
+    lead: 'Visor uses your own command-line tools and their sign-ins, and keeps no GitHub or Jira credentials of its own.',
   },
   {
     id: 'projects',
     title: 'Projects',
     hint: 'Your repositories',
     heading: 'Where you work',
-    lead: 'Add the repositories you work in as projects, from anywhere on this computer. Each task gets its own worktree in a folder beside its project, like site.worktrees beside site, so your checkouts stay as they are.',
+    lead: 'Add the repositories you work in. Each task gets its own worktree beside its project, so your checkouts stay as they are.',
   },
   {
     id: 'jira',
     title: 'Jira',
     hint: 'Optional',
     heading: 'Connect Jira',
-    lead: "Visor follows one Jira board. Pick it, check how its columns map to Visor's stages, and choose the projects its tickets work in. Or skip this and set it up in Settings, Jira later.",
+    lead: 'Pick the Jira board Visor follows and the projects its tickets work in. You can skip this and set it up in Settings later.',
     skip: 'Skip Jira',
   },
   {
@@ -85,7 +85,7 @@ const STEPS: Step[] = [
     title: 'Skills',
     hint: 'Agent skills',
     heading: 'Install skills',
-    lead: "Visor's stages follow these skills. They go in your own skills folder, where you can edit them and other agents can use them too.",
+    lead: "Visor's stages follow these skills. They go in your skills folder, where you and other agents can use them.",
   },
   {
     id: 'done',

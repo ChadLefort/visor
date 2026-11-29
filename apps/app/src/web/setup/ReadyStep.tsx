@@ -119,12 +119,12 @@ export const ReadyStep: FC<StepProps> = ({ value, onEdit }) => {
         <SkillsSummary onEdit={onEdit} />
       </ul>
       <p className="setup-footnote">
-        Settings has the rest when you want it: workflow stages, which models the picker offers,
-        calendars, linked instances, notifications and keyboard shortcuts.
+        Settings also has workflow stages, models, calendars, linked instances, notifications and
+        shortcuts.
       </p>
       <p className="setup-footnote">
-        New tasks start in Manual, pausing after each stage, and each task has its own Auto switch.
-        Settings has the default, and whether Visor starts when you log in.
+        New tasks start in Manual and pause after each stage. Each task has its own Auto switch, and
+        Settings has the default and whether Visor starts when you log in.
       </p>
       <p className="setup-footnote">Once you're in, start a Jira ticket, a todo or a chat.</p>
     </>

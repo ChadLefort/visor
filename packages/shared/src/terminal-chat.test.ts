@@ -83,6 +83,8 @@ describe('schemas', () => {
       interrupt: 'escape',
       status: 'working',
       sessionId: 'session-1',
+      agentId: null,
+      agents: [{ id: 'agent-1', name: 'Explore', state: 'running' }],
       model: 'claude-sonnet-4-5',
       thinking: 'Checking files',
       messages: [{ id: 'm1', role: 'user', text: 'hello' }],

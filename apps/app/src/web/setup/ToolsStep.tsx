@@ -142,8 +142,7 @@ const CopilotRow: FC = () => {
         </span>
         <span className="setup-muted">Suggestions as you type in the editor.</span>
         <span className="setup-muted">
-          Optional. Uses the Copilot sign-in this machine already has, and sends what you type to
-          GitHub.
+          Optional. Uses this machine's Copilot sign-in and sends what you type to GitHub.
         </span>
         {!ready && <CopilotDownload />}
       </div>

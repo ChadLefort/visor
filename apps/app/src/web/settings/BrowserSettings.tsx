@@ -16,8 +16,8 @@ const ChromeLabel: FC = () => (
   <div className="settings-control-help">
     <Label>{CHROME_ADDRESS_LABEL}</Label>
     <HelpTip label="About Chrome access">
-      Loopback HTTP(S) CDP origin, without credentials, a path, query or fragment. Requires Chrome
-      running with remote debugging. Saving never launches Chrome.
+      The CDP address of a Chrome on this computer running with remote debugging, like
+      http://127.0.0.1:9222 with no path. Saving never launches Chrome.
     </HelpTip>
   </div>
 );

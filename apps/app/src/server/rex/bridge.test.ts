@@ -120,7 +120,7 @@ test("follows a terminal: its snapshot, its size, then the program's output", as
   expect(new TextDecoder().decode((parts[2] as { bytes: Uint8Array }).bytes)).toBe('hello');
 });
 
-test("takes the terminal once, at the phone's latest size, while it's read", async () => {
+test('takes the terminal back with each size the phone asks for, at its latest', async () => {
   await using rex = await rexFixture();
   const bridge = createRexBridge(rex.socket);
   const { promise: started, resolve } = Promise.withResolvers<void>();
@@ -136,9 +136,10 @@ test("takes the terminal once, at the phone's latest size, while it's read", asy
   await eventually(() => sizes().length === 2);
   stop();
 
-  expect(rex.called('session.own_block')).toEqual([
-    { session_id: rex.session, block_ids: [rex.block], mode: 'take' },
-  ]);
+  // Another client, like the Mac, may have claimed the pane between two sizes.
+  expect(rex.called('session.own_block')).toEqual(
+    sizes().map(() => ({ session_id: rex.session, block_ids: [rex.block], mode: 'take' })),
+  );
   expect(sizes()).not.toContainEqual({ columns: 44, rows: 30 });
   expect(sizes().at(-1)).toEqual({ columns: 44, rows: 18 });
 });

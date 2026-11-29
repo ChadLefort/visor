@@ -132,13 +132,14 @@ it('keeps the iPhone toggle off and reports an error when saving fails', async (
   expect(toggle.checked).toBe(false);
 });
 
-it('says what the relay and Apple can read, and that likely secrets are masked', async () => {
+it('says where alerts go, that the relay keeps nothing and that secrets are hidden', async () => {
   await renderNotifications();
 
-  const said = screen.getByText(/The relay and Apple get your device token/).textContent;
+  const said = screen.getByText(/Cloudflare Worker relay and Apple/).textContent;
 
-  expect(said).toMatch(/the command or file an agent is waiting on/);
-  expect(said).toMatch(/masks what looks like a token, key or password/);
+  expect(said).toMatch(/The relay stores nothing/);
+  expect(said).toMatch(/hides what looks like a password, key or token/);
+  expect(said).toMatch(/the relay and Apple can read what a Live Activity shows/);
 });
 
 it('lists the devices that get notifications and removes one by its id', async () => {

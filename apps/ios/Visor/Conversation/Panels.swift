@@ -360,7 +360,6 @@ struct TicketDetailsView: View {
     .task { if inApp { await app.sites.load(app.client) } }
     .listScreen()
     .navigationBarTitleDisplayMode(.inline)
-    .toolbar(.hidden, for: .tabBar)
   }
 
   private var subtitle: String {

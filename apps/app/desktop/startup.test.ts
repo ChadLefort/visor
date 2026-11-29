@@ -18,7 +18,7 @@ const fixtureHost = (calls: string[]): DesktopHost => ({
   createWindow: () => {
     calls.push('window');
 
-    return { setFullScreen: () => {}, isFullScreen: () => true };
+    return { setFullScreen: () => {}, isFullScreen: () => true, setInstances: () => {} };
   },
   onBeforeQuit: () => {},
   onQuit: () => {},

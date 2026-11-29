@@ -207,3 +207,5 @@ The thinking level and `/thinking` set how hard the agent thinks with its own co
 | OpenCode    | Opens `/variants` in the terminal, since each model has its own variants.                                  |
 
 The level shown is the one the agent last wrote down (Claude Code's `/effort` answers and Pi's level changes). Until it does, the web's chip reads **unknown** and the iPhone's model chip shows no level. `/thinking` on its own opens the agent's picker in the terminal. Antigravity has no thinking control in chat view.
+
+When the session has started subagents (Claude Code, Codex, OpenCode and Antigravity record them; Pi doesn't), the switcher at the chat's top right lists the main session and each subagent with what it was asked and whether it's running or done. Picking a subagent shows its transcript to read, without the composer, which comes back with the main session.

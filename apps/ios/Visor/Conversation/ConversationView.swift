@@ -123,7 +123,6 @@ struct ConversationView: View {
     .onChange(of: draftImages) { _, next in
       DraftStore.shared.setImages(next, for: draftKey)
     }
-    .toolbar(.hidden, for: .tabBar)
   }
 
   private var transcript: some View {

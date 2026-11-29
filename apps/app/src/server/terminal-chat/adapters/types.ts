@@ -1,4 +1,8 @@
-import type { TerminalChatHarness, TerminalChatQuestion } from '@visor/shared/terminal-chat';
+import type {
+  TerminalChatAgentState,
+  TerminalChatHarness,
+  TerminalChatQuestion,
+} from '@visor/shared/terminal-chat';
 import type { LiveTool, Message, ThinkingLevel } from '@visor/shared/types';
 
 import type { PendingLocalImage } from '../images';
@@ -10,6 +14,20 @@ export type TranscriptCandidate = {
   title?: string;
   createdAt?: number;
   updatedAt: number;
+};
+
+/** A subagent a session started, whose transcript reads like a session's of the same harness. */
+export type TranscriptSubagent = TranscriptCandidate & {
+  /** Its name or type, as its harness records it. */
+  name: string;
+  description?: string;
+  state: TerminalChatAgentState;
+};
+
+export type SubagentListing = {
+  agents: TranscriptSubagent[];
+  /** Where the harness records subagents starting and finishing, to read them again on a change. */
+  watchPaths: string[];
 };
 
 export type ParsedTranscript = {
@@ -47,10 +65,13 @@ type TranscriptAdapterBase = {
   ) => Promise<ParsedTranscript>;
   /** A question the agent's menu asks on its screen, for one its transcript doesn't hold. */
   screenQuestion?: (screen: string) => TerminalChatQuestion | undefined;
+  /** The subagents a session started, for a harness that records them. */
+  subagents?: (session: TranscriptCandidate, home: string) => Promise<SubagentListing>;
 };
 
 export type FileTranscriptAdapter = TranscriptAdapterBase & {
-  parse: (raw: string, limit: number) => ParsedTranscript;
+  /** `agentId` names the subagent to read, for a transcript that also holds other agents' entries. */
+  parse: (raw: string, limit: number, agentId?: string) => ParsedTranscript;
   readSession?: never;
 };
 

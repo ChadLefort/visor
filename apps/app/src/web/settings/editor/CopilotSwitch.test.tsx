@@ -20,7 +20,7 @@ test('Settings, Editor has the Copilot switch, on the setting the palette comman
 
   // On from the start, and it says what turning it on shares.
   expect(copilot().checked).toBe(true);
-  expect(screen.getByText(/They send what you type to GitHub/)).toBeTruthy();
+  expect(screen.getByText(/Copilot sends what you type to GitHub/)).toBeTruthy();
 
   await user.click(copilot());
   expect(editorSettings.getState().copilot).toBe(false);

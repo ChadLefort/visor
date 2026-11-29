@@ -2,6 +2,7 @@ import { realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
+import type { InstanceList } from '@visor/shared/instances';
 
 import type { DesktopApplication } from '../src/desktop/host';
 import { shareBackend } from '../src/server/local-backend/cli';
@@ -18,6 +19,36 @@ const claimBackend = (backend: BackendClient, current: () => Promise<BackendClie
 
     return answering.claimSession();
   });
+
+// How long after the backend stops answering, as one restarting does, until whichever backend
+// answers for the profile is asked.
+const LIST_RETRY_MS = 1000;
+
+/**
+ * Hands `changed` each list the backend keeps, from whichever backend answers for the profile,
+ * until the window detaches. Each call names the list it has, so a change between calls isn't lost.
+ */
+const followInstanceList = async (
+  first: BackendClient,
+  current: () => Promise<BackendClient | undefined>,
+  attached: () => boolean,
+  changed: (list: InstanceList) => void,
+) => {
+  let backend: BackendClient | undefined = first;
+  let tag: string | undefined;
+
+  while (attached()) {
+    const answer = await backend?.instanceList(tag).catch(() => undefined);
+
+    if (!answer) {
+      await Bun.sleep(LIST_RETRY_MS);
+      backend = await current().catch(() => undefined);
+    } else if (answer.tag !== tag && attached()) {
+      tag = answer.tag;
+      changed(answer.list);
+    }
+  }
+};
 
 export const startDesktopClient = async (
   options: BackendLaunchOptions,
@@ -51,6 +82,8 @@ export const startDesktopClient = async (
     reportLaunch: backend.reportLaunch,
     paneHost: backend.paneHost,
     paneSeen: backend.paneSeen,
+    followInstances: (changed) =>
+      void followInstanceList(backend, current, () => attached, changed),
     claimSession: async () => {
       if (!attached) throw new Error('Desktop is detached.');
 

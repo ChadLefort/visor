@@ -16,6 +16,8 @@ final class TerminalChatModel {
   /// to keep its place as each one does.
   private(set) var earlierPages = 0
   private(set) var selectedSessionId: String?
+  /// The subagent of the session the chat asks for, or nil for the session's own transcript.
+  private(set) var selectedAgentId: String?
   private var history = TerminalChatHistory()
 
   @ObservationIgnored private var stream: LiveStream?
@@ -43,6 +45,7 @@ final class TerminalChatModel {
       history = TerminalChatHistory()
       loadingEarlier = false
       selectedSessionId = nil
+      selectedAgentId = nil
     } else if stream != nil {
       return
     }
@@ -78,6 +81,19 @@ final class TerminalChatModel {
     guard selectedSessionId != sessionId else { return }
 
     selectedSessionId = sessionId
+    selectedAgentId = nil
+    startOver()
+  }
+
+  /// Shows a subagent of the session, or the session's own transcript with nil.
+  func selectAgent(_ agentId: String?) {
+    guard selectedAgentId != agentId else { return }
+
+    selectedAgentId = agentId
+    startOver()
+  }
+
+  private func startOver() {
     pendingModel = nil
     pendingModelFrom = nil
     history = TerminalChatHistory()
@@ -129,7 +145,7 @@ final class TerminalChatModel {
     let current = connection
     let next = RexConnection.chatStream(
       target.client, session: target.session, block: target.block, sessionId: selectedSessionId,
-      limit: history.limit)
+      agentId: selectedAgentId, limit: history.limit)
 
     next.start(
       status: { [weak self] status in
@@ -167,7 +183,7 @@ final class TerminalChatModel {
   }
 
   private func apply(_ next: TerminalChatSnapshot) {
-    let sessionChanged = serverSnapshot?.sessionId != next.sessionId
+    let sessionChanged = serverSnapshot?.sessionId != next.sessionId || serverSnapshot?.agentId != next.agentId
 
     history.receive(next)
 

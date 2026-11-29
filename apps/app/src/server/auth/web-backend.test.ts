@@ -29,6 +29,9 @@ it('reuses only a verified owner, without opening a browser or claiming a sessio
     instances: async () => {
       throw new Error('No instances check here.');
     },
+    instanceList: async () => {
+      throw new Error('No instance list here.');
+    },
     usage: async () => [],
     reportLaunch: async () => {},
     paneHost: async () => undefined,
@@ -88,6 +91,9 @@ it('delivers a joined owner claim through the private browser file, never a URL'
             chooseTheme: async () => DEFAULT_APPEARANCE,
             instances: async () => {
               throw new Error('No instances check here.');
+            },
+            instanceList: async () => {
+              throw new Error('No instance list here.');
             },
             usage: async () => [],
             reportLaunch: async () => {},

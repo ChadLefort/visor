@@ -4,7 +4,7 @@ import { shortDay } from './layout-editor';
 
 /** The words Settings, Frame's Frame app card and its skeleton share. */
 export const FRAME_APP_INTRO =
-  'Visor sends this APK to a paired frame over its own connection. Android installs it after one tap on the frame, or by itself when the app is the frame’s device owner.';
+  'Visor sends this APK to a paired frame. Android installs it after one tap on the frame, or by itself when the app is device owner.';
 
 // Like "430F70E2…050B": enough of the certificate's fingerprint to tell two keys apart.
 export const shortFingerprint = (fingerprint: string) =>

@@ -1,4 +1,10 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { SHORT_NAME } from '@visor/shared/network-names';
 import type { SharingView } from '@visor/shared/sharing';
 import { call } from '@visor/ui/api';
@@ -22,14 +28,23 @@ export const useSharing = () =>
     refetchInterval: (query) => (query.state.data?.state === 'starting' ? 2000 : 30_000),
   });
 
-export const useNameCheck = (name: string, current: string | undefined) =>
-  useQuery({
+const nameCheckOptions = (name: string) =>
+  queryOptions({
     queryKey: [...SHARING_KEY, 'name', name],
     queryFn: ({ signal }) => call(sharing.name.$get({ query: { name } }, { init: { signal } })),
+  });
+
+export const useNameCheck = (name: string, current: string | undefined) =>
+  useQuery({
+    ...nameCheckOptions(name),
     enabled: SHORT_NAME.test(name) && name !== current,
     staleTime: 10_000,
     retry: false,
   });
+
+/** Whether the name field's own check found `name` taken. Unknown counts as not, and setName checks again. */
+export const checkedTaken = (client: QueryClient, name: string) =>
+  client.getQueryData(nameCheckOptions(name).queryKey)?.available === false;
 
 const useSharingChange = <Body>(send: (body: Body) => Promise<SharingView>, failure?: string) => {
   const client = useQueryClient();

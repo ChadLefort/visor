@@ -59,7 +59,7 @@ it("says when the shell couldn't be read, so the backend runs with an earlier re
 
   expect(
     await screen.findByText(
-      "Visor couldn't read your shell environment (it took longer than 15 seconds), so the backend runs with the one Visor read at an earlier launch. Fix your shell profile, then restart the backend.",
+      "Visor couldn't read your shell environment because it took longer than 15 seconds, so the backend uses the one from an earlier launch. Fix your shell profile, then restart the backend.",
     ),
   ).toBeTruthy();
 

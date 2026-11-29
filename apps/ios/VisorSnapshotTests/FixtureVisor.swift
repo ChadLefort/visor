@@ -84,9 +84,20 @@ nonisolated final class FixtureVisor: URLProtocol, @unchecked Sendable {
     app.group.forget()
   }
 
+  /// The tests run inside the app, so whatever the simulator's Visor last saved (tab places, the
+  /// slide-out order, the shown instance, views' `@AppStorage`) goes first. `PlaceStore.shared`
+  /// read its defaults once already, so it's reset as well.
+  @MainActor
+  private static func forgetDefaults() throws {
+    UserDefaults.standard.removePersistentDomain(forName: try #require(Bundle.main.bundleIdentifier))
+    PlaceStore.shared.reset()
+  }
+
   @MainActor
   static func app() async throws -> AppModel {
     if let previous = activeApp { stop(previous) }
+
+    try forgetDefaults()
 
     let app = AppModel(showing: try client())
 
@@ -100,6 +111,8 @@ nonisolated final class FixtureVisor: URLProtocol, @unchecked Sendable {
   @MainActor
   static func idleApp() throws -> AppModel {
     if let previous = activeApp { stop(previous) }
+
+    try forgetDefaults()
 
     let app = AppModel(showing: try client())
 

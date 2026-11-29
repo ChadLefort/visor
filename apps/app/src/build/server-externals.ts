@@ -19,7 +19,6 @@ export const RESOURCE_PACKAGES = [
   // Starts Google's server through a supervisor script, and reads its signed release list, both
   // from beside its source.
   'pi-antigravity-acp-provider',
-  'typescript',
 ] as const;
 
 // Vite copies a package that ships TypeScript into the server build even when it's listed as

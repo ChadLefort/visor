@@ -63,7 +63,7 @@ export const SettingsDraft: FC<SettingsDraftProps> = ({
   };
 
   return (
-    <SettingsDraftContext value={{ props, submit }}>
+    <SettingsDraftContext value={{ props, submit, sharing: editor.sharing }}>
       <LeaveDialog navigation={navigation} saving={saving} dirty={unsaved} onLeave={stopTheme} />
       <SettingsNotices
         restartRequired={snapshot.restartRequired}
@@ -78,7 +78,11 @@ export const SettingsDraft: FC<SettingsDraftProps> = ({
           saving={saving}
           switching={editor.switching}
           dirty={dirty}
-          unsaved={unsavedNames(editedSettings(value, editor.baseline), editor.local.dirty)}
+          unsaved={unsavedNames(
+            editedSettings(value, editor.baseline),
+            editor.local.dirty,
+            editor.sharing.settingIds,
+          )}
           saved={saved}
           error={error}
           changedElsewhere={changedElsewhere}
@@ -146,10 +150,15 @@ const LABELS = new Map<string, string>([
   ['instances', 'Other instances'],
   ['instanceColor', 'Badge'],
   ['instanceIcon', 'Badge'],
+  ['instances.ownAddress', 'Own address'],
 ]);
 
-const unsavedNames = (edited: readonly SettingId[], editor: boolean) => {
-  const names = edited.map((id) => LABELS.get(id));
+const unsavedNames = (
+  edited: readonly SettingId[],
+  editor: boolean,
+  sharing: readonly string[],
+) => {
+  const names = [...edited, ...sharing].map((id) => LABELS.get(id));
 
   if (editor) names.push(LABELS.get('editor.preferred'));
 

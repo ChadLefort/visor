@@ -281,6 +281,105 @@ describe('Rex & Terminals terminal chat routes', () => {
     }
   });
 
+  test("streams a subagent's transcript, only to read, to the chat that asks for its agent", async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-chat-agents-'));
+    const cwd = join(home, 'repo');
+    const projectDir = join(home, '.claude', 'projects', encodePathSegment(cwd));
+    const agentsDir = join(projectDir, 'sess-main', 'subagents');
+    const line = (entry: object) => `${JSON.stringify(entry)}\n`;
+
+    await mkdir(agentsDir, { recursive: true });
+    await writeFile(
+      join(projectDir, 'sess-main.jsonl'),
+      line({ uuid: 'u1', type: 'user', cwd, message: { role: 'user', content: 'Fix the routes' } }),
+    );
+    await writeFile(
+      join(agentsDir, 'agent-a1.jsonl'),
+      line({
+        uuid: 's1',
+        type: 'user',
+        isSidechain: true,
+        agentId: 'a1',
+        message: { role: 'user', content: 'Find the routes' },
+      }) +
+        line({
+          uuid: 's2',
+          type: 'assistant',
+          isSidechain: true,
+          agentId: 'a1',
+          message: { role: 'assistant', content: [{ type: 'text', text: 'They live in server.' }] },
+        }),
+    );
+    await writeFile(
+      join(agentsDir, 'agent-a1.meta.json'),
+      JSON.stringify({ agentType: 'Explore', description: 'Find the routes' }),
+    );
+
+    try {
+      await using rex = await rexFixture({
+        processes: {
+          'block:00000000-0000-4000-8000-000000000002': {
+            cwd,
+            name: 'node',
+            argv0: 'node',
+            script: '/usr/local/bin/claude',
+          },
+        },
+      });
+
+      const app = mountRoutes(
+        '/api',
+        createRexRoutes(
+          createRexBridge(rex.socket),
+          hooks,
+          agents,
+          createTerminalChatService({ home: () => home, openFiles: async () => [], pollMs: 80 }),
+        ),
+      );
+
+      const chat = async (query: string) => {
+        const stream = await app.request(
+          `/api/rex/blocks/${rex.session}/${rex.block}/chat/events${query}`,
+        );
+
+        return (await readSnapshots(stream, 1))[0];
+      };
+
+      rex.report(rex.block, [{ state: 'blocked' }]);
+
+      const main = await chat('');
+
+      expect(main?.agentId).toBeNull();
+      expect(main?.status).toBe('blocked');
+      expect(main?.agents).toEqual([
+        {
+          id: 'a1',
+          name: 'Explore',
+          description: 'Find the routes',
+          state: 'running',
+        },
+      ]);
+
+      const agent = await chat('?agentId=a1');
+
+      expect(agent).toMatchObject({ sessionId: 'sess-main', agentId: 'a1', status: 'working' });
+      expect(agent?.promptId).toBeUndefined();
+      expect(agent?.messages.map(({ text }) => text)).toEqual([
+        'Find the routes',
+        'They live in server.',
+      ]);
+
+      // An agent the session no longer has leaves the chat on the session's own transcript.
+      expect((await chat('?agentId=gone'))?.agentId).toBeNull();
+      expect(
+        (await app.request(`/api/rex/blocks/${rex.session}/${rex.block}/chat/events?agentId=..`))
+          .status,
+      ).toBe(400);
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+
   test('exposes /api/terminals/:id/chat/events for Web login shells', async () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-term-chat-'));
     const cwd = join(home, 'proj');
@@ -342,8 +441,10 @@ describe('Rex & Terminals terminal chat routes', () => {
       );
 
       const bad = await app.request('/api/terminals/home/chat/events?sessionId=../../etc/passwd');
+      const badAgent = await app.request('/api/terminals/home/chat/events?agentId=../a1');
 
       expect(bad.status).toBe(400);
+      expect(badAgent.status).toBe(400);
 
       const streamRes = await app.request('/api/terminals/home/chat/events');
       const snapshots = await readSnapshots(streamRes, 1);

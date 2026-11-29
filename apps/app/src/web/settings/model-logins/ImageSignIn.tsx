@@ -69,8 +69,8 @@ export const ImageSignIn: FC = () => {
     <fieldset className="settings-section" data-setting-id="models.images">
       <legend>Image generation</legend>
       <p className="settings-section-description">
-        Lets agents make images with your ChatGPT subscription when you ask, using its image quota.
-        This is separate from signing in to OpenAI for models.
+        Lets agents make images on request with your ChatGPT subscription&apos;s image quota.
+        Separate from your OpenAI model sign-in.
       </p>
       {provider ? (
         <ul className="setup-providers image-sign-in">

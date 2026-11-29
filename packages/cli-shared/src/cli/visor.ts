@@ -9,7 +9,7 @@ import type { AppDefinition } from '../app/definition';
 import type { EnvCheckGroup } from '../features/env-tools/env-files';
 import { type CliProviders, selectProvider } from '../managed/client';
 import type { CliConfig } from '../types/config';
-import { runDurableCli } from '../utils/durable-cli';
+import { forwardedCommand } from './forwarded';
 import type { CommandContext } from './program';
 
 /**
@@ -63,6 +63,7 @@ const cliCapabilities = <Config extends CliConfig>(
 export const runVisor = async <Config extends CliConfig>(cli: VisorCli<Config>) => {
   const args = process.argv.slice(2);
   const [command = ''] = args;
+  const forwarded = forwardedCommand(command);
 
   // Machine interfaces for Visor keep their own argument handling and JSON output.
   if (command === 'capabilities' && args.length === 1) {
@@ -71,14 +72,8 @@ export const runVisor = async <Config extends CliConfig>(cli: VisorCli<Config>) 
     const { runManaged } = await import('../managed/cli');
 
     process.exitCode = await runManaged(selectProvider(cli.providers), args.slice(1));
-  } else if (command === 'durable') {
-    process.exitCode = await runDurableCli(args.slice(1));
-  } else if (command === 'mcp') {
-    const { runMcp } = await import('../features/mcp/cli');
-
-    process.exitCode = await runMcp(args.slice(1));
-  } else if (command === 'auth') {
-    process.exitCode = await runDurableCli(['auth', ...args.slice(1)]);
+  } else if (forwarded) {
+    process.exitCode = await forwarded.run(args.slice(1));
   } else if (command === 'deploy-json' && cli.deployJson) {
     process.exitCode = await cli.deployJson();
   } else if (args.includes('--ai-usage-json')) {

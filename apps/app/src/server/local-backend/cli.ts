@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { DEFAULT_MCP_TIER, MCP_TIER_INFO } from '@visor/shared/agent-mcp';
 import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
+import { docsUrl } from '@visor/shared/site';
 import { MCP_TIERS } from '@visor/shared/tool-catalog';
 
 import { sharedProfilePaths } from '~/server/database/profile-paths';
@@ -17,7 +18,7 @@ import { type BackendClient, connectBackend } from './control';
 import { ensureBackend } from './launch';
 import { runMcpCommand } from './mcp-cli';
 
-const INSTANCES_DOCS_URL = 'https://visor.chadlefort.com/docs/settings/instances/';
+const INSTANCES_DOCS_URL = docsUrl('settings/instances/');
 
 const backendHelp = `Visor backend
 

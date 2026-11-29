@@ -26,18 +26,12 @@ const devicesText = ({ devices, forward }: PushSettingsView) => {
   return 'No devices yet.';
 };
 
-// What leaves this machine is said in full, since the relay's operator and Apple can read it.
-const RELAY_SEES =
-  'The relay and Apple get your device token and the words of each notification: chat and ticket titles, questions and their options, and the command or file an agent is waiting on. Visor masks what looks like a token, key or password first. The relay logs and stores nothing.';
-
 const iphoneDescription = (data: PushSettingsView | undefined) => {
-  if (data && !data.relayUrl)
-    return 'Disabled on this server because no push relay URL is configured.';
+  if (data && !data.relayUrl) return 'Off on this server because it has no push relay URL.';
 
-  if (data?.forward)
-    return `Managed on ${host(data.forward)}. Turn this on in Settings there so forwarded alerts reach your iPhone through Visor's Cloudflare Worker relay. ${RELAY_SEES}`;
+  if (data?.forward) return `Managed on ${host(data.forward)}. Turn it on there.`;
 
-  return `Send alerts and Live Activities to the Visor iPhone app through Visor's Cloudflare Worker relay, so Apple can deliver them. ${RELAY_SEES}`;
+  return "Sends alerts and Live Activities to your iPhone through Visor's Cloudflare Worker relay and Apple. Alerts are encrypted for your phone, but the relay and Apple can read what a Live Activity shows: chat and ticket titles and run progress. The relay stores nothing, and Visor first hides what looks like a password, key or token.";
 };
 
 const SystemAlertsSwitch: FC = () => {

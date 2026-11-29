@@ -22,7 +22,7 @@ const Heading = () => {
     snapshotKey(key),
     snapshot,
     'messages',
-    { event: SSE_EVENTS.controlChanged, key: controlledTabsKey(key) },
+    [{ event: SSE_EVENTS.controlChanged, key: controlledTabsKey(key) }],
   );
 
   return <ConnectedTab conversationKey={key} />;

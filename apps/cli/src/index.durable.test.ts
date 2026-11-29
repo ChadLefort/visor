@@ -45,12 +45,16 @@ const run = async (entry: string, args: string[]) => {
 };
 
 describe.each(entries)('$entry', ({ entry }) => {
-  it('lists durable commands in the main help', async () => {
+  it('lists the commands it hands to the backend and MCP in the main help', async () => {
     const result = await run(entry, ['--help']);
 
     expect(result.code).toBe(0);
-    expect(result.stdout).toContain('visor durable <command>');
-    expect(result.stdout).toContain('visor durable --help');
+
+    const help = Bun.stripANSI(result.stdout);
+
+    for (const name of ['durable', 'auth', 'mcp'])
+      expect(help).toMatch(new RegExp(`^\\s+${name}\\s+\\S.*visor ${name} --help`, 'm'));
+
     expect(await readdir(home)).not.toContain('.config');
   });
 

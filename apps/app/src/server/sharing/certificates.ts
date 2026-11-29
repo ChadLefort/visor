@@ -218,6 +218,7 @@ export const createCertificates = (
     /** Signs another linked instance's certificate with this instance's own authority. */
     sign: (publicKey: Uint8Array, hostname: string) =>
       serial(() => signMember(store, publicKey, hostname)),
+    take: (group: Parameters<typeof adoptGroup>[1]) => serial(() => adoptGroup(store, group)),
     adopt: async (group: Parameters<typeof adoptGroup>[1]) => {
       await serial(() => adoptGroup(store, group));
       await restart();

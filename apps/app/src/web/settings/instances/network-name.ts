@@ -1,10 +1,9 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { SHORT_NAME } from '@visor/shared/network-names';
 import type { SharingView } from '@visor/shared/sharing';
-import { toast } from '@visor/ui/toast';
-import { useState } from 'react';
 
-import { useNameCheck, useSetNetworkName } from './sharing-hooks';
+import type { SharingDraft } from './sharing-draft';
+import { useNameCheck } from './sharing-hooks';
 
 const NAME_WAIT = 400;
 
@@ -16,13 +15,11 @@ export type NameStatus =
   | { kind: 'taken'; suggestion?: string };
 
 /**
- * The network name as the owner edits it: checked on the network once they pause typing, and saved
- * only when it's free. A taken one stays a draft.
+ * The network name as the owner edits it: checked on the network once they pause typing, and kept
+ * in the Settings draft until Save.
  */
-export const useNetworkName = (view: SharingView) => {
-  const [draft, setDraft] = useState<string>();
-  const rename = useSetNetworkName();
-  const name = draft ?? view.name;
+export const useNetworkName = (view: SharingView, draft: SharingDraft) => {
+  const name = draft.edits.name ?? view.name;
   const [settled] = useDebouncedValue(name, { wait: NAME_WAIT });
   const check = useNameCheck(settled, view.name);
 
@@ -40,29 +37,12 @@ export const useNetworkName = (view: SharingView) => {
     return { kind: 'taken', ...(suggestion ? { suggestion } : {}) };
   })();
 
-  const save = (next: string) => {
-    setDraft(next);
-
-    if (next === view.name || !SHORT_NAME.test(next)) return;
-
-    rename.mutate(
-      { name: next },
-      {
-        onSuccess: () => setDraft(undefined),
-        onError: (error) => toast.error(`Couldn't change the network name`, { error }),
-      },
-    );
-  };
-
   return {
     name,
     editing: name !== view.name,
     status,
-    pending: rename.isPending,
-    type: (value: string) => setDraft(value.toLowerCase()),
-    /** Saves what's typed if the network said it's free. */
-    commit: () => (status.kind === 'available' ? save(name) : setDraft(name)),
-    /** Saves the free name the check offered. */
-    use: save,
+    type: (value: string) => draft.change('name', value.toLowerCase(), view.name),
+    /** Takes the free name the check offered. */
+    use: (suggestion: string) => draft.change('name', suggestion, view.name),
   };
 };

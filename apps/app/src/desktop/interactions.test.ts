@@ -9,6 +9,12 @@ const origin = 'http://127.0.0.1:54231';
 const token = 'isolated-window-token';
 const tokens = { home: token, switching: 'other-instance-token' };
 
+// Every bridge asks, as it installs, for the instances the window lists now, with its page's token.
+const askedForInstances = (messages: unknown[], sender = token) =>
+  expect(messages.splice(0)).toEqual([
+    { token: sender, kind: 'instances-request', payload: undefined },
+  ]);
+
 const notification = {
   id: 'PROJ-123:approval:Implement:2',
   title: 'Approval required',
@@ -88,7 +94,7 @@ test('the Mac permission bridge returns action results and read-only notificatio
     }),
     { window, location: { origin }, self: { origin }, setTimeout, clearTimeout },
   );
-  expect(messages).toEqual([]);
+  askedForInstances(messages);
 
   const action = window.visorDesktop!.macPermission!({ action: 'reveal' });
 
@@ -224,8 +230,11 @@ test('the bridge installs only in the exact top-level origin and signs its messa
 
     if (pageOrigin !== origin || !topFrame) {
       expect(window.visorDesktop).toBeUndefined();
+      expect(messages).toEqual([]);
       continue;
     }
+
+    askedForInstances(messages);
 
     const targets: unknown[] = [];
     const bridge = window.visorDesktop;
@@ -271,6 +280,7 @@ test('another instance gets the bridge to switch back, but no notifications', as
       self: { origin: tower },
     },
   );
+  askedForInstances(messages, tokens.switching);
 
   const bridge = window.visorDesktop;
 
@@ -306,7 +316,7 @@ test('the host opens only listed instances', () => {
     tokens,
     isOwnedView: () => true,
     execute: () => {},
-    instances: [{ name: 'Tower', url: 'https://visor-tower.example.com' }],
+    instances: () => [{ name: 'Tower', url: 'https://visor-tower.example.com' }],
     adapter: { activate: () => {}, open: (url) => opened.push(url) },
   });
 
@@ -359,7 +369,7 @@ test('a Settings page goes along with only the setting it opens at, and nothing 
     tokens,
     isOwnedView: () => true,
     execute: () => {},
-    instances: [{ name: 'Tower', url: tower }],
+    instances: () => [{ name: 'Tower', url: tower }],
     adapter: { activate: () => {}, open: (url) => opened.push(url) },
   });
 
@@ -438,7 +448,7 @@ test('a notification clicked while another instance is shown comes home to its t
     tokens,
     isOwnedView: () => true,
     execute: (script) => scripts.push(script),
-    instances: [
+    instances: () => [
       { name: 'This Mac', url: origin },
       { name: 'Tower', url: tower },
     ],
@@ -466,7 +476,7 @@ test('a reminder clicked while another instance is shown comes home to its page'
     tokens,
     isOwnedView: () => true,
     execute: () => {},
-    instances: [
+    instances: () => [
       { name: 'This Mac', url: origin },
       { name: 'Tower', url: tower },
     ],
@@ -707,6 +717,7 @@ test("only this Mac's page can ask to restart or stop its backend", () => {
       self: { origin },
     },
   );
+  askedForInstances(messages);
   window.visorDesktop?.restartBackend?.();
   window.visorDesktop?.restartBackend?.({ confirm: false });
   window.visorDesktop?.stopBackend?.();
@@ -777,6 +788,7 @@ test('links to other sites go to the host, from a click or window.open, and Viso
       self: { origin },
     },
   );
+  askedForInstances(messages);
 
   const click = (href: string, button = 0) => {
     let prevented = false;
@@ -887,7 +899,7 @@ test("this Mac's place in the link reaches only the instance page that asked for
     tokens,
     isOwnedView: () => true,
     execute: (script) => runInContext(script, page),
-    instances: [{ name: 'Tower', url: tower }],
+    instances: () => [{ name: 'Tower', url: tower }],
     adapter: {
       activate: () => {},
       paneHost: async () => {
@@ -984,4 +996,141 @@ test("this Mac's answers reach only a page still at this Mac's origin", async ()
   await Bun.sleep(0);
 
   expect(heard).toEqual([{ origin, message: { kind: 'permission', permission: 'granted' } }]);
+});
+
+test("the page follows the instances the host lists now, and the host's own list decides every switch", async () => {
+  const tower = { name: 'Tower', url: 'https://tower.example.com:3443' };
+  const joined = { name: 'Mac M1', url: 'https://visor-m1.local:3141' };
+  const evil = { name: 'Evil', url: 'https://evil.invalid' };
+  let listed = [{ name: 'This Mac', url: origin }, tower];
+  const opened: string[] = [];
+  const pageOpened: unknown[] = [];
+  const heard: string[][] = [];
+
+  const window: Record<string, unknown> & { visorDesktop?: DesktopBrowserBridge } = {
+    open: (url: unknown) => pageOpened.push(url),
+  };
+
+  const page = createContext({
+    window,
+    URL,
+    location: { origin, href: `${origin}/` },
+    self: { origin },
+  });
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: (script) => runInContext(script, page),
+    instances: () => listed,
+    adapter: { activate: () => {}, open: (url) => opened.push(url) },
+  });
+
+  window.top = window;
+  window.__electrobunSendToHost = (message: unknown) => host.receive(message);
+  runInContext(
+    desktopInteractionPreload(
+      origin,
+      tokens,
+      { notifications: false, windowLook: false, frame: true },
+      [{ name: 'This Mac', url: origin }],
+    ),
+    page,
+  );
+
+  const bridge = window.visorDesktop;
+  const names = () => bridge?.instances.map((instance) => instance.name);
+
+  // The window had heard of Tower since it opened, so the page asked and was told.
+  expect(names()).toEqual(['This Mac', 'Tower']);
+  bridge?.onInstances?.((instances) => heard.push(instances.map((instance) => instance.name)));
+
+  listed = [...listed, joined];
+  host.instancesChanged();
+  expect(heard).toEqual([['This Mac', 'Tower', 'Mac M1']]);
+  expect(opened).toEqual([]);
+  // A link to the instance that joined loads in the window rather than the browser.
+  (window.open as (url: string) => unknown)(`${joined.url}/chat`);
+  expect(pageOpened).toEqual([`${joined.url}/chat`]);
+  bridge?.switchInstance(joined.url);
+  expect(opened).toEqual([`${joined.url}/`]);
+
+  // A page can hand itself any list, but only switches the host lists go anywhere.
+  (window.__durableDesktopReceive as (message: unknown) => void)({
+    kind: 'instances',
+    instances: [...listed, evil],
+  });
+  expect(names()).toContain('Evil');
+  bridge?.switchInstance(evil.url);
+  expect(opened).toEqual([`${joined.url}/`]);
+
+  // The instance the window shows leaves the group, so the window comes home, and switching back
+  // to it does nothing.
+  listed = listed.filter((instance) => instance !== joined);
+  host.instancesChanged();
+  expect(names()).toEqual(['This Mac', 'Tower']);
+  expect(opened).toEqual([`${joined.url}/`, `${origin}/`]);
+  host.receive({ token, kind: 'switch', payload: joined.url });
+  expect(opened).toHaveLength(2);
+
+  // Another leaving while the window is home stays home.
+  listed = listed.filter((instance) => instance !== tower);
+  host.instancesChanged();
+  expect(opened).toHaveLength(2);
+});
+
+test("a switch to an instance the window's preload doesn't bridge tells the owner and loads nothing", () => {
+  const tower = { name: 'Tower', url: 'https://tower.example.com:3443' };
+  const joined = { name: 'Mac M1', url: 'https://visor-m1.local:3141' };
+  const opened: string[] = [];
+  const unbridged: unknown[] = [];
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: () => {},
+    instances: () => [{ name: 'This Mac', url: origin }, tower, joined],
+    bridges: (url) => url !== joined.url,
+    adapter: {
+      activate: () => {},
+      open: (url) => opened.push(url),
+      unbridged: (instance) => unbridged.push(instance),
+    },
+  });
+
+  host.receive({ token, kind: 'switch', payload: joined.url });
+  host.switchTo(joined.url);
+  host.receive({ token, kind: 'switch', payload: tower.url });
+
+  expect(opened).toEqual([`${tower.url}/`]);
+  expect(unbridged).toEqual([joined, joined]);
+});
+
+test('the window comes home from an instance it reached by navigating, not only by a switch', () => {
+  const tower = { name: 'Tower', url: 'https://tower.example.com:3443' };
+  let listed = [{ name: 'This Mac', url: origin }, tower];
+  const opened: string[] = [];
+
+  const host = createDesktopInteractions({
+    origin,
+    tokens,
+    isOwnedView: () => true,
+    execute: () => {},
+    instances: () => listed,
+    adapter: { activate: () => {}, open: (url) => opened.push(url) },
+  });
+
+  host.navigated(`${tower.url}/chat/abc`);
+  listed = [{ name: 'This Mac', url: origin }];
+  host.instancesChanged();
+  expect(opened).toEqual([`${origin}/`]);
+
+  // Back home, or on a page that names no instance, like the launch page, it stays.
+  listed = [{ name: 'This Mac', url: origin }, tower];
+  host.navigated('about:blank');
+  listed = [{ name: 'This Mac', url: origin }];
+  host.instancesChanged();
+  expect(opened).toHaveLength(1);
 });

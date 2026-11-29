@@ -1,4 +1,6 @@
 ---
+import { SITE_ORIGIN } from '@visor/shared/site';
+
 import { GITHUB } from '../links';
 import { websiteLd } from '../seo/seo';
 import SitePage from '../static/SitePage.astro';
@@ -113,7 +115,7 @@ const description =
       <p>
         Apple requires every push request to carry a signature from the app publisher's APNs key.
         When you opt in, your Visor server sends alerts and Live Activity updates through our
-        stateless Cloudflare Worker relay at{' '}<code>visor.chadlefort.com/push</code>. The relay
+        stateless Cloudflare Worker relay at{' '}<code>{new URL(SITE_ORIGIN).host}/push</code>. The relay
         signs each request with Apple's key and forwards it to Apple Push Notification service at
         {' '}<code>api.push.apple.com</code>, or{' '}<code>api.sandbox.push.apple.com</code>{' '}for
         development builds of the app.

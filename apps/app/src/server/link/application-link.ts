@@ -74,6 +74,17 @@ const appFields = (input: ApplicationLinkInput): Partial<Record<Field, FieldStor
         await input.settings.appearance.update(() => appearance);
       },
     },
+    showThinking: {
+      read: async () => ((await input.settings.read()).settings.showThinking ? true : undefined),
+      write: async (value) => {
+        const saved = await input.settings.read();
+
+        await input.settings.update({
+          revision: saved.revision,
+          settings: { ...saved.settings, showThinking: value === true || undefined },
+        });
+      },
+    },
     // The Mac app reads it when its window opens.
     windowLook: {
       read: async () => unlessDefault(await readWindowLook(input.folder), DEFAULT_WINDOW_LOOK),
@@ -122,7 +133,7 @@ export const linkIdentity = (settings: Identity) => ({
  * address the group knows it by, and the group's authority to take a certificate from.
  */
 export const linkForSharing = (
-  link: Pick<LinkService, 'view' | 'groupAuthority' | 'askCertificate' | 'memberHost'>,
+  link: Pick<LinkService, 'view' | 'groupAuthority' | 'askCertificate' | 'memberHost' | 'trade'>,
 ) => ({
   linked: () => link.view().linked,
   members: () => {
@@ -138,6 +149,7 @@ export const linkForSharing = (
   groupAuthority: () => link.groupAuthority(),
   memberHost: (url: string) => link.memberHost(url),
   ask: (holder: string, body: unknown) => link.askCertificate(holder, body),
+  tellGroup: () => link.trade(),
 });
 
 /**

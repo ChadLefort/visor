@@ -477,3 +477,65 @@ describe('opencodeAdapter', () => {
     }
   });
 });
+
+describe('OpenCode subagents', () => {
+  test("lists a session's child sessions as its subagents, working until a reply ends the turn", async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-opencode-agents-'));
+
+    try {
+      const { db } = await createOpenCodeDb(home);
+
+      const session = (id: string, parent: string | null, title: string, created: number) =>
+        db.run(
+          'INSERT INTO session (id, parent_id, directory, title, time_created, time_updated, time_archived) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          [id, parent, '/work/visor', title, created, created + 100, null],
+        );
+
+      const message = (id: string, sessionId: string, created: number, data: object) =>
+        db.run('INSERT INTO message (id, session_id, time_created, data) VALUES (?, ?, ?, ?)', [
+          id,
+          sessionId,
+          created,
+          JSON.stringify(data),
+        ]);
+
+      try {
+        session('ses_main', null, 'Fix the build', 1000);
+        session('ses_explore', 'ses_main', 'Find the failing test (@explore subagent)', 1100);
+        session('ses_review', 'ses_main', 'Review the fix (@reviewer subagent)', 1200);
+        session('ses_other', 'ses_elsewhere', 'Not this one (@explore subagent)', 1300);
+        message('m1', 'ses_explore', 1110, { role: 'user', agent: 'explore' });
+        message('m2', 'ses_explore', 1120, {
+          role: 'assistant',
+          agent: 'explore',
+          finish: 'stop',
+          time: { created: 1120, completed: 1150 },
+        });
+        message('m3', 'ses_review', 1210, { role: 'user', agent: 'reviewer' });
+        message('m4', 'ses_review', 1220, {
+          role: 'assistant',
+          agent: 'reviewer',
+          finish: 'tool-calls',
+          time: { created: 1220, completed: 1230 },
+        });
+      } finally {
+        db.close();
+      }
+
+      const [main] = await opencodeAdapter.discover('/work/visor', home);
+      const listing = main ? await opencodeAdapter.subagents?.(main, home) : undefined;
+
+      expect(main?.id).toBe('ses_main');
+      expect(
+        listing?.agents
+          .map(({ id, name, description, state }) => ({ id, name, description, state }))
+          .toSorted((a, b) => a.id.localeCompare(b.id)),
+      ).toEqual([
+        { id: 'ses_explore', name: 'explore', description: 'Find the failing test', state: 'done' },
+        { id: 'ses_review', name: 'reviewer', description: 'Review the fix', state: 'running' },
+      ]);
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+});

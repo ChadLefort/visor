@@ -9,8 +9,9 @@
 import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
-import { GITHUB, SITE } from '../apps/site/src/links';
+import { GITHUB } from '../apps/site/src/links';
 import { APP_NAME, BUNDLE_ID, MAC_APP } from '../packages/shared/src/desktop-runtime';
+import { SITE_ORIGIN } from '../packages/shared/src/site';
 import { ROOT } from './repo';
 
 // The DMG the Release workflow publishes for `version`.
@@ -28,7 +29,7 @@ export const visorCask = ({ version, sha256 }: { version: string; sha256: string
   url "${GITHUB}/releases/download/v#{version}/${dmg('#{version}')}"
   name "${APP_NAME}"
   desc "Local development dashboard that works tickets with coding agents"
-  homepage "${SITE}/"
+  homepage "${SITE_ORIGIN}/"
 
   livecheck do
     url :url

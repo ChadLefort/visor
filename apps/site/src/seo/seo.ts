@@ -1,11 +1,13 @@
-import { DOCS, GITHUB, LATEST_RELEASE, SITE, TOUR } from '../links';
+import { docsUrl, SITE_ORIGIN } from '@visor/shared/site';
+
+import { GITHUB, LATEST_RELEASE, TOUR } from '../links';
 
 /** The landing page's title, which link previews and search results show. */
 export const TITLE = 'Visor: your local development agent';
 
 /** The picture a link preview shows, drawn by `@visor/brand`. */
 export const SHARE_IMAGE = {
-  url: `${SITE}/share-card.png`,
+  url: `${SITE_ORIGIN}/share-card.png`,
   type: 'image/png',
   width: 1200,
   height: 630,
@@ -16,7 +18,7 @@ export const SHARE_IMAGE = {
 export const ROBOTS = 'index, follow, max-image-preview:large';
 
 /** A page's own address, whatever host served it. */
-export const canonical = (pathname: string) => new URL(pathname, SITE).toString();
+export const canonical = (pathname: string) => new URL(pathname, SITE_ORIGIN).toString();
 
 // The same person the owner's own site describes, so search engines join the two.
 const AUTHOR = {
@@ -26,7 +28,7 @@ const AUTHOR = {
   url: 'https://chadlefort.com',
 } as const;
 
-const APP = `${SITE}/#visor`;
+const APP = `${SITE_ORIGIN}/#visor`;
 
 /** Visor as software: what it is, what it runs on and where to get it. */
 export const softwareLd = (description: string) => ({
@@ -35,14 +37,14 @@ export const softwareLd = (description: string) => ({
   '@id': APP,
   name: 'Visor',
   description,
-  url: SITE,
+  url: SITE_ORIGIN,
   image: SHARE_IMAGE.url,
   applicationCategory: 'DeveloperApplication',
   operatingSystem: 'macOS, Linux',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   license: `${GITHUB}/blob/main/LICENSE`,
   downloadUrl: LATEST_RELEASE,
-  softwareHelp: DOCS,
+  softwareHelp: docsUrl(''),
   author: AUTHOR,
   sameAs: [GITHUB, TOUR],
 });
@@ -52,7 +54,7 @@ export const websiteLd = () => ({
   '@context': 'https://schema.org',
   '@type': 'WebSite',
   name: 'Visor',
-  url: SITE,
+  url: SITE_ORIGIN,
   inLanguage: 'en',
   author: AUTHOR,
 });
@@ -66,7 +68,7 @@ export const articleLd = (page: { title: string; description?: string; pathname:
   url: canonical(page.pathname),
   image: SHARE_IMAGE.url,
   inLanguage: 'en',
-  isPartOf: { '@type': 'WebSite', name: 'Visor docs', url: DOCS },
+  isPartOf: { '@type': 'WebSite', name: 'Visor docs', url: docsUrl('') },
   about: { '@id': APP },
   author: AUTHOR,
 });

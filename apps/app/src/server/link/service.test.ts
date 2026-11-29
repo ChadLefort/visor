@@ -168,6 +168,7 @@ const network = () => {
           keybindings: store('keybindings'),
           password: store('password'),
           appearance: store('appearance'),
+          showThinking: store('showThinking'),
           ...profile,
         },
         backendRestart: {
@@ -453,6 +454,20 @@ test('sidebar density follows appearance between linked instances in both direct
   await imac.tick();
   await tower.tick();
   expect(macbook.values.appearance).toEqual(imac.values.appearance);
+});
+
+test('Show thinking follows between linked instances, and turning it off there turns it off here', async () => {
+  const { tower, macbook, imac } = await linkedTrio();
+
+  macbook.values.showThinking = true;
+  await macbook.tick();
+  await tower.tick();
+  expect([tower.values.showThinking, imac.values.showThinking]).toEqual([true, true]);
+
+  imac.values.showThinking = undefined;
+  await imac.tick();
+  await tower.tick();
+  expect([tower.values.showThinking, macbook.values.showThinking]).toEqual([undefined, undefined]);
 });
 
 test('sidebar widths follow appearance through the leader and the newest edit wins', async () => {
@@ -1020,6 +1035,18 @@ test('a member behind another address registers one .local name, first come, and
 
   expect(tower.service.memberHost(macbookUrl)).toBe('visor-macbook.local');
   expect(tower.service.memberHost(imacUrl)).toBeUndefined();
+});
+
+test('a member that trades now tells the leader its new .local name at once', async () => {
+  const { tower, macbook } = await linkedTrio();
+
+  macbook.host = 'visor-macbook.local';
+  await macbook.service.trade();
+  expect(tower.service.memberHost(macbookUrl)).toBe('visor-macbook.local');
+
+  macbook.host = 'visor-studio.local';
+  await macbook.service.trade();
+  expect(tower.service.memberHost(macbookUrl)).toBe('visor-studio.local');
 });
 
 test("no member names itself the holder of the group's authority, or swaps it", async () => {

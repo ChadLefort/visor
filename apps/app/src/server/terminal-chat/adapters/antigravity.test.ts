@@ -546,3 +546,77 @@ describe('Antigravity error steps and live settings model', () => {
     }
   });
 });
+
+describe('Antigravity subagents', () => {
+  test("lists the conversations a session started as its subagents, from Antigravity's summaries", async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-agy-agents-'));
+
+    try {
+      const agyDir = join(home, '.gemini', 'antigravity-cli');
+
+      const conversation = async (id: string, prompt: string) => {
+        const logs = join(agyDir, 'brain', id, '.system_generated', 'logs');
+
+        await mkdir(logs, { recursive: true });
+        await writeFile(
+          join(logs, 'transcript.jsonl'),
+          jsonl({ type: 'USER_INPUT', content: prompt, cwd: '/work/visor' }),
+        );
+      };
+
+      await conversation('main', 'Audit the auth changes');
+      await conversation('child-research', 'Read the OIDC routes and list what they check');
+      await conversation('child-self', 'Fix the failing test');
+
+      const db = new Database(join(agyDir, 'conversation_summaries.db'));
+
+      try {
+        db.run(
+          'CREATE TABLE conversation_summaries (conversation_id text, title text, workspace_uris text, status text, agent_name text, parent_conversation_id text, nesting_depth integer, killed numeric)',
+        );
+
+        const row = db.prepare(
+          'INSERT INTO conversation_summaries VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        );
+
+        const workspace = JSON.stringify(['file:///work/visor']);
+
+        row.run('main', 'Auth audit', workspace, 'CASCADE_RUN_STATUS_RUNNING', 'self', '', 0, 0);
+        row.run(
+          'child-research',
+          '',
+          workspace,
+          'CASCADE_RUN_STATUS_IDLE',
+          'research',
+          'main',
+          1,
+          0,
+        );
+        row.run('child-self', '', workspace, 'CASCADE_RUN_STATUS_BUSY', 'self', 'main', 1, 0);
+      } finally {
+        db.close();
+      }
+
+      const sessions = await antigravityAdapter.discover('/work/visor', home);
+      const main = sessions.find(({ id }) => id === 'main');
+      const listing = main ? await antigravityAdapter.subagents?.(main, home) : undefined;
+
+      expect(sessions.map(({ id }) => id)).toEqual(['main']);
+      expect(
+        listing?.agents
+          .map(({ id, name, description, state }) => ({ id, name, description, state }))
+          .toSorted((a, b) => a.id.localeCompare(b.id)),
+      ).toEqual([
+        {
+          id: 'child-research',
+          name: 'research',
+          description: 'Read the OIDC routes and list what they check',
+          state: 'done',
+        },
+        { id: 'child-self', name: 'self', description: 'Fix the failing test', state: 'running' },
+      ]);
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+});

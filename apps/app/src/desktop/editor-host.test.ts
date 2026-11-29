@@ -20,7 +20,7 @@ test('editor bridge rejects forged tokens, unlisted origins and home/remote toke
 
   const receive = createEditorHost({
     home,
-    origins: [away],
+    origins: () => [away],
     tokens,
     isOwnedView: () => owned,
     execute: (script) => scripts.push(script),
@@ -73,7 +73,7 @@ test('both trusted instance pages share one native preference store; saves seria
 
   const receive = createEditorHost({
     home,
-    origins: [away],
+    origins: () => [away],
     tokens,
     isOwnedView: () => true,
     execute: (script) =>

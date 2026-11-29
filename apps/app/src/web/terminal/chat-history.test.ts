@@ -3,8 +3,17 @@ import { expect, it } from 'bun:test';
 import { earlierChatLimit, joinChatHistory } from './chat-history';
 import fixtures from './chat-history.fixtures.json';
 
-const history = ({ sessionId, ids }: { sessionId: string | null; ids: string[] }) => ({
+const history = ({
   sessionId,
+  agentId = null,
+  ids,
+}: {
+  sessionId: string | null;
+  agentId?: string | null;
+  ids: string[];
+}) => ({
+  sessionId,
+  agentId,
   messages: ids.map((id) => ({ id, role: 'assistant' as const, text: id })),
 });
 

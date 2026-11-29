@@ -1,4 +1,5 @@
 import { IMAGE_LOGIN, type ModelLoginState, type ModelProvider } from '@visor/shared/setup';
+import { docsUrl } from '@visor/shared/site';
 import { Button, IconButton, Modal } from '@visor/ui/controls';
 import { PasswordField } from '@visor/ui/PasswordField';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
@@ -38,7 +39,7 @@ const COPY: Record<string, { tile: string; row: string; note?: string; docs?: st
   'claude-code': {
     tile: 'Your Claude plan',
     row: 'Claude plan',
-    docs: 'https://visor.chadlefort.com/docs/connect/models/#claude-through-claude-code',
+    docs: docsUrl('connect/models/#claude-through-claude-code'),
   },
   anthropic: {
     tile: 'Your Claude account',
@@ -51,7 +52,7 @@ const COPY: Record<string, { tile: string; row: string; note?: string; docs?: st
   antigravity: {
     tile: 'Your Google account, with its AI plan',
     row: 'Google AI plan',
-    docs: 'https://visor.chadlefort.com/docs/connect/models/#antigravity',
+    docs: docsUrl('connect/models/#antigravity'),
   },
   xai: { tile: 'SuperGrok or X Premium', row: 'xAI account' },
   openrouter: { tile: 'OpenRouter account', row: 'OpenRouter account' },

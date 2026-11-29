@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 
 import { isLoopbackHost } from './network';
+import { SITE_ORIGIN } from './site';
 
 export const OIDC_PRESET_IDS = [
   'authentik',
@@ -176,7 +177,7 @@ export const isIssuerUrlAllowed = (value: string) => {
  * Where an identity provider flow hands the iPhone app its sign-in claim: a universal link, which
  * iOS gives only to the app this domain names.
  */
-export const MOBILE_SSO_CALLBACK = { host: 'visor.chadlefort.com', path: '/app/sso' } as const;
+export const MOBILE_SSO_CALLBACK = { host: new URL(SITE_ORIGIN).host, path: '/app/sso' } as const;
 
 const MICROSOFT_MULTI_TENANT_SEGMENTS = new Set(['common', 'organizations', 'consumers']);
 

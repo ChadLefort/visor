@@ -8,6 +8,7 @@ import * as z from 'zod';
 
 import {
   type DesktopBridgeTokens,
+  desktopInstancesDelivery,
   desktopInteractionDelivery,
   desktopLookDelivery,
 } from './interaction-preload';
@@ -36,6 +37,8 @@ type NativeInteractionAdapter = {
   open?: (url: string) => void;
   /** Opens a link to another site in the default browser. */
   openExternal?: (url: string) => void;
+  /** Tells the owner the window can't show a listed instance whose page it doesn't bridge. */
+  unbridged?: (instance: DesktopInstance) => void;
   placeButtons?: (spot: DesktopFrameButtons) => void;
   setMenuKeys?: (keys: MenuKeys) => void;
   /** Sets the views the Go menu lists. */
@@ -61,7 +64,10 @@ type InteractionOptions = {
   adapter: NativeInteractionAdapter;
   execute: (script: string) => void;
   isOwnedView: () => boolean;
-  instances?: readonly DesktopInstance[];
+  /** The instances the window switches to, as it lists them now. */
+  instances?: () => readonly DesktopInstance[];
+  /** Whether the window's preload gives an origin's pages the bridge, as only the host decides. */
+  bridges?: (origin: string) => boolean;
 };
 
 type InteractionContext = {
@@ -72,9 +78,12 @@ type InteractionContext = {
   deliverTo: (origin: string, message: unknown) => void;
   /** Tells the page the window shows, whichever instance it is, how see-through to draw. */
   deliverLook: (look: WindowLook) => void;
-  instances: readonly DesktopInstance[];
-  /** Whether the window shows another instance, which can't take this Mac's messages. */
-  view: { away: boolean; home: string };
+  /** Tells that page the instances the window lists now. */
+  deliverInstances: () => void;
+  instances: () => readonly DesktopInstance[];
+  bridges: (origin: string) => boolean;
+  /** The instance the window shows; only this Mac's own, at home, takes this Mac's messages. */
+  view: { shown: string; home: string };
 };
 
 // The page names an instance by its address, with the page to open there when it has one.
@@ -85,7 +94,12 @@ const SwitchSchema = z.union([
 
 // Opens one of the owner's instances in the window; anything else the page names is ignored.
 const switchInstance = (
-  { adapter, instances, view }: Pick<InteractionContext, 'adapter' | 'instances' | 'view'>,
+  {
+    adapter,
+    instances,
+    bridges,
+    view,
+  }: Pick<InteractionContext, 'adapter' | 'instances' | 'bridges' | 'view'>,
   payload: unknown,
 ) => {
   const target = SwitchSchema.safeParse(payload);
@@ -93,13 +107,21 @@ const switchInstance = (
   if (!target.success) return;
 
   const { url, page = '' } = target.data;
+  const instance = instances().find((listed) => listed.url === url);
 
-  if (!instances.some((instance) => instance.url === url)) return;
+  if (!instance) return;
+
+  // Its page would load with no bridge, so no switcher back and no room for the window's buttons.
+  if (!bridges(url)) {
+    adapter.unbridged?.(instance);
+
+    return;
+  }
 
   const opens = isLinkedSignInPage(page) || isItemPage(page) ? page : (settingsPage(page) ?? '/');
 
   adapter.open?.(`${url}${opens}`);
-  view.away = url !== view.home;
+  view.shown = url;
 };
 
 // Saves a new see-through look and tells the page, taking only its opacity and blur.
@@ -192,7 +214,7 @@ const answerPaneHost = (
 
   const { id, origin } = payload;
 
-  if (origin === view.home || !instances.some((instance) => instance.url === origin)) return;
+  if (origin === view.home || !instances().some((instance) => instance.url === origin)) return;
 
   void (adapter.paneHost?.() ?? Promise.resolve(undefined))
     .catch(() => undefined)
@@ -202,11 +224,15 @@ const answerPaneHost = (
 };
 
 const handleInteraction = (context: InteractionContext, kind: unknown, payload: unknown) => {
-  const { adapter, tickets, deliver, deliverLook, instances, view } = context;
+  const { adapter, tickets, deliver, deliverLook, instances, bridges, view } = context;
 
   switch (kind) {
     case 'switch':
-      switchInstance({ adapter, instances, view }, payload);
+      switchInstance({ adapter, instances, bridges, view }, payload);
+
+      return;
+    case 'instances-request':
+      context.deliverInstances();
 
       return;
     case 'permission':
@@ -283,6 +309,7 @@ const allowedRequest = (detail: unknown, tokens: DesktopBridgeTokens) => {
     detail.token === tokens.switching &&
     [
       'switch',
+      'instances-request',
       'buttons',
       'menu-keys',
       'menu-views',
@@ -297,6 +324,14 @@ const allowedRequest = (detail: unknown, tokens: DesktopBridgeTokens) => {
   return { kind: detail.kind, payload: 'payload' in detail ? detail.payload : undefined };
 };
 
+const originOf = (url: unknown) => {
+  try {
+    return new URL(String(url)).origin;
+  } catch {
+    return undefined;
+  }
+};
+
 const homePage = (home: string, target: DesktopNavigationTarget) =>
   'ticket' in target
     ? `${home}/?open=${encodeURIComponent(target.ticket)}`
@@ -305,7 +340,10 @@ const homePage = (home: string, target: DesktopNavigationTarget) =>
 export const createDesktopInteractions = (options: InteractionOptions) => {
   const { adapter } = options;
   const tickets = new Map<string, DesktopNavigationTarget>();
-  const view = { away: false, home: new URL(options.origin).origin };
+  const home = new URL(options.origin).origin;
+  const view = { shown: home, home };
+  const instances = options.instances ?? (() => []);
+  const bridges = options.bridges ?? (() => true);
 
   const deliverTo = (origin: string, message: unknown) => {
     if (options.isOwnedView()) options.execute(desktopInteractionDelivery(origin, message));
@@ -317,13 +355,19 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
     if (options.isOwnedView()) options.execute(desktopLookDelivery(look));
   };
 
+  const deliverInstances = () => {
+    if (options.isOwnedView()) options.execute(desktopInstancesDelivery(instances()));
+  };
+
   const context = {
     adapter,
     tickets,
     deliver,
     deliverTo,
     deliverLook,
-    instances: options.instances ?? [],
+    deliverInstances,
+    instances,
+    bridges,
     view,
   };
 
@@ -342,9 +386,9 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
       adapter.activate();
 
       // Another instance in the window: come home, opening the ticket or page as it loads.
-      if (view.away && adapter.open) {
+      if (view.shown !== view.home && adapter.open) {
         adapter.open(homePage(view.home, target));
-        view.away = false;
+        view.shown = view.home;
 
         return;
       }
@@ -354,6 +398,27 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
     /** Shows another instance, or this Mac again, as the page's switcher would. */
     switchTo: (url: string) => {
       if (options.isOwnedView()) handleInteraction(context, 'switch', url);
+    },
+    /**
+     * Tells the page the instances listed now, and comes home from one that has left, whose page
+     * would otherwise keep its bridge.
+     */
+    instancesChanged: () => {
+      deliverInstances();
+
+      const left =
+        view.shown !== home && !instances().some((instance) => instance.url === view.shown);
+
+      if (!left || !adapter.open) return;
+
+      adapter.open(`${home}/`);
+      view.shown = home;
+    },
+    /** Follows what the window loaded, whether a switch, a link or the page itself took it there. */
+    navigated: (url: unknown) => {
+      const shown = originOf(url);
+
+      view.shown = shown && instances().some((instance) => instance.url === shown) ? shown : home;
     },
     clear: () => {
       for (const id of tickets.keys()) adapter.dismiss?.(id);

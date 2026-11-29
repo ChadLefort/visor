@@ -20,10 +20,12 @@
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
-.help-tip {
+.help-tip-popover {
   z-index: 150;
-  max-width: min(300px, calc(100vw - 24px));
-  padding: 10px 12px;
+}
+.help-tip {
+  max-width: min(440px, calc(100vw - 24px));
+  padding: 12px 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--panel-dark);
@@ -32,5 +34,26 @@
   font:
     14px/1.5 Roboto,
     sans-serif;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+.help-tip:focus-visible {
+  outline: none;
+}
+.help-tip code {
+  white-space: nowrap;
+}
+.help-tip .help-tip-path {
+  white-space: normal;
+}
+.help-tip a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.help-tip ol {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}
+.help-tip li + li {
+  margin-top: 4px;
 }

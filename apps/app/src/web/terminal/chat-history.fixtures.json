@@ -92,6 +92,35 @@
       "expected": ["b", "c", "d"]
     },
     {
+      "name": "starts over when the chat shows another agent of the session",
+      "shown": {
+        "sessionId": "s1",
+        "ids": ["a", "b", "c"]
+      },
+      "next": {
+        "sessionId": "s1",
+        "agentId": "agent-1",
+        "ids": ["b", "c", "d"]
+      },
+      "max": 1000,
+      "expected": ["b", "c", "d"]
+    },
+    {
+      "name": "keeps a subagent's messages a new one pushes out of the window",
+      "shown": {
+        "sessionId": "s1",
+        "agentId": "agent-1",
+        "ids": ["a", "b"]
+      },
+      "next": {
+        "sessionId": "s1",
+        "agentId": "agent-1",
+        "ids": ["b", "c"]
+      },
+      "max": 1000,
+      "expected": ["a", "b", "c"]
+    },
+    {
       "name": "starts over while the agent waits on a new session",
       "shown": {
         "sessionId": "s1",

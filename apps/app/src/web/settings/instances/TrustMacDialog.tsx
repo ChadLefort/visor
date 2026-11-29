@@ -34,7 +34,7 @@ export const TrustMacDialog: FC<TrustMacDialogProps> = ({ isOpen, onNotNow, onCo
     <Heading slot="title">Let this Mac trust Visor's certificates</Heading>
     <p>
       Visor makes its own certificates so phones and browsers reach this Mac over HTTPS without
-      warnings. Next, macOS asks for your password or Touch ID to add them to your keychain.
+      warnings. macOS asks for your password or Touch ID next.
     </p>
     <ul className="settings-trust-points">
       {POINTS.map(({ icon: Icon, title, detail }) => (

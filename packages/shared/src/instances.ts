@@ -62,6 +62,19 @@ export const InstanceSchema = z.strictObject({
 
 export type Instance = z.infer<typeof InstanceSchema>;
 
+/** What a switcher lists: this instance's name and badge as Settings gives them, and the others. */
+export const InstanceListSchema = z.object({
+  name: z.optional(InstanceNameSchema),
+  color: z.optional(InstanceColorSchema),
+  icon: z.optional(InstanceIconSchema),
+  instances: z.array(InstanceSchema).check(z.maxLength(MAX_INSTANCES)),
+});
+
+export type InstanceList = z.infer<typeof InstanceListSchema>;
+
+/** Sent on the dashboard's stream when the instance list changes, as one joins or leaves the group. */
+export const INSTANCES_EVENT = 'instances';
+
 export const InstanceStatusSchema = z.record(z.string(), z.boolean());
 
 export const InstanceOnlineSchema = z.object({ online: z.boolean() });

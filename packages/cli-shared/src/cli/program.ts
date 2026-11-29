@@ -27,6 +27,7 @@ import { type ArgsDef, type CommandDef, defineCommand, runMain, type SubCommands
 import { errorMessage } from '../utils/error-message';
 import { completionScript } from './completion';
 import { ConfigError, configErrorHint, editConfig } from './config';
+import { FORWARDED_COMMANDS } from './forwarded';
 import { formatDuration, loadHistory } from './history';
 import { fail, succeed } from './output';
 import { formatProcess, printStatus } from './status';
@@ -407,6 +408,18 @@ const commandContext = <Config extends CliConfig>(
   return context;
 };
 
+// The dispatcher runs these before citty parses anything; they're here for the help and completions.
+const forwardedCommands = () =>
+  Object.fromEntries(
+    Object.entries(FORWARDED_COMMANDS).map(([name, { description, run }]) => [
+      name,
+      defineCommand({
+        meta: { description: `${description} (see visor ${name} --help)` },
+        run: async ({ rawArgs }) => exitWith(await run(rawArgs)),
+      }),
+    ]),
+  );
+
 const allCommands = async <Config extends CliConfig>(options: VisorCli<Config>) => {
   // What a workspace maintains comes from the provider that manages it.
   const definition = {
@@ -419,6 +432,7 @@ const allCommands = async <Config extends CliConfig>(options: VisorCli<Config>) 
   const subCommands = named({
     ...(await options.commands?.(context)),
     ...sharedCommands(options, context),
+    ...forwardedCommands(),
   });
 
   return {
@@ -439,9 +453,7 @@ export const runProgram = async <Config extends CliConfig>(options: VisorCli<Con
     meta: {
       name: 'visor',
       version: options.version,
-      description:
-        // The backend CLI owns its commands, so only its help lists them.
-        'Visor development CLI\nVisor: visor durable <command> (see visor durable --help)\nMCP clients: visor mcp <command> (see visor mcp --help)',
+      description: 'Visor development CLI',
     },
     // citty answers `--version` without resolving these.
     subCommands: () => allCommands(options),

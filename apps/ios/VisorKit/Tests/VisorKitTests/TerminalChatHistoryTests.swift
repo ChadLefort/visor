@@ -5,6 +5,7 @@ import Testing
 
 private struct ChatWindow: Decodable, Sendable {
   let sessionId: String?
+  var agentId: String?
   let ids: [String]
 }
 
@@ -41,8 +42,9 @@ private func limits(first: Int = 60, step: Int = 60, max: Int) -> TerminalChatLi
 private func snapshot(_ window: ChatWindow, hasEarlier: Bool = false) throws -> TerminalChatSnapshot {
   let messages = window.ids.map { #"{"id":"\#($0)","role":"assistant","text":"\#($0)"}"# }.joined(separator: ",")
   let session = window.sessionId.map { #""sessionId":"\#($0)","# } ?? ""
+  let agent = window.agentId.map { #""agentId":"\#($0)","# } ?? ""
   let json = #"""
-    {"harness":"claude","mark":"claude-code","name":"Claude Code","interrupt":"escape",\#(session)
+    {"harness":"claude","mark":"claude-code","name":"Claude Code","interrupt":"escape",\#(session)\#(agent)
     "messages":[\#(messages)],"tools":[],"hasEarlier":\#(hasEarlier),"candidates":[],"state":"ready","revision":1}
     """#
 

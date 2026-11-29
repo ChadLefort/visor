@@ -1,4 +1,5 @@
-import { join } from 'node:path';
+import { readdir, readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 
 import { isRecord, type Raw, record, text } from '@visor/shared/json-shape';
 
@@ -13,9 +14,11 @@ import {
   normalizeCwd,
   parseJsonLines,
   readHeadLines,
+  sanitizeSessionId,
   toolResultMessage,
   trimTitle,
 } from '../normalize';
+import { assertSafeTranscriptFile, readBoundedTail } from '../safe-fs';
 import { claudeScreenQuestion } from './claude-screen';
 import {
   applyLiveSettings,
@@ -31,7 +34,14 @@ import {
   recordThinkingLevel,
   type TranscriptParseState,
 } from './shared';
-import type { ParsedTranscript, TranscriptAdapter, TranscriptEnrichContext } from './types';
+import type {
+  ParsedTranscript,
+  SubagentListing,
+  TranscriptAdapter,
+  TranscriptCandidate,
+  TranscriptEnrichContext,
+  TranscriptSubagent,
+} from './types';
 
 const claudeDir = (home: string) => join(home, '.claude');
 const claudeRoot = (home: string) => join(claudeDir(home), 'projects');
@@ -235,12 +245,17 @@ const handleClaudeSystem = (entry: Raw, id: string, state: TranscriptParseState)
   state.messages.push({ id: `${id}:error`, role: 'system', text: message, error: true });
 };
 
-export const parseClaudeTranscript = (raw: string, limit: number): ParsedTranscript => {
+export const parseClaudeTranscript = (
+  raw: string,
+  limit: number,
+  agentId?: string,
+): ParsedTranscript => {
   const state = createParseState();
   const entries = parseJsonLines(raw);
 
   entries.forEach((entry, index) => {
-    if (entry.isSidechain === true) return;
+    // A session's own transcript can hold its subagents' entries too, as sidechains.
+    if (agentId === undefined ? entry.isSidechain === true : entry.agentId !== agentId) return;
 
     const id = text(entry.uuid) || `claude-${index}`;
 
@@ -262,6 +277,82 @@ const enrichClaude = async (
     await readLiveSettings(claudeSettingsPath(context.home), jsonSettings('effortLevel')),
   );
 
+const readAgentMeta = metaByModification(async (metaPath: string) => {
+  const meta = record(JSON.parse(await readFile(metaPath, 'utf8')));
+
+  return {
+    type: text(meta.agentType).trim(),
+    description: trimTitle(text(meta.description)),
+    finished: meta.finished === true,
+  };
+});
+
+const INTERRUPTED = '[Request interrupted by user';
+
+// Claude Code marks a subagent finished when it ends on its own, but not one the owner stops, whose
+// transcript ends on the interruption instead.
+const endedByInterruption = metaByModification(async (filePath: string) => {
+  const last = parseJsonLines((await readBoundedTail(filePath, 4096)).text).at(-1);
+  const content = record(last?.message).content;
+
+  return (typeof content === 'string' ? content : extractTextBlocks(content)).startsWith(
+    INTERRUPTED,
+  );
+});
+
+// Claude Code keeps each subagent as `agent-<id>.jsonl`, with what it was asked in `agent-<id>.meta.json`,
+// in a folder named for the session beside the session's own transcript.
+const subagentFolder = (session: TranscriptCandidate) =>
+  join(dirname(session.filePath), session.id, 'subagents');
+
+const readSubagent = async (
+  root: string,
+  folder: string,
+  metaName: string,
+): Promise<TranscriptSubagent | undefined> => {
+  const id = sanitizeSessionId(metaName.slice('agent-'.length, -'.meta.json'.length));
+
+  if (!id) return undefined;
+
+  const [transcript, metaFile] = await Promise.all([
+    assertSafeTranscriptFile(root, join(folder, `agent-${id}.jsonl`)),
+    assertSafeTranscriptFile(root, join(folder, metaName)),
+  ]);
+
+  const meta = await readAgentMeta(metaFile.path, metaFile.mtimeMs);
+
+  const done = meta.finished || (await endedByInterruption(transcript.path, transcript.mtimeMs));
+
+  return {
+    id,
+    filePath: transcript.path,
+    name: meta.type || 'Subagent',
+    ...(meta.description ? { description: meta.description } : {}),
+    state: done ? 'done' : 'running',
+    ...(transcript.birthtimeMs > 0 ? { createdAt: transcript.birthtimeMs } : {}),
+    updatedAt: transcript.mtimeMs,
+  };
+};
+
+const listClaudeSubagents = async (
+  session: TranscriptCandidate,
+  home: string,
+): Promise<SubagentListing> => {
+  const folder = subagentFolder(session);
+  const names = await readdir(folder).catch((): string[] => []);
+
+  const agents = await Promise.all(
+    names
+      .filter((name) => name.startsWith('agent-') && name.endsWith('.meta.json'))
+      .map((name) => readSubagent(claudeRoot(home), folder, name).catch(() => undefined)),
+  );
+
+  return {
+    agents: agents.filter((agent): agent is TranscriptSubagent => agent !== undefined),
+    watchPaths: [folder],
+  };
+};
+
 export const claudeAdapter: TranscriptAdapter = {
   harness: 'claude',
   rootDir: claudeRoot,
@@ -270,4 +361,5 @@ export const claudeAdapter: TranscriptAdapter = {
   extraWatchPaths: (_sessionId, home) => [claudeSettingsPath(home)],
   enrich: enrichClaude,
   screenQuestion: claudeScreenQuestion,
+  subagents: listClaudeSubagents,
 };

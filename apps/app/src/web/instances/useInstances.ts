@@ -7,7 +7,7 @@ import { post, request } from '@visor/ui/api';
 import { useEffect } from 'react';
 
 import { useSettings } from '~/web/settings/useSettings';
-import { desktopBridge } from '~/web/shared/desktop-bridge';
+import { desktopBridge, useDesktopInstances } from '~/web/shared/desktop-bridge';
 
 import {
   askFrameToSwitch,
@@ -76,7 +76,7 @@ const listedChoices = (
 };
 
 export const useListedInstances = (): InstanceChoice[] => {
-  const desktop = desktopBridge()?.instances;
+  const desktop = useDesktopInstances();
   const settings = useSettings(!desktop);
   const listed = desktop ?? settings.data?.settings.instances ?? [];
 

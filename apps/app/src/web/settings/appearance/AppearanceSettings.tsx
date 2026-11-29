@@ -103,8 +103,8 @@ const ThinkingSwitch: FC<Pick<AppearanceSettingsProps, 'value' | 'disabled'>> = 
       <span className="settings-switch-label" data-setting-label>
         <strong>Show thinking</strong>
         <span>
-          Visor's chats show the model's thinking in faint text above its reply, where the provider
-          sends it. On every device and linked instance.
+          Shows the model's thinking in faint text above its reply when the provider sends it. On
+          every device and linked instance.
         </span>
       </span>
       <span className="switch-track" aria-hidden="true" />

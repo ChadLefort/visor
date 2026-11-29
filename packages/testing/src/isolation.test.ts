@@ -4,24 +4,26 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
-// oxlint-disable-next-line no-restricted-syntax -- The guard's own test names the real home to prove a child given it is refused; nothing is written there.
-import { tmpdir, userInfo } from 'node:os';
+import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import tls from 'node:tls';
 
-import { guardIsolation } from './isolation';
+import { forgetOwnerEnvironment, guardIsolation, realHome as ownerHome } from './isolation';
 
 // The preload installed the guard; this is the same one.
 const isolation = guardIsolation();
-const realHome = realpathSync(userInfo().homedir);
+// The guard's own test names the real home to prove what reaches it is refused; nothing is written there.
+const realHome = ownerHome();
 
 let folder = '';
 let realTools = '';
@@ -273,27 +275,101 @@ describe("the Playwright runner's home", () => {
   });
 });
 
-describe("the owner's own visor", () => {
-  // Where the owner's own visor and an outside build would be, as his shell may export them.
-  const ownerCli = {
+describe("the owner's environment", () => {
+  // What the owner's shell exports, made up: none of it may reach a test or what it starts.
+  const owner = {
+    REX_SERVER: 'unix:///owner/rex/server.sock',
+    REX_BLOCK: 'owner-pane',
+    HERDR_ENV: '1',
+    HERDR_PANE_ID: 'w1:p1',
+    SSH_AUTH_SOCK: '/owner/ssh/agent.sock',
+    DOCKER_HOST: 'unix:///owner/docker.sock',
+    GH_TOKEN: 'owner-token',
+    GITHUB_TOKEN: 'owner-token',
+    JIRA_API_TOKEN: 'owner-token',
+    FIRECRAWL_API_KEY: 'owner-key',
+    ANTHROPIC_API_KEY: 'owner-key',
+    CLAUDE_CODE_SESSION_ID: 'owner-session',
+    CODEX_HOME: '/owner/.codex',
+    PI_CACHE_RETENTION: 'long',
+    OPENCODE_CONFIG: '/owner/opencode.json',
+    AWS_PROFILE: 'owner',
+    KUBECONFIG: '/owner/.kube/config',
+    OTEL_EXPORTER_OTLP_ENDPOINT: 'https://owner.example',
     VISOR_CLI_PATH: '/owner/bin/visor',
-    VISOR_CLI_ENTRY: '/owner/src/index.ts',
-    VISOR_CLI_OUT: '/owner/bin/visor',
+    VISOR_LOG_LEVEL: 'debug',
   };
 
-  test('is unset in a test process the preload starts, and in its children', () => {
+  const ownerBin = () => join(realHome, '.local/bin');
+
+  /** Each name of the owner's that a list of `NAME=value` lines still has. */
+  const leaked = (lines: string[]) =>
+    Object.keys(owner).filter((name) => lines.some((line) => line.startsWith(`${name}=`)));
+
+  const pathOf = (lines: string[]) =>
+    (lines.find((line) => line.startsWith('PATH='))?.slice(5) ?? '').split(delimiter);
+
+  test('keeps what a run needs and unsets the rest', () => {
+    const env: Record<string, string | undefined> = {
+      ...owner,
+      PATH: `${ownerBin()}${delimiter}/usr/bin${delimiter}/bin`,
+      TZ: 'UTC',
+      LC_ALL: 'C',
+      CI: '1',
+      SETTINGS_SCREENSHOT_DIR: '/screens',
+    };
+
+    forgetOwnerEnvironment(env);
+
+    const { PATH, ...rest } = env;
+
+    expect(rest).toEqual({ TZ: 'UTC', LC_ALL: 'C', CI: '1', SETTINGS_SCREENSHOT_DIR: '/screens' });
+    expect(PATH?.split(delimiter)).toEqual(expect.arrayContaining(['/usr/bin', '/bin']));
+    expect(PATH?.split(delimiter)).not.toContain(ownerBin());
+    expect(Bun.which('bun', { PATH })).toBe(process.execPath);
+  });
+
+  // As the demo does, inheriting them from the Playwright runner.
+  test('keeps refusing stand-ins already first on PATH ahead of the rest', () => {
+    const refusing = join(folder, '.refusing-bin');
+    const env: Record<string, string | undefined> = { PATH: `${refusing}${delimiter}/usr/bin` };
+
+    forgetOwnerEnvironment(env);
+
+    expect(env.PATH?.split(delimiter)[0]).toBe(refusing);
+  });
+
+  test('is gone from a test process the preload starts, and from every child it starts', () => {
     const root = join(import.meta.dirname, '../../..');
 
     const result = Bun.spawnSync(
-      [process.execPath, 'test', './packages/testing/src/owner-cli.fixture.ts'],
-      { cwd: root, env: { ...process.env, ...ownerCli }, stdout: 'pipe', stderr: 'pipe' },
+      [process.execPath, 'test', './packages/testing/src/owner-environment.fixture.ts'],
+      {
+        cwd: root,
+        env: {
+          ...process.env,
+          ...owner,
+          PATH: `${ownerBin()}${delimiter}${process.env.PATH}`,
+        },
+        stdout: 'pipe',
+        stderr: 'pipe',
+      },
     );
 
     expect(result.stderr.toString()).toContain('1 pass');
-    expect(result.exitCode).toBe(0);
+
+    const said = /^environment: (.+)$/m.exec(result.stdout.toString())?.[1] ?? '{}';
+    const report = JSON.parse(said) as Record<string, string[]>;
+
+    expect(Object.keys(report)).toEqual(['process', 'spawn', 'childProcess', 'shell']);
+
+    for (const lines of Object.values(report)) {
+      expect(leaked(lines)).toEqual([]);
+      expect(pathOf(lines)).not.toContain(ownerBin());
+    }
   });
 
-  test('is unset in the Playwright runner and what it starts', () => {
+  test('is gone from the Playwright runner and what it starts', () => {
     const script = join(folder, 'owner-runner.ts');
     const isolation = JSON.stringify(join(import.meta.dirname, 'isolation.ts'));
 
@@ -302,11 +378,9 @@ describe("the owner's own visor", () => {
       [
         `import { isolatePlaywright } from ${isolation};`,
         'isolatePlaywright();',
-        "const names = ['VISOR_CLI_PATH', 'VISOR_CLI_ENTRY', 'VISOR_CLI_OUT'];",
-        'const worker = Bun.spawnSync([',
-        '  \'/bin/sh\', \'-c\', \'printf "%s|%s|%s" "$VISOR_CLI_PATH" "$VISOR_CLI_ENTRY" "$VISOR_CLI_OUT"\',',
-        ']);',
-        'console.log(JSON.stringify({ runner: names.map((name) => process.env[name] ?? null), worker: worker.stdout.toString() }));',
+        'const lines = (env: Record<string, string | undefined>) => Object.entries(env).map(([name, value]) => `${name}=${value}`);',
+        "const worker = Bun.spawnSync(['/usr/bin/env']).stdout.toString().split('\\n');",
+        'console.log(JSON.stringify({ runner: lines(process.env), worker }));',
         "process.kill(process.pid, 'SIGTERM');",
       ].join('\n'),
     );
@@ -314,12 +388,119 @@ describe("the owner's own visor", () => {
     const { VISOR_TEST_HOME: _, ...parent } = process.env;
 
     const result = Bun.spawnSync([process.execPath, script], {
-      env: { ...parent, ...ownerCli, TMPDIR: folder },
+      env: { ...parent, ...owner, TMPDIR: folder },
     });
 
-    expect(JSON.parse(result.stdout.toString())).toEqual({
-      runner: [null, null, null],
-      worker: '||',
-    });
+    const { runner, worker } = JSON.parse(result.stdout.toString()) as Record<string, string[]>;
+
+    expect([leaked(runner ?? []), leaked(worker ?? [])]).toEqual([[], []]);
+  });
+});
+
+describe('files in the real home', () => {
+  // Nothing by these names is there, so a guard that let them through would fail, not write.
+  const missing = () => join(realHome, '.visor-isolation-probe', 'settings.json');
+
+  test('refuses reading or writing one through node:fs, by any import', async () => {
+    expect(() => readFileSync(missing())).toThrow('Test isolation');
+    expect(() => writeFileSync(missing(), '{}')).toThrow('Test isolation');
+    await expect(readFile(missing())).rejects.toThrow('Test isolation');
+    expectRefused(
+      `readFileSync reached ${missing()} in the real home`,
+      'writeFileSync reached',
+      'readFile reached',
+    );
+  });
+
+  test('refuses one through Bun.file', () => {
+    expect(() => Bun.file(join(realHome, '.claude', 'settings.json'))).toThrow('Test isolation');
+    expectRefused('Bun.file reached');
+  });
+
+  test("reads a link's target from the link's own folder", () => {
+    const link = join(folder, 'relative-link');
+
+    symlinkSync('./bin', link);
+    expect(() => symlinkSync(join(realHome, '.claude'), join(folder, 'owner-link'))).toThrow(
+      'Test isolation',
+    );
+    expectRefused('symlinkSync reached');
+  });
+
+  test('lets a lookup find nothing there, as module and config lookups walk up through it', () => {
+    expect(existsSync(missing())).toBe(false);
+    expectRefused();
+  });
+});
+
+describe('Unix sockets', () => {
+  const unmade = 'which no test made';
+
+  // A path that was there before the test, as a real service's socket is; nothing listens on it.
+  test("refuses one that was there before the test, a real service's", async () => {
+    const socket = '/etc/hosts';
+
+    await expect(fetch('http://localhost/', { unix: socket })).rejects.toThrow(unmade);
+    expect(() => net.connect(socket)).toThrow(unmade);
+    expect(() => Bun.connect({ unix: socket, socket: { data: () => {} } })).toThrow(unmade);
+    expect(() => new WebSocket(`ws+unix://${socket}:/control`)).toThrow(unmade);
+    expectRefused(
+      `fetch reached the Unix socket`,
+      'a socket reached the Unix socket',
+      'Bun.connect reached the Unix socket',
+      'WebSocket reached the Unix socket',
+    );
+  });
+
+  // As the Rex bridge links the real socket into the temp folder, for a path with no spaces.
+  test('refuses one linked from a folder the test made', () => {
+    const link = join(folder, 'linked.sock');
+
+    symlinkSync('/etc/hosts', link);
+
+    expect(() => net.connect(link)).toThrow(unmade);
+    expectRefused('a socket reached the Unix socket');
+  });
+
+  test("lets one through that isn't there, which reaches nothing", async () => {
+    const gone = join(folder, 'gone', 'rex.sock');
+
+    await expect(fetch('http://localhost/', { unix: gone })).rejects.toThrow();
+    expectRefused();
+  });
+});
+
+describe("the owner's own Visor", () => {
+  test('refuses its ports on loopback', async () => {
+    await expect(fetch('http://127.0.0.1:3141/api/health')).rejects.toThrow(
+      "where the owner's own Visor backend listens",
+    );
+    expect(() => net.connect(3142, '127.0.0.1')).toThrow(
+      "where the owner's own Visor demo listens",
+    );
+    expectRefused('fetch reached port 3141', 'a socket reached port 3142');
+  });
+});
+
+describe('the desktop and the keychain', () => {
+  test('refuses the keychain through Bun.secrets', () => {
+    expect(() => Bun.secrets.get({ service: 'visor', name: 'owner' })).toThrow(
+      'Bun.secrets reached the keychain',
+    );
+    expectRefused('Bun.secrets reached the keychain');
+  });
+
+  test('refuses desktop tools, and answers Rex, Herdr and tmux by name with a stand-in', () => {
+    expect(() => Bun.spawn(['/usr/bin/osascript', '-e', 'beep'])).toThrow('apps on the desktop');
+    expectRefused('started the real /usr/bin/osascript');
+
+    for (const tool of ['rex', 'herdr', 'tmux']) {
+      const result = Bun.spawnSync([tool, 'list']);
+
+      expect(result.exitCode).toBe(97);
+      expect(result.stderr.toString()).toContain(`Tests never run the real ${tool}`);
+    }
+
+    expectRefused();
   });
 });

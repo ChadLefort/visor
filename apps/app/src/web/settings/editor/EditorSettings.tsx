@@ -41,8 +41,8 @@ const InAppEditorSwitch: FC = () => {
       <span className="settings-switch-label" data-setting-label>
         <strong>Edit files in Visor</strong>
         <span>
-          Change files in the Code view and open them there instead of your installed editor. Off,
-          you can still read them and comment on them for an agent, with the same keys.
+          Edit files in the Code view instead of your installed editor. When it's off, you can still
+          read files and comment on them for an agent.
         </span>
       </span>
       <span className="switch-track" aria-hidden="true" />
@@ -64,8 +64,8 @@ const FormatOnSaveSwitch: FC = () => {
       <span className="settings-switch-label" data-setting-label>
         <strong>Format on save</strong>
         <span>
-          Saving runs Bun's formatter with the project's own settings. A project with no formatter
-          settings is left as it is.
+          Saving runs Bun's formatter with the project's own settings, and skips projects that have
+          none.
         </span>
       </span>
       <span className="switch-track" aria-hidden="true" />
@@ -87,8 +87,8 @@ const CopilotSwitch: FC = () => {
       <span className="settings-switch-label" data-setting-label>
         <strong>Copilot suggestions</strong>
         <span>
-          Dim inline suggestions as you type, from the Copilot sign-in this machine already has.
-          They send what you type to GitHub.
+          Inline suggestions from this machine's Copilot sign-in. Copilot sends what you type to
+          GitHub.
         </span>
       </span>
       <span className="switch-track" aria-hidden="true" />
@@ -184,8 +184,8 @@ const RemoteEditors: FC<EditorSettingsProps> = ({ editor, saving }) => {
         <div className="settings-editor-hosts">
           <h3>Remote projects</h3>
           <p className="settings-section-description">
-            Optional. Use an SSH alias from this computer’s ~/.ssh/config. No keys or passwords are
-            stored.
+            Optional. Use an SSH alias from this computer’s ~/.ssh/config. Visor stores no keys or
+            passwords.
           </p>
           {remoteNeeds && <p className="settings-section-description">{remoteNeeds}</p>}
           {origins.map((origin) => (

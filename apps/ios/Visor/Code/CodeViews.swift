@@ -80,7 +80,10 @@ struct FolderView: View {
     }
     .gitPrompts(git, client: app.client, isActive: git.opening == nil)
     .gitDestinations(git, client: app.client)
-    .navigationDestination(item: Binding(get: { git.asked }, set: { git.asked = $0 })) { ConversationView(key: $0) }
+    // Off the app's path, where the tab bar's rule can't see it, so this chat hides the bar itself.
+    .navigationDestination(item: Binding(get: { git.asked }, set: { git.asked = $0 })) {
+      ConversationView(key: $0).toolbarVisibility(.hidden, for: .tabBar)
+    }
     .task { await git.refresh(app.client) }
   }
 }

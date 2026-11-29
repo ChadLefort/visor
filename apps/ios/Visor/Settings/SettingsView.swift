@@ -200,7 +200,7 @@ struct SettingsView: View {
   }
 
   // The page App Store Connect links to as well.
-  private static let privacyPolicy = URL(string: "https://visor.chadlefort.com/privacy/")
+  private static let privacyPolicy = VisorSite.page("/privacy/")
 
   private var nothingFound: Bool {
     let instances = app.group.link.map { $0.linked ? $0.members.map(\.name) : [] } ?? []
@@ -310,14 +310,14 @@ struct ActionButtonView: View {
       Section {
         control(
           "Ask Visor",
-          "Listens and answers without opening the app. Visor's bars move in the Dynamic Island; tap it for the full voice view.",
+          "Listens and answers without opening the app. Tap the Dynamic Island for the full voice view.",
           symbol: "waveform.badge.mic")
         control("Talk to Visor", "Opens voice mode and listens until you pause", mark: true)
         control("Needs you", "Opens what's waiting on you", symbol: "tray")
         control("New chat", "Opens Visor to start a new chat", symbol: "plus.bubble")
       } header: {
         Text(
-          "Visor adds these controls. Pick one for the Action button in iOS Settings, Action Button, Controls. The Action button runs it when you press and hold."
+          "Pick one in iOS Settings, Action Button, Controls. Press and hold the Action button to run it."
         )
         .textCase(nil)
         .font(.subheadline)
@@ -368,7 +368,7 @@ struct NotificationsView: View {
     List {
       if !RelayAttest.isSupported {
         unavailable(
-          "Visor's push relay only sends to an iPhone that proves with Apple's App Attest that it runs the real Visor app, and this one can't. Simulators and some older iPhones don't have App Attest."
+          "Visor's Cloudflare Worker relay only sends to iPhones that pass Apple's App Attest check, and this one can't. Simulators and some older iPhones lack it."
         )
       } else if relayed == false {
         unavailable(
@@ -383,7 +383,7 @@ struct NotificationsView: View {
           }
         } footer: {
           Text(
-            "Approvals, blockers, questions and finished chats arrive with Approve, Reply and Stop right on the notification. Approve and Stop unlock the phone first. Nothing arrives about the conversation you're looking at."
+            "Approvals, blockers, questions and finished chats arrive with Approve, Reply and Stop, and Approve and Stop unlock the phone first. Visor skips the chat you're looking at."
           )
         }
         .listRowBackground(Palette.panel)

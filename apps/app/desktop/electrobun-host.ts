@@ -13,6 +13,7 @@ import Electrobun, {
   Session,
   Utils,
 } from 'electrobun/main';
+import * as z from 'zod/mini';
 
 import { createEditorHost } from '../src/desktop/editor-host';
 import { installedEditors, launchEditor } from '../src/desktop/editor-launch';
@@ -78,9 +79,12 @@ const eventData = (event: unknown): Record<string, unknown> | undefined => {
 };
 
 type HostState = {
+  /** The platform the window is made for, whose page scripts and window chrome differ. */
+  platform: NodeJS.Platform;
   quit: () => void;
   menu: (action: DesktopMenuAction) => void;
   switchTo: (url: string) => void;
+  /** The instances the window lists now, which its menu, links, rules and page all follow. */
   instances: WindowOptions['instances'];
   escape: () => void;
   toggle: () => void;
@@ -188,12 +192,16 @@ const placeButtons = (window: HostWindow, spot: DesktopFrameButtons) => {
   window.setWindowButtonPosition(x, y);
 };
 
-const openVisorWindow = ({ origin, instances }: WindowOptions, preload: string) =>
+const openVisorWindow = (
+  { origin, instances }: WindowOptions,
+  preload: string,
+  platform: NodeJS.Platform,
+) =>
   new BrowserWindow({
     title: 'Visor',
     // On macOS the page draws its own top edge, with the window buttons over its first row. Linux
     // keeps the system's title bar, with its buttons and a place to drag the window by.
-    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    titleBarStyle: platform === 'darwin' ? 'hiddenInset' : 'default',
     renderer: 'native',
     url: null,
     preload,
@@ -241,7 +249,7 @@ const interactionAdapter = (
   notify: notifications?.notify,
   requestPermission: notifications?.requestPermission,
   notificationPermission: notifications?.permission,
-  ...(process.platform === 'darwin'
+  ...(state.platform === 'darwin'
     ? { macPermission: createMacPermissions(notifications?.requestNetwork) }
     : {}),
   dismiss: notifications?.dismiss,
@@ -297,11 +305,34 @@ const isOwnPage = (url: unknown, origin: string) => {
   }
 };
 
+type Listed = {
+  instances: () => WindowOptions['instances'];
+  preload: () => string;
+  /** Whether the window's preload gives an origin's pages the bridge. */
+  bridges: (url: string) => boolean;
+};
+
+// Only instances whose pages get the bridge, so the window never shows one without a way back.
+const appRules = (origin: string, listed: Listed): string[] =>
+  JSON.parse(
+    nativeNavigationRules(
+      origin,
+      listed
+        .instances()
+        .map((instance) => instance.url)
+        .filter(listed.bridges),
+    ),
+  );
+
 const loadWithSession = (
   window: HostWindow,
   view: HostView,
   options: WindowOptions,
-  preload: string,
+  {
+    listed,
+    navigated,
+    platform,
+  }: { listed: Listed; navigated: (url: unknown) => void; platform: NodeJS.Platform },
 ) => {
   const { origin, claimSession } = options;
 
@@ -324,6 +355,8 @@ const loadWithSession = (
   const loaded = (url: unknown) => {
     if (!current()) return;
 
+    navigated(url);
+
     if (isOwnPage(url, origin)) {
       // See-through when the owner turns the page's opacity down; it draws opaque otherwise.
       if (!appShown) clearWindowBackground(window.ptr);
@@ -336,9 +369,9 @@ const loadWithSession = (
 
   // WebKitGTK blocks the injected page scripts (see webkitgtk.ts), so on Linux they run as each
   // page commits and the session goes once the native side says it has loaded.
-  if (process.platform === 'linux') {
+  if (platform === 'linux') {
     view.on('did-commit-navigation', () => {
-      if (current()) view.executeJavascript(webkitGtkPageScripts(view.id, preload));
+      if (current()) view.executeJavascript(webkitGtkPageScripts(view.id, listed.preload()));
     });
     view.on('did-navigate', (event) => loaded(eventData(event)?.detail));
   } else {
@@ -351,14 +384,7 @@ const loadWithSession = (
     () => {
       if (!current()) return;
 
-      view.setNavigationRules(
-        JSON.parse(
-          nativeNavigationRules(
-            origin,
-            options.instances.map((instance) => instance.url),
-          ),
-        ),
-      );
+      view.setNavigationRules(appRules(origin, listed));
       view.loadURL(`${origin}/`);
     },
     () => {},
@@ -378,7 +404,7 @@ const guardNativeClose = (state: HostState, window: HostWindow) => {
       event.response = { allow: false };
     }
 
-    if (process.platform === 'darwin') hideWindow(window);
+    if (state.platform === 'darwin') hideWindow(window);
     else state.quit();
   });
 };
@@ -393,16 +419,85 @@ const bridgeTokens = (): DesktopBridgeTokens => ({
 // What the API serves, like an artifact or an upload, opens in the browser too: shown here, it would
 // be the window's page, where the preloads run.
 const linkOpener =
-  ({ origin, instances }: WindowOptions, load: (url: string) => void) =>
+  (
+    origin: string,
+    { instances, bridges }: Listed,
+    load: (url: string) => void,
+    unbridged: (instance: WindowOptions['instances'][number]) => void,
+  ) =>
   (url: unknown) => {
     if (typeof url !== 'string' || classifyNavigation(url, origin) === 'reject') return;
 
     const target = new URL(url);
-    const listed = [origin, ...instances.map((instance) => instance.url)];
+    const instance = instances().find((listed) => listed.url === target.origin);
 
-    if (listed.includes(target.origin) && !isApiPath(target.pathname)) load(url);
-    else Utils.openExternal(url);
+    if ((target.origin !== origin && !instance) || isApiPath(target.pathname)) {
+      Utils.openExternal(url);
+
+      return;
+    }
+
+    if (bridges(target.origin)) load(url);
+    else if (instance) unbridged(instance);
   };
+
+// Electrobun's will-navigate detail is JSON text, `{ "url": ..., "allowed": ... }`, and a page can
+// forge it, so it only ever names an instance from the host's own list.
+const BlockedNavigationSchema = z.object({ url: z.string(), allowed: z.literal(false) });
+
+const blockedOrigin = (detail: unknown) => {
+  if (typeof detail !== 'string') return undefined;
+
+  try {
+    const blocked = BlockedNavigationSchema.safeParse(JSON.parse(detail));
+
+    return blocked.success ? new URL(blocked.data.url).origin : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+// The rules stop a plain link to an instance the window doesn't bridge; the owner hears why.
+const noticeBlocked = (
+  view: HostView,
+  { instances, bridges }: Listed,
+  unbridged: (instance: WindowOptions['instances'][number]) => void,
+) =>
+  view.on('will-navigate', (event) => {
+    const origin = blockedOrigin(eventData(event)?.detail);
+    const instance = instances().find((listed) => listed.url === origin);
+
+    if (instance && !bridges(instance.url)) unbridged(instance);
+  });
+
+// One notice at a time, however often the page or the menu asks.
+const reopenNotice = () => {
+  let showing = false;
+
+  return (instance: WindowOptions['instances'][number]) => {
+    if (showing) return;
+
+    showing = true;
+    void Utils.showMessageBox({
+      type: 'info',
+      title: 'Visor',
+      message: `Quit and reopen Visor to open ${instance.name} in this window.`,
+      detail: 'It joined after this window opened.',
+      buttons: ['OK'],
+      defaultId: 0,
+      cancelId: 0,
+    })
+      .catch((error: unknown) => {
+        console.error(
+          'Visor could not show the reopen notice:',
+          error instanceof Error ? error.message : error,
+        );
+      })
+      .finally(() => {
+        showing = false;
+      });
+  };
+};
 
 // A slider sends a look per step; the latest is saved once it settles.
 const LOOK_SAVE_MS = 400;
@@ -453,6 +548,25 @@ const watchPaneChecks = (
   window.on('close', stop);
 };
 
+// The app's rules replace the launch page's once the backend answers, so new ones wait for that too.
+const followInstances =
+  (
+    state: HostState,
+    { origin, opened }: WindowOptions,
+    listed: Listed,
+    setRules: (rules: string[]) => void,
+    interactions: ReturnType<typeof createDesktopInteractions>,
+  ) =>
+  (instances: WindowOptions['instances']) => {
+    state.instances = instances;
+    setVisorMenu(instances);
+    void opened.then(
+      () => setRules(appRules(origin, listed)),
+      () => {},
+    );
+    interactions.instancesChanged();
+  };
+
 const createHostWindow = (state: HostState, options: WindowOptions) => {
   const { origin } = options;
   const tokens = bridgeTokens();
@@ -463,20 +577,32 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
   // title bar of its own.
   const capabilities = {
     notifications: Boolean(notifications),
-    windowLook: process.platform === 'darwin',
-    frame: process.platform === 'darwin',
+    windowLook: state.platform === 'darwin',
+    frame: state.platform === 'darwin',
   };
 
-  const preload =
+  const preload = (instances: WindowOptions['instances']) =>
     desktopSessionPreload(origin, options.launchShown) +
-    desktopInteractionPreload(origin, tokens, capabilities, options.instances) +
+    desktopInteractionPreload(origin, tokens, capabilities, instances) +
     desktopEditorPreload(
       origin,
       tokens,
-      options.instances.map((instance) => instance.url),
+      instances.map((instance) => instance.url),
     );
 
-  const window = openVisorWindow(options, preload);
+  state.instances = options.instances;
+
+  // macOS builds the window's preload once, from the list it opened with. Linux runs the page
+  // scripts for the list it has now on each page (see loadWithSession).
+  const bridged = () => (state.platform === 'linux' ? state.instances : options.instances);
+
+  const listed: Listed = {
+    instances: () => state.instances,
+    preload: () => preload(state.instances),
+    bridges: (url) => bridged().some((instance) => instance.url === url),
+  };
+
+  const window = openVisorWindow(options, preload(options.instances), state.platform);
   const view = window.webview;
 
   hideWritingToolsAffordance();
@@ -498,18 +624,21 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
 
   const look = windowLook(window, options);
 
-  const openLink = linkOpener(options, load);
+  const unbridged = reopenNotice();
+  const openLink = linkOpener(origin, listed, load, unbridged);
 
   const interactions = createDesktopInteractions({
     origin,
     tokens,
     isOwnedView,
     execute: (script) => view.executeJavascript(script),
-    instances: options.instances,
+    instances: listed.instances,
+    bridges: listed.bridges,
     adapter: {
       ...interactionAdapter(state, window, notifications),
       open: load,
       openExternal: openLink,
+      unbridged,
       placeButtons: (spot) => placeButtons(window, spot),
       windowLook: look.current,
       setWindowLook: look.set,
@@ -523,8 +652,7 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
   state.reveal = () => revealWindow(window);
   state.menu = (action) => run(desktopMenuDelivery(action));
   state.switchTo = interactions.switchTo;
-  state.instances = options.instances;
-  setVisorMenu(options.instances);
+  setVisorMenu(state.instances);
   // The page's own history, as a browser's Back and Forward would walk it.
   state.travel = (direction) => run(`history.${direction}()`);
 
@@ -533,7 +661,7 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
 
   const receiveEditor = createEditorHost({
     home: origin,
-    origins: options.instances.map((instance) => instance.url),
+    origins: () => state.instances.map((instance) => instance.url),
     tokens,
     isOwnedView,
     execute: run,
@@ -571,10 +699,27 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
     Electrobun.events.off(hostMessageEvent, receiveMessage);
     Electrobun.events.off(newWindowEvent, openNewWindow);
   });
-  loadWithSession(window, view, options, preload);
+  noticeBlocked(view, listed, unbridged);
+  loadWithSession(window, view, options, {
+    listed,
+    navigated: interactions.navigated,
+    platform: state.platform,
+  });
   guardNativeClose(state, window);
 
-  return window;
+  return {
+    setFullScreen: (enabled: boolean) => window.setFullScreen(enabled),
+    isFullScreen: () => window.isFullScreen(),
+    setInstances: followInstances(
+      state,
+      options,
+      listed,
+      (rules) => {
+        if (isOwnedView()) view.setNavigationRules(rules);
+      },
+      interactions,
+    ),
+  };
 };
 
 const quitNatively = (state: HostState) => {
@@ -638,8 +783,9 @@ const reportShutdownFailure = () => {
   });
 };
 
-export const createElectrobunHost = (): DesktopHost => {
+export const createElectrobunHost = (platform = process.platform): DesktopHost => {
   const state: HostState = {
+    platform,
     quit: () => {},
     menu: (_action) => {},
     switchTo: (_url) => {},

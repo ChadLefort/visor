@@ -5,13 +5,14 @@ import { type FormEvent, useRef, useState } from 'react';
 
 import { settingsConflict, settingsProblem } from './data';
 import { prepareSettings, rebaseSettings } from './draft';
+import { useSharingDraft } from './instances/sharing-draft';
 import { usePendingSettings } from './setting-changes';
 import { useSaveSettings } from './useSettings';
 
 // Said only while a clash keeps the draft from moving onto what's saved; a draft that could move
 // onto it has, and saves again.
 const CONFLICT_TEXT =
-  "Another save changed a setting you changed too, so this can't be saved over it. Your changes stay on this page until you leave Settings: Discard loads the saved settings, then make them again.";
+  "Another save changed a setting you changed too, so Visor can't save over it. Your changes stay on this page until you leave Settings, and Discard loads the saved settings.";
 
 const useSaving = () => {
   const [saving, setSaving] = useState(false);
@@ -63,6 +64,7 @@ const useSaving = () => {
 const useSettingsDraft = (snapshot: SettingsSnapshot, feedback: ReturnType<typeof useSaving>) => {
   const [editor, setEditor] = useState({ baseline: snapshot, value: snapshot.settings });
   const local = useEditorPreferences();
+  const sharing = useSharingDraft();
   const save = useSaveSettings();
   const settingsDirty = JSON.stringify(editor.value) !== JSON.stringify(editor.baseline.settings);
 
@@ -86,26 +88,40 @@ const useSettingsDraft = (snapshot: SettingsSnapshot, feedback: ReturnType<typeo
 
   const persist = async () => {
     // Call native persistence before any await so Save keeps its user activation.
+    const others = settingsDirty || local.dirty;
+
     await local.persist();
 
-    if (!settingsDirty) return;
+    if (settingsDirty) {
+      const result = await save.mutateAsync({
+        revision: editor.baseline.revision,
+        settings: prepareSettings(editor.value),
+      });
 
-    const result = await save.mutateAsync({
-      revision: editor.baseline.revision,
-      settings: prepareSettings(editor.value),
-    });
+      setEditor({ baseline: result, value: result.settings });
+    }
 
-    setEditor({ baseline: result, value: result.settings });
+    try {
+      await sharing.persist();
+    } catch (cause) {
+      if (!others) throw cause;
+
+      toast.error("Saved your other changes, but couldn't change sharing", { error: cause });
+    }
   };
 
   return {
     value: editor.value,
     baseline: editor.baseline.settings,
-    dirty: settingsDirty || local.dirty,
+    dirty: settingsDirty || local.dirty || sharing.dirty,
     changedElsewhere: snapshot.revision !== editor.baseline.revision,
     local: {
       ...local,
       change: (value: Parameters<typeof local.change>[0]) => edit(() => local.change(value)),
+    },
+    sharing: {
+      ...sharing,
+      change: (...args: Parameters<typeof sharing.change>) => edit(() => sharing.change(...args)),
     },
     change: (patch: Partial<SettingsValues>) =>
       edit(() =>
@@ -114,6 +130,7 @@ const useSettingsDraft = (snapshot: SettingsSnapshot, feedback: ReturnType<typeo
     cancel: () =>
       edit(() => {
         local.cancel();
+        sharing.cancel();
         setEditor({ baseline: snapshot, value: snapshot.settings });
       }),
     persist,
@@ -131,7 +148,10 @@ export const useSettingsEditor = (snapshot: SettingsSnapshot) => {
 
     if (feedback.isBusy() || switching || !draft.dirty || draft.changedElsewhere) return;
 
-    const problem = settingsProblem(prepareSettings(draft.value)) ?? draft.local.validate();
+    const problem =
+      settingsProblem(prepareSettings(draft.value)) ??
+      draft.local.validate() ??
+      draft.sharing.validate();
 
     feedback.setError(problem);
 

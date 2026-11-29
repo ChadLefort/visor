@@ -361,17 +361,40 @@ export const TerminalChatStateSchema = z.enum(['ready', 'waiting', 'unsupported'
 
 export type TerminalChatState = z.infer<typeof TerminalChatStateSchema>;
 
+export const TerminalChatAgentStateSchema = z.enum(['running', 'done']);
+
+export type TerminalChatAgentState = z.infer<typeof TerminalChatAgentStateSchema>;
+
+/** A subagent the agent's session started, as its harness records it. */
+export const TerminalChatAgentSchema = z.strictObject({
+  id: z.string(),
+  /** Its name or type, like `Explore`. */
+  name: z.string(),
+  /** What it was asked to do. */
+  description: z.optional(z.string()),
+  state: TerminalChatAgentStateSchema,
+});
+
+export type TerminalChatAgent = z.infer<typeof TerminalChatAgentSchema>;
+
 export const TerminalChatSnapshotSchema = z.strictObject({
   harness: z.nullable(ChatHarnessSchema),
   mark: z.string(),
   name: z.string(),
   interrupt: TerminalChatInterruptSchema,
-  /** Only Rex reports what an agent is doing; a Visor shell has no status to send. */
+  /**
+   * What the agent shown is doing: Rex reports a session's, and a subagent's transcript says its own.
+   * A Visor shell's session has none.
+   */
   status: z.optional(RexStatusSchema),
   promptId: z.optional(RexPromptIdSchema),
   /** Why the transcript couldn't be read, while the last good one stays shown. */
   error: z.optional(z.string()),
   sessionId: z.nullable(z.string()),
+  /** The subagent of the session the transcript is, or null for the session's own. */
+  agentId: z.nullable(z.string()),
+  /** The session's subagents, newest first. */
+  agents: z.array(TerminalChatAgentSchema),
   model: z.optional(z.string()),
   availableModels: z.optional(z.array(TerminalChatModelSchema)),
   context: z.optional(ContextSnapshotSchema),
@@ -415,6 +438,7 @@ export const TerminalHarnessEventSchema = z.object({
 
 export type TerminalHarnessEvent = z.infer<typeof TerminalHarnessEventSchema>;
 
+/** A session's or a subagent's id, as the chat stream takes it. */
 export const TerminalChatSessionIdSchema = z.string().check(
   z.regex(/^[a-zA-Z0-9._-]{1,128}$/),
   z.refine((id) => id !== '.' && id !== '..'),
