@@ -396,7 +396,6 @@ const largeListed = async (entry: Indexed, folder: string, path: string) => {
   return readLargeCodeFile(folder, path);
 };
 
-/** A project's own linter and formatter, which run its config as code. */
 type ProjectTools = { lint: typeof lintCodeText; format: typeof formatCodeText };
 
 const lintListed = async (
@@ -485,9 +484,7 @@ export type CodeFinderOptions = {
   timing?: WatchTiming;
   open?: OpenCodeIndex;
   now?: () => number;
-  /** The project's own linter and formatter unless stood in for. */
   tools?: ProjectTools;
-  /** Where trashed files go, in its `Trash` folder; without it, the system's Trash. */
   trashHome?: string;
 };
 

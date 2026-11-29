@@ -440,7 +440,6 @@ const targetProblem = (target: Target, what: string) => {
     : undefined;
 };
 
-/** Why a connection to `target` by `what` is refused, as a whole sentence, or undefined. */
 type TargetRule = (target: Target, what: string) => string | undefined;
 
 const isolationRule: TargetRule = (target, what) => {
@@ -449,7 +448,6 @@ const isolationRule: TargetRule = (target, what) => {
   return problem && `Test isolation: ${problem}.`;
 };
 
-// Gives back what puts the four as they were.
 const guardConnections = (refuse: Refuse, rule: TargetRule) => {
   const check = (target: Target | undefined, what: string) => {
     const problem = target && rule(target, what);
@@ -516,20 +514,15 @@ const guardConnections = (refuse: Refuse, rule: TargetRule) => {
   };
 };
 
-/**
- * Holds this process's fetch, WebSocket, `Bun.connect` and Node sockets (`net`, `tls`, `http`) to
- * 127.0.0.1 on `ports`, for a process another device drives, like the bench's sealed demo:
- * another host, another port on this machine or a Unix socket, as a request could name, is refused.
- * Gives back what lifts it.
- */
 export const sealConnections = (ports: () => Iterable<number>) =>
   guardConnections(
     (messages) => {
       if (messages.length) throw new Error(messages.join('\n'));
     },
     (target, what) => {
-      if ('unix' in target)
+      if ('unix' in target) {
         return `${what} reached the Unix socket ${target.unix}; this process reaches only its own servers.`;
+      }
 
       return target.host === '127.0.0.1' && new Set(ports()).has(target.port)
         ? undefined

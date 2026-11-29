@@ -30,7 +30,6 @@ export type CouncilDependencies = FeatureContext & {
   pushPasses: string;
   profileAgents: string;
   models: () => Promise<Models>;
-  /** Installs a worker's dependencies; without it, `installDependencies`. */
   install?: ((worktree: string, signal?: AbortSignal) => Promise<boolean>) | undefined;
 };
 

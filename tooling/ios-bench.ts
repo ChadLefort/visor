@@ -11,8 +11,6 @@ import { parseArgs } from 'node:util';
 import { ROOT } from './repo';
 import { IOS, pinnedRuntime, simctl, SIMULATOR_DEVICE, xcodeEnv } from './xcode';
 
-/** The line `test` prints its measurements on, which the bench looks for. */
-
 // Kept between runs, outside the checkout so the demo's dev server never sees it, so a run after a
 // small change builds only what changed.
 const DERIVED = join(tmpdir(), 'visor-ios-bench');

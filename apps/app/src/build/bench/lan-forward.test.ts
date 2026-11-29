@@ -11,7 +11,7 @@ const demo = Bun.serve({
   fetch: async (request) => {
     seen.push(request);
 
-    if (new URL(request.url).pathname === '/stream')
+    if (new URL(request.url).pathname === '/stream') {
       return new Response(
         new ReadableStream({
           async start(controller) {
@@ -21,6 +21,7 @@ const demo = Bun.serve({
           },
         }),
       );
+    }
 
     return Response.json({ body: await request.text() }, { status: 201 });
   },

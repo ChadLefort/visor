@@ -76,6 +76,7 @@ const HARNESS_WRAPPER_TAGS = [
 // Claude Code wraps pasted text as `<pasted_content id="…">…</pasted_content id="…">`, with the id
 // on both tags.
 const PASTED_CONTENT_TAG = /<\/?pasted_content\b[^>]*>\n?/g;
+
 export const cleanUserText = (raw: string): string => {
   const trimmed = raw.trim();
 

@@ -127,7 +127,6 @@ const demoToolRunner: ToolRunner = async (command, args) => {
   return { ok: true, output: `${command} version 1.0.0 (demo)` };
 };
 
-// Granted but for Accessibility, so a missing permission shows too.
 const DEMO_PERMISSIONS: PermissionCheck[] = [
   { permission: 'app-management', granted: true },
   { permission: 'local-network', granted: true },

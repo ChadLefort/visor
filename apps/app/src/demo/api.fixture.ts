@@ -12,11 +12,6 @@ import type { Config } from '~/server/runtime/config';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import type { ApplicationOptions } from '~/server/runtime/options';
 
-/**
- * A demo's folders in a temp folder: its `home` with a repository in it, and `outside` beside it,
- * which stands for the rest of this Mac. The app's folder rules take `root` as the owner's home, so
- * only what a demo adds keeps `outside` out of reach.
- */
 export type DemoPaths = {
   root: string;
   home: string;
@@ -33,10 +28,6 @@ const commandOf = (input: unknown): string[] => {
     : [];
 };
 
-/**
- * Refuses every program but git, and gives the ones asked for, so a test of what a demo starts can
- * fail without anything having run on this Mac.
- */
 export const refuseSpawns = () => {
   const spawn = Bun.spawn.bind(Bun);
   const asked: string[][] = [];
@@ -53,7 +44,6 @@ export const refuseSpawns = () => {
   return { asked, restore: () => spy.mockRestore() };
 };
 
-/** A fixture app opened with what `options` adds, behind the real API and signed in as its owner. */
 export const openDemoApi = async (
   options: (
     paths: DemoPaths,

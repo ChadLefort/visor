@@ -25,8 +25,6 @@ afterEach(async () => {
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
-// What the demo's `--sealed` opens with, and its own servers: none here, so every address is another's.
-// `instances` are listed before it opens, as no request may add one.
 const sealedDemo = async (instances: SettingsValues['instances'] = []) => {
   const demo = await openDemoApi(async (paths, config) => {
     const settings = createMemorySettings(config);
@@ -228,8 +226,9 @@ test('a sealed process reaches its own servers on 127.0.0.1 and nothing else, by
   const port = other.port ?? 0;
   const socket = { data: () => {} };
 
-  for (const url of [`http://127.0.0.1:${port}/`, `http://localhost:${own.port}/`])
+  for (const url of [`http://127.0.0.1:${port}/`, `http://localhost:${own.port}/`]) {
     await expect(fetch(url)).rejects.toThrow('reaches only its own servers');
+  }
 
   await expect(fetch('http://localhost/', { unix: '/tmp/any.sock' })).rejects.toThrow(
     'reaches only its own servers',

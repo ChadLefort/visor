@@ -107,7 +107,6 @@ private struct FolderFiles: View {
       }
     }
     .listScreen()
-    // Below the Files, Changes and History picker, as History's search is, so the picker stays put.
     .safeAreaInset(edge: .top, spacing: 0) {
       HStack(spacing: 8) {
         Image(systemName: "magnifyingglass").foregroundStyle(Palette.dim)

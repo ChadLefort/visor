@@ -1,10 +1,10 @@
 import type { Context } from '@earendil-works/chord/context';
-import {
-  type ExecutionError,
-  ok,
-  type Result,
-  type ShellExecOptions,
-  type ShellExecResult,
+import { ok } from '@earendil-works/pi-durable/env';
+import type {
+  ExecutionError,
+  Result,
+  ShellExecOptions,
+  ShellExecResult,
 } from '@earendil-works/pi-durable/env';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 import { WorkflowControlError } from '@visor/shared/responses';
@@ -26,7 +26,6 @@ const ELSEWHERE = 'This demo reaches no server but its own fixtures.';
 
 type Listener = Parameters<Terminals['subscribe']>[1];
 
-/** Terminals that show one line and run nothing. */
 const createSealedTerminals = (): Terminals => {
   const sessions = new Map<string, { cwd: string; listeners: Set<Listener> }>();
 
@@ -70,7 +69,7 @@ const createSealedTerminals = (): Terminals => {
     write: () => {},
     resize: () => {},
     closeAll: () => {
-      for (const id of [...sessions.keys()]) close(id);
+      for (const id of sessions.keys()) close(id);
     },
   };
 };
@@ -85,7 +84,7 @@ class SealedShell extends NodeExecutionEnv {
     options: ShellExecOptions | undefined,
     context: Context,
   ): Promise<Result<ShellExecResult, ExecutionError>> {
-    await options?.onOutput?.(`${SEALED_COMMAND}\n`, context, { stream: 'stdout' });
+    options?.onOutput?.(`${SEALED_COMMAND}\n`, context, { stream: 'stdout' });
 
     return ok({ exitCode: 0 });
   }
@@ -105,12 +104,6 @@ const sealedDiscord: DiscordGateway = {
   close: async () => {},
 };
 
-/**
- * What the demo opens with when another device reaches it: no request starts a program on this Mac
- * besides git in the demo's repositories, reads or writes outside the demo's `home`, touches the
- * keychain or signs in to Discord. `dev-demo.ts` holds its connections to its own fixture servers. The demo's
- * `root` holds its home and its own trash, and `database` is its profile's.
- */
 export const sealedOverrides = ({
   root,
   home,
@@ -138,7 +131,6 @@ export const sealedOverrides = ({
   desktopBrowsers: createDesktopBrowsers(DESKTOP_ENDPOINT, { admit: async () => false }),
 });
 
-// Each names a folder, a browser to drive or another Visor to reach, outside what the demo made.
 const HELD = [
   'jiraProjects',
   'skillsRoot',
@@ -148,18 +140,18 @@ const HELD = [
   'instances',
 ] as const satisfies readonly (keyof SettingsValues)[];
 
-/** The settings, with the folders and browser the demo set up kept as they are. */
 export const sealedSettings = (settings: SettingsRepository): SettingsRepository => ({
   ...settings,
   update: async (input) => {
     const current = (await settings.read()).settings;
     const next = input.settings;
 
-    if (HELD.some((key) => JSON.stringify(next[key]) !== JSON.stringify(current[key])))
+    if (HELD.some((key) => JSON.stringify(next[key]) !== JSON.stringify(current[key]))) {
       throw new WorkflowControlError(
         'invalid-request',
         "This demo keeps its own folders, browser and instances, so those settings don't change.",
       );
+    }
 
     return settings.update(input);
   },

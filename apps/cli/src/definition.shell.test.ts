@@ -27,7 +27,6 @@ const colorOf = (runs: Runs | undefined, row: string, text: string) =>
     )
     ?.find((run) => run.text.includes(text))?.fg;
 
-// A provider's heading: its name alone in the pane, after its icon and any rail beside it.
 const providerRow = (line: string, name: string) =>
   new RegExp(`^\\W*${name}\\s*$`).test(line.split('│').at(-1) ?? '');
 

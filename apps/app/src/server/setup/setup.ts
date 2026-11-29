@@ -19,7 +19,6 @@ export type SetupOptions = {
   modelLogin?: ModelLogin;
   toolRunner?: ToolRunner;
   refreshEnvironment?: () => Promise<number>;
-  /** What macOS lets Visor do; without it, asked of this Mac, its router included. */
   permissions?: () => Promise<PermissionCheck[]>;
 };
 

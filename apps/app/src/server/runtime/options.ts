@@ -67,7 +67,6 @@ export type ApplicationOptions = {
   readJiraSite?: (signal?: AbortSignal) => Promise<string | undefined>;
   desktopBrowsers?: DesktopBrowsers;
   home?: string;
-  /** The one folder that chats, projects and pictures by path may be in; anywhere by default. */
   confineTo?: string;
   codeFinders?: CodeFinderOptions;
   ciRun?: TicketCiDependencies['run'];
@@ -92,17 +91,11 @@ export type ApplicationOptions = {
   mdnsTools?: MdnsTools;
   speech?: (chosenVoice: () => Promise<VoiceId>) => Speech;
   setup?: SetupOptions;
-  /** The shells behind terminals; without it, login shells on this machine. */
   terminals?: Terminals;
-  /** Where a chat's commands run, the agent's and the owner's; without it, a shell on this machine. */
   chatShell?: (cwd: string) => ExecutionEnv;
-  /** Finds the editor's language server for a language; without it, the one installed here. */
   languageServer?: (language: string) => Promise<LanguageServer | undefined>;
-  /** Runs macOS `security` for LAN sharing's certificates; without it, the real one. */
   keychain?: Security;
-  /** The Bitwarden CLI, or '' for none; without it, the `bw` on PATH. */
   bitwarden?: string;
-  /** Installs a council worker's dependencies, saying whether that worked; without it, its lockfile's installer. */
   councilInstall?: (worktree: string, signal?: AbortSignal) => Promise<boolean>;
   devices?: Devices;
   devServers?: (signal: AbortSignal) => Promise<DevServer[]>;

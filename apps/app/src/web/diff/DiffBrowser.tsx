@@ -119,7 +119,6 @@ type DiffBrowserProps = {
   trailing?: ReactNode;
   notices?: ReactNode;
   pending?: boolean;
-  /** Stands in for the files while `pending`, and once `ready` until the viewer can draw them. */
   skeleton?: ReactNode;
   lead?: ReactNode;
   empty?: ReactNode;

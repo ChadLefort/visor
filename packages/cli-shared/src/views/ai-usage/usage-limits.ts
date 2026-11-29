@@ -46,6 +46,7 @@ export const usageNotes = (result: ProviderResult, now = Date.now()): UsageNote[
 
   return note ? [...stale, note] : stale;
 };
+
 export const usagePeak = (result: ProviderResult) =>
   Math.max(
     -1,

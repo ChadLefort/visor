@@ -224,8 +224,9 @@ try {
 
   stopSite = () => Promise.all([site.stop(true), sites.stop()]);
 
-  for (const port of [site.port, ...sites.servers.map((server) => server.port)])
+  for (const port of [site.port, ...sites.servers.map((server) => server.port)]) {
     if (port) fixturePorts.add(port);
+  }
 
   // A sealed demo's Chrome would open any page, a file on this Mac included, for whoever reaches it.
   const chrome = desktop || !options.chrome || sealed ? undefined : await startChrome();
