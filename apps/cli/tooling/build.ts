@@ -1,6 +1,7 @@
 import { rename, rm } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path';
 
+import { PRODUCTION_DEFINE } from '@visor/shared/production-build';
 import { minify } from 'rolldown/experimental';
 
 import { checkCompiler } from './compiler';
@@ -31,7 +32,10 @@ const sharedOptions = (entrypoint: string) =>
   ({
     entrypoints: [entrypoint],
     target: 'bun',
-    define: nativeDefines(process.platform, process.report.getReport()),
+    define: {
+      ...PRODUCTION_DEFINE,
+      ...nativeDefines(process.platform, process.report.getReport()),
+    },
     reactCompiler: true,
     // Bun defaults server targets to SSR output, which strips the state, effects and refs a TUI runs on.
     reactCompilerOutputMode: 'client',

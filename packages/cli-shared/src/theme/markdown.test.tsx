@@ -9,8 +9,13 @@ import { useMarkdownSyntaxStyle } from './markdown';
 
 const cleanups: (() => void)[] = [];
 
+// OpenTUI's testRender turns React's act environment off whenever a renderer is destroyed, though
+// another may still be open.
 afterEach(() => {
-  for (const cleanup of cleanups.splice(0)) act(cleanup);
+  for (const cleanup of cleanups.splice(0)) {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    act(cleanup);
+  }
 });
 
 type Setup = Awaited<ReturnType<typeof testRender>>;

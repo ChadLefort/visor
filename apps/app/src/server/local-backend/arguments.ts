@@ -124,9 +124,7 @@ const sharingOptions = (values: {
 };
 
 export const parseBackendArguments = (args: string[]) => {
-  if (args.length === 1 && args[0] === '--help') {
-    return { help: true } as const;
-  }
+  if (args.includes('--help')) return { help: true } as const;
 
   const command = backendCommand(args[0]);
   const rest = args.slice(1);

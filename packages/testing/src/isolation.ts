@@ -495,15 +495,26 @@ const pathOf = (value: unknown) => {
   return value instanceof Uint8Array ? new TextDecoder().decode(value) : undefined;
 };
 
+// Another repository can preload this guard from a checkout, like the owner's private visor, so the
+// project whose bunfig.toml started the run is trusted too, though never the home itself.
+const testedProject = () => {
+  for (let folder = process.cwd(); dirname(folder) !== folder; folder = dirname(folder))
+    if (own.exists(join(folder, 'bunfig.toml')))
+      return canonical(folder) === realHome() ? undefined : canonical(folder);
+
+  return undefined;
+};
+
 /**
- * What a test may touch in the real home: the checkout it runs from, which can live there, and
- * Bun's and Playwright's own installs. A folder above one of them, the home itself among them, may
+ * What a test may touch in the real home: the checkout it runs from and the project it tests, which
+ * can live there, and Bun's and Playwright's own installs. A folder above one of them, the home itself among them, may
  * be looked at, and so may a file that isn't there, as module and config lookups walk up through
  * the home looking for one.
  */
 const homeFiles = (home: string) => {
   const open = [
     canonical(ROOT),
+    testedProject(),
     dirname(dirname(process.execPath)),
     process.env.PLAYWRIGHT_BROWSERS_PATH,
   ]
@@ -735,7 +746,7 @@ const KEPT_PATTERN = /^LC_[A-Z]+$|^[A-Z_]+_SCREENSHOT(?:S|_DIR|_PHASE|_STAGE)$/;
 // inherits them from the Playwright runner, stay ahead of it.
 const ownerFreePath = (path: string) => {
   const home = realHome();
-  const root = canonical(ROOT);
+  const trusted = [canonical(ROOT), testedProject()].filter((folder) => folder !== undefined);
   const bun = dirname(process.execPath);
 
   const folders = path.split(delimiter).filter((folder) => {
@@ -743,7 +754,7 @@ const ownerFreePath = (path: string) => {
 
     const real = canonical(folder);
 
-    return !within(real, home) || within(real, root);
+    return !within(real, home) || trusted.some((root) => within(real, root));
   });
 
   const refusing = folders.filter((folder) => basename(folder) === REFUSING);

@@ -50,17 +50,23 @@ const toHex = (color: RGBA) =>
 
 // The picker on its own, as `Space t t` opens it, with Visor answering from a fixture.
 const openPicker = async (appearance?: AppearanceClient, shown = definition) => {
-  const setup = await testRender(
-    <AppShell
-      definition={shown}
-      config={{ environments: [], process_matchers: [], ai_usage: AI_USAGE_DEFAULTS }}
-      managed={offline}
-      appearance={appearance}
-      initialView={{ name: shown === definition ? 'theme' : 'ai-usage' }}
-      onExit={async () => {}}
-    />,
-    { width: 100, height: 30 },
-  );
+  let setup!: Awaited<ReturnType<typeof testRender>>;
+
+  // The shell reads the owner's appearance as it mounts; the read lands inside this act.
+  await act(async () => {
+    setup = await testRender(
+      <AppShell
+        definition={shown}
+        config={{ environments: [], process_matchers: [], ai_usage: AI_USAGE_DEFAULTS }}
+        managed={offline}
+        appearance={appearance}
+        initialView={{ name: shown === definition ? 'theme' : 'ai-usage' }}
+        onExit={async () => {}}
+      />,
+      { width: 100, height: 30 },
+    );
+    await Bun.sleep(0);
+  });
 
   cleanups.push(() => setup.renderer.destroy());
 

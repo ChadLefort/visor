@@ -13,6 +13,8 @@ import type { BackendClient } from './control';
 
 test('CLI documents and validates its complete argument contract', () => {
   expect(parseBackendArguments(['--help'])).toEqual({ help: true });
+  expect(parseBackendArguments(['share', '--help'])).toEqual({ help: true });
+  expect(parseBackendArguments(['mcp', 'token', 'create', '--help'])).toEqual({ help: true });
   expect(
     parseBackendArguments([
       'start',

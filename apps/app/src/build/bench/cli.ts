@@ -137,6 +137,7 @@ const measure = async (
   metrics: Metric[],
   progress: (message: string) => void,
   demoLog: string[],
+  load: LoadWatch,
 ) => {
   const step = async <T>(name: string, run: () => Promise<T>) => {
     const started = performance.now();
@@ -162,6 +163,7 @@ const measure = async (
   if (!wants('bundle', 'visor', 'backend', 'server', 'loads', 'shift', 'stream', 'idle')) return;
 
   await step('build', buildApp);
+  await step('load settling', () => settleAfterBuild(load));
 
   if (wants('bundle')) metrics.push(...(await step('bundle', measureBundle)));
 
@@ -235,13 +237,38 @@ const watchLoad = (progress: (message: string) => void) => {
 
   timer.unref();
 
-  return () => {
-    clearInterval(timer);
-    highest = Math.max(highest, loadavg()[0]);
-    warnIfBusy(highest, progress);
+  return {
+    initial: highest,
+    rebase: () => {
+      highest = loadavg()[0];
+    },
+    stop: () => {
+      clearInterval(timer);
+      highest = Math.max(highest, loadavg()[0]);
+      warnIfBusy(highest, progress);
 
-    return highest;
+      return highest;
+    },
   };
+};
+
+type LoadWatch = ReturnType<typeof watchLoad>;
+
+const SETTLE_MS = 180_000;
+
+// The build keeps the machine busy after it returns and the 1-minute load average lags behind, so
+// timing starts once it has fallen back, and the build's own load isn't counted against the run. A
+// machine already busy before the build won't settle, and its run is reported busy instead.
+const settleAfterBuild = async (load: LoadWatch) => {
+  const quiet = cpus().length / 2;
+
+  if (load.initial > quiet) return;
+
+  const deadline = Date.now() + SETTLE_MS;
+
+  while (loadavg()[0] > quiet && Date.now() < deadline) await Bun.sleep(5000);
+
+  load.rebase();
 };
 
 const describeRun = (
@@ -347,13 +374,13 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
     measuring = true;
 
     const started = performance.now();
-    const highestLoad = watchLoad(progress);
+    const load = watchLoad(progress);
 
     try {
-      await measure(flags.only ?? GROUP_NAMES, result.metrics, progress, outcome.demoLog);
+      await measure(flags.only ?? GROUP_NAMES, result.metrics, progress, outcome.demoLog, load);
     } finally {
       result.durationMs = Math.round(performance.now() - started);
-      result.machine.load = highestLoad();
+      result.machine.load = load.stop();
 
       const after = await readSource(root);
       const changed = after.sourceFingerprint !== source.sourceFingerprint;

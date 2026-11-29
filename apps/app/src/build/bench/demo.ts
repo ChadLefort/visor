@@ -23,16 +23,13 @@ const benchPort = () => {
 
 const STARTUP_MS = 180_000;
 
-// The app's backend launcher builds its server's environment from scratch, so a NODE_ENV of the
-// bench's own never reaches it, and pages render with the React build the app ships with.
-const shippedEnvironment = () => {
-  const { NODE_ENV: _, ...inherited } = process.env;
-
-  return {
-    ...inherited,
-    ...backendEnvironment({ username: userInfo().username, home: homedir() }, process.execPath, {}),
-  };
-};
+// The app's bundles bake in production mode, and the demo runs the server from source, so it's told
+// the same at runtime to render with the React build the app ships.
+const shippedEnvironment = () => ({
+  ...process.env,
+  ...backendEnvironment({ username: userInfo().username, home: homedir() }, process.execPath, {}),
+  NODE_ENV: 'production',
+});
 
 const keepLog = async (
   stream: ReadableStream<Uint8Array>,

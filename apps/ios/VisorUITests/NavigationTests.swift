@@ -125,7 +125,10 @@ final class NavigationTests: DemoTestCase {
   }
 
   private func swapsATabInSettings() {
-    app.buttons["Sidebar"].firstMatch.tap()
+    let sidebar = app.buttons["Sidebar"].firstMatch
+
+    XCTAssertTrue(hittable(sidebar))
+    sidebar.tap()
 
     let settings = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Settings'")).firstMatch
 

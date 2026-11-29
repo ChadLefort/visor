@@ -3,6 +3,8 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
+import { REACT_DEVELOPMENT } from '@visor/shared/production-build';
+
 import {
   buildCli,
   bundleCli,
@@ -93,7 +95,7 @@ const compiled = async (root: string) => {
   expect(result.logs).toEqual([]);
   expect(result.success).toBe(true);
 
-  return [outfile];
+  return { artifact: outfile, command: [outfile] };
 };
 
 const bundled = async (root: string) => {
@@ -101,22 +103,26 @@ const bundled = async (root: string) => {
 
   await bundleCli({ entrypoint: progressBar, outdir });
 
-  return [process.execPath, join(outdir, 'visor.js')];
+  const artifact = join(outdir, 'visor.js');
+
+  return { artifact, command: [process.execPath, artifact] };
 };
 
 it.each([
   ['compiled', compiled],
   ['bundled', bundled],
-])('keeps React state and effects in the %s TUI', async (_, build) => {
+])("runs React's production build, state and effects intact, in the %s TUI", async (_, build) => {
   const root = await mkdtemp(join(tmpdir(), 'pi-cli-react-'));
 
   try {
-    const child = Bun.spawn(await build(root), { cwd: root, stdout: 'pipe', stderr: 'ignore' });
+    const { artifact, command } = await build(root);
+    const child = Bun.spawn(command, { cwd: root, stdout: 'pipe', stderr: 'ignore' });
     const [stdout, exitCode] = await Promise.all([new Response(child.stdout).text(), child.exited]);
 
     expect(exitCode).toBe(0);
     // SSR output left the bar at its initial 0% and dropped the effect that animates it.
     expect(stdout).toBe('████░░░░░░  42%');
+    expect((await Bun.file(artifact).text()).includes(REACT_DEVELOPMENT)).toBe(false);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
