@@ -56,6 +56,10 @@ final class PerformanceTests: DemoTestCase {
     XCTAssertTrue(latestTurn.waitForExistence(timeout: 15), "The long chat didn't show its latest turn")
   }
 
+  private func backToChats() {
+    app.navigationBars.buttons.firstMatch.tap()
+  }
+
   func testColdLaunch() {
     measure(metrics: [XCTApplicationLaunchMetric(waitUntilResponsive: true)]) {
       app.launch()
@@ -72,31 +76,41 @@ final class PerformanceTests: DemoTestCase {
     }
   }
 
-  func testOpenLongChat() {
-    measure(metrics: [XCTClockMetric(), XCTHitchMetric(application: app)], options: timed) {
-      openChats()
+  // The app's metrics follow the process running when they're made, counting only between
+  // startMeasuring and stopMeasuring. Made before a launch, or kept across a relaunch, they report
+  // the new process's totals since it launched instead, so these tests launch once, first.
 
+  /// Reopens the long chat from the chat list in the same process each time.
+  func testOpenLongChat() {
+    openChats()
+
+    measure(metrics: [XCTClockMetric(), XCTHitchMetric(application: app)], options: timed) {
       let row = longChatRow()
 
       startMeasuring()
       row.tap()
       XCTAssertTrue(latestTurn.waitForExistence(timeout: 15), "The long chat didn't show its latest turn")
       stopMeasuring()
+      backToChats()
     }
   }
 
-  /// Flicks back through the transcript, which loads earlier pages as it goes.
+  /// Flicks back through the transcript, which loads earlier pages as it goes, from its latest turn
+  /// each time.
   func testScrollLongChat() {
+    openChats()
+    openLongChat()
+
     measure(
       metrics: [XCTOSSignpostMetric.scrollingAndDecelerationMetric, XCTCPUMetric(application: app)], options: timed
     ) {
-      openChats()
-      openLongChat()
       startMeasuring()
 
       for _ in 0..<6 { app.swipeDown(velocity: .fast) }
 
       stopMeasuring()
+      backToChats()
+      openLongChat()
     }
   }
 
@@ -106,13 +120,17 @@ final class PerformanceTests: DemoTestCase {
     try requireWritableDemo()
 
     let stop = app.buttons["Stop"].firstMatch
+    let composer = app.buttons["composer-field"]
+
+    openChats()
+    // The reply each iteration adds is the chat's latest turn, so the composer says it's open.
+    longChatRow().tap()
+    XCTAssertTrue(composer.waitForExistence(timeout: 15))
 
     measure(metrics: [XCTHitchMetric(application: app), XCTCPUMetric(application: app)], options: timed) {
-      openChats()
-      // The reply each iteration adds is the chat's latest turn, so the composer says it's open.
-      longChatRow().tap()
-      XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 15))
-      app.buttons["composer-field"].tap()
+      // After a send the composer stays open and focused.
+      if composer.exists { composer.tap() }
+
       app.typeText("Explain it at length.")
       startMeasuring()
       app.buttons["Send"].tap()
@@ -122,12 +140,13 @@ final class PerformanceTests: DemoTestCase {
     }
   }
 
-  /// What the app holds after a walk through Home, the chat list and the long chat.
+  /// What the app holds after a walk through Home, the chat list and the long chat, and its peak on
+  /// the way, walking again in the same process each time.
   func testMemoryAfterBrowsing() {
+    app.launch()
+    XCTAssertTrue(homeRow.waitForExistence(timeout: 15), "Home showed no demo data")
+
     measure(metrics: [XCTMemoryMetric(application: app)], options: timed) {
-      app.terminate()
-      app.launch()
-      XCTAssertTrue(homeRow.waitForExistence(timeout: 15), "Home showed no demo data")
       startMeasuring()
       app.tabBars.buttons["Chats"].tap()
       openLongChat()

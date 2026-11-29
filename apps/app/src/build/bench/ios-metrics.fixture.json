@@ -84,7 +84,7 @@
             "maxPercentRelativeStandardDeviation": 10,
             "maxRegression": 0,
             "maxStandardDeviation": 10,
-            "measurements": [91458.08, 92015.112, 91818.504, 90819.104, 91687.432],
+            "measurements": [2162.688, -409.6, 655.36, -229.376, 544.768],
             "polarity": "prefers smaller",
             "unitOfMeasurement": "kB"
           },

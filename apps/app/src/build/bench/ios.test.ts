@@ -9,7 +9,8 @@ import { iosMetrics } from './ios';
 import { ResultSchema } from './metrics';
 
 // xcresulttool's output from three simulator runs, merged into one of each test, with a scroll CPU
-// reading added in the same shape as the streaming one.
+// reading added in the same shape as the streaming one, and memory's `physical` as the change over
+// the window that a run in one process reports.
 const tests = await Bun.file(new URL('ios-metrics.fixture.json', import.meta.url)).json();
 
 const destination = { platform: 'iphonesimulator', name: 'iPhone 17 simulator', os: 'iOS 27.2' };

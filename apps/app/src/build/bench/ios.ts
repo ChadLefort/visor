@@ -44,7 +44,9 @@ const LAUNCH = identified(
 const CLOCK = identified(/^com\.apple\.dt\.XCTMetric_Clock\.time\.monotonic$/);
 const CPU_TIME = identified(/^com\.apple\.dt\.XCTMetric_CPU-.+\.time$/);
 const INSTRUCTIONS = identified(/^com\.apple\.dt\.XCTMetric_CPU-.+\.instructions_retired$/);
-const MEMORY = identified(/^com\.apple\.dt\.XCTMetric_Memory-.+\.physical$/);
+// Memory bound to a running app reports `physical` as the change over the window, and what it
+// holds at the end as `physical_absolute`.
+const MEMORY = identified(/^com\.apple\.dt\.XCTMetric_Memory-.+\.physical_absolute$/);
 const PEAK_MEMORY = identified(/^com\.apple\.dt\.XCTMetric_Memory-.+\.physical_peak$/);
 
 // Only a phone reports hitches; a simulator leaves them out.
