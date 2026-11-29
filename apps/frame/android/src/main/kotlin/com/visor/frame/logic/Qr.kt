@@ -6,7 +6,7 @@ class QrCode(val version: Int, val mask: Int, val size: Int, val dark: BooleanAr
 }
 
 /**
- * ISO/IEC 18004 byte-mode (UTF-8) QR encoder at error correction level M (versions 1–40, max
+ * ISO/IEC 18004 byte-mode (UTF-8) QR encoder at error correction level M (versions 1 to 40, max
  * 2,331 bytes). Mirrors web `today/qr.ts`; both run against `today/qr-cases.ts` generated as
  * [com.visor.frame.generated.FrameQrCases].
  */

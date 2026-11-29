@@ -177,6 +177,7 @@ const kindProblem = (
         message: 'A run hands back after a stage outside the split lane.',
       };
 
+    // A run's part goes back to the conversation that split the work, which publishes it once.
     if (stages.slice(0, stages.indexOf(after) + 1).some((other) => !other.lane && publishes(other)))
       return {
         field: 'handsBackAfter',
@@ -225,6 +226,7 @@ const laneProblem = (
     : undefined;
 };
 
+// The split lane's own stages wait for the owner or start runs, so there's no work for a council.
 const councilProblem = (stage: WorkflowStage): Omit<StageIssue, 'index'> | undefined =>
   stage.council !== undefined && stage.kind
     ? {
@@ -593,6 +595,10 @@ export const stageNeedsApproval = (
   stage: Pick<WorkflowStage, 'requiresApproval'> | undefined,
 ) => mode === 'manual' || stage?.requiresApproval === true;
 
+/**
+ * The lane each stage runs in: the split lane's own stages are marked, the stages between the
+ * first one and the split lane are the ones it stands in for, and the rest run both ways.
+ */
 export const stageLanes = (
   stages: readonly { enabled: boolean; lane?: 'split' }[],
 ): (StageLane | undefined)[] => {

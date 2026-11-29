@@ -242,6 +242,7 @@ test.describe('the board picker with Vim on', () => {
   });
 });
 
+// Settings, Jira loads the mapping's styles, and they stay loaded when the board opens after it.
 test.describe('the board after the workflow mapping', () => {
   test.use({ viewport: { width: 1600, height: 900 } });
 

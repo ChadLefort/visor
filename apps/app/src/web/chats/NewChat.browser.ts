@@ -11,6 +11,9 @@ import {
 
 import { fixtureEvent } from '~/web/calendar/event.fixture';
 
+// Stays in a browser: phone safe areas, sheets, touch, geometry, animations and typing in
+// CodeMirror.
+
 /** Saves the page to NEW_CHAT_SCREENSHOT_DIR when that's set, to check the look by eye. */
 const screenshot = async (page: Page, name: string) => {
   const directory = process.env.NEW_CHAT_SCREENSHOT_DIR;
@@ -426,6 +429,7 @@ const rowFits = (page: Page) =>
   );
 
 test.describe('the Link row', () => {
+  // The greeting types itself out, which a screenshot would catch halfway.
   test.use({ reducedMotion: 'reduce' });
 
   test('a todo and a ticket share the Link row as one kind of chip', async ({

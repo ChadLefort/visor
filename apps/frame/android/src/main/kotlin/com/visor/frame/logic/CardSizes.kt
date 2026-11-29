@@ -189,7 +189,7 @@ object SensorText {
   }
 
   /**
-   * Monotone cubic (Fritsch–Carlson) control points for each segment i -> i + 1; requires
+   * Monotone cubic (Fritsch and Carlson) control points for each segment i -> i + 1; requires
    * increasing x.
    */
   fun monotone(points: List<Pair<Float, Float>>): List<Pair<Pair<Float, Float>, Pair<Float, Float>>> {

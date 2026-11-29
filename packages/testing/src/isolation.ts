@@ -348,6 +348,7 @@ type Isolation = {
   checkPath: CheckPath;
 };
 
+/** Refuses a path in the real home; a probe, which only looks, only where something is there. */
 type CheckPath = (path: unknown, what: string, probe: boolean) => void;
 
 type Refuse = (messages: string[]) => void;
@@ -786,6 +787,11 @@ const ownerFreePath = (path: string) => {
   return [...new Set([...refusing, bun, ...folders])].join(delimiter);
 };
 
+/**
+ * Unsets in `env`, by default this process's, everything a test run doesn't need (`KEPT`), and
+ * takes the owner's own folders off its PATH. The bun preload, the Playwright runner and the demo
+ * call it before they set the test's own home and config.
+ */
 export const forgetOwnerEnvironment = (env: Env = process.env) => {
   for (const name of Object.keys(env))
     if (name !== 'PATH' && !KEPT.has(name) && !KEPT_PATTERN.test(name)) delete env[name];
