@@ -157,7 +157,7 @@ test("prepare_workspace waits for a stage that can change files in the item's ow
 
     if (!tool) throw new Error('No prepare_workspace tool.');
 
-    return tool.execute({ branch: 'fix', services: [] } as never, api, BACKGROUND_CONTEXT);
+    return tool.execute({ branch: 'fix', services: [] }, api, BACKGROUND_CONTEXT);
   };
 
   await expect(prepare('hands-on')).rejects.toThrow('Prepared.');

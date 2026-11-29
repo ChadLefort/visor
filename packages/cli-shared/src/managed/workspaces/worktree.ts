@@ -54,8 +54,15 @@ const copySetupFiles = async (sourceRepo: string, workspace: string, files: stri
     // Exclusive, so a link the branch tracks there, even one to nothing, is left alone too.
     const taken = await copyFile(from, to, constants.COPYFILE_EXCL).then(
       () => false,
-      (error: NodeJS.ErrnoException) => {
-        if (error.code === 'EEXIST') return true;
+      (error: unknown) => {
+        if (
+          typeof error === 'object' &&
+          error !== null &&
+          'code' in error &&
+          error.code === 'EEXIST'
+        ) {
+          return true;
+        }
 
         throw error;
       },

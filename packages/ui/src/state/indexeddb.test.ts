@@ -25,7 +25,7 @@ const keepTheOldWay = (name: string, value: string) =>
     const request = indexedDB.open('visor-state', 1);
 
     request.onupgradeneeded = () => request.result.createObjectStore('state');
-    request.onerror = () => reject(request.error);
+    request.onerror = () => reject(request.error ?? new Error('Failed to open state store'));
     request.onsuccess = () => {
       const transaction = request.result.transaction('state', 'readwrite');
 

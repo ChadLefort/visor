@@ -291,7 +291,9 @@ const usePiForkPanel = (ticketKey: string, isOpen: boolean): PiForkPanelProps =>
     onRefresh: () => {
       if (canRefreshPiForkAttempt(attempt)) refresh.mutate();
     },
-    onCopy: () => copy(command.data?.command),
+    onCopy: () => {
+      void copy(command.data?.command);
+    },
   };
 };
 

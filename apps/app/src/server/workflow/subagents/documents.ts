@@ -49,7 +49,9 @@ const queuedReports = async (tx: Tx, owner: ConversationId) =>
     (await tx.doc(InboxDoc, owner)).items.flatMap((item) => {
       const data = item.entry?.kind === AGENT_REPORT_ENTRY ? item.entry.data : undefined;
 
-      return data && typeof data === 'object' && 'agent' in data ? [String(data.agent)] : [];
+      return data && typeof data === 'object' && 'agent' in data && typeof data.agent === 'string'
+        ? [data.agent]
+        : [];
     }),
   );
 

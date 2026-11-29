@@ -52,7 +52,7 @@ await Bun.write(
 console.log(`Frame shots: ${server.url}#pair=${FIXTURE_CODE}`);
 
 const stop = () => {
-  server.stop();
+  void server.stop();
   process.exit(0);
 };
 

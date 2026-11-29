@@ -50,7 +50,7 @@ test("base.css's defaults are One Dark's palette, as a theme sets it", async () 
     ([, name, value]) => `${name}:${value}`,
   );
 
-  const oneDark = themeCss(BUILT_IN_THEMES[0] as Theme);
+  const oneDark = themeCss(BUILT_IN_THEMES[0]);
 
   // Every palette color but the accent, which tokens.css draws from teal.
   expect(defaults).toHaveLength(PALETTE_KEYS.length - 1);

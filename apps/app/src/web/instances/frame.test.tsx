@@ -140,11 +140,16 @@ it("takes a browser tab to an instance that didn't sign the owner in, which may 
   expect(render()).toBe('');
 });
 
+const requestUrl = (input: RequestInfo | URL) =>
+  typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
+const requestBody = (init?: RequestInit) => (typeof init?.body === 'string' ? init.body : '');
+
 it('leaves the installed app for an instance on another site, which would refuse its frame', async () => {
   const stub = stubWindow(true);
 
   globalThis.fetch = (async (path) =>
-    String(path).startsWith('/api/instances/status')
+    requestUrl(path).startsWith('/api/instances/status')
       ? Response.json({ online: true })
       : Response.json({
           url: `${local}/api/auth/linked?claim=abc`,
@@ -171,10 +176,10 @@ const m1 = 'https://visor-mac-m1.local:3141';
 
 const signsInFrom = (from: string) => {
   globalThis.fetch = (async (path, init) =>
-    String(path).startsWith('/api/instances/status')
+    requestUrl(path).startsWith('/api/instances/status')
       ? Response.json({ online: true })
       : Response.json({
-          url: `${(JSON.parse(String(init?.body)) as { url: string }).url}/api/auth/linked?claim=abc`,
+          url: `${(JSON.parse(requestBody(init)) as { url: string }).url}/api/auth/linked?claim=abc`,
           from,
         })) as typeof fetch;
 };
@@ -250,9 +255,11 @@ it('signs a browser tab in to the remote conversation and shows it inside the ta
   const bodies: unknown[] = [];
 
   globalThis.fetch = (async (path, init) => {
-    if (String(path).startsWith('/api/instances/status')) return Response.json({ online: true });
+    if (requestUrl(path).startsWith('/api/instances/status')) {
+      return Response.json({ online: true });
+    }
 
-    bodies.push(JSON.parse(String(init?.body)));
+    bodies.push(JSON.parse(requestBody(init)));
 
     return Response.json({
       url: `${mac}/api/auth/linked?claim=abc&next=%2Fchat%2Fchat-1`,

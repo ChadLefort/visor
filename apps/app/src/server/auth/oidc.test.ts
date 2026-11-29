@@ -588,7 +588,7 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
 
   expect(mobileSessionCookie).toContain('Max-Age=2592000');
   expect(
-    (await f.auth.session(fromThisMachine({ cookie: mobileSessionCookie!.split(';')[0]! })))
+    (await f.auth.session(fromThisMachine({ cookie: mobileSessionCookie!.split(';')[0] })))
       ?.authSource,
   ).toBe('oidc');
 
@@ -622,7 +622,7 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
     f.store.db.select().from(account).where(eq(account.providerId, OIDC_PROVIDER_ID)).all(),
   ).toHaveLength(0);
   expect(
-    await f.auth.session(fromThisMachine({ cookie: mobileSessionCookie!.split(';')[0]! })),
+    await f.auth.session(fromThisMachine({ cookie: mobileSessionCookie!.split(';')[0] })),
   ).toBeNull();
 
   const deleted = await f.send('/api/auth/oidc', { method: 'DELETE', cookie: ownerCookie });

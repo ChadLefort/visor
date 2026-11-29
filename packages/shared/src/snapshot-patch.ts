@@ -78,7 +78,7 @@ const heldValue = (
   }
 
   if (stable !== false) {
-    return { ...stableItems(items, known ?? new Map(), stable), keys, revision };
+    return { ...stableItems(items, known ?? new Map<string, string>(), stable), keys, revision };
   }
 
   return { items: items.map((item) => JSON.stringify(item) ?? 'null'), keys, revision };
@@ -195,8 +195,10 @@ export const splitChanges = (
   return { held: next, event: SSE_EVENTS.patch, data };
 };
 
+const isUnknownArray = (value: unknown): value is unknown[] => Array.isArray(value);
+
 const appended = (list: unknown, append: z.infer<typeof SnapshotPatchSchema>['append']) => {
-  if (!Array.isArray(list)) return undefined;
+  if (!isUnknownArray(list)) return undefined;
 
   if (append === undefined) return list;
 

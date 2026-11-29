@@ -32,7 +32,8 @@ const answerFetches = (handleRequest: RenderOptions['handleRequest']) => {
   fetches?.mockRestore();
 
   const answer = async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(new URL(String(input), location.href), init);
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const request = new Request(new URL(url, location.href), init);
     const response = await handleRequest?.(request);
 
     if (!response) throw new Error(`No fixture answers ${request.method} ${request.url}`);

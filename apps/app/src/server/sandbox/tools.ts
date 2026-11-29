@@ -104,10 +104,7 @@ export const conversationEnvironment = async ({
   const folder = await editFolder(api, owned, context);
   const roots = folder ? [folder, tmpdir(), '/tmp'] : [];
 
-  const writableRoots = [
-    ...roots,
-    ...(await Promise.all(roots.map((root) => canonicalPath(root)))),
-  ];
+  const writableRoots = [...roots, ...roots.map((root) => canonicalPath(root))];
 
   return fileEnvironment(env, (path, write) => {
     write ||= writing;
@@ -221,9 +218,11 @@ const guarded = <T extends ToolRegistration>(
       write: tool.name === 'write' || tool.name === 'edit',
     });
 
-    const result = await tool.execute(args, { ...api, env }, context).catch(async (error) => {
-      throw await explained(error, tool.name, path, env, context);
-    });
+    const result = await tool
+      .execute(args, { ...api, env }, context)
+      .catch(async (error: unknown) => {
+        throw await explained(error, tool.name, path, env, context);
+      });
 
     if (typeof path === 'string') await onFileUse?.(env.cwd, path, api, context);
 

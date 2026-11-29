@@ -578,7 +578,7 @@ const environmentOf = ({ config }: PushState, device: string, environment?: Apns
 
 const phoneTokenOf = (
   state: PushState,
-  { token, device, environment }: ApnsActivity | ApnsActivityStart,
+  { token, device, environment }: ApnsActivity,
 ): ApnsStartToken => ({
   token: token.toLowerCase(),
   device: device.toLowerCase(),
@@ -650,7 +650,9 @@ export const createPushService = (options: PushOptions) => {
       // Closing while this was starting leaves nothing behind to poll a closed Harness.
       if (closed) return;
 
-      timer = setInterval(() => poll(state), 5000);
+      const tick = () => poll(state);
+
+      timer = setInterval(tick as () => void, 5000);
       timer.unref?.();
     },
     close: () => {

@@ -107,7 +107,7 @@ const writeProfileAgent = async (root: string, name: string, description: string
 // Read what the model actually receives, including an input waiting at the next boundary.
 const modelText = async (app: Application, key: string) =>
   app.harness.commit(async (tx) => {
-    const id = (await tx.doc(BoardDoc, app.root.id)).tickets[key]!;
+    const id = (await tx.doc(BoardDoc, app.root.id)).tickets[key];
     const entries = await tx.scanEntries({ conversationId: id, order: 'ascending' }, 1000);
     const inbox = await tx.doc(InboxDoc, id);
 
@@ -249,7 +249,7 @@ test('delivers a leading definition as a background delegate instruction with th
   expect(snapshot.messages[0]?.sendOutcome).toEqual({ ids: [] });
 
   const entry = await f.app.harness.commit(async (tx) => {
-    const id = (await tx.doc(BoardDoc, f.app.root.id)).tickets[chat.key]!;
+    const id = (await tx.doc(BoardDoc, f.app.root.id)).tickets[chat.key];
 
     return (await tx.scanEntries({ conversationId: id }, 100)).items.find(
       (entry) => entry.kind === SEND_ENTRY,

@@ -46,8 +46,8 @@ const withoutImageTool = (request: Context): Context => ({
 // Sign-ins can change in Pi's terminal app while the backend runs.
 export const gateImageTool = (models: Models, signedIn = hasImageLogin): Models =>
   new Proxy(models, {
-    get: (target, property) => {
-      if (property !== 'streamSimple') return Reflect.get(target, property);
+    get: (target, property): unknown => {
+      if (property !== 'streamSimple') return Reflect.get(target, property) as unknown;
 
       const streamSimple: Models['streamSimple'] = (model, request, options) => {
         if (!offersImageTool(request)) return target.streamSimple(model, request, options);

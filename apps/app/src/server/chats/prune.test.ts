@@ -159,7 +159,9 @@ test('bot chats go after two days and project chats after thirty, by their last 
 
   await app.jira.createTicket({ key: 'PROJ-1', summary: 'Old ticket', description: '' });
 
-  expect((await prune(app)).sort()).toEqual([oldBot, oldProject].sort());
+  expect((await prune(app)).sort((a, b) => a.localeCompare(b))).toEqual(
+    [oldBot, oldProject].sort((a, b) => a.localeCompare(b)),
+  );
 
   const left = (await app.dashboard()).chats?.map((item) => item.key);
 
@@ -174,7 +176,9 @@ test('a chat waiting on an answer, or with uncommitted work, stays; 0 keeps ever
 
   expect(await prune(app, { asking: [asking], dirty: true })).toEqual([]);
   expect(await prune(app, { bot: 0, project: 0 })).toEqual([]);
-  expect((await prune(app)).sort()).toEqual([asking, inWorktree].sort());
+  expect((await prune(app)).sort((a, b) => a.localeCompare(b))).toEqual(
+    [asking, inWorktree].sort((a, b) => a.localeCompare(b)),
+  );
 });
 
 test('a chat whose chat on another instance waits on the owner stays until that clears', async () => {
@@ -364,7 +368,9 @@ test('todo, event and cron references keep old chats until their links are remov
   });
   await app.calendar.deleteCalendarEvent(event.id, { revision: event.revision });
   await app.crons.deleteCron(cron.id);
-  expect((await prune(app)).sort()).toEqual([todoChat, eventChat, cronChat].sort());
+  expect((await prune(app)).sort((a, b) => a.localeCompare(b))).toEqual(
+    [todoChat, eventChat, cronChat].sort((a, b) => a.localeCompare(b)),
+  );
 });
 
 test.each(['event', 'snooze', 'todo'] as const)(

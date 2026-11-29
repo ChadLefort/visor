@@ -147,7 +147,7 @@ export const useFollowItem = (key: string | undefined, moved: ItemView | undefin
   }, [key, moved, navigate]);
 };
 
-export const useWorkspaceSearch = () => useSearch({ strict: false }) as DashboardSearch;
+export const useWorkspaceSearch = (): DashboardSearch => useSearch({ strict: false });
 
 // Phones focus the conversation by default; the search only records a choice that differs.
 export const useZenMode = () => {

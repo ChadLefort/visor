@@ -29,7 +29,7 @@ const Run = () => {
 };
 
 test("the run lets go of its workspace when it's gone, and takes the new one when it's back", async () => {
-  const { user } = await renderComponent(<Run />);
+  const { user } = renderComponent(<Run />);
 
   expect(screen.getByRole('status').textContent).toBe('held');
 

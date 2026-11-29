@@ -442,8 +442,8 @@ it("shows a server's readings, the busiest containers and the weather's hours an
     return lists;
   });
 
-  expect(within(hours as HTMLElement).getAllByRole('listitem')).toHaveLength(12);
-  expect(within(days as HTMLElement).getAllByRole('listitem')).toHaveLength(7);
+  expect(within(hours).getAllByRole('listitem')).toHaveLength(12);
+  expect(within(days).getAllByRole('listitem')).toHaveLength(7);
   expect(days?.textContent).toStartWith('Today');
 
   await waitFor(() =>

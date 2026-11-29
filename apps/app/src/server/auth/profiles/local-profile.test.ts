@@ -171,7 +171,7 @@ it('sets Secure for HTTPS, expires unspent capabilities, and gives only one conc
     f.auth.redeemPrivateClaim(claim.claim),
   ]);
 
-  expect(responses.map((response) => response.status).sort()).toEqual([200, 401]);
+  expect(responses.map((response) => response.status).sort((a, b) => a - b)).toEqual([200, 401]);
   expect(
     responses
       .find((response) => response.ok)

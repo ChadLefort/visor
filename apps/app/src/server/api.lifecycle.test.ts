@@ -42,7 +42,11 @@ const start = async () => {
     api.fetch(
       new Request(`${config.origin}${path}`, {
         ...options,
-        headers: { host: new URL(config.origin).host, origin: config.origin, ...options.headers },
+        headers: {
+          host: new URL(config.origin).host,
+          origin: config.origin,
+          ...Object.fromEntries(new Headers(options.headers)),
+        },
       }),
     );
 

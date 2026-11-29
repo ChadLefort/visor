@@ -1164,12 +1164,13 @@ const closeApplication = async (
   parts.terminals.closeAll();
   parts.lspSessions.closeAll();
   parts.rexNotifications.close();
+  parts.push.close();
+  parts.link.close();
+  tools.codeFinders.close();
 
   const closed = await Promise.allSettled([
     discord.close(),
     errorReports.close(),
-    parts.push.close(),
-    parts.link.close(),
     parts.ticketCi.close(),
     parts.usage.close(),
     parts.rex.close(),
@@ -1178,7 +1179,6 @@ const closeApplication = async (
     agentMcp.close(),
     antigravity.close(),
     tools.codemodeSandbox.close(),
-    tools.codeFinders.close(),
   ]);
 
   for (const result of closed) {
@@ -1505,13 +1505,13 @@ const startApplicationServices = async (
         logger.debug('Skipped resuming runs because Visor is closing: {error}', { error });
       } else logger.warning('Recovered runs could not resume: {error}', { error });
     });
-  void core.discord.start().catch((error) => {
+  void core.discord.start().catch((error: unknown) => {
     logger.warning('Discord could not start: {error}', { error });
   });
   void core.homeAssistant.start();
   void core.vault.start();
   core.beszel.start();
-  void parts.push.start().catch((error) => {
+  void parts.push.start().catch((error: unknown) => {
     logger.warning('Push notifications could not start: {error}', { error });
   });
   parts.rexNotifications.start();

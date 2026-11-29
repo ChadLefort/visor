@@ -244,7 +244,9 @@ export const chromeFixture = () => {
       }
 
       if (url.pathname.endsWith('/captures')) {
-        const request = ExtensionCaptureSchema.parse(JSON.parse(String(init?.body)));
+        const request = ExtensionCaptureSchema.parse(
+          JSON.parse(typeof init?.body === 'string' ? init.body : ''),
+        );
 
         if (
           request.key !== state.conversation.key ||

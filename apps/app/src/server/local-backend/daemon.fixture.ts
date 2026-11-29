@@ -10,7 +10,7 @@ const ended = new Promise<void>((resolve) => {
 
 const SERVER = '/fixture/server/server.js';
 
-mock.module(SERVER, () => ({ enableRuntimeRestart: () => {}, runtimeEnded: () => ended }));
+await mock.module(SERVER, () => ({ enableRuntimeRestart: () => {}, runtimeEnded: () => ended }));
 
 const failToBind: typeof startDesktopApplication = async (_options, dependencies) => {
   await dependencies?.loadServer(SERVER);
@@ -20,8 +20,8 @@ const failToBind: typeof startDesktopApplication = async (_options, dependencies
   throw new Error('fixture port in use');
 };
 
-mock.module('./application', () => ({ startDesktopApplication: failToBind }));
-mock.module('./log-file', () => ({ keepBackendLogRotated: () => {} }));
+await mock.module('./application', () => ({ startDesktopApplication: failToBind }));
+await mock.module('./log-file', () => ({ keepBackendLogRotated: () => {} }));
 
 const { startBackendDaemon } = await import('./daemon');
 

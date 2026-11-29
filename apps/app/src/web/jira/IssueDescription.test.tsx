@@ -120,7 +120,9 @@ it('shows the issue’s own images in the description and in Preview, and nothin
   const sources = () =>
     [...document.querySelectorAll('.feed-card img')].map((image) => image.getAttribute('src'));
 
-  act(() => card.queryClient.setQueryData(issueOptions(KEY).queryKey, detail({ description })));
+  act(() => {
+    card.queryClient.setQueryData(issueOptions(KEY).queryKey, detail({ description }));
+  });
   await waitFor(() => expect(sources()).toEqual(['/api/jira/attachments/10010']));
   expect(screen.getByText('[Image not loaded: local]')).toBeTruthy();
 

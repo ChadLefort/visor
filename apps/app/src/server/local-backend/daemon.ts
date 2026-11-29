@@ -96,7 +96,7 @@ const startLoadedDaemon = async (
       prepareProfile: ({ profilePath, onCompromised }) =>
         prepareSharedProfile({ root: profilePath, port: options.port, onCompromised }),
       loadServer: async (path) => {
-        const entry = await import(path);
+        const entry = (await import(path)) as DesktopServerEntry;
 
         entry.enableRuntimeRestart();
         loaded(entry);

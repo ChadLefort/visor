@@ -290,7 +290,7 @@ describe('read-only usage JSON', () => {
     answers.anthropicToken = async () => ({ token: 'secret-access' });
 
     const fetch = mock(async (url: string | URL | Request) =>
-      String(url).endsWith('/profile')
+      (typeof url === 'string' ? url : url instanceof URL ? url.href : url.url).endsWith('/profile')
         ? Response.json({ account: { email: 'work@example.com' } })
         : new Response(null, { status: 503, statusText: 'Unavailable' }),
     );

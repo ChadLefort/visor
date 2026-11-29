@@ -156,7 +156,7 @@ const attemptAllWith =
         const done = kept[id];
 
         return done?.status === 'started'
-          ? done
+          ? Promise.resolve(done)
           : attempt({ id, prompt, origin, ...(model ? { model } : {}), ...target });
       }),
     );

@@ -16,7 +16,9 @@ const readAsDataUrl = (blob: Blob) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
 
-    reader.addEventListener('load', () => resolve(String(reader.result)));
+    reader.addEventListener('load', () =>
+      resolve(typeof reader.result === 'string' ? reader.result : ''),
+    );
     reader.addEventListener('error', () => reject(new Error('The photo could not be read.')));
     reader.readAsDataURL(blob);
   });
@@ -42,7 +44,7 @@ export const ownerInitials = (name: string | undefined) =>
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
-    .map((part) => [...part][0]?.toUpperCase())
+    .map((part) => Array.from(part)[0]?.toUpperCase())
     .join('');
 
 export const useOwnerName = () => useSession().data?.owner?.name;

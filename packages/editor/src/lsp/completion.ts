@@ -122,17 +122,27 @@ const toOption = (plugin: LSPPlugin, item: CompletionItem): Completion => {
           }
         }
 
-        const template = text.replace(tokens, (match, escaped, short, braced, _default, offset) => {
-          if (escaped) return escaped === '$' && text[offset + 2] === '{' ? '$\\' : escaped;
+        const template = text.replace(
+          tokens,
+          (
+            match,
+            escaped: string | undefined,
+            short: string | undefined,
+            braced: string | undefined,
+            _default: string | undefined,
+            offset: number,
+          ) => {
+            if (escaped) return escaped === '$' && text[offset + 2] === '{' ? '$\\' : escaped;
 
-          const field = short ?? braced;
+            const field = short ?? braced;
 
-          return field === undefined
-            ? match === '{' && text[offset - 1] === '#'
-              ? String.raw`\{`
-              : match
-            : `\${${field}:${(defaults.get(field) ?? '').replaceAll(/\\([$}\\])/g, '$1')}}`;
-        });
+            return field === undefined
+              ? match === '{' && text[offset - 1] === '#'
+                ? String.raw`\{`
+                : match
+              : `\${${field}:${(defaults.get(field) ?? '').replaceAll(/\\([$}\\])/g, '$1')}}`;
+          },
+        );
 
         snippet(template)(view, completion, from, to);
       } else {

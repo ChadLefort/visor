@@ -32,7 +32,7 @@ const github = (answers: Answers) => {
   const requests: { url: string; authorization: string | null; version: string | null }[] = [];
 
   const fetcher: UsageFetch = async (input, init) => {
-    const url = String(input);
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const headers = new Headers(init?.headers);
 
     requests.push({

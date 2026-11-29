@@ -131,13 +131,13 @@ test('stays in One Dark when Visor is not answering, and says the theme cannot b
   const { frame, press } = await openPicker(client);
 
   expect(await frame()).toContain('Visor is not answering');
-  expect(currentColors()).toEqual(cliColors(BUILT_IN_THEMES[0] as Theme));
+  expect(currentColors()).toEqual(cliColors(BUILT_IN_THEMES[0]));
 
   const after = await press('j', 'RETURN');
 
   expect(client.choose).toHaveBeenCalledWith('dracula');
   expect(after).toContain('Visor could not save the theme.');
-  expect(currentColors()).toEqual(cliColors(BUILT_IN_THEMES[0] as Theme));
+  expect(currentColors()).toEqual(cliColors(BUILT_IN_THEMES[0]));
 });
 
 test('a new theme recolours a mounted view in place, without unmounting it or running its cleanup', async () => {
@@ -165,7 +165,7 @@ test('a new theme recolours a mounted view in place, without unmounting it or ru
   const { frame, colorOf } = await openPicker(undefined, working);
 
   expect(await frame()).toContain('Working');
-  expect(toHex(colorOf('Working') as RGBA)).toBe(cliColors(BUILT_IN_THEMES[0] as Theme).primary);
+  expect(toHex(colorOf('Working') as RGBA)).toBe(cliColors(BUILT_IN_THEMES[0]).primary);
 
   act(() => useThemeStore.getState().apply({ theme: 'dracula', custom: [] }));
   await frame();

@@ -506,7 +506,7 @@ const saveReply = async (
 
   try {
     await pumpBounded(body, { limit: options.limit, signal }, async (chunk) => {
-      sink.write(chunk);
+      await sink.write(chunk);
       await sink.flush();
     });
     await sink.end();

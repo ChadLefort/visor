@@ -37,7 +37,10 @@ export const dashboardEventsPath = (window?: DashboardWindow) => {
 };
 
 // Checked as written, since the address must match a linked member's exactly.
-const PaneHostSchema = z.string().check(z.maxLength(2048), z.refine(URL.canParse));
+const PaneHostSchema = z.string().check(
+  z.maxLength(2048),
+  z.refine((value) => URL.canParse(value)),
+);
 
 /**
  * The stream's window, which never fails the request. A window that names its computer badly is

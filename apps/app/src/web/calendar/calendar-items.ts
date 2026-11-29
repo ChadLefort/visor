@@ -165,7 +165,7 @@ const eventItems = (
 ): CalendarItem[] => [
   ...events.flatMap((event) =>
     eventDays(event.time, days, zone).map((day): CalendarItem => ({
-      id: `${event.id}:${day}`,
+      id: `${event.id}:${day.toString()}`,
       kind: 'event',
       title: event.title,
       day: day.toString(),
@@ -176,7 +176,7 @@ const eventItems = (
   ),
   ...home.flatMap((event) =>
     eventDays(event.time, days, zone).map((day): CalendarItem => ({
-      id: `${event.id}:${day}`,
+      id: `${event.id}:${day.toString()}`,
       kind: 'home',
       title: event.title,
       day: day.toString(),
@@ -188,7 +188,7 @@ const eventItems = (
   ),
   ...google.flatMap((event) =>
     eventDays(event.time, days, zone).map((day): CalendarItem => ({
-      id: `${event.id}:${day}`,
+      id: `${event.id}:${day.toString()}`,
       kind: 'google',
       title: event.title,
       day: day.toString(),
@@ -275,7 +275,7 @@ const scheduledItems = (
       const shared = { kind: 'run', title: cron.name, day: day.toString(), cron } as const;
 
       if (first && times.length > RUNS_PER_DAY) {
-        items.push({ ...shared, id: `${cron.id}:${day}`, at: first, times });
+        items.push({ ...shared, id: `${cron.id}:${day.toString()}`, at: first, times });
       } else for (const at of times) items.push({ ...shared, id: `${cron.id}:${at}`, at });
     }
   }

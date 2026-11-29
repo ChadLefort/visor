@@ -167,7 +167,11 @@ const hubStopped = (devices: Devices) =>
 const request = (path: string, init?: RequestInit) =>
   new Request(`http://127.0.0.1:4310${path}`, {
     ...init,
-    headers: { 'Content-Type': 'application/json', Cookie: 'session=owner', ...init?.headers },
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: 'session=owner',
+      ...Object.fromEntries(new Headers(init?.headers)),
+    },
   });
 
 type HubRecord = {
@@ -316,7 +320,7 @@ test('asks for a fresh keyframe once each viewer gets video, one bitrate nudge a
   const { routes, record } = await mount();
 
   const videos = await Promise.all(
-    [1, 2].map(() => routes.fetch(request(`/api/devices/${UDID}/video?format=h264`))),
+    [1, 2].map(async () => routes.fetch(request(`/api/devices/${UDID}/video?format=h264`))),
   );
 
   await Promise.all(videos.map((video) => video.arrayBuffer()));

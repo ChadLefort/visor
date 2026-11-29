@@ -60,7 +60,15 @@ const readLog = async (path: string, ref: string, entries: Map<string, Entry>) =
     const [old, current] = who.split(' ');
     const at = Number(who.split(' ').at(-2)) * 1000;
     const [, id, kind, summary] = found;
-    const entry = entries.get(id) ?? { id, kind, summary, at, moves: new Map() };
+
+    const entry: Entry = entries.get(id) ?? {
+      id,
+      kind,
+      summary,
+      at,
+      moves: new Map<string, Move>(),
+    };
+
     const move = entry.moves.get(ref);
 
     entry.at = Math.max(entry.at, at);

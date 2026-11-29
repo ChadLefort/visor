@@ -41,7 +41,7 @@ const mendMessage = (message: Message): Message => {
     return message;
   }
 
-  return { ...message, content } as Message;
+  return { ...message, content };
 };
 
 /**

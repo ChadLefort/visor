@@ -31,18 +31,30 @@ export type GitHubRelease = {
   url: string;
 };
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 export const getInstalledPackages = (cwd = '.'): InstalledPackage[] => {
   const pkgPath = join(cwd, 'package.json');
   const raw = readFileSync(pkgPath, 'utf-8');
-  const pkg = JSON.parse(raw);
+  const parsed: unknown = JSON.parse(raw);
+  const pkg = isRecord(parsed) ? parsed : {};
   const results: InstalledPackage[] = [];
 
-  for (const [name, version] of Object.entries(pkg.dependencies ?? {})) {
-    results.push({ name, current: String(version).replace(/^[\^~]/, ''), type: 'dep' });
+  if (isRecord(pkg.dependencies)) {
+    for (const [name, version] of Object.entries(pkg.dependencies)) {
+      if (typeof version === 'string') {
+        results.push({ name, current: version.replace(/^[\^~]/, ''), type: 'dep' });
+      }
+    }
   }
 
-  for (const [name, version] of Object.entries(pkg.devDependencies ?? {})) {
-    results.push({ name, current: String(version).replace(/^[\^~]/, ''), type: 'devDep' });
+  if (isRecord(pkg.devDependencies)) {
+    for (const [name, version] of Object.entries(pkg.devDependencies)) {
+      if (typeof version === 'string') {
+        results.push({ name, current: version.replace(/^[\^~]/, ''), type: 'devDep' });
+      }
+    }
   }
 
   return results.sort((a, b) => a.name.localeCompare(b.name));
@@ -54,7 +66,24 @@ export const getOutdatedPackages = async (cwd = '.'): Promise<Record<string, Out
   if (!result.stdout.trim()) return {};
 
   try {
-    return JSON.parse(result.stdout);
+    const parsed: unknown = JSON.parse(result.stdout);
+
+    if (!isRecord(parsed)) return {};
+
+    const outdated: Record<string, OutdatedInfo> = {};
+
+    for (const [name, value] of Object.entries(parsed)) {
+      if (
+        isRecord(value) &&
+        typeof value.current === 'string' &&
+        typeof value.wanted === 'string' &&
+        typeof value.latest === 'string'
+      ) {
+        outdated[name] = { current: value.current, wanted: value.wanted, latest: value.latest };
+      }
+    }
+
+    return outdated;
   } catch {
     return {};
   }
@@ -108,8 +137,9 @@ export const getNewerVersions = async (
   if (!result.stdout.trim()) return [];
 
   try {
-    const parsed = JSON.parse(result.stdout);
-    const allVersions: string[] = Array.isArray(parsed) ? parsed : [parsed];
+    const parsed: unknown = JSON.parse(result.stdout);
+    const rawVersions = Array.isArray(parsed) ? parsed : [parsed];
+    const allVersions = rawVersions.filter((value): value is string => typeof value === 'string');
     const current = parseSemver(currentVersion);
 
     if (!current) return [];
@@ -141,12 +171,15 @@ export const getPackageMetadata = async (name: string): Promise<PackageMetadata>
   if (!result.stdout.trim()) return { npmUrl };
 
   try {
-    const data = JSON.parse(result.stdout);
+    const data: unknown = JSON.parse(result.stdout);
+
+    if (!isRecord(data)) return { npmUrl };
+
     let repoUrl: string | undefined;
 
     if (typeof data.repository === 'string') {
       repoUrl = data.repository;
-    } else if (data.repository?.url) {
+    } else if (isRecord(data.repository) && typeof data.repository.url === 'string') {
       repoUrl = data.repository.url;
     }
 
@@ -159,7 +192,12 @@ export const getPackageMetadata = async (name: string): Promise<PackageMetadata>
           .replace(/^ssh:\/\/git@/, 'https://')
           .replace(/\.git$/, '');
 
-    return { npmUrl, repositoryUrl, githubRepo, homepage: data.homepage };
+    return {
+      npmUrl,
+      repositoryUrl,
+      githubRepo,
+      homepage: typeof data.homepage === 'string' ? data.homepage : undefined,
+    };
   } catch {
     return { npmUrl };
   }

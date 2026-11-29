@@ -199,7 +199,7 @@ test('a missed window replacement resyncs before tails or settlement corrupt the
   const { values, updates } = windowUpdates();
 
   const receive = (index: number) => {
-    const update = updates[index]!;
+    const update = updates[index];
 
     return deliver(update.event ?? 'snapshot', JSON.parse(update.data!));
   };
@@ -212,7 +212,7 @@ test('a missed window replacement resyncs before tails or settlement corrupt the
     await receive(3);
     expect(client.getQueryData(key)).toEqual(values[0]);
 
-    const recovered = splitChanges(undefined, values[3]!, 'messages', values[3]!.messages);
+    const recovered = splitChanges(undefined, values[3], 'messages', values[3].messages);
 
     await deliver('snapshot', JSON.parse(recovered.data!));
     expect(client.getQueryData(key)).toEqual(values[3]);
@@ -225,20 +225,20 @@ for (const order of [
   [0, 1, 2, 1],
   [0, 2, 1],
 ]) {
-  test(`replacement snapshots arriving as ${order} resync before changing the window`, async () => {
+  test(`replacement snapshots arriving as ${order.join(',')} resync before changing the window`, async () => {
     const { client, key, deliver, close } = conversationStream();
     const { values, updates } = windowUpdates();
     const later = { messages: ['new user', 'next user'], partial: 'Hello' };
 
     const replacements = [
-      updates[0]!,
-      updates[1]!,
-      splitChanges(updates[1]!.held, later, 'messages', later.messages),
+      updates[0],
+      updates[1],
+      splitChanges(updates[1].held, later, 'messages', later.messages),
     ];
 
     try {
       for (const index of order) {
-        const update = replacements[index]!;
+        const update = replacements[index];
 
         await deliver('snapshot', JSON.parse(update.data!));
       }
@@ -256,7 +256,7 @@ test('a reconnect across a window shift resets the sequence before tails and set
   const { values, updates } = windowUpdates();
 
   try {
-    await deliver('snapshot', JSON.parse(updates[0]!.data!));
+    await deliver('snapshot', JSON.parse(updates[0].data!));
     FakeSource.opened[0]?.dispatchEvent(new Event('open'));
 
     let held: HeldValue | undefined;

@@ -80,7 +80,9 @@ it("lights up while the other instance's agent drives the pane", async () => {
   act(() => screen.getByRole('button', { name: 'Drive' }).click());
   expect(host.dataset.driving).toBe('true');
 
-  act(() => vi.runOnlyPendingTimers());
+  act(() => {
+    vi.runOnlyPendingTimers();
+  });
   expect(host.dataset.driving).toBeUndefined();
 });
 

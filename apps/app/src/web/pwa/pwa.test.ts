@@ -21,7 +21,7 @@ const origin = 'https://visor.example';
 const request = (path: string, init?: RequestInit) =>
   new Request(`${origin}${path}`, {
     ...init,
-    headers: { host: 'visor.example', ...init?.headers },
+    headers: { host: 'visor.example', ...Object.fromEntries(new Headers(init?.headers)) },
   });
 
 const response = (path: string, init?: RequestInit) => {

@@ -241,9 +241,6 @@ for (const action of ['password', 'change', 'revoke'] as const) {
         const actions = await authenticationActions(client);
 
         const request = actions[action]();
-
-        if (!request) throw new Error('Authentication action unavailable');
-
         const { state, result } = trackSettled(request);
 
         await gates.sessionStarted.promise;

@@ -36,7 +36,7 @@ const edges = (row: Row, half: 'top' | 'bottom') =>
     ...new Set(
       row.segments.filter((s) => s.half === half).map((s) => (half === 'top' ? s.from : s.to)),
     ),
-  ].toSorted();
+  ].toSorted((a, b) => a - b);
 
 test('lines run on from row to row and page to page, through 500 commits on 8 lines', async () => {
   const { root } = await makeRepo();
@@ -216,7 +216,14 @@ test("an author filter fades other authors' commits, or hides them and leaves a 
   });
 
   expect(
-    hidden.rows.map((row) => [row.subject, row.lane, row.segments.length, row.dim]).toSorted(),
+    hidden.rows
+      .map((row): [string, number, number, boolean] => [
+        row.subject,
+        row.lane,
+        row.segments.length,
+        row.dim,
+      ])
+      .toSorted(([a], [b]) => a.localeCompare(b)),
   ).toEqual([
     ['Bake the cake', 0, 0, false],
     ['Bump the turret firmware', 0, 0, false],

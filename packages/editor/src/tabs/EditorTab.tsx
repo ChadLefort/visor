@@ -23,10 +23,12 @@ const useTabDrag = (path: string, onDrop: (dragged: string) => void) => {
   const { dropProps, isDropTarget } = useDrop({
     ref: row,
     getDropOperation: (types) => (types.has(TAB_TYPE) ? 'move' : 'cancel'),
-    onDrop: async ({ items }) => {
-      const [item] = items.filter(isTextDropItem);
+    onDrop: ({ items }) => {
+      void (async () => {
+        const [item] = items.filter(isTextDropItem);
 
-      if (item?.types.has(TAB_TYPE)) onDrop(await item.getText(TAB_TYPE));
+        if (item?.types.has(TAB_TYPE)) onDrop(await item.getText(TAB_TYPE));
+      })();
     },
   });
 

@@ -202,7 +202,7 @@ test('a branch another listed item has checked out is refused until that item is
   expect(calls).toEqual(['prepare PROJ-1-fix-header']);
 
   // Its pushes go through Visor's pre-push hook, and the source checkout keeps its own hooks.
-  expect(`${git(folder, 'config', '--worktree', 'core.hooksPath').stdout}`).toContain(
+  expect(git(folder, 'config', '--worktree', 'core.hooksPath').stdout.toString()).toContain(
     'visor-hooks',
   );
   expect(git(site, 'config', 'core.hooksPath').exitCode).toBe(1);

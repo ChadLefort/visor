@@ -96,7 +96,7 @@ it("offers a folder's repositories that aren't projects yet, all chosen, and add
   expect(found.map((box) => (box as HTMLInputElement).checked)).toEqual([true, true]);
   expect(screen.queryByText('/home/owner/development/site')).toBeNull();
 
-  await page.user.click(found[1] as HTMLElement);
+  await page.user.click(found[1]);
   await page.user.click(screen.getByRole('button', { name: 'Add 1 project' }));
 
   await waitFor(() => expect(page.added).toEqual([['/home/owner/development/api']]));
@@ -137,7 +137,7 @@ it('checks only as many repositories as one add takes, and says so', async () =>
     screen.getByRole('button', { name: `Add ${MAX_PROJECTS_AT_ONCE + 1} projects` }),
   ).toHaveProperty('disabled', true);
 
-  await page.user.click(found[0] as HTMLElement);
+  await page.user.click(found[0]);
   await page.user.click(
     screen.getByRole('button', { name: `Add ${MAX_PROJECTS_AT_ONCE} projects` }),
   );

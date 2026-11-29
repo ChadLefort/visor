@@ -1,6 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AgentDoc, configure, InboxDoc } from '@earendil-works/pi-durable';
-import type { Conversation, ConversationId, Tx, UserInput } from '@earendil-works/pi-durable';
+import type { Conversation, ConversationId, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import type { ItemLinks } from '@visor/shared/chats';
 import { RestoredMessageSchema } from '@visor/shared/conversation';
@@ -713,7 +713,7 @@ const stop = async (options: EngineOptions, key: string) => {
         entry: {
           kind: input.entry.kind,
           ...(input.entry.data === undefined ? {} : { data: input.entry.data }),
-          model: [{ role: 'user', content: input.content as UserInput, timestamp: Date.now() }],
+          model: [{ role: 'user', content: input.content, timestamp: Date.now() }],
         },
       },
       options.context,

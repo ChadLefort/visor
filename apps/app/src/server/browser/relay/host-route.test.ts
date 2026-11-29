@@ -83,12 +83,7 @@ const routes = async () => {
     .onError(failure)
     .route(PANE_LINK_PATH, createPaneLinkedRoutes(host, links.link));
 
-  const call = (
-    operation: PaneOperation | string,
-    body: unknown,
-    headers?: Headers,
-    query = '',
-  ) => {
+  const call = (operation: string, body: unknown, headers?: Headers, query = '') => {
     const suffix = operation.startsWith('/')
       ? operation
       : PANE_OPERATIONS[operation as PaneOperation].suffix;

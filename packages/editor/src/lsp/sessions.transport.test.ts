@@ -50,7 +50,9 @@ test('a refused document request settles alone while the next document keeps wor
   const sent: { id?: string | number; method: string }[] = [];
 
   globalThis.fetch = (async (_path: unknown, options: RequestInit) => {
-    const message = JSON.parse(JSON.parse(String(options.body)).message);
+    const message = JSON.parse(
+      JSON.parse(typeof options.body === 'string' ? options.body : '').message,
+    );
 
     sent.push(message);
 
@@ -119,7 +121,9 @@ test('a refused notification leaves queued requests running', async () => {
   const sent: string[] = [];
 
   globalThis.fetch = (async (_path: unknown, options: RequestInit) => {
-    const { id, method } = JSON.parse(JSON.parse(String(options.body)).message);
+    const { id, method } = JSON.parse(
+      JSON.parse(typeof options.body === 'string' ? options.body : '').message,
+    );
 
     sent.push(method);
 

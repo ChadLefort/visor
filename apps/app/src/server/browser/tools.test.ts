@@ -262,7 +262,10 @@ const callFunction = (state: ChromeState, dom: FakeDom, params: Record<string, u
 
   const args = (params.arguments as { value: unknown }[]).map((item) => item.value);
 
-  const value = runInNewContext(`(${params.functionDeclaration}).apply(element,args)`, {
+  const declaration =
+    typeof params.functionDeclaration === 'string' ? params.functionDeclaration : '';
+
+  const value = runInNewContext(`(${declaration}).apply(element,args)`, {
     element: state.plain ? dom.plain : dom.element,
     args,
     document: dom.document,

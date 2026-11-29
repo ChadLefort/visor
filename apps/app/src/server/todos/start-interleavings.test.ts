@@ -494,7 +494,7 @@ const checkStarts = async (world: World, pressed: Awaited<ReturnType<typeof play
   const still = await stillGoing(world, pressed.before);
 
   if (made.length && still.length) {
-    fail(`(a) a press started ${made[0]?.key} beside ${still.map(({ key }) => key)}`);
+    fail(`(a) a press started ${made[0]?.key} beside ${still.map(({ key }) => key).join(', ')}`);
   }
 
   for (const run of made) count(world, `started on ${run.side}`);

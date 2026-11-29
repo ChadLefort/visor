@@ -56,11 +56,12 @@ const dismissFailed =
     toast.error(title, {
       id: dismissal.key,
       error,
-      retry: () =>
-        writeDismissals({ add: [dismissal] }).then(
+      retry: () => {
+        void writeDismissals({ add: [dismissal] }).then(
           (needDismissals) => showDismissals(client, needDismissals),
           dismissFailed(client, dismissal, title),
-        ),
+        );
+      },
     });
 
 const MODE_TEXT: Record<NeedDismissalMode, { menu: string; done: string; failed: string }> = {

@@ -102,11 +102,11 @@ export const startPasskeyRegistration = async (
 ): Promise<PublicKeyCredentialCreationOptionsJSON> => {
   const origin = browserOrigin();
 
-  return (await post('/api/auth/passkey/register/options', WebAuthnRegistrationOptionsSchema, {
+  return await post('/api/auth/passkey/register/options', WebAuthnRegistrationOptionsSchema, {
     password,
     ...(name ? { name } : {}),
     ...(origin ? { origin } : {}),
-  })) as PublicKeyCredentialCreationOptionsJSON;
+  });
 };
 
 export const verifyPasskeyRegistration = (response: unknown, name?: string) => {
@@ -134,11 +134,11 @@ export const startPasskeyAuthentication =
   async (): Promise<PublicKeyCredentialRequestOptionsJSON> => {
     const origin = browserOrigin();
 
-    return (await post(
+    return await post(
       '/api/auth/passkey/authenticate/options',
       WebAuthnAuthenticationOptionsSchema,
       origin ? { origin } : {},
-    )) as PublicKeyCredentialRequestOptionsJSON;
+    );
   };
 
 export const verifyPasskeyAuthentication = (response: unknown, rememberMe?: boolean) => {

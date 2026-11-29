@@ -174,6 +174,12 @@ const callerProvenance = (session: LoadedOwnerSession | null): Authentication =>
   return { kind: 'password' };
 };
 
+class ResponseRollbackError extends Error {
+  constructor(readonly response: Response) {
+    super('response rollback');
+  }
+}
+
 const inResponseTransaction = async (
   facade: AuthContext['facade'],
   work: () => Promise<Response>,
@@ -185,12 +191,12 @@ const inResponseTransaction = async (
 
       const response = await work();
 
-      if (!response.ok) throw response;
+      if (!response.ok) throw new ResponseRollbackError(response);
 
       return response;
     });
   } catch (error) {
-    if (error instanceof Response) return error;
+    if (error instanceof ResponseRollbackError) return error.response;
 
     throw error;
   }

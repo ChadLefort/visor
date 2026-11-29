@@ -588,7 +588,7 @@ const useTerminalChatActions = (
       : snapshot?.model;
 
   const openTerminalModel = () => {
-    void sendTerminalOpenModelPicker(terminalId, activeHarness).catch((error) =>
+    void sendTerminalOpenModelPicker(terminalId, activeHarness).catch((error: unknown) =>
       toast.error("Couldn't open model picker in terminal", { error }),
     );
     onSwitchToTerminal();
@@ -605,7 +605,7 @@ const useTerminalChatActions = (
       return;
     }
 
-    void sendTerminalPrompt(terminalId, typed.command).catch((error) =>
+    void sendTerminalPrompt(terminalId, typed.command).catch((error: unknown) =>
       toast.error("Couldn't change the thinking level", { error }),
     );
 
@@ -674,7 +674,7 @@ const useTerminalChatSession = (
   };
 
   const openTerminalResume = () => {
-    void sendTerminalOpenResume(terminalId, harness).catch((error) =>
+    void sendTerminalOpenResume(terminalId, harness).catch((error: unknown) =>
       toast.error("Couldn't open session picker in terminal", { error }),
     );
     onSwitchToTerminal();
@@ -692,7 +692,7 @@ const useTerminalChatSession = (
     setSelectedSession(nextId);
     setSelectedAgent(undefined);
     setLimit(undefined);
-    void sendTerminalResumeSession(terminalId, harness, nextId).catch((error) =>
+    void sendTerminalResumeSession(terminalId, harness, nextId).catch((error: unknown) =>
       toast.error("Couldn't resume session in terminal", { error }),
     );
   };

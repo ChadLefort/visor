@@ -29,7 +29,10 @@ const backend = (response: Response) =>
   spyOn(globalThis, 'fetch').mockImplementation(
     Object.assign(
       async (input: RequestInfo | URL, init?: RequestInit) => {
-        const request = new Request(new URL(String(input), 'http://visor.test'), init);
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
+        const request = new Request(new URL(url, 'http://visor.test'), init);
         const { pathname } = new URL(request.url);
 
         if (request.method !== 'POST' || pathname !== '/api/deploy/dispatch') {

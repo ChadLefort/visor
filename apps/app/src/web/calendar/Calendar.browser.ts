@@ -525,14 +525,9 @@ test('phones keep the legend behind a filter that names each kind and calendar',
   await button(page, 'Calendar filter').click();
   await expect.poll(async () => (await announced(page, 'checkbox')).length).toBeGreaterThan(0);
   // Chrome's tree doesn't keep page order, so the names are compared as a set.
-  expect((await announced(page, 'checkbox')).toSorted()).toEqual([
-    'Agent run',
-    'Due todo',
-    'Event',
-    'Family',
-    'Home Assistant',
-    'Wakes',
-  ]);
+  expect(
+    (await announced(page, 'checkbox')).toSorted((a = '', b = '') => a.localeCompare(b)),
+  ).toEqual(['Agent run', 'Due todo', 'Event', 'Family', 'Home Assistant', 'Wakes']);
 });
 
 const shownTitles = (page: Page) =>

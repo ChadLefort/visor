@@ -48,7 +48,7 @@ const group = (names: string[], start = Date.parse('2026-11-20T15:00:00.000Z')) 
 
   return {
     all,
-    at: (index: number) => all[index] as Instance,
+    at: (index: number) => all[index],
     cut: (a: Instance, b: Instance) => cut.add(between(a.url, b.url)),
     heal: (a: Instance, b: Instance) => cut.delete(between(a.url, b.url)),
     settle: async () => {

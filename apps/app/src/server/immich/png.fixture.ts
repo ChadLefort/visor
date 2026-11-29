@@ -5,7 +5,7 @@ import type { Rgba } from '~/server/images/png';
 const chunk = (type: string, data: Uint8Array) => {
   const out = new Uint8Array(12 + data.length);
   const view = new DataView(out.buffer);
-  const named = new Uint8Array([...type].map((letter) => letter.charCodeAt(0)));
+  const named = new Uint8Array(Array.from(type, (letter) => letter.charCodeAt(0)));
 
   view.setUint32(0, data.length);
   out.set(named, 4);

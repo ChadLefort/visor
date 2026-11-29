@@ -4,6 +4,8 @@ import type { Transaction } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { Vim } from '@replit/codemirror-vim';
 
+import { viewOf } from './setup';
+
 type VimOperator = Parameters<typeof Vim.defineOperator>[1];
 
 type VimAction = Parameters<typeof Vim.defineAction>[1];
@@ -11,7 +13,7 @@ type VimAction = Parameters<typeof Vim.defineAction>[1];
 // Vim's own gc only knows line comments, which CSS and HTML don't have. Without any kind, or in a
 // read-only file, this does nothing.
 const toggleComments: VimOperator = (cm, _args, _ranges, oldAnchor) => {
-  const view: EditorView = cm.cm6;
+  const view = viewOf(cm);
   const first = cm.posFromIndex(view.state.selection.main.from);
   const { visualMode } = cm.state.vim;
 
@@ -64,7 +66,7 @@ const leaveOutOfRepeat = (changes: ChangeSet) => {
 const moveAction =
   (down: boolean): VimAction =>
   (cm, { repeat }, vim) => {
-    const { moved, changes } = moveLines(cm.cm6, down, repeat ?? 1);
+    const { moved, changes } = moveLines(viewOf(cm), down, repeat ?? 1);
 
     if (!moved) return;
 

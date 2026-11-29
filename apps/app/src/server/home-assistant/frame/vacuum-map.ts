@@ -122,7 +122,7 @@ const roomAt = (rooms: Placed[], candidates: number[], x: number, y: number) => 
   let bestDistance = Infinity;
 
   for (const index of candidates) {
-    const { box } = rooms[index] as Placed;
+    const { box } = rooms[index];
     const dx = Math.max(box.left - x, 0, x - box.right);
     const dy = Math.max(box.top - y, 0, y - box.bottom);
     const distance = dx * dx + dy * dy;
@@ -171,7 +171,7 @@ const classify = ({ width, height, pixels }: Rgba, rooms: Placed[]) => {
 // and right, then up and left, carry each room's label into what's drawn over it.
 const fillFloor = (labels: Int16Array, width: number, height: number) => {
   const take = (i: number, from: number) => {
-    if (labels[i] === UNKNOWN && (labels[from] ?? UNKNOWN) >= 0) labels[i] = labels[from] as number;
+    if (labels[i] === UNKNOWN && (labels[from] ?? UNKNOWN) >= 0) labels[i] = labels[from];
   };
 
   for (let pass = 0; pass < 4; pass++) {

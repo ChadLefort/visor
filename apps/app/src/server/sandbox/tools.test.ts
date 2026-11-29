@@ -192,7 +192,7 @@ test("a council's worker writes only in its own worktree, not in the conversatio
       )
       .then(
         () => 'written',
-        (error: Error) => error.message,
+        (error: unknown) => (error instanceof Error ? error.message : String(error)),
       );
 
   const ownOnly = `Edits stay in the worktree, ${worktree}.`;

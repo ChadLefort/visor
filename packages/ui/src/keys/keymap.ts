@@ -125,7 +125,7 @@ export const chordMatches = (chord: Chord, pressed: KeyPress, mac = isMac()) => 
 export const matchingChord = (press: KeyPress, action: KeyAction) =>
   keysFor(action)
     .map(parseSequence)
-    .find((chords) => chords?.length === 1 && chordMatches(chords[0] as Chord, press))?.[0];
+    .find((chords) => chords?.length === 1 && chordMatches(chords[0], press))?.[0];
 
 export const matchesAction = (press: KeyPress, action: KeyAction) =>
   Boolean(matchingChord(press, action));
@@ -145,7 +145,7 @@ export const createKeyReader = <A extends KeyAction>(
       for (const chords of keysFor(action).map(parseSequence)) {
         if (!chords || chords.length < presses.length) continue;
 
-        const fits = presses.every((press, index) => chordMatches(chords[index] as Chord, press));
+        const fits = presses.every((press, index) => chordMatches(chords[index], press));
 
         if (fits && chords.length === presses.length) return action;
 

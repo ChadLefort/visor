@@ -297,8 +297,10 @@ test('capture IDs are UUIDs, delivery requires matching acknowledgment, and tran
 
   const calls = f.fetches.filter(({ url }) => url.pathname.endsWith('/captures'));
 
+  const body = calls[0]?.init?.body;
+
   expect(calls).toHaveLength(1);
-  expect(JSON.parse(String(calls[0]?.init?.body)).id).toMatch(
+  expect(JSON.parse(typeof body === 'string' ? body : '').id).toMatch(
     /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/,
   );
 });

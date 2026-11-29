@@ -1,5 +1,4 @@
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
-import type { Theme } from '@visor/shared/appearance/themes';
 import { APP_ICON } from '@visor/shared/web-shell';
 import { themeCss } from '@visor/ui/themes/css';
 
@@ -27,7 +26,7 @@ export type PhonePage = {
 
 // One Dark's tokens, inline, since this page loads before the phone trusts Visor.
 const STYLE = `
-${themeCss(BUILT_IN_THEMES[0] as Theme)}
+${themeCss(BUILT_IN_THEMES[0])}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg-solid);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,Roboto,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 main{max-width:480px;margin:0 auto;padding:32px 20px 40px;display:flex;flex-direction:column;gap:20px}

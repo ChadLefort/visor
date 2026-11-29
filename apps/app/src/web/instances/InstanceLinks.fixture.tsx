@@ -43,10 +43,15 @@ if (params.has('desktop')) {
 } else if (params.has('installed')) {
   const matchMedia = window.matchMedia.bind(window);
 
-  window.matchMedia = (query) =>
-    query === '(display-mode: standalone)'
-      ? ({ ...matchMedia(query), matches: true } as MediaQueryList)
-      : matchMedia(query);
+  window.matchMedia = (query) => {
+    const result = matchMedia(query);
+
+    if (query === '(display-mode: standalone)') {
+      Object.defineProperty(result, 'matches', { value: true });
+    }
+
+    return result;
+  };
 }
 
 const client = new QueryClient({

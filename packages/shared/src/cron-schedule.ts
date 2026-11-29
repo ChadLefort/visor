@@ -126,19 +126,19 @@ const list = (items: string[]) =>
   items.length < 3 ? items.join(' and ') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 
 const describeDays = (days: number[]) => {
-  const sorted = days.toSorted().join();
+  const sorted = days.toSorted((a, b) => a - b);
+  const key = sorted.join();
 
-  if (sorted === '0,1,2,3,4,5,6') return 'Every day';
+  if (key === '0,1,2,3,4,5,6') return 'Every day';
 
-  if (sorted === '1,2,3,4,5') return 'Weekdays';
+  if (key === '1,2,3,4,5') return 'Weekdays';
 
-  if (sorted === '0,6') return 'Weekends';
+  if (key === '0,6') return 'Weekends';
 
   if (days.length === 1) return `${DAY_NAMES[days[0] ?? 0]}s`;
 
   return list(
-    days
-      .toSorted()
+    sorted
       .map((day) => DAY_NAMES[day]?.slice(0, 3))
       .filter((name): name is string => Boolean(name)),
   );

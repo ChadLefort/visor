@@ -98,7 +98,7 @@ const lsregister = async (args: string[]) => {
 const registerWithLaunchServices = async (installed: string, stale: string[]) => {
   await Promise.all(
     stale.map((path) =>
-      lsregister(['-u', path]).catch((error) => {
+      lsregister(['-u', path]).catch((error: unknown) => {
         console.warn(`Could not unregister stale Visor app at ${path}:`, error);
       }),
     ),

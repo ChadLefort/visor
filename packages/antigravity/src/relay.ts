@@ -68,7 +68,9 @@ const sentTurns = (messages: readonly Message[]) =>
           ? next.content.flatMap((item) => (item.type === 'text' ? [item.text] : [])).join('\n')
           : '';
 
-      return [{ owner: String(block.arguments.message ?? ''), ...(reply ? { reply } : {}) }];
+      const owner = typeof block.arguments.message === 'string' ? block.arguments.message : '';
+
+      return [{ owner, ...(reply ? { reply } : {}) }];
     });
   });
 

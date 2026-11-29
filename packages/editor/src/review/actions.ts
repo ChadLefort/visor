@@ -197,7 +197,7 @@ const landOnEdits = (
   const live = reviewOf(view.state).regions;
 
   const clear = regions.flatMap((region, index) => {
-    const change = changes[index] as ReviewChange;
+    const change = changes[index];
     const now = live.find(({ id }) => id === region.id);
     const before = beforeLines.slice(change.first - 1, change.last);
 

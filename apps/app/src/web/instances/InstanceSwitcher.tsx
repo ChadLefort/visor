@@ -92,7 +92,9 @@ export const InstanceSwitcher: FC = () => {
           selectionMode="single"
           selectedKeys={[current.url]}
           onSelectionChange={(keys) => {
-            const [url] = [...keys];
+            if (keys === 'all') return;
+
+            const [url] = keys;
 
             if (typeof url === 'string' && url !== current.url) void open(url);
           }}

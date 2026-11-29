@@ -28,7 +28,9 @@ const timeRounds = (samples: number) => {
   spyOn(globalThis, 'fetch').mockImplementation(
     Object.assign(
       async (input: Parameters<typeof fetch>[0]) => {
-        const path = String(input);
+        const path =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
         const count = calls.get(path) ?? 0;
 
         calls.set(path, count + 1);

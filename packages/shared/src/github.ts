@@ -363,7 +363,7 @@ export const GithubDescriptionInputSchema = z.object({
     .check(z.maxLength(65_000, { error: 'Write at most 65000 characters.' }), z.trim()),
 });
 
-const noControl = (value: string) => ![...value].some((char) => char.charCodeAt(0) < 32);
+const noControl = (value: string) => !Array.from(value).some((char) => char.charCodeAt(0) < 32);
 
 /** Puts a label from the repository on a pull request, or takes one off; GitHub caps names at 50. */
 export const GithubLabelChangeSchema = z.object({

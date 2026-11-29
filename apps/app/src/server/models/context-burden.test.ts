@@ -53,7 +53,7 @@ const messages: Message[] = [
     content: [{ type: 'text', text: 'error TS2322\n'.repeat(30) }],
     isError: false,
     timestamp: at,
-  } as Message,
+  },
 ];
 
 const view = {

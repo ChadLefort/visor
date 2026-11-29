@@ -313,7 +313,7 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and revo
 
   expect(longCookie).toContain('Max-Age=2592000');
 
-  const longHeaders = fromThisMachine({ cookie: longCookie!.split(';')[0]! });
+  const longHeaders = fromThisMachine({ cookie: longCookie!.split(';')[0] });
   const longSession = await f.auth.session(longHeaders);
 
   expect(longSession?.authSource).toBe('passkey');
@@ -336,7 +336,7 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and revo
   expect(shortSessionCookies[0]).not.toMatch(/expires=/i);
   expect(shortSetCookies.some((value) => value.includes('dont_remember='))).toBe(true);
 
-  const shortHeaders = fromThisMachine({ cookie: shortSessionCookies[0]!.split(';')[0]! });
+  const shortHeaders = fromThisMachine({ cookie: shortSessionCookies[0].split(';')[0] });
   const shortSession = await f.auth.session(shortHeaders);
 
   expect(shortSession?.authSource).toBe('passkey');

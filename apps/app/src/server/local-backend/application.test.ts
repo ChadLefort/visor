@@ -149,7 +149,10 @@ const startServingAssets = async (f: Fixture) => {
     return fetch(
       new Request(`${app.origin}${path}`, {
         ...init,
-        headers: { host: new URL(app.origin).host, ...init.headers },
+        headers: {
+          host: new URL(app.origin).host,
+          ...Object.fromEntries(new Headers(init.headers)),
+        },
       }),
     );
   };

@@ -120,6 +120,9 @@ const placeholder = {
   },
 };
 
+const requestUrl = (input: RequestInfo | URL) =>
+  typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
 const recordingApple = () => {
   const sent: { url: string; headers: Headers; body: unknown }[] = [];
 
@@ -127,9 +130,9 @@ const recordingApple = () => {
     sent,
     fetch: (async (input, init) => {
       sent.push({
-        url: String(input),
+        url: requestUrl(input),
         headers: new Headers(init?.headers),
-        body: JSON.parse(String(init?.body)),
+        body: JSON.parse(typeof init?.body === 'string' ? init.body : ''),
       });
 
       return new Response('', { status: 200 });
@@ -147,9 +150,9 @@ it('signs ES256 provider tokens, routes by environment, and forwards Apple respo
     now: () => time,
     fetch: (async (input, init) => {
       sent.push({
-        url: String(input),
+        url: requestUrl(input),
         headers: new Headers(init?.headers),
-        body: String(init?.body ?? ''),
+        body: typeof init?.body === 'string' ? init.body : '',
       });
 
       return nextResponse();
@@ -289,7 +292,7 @@ it('retries once on the alternate APNs environment when Apple returns BadDeviceT
 
   const handler = createRelayHandler({
     fetch: (async (input) => {
-      const url = String(input);
+      const url = requestUrl(input);
 
       urls.push(url);
 

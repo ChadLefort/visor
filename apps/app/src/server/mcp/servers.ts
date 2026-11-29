@@ -214,14 +214,16 @@ const mcpToolRegistration = (
   // Without code mode, its tools wait for tool_search like deferred ones.
   const scriptsOnly = exposed === 'codemode' && codemode;
 
+  const parameters: Schema<Record<string, unknown>> = {
+    ...tool.inputSchema,
+    type: 'object',
+    properties: tool.inputSchema.properties ?? {},
+  };
+
   return defineTool({
     name: mcpToolName(server.name, tool.name),
     description: tool.description ?? tool.title ?? tool.name,
-    parameters: {
-      ...tool.inputSchema,
-      type: 'object',
-      properties: tool.inputSchema.properties ?? {},
-    } as Schema<Record<string, unknown>>,
+    parameters,
     ...(scriptsOnly ? { callers: ['tools'] as const } : {}),
     ...(exposed === 'deferred' || (exposed === 'codemode' && !codemode) ? { deferred: true } : {}),
     execute: async (args, _api, context) => {
@@ -410,7 +412,9 @@ export const createMcpServers = (options: McpServersOptions) => {
       const open = [...connections.values()];
 
       connections.clear();
-      await Promise.allSettled(open.map((connection) => connection.client?.close()));
+      await Promise.allSettled(
+        open.flatMap((connection) => (connection.client ? [connection.client.close()] : [])),
+      );
     },
   };
 };

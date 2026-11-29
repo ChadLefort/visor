@@ -49,7 +49,10 @@ const seedTodos = async (
     name: 'Dependency review',
     prompt:
       'Review the linked todo and list dependency updates worth a look. This is a local demo; do not call external services.',
-    schedule: dependencies.repeat ?? { kind: 'once', at: `${date.add({ days: 1 })}T09:00` },
+    schedule: dependencies.repeat ?? {
+      kind: 'once',
+      at: `${date.add({ days: 1 }).toString()}T09:00`,
+    },
     timeZone,
     enabled: true,
     context: { todoIds: [dependencies.id] },
@@ -128,7 +131,7 @@ export const seedPlanning = async (app: Application, repository: string, started
     name: 'Prepare chamber review',
     prompt:
       'Summarize the linked notes and suggest an agenda. This is a local demo; do not call external services.',
-    schedule: { kind: 'once', at: `${date.add({ days: 1 })}T09:00` },
+    schedule: { kind: 'once', at: `${date.add({ days: 1 }).toString()}T09:00` },
     timeZone,
     enabled: false,
     context: { todoIds: [release.id], eventIds: [event.id] },

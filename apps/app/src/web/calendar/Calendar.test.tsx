@@ -318,7 +318,7 @@ it('the link picker offers a repeating todo once, as its open occurrence, marked
   const id = (letter: string) => `todo-${letter.repeat(8)}-1234-4234-8234-123456789abc`;
   const done = { title: 'Take the vitamins', completedAt: '2030-04-14T09:00:00.000Z' };
 
-  act(() =>
+  act(() => {
     page.queryClient.setQueryData(DASHBOARD_KEY, {
       ...fixtureDashboard,
       todos: [
@@ -327,8 +327,8 @@ it('the link picker offers a repeating todo once, as its open occurrence, marked
         { ...todo, id: id('c'), title: 'Take the vitamins', series: id('a') },
         { ...todo, id: id('d'), title: 'Water the plants', completedAt: done.completedAt },
       ],
-    }),
-  );
+    });
+  });
 
   const offered = async () =>
     (await screen.findAllByRole('menuitemcheckbox'))

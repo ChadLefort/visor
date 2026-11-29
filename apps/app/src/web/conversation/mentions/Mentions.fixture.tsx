@@ -106,7 +106,10 @@ const agent: AgentStatus = {
 const originalFetch = window.fetch;
 
 const fixtureFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-  const url = new URL(String(input), location.origin);
+  const url = new URL(
+    typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+    location.origin,
+  );
 
   if (url.pathname.endsWith('/agent-definitions')) return originalFetch(input, init);
 
@@ -122,19 +125,19 @@ const fixtureFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   }
 
   if (url.pathname.endsWith('/agents/7/messages')) {
-    document.body.dataset.steered = String(init?.body);
+    document.body.dataset.steered = typeof init?.body === 'string' ? init.body : '';
 
     return Response.json({ ok: true });
   }
 
   if (url.pathname.endsWith('/messages')) {
-    document.body.dataset.sent = String(init?.body);
+    document.body.dataset.sent = typeof init?.body === 'string' ? init.body : '';
 
     return Response.json({ ok: true });
   }
 
   if (url.pathname.endsWith('/hand-offs/retry')) {
-    document.body.dataset.retried = String(init?.body);
+    document.body.dataset.retried = typeof init?.body === 'string' ? init.body : '';
 
     return Response.json(handOffs[0]);
   }

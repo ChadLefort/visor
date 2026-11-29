@@ -84,7 +84,7 @@ export const useListedInstances = (): InstanceChoice[] => {
   const ready = Boolean(desktop || settings.data);
 
   useEffect(() => {
-    if (ready) rememberOfflineInstances(JSON.parse(metadata));
+    if (ready) rememberOfflineInstances(JSON.parse(metadata) as { name: string; url: string }[]);
   }, [metadata, ready]);
 
   return listed.length ? choices : [];

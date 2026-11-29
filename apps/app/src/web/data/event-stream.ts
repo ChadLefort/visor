@@ -413,12 +413,12 @@ const entryListeners = <T>(options: EventStreamOptions<T>): StreamListener[] => 
 
   if (!entries) return [];
 
-  const { event, schema, family, key } = entries;
+  const { event, schema, family } = entries;
 
   const set = (value: unknown) => {
     const parsed = z.safeParse(schema, value);
 
-    if (parsed.success) client.setQueryData([...family, key(parsed.data)], parsed.data);
+    if (parsed.success) client.setQueryData([...family, entries.key(parsed.data)], parsed.data);
     else setState({ path, status: 'reconnecting' });
   };
 

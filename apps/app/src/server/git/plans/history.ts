@@ -460,7 +460,7 @@ export const rewrite: Planner<Kind<'rewrite'>> = async (context, action) => {
           },
         );
 
-        return replayOutcome(context, result, `Rewrote ${branch}.`, tagged.id);
+        return await replayOutcome(context, result, `Rewrote ${branch}.`, tagged.id);
       } finally {
         await rm(folder, { recursive: true, force: true });
       }

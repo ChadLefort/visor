@@ -3,8 +3,8 @@ import { enterOwnerEnvironment } from './owner-environment';
 const captured = process.env.OWNER_SNAPSHOT;
 
 if (process.argv[2] === 'enter') {
-  const home = process.argv[3]!;
-  const shell = process.argv[4]!;
+  const home = process.argv[3];
+  const shell = process.argv[4];
 
   await enterOwnerEnvironment(() => ['--no-env-file', import.meta.path, 'ready'], {
     shell,

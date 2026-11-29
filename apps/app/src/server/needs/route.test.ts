@@ -161,7 +161,10 @@ test('streams in one time zone share one read, and each zone gets its own', asyn
   const answers = await Promise.all(streams.map((each) => each.needs()));
 
   expect(answers.map((each) => each?.revision)).toEqual(['UTC', 'UTC', 'Asia/Tokyo']);
-  expect(asked.toSorted()).toEqual(['Asia/Tokyo', 'UTC']);
+  expect(asked.toSorted((left, right) => (left ?? '').localeCompare(right ?? ''))).toEqual([
+    'Asia/Tokyo',
+    'UTC',
+  ]);
   await Promise.all(streams.map((each) => each.cancel()));
 });
 

@@ -107,5 +107,5 @@ export const guardStalls = (models: Models): Models =>
               request,
               FETCH_APIS.has(model.api) ? { ...options, fetch: guarded(options?.fetch) } : options,
             )) satisfies Models['streamSimple'])
-        : Reflect.get(target, property),
+        : (Reflect.get(target, property) as unknown),
   });

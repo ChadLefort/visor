@@ -37,7 +37,7 @@ const providerEntries = (
     throw unavailable();
   }
 
-  const entries: unknown[] = [...definitions];
+  const entries: unknown[] = [...(definitions as unknown[])];
 
   const definedIds = new Set(
     definitions.flatMap((model) =>

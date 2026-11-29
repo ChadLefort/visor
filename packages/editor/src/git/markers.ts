@@ -56,7 +56,7 @@ type Compared = {
   marks: RangeSet<GutterMarker>;
 };
 
-const NOTHING: Compared = { changes: [], marks: RangeSet.empty };
+const NOTHING: Compared = { changes: [], marks: RangeSet.of<GutterMarker>([]) };
 
 const changesBetween = (head: readonly string[] | undefined, doc: Text) =>
   head && doc.lines <= MAX_COMPARED_LINES ? findChanges(head, doc.toString().split('\n')) : [];

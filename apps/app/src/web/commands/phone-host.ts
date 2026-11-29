@@ -31,7 +31,7 @@ export const createPhoneHost = (win: PhoneWindow) => {
 
     last.set(message.type, json);
     // The app gets the JSON's copy, without the fields left undefined.
-    tell(JSON.parse(json));
+    tell(JSON.parse(json) as PhoneMessage);
   };
 
   const serve = (methods: Partial<Omit<PhoneMethods, 'run'>>) => {

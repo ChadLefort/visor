@@ -101,7 +101,10 @@ const selfSigned = (folder: string, host: string) => {
 };
 
 const transport = (async (input: string | URL | Request, init?: BunFetchRequestInit) => {
-  const url = new URL(String(input));
+  const url = new URL(
+    typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+  );
+
   const unix = world.sockets.get(url.hostname);
 
   if (!unix) throw new TypeError('fetch failed');

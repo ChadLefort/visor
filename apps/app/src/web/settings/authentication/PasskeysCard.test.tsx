@@ -132,7 +132,7 @@ it('lists passkeys, renames inline, adds a new passkey via WebAuthn, and deletes
 
   const removeButtons = screen.getAllByRole('button', { name: 'Remove' });
 
-  await user.click(removeButtons[1]!);
+  await user.click(removeButtons[1]);
 
   const dialog = await screen.findByRole('alertdialog');
 

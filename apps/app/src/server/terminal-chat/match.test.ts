@@ -268,7 +268,7 @@ describe('createSessionMatcher', () => {
     expect(waiting.state).toBe('waiting');
     expect(waiting.candidates).toHaveLength(1);
 
-    files = [{ ...files[0]!, updatedAt: startedAtMs + 10_000 }];
+    files = [{ ...files[0], updatedAt: startedAtMs + 10_000 }];
 
     const attached = await matcher.resolve({
       paneKey: 'pane-pi',

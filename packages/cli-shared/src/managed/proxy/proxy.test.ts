@@ -50,7 +50,7 @@ await mock.module('node:http', async () => {
           configurations.flatMap((config) =>
             Object.entries(config.http.routers).map(([name, router]) => [
               `${name}@file`,
-              { ...(router as object), status: 'enabled' },
+              { ...router, status: 'enabled' },
             ]),
           ),
         );
@@ -60,7 +60,7 @@ await mock.module('node:http', async () => {
             Object.entries(config.http.services).map(([name, service]) => [
               `${name}@file`,
               {
-                ...(service as { loadBalancer: { servers: { url: string }[] } }),
+                ...service,
                 status: 'enabled',
               },
             ]),

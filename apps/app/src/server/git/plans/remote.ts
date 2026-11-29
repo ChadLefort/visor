@@ -117,7 +117,7 @@ export const push: Planner<Kind<'push'>> = async (context, { branch, remote, for
           { env: pass?.env, timeout: FETCH_TIMEOUT_MS },
         );
 
-        return outcome(context, pushed, `Pushed ${branch} to ${remote}.`);
+        return await outcome(context, pushed, `Pushed ${branch} to ${remote}.`);
       } finally {
         await pass?.release();
       }

@@ -712,7 +712,10 @@ describe('pushes to main, however they are spelled', () => {
     (word) => squote(word),
     (word) => dquote(word),
     (word) => `${word.slice(0, 1)}"${word.slice(1)}"`,
-    (word) => [...word].map((char) => `\\${char}`).join(''),
+    (word) =>
+      Array.from(word)
+        .map((char) => `\\${char}`)
+        .join(''),
     (word) => `${word}''`,
     (word) => `$'${word}'`,
     (word) => `$'\\x${word.charCodeAt(0).toString(16)}${word.slice(1)}'`,
@@ -751,10 +754,10 @@ describe('pushes to main, however they are spelled', () => {
   const variants = spellings.flatMap((spell, at) =>
     contexts.map((context, place) => {
       const wrapper = wrappers[(at + place) % wrappers.length];
-      const refspec = refspecs[(at * 3 + place) % refspecs.length]!;
+      const refspec = refspecs[(at * 3 + place) % refspecs.length];
 
       const [git, push, branch] = [0, 1, 2].map((word) =>
-        (word === place % 3 ? spell : (text: string) => text)(['git', 'push', refspec][word]!),
+        (word === place % 3 ? spell : (text: string) => text)(['git', 'push', refspec][word]),
       );
 
       return context(`${wrapper}${git} ${push} origin ${branch}`);

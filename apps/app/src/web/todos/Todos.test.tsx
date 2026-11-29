@@ -483,7 +483,9 @@ it('a row redraws its chat when only the chat changes', async () => {
   expect(document.querySelector('.todo-chip[data-tone="accent"]')).toBeNull();
 
   seed.dashboard = { chats: [{ ...running, summary: 'Drafted', status: 'waiting' }] };
-  act(() => page.queryClient.setQueryData(DASHBOARD_KEY, page.current()));
+  act(() => {
+    page.queryClient.setQueryData(DASHBOARD_KEY, page.current());
+  });
 
   await waitFor(() => page.query('[aria-label="Open Drafted"]'));
   expect(document.querySelector('.todo-chip[data-tone="accent"]')).not.toBeNull();
@@ -1307,11 +1309,11 @@ it('under a state filter a Start holds every other Start, and rows stay put as s
   await page.click(other.isConnected ? other : page.query('.todo-start-waiting'));
   expect(startPaths(page)).toEqual(['/start']);
 
-  act(() =>
+  act(() => {
     page.queryClient.setQueryData(PROGRESS_KEY, {
       items: { [item('b').id]: { state: 'in-progress', key: 'chat-1' } },
-    }),
-  );
+    });
+  });
   expect(titles()).toEqual(['Write the launch post', 'Water the plants']);
   held.resolve();
   await waitFor(() => expect(page.location()).toStartWith('/chat/'));
@@ -1559,7 +1561,9 @@ it('a row joining above holds every Start for a moment, whatever brought it', as
   const list = [item('c'), item('a')];
 
   freeze();
-  act(() => page.queryClient.setQueryData(DASHBOARD_KEY, { ...page.current(), todos: list }));
+  act(() => {
+    page.queryClient.setQueryData(DASHBOARD_KEY, { ...page.current(), todos: list });
+  });
   await waitFor(() => expect(titles()).toEqual(['Todo c', 'Todo a']));
   await waitFor(() => expect(isHeld()).toBe(true));
   await page.click(start);

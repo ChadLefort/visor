@@ -134,7 +134,7 @@ const scopeFor = (
 test("this instance's own window comes first, then a linked computer's pane, then Chrome", async () => {
   const { panes, calls } = relayedPanesFixture();
   const chrome = async () => ({ chromeEndpoint: 'http://127.0.0.1:9222' });
-  const ownWindow = { ...noWindow, available: () => true } as unknown as DesktopBrowsers;
+  const ownWindow = { ...noWindow, available: () => true };
 
   panes.connect(MAC);
 
@@ -162,7 +162,7 @@ test("this instance's own window comes first, then a linked computer's pane, the
 
 test("a chat with a pane on another computer stays there even once this instance's window opens", async () => {
   const { panes, signals } = relayedPanesFixture(() => ({ browser: paneBrowser(), screen: 'T1' }));
-  const ownWindow = { ...noWindow, available: () => true } as unknown as DesktopBrowsers;
+  const ownWindow = { ...noWindow, available: () => true };
   const settings = async () => ({});
 
   panes.connect(MAC);

@@ -93,6 +93,8 @@ type Fields = Omit<z.infer<typeof SaveSchema>, 'id'>;
 
 const IdSchema = z.strictObject({ id: ID });
 
+const schema = <T extends z.ZodMiniType>(type: T) => z.toJSONSchema(type) as Schema<z.infer<T>>;
+
 const discordFields = (discord: Fields['discord']) => {
   if (discord === 'dm') return { discord: true, discordDm: true };
 
@@ -154,7 +156,7 @@ const saveTool = (crons: CronActions) =>
     ...toolRegistration('cron_save'),
     description:
       'Make a cron, or change one by giving its id. A new cron needs a name, prompt, schedule and time zone and starts on unless enabled is false; an edit changes only the fields given. Turn a cron off with enabled false. Say what you set up and when it next runs.',
-    parameters: z.toJSONSchema(SaveSchema) as Schema<z.infer<typeof SaveSchema>>,
+    parameters: schema(SaveSchema),
     execute: async ({ id, ...fields }, api, context) => {
       await requirePersonal(api, api.conversationId, WHAT, context);
 
@@ -200,7 +202,7 @@ const runTool = (crons: CronActions) =>
     ...toolRegistration('cron_run'),
     description:
       'Run a cron once now without changing its schedule, in a new chat unless the cron continues an earlier one. A run whose script prints nothing is skipped. From a chat the owner started it runs even while automatic runs are paused; from a cron or heartbeat chat, or one they started, it is held like a scheduled run.',
-    parameters: z.toJSONSchema(IdSchema) as Schema<z.infer<typeof IdSchema>>,
+    parameters: schema(IdSchema),
     execute: async ({ id }, api, context) => {
       await requirePersonal(api, api.conversationId, WHAT, context);
 
@@ -226,7 +228,7 @@ const deleteTool = (crons: CronActions) =>
     ...toolRegistration('cron_delete'),
     description:
       'Delete a cron for good. The chats its runs started stay. To pause one instead, use cron_save with enabled false.',
-    parameters: z.toJSONSchema(IdSchema) as Schema<z.infer<typeof IdSchema>>,
+    parameters: schema(IdSchema),
     execute: async ({ id }, api, context) => {
       await requirePersonal(api, api.conversationId, WHAT, context);
 

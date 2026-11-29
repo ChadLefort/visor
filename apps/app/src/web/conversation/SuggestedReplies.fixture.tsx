@@ -137,8 +137,11 @@ if (root) {
   client.setQueryData(DASHBOARD_KEY, dashboard);
   seedSuggestedReplies(client);
   window.fetch = Object.assign(
-    (input: RequestInfo | URL, init?: RequestInit) =>
-      backend.handleRequest(new Request(new URL(String(input), location.origin), init)),
+    (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
+      return backend.handleRequest(new Request(new URL(url, location.origin), init));
+    },
     { preconnect: fetch.preconnect },
   );
   Object.assign(window, { suggestedReplies: { sent: backend.sent, release: backend.release } });

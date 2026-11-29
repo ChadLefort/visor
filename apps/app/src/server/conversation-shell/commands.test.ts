@@ -114,8 +114,10 @@ const gate = (root: string, name: string) => {
     open: () => writeFile(path, 'go\n'),
     abandoned: async () => {
       const opened = await open(path, constants.O_WRONLY | constants.O_NONBLOCK).catch(
-        (error: NodeJS.ErrnoException) => {
-          if (error.code === 'ENXIO') return undefined;
+        (error: unknown) => {
+          if (error && typeof error === 'object' && 'code' in error && error.code === 'ENXIO') {
+            return undefined;
+          }
 
           throw error;
         },

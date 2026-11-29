@@ -28,7 +28,7 @@ it('moves when a conversation starts or stops waiting on the owner, here or link
     { instance: { url: 'https://studio.invalid', name: 'Studio' }, items: [asking[1]] },
   ];
 
-  expect(needsRevision(dashboard(asking as Ticket[]), [], now)).not.toBe(before);
+  expect(needsRevision(dashboard(asking), [], now)).not.toBe(before);
   expect(needsRevision(dashboard(waiting.slice(1)), [], now)).not.toBe(before);
   expect(needsRevision(dashboard(waiting), linked as never, now)).not.toBe(before);
 });

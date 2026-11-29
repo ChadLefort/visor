@@ -33,7 +33,7 @@ const LINKS = savedLinks([
   { url: CAKE, name: 'Cake' },
 ]);
 
-const cleanups: (() => Promise<unknown> | unknown)[] = [];
+const cleanups: (() => unknown)[] = [];
 
 afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();

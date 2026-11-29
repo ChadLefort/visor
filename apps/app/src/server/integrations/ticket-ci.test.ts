@@ -63,7 +63,7 @@ test.each([
   };
 
   const readers = createTicketCiReaders({
-    harness: { snapshot: (async () => ({ item })) as never },
+    harness: { snapshot: async () => ({ item }) },
     resolveOwner: async () => 1 as ConversationId,
     readJobLog: async () => '',
     run: async (env, argv, options, context) => {
@@ -119,7 +119,7 @@ const checkoutFor = async (item: Record<string, unknown>) => {
   const folders: string[] = [];
 
   const readers = createTicketCiReaders({
-    harness: { snapshot: (async () => ({ item })) as never },
+    harness: { snapshot: async () => ({ item }) },
     resolveOwner: async () => 1 as ConversationId,
     readJobLog: async () => '',
     createEnv: (cwd) => {
@@ -171,7 +171,7 @@ const firstCommand = async (item: Record<string, unknown>, pull?: string) => {
   const commands: string[][] = [];
 
   const readers = createTicketCiReaders({
-    harness: { snapshot: (async () => ({ item })) as never },
+    harness: { snapshot: async () => ({ item }) },
     resolveOwner: async () => 1 as ConversationId,
     readJobLog: async () => '',
     createEnv: () => ({}) as ExecutionEnv,

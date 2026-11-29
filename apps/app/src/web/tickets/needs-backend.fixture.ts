@@ -88,7 +88,9 @@ const streamNeeds = (sources: Sources, timeZone: string | null) => {
         };
 
         void send();
-        timer = setInterval(send, STREAM_TICK_MS);
+        timer = setInterval(() => {
+          void send();
+        }, STREAM_TICK_MS);
       },
       cancel() {
         clearInterval(timer);

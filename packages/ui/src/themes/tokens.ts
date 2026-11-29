@@ -142,7 +142,13 @@ const plainHex = (css: string) =>
   css.replace(HEX, (match, digits: string) => {
     if (![3, 4, 6, 8].includes(digits.length)) return match;
 
-    const full = digits.length < 6 ? [...digits].map((digit) => digit + digit).join('') : digits;
+    const full =
+      digits.length < 6
+        ? Array.from(digits)
+            .map((digit) => digit + digit)
+            .join('')
+        : digits;
+
     const color = `#${full.slice(0, 6).toLowerCase()}`;
 
     if (full.length === 6) return color;

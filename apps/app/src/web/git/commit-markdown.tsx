@@ -46,7 +46,7 @@ const withIds = (conversation: string, code: Code): FC<CodeProps> => {
   const Shown = code ?? 'code';
 
   return ({ className, children, ...props }) => {
-    const text = String(children);
+    const text = typeof children === 'string' ? children : '';
     const shown = createElement(Shown, { className, ...props }, children);
 
     if (className || commitCandidates(text)[0] !== text) return shown;

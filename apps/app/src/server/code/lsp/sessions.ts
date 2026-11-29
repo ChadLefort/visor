@@ -190,7 +190,7 @@ export const createLspSessions = (limit = MAX_SESSIONS, idleMs = OPEN_IDLE_MS) =
       touch(id, session);
 
       try {
-        session.process.stdin.write(frame(text));
+        await session.process.stdin.write(frame(text));
         await session.process.stdin.flush();
       } catch {
         end(id, true);

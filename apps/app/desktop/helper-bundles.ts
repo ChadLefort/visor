@@ -130,6 +130,10 @@ const prepareHelperBundle = async (
     throw new Error(`Missing regular helper executable: ${executable}`);
   }
 
+  if (!identifier(mainInfo.CFBundleIdentifier)) {
+    throw new Error(`Invalid helper bundle metadata: ${executable}`);
+  }
+
   const info: InfoPlist = {
     CFBundleIdentifier: `${mainInfo.CFBundleIdentifier}.${suffix}`,
     CFBundleExecutable: executable,

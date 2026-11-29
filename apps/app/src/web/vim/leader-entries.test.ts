@@ -105,7 +105,7 @@ test('every direct leader has a command registration', async () => {
 
       const source = await Bun.file(`${root}/${file}`).text();
 
-      for (const match of source.matchAll(/leader: '(leader\.[^']+)'/g)) registered.add(match[1]!);
+      for (const match of source.matchAll(/leader: '(leader\.[^']+)'/g)) registered.add(match[1]);
     }
   }
 

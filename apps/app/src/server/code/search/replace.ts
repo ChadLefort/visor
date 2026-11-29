@@ -52,7 +52,9 @@ export const replaceCodeFiles = async (
   const results: CodeReplaceResult[] = [];
 
   for (const file of files) {
-    results.push(await replaceOne(file, access).catch((error) => failure(file.path, error)));
+    results.push(
+      await replaceOne(file, access).catch((error: unknown) => failure(file.path, error)),
+    );
   }
 
   return results;

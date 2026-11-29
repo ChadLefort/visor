@@ -31,6 +31,14 @@ const refusalReply = (message: string, reason: string) => {
     : undefined;
 };
 
+const parseStringData = (data: unknown): string | undefined => {
+  if (typeof data !== 'string') return undefined;
+
+  const parsed: unknown = JSON.parse(data);
+
+  return typeof parsed === 'string' ? parsed : undefined;
+};
+
 const startServer = (
   folder: string,
   language: string,
@@ -105,15 +113,19 @@ const startServer = (
 
   let receive: ((message: string) => void) | undefined;
 
-  source.addEventListener(SSE_EVENTS.session, ({ data }) => {
+  source.addEventListener(SSE_EVENTS.session, ({ data }: MessageEvent<unknown>) => {
     clearTimeout(deadline);
-    session = JSON.parse(data) as string;
+    session = parseStringData(data) ?? '';
     noteServerReason(language);
     queueMicrotask(() => ready.resolve(stopped ? undefined : client.connect(transport)));
   });
-  source.addEventListener(SSE_EVENTS.message, ({ data }) => receive?.(JSON.parse(data) as string));
-  source.addEventListener(SSE_EVENTS.unavailable, ({ data }) => {
-    noteServerReason(language, reasonIn(data));
+  source.addEventListener(SSE_EVENTS.message, ({ data }: MessageEvent<unknown>) => {
+    const message = parseStringData(data);
+
+    if (message !== undefined) receive?.(message);
+  });
+  source.addEventListener(SSE_EVENTS.unavailable, ({ data }: MessageEvent<unknown>) => {
+    noteServerReason(language, typeof data === 'string' ? reasonIn(data) : undefined);
     server.end();
   });
   source.addEventListener(SSE_EVENTS.error, server.end);

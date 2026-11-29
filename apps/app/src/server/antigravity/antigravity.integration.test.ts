@@ -37,7 +37,7 @@ const start = async (ready: TurnParts['ready'] = async () => undefined, ask = tr
   const faux = fauxProvider({ provider: 'antigravity', models: [{ id: 'gemini-fake' }] });
   const models = createModels();
 
-  models.setProvider({ ...faux.provider, stream: relay as never, streamSimple: relay as never });
+  models.setProvider({ ...faux.provider, stream: relay as never, streamSimple: relay });
 
   const app = await openApplication({
     config,
@@ -68,7 +68,11 @@ const start = async (ready: TurnParts['ready'] = async () => undefined, ask = tr
     api.fetch(
       new Request(`${config.origin}${path}`, {
         ...init,
-        headers: { host: new URL(config.origin).host, origin: config.origin, ...init.headers },
+        headers: {
+          host: new URL(config.origin).host,
+          origin: config.origin,
+          ...Object.fromEntries(new Headers(init.headers)),
+        },
       }),
       address,
     );
@@ -127,12 +131,16 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
     { name: 'Authorization', value: expect.stringMatching(/^Bearer vmcp_[\w-]{43}$/) },
   ]);
 
-  const toApi = (input: string | URL | Request, init?: RequestInit) =>
-    request(
-      new URL(String(input)).pathname,
+  const toApi = (input: string | URL | Request, init?: RequestInit) => {
+    const target =
+      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
+    return request(
+      new URL(target).pathname,
       { ...init, headers: Object.fromEntries(new Headers(init?.headers)) },
       '127.0.0.1',
     );
+  };
 
   const connect = async (authorization: string) => {
     const client = new Client(

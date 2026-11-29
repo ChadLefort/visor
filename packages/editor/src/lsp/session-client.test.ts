@@ -63,11 +63,15 @@ test('keeps a server rejection distinct from a successful empty list', async () 
   expect(await empty).toEqual([]);
 
   const failed = client.request('textDocument/references', {});
-  const rejection = expect(failed).rejects.toMatchObject({ message: 'Index unavailable' });
+
+  const rejection = failed.then(
+    () => undefined,
+    (error: unknown) => error,
+  );
 
   await Promise.resolve();
   receive({ id: sent.at(-1)?.id, error: { code: -32_603, message: 'Index unavailable' } });
-  await rejection;
+  expect(await rejection).toMatchObject({ message: 'Index unavailable' });
 });
 
 test('opens and closes documents in order', async () => {

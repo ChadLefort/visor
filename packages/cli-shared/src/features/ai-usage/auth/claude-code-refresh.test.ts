@@ -67,7 +67,7 @@ const claudeCodeTokenUrl = new URL('/v1/oauth/token', tokenServer.url).href;
 const usageFetch =
   (acceptedToken: string, onUnauthorized?: () => void): UsageFetch =>
   async (input, init) => {
-    const url = String(input);
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
 
     if (url === 'https://platform.claude.com/v1/oauth/token') {
       return fetch(claudeCodeTokenUrl, init);

@@ -16,6 +16,7 @@ const cliArgs = ruleArgs(cliDoctorRules);
 for (const args of [
   [],
   [
+    '--no-type-aware',
     ...doctorArgs,
     'apps/app/src',
     'apps/app/desktop',
@@ -29,7 +30,7 @@ for (const args of [
     'packages/testing',
     'packages/ui',
   ],
-  [...cliArgs, 'apps/cli', 'packages/cli-shared'],
+  ['--no-type-aware', ...cliArgs, 'apps/cli', 'packages/cli-shared'],
 ]) {
   const exitCode = await run(
     [process.execPath, '--no-env-file', '--no-script', 'lint', '--max-warnings', '0', ...args],

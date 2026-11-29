@@ -78,7 +78,17 @@ const releaseSha256 = (version: string) => {
 if (import.meta.main) {
   const [given, tapArg] = process.argv.slice(2);
 
-  const app: { version: string } = await Bun.file(join(ROOT, 'apps/app/package.json')).json();
+  const app: unknown = await Bun.file(join(ROOT, 'apps/app/package.json')).json();
+
+  if (
+    typeof app !== 'object' ||
+    app === null ||
+    !('version' in app) ||
+    typeof app.version !== 'string'
+  ) {
+    throw new Error('apps/app/package.json has no version.');
+  }
+
   const version = given ?? app.version;
 
   const tap = resolve(tapArg ?? join(ROOT, '..', 'homebrew-visor'));

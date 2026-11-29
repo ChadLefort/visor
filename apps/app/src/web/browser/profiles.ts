@@ -39,7 +39,7 @@ type Kept = { keys: string[]; projects?: string[] };
 
 const profiles = persistedStore({
   key: 'visor:browser:profiles',
-  defaults: { keys: [], projects: [] } as Kept,
+  defaults: { keys: [], projects: [] },
   accept: (value): value is Kept =>
     hasFields(value, { keys: isStringList }) &&
     (!('projects' in value) || isStringList(value.projects)),

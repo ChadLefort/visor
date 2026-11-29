@@ -23,6 +23,8 @@ if (!(await reuseWebBackend({ open: options.open }))) {
   const clientRoot = resolve(import.meta.dir, 'dist/client');
   const entryPath = new URL('./dist/server/server.js', import.meta.url).href;
 
+  const serverModule: unknown = await import(entryPath);
+
   const {
     default: entry,
     closeRuntime,
@@ -32,7 +34,7 @@ if (!(await reuseWebBackend({ open: options.open }))) {
     getRuntimeConfig,
     bindRuntimeListener,
     openRuntimeBrowserAfterListen,
-  }: {
+  } = serverModule as {
     default: {
       fetch: (
         request: Request,
@@ -46,7 +48,7 @@ if (!(await reuseWebBackend({ open: options.open }))) {
     bindRuntimeListener: <T>(bind: () => T) => Promise<T>;
     onRuntimeClose: (callback: () => void | Promise<void>) => void;
     getRuntimeConfig: () => { host: string; port: number; origin: string };
-  } = await import(entryPath);
+  };
 
   let stopServer: () => void | Promise<void> = () => {};
 

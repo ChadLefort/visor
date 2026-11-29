@@ -59,7 +59,7 @@ const gateModels = (models: Models, refused: Refused): Models =>
       if (typeof value !== 'function' || typeof property !== 'string') return value;
 
       const call = (model: Model<Api>, request: unknown, options?: { sessionId?: string }) =>
-        value.call(target, model, request, options);
+        value.call(target, model, request, options) as unknown;
 
       if (STREAMS.has(property)) {
         return (model: Model<Api>, request: unknown, options?: { sessionId?: string }) =>

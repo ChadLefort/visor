@@ -124,7 +124,7 @@ const measure = ({ server, chat, reply, header }: Run, destination: string, resu
     throw new Error(`xcresulttool failed: ${metrics.stderr.toString().trim()}`);
   }
 
-  return JSON.parse(metrics.stdout.toString());
+  return JSON.parse(metrics.stdout.toString()) as unknown;
 };
 
 const test = (run: Run) => {

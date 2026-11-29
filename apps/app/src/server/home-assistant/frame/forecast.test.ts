@@ -173,7 +173,13 @@ describe('frame forecast', () => {
     const calls = asked(home, 'call_service');
 
     expect(asked(home, 'weather/subscribe_forecast')).toHaveLength(2);
-    expect(calls.map((call) => call.service_data?.type).toSorted()).toEqual(['daily', 'hourly']);
+    expect(
+      calls
+        .map((call) => call.service_data?.type)
+        .toSorted((a, b) =>
+          (typeof a === 'string' ? a : '').localeCompare(typeof b === 'string' ? b : ''),
+        ),
+    ).toEqual(['daily', 'hourly']);
     expect(calls[0]).toMatchObject({
       domain: 'weather',
       service: 'get_forecasts',

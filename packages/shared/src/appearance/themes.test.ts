@@ -19,7 +19,7 @@ import type { Theme } from './themes';
 const isCustomTheme = (value: unknown) => z.validate(CustomThemeSchema, value);
 
 const custom = (change: Partial<Theme> = {}): Theme => ({
-  ...(BUILT_IN_THEMES[1] as Theme),
+  ...BUILT_IN_THEMES[1],
   id: 'custom-mine',
   name: 'Mine',
   ...change,
@@ -85,14 +85,14 @@ test('every built-in theme draws text that reads at AA on each surface, accent b
     ]);
   }
 
-  const oneDark = BUILT_IN_THEMES[0] as Theme;
+  const oneDark = BUILT_IN_THEMES[0];
 
   expect(readablePalette(oneDark)).toEqual(oneDark.palette);
 });
 
 // The iPhone app's `onAccent` and `BadgeInk` read the same cases.
 test.each(ink.onAccent)('text on the accent: $name', ({ palette, ink: expected }) => {
-  expect(onAccent({ ...(BUILT_IN_THEMES[0] as Theme).palette, ...palette })).toBe(expected);
+  expect(onAccent({ ...BUILT_IN_THEMES[0].palette, ...palette })).toBe(expected);
 });
 
 test.each(ink.badgeInk)('a badge: $name', ({ badge, ink: expected }) => {

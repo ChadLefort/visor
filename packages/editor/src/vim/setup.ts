@@ -288,7 +288,7 @@ const keepLineMovesExact = (cm: CodeMirror) => {
 
     const ch = Math.min(state?.lastHPos ?? start.ch, cm.getLine(line).length);
 
-    return { line, ch } as ReturnType<typeof findPosV>;
+    return { line, ch };
   };
 };
 

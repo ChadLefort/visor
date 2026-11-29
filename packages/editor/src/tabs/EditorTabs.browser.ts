@@ -152,7 +152,11 @@ test(':wa saves the tabs that aren’t showing too, each from its own revision',
   await ex(page, 'wa');
   await expect(dots(page)).toHaveCount(0);
 
-  expect(saves.map(({ path, revision }) => [path, revision]).sort()).toEqual([
+  expect(
+    saves
+      .map(({ path, revision }): [string, string | undefined] => [path, revision])
+      .sort(([a], [b]) => a.localeCompare(b)),
+  ).toEqual([
     ['src/a.ts', 'r-src/a.ts'],
     ['src/b.ts', 'r-src/b.ts'],
     ['src/crlf.ts', 'r-src/crlf.ts'],

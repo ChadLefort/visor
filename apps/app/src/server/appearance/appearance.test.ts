@@ -67,7 +67,7 @@ const openProfileApp = async () => {
   return { app, settings, config };
 };
 
-const mine: Theme = { ...(BUILT_IN_THEMES[3] as Theme), id: 'custom-mine', name: 'Mine' };
+const mine: Theme = { ...BUILT_IN_THEMES[3], id: 'custom-mine', name: 'Mine' };
 
 test('the chosen theme and custom ones reach every device through the dashboard', async () => {
   const app = await openApp();

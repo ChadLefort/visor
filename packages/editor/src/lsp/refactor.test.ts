@@ -93,7 +93,11 @@ const servers = (mode: 'edits' | 'unsupported' | 'failure' | 'unavailable' | 'ou
   globalThis.EventSource = Source as unknown as typeof EventSource;
   globalThis.fetch = (async (url: string, options: RequestInit) => {
     const language = url.split('/').at(-1) ?? '';
-    const message = JSON.parse(JSON.parse(String(options.body)).message);
+
+    const message = JSON.parse(
+      JSON.parse(typeof options.body === 'string' ? options.body : '').message,
+    );
+
     const source = Source.servers.get(language);
 
     const answer = (result: unknown) =>

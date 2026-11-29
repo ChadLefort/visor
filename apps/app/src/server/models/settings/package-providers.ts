@@ -10,6 +10,7 @@ import {
   getAgentDir,
   SettingsManager,
 } from '@earendil-works/pi-coding-agent';
+import type { PackageSource } from '@earendil-works/pi-coding-agent';
 import { getLogger } from '@logtape/logtape';
 import { antigravityProvider } from '@visor/antigravity/provider';
 import { isRecord } from '@visor/shared/json-shape';
@@ -52,11 +53,11 @@ const providerPaths = async (extensions: { path: string; enabled: boolean }[]) =
     )
   ).filter((path): path is string => Boolean(path));
 
-const configuredPackages = (agentDir: string) => {
+const configuredPackages = (agentDir: string): PackageSource[] => {
   const settings = readSettingsJson(join(agentDir, 'settings.json'));
   const packages = isRecord(settings) ? settings.packages : undefined;
 
-  return Array.isArray(packages) ? packages : [];
+  return Array.isArray(packages) ? (packages as PackageSource[]) : [];
 };
 
 const load = async (agentDir: string) => {

@@ -319,7 +319,7 @@ export const formatTree = (
     const parentName = written ? name : visit.parentName;
 
     if (Array.isArray(ax.childIds)) {
-      for (const child of [...ax.childIds].reverse()) {
+      for (const child of [...(ax.childIds as unknown[])].reverse()) {
         if (typeof child === 'string') stack.push({ id: child, depth, parentName });
       }
     }

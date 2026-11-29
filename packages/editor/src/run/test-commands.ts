@@ -23,7 +23,7 @@ const ansiEscape = (character: string) => {
 export const shellQuote = (text: string) => {
   if (PLAIN.test(text)) return text;
 
-  if (CONTROL.test(text)) return `$'${[...text].map(ansiEscape).join('')}'`;
+  if (CONTROL.test(text)) return `$'${Array.from(text).map(ansiEscape).join('')}'`;
 
   return singleQuote(text);
 };

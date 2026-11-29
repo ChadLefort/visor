@@ -68,7 +68,10 @@ const stampOf = async (root: string) => {
 };
 
 const issuePath = (cause: unknown): string[] => {
-  const [issue] = isRecord(cause) && Array.isArray(cause.issues) ? cause.issues : [];
+  const issues: unknown[] =
+    isRecord(cause) && Array.isArray(cause.issues) ? (cause.issues as unknown[]) : [];
+
+  const [issue] = issues;
 
   if (!isRecord(issue)) return [];
 

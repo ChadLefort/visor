@@ -63,7 +63,9 @@ it('a closed side chat comes back beside the code from the toolbar', async () =>
   await opens('Answering why so slow?');
   await close();
 
-  act(backend.addOlderChat);
+  act(() => {
+    backend.addOlderChat();
+  });
   await waitFor(() => expect(button()?.getAttribute('aria-haspopup')).not.toBeNull());
 
   const menu = aria.createTester('Menu', {
@@ -78,6 +80,6 @@ it('a closed side chat comes back beside the code from the toolbar', async () =>
   expect(newest?.textContent).toStartWith('why so slow?');
   expect(older?.textContent).toStartWith('an older question');
 
-  await menu.toggleOptionSelection({ option: older as HTMLElement });
+  await menu.toggleOptionSelection({ option: older });
   await opens('Answering an older question');
 });

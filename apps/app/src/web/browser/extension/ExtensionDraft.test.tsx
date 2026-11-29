@@ -267,7 +267,9 @@ const sendVoice = (message: string) => {
 
   if (!callback) throw new Error('No real Composer voice callback found.');
 
-  act(() => callback(message));
+  act(() => {
+    callback(message);
+  });
 };
 
 test('an independent Composer voice send cannot replace the immutable typed retry', async (page) => {

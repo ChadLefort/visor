@@ -85,5 +85,5 @@ it("lists a linked orchestrator whose run waits on the owner as waiting, though 
   expect(item?.runsWaiting).toEqual([
     { key: 'chat-run', summary: 'Write the notes', kind: 'approval' },
   ]);
-  expect(priorityItems({ tickets: [item!] }).waiting.map(({ key }) => key)).toEqual(['chat-split']);
+  expect(priorityItems({ tickets: [item] }).waiting.map(({ key }) => key)).toEqual(['chat-split']);
 });

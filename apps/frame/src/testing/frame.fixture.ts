@@ -31,7 +31,7 @@ export const test = base.extend<{
     const server = startFrameServer({ dist, paired: false, now, timeZone: timezoneId });
 
     await use(server);
-    server.stop();
+    await server.stop();
   },
   throttle: async ({ page }, use) => {
     await use(async (rate) => {

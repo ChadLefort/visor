@@ -721,7 +721,11 @@ it('close waits for cancelled authoritative-scope attestation cleanup without st
           () => {
             void Bun.sleep(25).then(() => {
               cleaned = true;
-              reject(signal.reason);
+              reject(
+                signal.reason instanceof Error
+                  ? signal.reason
+                  : new Error(typeof signal.reason === 'string' ? signal.reason : 'Aborted'),
+              );
             });
           },
           { once: true },

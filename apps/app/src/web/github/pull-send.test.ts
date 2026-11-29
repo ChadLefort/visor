@@ -30,9 +30,12 @@ const sending = async (to: string, projects: string[]) => {
   const fetch = spyOn(globalThis, 'fetch').mockImplementation(
     Object.assign(
       async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
         requests.push({
-          path: new URL(String(input), 'http://pi.test').pathname,
-          body: JSON.parse(String(init?.body)),
+          path: new URL(url, 'http://pi.test').pathname,
+          body: JSON.parse(typeof init?.body === 'string' ? init.body : ''),
         });
 
         return Response.json({ key: 'chat-side', summary: 'Why three?' });

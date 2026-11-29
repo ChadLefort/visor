@@ -48,8 +48,11 @@ const fakeImmich = (options: { status?: number; preview?: Uint8Array<ArrayBuffer
     { id: '../../etc/passwd', type: 'IMAGE', localDateTime: '2026-01-05T10:00:00' },
   ];
 
+  const urlOf = (input: RequestInfo | URL) =>
+    typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
   const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input));
+    const url = new URL(urlOf(input));
 
     const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined;
 
@@ -170,9 +173,15 @@ test('a big album is capped at what the frame holds', async () => {
 
   // An album with no order of its own, whose photos Immich gives newest first, a page at a time.
   const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (!String(input).endsWith('/api/search/metadata')) return Response.json({});
+    const target =
+      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
 
-    const { page, size, order } = JSON.parse(String(init?.body)) as Record<string, number | string>;
+    if (!target.endsWith('/api/search/metadata')) return Response.json({});
+
+    const { page, size, order } = JSON.parse(
+      typeof init?.body === 'string' ? init.body : '{}',
+    ) as Record<string, number | string>;
+
     const sorted = order === 'desc' ? [...many].reverse() : many;
     const start = (Number(page) - 1) * Number(size);
 
@@ -217,9 +226,12 @@ test("recent photos are the library's newest on its timeline, and only so many",
   ];
 
   const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (!String(input).endsWith('/api/search/metadata')) return Response.json([]);
+    const target =
+      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
 
-    bodies.push(JSON.parse(String(init?.body)));
+    if (!target.endsWith('/api/search/metadata')) return Response.json([]);
+
+    bodies.push(JSON.parse(typeof init?.body === 'string' ? init.body : 'null'));
 
     return Response.json({ assets: { items, nextPage: '2' } });
   }) as typeof globalThis.fetch;
@@ -250,7 +262,10 @@ test("a key that can't search is refused clearly, until one that can lists photo
   let canSearch = false;
 
   const fetch = (async (input: RequestInfo | URL) => {
-    if (!String(input).endsWith('/api/search/metadata')) return Response.json([]);
+    const target =
+      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
+    if (!target.endsWith('/api/search/metadata')) return Response.json([]);
 
     if (!canSearch) return new Response('{}', { status: 403 });
 

@@ -59,7 +59,7 @@ class VaultLocked extends Error {}
 
 // Bitwarden keeps addresses as typed, so `github.com` gets a scheme before it's read.
 const host = (uri: unknown) => {
-  const text = String(uri ?? '').trim();
+  const text = typeof uri === 'string' ? uri.trim() : '';
 
   try {
     const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(text) ? text : `https://${text}`);

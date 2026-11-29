@@ -400,7 +400,7 @@ it('still sends a notice whose snooze ends while a poll looks at it', async () =
     instances: async () => [],
     link: { forward: () => ({ url: 'https://lead.example.com', headers: () => ({}) }) },
     fetch: (async (_url: string | URL | Request, init?: RequestInit) => {
-      forwarded.push(String(init?.body));
+      forwarded.push(typeof init?.body === 'string' ? init.body : '');
 
       return new Response(null, { status: 202 });
     }) as typeof fetch,
@@ -488,7 +488,7 @@ it('notifies once as an event’s lead time comes and a todo comes due, with no 
     instances: async () => [],
     link: { forward: () => ({ url: 'https://lead.example.com', headers: () => ({}) }) },
     fetch: (async (_url: string | URL | Request, init?: RequestInit) => {
-      forwarded.push(String(init?.body));
+      forwarded.push(typeof init?.body === 'string' ? init.body : '');
 
       return new Response(null, { status: 202 });
     }) as typeof fetch,
@@ -551,7 +551,7 @@ it('leaves a reminder to the desktop app while it’s in front, and pushes the n
     instances: async () => [],
     link: { forward: () => ({ url: 'https://lead.example.com', headers: () => ({}) }) },
     fetch: (async (_url: string | URL | Request, init?: RequestInit) => {
-      forwarded.push(JSON.parse(String(init?.body)).title);
+      forwarded.push(JSON.parse(typeof init?.body === 'string' ? init.body : '{}').title);
 
       return new Response(null, { status: 202 });
     }) as typeof fetch,
@@ -611,7 +611,7 @@ it('a reminder held while the leader is away fires late once this instance is ma
       held: () => held,
     },
     fetch: (async (_url: string | URL | Request, init?: RequestInit) => {
-      forwarded.push(String(init?.body));
+      forwarded.push(typeof init?.body === 'string' ? init.body : '');
 
       return new Response(null, { status: 202 });
     }) as typeof fetch,
@@ -680,13 +680,17 @@ const fakeApnsRelay = () => {
         waiters.push(resolve);
       }),
     fetch: (async (input, init) => {
-      if (!String(input).startsWith('https://visor-push.example.com')) {
-        browsers.push(String(input));
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
+      if (!url.startsWith('https://visor-push.example.com')) {
+        browsers.push(url);
 
         return new Response(null, { status: 201 });
       }
 
-      const request = ApnsRelayRequestSchema.parse(JSON.parse(String(init?.body ?? '{}')));
+      const request = ApnsRelayRequestSchema.parse(
+        JSON.parse(typeof init?.body === 'string' ? init.body : '{}'),
+      );
 
       requests.push(request);
       waiters.shift()?.(request);

@@ -40,7 +40,7 @@ const keys = async (page: Page, sequence: readonly string[]) => {
   await flush();
 };
 
-const split = (sequence: string) => [...sequence];
+const split = (sequence: string) => Array.from(sequence);
 
 const state = async (page: Page) =>
   vimStateSchema.parse(await page.evaluate('window.composerVim.state()'));

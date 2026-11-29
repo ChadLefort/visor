@@ -155,7 +155,8 @@ const wave = (at: number, seed: number) => {
   return Math.sin(step * 0.21 + seed) * 0.6 + Math.sin(step * 0.057 + seed * 2) * 0.4;
 };
 
-const seedOf = (id: string) => [...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 17;
+const seedOf = (id: string) =>
+  Array.from(id).reduce((sum, char) => sum + char.charCodeAt(0), 0) % 17;
 
 const pocketTime = (at: number) => new Date(at).toISOString().replace('T', ' ');
 

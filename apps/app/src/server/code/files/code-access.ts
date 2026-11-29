@@ -70,8 +70,8 @@ export const codeEntry = async (
 
   const target =
     access === 'read'
-      ? await canonicalPath(absolute)
-      : join(await canonicalPath(dirname(absolute)), basename(absolute));
+      ? canonicalPath(absolute)
+      : join(canonicalPath(dirname(absolute)), basename(absolute));
 
   const resolved = relative(root, target);
 

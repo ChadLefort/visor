@@ -146,7 +146,7 @@ const plainInline = (node: Raw): Plain => {
   return {
     type,
     ...(attrs ? { attrs } : {}),
-    ...(type === 'text' ? { text: String(node.text ?? '') } : {}),
+    ...(type === 'text' ? { text: typeof node.text === 'string' ? node.text : '' } : {}),
     ...(marks.length ? { marks } : {}),
   };
 };
@@ -226,7 +226,7 @@ const plain = (node: Raw): Plain[] => {
         type,
         ...(attrs ? { attrs } : {}),
         text: children(node)
-          .map((child) => String(child.text ?? ''))
+          .map((child) => (typeof child.text === 'string' ? child.text : ''))
           .join(''),
       },
     ];

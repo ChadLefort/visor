@@ -102,7 +102,7 @@ const lineChart = ({ at, series, max, format, time }: LineChartProps) => {
     tooltip: {
       use: tooltip,
       content: (points) => ({
-        title: time(points[0] ? (points[0].xValue as Date).getTime() : first),
+        title: time(points[0] ? points[0].xValue.getTime() : first),
         rows: points.map((point) => ({
           label: series.length > 1 ? point.groupLabel : '',
           value: format(Number(point.yValue)),

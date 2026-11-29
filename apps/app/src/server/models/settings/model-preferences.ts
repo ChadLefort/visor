@@ -42,7 +42,7 @@ export const chosenByPi = async (
   // Pi offers every model when its patterns match none, so that's no choice here either.
   if (!scopedModels.length) return undefined;
 
-  const chosen: ChosenModels = Object.create(null);
+  const chosen = Object.create(null) as ChosenModels;
 
   for (const { provider } of models) chosen[provider] ??= [];
 

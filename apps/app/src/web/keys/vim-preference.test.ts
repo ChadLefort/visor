@@ -22,7 +22,16 @@ it('follows the server, and hands it Vim mode when it has no choice yet', () => 
   expect(fetch).not.toHaveBeenCalled();
 
   followVimPreference(undefined);
-  expect(String(fetch.mock.calls[0]?.[0])).toEndWith('/api/vim');
+
+  const firstUrl = fetch.mock.calls[0]?.[0];
+
+  expect(
+    typeof firstUrl === 'string'
+      ? firstUrl
+      : firstUrl instanceof URL
+        ? firstUrl.href
+        : firstUrl?.url,
+  ).toEndWith('/api/vim');
   expect(fetch.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ enabled: true }));
 
   followVimPreference(false);

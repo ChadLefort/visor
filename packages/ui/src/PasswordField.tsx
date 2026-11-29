@@ -108,7 +108,17 @@ export const PasswordField: FC<PasswordFieldProps> = ({
     value={value}
     isDisabled={isDisabled}
     isInvalid={isInvalid}
-    className={className ? `field ${className}` : 'field'}
+    className={
+      typeof className === 'function'
+        ? (renderProps) => {
+            const resolved = className(renderProps);
+
+            return resolved ? `field ${resolved}` : 'field';
+          }
+        : className
+          ? `field ${className}`
+          : 'field'
+    }
   >
     <Label>{label}</Label>
     <PasswordInput

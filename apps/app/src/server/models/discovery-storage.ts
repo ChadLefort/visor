@@ -82,7 +82,7 @@ export const createDiscoveryCredentials = (agentDir = getAgentDir()): Credential
       throw new Error('Pi credentials are unavailable.');
     }
 
-    const entries: Record<string, Credential> = Object.create(null);
+    const entries = Object.create(null) as Record<string, Credential>;
 
     for (const [provider, entry] of Object.entries(data)) {
       if (!credential(entry)) throw new Error('Pi credentials are unavailable.');

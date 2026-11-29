@@ -24,4 +24,4 @@ export const followThemeColor = (
   if (color) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
 };
 
-export const themeColorScript = `(${followThemeColor})();`;
+export const themeColorScript = `(${followThemeColor.toString()})();`;

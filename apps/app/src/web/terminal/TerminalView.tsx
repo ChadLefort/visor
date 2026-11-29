@@ -118,7 +118,13 @@ const streamOutput = (
   const started = performance.now();
 
   source.addEventListener('open', () => terminal.write(TERMINAL_RESET));
-  source.addEventListener(SSE_EVENTS.data, (event) => terminal.write(JSON.parse(event.data)));
+  source.addEventListener(SSE_EVENTS.data, (event) => {
+    if (typeof event.data !== 'string') return;
+
+    const chunk: unknown = JSON.parse(event.data);
+
+    if (typeof chunk === 'string') terminal.write(chunk);
+  });
   source.addEventListener(SSE_EVENTS.exit, () => {
     source.close();
 

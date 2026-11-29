@@ -12,10 +12,10 @@ import { CAKE, MAC, STUDIO } from './link.fixture';
 import { fakeLink, fakePane, fixtureResolve, REBOUND } from './pane.fixture';
 import { linkedPartition } from './partition';
 
-const stops: (() => void)[] = [];
+const stops: (() => Promise<void> | void)[] = [];
 
-afterEach(() => {
-  for (const stop of stops.splice(0)) stop();
+afterEach(async () => {
+  for (const stop of stops.splice(0)) await stop();
 });
 
 const SITE = 'https://example.com/form';
@@ -174,7 +174,7 @@ test('the report alone decides, even when the check navigation itself fails', as
 
   pane.behaviour.checkAnswer = 'error';
 
-  expect('reply' in (await opened()).answer!).toBe(true);
+  expect('reply' in (await opened()).answer).toBe(true);
 });
 
 test("another pane's screen is not this chat's", async () => {

@@ -460,7 +460,7 @@ export const parseAppearance = (value: unknown): Appearance | undefined => {
 export const resolveTheme = ({ theme: chosen, custom }: Appearance): Theme =>
   custom.find((item) => item.id === chosen) ??
   BUILT_IN_THEMES.find((item) => item.id === chosen) ??
-  (BUILT_IN_THEMES[0] as Theme);
+  BUILT_IN_THEMES[0];
 
 export const channels = (hex: string) =>
   [1, 3, 5].map((index) => Number.parseInt(hex.slice(index, index + 2), 16));

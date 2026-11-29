@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { beforeAll, describe, expect, it } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -30,8 +30,12 @@ const commands = {
   secret: defineCommand({ meta: { description: 'Hidden', hidden: true } }),
 };
 
-describe('completionScript', async () => {
-  const script = await completionScript('shop', commands);
+describe('completionScript', () => {
+  let script = '';
+
+  beforeAll(async () => {
+    script = await completionScript('shop', commands);
+  });
 
   it('describes each visible command and escapes descriptions', () => {
     expect(script).toContain(String.raw`'web:Web Client\: dev \[port\]'`);

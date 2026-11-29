@@ -41,7 +41,7 @@ it('allows opaque Origin only for a valid one-use form capability on the exact s
         host: new URL(f.origin).host,
         origin: 'null',
         'content-type': 'application/x-www-form-urlencoded',
-        ...patch.headers,
+        ...Object.fromEntries(new Headers(patch.headers)),
       },
     });
 
@@ -95,7 +95,7 @@ it('serves only a constant completion document for exact-host top-level navigati
         'sec-fetch-mode': 'navigate',
         'sec-fetch-dest': 'document',
         'sec-fetch-site': 'cross-site',
-        ...patch.headers,
+        ...Object.fromEntries(new Headers(patch.headers)),
       },
     });
 

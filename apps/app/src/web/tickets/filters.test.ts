@@ -25,7 +25,7 @@ it('distinguishes quiet chats, quiet stages, unread answers and owner decisions'
 
         expect(priority.waiting.length).toBe(Number(expected));
         expect(priority.working.length).toBe(Number(status === 'running' && !expected));
-        expect(TICKET_FILTERS[0]!.test(item as Ticket)).toBe(expected);
+        expect(TICKET_FILTERS[0].test(item as Ticket)).toBe(expected);
       }
     }
   }
@@ -164,7 +164,7 @@ it('keeps a reply that reached the owner on Home Assistant or Discord out of Nee
     for (const key of ['chat-voice', 'chat-discord']) {
       const row = dashboard.chats.find((item) => item.key === key);
 
-      expect(row && TICKET_FILTERS[0]!.test(row)).toBe(false);
+      expect(row && TICKET_FILTERS[0].test(row)).toBe(false);
       expect(excluded.has(key)).toBe(false);
     }
   }

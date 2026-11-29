@@ -31,7 +31,7 @@ import {
   vacuumZoneCall,
 } from './vacuum';
 import { vacuumMap } from './vacuum-map';
-import type { DrawnMap, MapAttributes } from './vacuum-map';
+import type { DrawnMap } from './vacuum-map';
 import { readVacuumUpkeep } from './vacuum-upkeep';
 import { createWatch } from './watch';
 
@@ -215,7 +215,7 @@ const createVacuumMaps = (options: FrameHomeOptions) => {
 
     const drawn = vacuumMap(
       decodePng(await options.client.image(imageId, signal)),
-      image.attributes as MapAttributes,
+      image.attributes,
       roomAreas(vacuumId, options.live.registry()),
       image.state.slice(0, 80),
     );

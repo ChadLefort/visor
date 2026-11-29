@@ -368,9 +368,9 @@ const spellStarExports = async (text: string, path: string) => {
   const spelled = new Map<string, string>();
 
   for (const [statement, quote, specifier] of stars) {
-    const namespace: object = await import(Bun.resolveSync(specifier ?? '', dirname(path)));
+    const namespace: unknown = await import(Bun.resolveSync(specifier ?? '', dirname(path)));
 
-    const names = Object.keys(namespace).filter(
+    const names = (isRecord(namespace) ? Object.keys(namespace) : []).filter(
       (name) => name !== 'default' && !own.has(name) && /^[A-Za-z_$][\w$]*$/.test(name),
     );
 
@@ -467,9 +467,14 @@ const RESERVED = new Set(
 
 // A bundled CommonJS module exports only its default, so its names come from loading it here.
 const facade = (file: string) => {
-  const names = Object.keys(Object(createRequire(import.meta.url)(file))).filter(
-    (name) => /^[A-Za-z_$][\w$]*$/.test(name) && !RESERVED.has(name),
-  );
+  const loaded: unknown = createRequire(import.meta.url)(file);
+
+  const keys =
+    (typeof loaded === 'object' && loaded !== null) || typeof loaded === 'function'
+      ? Object.keys(loaded)
+      : [];
+
+  const names = keys.filter((name) => /^[A-Za-z_$][\w$]*$/.test(name) && !RESERVED.has(name));
 
   return `import m from ${JSON.stringify(file)};\nexport default m;\nexport const { ${names.join(', ')} } = m;\n`;
 };

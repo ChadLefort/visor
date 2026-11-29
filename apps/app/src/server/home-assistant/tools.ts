@@ -32,7 +32,8 @@ const matches = (entity: EntityState, domain?: string, query?: string) => {
 
   if (!query) return true;
 
-  const name = String(entity.attributes.friendly_name ?? '');
+  const name =
+    typeof entity.attributes.friendly_name === 'string' ? entity.attributes.friendly_name : '';
 
   return `${entity.entity_id} ${name}`.toLowerCase().includes(query.toLowerCase());
 };

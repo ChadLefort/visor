@@ -147,7 +147,7 @@ export const measureWorkers = async (runtime: Runtime, runId: string, context: C
   if (run.mode !== 'changes') return;
 
   const changes = await Promise.all(
-    run.members.map((member) =>
+    run.members.map(async (member) =>
       member.role === 'worker' && member.state === 'done' ? measured(run, member) : undefined,
     ),
   );

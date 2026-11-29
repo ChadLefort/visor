@@ -5,7 +5,7 @@ const sent: string[] = [];
 
 globalThis.fetch = Object.assign(
   async (_input: unknown, init?: RequestInit) => {
-    sent.push(String(init?.body ?? ''));
+    sent.push(typeof init?.body === 'string' ? init.body : '');
 
     return new Response('{}');
   },

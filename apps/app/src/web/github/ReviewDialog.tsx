@@ -78,8 +78,10 @@ const useSubmitReview = ({
     },
   });
 
+  const defaultValues: ReviewDraft = { body: '', event: 'COMMENT' };
+
   const form = useForm({
-    defaultValues: { body: '', event: 'COMMENT' } as ReviewDraft,
+    defaultValues,
     onSubmit: async ({ value, formApi }) => {
       await submit.mutateAsync(value);
       formApi.setFieldValue('body', '');

@@ -75,8 +75,10 @@ const copySetupFiles = async (from: string, to: string, files: readonly string[]
 
     await mkdir(dirname(join(to, file)), { recursive: true });
     await copyFile(join(from, file), join(to, file), constants.COPYFILE_EXCL).catch(
-      (error: NodeJS.ErrnoException) => {
-        if (error.code !== 'EEXIST') throw error;
+      (error: unknown) => {
+        if (!(error && typeof error === 'object' && 'code' in error && error.code === 'EEXIST')) {
+          throw error;
+        }
       },
     );
   }

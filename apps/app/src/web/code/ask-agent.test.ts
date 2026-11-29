@@ -76,7 +76,7 @@ test('sending snapshots waiting feedback and only clears what succeeded', async 
   const fetch = spyOn(globalThis, 'fetch').mockImplementation(
     Object.assign(
       async (_input: RequestInfo | URL, init?: RequestInit) => {
-        const body = JSON.parse(String(init?.body));
+        const body = JSON.parse(typeof init?.body === 'string' ? init.body : '');
 
         expect(body.content).toContain('Overall');
         expect(body.content).toContain('Original');
@@ -152,7 +152,7 @@ test('starting a chat carries file feedback and leaves other reviews waiting', a
   const fetch = spyOn(globalThis, 'fetch').mockImplementation(
     Object.assign(
       async (_input: RequestInfo | URL, init?: RequestInit) => {
-        const body = JSON.parse(String(init?.body));
+        const body = JSON.parse(typeof init?.body === 'string' ? init.body : '');
 
         expect(body.content).toContain('Send this');
         expect(body.content).not.toContain('Other review');
@@ -182,7 +182,7 @@ test('sending the same question again after a failure keeps its request', async 
   const fetch = spyOn(globalThis, 'fetch').mockImplementation(
     Object.assign(
       async (_url: RequestInfo | URL, init?: RequestInit) => {
-        requestIds.push(JSON.parse(String(init?.body)).requestId);
+        requestIds.push(JSON.parse(typeof init?.body === 'string' ? init.body : '').requestId);
 
         return requestIds.length === 1
           ? Response.json({ error: 'Lost reply' }, { status: 503 })

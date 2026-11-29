@@ -84,7 +84,7 @@ const isDigit = (char: string | undefined) => char !== undefined && char >= '0' 
 
 const startsWithAscii = (value: string, prefix: string) =>
   value.length >= prefix.length &&
-  [...prefix].every((char, at) => {
+  Array.from(prefix).every((char, at) => {
     const code = value.charCodeAt(at);
 
     return (code >= 65 && code <= 90 ? code + 32 : code) === char.charCodeAt(0);

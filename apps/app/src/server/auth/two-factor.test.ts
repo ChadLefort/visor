@@ -220,7 +220,7 @@ it('completes 2FA setup preserving trusted-local provenance, enforces TOTP + tru
 
   const backupVerify = await f.send('/api/auth/two-factor/verify-backup-code', {
     cookie: mergeCookies('', challenge2),
-    body: { code: setupBody.backupCodes[0]! },
+    body: { code: setupBody.backupCodes[0] },
   });
 
   expect(backupVerify.status).toBe(200);
@@ -236,7 +236,7 @@ it('completes 2FA setup preserving trusted-local provenance, enforces TOTP + tru
 
   const reusedBackup = await f.send('/api/auth/two-factor/verify-backup-code', {
     cookie: mergeCookies('', challenge3),
-    body: { code: setupBody.backupCodes[0]! },
+    body: { code: setupBody.backupCodes[0] },
   });
 
   expect(reusedBackup.status).toBe(401);
@@ -259,7 +259,7 @@ it('completes 2FA setup preserving trusted-local provenance, enforces TOTP + tru
 
   const oldUnusedBackup = await f.send('/api/auth/two-factor/verify-backup-code', {
     cookie: mergeCookies('', challengeAfterRegen),
-    body: { code: setupBody.backupCodes[1]! },
+    body: { code: setupBody.backupCodes[1] },
   });
 
   expect(oldUnusedBackup.status).toBe(401);

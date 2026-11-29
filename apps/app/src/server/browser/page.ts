@@ -569,7 +569,7 @@ const hiddenContent = (tree: Record<string, unknown>[]) => {
       editable ||
       ['textbox', 'searchbox', 'combobox', 'spinbutton', 'slider'].includes(String(role))
     ) {
-      if (Array.isArray(ax.childIds)) descendants.push(...ax.childIds);
+      if (Array.isArray(ax.childIds)) descendants.push(...(ax.childIds as unknown[]));
     }
   }
 
@@ -582,7 +582,7 @@ const hiddenContent = (tree: Record<string, unknown>[]) => {
 
     const children = byId.get(id)?.childIds;
 
-    if (Array.isArray(children)) descendants.push(...children);
+    if (Array.isArray(children)) descendants.push(...(children as unknown[]));
   }
 
   return { hiddenValues, hiddenNodes };

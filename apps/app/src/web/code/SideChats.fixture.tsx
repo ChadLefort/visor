@@ -119,8 +119,11 @@ if (root) {
   const backend = sideChatsBackend();
 
   window.fetch = Object.assign(
-    async (input: RequestInfo | URL, init?: RequestInit) =>
-      backend.handleRequest(new Request(new URL(String(input), location.href), init)),
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
+      return backend.handleRequest(new Request(new URL(url, location.href), init));
+    },
     { preconnect: fetch.preconnect },
   );
 

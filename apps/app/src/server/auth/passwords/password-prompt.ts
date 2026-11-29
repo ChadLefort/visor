@@ -39,7 +39,7 @@ export const passwordPrompt = (label: string): Promise<string> => {
         }
 
         if (character === '\u007f' || character === '\b') {
-          password = [...password].slice(0, -1).join('');
+          password = Array.from(password).slice(0, -1).join('');
         } else if (!/\p{Cc}/u.test(character) && password.length < 129) password += character;
       }
     };

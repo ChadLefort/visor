@@ -267,7 +267,11 @@ const issueText = ({ issues: [issue] }: z.core.$ZodError, input: unknown) => {
     : `${name} should be ${KINDS[issue.expected] ?? 'something else'}.`;
 };
 
-const stageFieldName = (base: StagesBase, index: PropertyKey | undefined, detail: unknown) =>
+const stageFieldName = (
+  base: StagesBase,
+  index: PropertyKey | undefined,
+  detail: PropertyKey | undefined,
+) =>
   typeof index === 'number' && detail !== undefined ? `${base}[${index}].${String(detail)}` : base;
 
 const fieldName = (path: readonly PropertyKey[]) => {

@@ -182,7 +182,9 @@ it('drops a draft the owner left unsaved once the agent proposes again', async (
   expect(screen.getByRole('alert').textContent).toContain('Name this part.');
 
   fake.store.split = reproposed;
-  act(() => queryClient.setQueryData(KEY, { split: reproposed }));
+  act(() => {
+    queryClient.setQueryData(KEY, { split: reproposed });
+  });
 
   await waitFor(() => expect(firstTitle()).toHaveProperty('value', 'Remove the old cache'));
   expect(screen.queryByRole('alert')).toBeNull();

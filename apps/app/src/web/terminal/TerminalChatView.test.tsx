@@ -17,7 +17,7 @@ import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { terminalHarnessKey } from './harnesses';
 
-mock.module('./TerminalView', () => ({
+await mock.module('./TerminalView', () => ({
   TerminalView: () => <div className="terminal-view">Terminal emulator</div>,
 }));
 

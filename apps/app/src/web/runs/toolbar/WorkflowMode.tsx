@@ -18,7 +18,9 @@ export const WorkflowModeMenuSection: FC<WorkflowModeProps> = ({ ticket, action 
     selectionMode="single"
     selectedKeys={[ticket.mode]}
     onSelectionChange={(keys) => {
-      const [mode] = [...keys];
+      if (keys === 'all') return;
+
+      const [mode] = keys;
 
       if ((mode === 'manual' || mode === 'auto') && mode !== ticket.mode) {
         action.mutate({ action: 'mode', mode });

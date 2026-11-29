@@ -37,7 +37,18 @@ const project = resolve(import.meta.dir, '..');
 const output = join(project, RELEASE);
 const entitlements = join(project, 'desktop/entitlements.plist');
 
-const { version }: { version: string } = await Bun.file(join(project, 'package.json')).json();
+const pkg: unknown = await Bun.file(join(project, 'package.json')).json();
+
+if (
+  typeof pkg !== 'object' ||
+  pkg === null ||
+  !('version' in pkg) ||
+  typeof pkg.version !== 'string'
+) {
+  throw new Error("The app's package.json has no version.");
+}
+
+const { version } = pkg;
 
 const identity = process.env.VISOR_SIGN_IDENTITY;
 const platform = desktopPlatform();

@@ -10,7 +10,11 @@ import { Toasts } from './Toasts';
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
-const pass = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+const pass = (ms: number) => {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+};
 
 const renderToasts = () => {
   const view = renderComponent(<Toasts />);

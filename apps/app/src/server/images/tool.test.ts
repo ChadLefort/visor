@@ -181,7 +181,7 @@ test('saves the original and hands the model the image and where it is', async (
   const tool = extension.tools?.find((candidate) => candidate.name === 'generate_image');
 
   const result = await tool?.execute(
-    { prompt: 'A mock' } as never,
+    { prompt: 'A mock' },
     { conversationId: 'c1', env: { cwd: folder } } as never,
     { abortSignal: undefined } as never,
   );
@@ -227,11 +227,7 @@ test('a sandboxed chat can never send a hidden file as a reference, even through
     }) as never;
 
   const call = (item: { sandboxed?: true }) =>
-    tool?.execute(
-      { prompt: 'A mock', images: ['innocent.png'] } as never,
-      apiFor(item),
-      BACKGROUND_CONTEXT as never,
-    );
+    tool?.execute({ prompt: 'A mock', images: ['innocent.png'] }, apiFor(item), BACKGROUND_CONTEXT);
 
   await expect(call({ sandboxed: true })).rejects.toThrow('private to the app');
   expect(sent).toHaveLength(0);

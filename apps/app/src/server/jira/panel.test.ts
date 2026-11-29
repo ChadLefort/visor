@@ -451,13 +451,14 @@ test('the REST client signs Jira requests and keeps credentials off other hosts'
     token: () => 'secret',
     fetch: (async (input: string | URL | Request, init?: RequestInit) => {
       const headers = new Headers(init?.headers);
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
 
       requests.push({
-        url: String(input),
+        url,
         authorization: headers.get('authorization') ?? undefined,
       });
 
-      return String(input).endsWith('.png')
+      return url.endsWith('.png')
         ? new Response(new Uint8Array([1]), { headers: { 'content-type': 'image/png' } })
         : Response.json({ accountId: 'me' });
     }) as typeof fetch,
@@ -525,8 +526,10 @@ test('an attachment loads from Jira with its credentials, and only as a raster i
     readAccount: async () => ({ server: SITE, login: 'chell@example.com' }),
     token: () => 'secret',
     fetch: (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
       requests.push({
-        url: String(input),
+        url,
         authorization: new Headers(init?.headers).get('authorization') ?? undefined,
       });
 

@@ -47,8 +47,14 @@ const travel = (history: History, action: 'undo' | 'redo', now: Snapshot) => {
 export const usePromptInput = (kind: PromptKind) => {
   const [mode, setMode] = useState<PromptMode>('insert');
   const [pending, setPending] = useState(false);
+
   // Outside insert mode the input's selection only draws the cursor, so the prompt keeps its own.
-  const prompt = useRef({ cursor: 0, pending: '', mode: 'insert' as PromptMode });
+  const prompt = useRef<{ cursor: number; pending: string; mode: PromptMode }>({
+    cursor: 0,
+    pending: '',
+    mode: 'insert',
+  });
+
   const history = useRef<History>({ undo: [], redo: [] });
 
   const show = (input: HTMLInputElement, state: PromptState) => {

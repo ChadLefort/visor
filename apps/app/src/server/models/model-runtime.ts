@@ -72,7 +72,7 @@ export const readGlobalSettings = (): GlobalModelSettings => {
 
   if (!isRecord(data)) throw new Error('Unable to read global Pi settings.');
 
-  const modelThinkingLevels: Record<string, ModelThinkingLevel> = Object.create(null);
+  const modelThinkingLevels = Object.create(null) as Record<string, ModelThinkingLevel>;
 
   if (data.modelThinkingLevels !== undefined) {
     if (

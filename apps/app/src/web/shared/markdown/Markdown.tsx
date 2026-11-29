@@ -62,19 +62,24 @@ const CodeBlock: React.FC<{ text: string; language: string }> = ({ text, languag
 
 type CodeProps = React.ComponentProps<'code'>;
 
+const codeText = (children: React.ReactNode) =>
+  Children.toArray(children)
+    .map((child) => (typeof child === 'string' || typeof child === 'number' ? String(child) : ''))
+    .join('');
+
 // Fenced code uses the same highlighter and theme as tool output; GitHub HTML's unlabelled `<pre>`
 // is the block that spans lines without a language class.
 const HIGHLIGHTED_CODE = {
   pre: ({ children }: React.ComponentProps<'pre'>) => <>{children}</>,
-  code: ({ className, children }: CodeProps) =>
-    className?.startsWith('language-') || String(children).includes('\n') ? (
-      <CodeBlock
-        text={String(children).replace(/\n$/, '')}
-        language={className?.slice(9) ?? 'text'}
-      />
+  code: ({ className, children }: CodeProps) => {
+    const text = codeText(children);
+
+    return className?.startsWith('language-') || text.includes('\n') ? (
+      <CodeBlock text={text.replace(/\n$/, '')} language={className?.slice(9) ?? 'text'} />
     ) : (
       <InlineCode>{children}</InlineCode>
-    ),
+    );
+  },
 };
 
 const COMPONENTS = {
@@ -143,7 +148,7 @@ const STREAMING_CURSOR = {
   ),
   // The cursor goes after the code, so what's in it stays as written.
   code: ({ className, children }: CodeProps) => {
-    const text = String(children);
+    const text = codeText(children);
 
     if (!text.includes(CURSOR_MARK)) {
       return <InlineCode className={className}>{children}</InlineCode>;

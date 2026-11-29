@@ -32,7 +32,7 @@ type InlineCodeProps = { className?: string; children?: ReactNode };
 export const InlineCode: FC<InlineCodeProps> = ({ className, children }) => {
   const folder = useContext(ToolFolder);
   const insideLink = useContext(InsideLink);
-  const text = String(children);
+  const text = typeof children === 'string' ? children : '';
 
   // Inside a link already, like a backticked path that goes to GitHub, that link is the one to keep.
   if (!folder || className || insideLink || !REFERENCE.test(text)) {

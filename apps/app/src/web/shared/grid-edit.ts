@@ -97,7 +97,7 @@ const useGridDrop = <Card extends GridBox>(
   useDrop({
     ref: grid,
     getDropOperation: (types) => (options.drop && types.has(options.drop.type) ? 'copy' : 'cancel'),
-    onDrop: async ({ items, x, y }) => {
+    onDrop: ({ items, x, y }) => {
       const { drop } = options;
       const [item] = items;
 
@@ -106,7 +106,7 @@ const useGridDrop = <Card extends GridBox>(
       // Measured as the drop lands, before the card's text is read.
       const cell = cellAt({ x, y }, measureCell(grid.current, options));
 
-      drop.onDrop(await item.getText(drop.type), cell);
+      void item.getText(drop.type).then((text) => drop.onDrop(text, cell));
     },
   });
 

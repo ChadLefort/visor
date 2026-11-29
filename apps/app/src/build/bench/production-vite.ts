@@ -20,7 +20,8 @@ export default async () => ({});
 
 export const createServer = async () => {
   const build = process.env.DEMO_PRODUCTION_BUILD ?? BUILD;
-  const { default: entry }: { default: Entry } = await import(join(build, 'server/server.js'));
+  const serverModule: unknown = await import(join(build, 'server/server.js'));
+  const { default: entry } = serverModule as { default: Entry };
   const client = join(build, 'client');
 
   return {

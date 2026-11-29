@@ -12,14 +12,14 @@ type Options = {
 // The module as it is, for the tests in other files that need the real one.
 const real = await import('@sentry/browser');
 
-afterAll(() => {
-  mock.module('@sentry/browser', () => real);
+afterAll(async () => {
+  await mock.module('@sentry/browser', () => real);
 });
 
 const calls = { inits: [] as Options[], closes: 0, captured: [] as unknown[] };
 const integration = () => ({ name: 'integration' });
 
-mock.module('@sentry/browser', () => ({
+await mock.module('@sentry/browser', () => ({
   init: (options: Options) => calls.inits.push(options),
   close: async () => void (calls.closes += 1),
   captureException: (error: unknown) => calls.captured.push(error),

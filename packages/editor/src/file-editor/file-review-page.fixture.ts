@@ -169,7 +169,7 @@ export const storedBaselines = (page: Page) =>
     return new Promise<string[]>((resolve, reject) => {
       const open = indexedDB.open('visor-file-baselines');
 
-      open.onerror = () => reject(open.error);
+      open.onerror = () => reject(open.error ?? new Error('Failed to open baseline store'));
       open.onsuccess = () => {
         const database = open.result;
         const all = database.transaction('baselines', 'readonly').objectStore('baselines').getAll();
@@ -180,7 +180,7 @@ export const storedBaselines = (page: Page) =>
         };
         all.onerror = () => {
           database.close();
-          reject(all.error);
+          reject(all.error ?? new Error('Failed to read baselines'));
         };
       };
     });

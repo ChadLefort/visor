@@ -160,7 +160,9 @@ test('negotiates background diagnostic refresh and acknowledges it across the se
 
   globalThis.EventSource = FakeEventSource as unknown as typeof EventSource;
   globalThis.fetch = (async (_path: unknown, options: RequestInit) => {
-    const message = JSON.parse(JSON.parse(String(options.body)).message);
+    const message = JSON.parse(
+      JSON.parse(typeof options.body === 'string' ? options.body : '').message,
+    );
 
     sent.push(message);
 
@@ -225,7 +227,9 @@ test('negotiates background diagnostic refresh and acknowledges it across the se
 test('negotiates the editor providers before gating their requests', async () => {
   globalThis.EventSource = FakeEventSource as unknown as typeof EventSource;
   globalThis.fetch = (async (_path: unknown, options: RequestInit) => {
-    const message = JSON.parse(JSON.parse(String(options.body)).message);
+    const message = JSON.parse(
+      JSON.parse(typeof options.body === 'string' ? options.body : '').message,
+    );
 
     if (message.id !== undefined) {
       const text = message.params?.capabilities?.textDocument ?? {};

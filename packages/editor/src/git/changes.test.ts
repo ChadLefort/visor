@@ -120,8 +120,8 @@ test('a line finds the change marked on it, and a removal marks the line above',
   const [changed, removed] = changes;
 
   expect(changes.map(markLine)).toEqual([2, 4]);
-  expect(changeAt(changes, 2)).toBe(changed as GitChange);
-  expect(changeAt(changes, 4)).toBe(removed as GitChange);
+  expect(changeAt(changes, 2)).toBe(changed);
+  expect(changeAt(changes, 4)).toBe(removed);
   expect(changeAt(changes, 3)).toBeUndefined();
   expect(changeAt(changes, 5)).toBeUndefined();
 

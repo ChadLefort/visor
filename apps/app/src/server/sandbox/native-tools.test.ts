@@ -72,7 +72,7 @@ const open = async (options: { provider?: 'antigravity' | 'openai'; sandboxed?: 
     root,
     setSandboxed,
     sessionId,
-    antigravityModel: antigravity.models[0]!,
+    antigravityModel: antigravity.models[0],
   };
 };
 

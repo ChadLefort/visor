@@ -42,7 +42,7 @@ const signsInElsewhere = (provider: PiProvider) =>
 
 const methods = (provider: PiProvider) => ({
   oauth: Boolean(provider.auth.oauth),
-  apiKey: Boolean(provider.auth.apiKey?.login),
+  apiKey: provider.auth.apiKey?.login !== undefined,
 });
 
 const defaultModel = (provider: PiProvider) => {

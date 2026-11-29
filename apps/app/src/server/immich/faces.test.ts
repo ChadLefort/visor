@@ -103,7 +103,10 @@ const fakeImmich = (
   };
 
   const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input));
+    const url = new URL(
+      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+    );
+
     const id = url.searchParams.get('id') ?? '';
 
     requests.push(`${url.pathname}${url.search}`);

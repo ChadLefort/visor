@@ -37,7 +37,7 @@ export const ticketSignals = (tickets: Ticket[], now: number): Signal[] =>
     ),
   }).map((notice) => ({ id: `ticket:${notice.id}`, text: `${notice.title}: ${notice.detail}` }));
 
-const PULL_STATES: [keyof GithubPull, GithubPull[keyof GithubPull], string][] = [
+const PULL_STATES: [keyof GithubPull, string, string][] = [
   ['checks', 'failed', 'checks failed'],
   ['review', 'changes', 'changes requested'],
   ['review', 'approved', 'approved'],

@@ -202,8 +202,10 @@ export const installChoiceMenuFetch = () => {
       const url = new URL(input instanceof Request ? input.url : String(input), location.origin);
 
       if (init?.method === 'POST') {
+        const bodyText = typeof init.body === 'string' ? init.body : '';
+
         if (url.pathname.endsWith('/reviewers')) {
-          const change: GithubReviewerChange = JSON.parse(String(init.body));
+          const change: GithubReviewerChange = JSON.parse(bodyText);
 
           const outcome =
             document.body.dataset.holdReviewer === 'true'
@@ -221,24 +223,21 @@ export const installChoiceMenuFetch = () => {
           }
         }
 
-        if (
-          url.pathname.endsWith('/labels') &&
-          !(await changeLabel(JSON.parse(String(init.body))))
-        ) {
+        if (url.pathname.endsWith('/labels') && !(await changeLabel(JSON.parse(bodyText)))) {
           return Response.json({ error: 'Label update failed.' }, { status: 502 });
         }
 
         const refusal = url.pathname.startsWith('/api/jira/')
-          ? await changeIssue(url.pathname, JSON.parse(String(init.body)))
+          ? await changeIssue(url.pathname, JSON.parse(bodyText))
           : url.pathname.endsWith('/links')
-            ? await changeLinks(url.pathname, JSON.parse(String(init.body)))
+            ? await changeLinks(url.pathname, JSON.parse(bodyText))
             : undefined;
 
         if (refusal) return Response.json({ error: refusal }, { status: 502 });
 
         document.body.dataset.mutation = JSON.stringify({
           path: url.pathname,
-          body: JSON.parse(String(init.body)),
+          body: JSON.parse(bodyText),
         });
 
         return Response.json(url.pathname.endsWith('/links') ? data.chats[0] : { ok: true });

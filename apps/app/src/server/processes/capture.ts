@@ -20,10 +20,14 @@ const DRAIN_LIMIT = 1000;
 
 type Child = Bun.Subprocess<'ignore' | Blob, 'pipe', 'pipe' | 'ignore' | 'inherit'>;
 
-const collect = (stream: unknown, limit: number, overLimit: () => void) => {
+const collect = (
+  stream: Child['stdout'] | Child['stderr'],
+  limit: number,
+  overLimit: () => void,
+) => {
   if (!(stream instanceof ReadableStream)) return { bytes: Promise.resolve(new Uint8Array()) };
 
-  const reader: ReadableStreamDefaultReader<Uint8Array> = stream.getReader();
+  const reader = stream.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
 

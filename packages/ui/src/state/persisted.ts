@@ -153,11 +153,11 @@ export const persistedStore = <T extends object>({
 
   const persisted: PersistedStore<T> = {
     ...store,
-    setState: ((partial: T, replace?: boolean) => {
+    setState: (partial: T, replace?: boolean) => {
       edits += 1;
       catchUp();
       store.setState(partial, replace as false);
-    }) as typeof store.setState,
+    },
     rehydrate: async () => {
       readFrom = edits;
       await store.persist.rehydrate();
@@ -168,7 +168,7 @@ export const persistedStore = <T extends object>({
     },
   };
 
-  stores.set(key, persisted as PersistedStore<object>);
+  stores.set(key, persisted);
   catchUps.set(persisted, catchUp);
 
   return persisted;
@@ -219,9 +219,11 @@ export const hasFields = <T extends object>(
   checks: { [K in keyof T]?: (field: unknown) => boolean },
 ): value is T =>
   isObject(value) &&
-  Object.entries(checks).every(
-    ([name, check]) => !(name in value) || (typeof check === 'function' && check(value[name])),
-  );
+  (Object.keys(checks) as (keyof T & string)[]).every((name) => {
+    const check = checks[name];
+
+    return !(name in value) || (check !== undefined && check(value[name]));
+  });
 
 export const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
 

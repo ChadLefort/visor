@@ -161,7 +161,10 @@ const buildApp = (scheme: string, derived: string) => {
     { cwd: ROOT, env, stdout: 'pipe', stderr: 'pipe' },
   );
 
-  return { exitCode: built.exitCode ?? 1, log: `${built.stdout}\n${built.stderr}` };
+  return {
+    exitCode: built.exitCode ?? 1,
+    log: `${built.stdout.toString()}\n${built.stderr.toString()}`,
+  };
 };
 
 // Checks warnings explicitly since swiftc lets some concurrency warnings through warnings-as-errors.

@@ -138,7 +138,7 @@ test('a search that finds a run lists its orchestrator in its place, once', () =
   const orchestrator = chat('loader', { lane: 'split' });
   const other = chat('lights');
   const all = [orchestrator, other, chat('tests', { runOf }), chat('fixtures', { runOf })];
-  const found = [all[2]!, other, all[3]!];
+  const found = [all[2], other, all[3]];
 
   expect(withOrchestrators(found, all).map(({ key }) => key)).toEqual(['loader', 'lights']);
 });

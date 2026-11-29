@@ -173,7 +173,7 @@ test('binary files, long lines, gone files and refused saves are each named', as
       : pick,
   );
 
-  const gone = { ...(picks[3] as FilePick), path: 'gone.ts' };
+  const gone = { ...picks[3], path: 'gone.ts' };
   const outcome = await applyReplace([...picks, gone], access);
 
   expect(outcomeText('Replaced', outcome)).toBe(

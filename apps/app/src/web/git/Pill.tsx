@@ -63,19 +63,20 @@ const usePillDrops = (pill: LabelPill) => {
       setOver(rect && { x: rect.left, y: rect.top });
     },
     onDropExit: () => setOver(undefined),
-    onDrop: async ({ items }) => {
+    onDrop: ({ items }) => {
       setOver(undefined);
 
-      const item = await dragged(items);
-      const offered = item && graph ? pillDrops(pill, item, graph.status) : [];
+      void dragged(items).then((item) => {
+        const offered = item && graph ? pillDrops(pill, item, graph.status) : [];
 
-      if (item && offered.length) {
-        graph?.offer({
-          at: pointOf(ref.current),
-          title: `${draggedName(item)} onto ${pill.name}`,
-          options: offered,
-        });
-      }
+        if (item && offered.length) {
+          graph?.offer({
+            at: pointOf(ref.current),
+            title: `${draggedName(item)} onto ${pill.name}`,
+            options: offered,
+          });
+        }
+      });
     },
   });
 

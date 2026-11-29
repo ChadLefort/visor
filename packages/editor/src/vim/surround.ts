@@ -2,6 +2,7 @@ import type { EditorView } from '@codemirror/view';
 import { Vim } from '@replit/codemirror-vim';
 
 import { SURROUND_READ, SURROUND_READ_TAG } from './editor-keys';
+import { viewOf } from './setup';
 import {
   addSurrounding,
   asksForTag,
@@ -28,7 +29,7 @@ type Reader = (key: string) => void;
 
 let say: (view: EditorView, text: string) => void = () => {};
 
-const tell = (cm: Editor, text: string) => say(cm.cm6, text);
+const tell = (cm: Editor, text: string) => say(viewOf(cm), text);
 
 // Vim only reads the next key for a command that says so up front, and `ds` doesn't know it wants
 // one until `s`. So a key only this file uses waits in its buffer, and whatever comes next finishes
@@ -49,7 +50,7 @@ const readAction: VimAction = (cm, { selectedCharacter }) => {
 };
 
 const apply = (cm: Editor, { changes, cursor }: SurroundEdit) => {
-  const view = cm.cm6;
+  const view = viewOf(cm);
 
   if (!view || view.state.readOnly) return;
 

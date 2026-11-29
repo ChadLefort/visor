@@ -10,7 +10,7 @@ const sent: unknown[] = [];
 const answer = (...responses: Response[]) => {
   globalThis.fetch = Object.assign(
     async (_input: RequestInfo | URL, init?: RequestInit) => {
-      sent.push(JSON.parse(String(init?.body)));
+      sent.push(JSON.parse(typeof init?.body === 'string' ? init.body : ''));
 
       return responses.shift() ?? Response.json({ status: 'done' });
     },

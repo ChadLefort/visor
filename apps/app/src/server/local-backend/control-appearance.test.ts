@@ -7,7 +7,7 @@ import {
   DEFAULT_APPEARANCE,
   MAX_CUSTOM_THEMES,
 } from '@visor/shared/appearance/themes';
-import type { Appearance, Theme } from '@visor/shared/appearance/themes';
+import type { Appearance } from '@visor/shared/appearance/themes';
 
 import { connectBackend, startBackendControl } from './control';
 
@@ -18,7 +18,7 @@ afterEach(async () => {
 });
 
 const custom = Array.from({ length: MAX_CUSTOM_THEMES }, (_, index) => {
-  const { scheme, syntax, palette } = BUILT_IN_THEMES[index % BUILT_IN_THEMES.length] as Theme;
+  const { scheme, syntax, palette } = BUILT_IN_THEMES[index % BUILT_IN_THEMES.length];
 
   return {
     id: `custom-theme-${index}`,

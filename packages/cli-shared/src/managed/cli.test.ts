@@ -331,14 +331,13 @@ it('passes host through prepare and both launch modes without changing response 
 it('doctor reports what a container plan needs, and container prepare refuses before creating anything', async () => {
   const checked: ManagedProvider = {
     ...provider,
-    container: () =>
-      ({
-        compose: { services: {} },
-        ports: {},
-        initialize: [],
-        launches: () => [],
-        check: async () => ['a.yml is missing.'],
-      }) as never,
+    container: () => ({
+      compose: { services: {} },
+      ports: {},
+      initialize: [],
+      launches: () => [],
+      check: async () => ['a.yml is missing.'],
+    }),
   };
 
   expect(await runManagedCommand(checked, 'doctor', { sourceRepo: '/source' })).toEqual({

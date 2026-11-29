@@ -38,7 +38,7 @@ test('workspace docs from the old managed protocol keep their worktree and servi
 
 test('older workflow decisions retain their planned skips without leaking legacy fields', () => {
   const migrated = ItemDoc.definition.migrate?.(
-    { item: { stage: 'branch', skipReproduce: true, sentNow: ['1'] } } as never,
+    { item: { stage: 'branch', skipReproduce: true, sentNow: ['1'] } },
     1,
   );
 

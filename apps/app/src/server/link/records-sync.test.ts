@@ -55,13 +55,18 @@ const group = () => {
   let clock = 1000;
 
   const fetcher = (async (input: string | URL | Request, init?: RequestInit) => {
-    const url = new URL(String(input));
+    const url = new URL(
+      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+    );
+
     const node = nodes.get(url.origin);
 
     if (!node?.online) throw new TypeError('fetch failed');
 
     if (url.pathname === LINK_ACCEPT_PATH) {
-      return Response.json(await node.service.accept(JSON.parse(String(init?.body))));
+      return Response.json(
+        await node.service.accept(JSON.parse(typeof init?.body === 'string' ? init.body : '')),
+      );
     }
 
     const { caller, body } = receivedCall(node.service, input, init);

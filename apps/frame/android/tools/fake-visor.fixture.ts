@@ -112,7 +112,7 @@ const chunk = (type: string, data: Uint8Array) => {
  * (800×800 with a white disc at 0.5, 0.7 for focus tests), else 1280×800.
  */
 const photo = (id: string) => {
-  const hue = [...id].reduce((sum, char) => sum + char.charCodeAt(0) * 37, 0);
+  const hue = Array.from(id).reduce((sum, char) => sum + char.charCodeAt(0) * 37, 0);
   const top = [hue % 200, (hue * 3) % 160, (hue * 7) % 220];
   const bottom = top.map((value) => Math.floor(value / 2));
   const face = id.startsWith('face-');
@@ -358,7 +358,7 @@ const homeLayout = (scale = 'standard', h = 2) => ({
 });
 
 const reset = () => {
-  inner.stop();
+  void inner.stop();
   inner = startFrameServer({ dist, paired: false });
   pairs = 0;
   seed();
@@ -573,9 +573,9 @@ console.log(
 );
 
 const stop = () => {
-  inner.stop();
-  frame.stop(true);
-  control.stop(true);
+  void inner.stop();
+  void frame.stop(true);
+  void control.stop(true);
   process.exit(0);
 };
 

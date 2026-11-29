@@ -55,12 +55,15 @@ export const signedPost = (
   now = Date.now(),
 ) => signedHeaders(signer, { method: 'POST', origin, path, body }, now);
 
+const requestUrl = (input: RequestInfo | URL) =>
+  typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
 export const receivedCall = (
   service: Pick<LinkService, 'claimed' | 'verified'>,
   input: string | URL | Request,
   init?: RequestInit,
 ) => {
-  const url = new URL(String(input));
+  const url = new URL(requestUrl(input));
   const headers = new Headers(init?.headers);
   const text = typeof init?.body === 'string' ? init.body : '';
 
@@ -89,7 +92,7 @@ export const linkedState = (
 
   const fakeFetch: typeof fetch = Object.assign(
     async (input: RequestInfo | URL, init?: RequestInit) => {
-      requests.push({ url: String(input), init });
+      requests.push({ url: requestUrl(input), init });
       response.before();
 
       return response.value();

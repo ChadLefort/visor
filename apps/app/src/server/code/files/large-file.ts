@@ -54,7 +54,7 @@ async function* closingAfter(handle: Handle) {
   try {
     yield* chunksOf(handle);
   } finally {
-    await handle.close();
+    handle.close();
   }
 }
 

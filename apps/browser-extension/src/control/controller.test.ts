@@ -52,8 +52,9 @@ test('explicit control is scoped to the binding and never persisted or restored'
   expect(JSON.stringify(f.stored)).not.toContain(f.grantId);
 
   const grant = f.fetches.find(({ url }) => url.pathname.endsWith('/control-grant'));
+  const grantBody = grant?.init?.body;
 
-  expect(JSON.parse(String(grant?.init?.body))).toEqual({
+  expect(JSON.parse(typeof grantBody === 'string' ? grantBody : '')).toEqual({
     origin: 'http://localhost:3141',
     key: 'chat:1',
     approve: true,
@@ -122,9 +123,12 @@ test.each(['off', 'disconnect', 'forget', 'permission', 'reconnect'] as const)(
     await f.arrived('control-revoke');
 
     const revocations = f.fetches.filter(({ url }) => url.pathname.endsWith('/control-revoke'));
+    const revocationBody = revocations[0]?.init?.body;
 
     expect(revocations).toHaveLength(1);
-    expect(JSON.parse(String(revocations[0]?.init?.body))).toEqual({ grantId: f.grantId });
+    expect(JSON.parse(typeof revocationBody === 'string' ? revocationBody : '')).toEqual({
+      grantId: f.grantId,
+    });
     expect(new Headers(revocations[0]?.init?.headers).get('Authorization')).toBe(
       `Bearer ${f.token}`,
     );

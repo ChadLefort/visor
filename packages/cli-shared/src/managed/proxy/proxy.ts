@@ -42,6 +42,9 @@ const dnsLabel = (value: string) =>
     .slice(0, 63)
     .replaceAll(/^-+|-+$/g, '') || 'repo';
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 const routingFile = async (workspace: string) => (await workspaceFiles(workspace)).routing;
 
 export const readRouting = async (workspace: string): Promise<Routing | undefined> => {
@@ -51,16 +54,28 @@ export const readRouting = async (workspace: string): Promise<Routing | undefine
     if (!isMissing(error)) throw error;
   });
 
-  const routing: Routing | undefined = contents ? JSON.parse(contents) : undefined;
+  const parsed: unknown = contents ? JSON.parse(contents) : undefined;
 
-  return routing?.host ? routing : undefined;
+  if (
+    isRecord(parsed) &&
+    typeof parsed.host === 'string' &&
+    parsed.host &&
+    typeof parsed.repo === 'string' &&
+    typeof parsed.key === 'string'
+  ) {
+    return { host: parsed.host, repo: parsed.repo, key: parsed.key };
+  }
+
+  return undefined;
 };
 
 export const hasRouting = async (workspace: string) => {
   try {
-    const contents = JSON.parse(await readFile(await routingFile(workspace), 'utf8'));
+    const contents: unknown = JSON.parse(await readFile(await routingFile(workspace), 'utf8'));
 
-    return typeof contents.repo === 'string' && typeof contents.key === 'string';
+    return (
+      isRecord(contents) && typeof contents.repo === 'string' && typeof contents.key === 'string'
+    );
   } catch (error) {
     if (isMissing(error)) return false;
 
@@ -91,7 +106,8 @@ export const saveRouting = async (workspace: string, host?: string, sourceRepo?:
       return existing;
     }
 
-    const saved: Partial<Routing> = JSON.parse(await readFile(path, 'utf8').catch(() => '{}'));
+    const saved: unknown = JSON.parse(await readFile(path, 'utf8').catch(() => '{}'));
+    const savedRepo = isRecord(saved) && typeof saved.repo === 'string' ? saved.repo : undefined;
 
     const common = (
       await execa('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], {
@@ -101,7 +117,7 @@ export const saveRouting = async (workspace: string, host?: string, sourceRepo?:
 
     const routing = {
       host,
-      repo: saved.repo ?? dnsLabel(basename(sourceRepo ?? dirname(common))),
+      repo: savedRepo ?? dnsLabel(basename(sourceRepo ?? dirname(common))),
       key: createHash('sha256')
         .update(await realpath(workspace))
         .digest('hex')
@@ -285,11 +301,6 @@ export const writeRoutes = async (
 
 type DesiredRoutes = Awaited<ReturnType<typeof writeRoutes>>;
 
-type ProxyStatus = {
-  routers?: Record<string, { status?: string }>;
-  services?: Record<string, { status?: string; loadBalancer?: { servers?: unknown } }>;
-};
-
 const rawData = (host: string) =>
   new Promise<{ status?: number; body: string } | undefined>((resolve) => {
     const request = get(
@@ -327,15 +338,28 @@ const routesReady = async (desired: DesiredRoutes) => {
   if (response?.status !== 200) return false;
 
   try {
-    const actual: ProxyStatus = JSON.parse(response.body);
+    const parsed: unknown = JSON.parse(response.body);
+
+    if (!isRecord(parsed)) return false;
+
+    const actualRouters = isRecord(parsed.routers) ? parsed.routers : undefined;
+    const actualServices = isRecord(parsed.services) ? parsed.services : undefined;
 
     return Object.entries(desired.routers).every(([name, router]) => {
-      const service = actual.services?.[`${router.service}@file`];
+      const routerEntry = actualRouters?.[`${name}@file`];
+      const serviceEntry = actualServices?.[`${router.service}@file`];
+
+      const loadBalancer =
+        isRecord(serviceEntry) && isRecord(serviceEntry.loadBalancer)
+          ? serviceEntry.loadBalancer
+          : undefined;
 
       return (
-        actual.routers?.[`${name}@file`]?.status === 'enabled' &&
-        service?.status === 'enabled' &&
-        JSON.stringify(service.loadBalancer?.servers) ===
+        isRecord(routerEntry) &&
+        routerEntry.status === 'enabled' &&
+        isRecord(serviceEntry) &&
+        serviceEntry.status === 'enabled' &&
+        JSON.stringify(loadBalancer?.servers) ===
           JSON.stringify(desired.services[router.service]?.loadBalancer.servers)
       );
     });
@@ -396,7 +420,9 @@ export const joinProxy = async (project: string, run: ContainerRun, preparing = 
     PROXY_NAME,
   ]);
 
-  if (Object.hasOwn(JSON.parse(networks.stdout), stackNetwork(project))) return;
+  const parsedNetworks: unknown = JSON.parse(networks.stdout);
+
+  if (isRecord(parsedNetworks) && Object.hasOwn(parsedNetworks, stackNetwork(project))) return;
 
   await connectProxy(stackNetwork(project), run);
 };

@@ -77,7 +77,7 @@ const press = (code: string, key: string): DeviceInput[] => [
 ];
 
 export const typedKeys = (text: string, platform: Device['platform']): DeviceInput[] => {
-  const characters = [...text];
+  const characters = Array.from(text);
 
   if (platform === 'android') {
     return characters.flatMap((character) =>

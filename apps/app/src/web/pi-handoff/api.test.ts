@@ -23,7 +23,7 @@ it('uses only the authenticated same-origin prepare, export, download and comman
   const calls: { path: string; init?: RequestInit }[] = [];
 
   globalThis.fetch = Object.assign(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const path = String(input);
+    const path = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
 
     calls.push({ path, init });
 
@@ -50,7 +50,10 @@ it('uses only the authenticated same-origin prepare, export, download and comman
     '/api/tickets/PROJ-42/pi-fork',
     `/api/tickets/PROJ-42/pi-fork/${fork.id}/command`,
   ]);
-  expect(JSON.parse(String(calls[1]?.init?.body))).toEqual({
+
+  const createBody = calls[1]?.init?.body;
+
+  expect(JSON.parse(typeof createBody === 'string' ? createBody : '')).toEqual({
     requestId: 'request',
     checkpointId: 'checkpoint',
   });

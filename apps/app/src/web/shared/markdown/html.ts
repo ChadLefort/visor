@@ -4,6 +4,7 @@ import { fromHtmlIsomorphic } from 'hast-util-from-html-isomorphic';
 import { defaultSchema, sanitize } from 'hast-util-sanitize';
 import { toJsxRuntime } from 'hast-util-to-jsx-runtime';
 import type { Components } from 'hast-util-to-jsx-runtime';
+import type { ReactNode } from 'react';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
 
 const { source: _source, ...attributes } = defaultSchema.attributes ?? {};
@@ -26,8 +27,8 @@ export const sanitizedHtml = (
   text: string,
   options: ParseOptions,
   components: Partial<Components>,
-) =>
+): ReactNode =>
   toJsxRuntime(
     sanitize(fromHtmlIsomorphic(renderHtml(text, options), { fragment: true }), SCHEMA),
     { Fragment, jsx, jsxs, components },
-  );
+  ) as ReactNode;

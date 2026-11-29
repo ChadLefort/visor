@@ -54,7 +54,7 @@ const serveAll = (answers: Record<string, () => Response>) => {
 
   globalThis.fetch = Object.assign(
     async (input: string | URL | Request) => {
-      const url = String(input);
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
 
       asked.push(url);
 

@@ -91,7 +91,7 @@ export const createFrameAppFile = (folder: string) => {
           },
           async (chunk) => {
             hasher.update(chunk);
-            sink.write(chunk);
+            await sink.write(chunk);
             await sink.flush();
           },
         );

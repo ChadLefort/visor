@@ -81,7 +81,7 @@ export const createSites = ({
   const signing = { tickets, origins: () => origins };
 
   const stop = (id: string) => {
-    mirrors.get(id)?.mirror.stop();
+    void mirrors.get(id)?.mirror.stop();
     mirrors.delete(id);
   };
 

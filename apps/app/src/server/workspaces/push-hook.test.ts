@@ -19,7 +19,10 @@ const pushing = (cwd: string, env: Record<string, string>, ...args: string[]) =>
     { cwd, env: { ...process.env, ...env }, stdout: 'pipe', stderr: 'pipe' },
   );
 
-  return { ok: result.exitCode === 0, output: `${result.stdout}${result.stderr}` };
+  return {
+    ok: result.exitCode === 0,
+    output: `${result.stdout.toString()}${result.stderr.toString()}`,
+  };
 };
 
 const git = (cwd: string, ...args: string[]) => pushing(cwd, {}, ...args);

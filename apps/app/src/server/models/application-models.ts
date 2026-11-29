@@ -257,7 +257,7 @@ export const createApplicationModelState = (
       const { models } = current.loaded;
       const value: unknown = Reflect.get(models, property);
 
-      return typeof value === 'function' ? value.bind(models) : value;
+      return typeof value === 'function' ? (value.bind(models) as unknown) : value;
     },
   });
 

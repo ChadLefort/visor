@@ -276,7 +276,9 @@ const checkStarts = async (world: World, pressed: Awaited<ReturnType<typeof play
   else if (pressed.failing === 'before') fail(`(b) a failed start ran ${made.join(', ')}`);
   else if (made.length > 1) fail(`(a) one press started ${made.length} runs`);
   else if (pressed.before.length) {
-    fail(`(a) a press started ${made[0]} beside ${pressed.before.map(({ key }) => key)}`);
+    fail(
+      `(a) a press started ${made[0]} beside ${pressed.before.map(({ key }) => key).join(', ')}`,
+    );
   }
 
   for (const key of made) {

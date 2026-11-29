@@ -76,7 +76,10 @@ export const InstanceOnlineSchema = z.object({ online: z.boolean() });
 export const instanceColor = ({ name, color }: { name: string; color?: InstanceColor }) =>
   color ??
   INSTANCE_COLORS[
-    [...name.toLowerCase()].reduce((sum, character) => sum + (character.codePointAt(0) ?? 0), 0) %
+    Array.from(name.toLowerCase()).reduce(
+      (sum, character) => sum + (character.codePointAt(0) ?? 0),
+      0,
+    ) %
       (INSTANCE_COLORS.length - 1)
   ] ??
   INSTANCE_COLORS[0];

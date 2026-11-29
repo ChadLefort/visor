@@ -1,16 +1,20 @@
-import { describe, expect, it, mock, spyOn } from 'bun:test';
+import { beforeEach, describe, expect, it, mock, spyOn } from 'bun:test';
+
+const mockExeca = mock();
+
+beforeEach(() => {
+  mockExeca.mockClear();
+});
 
 await mock.module('execa', () => ({
-  execa: mock(),
+  execa: mockExeca,
 }));
 
 const { runCapture, runForeground, runShell } = await import('@visor/cli-shared/utils/shell');
 
 describe('runCapture', () => {
   it('returns stdout on success', async () => {
-    const { execa } = await import('execa');
-
-    (execa as ReturnType<typeof mock>).mockResolvedValue({
+    mockExeca.mockResolvedValue({
       exitCode: 0,
       stdout: 'output',
       stderr: '',
@@ -22,9 +26,7 @@ describe('runCapture', () => {
   });
 
   it('returns non-zero exit code on failure', async () => {
-    const { execa } = await import('execa');
-
-    (execa as ReturnType<typeof mock>).mockResolvedValue({
+    mockExeca.mockResolvedValue({
       exitCode: 1,
       stdout: '',
       stderr: 'bad',
@@ -37,9 +39,7 @@ describe('runCapture', () => {
   });
 
   it('catches thrown errors', async () => {
-    const { execa } = await import('execa');
-
-    (execa as ReturnType<typeof mock>).mockRejectedValue(new Error('ENOENT'));
+    mockExeca.mockRejectedValue(new Error('ENOENT'));
 
     const result = await runCapture('missing', []);
 
@@ -50,9 +50,7 @@ describe('runCapture', () => {
 
 describe('runForeground', () => {
   it('returns 0 on success', async () => {
-    const { execa } = await import('execa');
-
-    (execa as ReturnType<typeof mock>).mockResolvedValue({ exitCode: 0 });
+    mockExeca.mockResolvedValue({ exitCode: 0 });
 
     const code = await runForeground('node', ['-e', '""']);
 
@@ -60,9 +58,7 @@ describe('runForeground', () => {
   });
 
   it('treats SIGINT (130) as clean exit', async () => {
-    const { execa } = await import('execa');
-
-    (execa as ReturnType<typeof mock>).mockResolvedValue({ exitCode: 130 });
+    mockExeca.mockResolvedValue({ exitCode: 130 });
 
     const code = await runForeground('node', ['-e', '""']);
 
@@ -70,9 +66,7 @@ describe('runForeground', () => {
   });
 
   it('returns exit code on failure', async () => {
-    const { execa } = await import('execa');
-
-    (execa as ReturnType<typeof mock>).mockResolvedValue({ exitCode: 2 });
+    mockExeca.mockResolvedValue({ exitCode: 2 });
 
     const code = await runForeground('bad', ['cmd']);
 
@@ -80,9 +74,6 @@ describe('runForeground', () => {
   });
 
   it('passes env and cwd options', async () => {
-    const { execa } = await import('execa');
-    const mockExeca = execa as ReturnType<typeof mock>;
-
     mockExeca.mockResolvedValue({ exitCode: 0 });
 
     await runForeground('cmd', [], { cwd: '/tmp', env: { FOO: 'bar' } });
@@ -97,9 +88,6 @@ describe('runForeground', () => {
   });
 
   it('strips NO_COLOR from subprocess env', async () => {
-    const { execa } = await import('execa');
-    const mockExeca = execa as ReturnType<typeof mock>;
-
     mockExeca.mockResolvedValue({ exitCode: 0 });
 
     const previousNoColor = process.env.NO_COLOR;
@@ -131,9 +119,7 @@ describe('runForeground', () => {
   });
 
   it('returns 1 on thrown error', async () => {
-    const { execa } = await import('execa');
-
-    (execa as ReturnType<typeof mock>).mockRejectedValue(new Error('spawn failed'));
+    mockExeca.mockRejectedValue(new Error('spawn failed'));
 
     const stderrWrite = spyOn(process.stderr, 'write').mockImplementation(() => true);
 
@@ -148,9 +134,7 @@ describe('runForeground', () => {
 
 describe('runShell', () => {
   it('returns stdout on success', async () => {
-    const { execa } = await import('execa');
-
-    (execa as ReturnType<typeof mock>).mockResolvedValue({
+    mockExeca.mockResolvedValue({
       exitCode: 0,
       stdout: 'ok',
       stderr: '',
@@ -159,13 +143,11 @@ describe('runShell', () => {
     const result = await runShell('echo ok');
 
     expect(result).toEqual({ exitCode: 0, stdout: 'ok', stderr: '' });
-    expect(execa).toHaveBeenLastCalledWith('echo ok', expect.objectContaining({ shell: true }));
+    expect(mockExeca).toHaveBeenLastCalledWith('echo ok', expect.objectContaining({ shell: true }));
   });
 
   it('catches thrown errors', async () => {
-    const { execa } = await import('execa');
-
-    (execa as ReturnType<typeof mock>).mockRejectedValue(new Error('shell fail'));
+    mockExeca.mockRejectedValue(new Error('shell fail'));
 
     const result = await runShell('bad');
 

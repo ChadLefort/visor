@@ -51,14 +51,12 @@ const describeSubcommands = (children: { child: string; command: CommandDef }[])
   );
 
 const renderCommand = async (path: string[], command: CommandDef): Promise<string[]> => {
-  const subCommands = command.subCommands
-    ? await resolve(command.subCommands as Resolvable<SubCommandsDef>)
-    : undefined;
+  const subCommands = command.subCommands ? await resolve(command.subCommands) : undefined;
 
   const name = functionName(path);
 
   if (!subCommands) {
-    const specs = argSpecs(command.args ? await resolve(command.args as Resolvable<ArgsDef>) : {});
+    const specs = argSpecs(command.args ? await resolve(command.args) : {});
 
     return [
       `${name}() {`,

@@ -75,36 +75,40 @@ await mock.module('node:http', async () => {
       });
 
       traefik.unrouted -= 1;
-      queueMicrotask(async () => {
-        const files = await readdir(proxyDirectory());
+      queueMicrotask(() => {
+        void (async () => {
+          const files = await readdir(proxyDirectory());
 
-        const configs = await Promise.all(
-          files
-            .filter((name) => name.endsWith('.yaml'))
-            .map(async (name) => JSON.parse(await readFile(join(proxyDirectory(), name), 'utf8'))),
-        );
+          const configs = await Promise.all(
+            files
+              .filter((name) => name.endsWith('.yaml'))
+              .map(async (name) =>
+                JSON.parse(await readFile(join(proxyDirectory(), name), 'utf8')),
+              ),
+          );
 
-        const routers = Object.fromEntries(
-          configs.flatMap((config) =>
-            Object.entries(config.http.routers).map(([name, router]) => [
-              `${name}@file`,
-              { ...(router as object), status: 'enabled' },
-            ]),
-          ),
-        );
+          const routers = Object.fromEntries(
+            configs.flatMap((config) =>
+              Object.entries(config.http.routers).map(([name, router]) => [
+                `${name}@file`,
+                { ...(router as object), status: 'enabled' },
+              ]),
+            ),
+          );
 
-        const services = Object.fromEntries(
-          configs.flatMap((config) =>
-            Object.entries(config.http.services).map(([name, service]) => [
-              `${name}@file`,
-              { ...(service as object), status: 'enabled' },
-            ]),
-          ),
-        );
+          const services = Object.fromEntries(
+            configs.flatMap((config) =>
+              Object.entries(config.http.services).map(([name, service]) => [
+                `${name}@file`,
+                { ...(service as object), status: 'enabled' },
+              ]),
+            ),
+          );
 
-        respond(response);
-        response.emit('data', JSON.stringify({ routers: routed ? routers : {}, services }));
-        response.emit('end');
+          respond(response);
+          response.emit('data', JSON.stringify({ routers: routed ? routers : {}, services }));
+          response.emit('end');
+        })();
       });
 
       return new Emitter();

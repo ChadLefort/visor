@@ -92,7 +92,7 @@ export const loadDesktopNotifications = (
 
   const send = (message: object) => {
     try {
-      helper.stdin.write(`${JSON.stringify(message)}\n`);
+      void helper.stdin.write(`${JSON.stringify(message)}\n`);
       void helper.stdin.flush();
     } catch {
       // A helper that exited leaves notifications off; the in-app list still works.

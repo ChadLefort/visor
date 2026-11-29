@@ -52,7 +52,7 @@ console.log(`Frame on ${server.url}#pair=${FIXTURE_CODE}`);
 
 const stop = () => {
   clearInterval(voice);
-  server.stop();
+  void server.stop();
   build.kill();
   process.exit(0);
 };

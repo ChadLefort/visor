@@ -19,7 +19,7 @@ export const InstanceBadge = ({
     {instance.icon ? (
       <Icon name={instance.icon} size={small ? 14 : 22} />
     ) : (
-      [...instance.name][0]?.toUpperCase()
+      Array.from(instance.name)[0]?.toUpperCase()
     )}
   </span>
 );

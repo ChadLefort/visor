@@ -198,11 +198,15 @@ export const ownStream = (
     end();
   };
 
-  const check = setInterval(async () => {
+  const tick = async () => {
     if (closed) return;
 
     if (!(await authorized().catch(() => false))) close();
     else if (!closed) beat?.();
+  };
+
+  const check = setInterval(() => {
+    void tick();
   }, heartbeat);
 
   streams.add(close);

@@ -15,7 +15,7 @@ export const preloadable = <Props extends object>(
     const tracked = load().then(
       (component) => {
         // React reads a promise's `status` and `value`, so this one renders without suspending.
-        Object.assign(tracked, { status: 'fulfilled', value: component });
+        void Object.assign(tracked, { status: 'fulfilled', value: component });
 
         return component;
       },

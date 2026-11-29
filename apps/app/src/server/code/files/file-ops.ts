@@ -193,7 +193,7 @@ export const trashCodeEntry = (folder: string, path: string, dataHome?: string) 
 
 export const trashEmptyEntry = (folder: string, path: string, dataHome?: string) =>
   oneAtATime(folder, async () => {
-    const source = await codeEntry(folder, path).catch((error) => {
+    const source = await codeEntry(folder, path).catch((error: unknown) => {
       if (isMissing(error)) throw invalid('That isn’t empty any more, so it stays.');
 
       throw error;
@@ -236,7 +236,7 @@ export const restoreCodeEntry = (folder: string, path: string, name: string, dat
       const description = await readAccess(
         join(trash, 'info', `${name}.trashinfo`),
         64 * 1024,
-      ).catch((error) => {
+      ).catch((error: unknown) => {
         if (isMissing(error)) throw unknown;
 
         throw error;

@@ -283,17 +283,19 @@ const useSetupFlow = (snapshot: SettingsSnapshot) => {
     // Leaving the name field saves it, so You waits for that save and stays if it fails.
     if (step.id === 'you' && !(await profileSaved(client))) return;
 
-    draft.commit(step.id === 'models' ? implicitModel(draft.value, logins.data) : {}, async () => {
-      const install =
+    draft.commit(step.id === 'models' ? implicitModel(draft.value, logins.data) : {}, () => {
+      const after =
         step.id === 'skills' && index > current
-          ? await chosenSkills(client, draft.value.declinedSkills)
-          : [];
+          ? chosenSkills(client, draft.value.declinedSkills)
+          : Promise.resolve([]);
 
-      if (install.length === 0) return moveTo(index);
+      void after.then((install) => {
+        if (install.length === 0) return moveTo(index);
 
-      installSkills.mutate(install, {
-        onSuccess: () => moveTo(index),
-        onError: (error) => toast.error("Couldn't install the skills", { error }),
+        installSkills.mutate(install, {
+          onSuccess: () => moveTo(index),
+          onError: (error) => toast.error("Couldn't install the skills", { error }),
+        });
       });
     });
   };

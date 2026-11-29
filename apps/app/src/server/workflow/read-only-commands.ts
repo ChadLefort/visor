@@ -135,7 +135,7 @@ const sedScripts = (args: string[]) => {
 
     const long = arg.startsWith('--') ? (arg.split('=')[0] ?? '') : '';
     const letters = long ? '' : (/^-([a-zA-Z]+.*)$/.exec(arg)?.[1] ?? '');
-    const option = [...letters].findIndex((char) => char === 'e' || char === 'l');
+    const option = Array.from(letters).findIndex((char) => char === 'e' || char === 'l');
     const script = spells(long, '--expression') || letters[option] === 'e';
     let value = letters.slice(option + 1);
 
@@ -211,7 +211,7 @@ const writingOption =
   (longs: readonly string[], shorts = '', values = ''): Check =>
   (args) => {
     const long = longs.find((option) => has(args, option));
-    const short = [...shorts].find((letter) => setsShort(args, letter, values));
+    const short = Array.from(shorts).find((letter) => setsShort(args, letter, values));
 
     if (long) return writesWith(long);
 

@@ -699,7 +699,7 @@ export const createLinkService = (options: LinkOptions) => {
       state.config = parseLinkConfig(await options.row.read());
 
       void records.round();
-      timer = setInterval(records.round, RECORD_ROUND_MS);
+      timer = setInterval(records.round as () => void, RECORD_ROUND_MS);
       timer.unref?.();
     },
     close: () => {

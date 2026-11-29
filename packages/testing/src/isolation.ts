@@ -488,21 +488,31 @@ const guardConnections = (refuse: Refuse, rule: TargetRule) => {
   };
 
   // Every Node socket connects here: `net.connect`, `tls.connect`, `http` and `new Socket()` alike.
-  const socketConnect = net.Socket.prototype.connect as (...args: unknown[]) => net.Socket;
+  const rawConnect: unknown = Object.getOwnPropertyDescriptor(
+    net.Socket.prototype,
+    'connect',
+  )?.value;
 
-  Object.assign(net.Socket.prototype, {
-    connect(this: net.Socket, ...args: unknown[]) {
-      check(socketTarget(args), 'a socket');
+  if (typeof rawConnect === 'function') {
+    Object.assign(net.Socket.prototype, {
+      connect(this: net.Socket, ...args: unknown[]): unknown {
+        check(socketTarget(args), 'a socket');
 
-      return socketConnect.apply(this, args);
-    },
-  });
+        const result: unknown = Reflect.apply(rawConnect, this, args);
+
+        return result;
+      },
+    });
+  }
 
   return () => {
     Object.assign(Bun, { connect });
     globalThis.fetch = fetch;
     globalThis.WebSocket = WebSocket;
-    Object.assign(net.Socket.prototype, { connect: socketConnect });
+
+    if (typeof rawConnect === 'function') {
+      Object.assign(net.Socket.prototype, { connect: rawConnect });
+    }
   };
 };
 
@@ -683,7 +693,7 @@ const guardedModule = (module: FileModule, checkPath: CheckPath, promises: boole
       if (typeof original !== 'function') continue;
 
       // Keeps what hangs off the original, like `realpathSync.native`.
-      guarded[name] = Object.assign(function (this: unknown, ...args: unknown[]) {
+      guarded[name] = Object.assign(function (this: unknown, ...args: unknown[]): unknown {
         try {
           for (const path of pathsOf(name, args.slice(0, paths))) checkPath(path, name, probe);
         } catch (error) {
@@ -692,7 +702,9 @@ const guardedModule = (module: FileModule, checkPath: CheckPath, promises: boole
           throw error;
         }
 
-        return Reflect.apply(original, this, args);
+        const result: unknown = Reflect.apply(original, this, args);
+
+        return result;
       }, original);
     }
   };

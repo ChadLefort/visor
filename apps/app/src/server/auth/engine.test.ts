@@ -55,14 +55,14 @@ it('keeps concurrent device, linked and password sessions bound to their own aut
     ['trusted-local', 'trusted-local', 'password', 'password'] as const
   ).entries()) {
     expect(responses[index]?.status).toBe(200);
-    expect((await f.auth.session(headers[index]!))?.authSource).toBe(source);
+    expect((await f.auth.session(headers[index]))?.authSource).toBe(source);
   }
 
   expect(responses[4]?.status).toBe(401);
   expect(responses[5]?.status).toBe(401);
   await f.auth.revokeLocalTrust(local.headers);
-  expect(await f.auth.session(headers[0]!)).toBeNull();
-  expect(await f.auth.session(headers[1]!)).toBeNull();
-  expect((await f.auth.session(headers[2]!))?.authSource).toBe('password');
-  expect((await f.auth.session(headers[3]!))?.authSource).toBe('password');
+  expect(await f.auth.session(headers[0])).toBeNull();
+  expect(await f.auth.session(headers[1])).toBeNull();
+  expect((await f.auth.session(headers[2]))?.authSource).toBe('password');
+  expect((await f.auth.session(headers[3]))?.authSource).toBe('password');
 });

@@ -48,7 +48,7 @@ export const gitAt = (path: string, ...args: string[]) => {
     stderr: 'pipe',
   });
 
-  if (result.exitCode) throw new Error(`git ${args.join(' ')}: ${result.stderr}`);
+  if (result.exitCode) throw new Error(`git ${args.join(' ')}: ${result.stderr.toString()}`);
 
   return result.stdout.toString().trim();
 };

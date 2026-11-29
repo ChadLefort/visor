@@ -136,7 +136,7 @@ const refusalReasons = (body: string) => {
   if (body.length > MAX_REFUSAL) return [];
 
   const value = record(tryJson(body));
-  const messages = Array.isArray(value.errorMessages) ? value.errorMessages : [];
+  const messages: unknown[] = Array.isArray(value.errorMessages) ? value.errorMessages : [];
 
   return [...messages, ...Object.values(record(value.errors))]
     .flatMap((reason) => (typeof reason === 'string' && reason.trim() ? [reason.trim()] : []))

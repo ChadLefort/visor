@@ -33,11 +33,19 @@ const fakeGoogle = (answer: 'ok' | 'revoked' = 'ok') => {
   const calls = { minted: 0, forms: [] as string[] };
 
   const request = (async (input: string | URL | Request, init?: RequestInit) => {
-    const url = new URL(String(input));
+    const url = new URL(
+      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+    );
 
     if (url.pathname === '/token') {
       calls.minted += 1;
-      calls.forms.push(String(init?.body));
+      calls.forms.push(
+        typeof init?.body === 'string'
+          ? init.body
+          : init?.body instanceof URLSearchParams
+            ? init.body.toString()
+            : '',
+      );
 
       return answer === 'ok'
         ? Response.json({ access_token: `access-${calls.minted}`, expires_in: 3600 })
@@ -103,13 +111,18 @@ test('a token Google turns down shows as an error and is minted again next time'
   const { request, calls } = fakeGoogle();
   let rejectInfo = true;
 
-  const rejecting = (async (input: string | URL | Request, init?: RequestInit) =>
-    rejectInfo && new URL(String(input)).pathname.endsWith('tokeninfo')
+  const rejecting = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(
+      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+    );
+
+    return rejectInfo && url.pathname.endsWith('tokeninfo')
       ? Response.json(
           { error: 'invalid_token', error_description: 'Invalid Value' },
           { status: 400 },
         )
-      : request(input, init)) as typeof fetch;
+      : request(input, init);
+  }) as typeof fetch;
 
   const account = createGoogleAccount({ credentials: async () => LOGIN, fetch: rejecting });
 

@@ -64,7 +64,10 @@ it('fails a request whose response never comes, and passes the abort on', async 
       new Promise((_resolve, reject) => {
         init?.signal?.addEventListener('abort', () => {
           aborted = true;
-          reject(init.signal?.reason);
+
+          const reason: unknown = init.signal?.reason;
+
+          reject(reason instanceof Error ? reason : new Error('Aborted'));
         });
       }),
   );

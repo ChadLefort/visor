@@ -168,7 +168,7 @@ const singleflightTests = () => {
     expect(calls).toBe(2);
     complete(account());
     await tick();
-    usage.close();
+    await usage.close();
   });
 };
 
@@ -305,7 +305,7 @@ const staleFailureTests = () => {
     expect(stale.account?.limits[0]?.percentage).toBe(45);
     expect(JSON.stringify(stale)).not.toMatch(/secret|private|example.com/);
     expect(calls).toBe(2);
-    usage.close();
+    await usage.close();
   });
 };
 
@@ -347,7 +347,7 @@ const backoffTests = () => {
     expect(calls).toBe(3);
     await readAt(420_000);
     expect(calls).toBe(4);
-    usage.close();
+    await usage.close();
   });
 };
 
@@ -372,7 +372,7 @@ const cacheKeyTests = () => {
       { protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION, family: 'openai-codex' },
       { protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION, family: 'openai' },
     ]);
-    usage.close();
+    void usage.close();
     expect(signals.every((signal) => signal.aborted)).toBe(true);
     await tick();
     expect(usage.readSnapshot(selection)).toMatchObject({
@@ -411,7 +411,7 @@ const boundaryTests = () => {
     });
     expect(calls).toBe(1);
     expect(aborted).toBe(true);
-    usage.close();
+    void usage.close();
   });
 
   test('does not expose mutable cache objects or invent successful empty quotas', async () => {
@@ -430,14 +430,14 @@ const boundaryTests = () => {
     }
 
     expect(usage.readSnapshot(selection).account?.limits[0]?.percentage).toBe(45);
-    usage.close();
+    await usage.close();
 
     const missing = createProviderUsage({ transport: async () => null });
 
     missing.readSnapshot(selection);
     await tick();
     expect(missing.readSnapshot(selection)).toMatchObject({ state: 'unavailable', account: null });
-    missing.close();
+    await missing.close();
   });
 };
 

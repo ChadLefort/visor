@@ -139,7 +139,7 @@ export const watchTranscript = ({
     },
   );
 
-  const poll = setInterval(async () => {
+  const tick = async () => {
     if (closed) return;
 
     watchers.attach();
@@ -163,6 +163,10 @@ export const watchTranscript = ({
       lastExtraStamp = extra;
       trigger();
     }
+  };
+
+  const poll = setInterval(() => {
+    void tick();
   }, pollMs);
 
   return {

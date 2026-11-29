@@ -705,7 +705,7 @@ export const demoJiraRest: JiraRest = {
     if (!id || !(id in PEOPLE)) throw new Error('Unknown demo avatar.');
 
     return {
-      body: new TextEncoder().encode(avatarSvg(id)).buffer as ArrayBuffer,
+      body: new TextEncoder().encode(avatarSvg(id)).buffer,
       type: 'image/svg+xml',
     };
   },

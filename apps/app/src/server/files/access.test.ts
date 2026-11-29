@@ -41,7 +41,7 @@ test('owned reads, creation and enumeration stay in the acquired directory after
     const made = directory.open('new', 'wx');
 
     made.write(Buffer.from('new'));
-    await made.close();
+    made.close();
     expect(
       directory
         .entries()
@@ -53,7 +53,7 @@ test('owned reads, creation and enumeration stay in the acquired directory after
     await expect(readFile(join(root, 'outside', 'new'))).rejects.toThrow();
   } finally {
     directory.close();
-    await file.close();
+    file.close();
   }
 });
 
@@ -104,7 +104,7 @@ test('closed capabilities cannot access a reused descriptor', async () => {
   const file = directory.open('data');
 
   directory.close();
-  await file.close();
+  file.close();
 
   const other = await openDirectory(join(root, 'outside'));
 

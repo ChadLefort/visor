@@ -5,8 +5,8 @@ import { initialPackageUpgradeState } from './types';
 import type { PackageUpgradeState, Step } from './types';
 
 export const usePackageUpgradeStore = () => {
-  const [{ step, state }, update] = usePatchState({
-    step: 'select-package' as Step,
+  const [{ step, state }, update] = usePatchState<{ step: Step; state: PackageUpgradeState }>({
+    step: 'select-package',
     state: initialPackageUpgradeState,
   });
 

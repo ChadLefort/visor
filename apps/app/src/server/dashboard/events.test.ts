@@ -363,7 +363,7 @@ test('a stream that falls behind gets nothing new until it catches up, and ends 
 
   const closed = response.body.getReader().closed.then(
     () => 'closed',
-    (error: Error) => error.message,
+    (error: unknown) => (error instanceof Error ? error.message : ''),
   );
 
   await tick(0);

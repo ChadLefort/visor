@@ -202,7 +202,7 @@ const listenerRequest =
     return recorded.listener.fetch(
       new Request(`https://visor.local:3141${path}`, {
         ...init,
-        headers: { host: 'visor.local:3141', ...init.headers },
+        headers: { host: 'visor.local:3141', ...Object.fromEntries(new Headers(init.headers)) },
       }),
     );
   };
@@ -497,7 +497,7 @@ it("lets a wall frame reach only the frame's page and API by the LAN address", a
     f.state().listener?.fetch(
       new Request(`https://10.0.1.7:3141${path}`, {
         ...init,
-        headers: { host: '10.0.1.7:3141', ...init.headers },
+        headers: { host: '10.0.1.7:3141', ...Object.fromEntries(new Headers(init.headers)) },
       }),
     );
 
@@ -575,7 +575,7 @@ it('lets Home Assistant reach only its keyed voice route by the LAN address', as
     f.state().listener?.fetch(
       new Request(`https://10.0.1.7:3141${path}`, {
         ...init,
-        headers: { host: '10.0.1.7:3141', ...init.headers },
+        headers: { host: '10.0.1.7:3141', ...Object.fromEntries(new Headers(init.headers)) },
       }),
     );
 

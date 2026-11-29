@@ -886,14 +886,14 @@ describe('messages sent while the agent works', () => {
     await settle(app, chat.key);
 
     expect(seen.messages.map((message) => message.role)).toEqual(['toolResult', 'user']);
-    expect(textOf(seen.messages[1]!)).toContain('Look at this too.');
+    expect(textOf(seen.messages[1])).toContain('Look at this too.');
     expect((await app.conversations.snapshot(chat.key)).pending).toEqual([]);
     expect(
       (await app.conversations.snapshot(chat.key)).messages.find(
         (message) => message.text === 'Look at this too.',
       )?.sendOutcome,
     ).toEqual({ ids: [], switched });
-    expect(textOf(seen.messages[1]!)).toContain('Switched this conversation');
+    expect(textOf(seen.messages[1])).toContain('Switched this conversation');
   });
 
   test("a reply that doesn't go in keeps the push hold", async () => {
@@ -967,7 +967,7 @@ describe('messages sent while the agent works', () => {
 
     const [reply] = (await app.conversations.snapshot(chat.key)).pending;
 
-    await app.conversations.withdraw(chat.key, reply!.id);
+    await app.conversations.withdraw(chat.key, reply.id);
     expect((await app.conversations.snapshot(chat.key)).ticket.pushHold).toEqual(hold);
   });
 });
@@ -1056,7 +1056,7 @@ describe('messages sent now', () => {
 
     const [pending] = (await app.conversations.snapshot(chat.key)).pending;
 
-    await app.conversations.sendNow(chat.key, pending!.id);
+    await app.conversations.sendNow(chat.key, pending.id);
     await settle(app, chat.key);
 
     const snapshot = await app.conversations.snapshot(chat.key);
@@ -1075,7 +1075,7 @@ describe('messages sent now', () => {
     expect(seen.messages.some((message) => message.role === 'toolResult' && message.isError)).toBe(
       true,
     );
-    await expect(app.conversations.sendNow(chat.key, pending!.id)).rejects.toThrow('already read');
+    await expect(app.conversations.sendNow(chat.key, pending.id)).rejects.toThrow('already read');
   });
 
   test('sends all selected messages in their original order with one interruption', async () => {
@@ -1131,14 +1131,14 @@ describe('messages sent now', () => {
 
     const pending = (await app.conversations.snapshot(chat.key)).pending;
 
-    await app.conversations.withdraw(chat.key, pending[0]!.id);
+    await app.conversations.withdraw(chat.key, pending[0].id);
     await expect(
       app.conversations.sendAllNow(
         chat.key,
         pending.map((message) => message.id),
       ),
     ).rejects.toThrow('already read');
-    expect((await app.conversations.snapshot(chat.key)).pending).toEqual([pending[1]!]);
+    expect((await app.conversations.snapshot(chat.key)).pending).toEqual([pending[1]]);
     expect((await app.conversations.snapshot(chat.key)).tools.length).toBeGreaterThan(0);
   });
 
@@ -1150,7 +1150,7 @@ describe('messages sent now', () => {
 
     const pending = (await app.conversations.snapshot(chat.key)).pending;
 
-    await app.conversations.sendNow(chat.key, pending[1]!.id);
+    await app.conversations.sendNow(chat.key, pending[1].id);
     await settle(app, chat.key);
 
     const messages = (await app.conversations.snapshot(chat.key)).messages;
@@ -1194,7 +1194,7 @@ describe('messages sent now', () => {
     );
 
     const [pending] = (await app.conversations.snapshot(chat.key)).pending;
-    const sending = app.conversations.sendNow(chat.key, pending!.id).catch(() => undefined);
+    const sending = app.conversations.sendNow(chat.key, pending.id).catch(() => undefined);
 
     await stopped.promise;
     await app.close();
@@ -1233,8 +1233,8 @@ describe('messages sent now', () => {
 
     const [pending] = (await app.conversations.snapshot(chat.key)).pending;
 
-    await app.conversations.withdraw(chat.key, pending!.id);
-    await expect(app.conversations.sendNow(chat.key, pending!.id)).rejects.toThrow('already read');
+    await app.conversations.withdraw(chat.key, pending.id);
+    await expect(app.conversations.sendNow(chat.key, pending.id)).rejects.toThrow('already read');
     expect((await app.conversations.snapshot(chat.key)).tools.length).toBeGreaterThan(0);
   });
 });
@@ -1248,7 +1248,7 @@ describe('messages taken back', () => {
 
     const [pending] = (await app.conversations.snapshot(chat.key)).pending;
 
-    expect(await app.conversations.withdraw(chat.key, pending!.id)).toEqual({
+    expect(await app.conversations.withdraw(chat.key, pending.id)).toEqual({
       content,
       images: [],
     });
@@ -1271,13 +1271,13 @@ describe('messages taken back', () => {
 
     const [pending] = (await app.conversations.snapshot(chat.key)).pending;
 
-    expect(await app.conversations.withdraw(chat.key, pending!.id)).toEqual({
+    expect(await app.conversations.withdraw(chat.key, pending.id)).toEqual({
       content: 'Edit this message.',
       images,
     });
     expect((await app.conversations.snapshot(chat.key)).pending).toEqual([]);
     expect((await app.conversations.snapshot(chat.key)).tools.length).toBeGreaterThan(0);
-    await expect(app.conversations.withdraw(chat.key, pending!.id)).rejects.toThrow('already read');
+    await expect(app.conversations.withdraw(chat.key, pending.id)).rejects.toThrow('already read');
   });
 
   test('one withdrawn before then never reaches the agent', async () => {
@@ -1287,7 +1287,7 @@ describe('messages taken back', () => {
 
     const [pending] = (await app.conversations.snapshot(chat.key)).pending;
 
-    await app.conversations.withdraw(chat.key, pending!.id);
+    await app.conversations.withdraw(chat.key, pending.id);
     expect((await app.conversations.snapshot(chat.key)).pending).toEqual([]);
 
     await finishTool();
@@ -1295,7 +1295,7 @@ describe('messages taken back', () => {
 
     expect(seen.messages.at(-1)?.role).toBe('toolResult');
     expect(seen.messages.some((message) => textOf(message).includes('Never mind.'))).toBe(false);
-    await expect(app.conversations.withdraw(chat.key, pending!.id)).rejects.toThrow('already read');
+    await expect(app.conversations.withdraw(chat.key, pending.id)).rejects.toThrow('already read');
   });
 });
 

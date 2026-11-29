@@ -4,7 +4,7 @@ import { chromeFixture } from '../testing/chrome.fixture';
 import { createWorker } from '../worker';
 import { controlBroker, controlEndpoint, nextTurn } from './broker.fixture';
 import { controlDom } from './dom';
-import type { DomRequest, DomResult } from './dom';
+import type { DomRequest } from './dom';
 
 export const controlFixture = ({ now }: { now?: () => number } = {}) => {
   const fixture = chromeFixture();
@@ -13,7 +13,7 @@ export const controlFixture = ({ now }: { now?: () => number } = {}) => {
 
   const state = Object.assign(broker.faults, {
     beforeScript: async () => {},
-    domResult: { outcome: 'executed', text: 'Fixture page' } as DomResult,
+    domResult: { outcome: 'executed', text: 'Fixture page' },
     failScript: false,
   });
 
@@ -49,7 +49,7 @@ export const controlFixture = ({ now }: { now?: () => number } = {}) => {
       return undefined;
     }
 
-    return broker.handle(endpoint, JSON.parse(String(init?.body)));
+    return broker.handle(endpoint, JSON.parse(typeof init?.body === 'string' ? init.body : ''));
   };
 
   const worker = createWorker(fixture.api, fixture.fetcher);

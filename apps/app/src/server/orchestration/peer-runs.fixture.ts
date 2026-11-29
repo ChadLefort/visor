@@ -278,7 +278,7 @@ const openInstance = async (
           ...Object.fromEntries(headers),
           host: new URL(config.origin).host,
           'content-type': 'application/json',
-          ...init.headers,
+          ...Object.fromEntries(new Headers(init.headers)),
         },
       }),
       '127.0.0.1',

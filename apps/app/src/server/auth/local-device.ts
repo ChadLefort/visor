@@ -147,7 +147,7 @@ export const revokeCurrentDeviceCredential = async (
 
   const path = await privateFilePath(options.credential, uid);
 
-  const before = await lstat(path, { bigint: true }).catch(async (error) => {
+  const before = await lstat(path, { bigint: true }).catch(async (error: unknown) => {
     if (isMissing(error)) {
       await privateFilePath(options.credential, uid);
 

@@ -40,7 +40,10 @@ const wired = (wire: Wire, client: string): typeof fetch =>
 
     wire.urls?.push(new URL(to).origin);
 
-    const step = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    const step = JSON.parse(typeof init?.body === 'string' ? init.body : '') as Record<
+      string,
+      unknown
+    >;
 
     wire.sent?.push({ step: step.step, tls: init?.tls });
 

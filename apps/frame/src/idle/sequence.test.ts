@@ -15,7 +15,9 @@ it('shuffles every photo once a round, and never opens a round with the last one
     const sequence = createSequence(6, 'shuffle');
     const rounds = [take(sequence, 6), take(sequence, 6), take(sequence, 6)];
 
-    for (const round of rounds) expect([...round].sort()).toEqual([0, 1, 2, 3, 4, 5]);
+    for (const round of rounds) {
+      expect([...round].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5]);
+    }
 
     expect(rounds[1]?.[0]).not.toBe(rounds[0]?.[5]);
     expect(rounds[2]?.[0]).not.toBe(rounds[1]?.[5]);

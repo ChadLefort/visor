@@ -59,7 +59,10 @@ if ((await readBuild(resources)).mainProcess !== 'bun') {
   throw new Error('Native build does not select Bun.');
 }
 
-const { version } = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8'));
+const pkg: unknown = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8'));
+
+const version =
+  typeof pkg === 'object' && pkg !== null && 'version' in pkg ? pkg.version : undefined;
 
 if (typeof version !== 'string' || !RELEASE_VERSION.test(version)) {
   throw new Error("The app's package.json has no release version.");

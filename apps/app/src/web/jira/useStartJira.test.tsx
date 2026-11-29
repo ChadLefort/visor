@@ -41,7 +41,10 @@ it('waits on a start already running elsewhere instead of starting the issue twi
   spyOn(globalThis, 'fetch').mockImplementation(
     Object.assign(
       async (input: RequestInfo | URL, init?: RequestInit) => {
-        const { pathname } = new URL(String(input), 'http://visor.test');
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
+        const { pathname } = new URL(url, 'http://visor.test');
         const key = /^\/api\/jira\/([^/]+)\/start$/.exec(pathname)?.[1];
 
         if (init?.method !== 'POST' || !key) {
@@ -85,7 +88,10 @@ it('says in a toast when a start fails, and offers no Try again that could start
   spyOn(globalThis, 'fetch').mockImplementation(
     Object.assign(
       async (input: RequestInfo | URL) => {
-        tries.push(new URL(String(input), 'http://visor.test').pathname);
+        const url =
+          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
+        tries.push(new URL(url, 'http://visor.test').pathname);
 
         return Response.json({ error: 'PROJ-9 has no worktree yet.' }, { status: 409 });
       },

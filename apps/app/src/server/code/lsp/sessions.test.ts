@@ -150,7 +150,7 @@ it('gets real type errors out of TypeScript’s own server', async () => {
       const parsed = JSON.parse(reply);
 
       if (parsed.id !== undefined && parsed.method) {
-        sessions.write(id, JSON.stringify({ jsonrpc: '2.0', id: parsed.id, result: null }));
+        void sessions.write(id, JSON.stringify({ jsonrpc: '2.0', id: parsed.id, result: null }));
       } else if (parsed.id !== undefined) replies.set(parsed.id, parsed);
     },
     ended: () => {},
@@ -161,18 +161,18 @@ it('gets real type errors out of TypeScript’s own server', async () => {
 
   const uri = `file://${path}/app.ts`;
 
-  send({
+  await send({
     id: 1,
     method: 'initialize',
     params: { processId: null, rootUri: `file://${path}`, capabilities: {} },
   });
   await until(() => replies.has(1));
-  send({ method: 'initialized', params: {} });
-  send({
+  await send({ method: 'initialized', params: {} });
+  await send({
     method: 'textDocument/didOpen',
     params: { textDocument: { uri, languageId: 'typescript', version: 1, text } },
   });
-  send({ id: 2, method: 'textDocument/diagnostic', params: { textDocument: { uri } } });
+  await send({ id: 2, method: 'textDocument/diagnostic', params: { textDocument: { uri } } });
   await until(() => replies.has(2));
 
   expect(replies.get(2)?.result?.items?.[0]?.message).toContain('not assignable');
@@ -330,7 +330,7 @@ it('adds what a server needs to the safe environment', async () => {
     { message: (text) => messages.push(text), ended: () => {} },
   );
 
-  sessions.write(id, '{}');
+  await sessions.write(id, '{}');
   await until(() => messages.length === 1);
   expect(JSON.parse(messages[0] ?? '{}')).toEqual({ home: '/moved' });
 });

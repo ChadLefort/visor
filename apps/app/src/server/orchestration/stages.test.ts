@@ -60,7 +60,7 @@ test('Combine hears that a run on another instance may start from another commit
     line: 'studio',
     title: 'Studio part',
     instance: { url: 'https://studio.example.test', name: 'Studio' },
-  } as StoredRun;
+  };
 
   expect(splitStageNote([...RUNS, remote], orchestrator({}), workflow)).toContain(
     "A run on another instance started from that instance's checkout, which may be ahead of or behind this one. Before you say a commit on its branch was never pushed, fetch from the remote and check.",

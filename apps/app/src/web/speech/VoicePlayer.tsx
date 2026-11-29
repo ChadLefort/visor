@@ -14,7 +14,7 @@ const BARS = 48;
 const nowPlaying = createStore<{ audio?: HTMLAudioElement }>()(() => ({}));
 
 const barsOf = (waveform: string) => {
-  const steps = [...atob(waveform)].map((char) => char.charCodeAt(0));
+  const steps = Array.from(atob(waveform), (char) => char.charCodeAt(0));
 
   const bars = Array.from({ length: BARS }, (_, bar) =>
     Math.max(

@@ -8,9 +8,8 @@ import { THEME_CONTRAST } from './contrast';
 const started = performance.now();
 const root = resolve('storybook-static');
 
-const index: { entries: Record<string, { id: string; type: string }> } = await Bun.file(
-  resolve(root, 'index.json'),
-).json();
+const rawIndex: unknown = await Bun.file(resolve(root, 'index.json')).json();
+const index = rawIndex as { entries: Record<string, { id: string; type: string }> };
 
 const stories = Object.values(index.entries).filter(({ type }) => type === 'story');
 
@@ -32,7 +31,7 @@ const server = Bun.serve({
 
 const browser = await chromium
   .launch({ executablePath: chromeExecutable() })
-  .catch(async (error) => {
+  .catch(async (error: unknown) => {
     await server.stop(true);
     throw error;
   });

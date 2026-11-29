@@ -46,9 +46,8 @@ const instances = () => {
     state,
     home: home.url.origin,
     peer: peer.url.origin,
-    stop: () => {
-      home.stop(true);
-      peer.stop(true);
+    stop: async () => {
+      await Promise.all([home.stop(true), peer.stop(true)]);
     },
   };
 };
@@ -58,7 +57,7 @@ const test = base.extend<{ servers: ReturnType<typeof instances> }>({
     const servers = instances();
 
     await use(servers);
-    servers.stop();
+    await servers.stop();
   },
 });
 

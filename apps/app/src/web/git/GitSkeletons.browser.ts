@@ -4,8 +4,6 @@ import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
 import { gitBackend } from './git-backend.fixture';
 
-type Box = number[];
-
 const boxes = (page: Page, selectors: readonly string[]) =>
   page.evaluate((wanted) => {
     const rows = (root: Document | ShadowRoot): Element[] =>
@@ -27,7 +25,7 @@ const boxes = (page: Page, selectors: readonly string[]) =>
           return selector.endsWith(':top') ? box.slice(0, 3) : box;
         }),
       ]),
-    ) as Record<string, Box[]>;
+    );
   }, selectors);
 
 const settle = (page: Page) =>

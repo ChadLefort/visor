@@ -16,7 +16,7 @@ const named = (name: string, extra: Partial<ToolRegistration> = {}) =>
     parameters: obj({ query: str({ minLength: 1 }) }),
     execute: async () => textOutput(''),
     ...extra,
-  } as never) as ToolRegistration;
+  }) as ToolRegistration;
 
 const CHAT = 42 as ConversationId;
 

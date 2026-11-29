@@ -30,7 +30,7 @@ const isString = (value: unknown): value is string => typeof value === 'string';
 
 export const recentFolders = persistedStore({
   key: 'visor:chats:recent-folders',
-  defaults: { paths: [], labels: {} } as RecentFolders,
+  defaults: { paths: [], labels: {} },
   accept: (value): value is RecentFolders =>
     hasFields<RecentFolders>(value, {
       paths: isStringList,

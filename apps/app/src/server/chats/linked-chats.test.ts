@@ -183,7 +183,7 @@ const fixture = async (answer: (url: string, body: unknown) => unknown, remote?:
   const peers = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
 
-    const body: unknown = JSON.parse(String(init?.body ?? 'null'));
+    const body: unknown = JSON.parse(typeof init?.body === 'string' ? init.body : 'null');
 
     sent.push({ url, headers: new Headers(init?.headers), body });
 

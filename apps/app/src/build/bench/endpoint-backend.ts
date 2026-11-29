@@ -39,7 +39,7 @@ type Endpoint = {
   after?: () => Promise<unknown>;
 };
 
-const json = <T>(text: string): T => JSON.parse(text);
+const json = <T>(text: string): T => JSON.parse(text) as T;
 
 // The clock moves past every window a read may reuse an earlier one in.
 const agingClock = () => {

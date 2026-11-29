@@ -27,7 +27,7 @@ const test = base.extend<{ remote: Remote }>({
     const remote = remoteInstance();
 
     await use(remote);
-    remote.stop();
+    await remote.stop();
   },
 });
 

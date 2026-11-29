@@ -68,7 +68,7 @@ export const parseAdbDevices = (output: string) =>
   lines(output)
     .map((line) => line.split(/\s+/))
     .filter(([serial, state]) => serial?.startsWith('emulator-') && state === 'device')
-    .map(([serial]) => serial as string);
+    .map(([serial]) => serial);
 
 export const parseAvdName = (output: string) => lines(output)[0];
 

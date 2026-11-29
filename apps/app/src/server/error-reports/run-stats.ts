@@ -164,7 +164,7 @@ const failedRun = (live: JsonObject, input: number) => {
     isRecord(failure) &&
     Array.isArray(failure.inputs) &&
     failure.inputs[0] === input &&
-    !STOPPED.has(String(failure.reason))
+    !(typeof failure.reason === 'string' && STOPPED.has(failure.reason))
   );
 };
 

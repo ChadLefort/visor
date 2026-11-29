@@ -482,7 +482,7 @@ it.each([false, true])(
 
     const compose = JSON.parse(await readFile((await containerFiles(first)).compose, 'utf8'));
 
-    for (const service of Object.values(compose.services) as { labels: Record<string, string> }[]) {
+    for (const service of Object.values<{ labels: Record<string, string> }>(compose.services)) {
       expect(service.labels['pi.workspace']).toBe(await realpath(first));
     }
 

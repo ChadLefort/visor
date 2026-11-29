@@ -438,7 +438,7 @@ it('lets only one of two saves from the same revision through', async () => {
   const landed = results.findIndex(({ status }) => status === 'fulfilled');
 
   expect(results.filter(({ status }) => status === 'rejected')).toHaveLength(1);
-  expect(readFileSync(join(root, path), 'utf8')).toBe(['one\n', 'two\n'][landed] as string);
+  expect(readFileSync(join(root, path), 'utf8')).toBe(['one\n', 'two\n'][landed]);
 });
 
 it('a save whose file changes while formatting stops rather than overwriting it', async () => {

@@ -56,7 +56,9 @@ const turnOff = async (settings: Settings, feature: string) => {
 
 const paletteOptions = async ({ element, user }: Settings) => {
   await waitFor(() => element('.workspace-views'));
-  act(() => openCommandPalette());
+  act(() => {
+    openCommandPalette();
+  });
   await waitFor(() => element('.command-palette-list [role="option"]'));
 
   const options = [...document.querySelectorAll('.command-palette-list [role="option"]')]

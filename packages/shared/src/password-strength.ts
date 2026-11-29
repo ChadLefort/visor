@@ -107,7 +107,7 @@ const hasSequentialRun = (lower: string) => {
 
 const hasKeyboardWalk = (lower: string) =>
   KEYBOARD_ROWS.some((row) => {
-    const reversed = [...row].reverse().join('');
+    const reversed = Array.from(row).reverse().join('');
 
     for (let index = 0; index <= row.length - 4; index += 1) {
       if (lower.includes(row.slice(index, index + 4))) return true;

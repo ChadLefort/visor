@@ -42,7 +42,9 @@ const list = (value: unknown, field: string): string[] => {
 
   if (
     !Array.isArray(values) ||
-    values.some((item) => typeof item !== 'string' || !item || item.length > 200)
+    !values.every(
+      (item): item is string => typeof item === 'string' && Boolean(item) && item.length <= 200,
+    )
   ) {
     throw new Error(`Invalid agent ${field}.`);
   }
@@ -89,7 +91,9 @@ export const parseAgentDefinition = (name: string, content: string): AgentDefini
   const color = AGENT_COLORS.find((item) => item === fields.color);
 
   const icon =
-    typeof fields.icon === 'string' && [...fields.icon].length <= 2 ? fields.icon : undefined;
+    typeof fields.icon === 'string' && Array.from(fields.icon).length <= 2
+      ? fields.icon
+      : undefined;
 
   if (fields.thinking !== undefined && thinking === undefined) {
     throw new Error(`Invalid agent ${name} thinking level.`);

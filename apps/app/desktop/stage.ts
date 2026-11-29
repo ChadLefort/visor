@@ -218,9 +218,18 @@ await builder.buildApp();
 const clientOutput = join(project, STAGED.client);
 
 if (/^[0-9a-f]{7,40}$/.test(commit)) {
-  const { version } = await Bun.file(join(source, 'package.json')).json();
+  const pkg: unknown = await Bun.file(join(source, 'package.json')).json();
 
-  await uploadSourceMaps(clientOutput, `visor@${describeBuild({ version, commit })}`, {
+  if (
+    typeof pkg !== 'object' ||
+    pkg === null ||
+    !('version' in pkg) ||
+    typeof pkg.version !== 'string'
+  ) {
+    throw new Error("The app's package.json has no version.");
+  }
+
+  await uploadSourceMaps(clientOutput, `visor@${describeBuild({ version: pkg.version, commit })}`, {
     env: callerEnv,
   });
 } else console.log(`Not uploading source maps to Sentry: ${commit} isn't a clean commit.`);

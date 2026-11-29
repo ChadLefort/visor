@@ -3,7 +3,6 @@ import { afterEach, expect, test } from 'bun:test';
 import { FrameHomeSchema } from '@visor/shared/frame';
 import type { FrameHomeCall } from '@visor/shared/frame';
 import { FrameMediaQueueSchema } from '@visor/shared/frame-devices';
-import type { FrameIconName } from '@visor/shared/frame-icons';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { changeHeard, FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';
@@ -168,7 +167,7 @@ const PINNED = [
 const fixture = async ({
   pinned = PINNED,
   time = { now: 1_000_000 },
-  areaIcons = {} as Record<string, FrameIconName>,
+  areaIcons = {},
   cameras = [] as string[],
   commands = undefined as FakeHomeOptions['commands'],
   statistics = undefined as FakeHomeOptions['statistics'],

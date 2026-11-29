@@ -195,19 +195,21 @@ export const renameHere = async (session: FileSession) => {
   openRenameBox(view, {
     name: name.text,
     pos: name.from,
-    onRename: async (next) => {
-      const { doc } = view.state;
-      const edits = await renameEdits(view, session.folder, next);
+    onRename: (next) => {
+      void (async () => {
+        const { doc } = view.state;
+        const edits = await renameEdits(view, session.folder, next);
 
-      if (typeof edits === 'string') session.announce(edits);
-      else {
-        await applyAndSay(
-          session,
-          view,
-          await planEdits(session, doc, edits),
-          edits.length > 1 ? `Renamed in ${edits.length} files` : 'Renamed',
-        );
-      }
+        if (typeof edits === 'string') session.announce(edits);
+        else {
+          await applyAndSay(
+            session,
+            view,
+            await planEdits(session, doc, edits),
+            edits.length > 1 ? `Renamed in ${edits.length} files` : 'Renamed',
+          );
+        }
+      })();
     },
   });
 };
@@ -234,7 +236,7 @@ export const codeActionsHere = async (session: FileSession) => {
     kind: 'actions',
     actions: actions.map(({ title }, index) => ({
       title,
-      run: () => void applyAndSay(session, view, plans[index] as PlannedEdits, title),
+      run: () => void applyAndSay(session, view, plans[index], title),
     })),
   });
 };

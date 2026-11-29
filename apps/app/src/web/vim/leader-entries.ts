@@ -1,5 +1,5 @@
 import { chordLabel, definition, parseSequence } from '@visor/shared/keybindings';
-import type { Chord, KeyAction } from '@visor/shared/keybindings';
+import type { KeyAction } from '@visor/shared/keybindings';
 import type { Command } from '@visor/ui/commands/registry';
 import { chordMatches, isMac, keysFor } from '@visor/ui/keys/keymap';
 import type { KeyPress } from '@visor/ui/keys/keymap';
@@ -31,11 +31,11 @@ export const leaderEntries = (
     for (const chords of keysFor(action).map(parseSequence)) {
       if (!chords || chords.length <= pressed.length) continue;
 
-      if (!pressed.every((press, index) => chordMatches(chords[index] as Chord, press, mac))) {
+      if (!pressed.every((press, index) => chordMatches(chords[index], press, mac))) {
         continue;
       }
 
-      const key = chordLabel(chords[pressed.length] as Chord, mac);
+      const key = chordLabel(chords[pressed.length], mac);
       const { label, chain } = definition(action);
       const leads = chords.length > pressed.length + 1;
 

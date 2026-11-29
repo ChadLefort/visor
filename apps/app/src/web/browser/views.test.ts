@@ -65,7 +65,9 @@ const open = () => {
 
       return new Promise((resolve, reject) => {
         answers.push(() => resolve({ status: 'done' }));
-        signal.addEventListener('abort', () => reject(signal.reason));
+        signal.addEventListener('abort', () =>
+          reject(signal.reason instanceof Error ? signal.reason : new Error('Aborted')),
+        );
       });
     },
   };

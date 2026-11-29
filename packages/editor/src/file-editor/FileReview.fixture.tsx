@@ -36,7 +36,10 @@ Object.assign(window, {
 });
 
 const listeners = new Set<(changes: CodeChanges) => void>();
-const stream = new EventSource('/api/code/changes?' + new URLSearchParams({ folder: FOLDER }));
+
+const stream = new EventSource(
+  `/api/code/changes?${new URLSearchParams({ folder: FOLDER }).toString()}`,
+);
 
 let changesHeard = 0;
 

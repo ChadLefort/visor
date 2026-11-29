@@ -17,7 +17,12 @@ it('posts alerts and Live Activities to the APNs relay, and classifies Apple res
   let response = () => Response.json({ status: 200 });
 
   const sender = createApnsRelaySender('https://visor-push.example.com/', (async (input, init) => {
-    sent.push({ url: String(input), body: JSON.parse(String(init?.body ?? '{}')) });
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
+    sent.push({
+      url,
+      body: JSON.parse(typeof init?.body === 'string' ? init.body : '{}'),
+    });
 
     return response();
   }) as typeof fetch);

@@ -39,12 +39,12 @@ const gitAt = (path: string, ...args: string[]) => {
     stderr: 'pipe',
   });
 
-  if (result.exitCode) throw new Error(`git ${args.join(' ')}: ${result.stderr}`);
+  if (result.exitCode) throw new Error(`git ${args.join(' ')}: ${result.stderr.toString()}`);
 
   return result.stdout.toString().trim();
 };
 
-const steady = (root: string, value: unknown) =>
+const steady = <T>(root: string, value: T): T =>
   JSON.parse(
     JSON.stringify(value)
       .replaceAll(root, '/demo')
@@ -52,7 +52,7 @@ const steady = (root: string, value: unknown) =>
       .replaceAll(/"undo":"[^"]+"/g, '"undo":"undo-id"')
       .replaceAll(/"cursor":"[^"]+"/g, '"cursor":"next-page"')
       .replaceAll(/"capturedAt":"[^"]+"/g, '"capturedAt":"2026-11-22T16:00:00.000Z"'),
-  );
+  ) as T;
 
 const pushElsewhere = (repository: string) => {
   const upstream = `origin/${BRANCH}`;

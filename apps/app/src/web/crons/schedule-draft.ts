@@ -88,7 +88,7 @@ export const scheduleFromDraft = (draft: ScheduleDraft): CronSchedule | undefine
       const clocks = times(draft);
 
       return clocks && draft.days.length
-        ? { kind: 'weekly', days: draft.days.toSorted(), times: clocks }
+        ? { kind: 'weekly', days: draft.days.toSorted((a, b) => a - b), times: clocks }
         : undefined;
     }
     case 'monthly': {

@@ -153,7 +153,7 @@ const start = async (live = false) => {
           host: new URL(config.origin).host,
           origin: config.origin,
           ...(authenticated ? { cookie } : {}),
-          ...options.headers,
+          ...Object.fromEntries(new Headers(options.headers)),
         },
       }),
     );

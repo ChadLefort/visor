@@ -15,7 +15,8 @@ type PackageUpgradeProps = {
 };
 
 const fetchPackagesWithStatus = async (): Promise<PackageWithStatus[]> => {
-  const [packages, outdated] = await Promise.all([getInstalledPackages(), getOutdatedPackages()]);
+  const packages = getInstalledPackages();
+  const outdated = await getOutdatedPackages();
 
   return packages.map((pkg) => ({
     ...pkg,

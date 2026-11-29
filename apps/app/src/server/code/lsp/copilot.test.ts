@@ -40,7 +40,7 @@ const PLATFORM = 'darwin-arm64';
 
 const serving = (bytes: Uint8Array<ArrayBuffer>, urls: string[] = []) =>
   (async (url: string | URL | Request) => {
-    urls.push(String(url));
+    urls.push(typeof url === 'string' ? url : url instanceof URL ? url.href : url.url);
 
     return new Response(bytes);
   }) as typeof fetch;

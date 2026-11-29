@@ -40,7 +40,7 @@ const fakeControl = () => {
 };
 
 const fixture = ({
-  answers = {} as Record<string, string[]>,
+  answers = {},
   ownFiles = false,
   linked = false,
   linkedAddress = undefined as string | undefined,

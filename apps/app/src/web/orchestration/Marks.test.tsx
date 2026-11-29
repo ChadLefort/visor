@@ -41,7 +41,7 @@ it('says where a run came from, in the header and the compact title, and opens i
   });
 
   expect(links).toHaveLength(2);
-  await user.click(links[0]!);
+  await user.click(links[0]);
   await waitFor(() => expect(router.state.location.pathname).toEndWith('/chat-loader'));
 });
 

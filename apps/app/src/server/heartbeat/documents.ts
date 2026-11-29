@@ -55,7 +55,7 @@ export const publicHeartbeat = (state: HeartbeatState | undefined, now: number):
       beats: state?.beats ?? [],
       ...(today ? { today } : {}),
     }),
-  );
+  ) as HeartbeatView;
 };
 
 export const recordBeat = (state: HeartbeatState, beat: HeartbeatBeat) => {

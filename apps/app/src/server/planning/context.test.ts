@@ -537,7 +537,7 @@ test('admitted schedule sources survive retargeting, history rotation and schedu
   await app.crons.editCron(cron.id, {
     ...input,
     context: { todoIds: [second.id] },
-    revision: original!.revision,
+    revision: original.revision,
   });
   await app.crons.runCron(cron.id);
 
@@ -559,7 +559,7 @@ test('admitted schedule sources survive retargeting, history rotation and schedu
     (await app.planning.readPlanning(secondKey, FIXTURE_OWNER)).todos.map((todo) => todo.id),
   ).toEqual([second.id]);
   await app.root.commit(async (tx) => {
-    const stored = (await tx.doc(CronsDoc, app.root.id)).crons[cron.id]!;
+    const stored = (await tx.doc(CronsDoc, app.root.id)).crons[cron.id];
 
     for (let index = 0; index < 21; index++) {
       recordRun(stored, {

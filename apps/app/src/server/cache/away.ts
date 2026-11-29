@@ -26,15 +26,17 @@ export const createAwayWatch = ({ ask, changed }: AwayOptions) => {
   };
 
   const later = (key: string) => {
-    const timer = setTimeout(async () => {
-      const answer = await ask(key).catch(() => false);
-      const entry = away.get(key);
+    const timer = setTimeout(() => {
+      void (async () => {
+        const answer = await ask(key).catch(() => false);
+        const entry = away.get(key);
 
-      if (!entry || entry.timer !== timer) return;
+        if (!entry || entry.timer !== timer) return;
 
-      if (answer === undefined) away.delete(key);
-      else if (answer) answered(key);
-      else entry.timer = later(key);
+        if (answer === undefined) away.delete(key);
+        else if (answer) answered(key);
+        else entry.timer = later(key);
+      })();
     }, AWAY_RETRY_MS);
 
     timer.unref?.();

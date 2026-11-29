@@ -430,7 +430,7 @@ const work: ProviderUsageRead = {
     label: 'Anthropic',
     stale: false,
     limits: [
-      { ...account.limits[1]!, label: 'Weekly limit', percentage: 70 },
+      { ...account.limits[1], label: 'Weekly limit', percentage: 70 },
       {
         label: 'Extra usage',
         kind: 'extra',

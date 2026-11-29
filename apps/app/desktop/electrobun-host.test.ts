@@ -77,7 +77,7 @@ class BrowserWindow {
   setFullScreen() {}
 }
 
-mock.module('electrobun/main', () => ({
+await mock.module('electrobun/main', () => ({
   default: { events: { on: listen(events), off: () => {} } },
   ApplicationMenu: { setApplicationMenu: (menu: unknown) => menus.push(menu), on: () => {} },
   BrowserWindow,

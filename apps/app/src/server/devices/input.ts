@@ -153,7 +153,7 @@ export const androidMessage = (input: DeviceInput) => {
 
       if (keycode !== undefined) return JSON.stringify({ type: 'key', keycode });
 
-      return [...input.key].length === 1
+      return Array.from(input.key).length === 1
         ? JSON.stringify({ type: 'text', text: input.key })
         : undefined;
     }

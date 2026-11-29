@@ -175,9 +175,7 @@ export const languageServer = async (
     return binary ? copilot(binary) : undefined;
   }
 
-  return Object.hasOwn(INSTALLED, language)
-    ? installed(INSTALLED[language] as Installed, lookup)
-    : undefined;
+  return Object.hasOwn(INSTALLED, language) ? installed(INSTALLED[language], lookup) : undefined;
 };
 
 export const noServerReason = (language: string) => {
@@ -189,7 +187,7 @@ export const noServerReason = (language: string) => {
 
   if (!Object.hasOwn(INSTALLED, language)) return undefined;
 
-  const { name, install } = INSTALLED[language] as Installed;
+  const { name, install } = INSTALLED[language];
 
   return `No ${name} language server found. Install ${install}.`;
 };

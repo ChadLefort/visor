@@ -55,7 +55,7 @@ const createSeededProfile = async () => {
 
   const claim = await auth.issuePrivateClaim();
   const localRes = await auth.redeemPrivateClaim(claim.claim);
-  const localCookie = localRes.headers.getSetCookie()[0]!.split(';')[0]!;
+  const localCookie = localRes.headers.getSetCookie()[0].split(';')[0];
 
   await auth.setPassword(fromThisMachine({ cookie: localCookie }), 'initial-recovery-password');
 
@@ -64,7 +64,7 @@ const createSeededProfile = async () => {
     password: 'initial-recovery-password',
   });
 
-  const pwCookie = pwRes.headers.getSetCookie()[0]!.split(';')[0]!;
+  const pwCookie = pwRes.headers.getSetCookie()[0].split(';')[0];
   const now = new Date();
   const expires = new Date(Date.now() + 86_400_000);
 

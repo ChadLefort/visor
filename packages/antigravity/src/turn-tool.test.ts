@@ -54,7 +54,7 @@ const open = async (env: () => Record<string, string> = () => ({})) => {
   const faux = fauxProvider({ provider: 'antigravity', models: [{ id: 'gemini' }] });
   const models = createModels();
 
-  models.setProvider({ ...faux.provider, stream: relay as never, streamSimple: relay as never });
+  models.setProvider({ ...faux.provider, stream: relay as never, streamSimple: relay });
 
   const registry = createRegistry();
 

@@ -1,5 +1,5 @@
 import { definition, keyActions, parseSequence } from '@visor/shared/keybindings';
-import type { Chord, KeyAction } from '@visor/shared/keybindings';
+import type { KeyAction } from '@visor/shared/keybindings';
 import { available } from '@visor/ui/commands/registry';
 import type { Command } from '@visor/ui/commands/registry';
 import {
@@ -104,10 +104,7 @@ const startsLeader = (event: KeyboardEvent) =>
   LEADER.some((action) =>
     keysFor(action)
       .map(parseSequence)
-      .some(
-        (chords) =>
-          chords && chords.length >= 2 && chordMatches(chords[0] as Chord, event, isMac()),
-      ),
+      .some((chords) => chords && chords.length >= 2 && chordMatches(chords[0], event, isMac())),
   );
 
 // The composer's normal mode takes Space as the leader, as a Vim buffer does; its other keys stay

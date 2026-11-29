@@ -78,7 +78,7 @@ export const writeHistory = async (path: string, shape: HistoryShape) => {
       stderr: 'pipe',
     });
 
-    if (result.exitCode) throw new Error(`git ${args[0]}: ${result.stderr}`);
+    if (result.exitCode) throw new Error(`git ${args[0]}: ${result.stderr.toString()}`);
   };
 
   run(['init', '-q', '-b', 'main']);

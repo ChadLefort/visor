@@ -20,7 +20,8 @@ test('an instance counts only when it answers, not when its proxy says it is dow
   const fetcher = (async (input: string | URL | Request) => {
     calls += 1;
 
-    const reply = replies[new URL(String(input)).origin];
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const reply = replies[new URL(url).origin];
 
     if (reply === 'offline' || reply === undefined) throw new TypeError('fetch failed');
 

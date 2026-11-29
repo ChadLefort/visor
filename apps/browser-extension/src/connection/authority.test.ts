@@ -93,7 +93,10 @@ describe('revoke', () => {
       state: { binding: { tabId: 1 }, control: off },
     });
     await f.arrived('control-revoke');
-    expect(JSON.parse(String(calls(f, '/control-revoke')[0]?.init?.body))).toEqual({
+
+    const body = calls(f, '/control-revoke')[0]?.init?.body;
+
+    expect(JSON.parse(typeof body === 'string' ? body : '')).toEqual({
       grantId: f.grantId,
     });
     expect(f.badges.get(1)).toBe('Visor');
@@ -216,7 +219,10 @@ describe('stale tab', () => {
     expect((await enabling).ok).toBe(false);
     expect(await status(f, 1)).toMatchObject({ state: { binding: { tabId: 1 }, control: off } });
     await f.arrived('control-revoke');
-    expect(JSON.parse(String(calls(f, '/control-revoke')[0]?.init?.body))).toEqual({
+
+    const body = calls(f, '/control-revoke')[0]?.init?.body;
+
+    expect(JSON.parse(typeof body === 'string' ? body : '')).toEqual({
       grantId: f.grantId,
     });
   });

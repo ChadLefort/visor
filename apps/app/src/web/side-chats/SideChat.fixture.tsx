@@ -62,10 +62,15 @@ const requests: { method: string; path: string; body?: unknown }[] = [];
 
 window.fetch = Object.assign(
   async (input: RequestInfo | URL, init?: RequestInit) => {
-    const { pathname } = new URL(String(input), location.href);
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const { pathname } = new URL(url, location.href);
     const method = init?.method ?? 'GET';
 
-    requests.push({ method, path: pathname, body: init?.body && JSON.parse(String(init.body)) });
+    requests.push({
+      method,
+      path: pathname,
+      body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+    });
 
     if (method === 'POST' && pathname === '/api/chats') {
       return Response.json(side.ticket, { status: 201 });

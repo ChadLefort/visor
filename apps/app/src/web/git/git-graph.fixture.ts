@@ -112,7 +112,7 @@ export const graphPage = (
 const hex = (index: number) => {
   const digits = index.toString(16).padStart(8, '0');
 
-  return [...digits].toReversed().join('') + digits.repeat(4);
+  return Array.from(digits).toReversed().join('') + digits.repeat(4);
 };
 
 export const hugeIndex = (id: string) => Number.parseInt(id.slice(-8), 16);

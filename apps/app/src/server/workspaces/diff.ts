@@ -109,7 +109,7 @@ type StackCatalog = {
 const stackBase = async (git: Git, branch: string) => {
   try {
     const common = (await git(['rev-parse', '--path-format=absolute', '--git-common-dir'])).trim();
-    const catalog: StackCatalog = await Bun.file(join(common, 'gh-stack')).json();
+    const catalog = (await Bun.file(join(common, 'gh-stack')).json()) as StackCatalog;
 
     for (const stack of catalog.stacks ?? []) {
       const names = (stack.branches ?? []).map((entry) => entry.branch);

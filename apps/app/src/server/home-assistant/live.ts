@@ -47,6 +47,11 @@ const REGISTRY_EVENTS = [
 const changedAt = (state: Record<string, unknown>) =>
   typeof state.lc === 'number' ? state.lc * 1000 : undefined;
 
+const scalarText = (value: unknown) =>
+  typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+    ? String(value)
+    : undefined;
+
 /**
  * `subscribe_entities` sends whole states under `a`, differences under `c` (`+` sets, `-` removes
  * attributes) and removed entities under `r`.
@@ -61,7 +66,7 @@ export const applyEntityEvent = (
     const state = record(raw);
 
     entities.set(id, {
-      state: String(state.s ?? 'unknown'),
+      state: scalarText(state.s) ?? 'unknown',
       attributes: record(state.a),
       changedAt: changedAt(state),
     });
@@ -80,7 +85,7 @@ export const applyEntityEvent = (
     for (const key of Array.isArray(minus.a) ? minus.a : []) delete attributes[String(key)];
 
     entities.set(id, {
-      state: plus.s === undefined ? known.state : String(plus.s),
+      state: plus.s === undefined ? known.state : (scalarText(plus.s) ?? ''),
       attributes,
       changedAt: changedAt(plus) ?? known.changedAt,
     });
@@ -145,7 +150,11 @@ const createHomeState = () => {
 
   const state = {
     entities: new Map<string, LiveEntity>(),
-    registries: { areas: new Map(), areaIcons: new Map(), entityAreas: new Map() } as Registries,
+    registries: {
+      areas: new Map<string, string>(),
+      areaIcons: new Map<string, string>(),
+      entityAreas: new Map<string, string>(),
+    },
     registry: EMPTY_REGISTRY,
     unit: undefined as string | undefined,
     connected: false,

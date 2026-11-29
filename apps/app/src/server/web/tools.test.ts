@@ -11,7 +11,8 @@ const fake = (respond: (call: Call) => Response) => {
   const calls: Call[] = [];
 
   const fetcher = (async (input: string | URL | Request, init: RequestInit = {}) => {
-    const call = { url: String(input), init };
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const call = { url, init };
 
     calls.push(call);
 
@@ -94,7 +95,9 @@ describe('web_search', () => {
         `1. [A](https://a.test)\n   ${snippet}\n\n(Firecrawl)`,
       );
       expect(calls[0]?.url).toBe('https://api.firecrawl.dev/v2/search');
-      expect(JSON.parse(String(calls[0]?.init.body))).toEqual({ query: 'a', limit: 8 });
+      expect(JSON.parse(typeof calls[0]?.init.body === 'string' ? calls[0].init.body : '')).toEqual(
+        { query: 'a', limit: 8 },
+      );
       expect(header(calls[0], 'Authorization')).toBe('Bearer fire-key');
     }
   });
@@ -112,7 +115,9 @@ describe('web_search', () => {
       fetch: fetcher,
     });
 
-    const error = await invoke(tools, 'web_search', { query: 'a' }).catch((error: Error) => error);
+    const error = await invoke(tools, 'web_search', { query: 'a' }).catch(
+      (error: unknown) => error,
+    );
 
     expect(String(error)).toContain('Brave Search answered 401');
     expect(String(error)).not.toContain('secret-key');
@@ -131,7 +136,7 @@ describe('web_fetch', () => {
     const text = await invoke(tools, 'web_fetch', { url: 'https://example.test/docs' });
 
     expect(text).toBe('# Docs\nSource: https://example.test/docs (Firecrawl)\n\n# Docs\n\nHello');
-    expect(JSON.parse(String(calls[0]?.init.body))).toEqual({
+    expect(JSON.parse(typeof calls[0]?.init.body === 'string' ? calls[0].init.body : '')).toEqual({
       url: 'https://example.test/docs',
       formats: ['markdown'],
       onlyMainContent: true,

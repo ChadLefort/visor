@@ -172,7 +172,7 @@ const sections = async (
   });
 
   return Promise.all(
-    (extension.sections ?? []).map((section) =>
+    (extension.sections ?? []).map(async (section) =>
       section.render(chat.input(cwd), BACKGROUND_CONTEXT),
     ),
   );

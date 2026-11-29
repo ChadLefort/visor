@@ -178,7 +178,7 @@ test('on a wide page, a provider name sits on the same line as its count and cho
     }),
   );
 
-  for (const center of centers) expect(center).toBeCloseTo(centers[2]!, 0);
+  for (const center of centers) expect(center).toBeCloseTo(centers[2], 0);
 });
 
 const focused = (page: Page) =>

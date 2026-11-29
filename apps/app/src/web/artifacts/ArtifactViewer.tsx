@@ -143,7 +143,9 @@ const ArtifactList: React.FC<ArtifactListProps> = ({ artifacts, selectedId, onSe
       disallowEmptySelection
       selectedKeys={[selectedId]}
       onSelectionChange={(keys) => {
-        const [id] = [...keys];
+        if (keys === 'all') return;
+
+        const [id] = keys;
 
         if (id) onSelect({ id: String(id) });
       }}

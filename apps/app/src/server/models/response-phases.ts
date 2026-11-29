@@ -130,5 +130,5 @@ export const logResponsePhases = (
               target.streamSimple(model, request, options),
               clock,
             )) satisfies Models['streamSimple'])
-        : Reflect.get(target, property),
+        : (Reflect.get(target, property) as unknown),
   });

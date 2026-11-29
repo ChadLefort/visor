@@ -65,7 +65,7 @@ const parentOf = (path: string) => path.slice(0, Math.max(path.lastIndexOf('/'),
 export const findEmptyFolders = async (root: string, files: readonly string[]) => {
   const walk: Walk = { until: Date.now() + WALK_MS, read: 0 };
 
-  using directory = await openDirectory(root).catch((error) => {
+  using directory = await openDirectory(root).catch((error: unknown) => {
     if (isMissing(error)) return undefined;
 
     throw error;

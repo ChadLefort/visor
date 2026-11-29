@@ -211,7 +211,7 @@ export const pinDirectory = (absolute: string, create = false) => {
 };
 
 export const openDirectory = async (path: string, create = false) =>
-  pinDirectory(await canonicalPath(path), create);
+  pinDirectory(canonicalPath(path), create);
 
 const allowed = async (path: string, policy?: FilePolicy, write = false) => {
   const absolute = resolve(path);
@@ -309,10 +309,12 @@ export const fileEnvironment = (env: Environment, policy?: FilePolicy): Environm
   };
 
   return new Proxy(env, {
-    get: (target, key) => {
-      const value = Reflect.get(overrides, key) ?? Reflect.get(target, key);
+    get: (target, key): unknown => {
+      const value: unknown = Reflect.get(overrides, key) ?? Reflect.get(target, key);
 
-      return typeof value === 'function' ? value.bind(target) : value;
+      if (typeof value !== 'function') return value;
+
+      return (value as (this: unknown, ...args: unknown[]) => unknown).bind(target);
     },
   });
 };

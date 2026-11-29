@@ -24,7 +24,12 @@ const loadBenchmarks = async () => {
   for await (const path of new Bun.Glob('{apps,packages}/*/src/**/*.bench.ts').scan({
     cwd: root,
   })) {
-    const { benchmarks }: { benchmarks?: unknown } = await import(join(root, path));
+    const loaded: unknown = await import(join(root, path));
+
+    const benchmarks =
+      typeof loaded === 'object' && loaded !== null && 'benchmarks' in loaded
+        ? loaded.benchmarks
+        : undefined;
 
     if (!isBenchmarks(benchmarks)) {
       throw new Error(`${path} must export a benchmarks record.`);

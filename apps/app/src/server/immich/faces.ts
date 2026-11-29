@@ -330,7 +330,7 @@ const createFaceStore = (folder: string) => {
     load: async () => {
       if (entries) return entries;
 
-      const stored = await Bun.file(path)
+      const stored: unknown = await Bun.file(path)
         .json()
         .catch(() => undefined);
 

@@ -39,7 +39,7 @@ const test = base.extend<{ studio: Studio; popups: string[] }>({
     const studio = studioInstance();
 
     await use(studio);
-    studio.stop();
+    await studio.stop();
   },
   popups: async ({ page }, use) => {
     const popups: string[] = [];

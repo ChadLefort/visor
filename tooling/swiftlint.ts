@@ -59,7 +59,7 @@ const swiftlint = async (args: string[], output: 'inherit' | 'pipe' = 'inherit')
     binary = await fetchSwiftLint();
   } catch (error) {
     console.error(
-      `Couldn't fetch SwiftLint ${VERSION}: ${error instanceof Error ? error.message : error}`,
+      `Couldn't fetch SwiftLint ${VERSION}: ${error instanceof Error ? error.message : String(error)}`,
     );
     console.error(`Run ${FETCH_SWIFTLINT} to fetch it again.`);
 

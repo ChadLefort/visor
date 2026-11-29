@@ -28,7 +28,7 @@ test('restart requires the current boot and schedules once, replacing only after
   restart.request(boot);
   expect(scheduled).toHaveLength(1);
   expect(events).toEqual([]);
-  await scheduled[0]!();
+  await scheduled[0]();
   expect(events).toEqual(['closed', 'replaced']);
 });
 
@@ -48,7 +48,7 @@ test('a failed drain never replaces the backend or retries shutdown', async () =
   });
 
   restart.request(restart.status().bootId);
-  await scheduled[0]!();
+  await scheduled[0]();
   expect(replaced).toBe(false);
   expect(restart.status().error).toContain('could not restart safely');
   restart.request(restart.status().bootId);
@@ -70,6 +70,6 @@ test('a drained backend that cannot replace itself exits non-zero instead of lin
   });
 
   restart.request(restart.status().bootId);
-  await scheduled[0]!();
+  await scheduled[0]();
   expect(exits).toEqual([1]);
 });

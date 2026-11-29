@@ -64,7 +64,7 @@ afterEach(() => {
   for (const close of cleanups.splice(0)) close();
 });
 
-const answer = async (route: () => Promise<unknown> | unknown) => {
+const answer = async (route: () => unknown) => {
   try {
     const reply = await route();
 
@@ -76,16 +76,27 @@ const answer = async (route: () => Promise<unknown> | unknown) => {
 
 const fetchFrom = (nodes: Map<string, Node>) =>
   (async (input: string | URL | Request, init?: RequestInit) => {
-    const url = new URL(String(input));
+    const requestUrl =
+      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
+    const url = new URL(requestUrl);
     const node = nodes.get(url.origin);
 
     if (node?.hold) {
       await Promise.race([
         node.hold,
         new Promise((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), {
-            once: true,
-          });
+          init?.signal?.addEventListener(
+            'abort',
+            () => {
+              const reason: unknown = init.signal?.reason;
+
+              reject(reason instanceof Error ? reason : new Error('Aborted'));
+            },
+            {
+              once: true,
+            },
+          );
         }),
       ]);
     }
@@ -93,14 +104,16 @@ const fetchFrom = (nodes: Map<string, Node>) =>
     if (!node?.online) throw new TypeError('fetch failed');
 
     if (url.pathname === LINK_ACCEPT_PATH) {
-      return answer(() => node.service.accept(JSON.parse(String(init?.body))));
+      return answer(() =>
+        node.service.accept(JSON.parse(typeof init?.body === 'string' ? init.body : '')),
+      );
     }
 
-    node.received.push({ input: String(input), init });
+    node.received.push({ input: requestUrl, init });
 
     const { caller, body } = receivedCall(node.service, input, init);
 
-    const routes: Record<string, (from: LinkCaller) => Promise<unknown> | unknown> = {
+    const routes: Record<string, (from: LinkCaller) => unknown> = {
       [LINK_SYNC_PATH]: (from) => node.service.receive(from, body),
       [LINK_MEMBERSHIP_PATH]: (from) => node.service.change(from, body),
       [LINK_CLAIM_PATH]: () => node.service.claim(),

@@ -68,8 +68,8 @@ origins = {
 };
 
 afterAll(async () => {
-  mirror.stop();
-  other.stop();
+  await mirror.stop();
+  await other.stop();
   await site.stop(true);
 });
 
@@ -88,7 +88,7 @@ const open = (path: string, init: RequestInit = {}) =>
   fetch(`${origin}${path}`, {
     redirect: 'manual',
     ...init,
-    headers: { cookie: SESSION, ...init.headers },
+    headers: { cookie: SESSION, ...Object.fromEntries(new Headers(init.headers)) },
   });
 
 test("on this computer a mirror never takes the dev server's own port", () => {
@@ -345,7 +345,7 @@ test('over https the session cookie is host-only, secure and kept to these sites
       /^__Host-visor\.site=[^;]+; Path=\/; Max-Age=\d+; HttpOnly; SameSite=Lax; Secure$/,
     );
   } finally {
-    secure.stop();
+    await secure.stop();
     await rm(folder, { recursive: true, force: true });
   }
 });

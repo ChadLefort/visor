@@ -639,7 +639,9 @@ describe('the frame API', () => {
     let previews = false;
 
     const immichFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-      const { pathname } = new URL(String(input));
+      const { pathname } = new URL(
+        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+      );
 
       asked.push(pathname);
 
@@ -717,14 +719,18 @@ describe('the frame API', () => {
     const searches: unknown[] = [];
 
     const immichFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-      const { pathname } = new URL(String(input));
+      const { pathname } = new URL(
+        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+      );
 
       if (pathname === '/api/albums') {
         return Response.json([{ id: album, albumName: 'Wall', assetCount: 1 }]);
       }
 
       if (pathname === '/api/search/metadata' && init?.method === 'POST') {
-        const body = JSON.parse(String(init.body)) as { albumIds?: string[] };
+        const body = JSON.parse(typeof init.body === 'string' ? init.body : '') as {
+          albumIds?: string[];
+        };
 
         searches.push(body);
 

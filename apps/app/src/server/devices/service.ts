@@ -67,7 +67,12 @@ const until = <T>(work: Promise<T>, signal?: AbortSignal) => {
   signal.throwIfAborted();
 
   return new Promise<T>((resolve, reject) => {
-    const abort = () => reject(signal.reason);
+    const abort = () =>
+      reject(
+        signal.reason instanceof Error
+          ? signal.reason
+          : new Error(typeof signal.reason === 'string' ? signal.reason : 'Aborted'),
+      );
 
     signal.addEventListener('abort', abort, { once: true });
     work.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));

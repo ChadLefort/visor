@@ -32,7 +32,7 @@ export const publicCron = ({
   ...cron
 }: StoredCron): Cron => ({
   // oxlint-disable-next-line react-doctor/no-json-parse-stringify-clone, unicorn/prefer-structured-clone -- The JSON round trip also drops undefined fields, so the result is plain JSON.
-  ...JSON.parse(JSON.stringify(cron)),
+  ...(JSON.parse(JSON.stringify(cron)) as Omit<Cron, 'summary'>),
   summary: describeSchedule(cron.schedule),
 });
 

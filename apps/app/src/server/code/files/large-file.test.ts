@@ -93,7 +93,7 @@ it.each(['file', 'symlink'])(
         revision: `${info.size}-${info.mtimeMs}`,
       });
     } finally {
-      await handle.close();
+      handle.close();
     }
   },
 );

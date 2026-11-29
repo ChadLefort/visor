@@ -103,7 +103,7 @@ it('two presses of Start at once make one chat', async () => {
 
   const statuses = await Promise.all([0, 1].map(async () => (await press(started, todo)).status));
 
-  expect(statuses.toSorted()).toEqual([200, 409]);
+  expect(statuses.toSorted((a, b) => a - b)).toEqual([200, 409]);
   expect((await started.app.dashboard()).chats).toHaveLength(1);
 });
 
@@ -513,7 +513,9 @@ it('two presses at once make one local task, and one ticket run', async () => {
   const both = (todo: Todo) => Promise.all([0, 1].map(async () => press(started, todo)));
   const staged = await create({ ...draft, project });
 
-  expect((await both(staged)).map((response) => response.status).toSorted()).toEqual([200, 409]);
+  expect((await both(staged)).map((response) => response.status).toSorted((a, b) => a - b)).toEqual(
+    [200, 409],
+  );
   expect((await app.dashboard()).localTasks).toHaveLength(1);
 
   const ticket = await create({ ...draft, ticket: 'PROJ-7' });

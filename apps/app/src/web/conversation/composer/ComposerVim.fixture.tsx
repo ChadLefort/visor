@@ -81,7 +81,10 @@ const fixtureImage = {
 };
 
 const fixtureFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-  const url = new URL(String(input), location.origin);
+  const url = new URL(
+    typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+    location.origin,
+  );
 
   if (url.pathname === '/api/code/search') {
     const q = url.searchParams.get('q') ?? '';
@@ -102,9 +105,15 @@ const fixtureFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   }
 
   if (url.pathname.endsWith('/messages')) {
-    record('sent', JSON.parse(String(init?.body)).content);
-    record('sentImages', JSON.stringify(JSON.parse(String(init?.body)).images));
-    record('sentMentions', JSON.stringify(JSON.parse(String(init?.body)).fileMentions ?? []));
+    const body = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as {
+      content: string;
+      images: unknown;
+      fileMentions?: unknown;
+    };
+
+    record('sent', body.content);
+    record('sentImages', JSON.stringify(body.images));
+    record('sentMentions', JSON.stringify(body.fileMentions ?? []));
 
     return Response.json({ ok: true });
   }

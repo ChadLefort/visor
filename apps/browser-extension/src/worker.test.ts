@@ -91,7 +91,12 @@ test('discovery proxies the chosen instance through the exact paired backend ori
   ).toBe(true);
   expect(f.fetches).toHaveLength(1);
   expect(f.fetches[0]?.url.origin).toBe('http://localhost:3141');
-  expect(JSON.parse(String(f.fetches[0]?.init?.body))).toEqual({ origin: 'http://localhost:9999' });
+
+  const body = f.fetches[0]?.init?.body;
+
+  expect(JSON.parse(typeof body === 'string' ? body : '')).toEqual({
+    origin: 'http://localhost:9999',
+  });
 });
 
 test('bindings are per source tab, survive restart, and captures import only a sanitized URL', async () => {

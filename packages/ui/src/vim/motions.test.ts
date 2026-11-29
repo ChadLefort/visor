@@ -5,7 +5,7 @@ import { createMotionReader } from './motions';
 const PLAIN = { code: '', ctrlKey: false, metaKey: false, altKey: false, shiftKey: false };
 
 const press = (read: ReturnType<typeof createMotionReader>, keys: string, at = 0) =>
-  [...keys].map((key, index) => read({ ...PLAIN, key, timeStamp: at + index * 10 }));
+  Array.from(keys).map((key, index) => read({ ...PLAIN, key, timeStamp: at + index * 10 }));
 
 it('reads counts, doubled keys and control motions', () => {
   const read = createMotionReader();

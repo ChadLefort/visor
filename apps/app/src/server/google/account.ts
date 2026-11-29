@@ -116,12 +116,17 @@ export const createGoogleAccount = ({
         if (!response.ok) {
           cached = undefined;
 
-          throw new Error(
-            `Google turned down the access token (${String(info.error_description ?? info.error ?? response.status)}).`,
-          );
+          const reason =
+            typeof info.error_description === 'string' || typeof info.error_description === 'number'
+              ? String(info.error_description)
+              : typeof info.error === 'string' || typeof info.error === 'number'
+                ? String(info.error)
+                : String(response.status);
+
+          throw new Error(`Google turned down the access token (${reason}).`);
         }
 
-        const scopes = String(info.scope ?? '')
+        const scopes = (typeof info.scope === 'string' ? info.scope : '')
           .split(' ')
           .filter(Boolean)
           .map((scope) => scope.replace(SCOPE_PREFIX, ''));

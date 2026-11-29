@@ -74,7 +74,7 @@ describe('task notices', () => {
   test('a cleared notice stays hidden until its ticket needs the owner again', () => {
     const ready = { ...coding, status: 'approval' as const, stage: 'branch' as const };
     const [shown] = taskNotices(dashboard(ready));
-    const cleared = [shown!.id];
+    const cleared = [shown.id];
 
     expect(taskNotices({ ...dashboard(ready), clearedNotices: cleared })).toEqual([]);
     expect(

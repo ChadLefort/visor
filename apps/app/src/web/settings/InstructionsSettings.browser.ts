@@ -530,7 +530,7 @@ const rhythm = (page: Page) =>
             ...rows.map((each) => box(each).bottom).filter((bottom) => bottom <= box(heading).top),
           ),
       ),
-      headingColor: getComputedStyle(heading as Element).color,
+      headingColor: getComputedStyle(heading).color,
       navPitch: Math.round(box(navRows[2]).top - box(navRows[1]).top),
       navHeadingColor: getComputedStyle(
         document.querySelector('.settings-nav-groups h2') as Element,

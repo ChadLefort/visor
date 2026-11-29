@@ -21,7 +21,7 @@ const injectedScripts = () =>
     minify: true,
   }).then(async ({ success, outputs }) => {
     const [picker, dom] = await Promise.all(
-      ['/picker.js', '/dom.js'].map((name) =>
+      ['/picker.js', '/dom.js'].map(async (name) =>
         outputs.find((output) => output.path.endsWith(name))?.text(),
       ),
     );

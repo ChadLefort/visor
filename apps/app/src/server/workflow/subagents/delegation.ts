@@ -12,7 +12,6 @@ import { bool, obj, opt, str } from '@earendil-works/pi-schema';
 import type { SettingsValues } from '@visor/shared/settings';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import { hasStages, modelReference } from '@visor/shared/types';
-import type { ThinkingLevel } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow-policy';
 
@@ -354,7 +353,7 @@ export const childModel = async (
   inherited: AgentState | null | undefined,
   requested?: string,
 ) => {
-  const thinkingLevel = (inherited?.thinkingLevel ?? 'medium') as ThinkingLevel;
+  const thinkingLevel = inherited?.thinkingLevel ?? 'medium';
 
   if (requested) {
     return resolveRequestedModel(api, requested, definition?.thinking ?? thinkingLevel);

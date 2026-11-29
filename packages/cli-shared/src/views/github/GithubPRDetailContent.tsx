@@ -31,7 +31,7 @@ const createSelectCheckAction =
 
 const createDiffAction =
   (prNumber: number, baseRefName: string, toast: ReturnType<typeof useToast>['toast']) => () => {
-    openPRDiff(prNumber, baseRefName).then((result) => {
+    void openPRDiff(prNumber, baseRefName).then((result) => {
       if (result.ok) {
         toast('Opened diff in new tmux window', 'info');
       } else {
@@ -50,7 +50,7 @@ const createApproveAction =
   () => {
     toast(`Approving PR #${prNumber}...`, 'info');
 
-    approvePR(prNumber, repo).then((result) => {
+    void approvePR(prNumber, repo).then((result) => {
       if (result.ok) {
         toast(`Approved PR #${prNumber}`, 'success');
         onRefresh();
@@ -88,7 +88,7 @@ const useGithubPRDetailActions = ({
       onRefresh();
     },
     open: () => {
-      openPRInBrowser(prNumber, repo);
+      void openPRInBrowser(prNumber, repo);
       toast('Opened in browser', 'info');
     },
     openComments: () => onNavigate({ name: 'github-pr-comments', repo, prNumber }),

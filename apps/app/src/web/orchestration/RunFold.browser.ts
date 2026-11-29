@@ -31,12 +31,12 @@ test('the arrow keys walk from an orchestrator through its runs like any rows', 
   }
 
   await page.keyboard.press('ArrowUp');
-  await expect(row(page, RUNS[2]!)).toBeFocused();
+  await expect(row(page, RUNS[2])).toBeFocused();
 
   // Shift and the arrows pick rows, but the run on another instance isn't one to pick.
   await page.keyboard.press('Shift+ArrowDown');
-  await expect(row(page, RUNS[3]!)).toBeFocused();
-  await expect(row(page, RUNS[3]!)).not.toHaveAttribute('aria-selected', 'true');
+  await expect(row(page, RUNS[3])).toBeFocused();
+  await expect(row(page, RUNS[3])).not.toHaveAttribute('aria-selected', 'true');
 });
 
 test('j and k walk through the runs with Vim on, and Enter opens one', async ({
@@ -46,16 +46,16 @@ test('j and k walk through the runs with Vim on, and Enter opens one', async ({
   await openSidebar('?runs&vim');
   await row(page, ORCHESTRATOR).focus();
   await page.keyboard.press('j');
-  await expect(row(page, RUNS[0]!)).toBeFocused();
+  await expect(row(page, RUNS[0])).toBeFocused();
   await page.keyboard.press('j');
-  await expect(row(page, RUNS[1]!)).toBeFocused();
+  await expect(row(page, RUNS[1])).toBeFocused();
   await page.keyboard.press('j');
   await page.keyboard.press('j');
-  await expect(row(page, RUNS[3]!)).toBeFocused();
+  await expect(row(page, RUNS[3])).toBeFocused();
   await page.keyboard.press('k');
   await page.keyboard.press('k');
   await page.keyboard.press('k');
-  await expect(row(page, RUNS[0]!)).toBeFocused();
+  await expect(row(page, RUNS[0])).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('output')).toHaveText(/\/chat-loader-tests$/);
 });
@@ -80,7 +80,7 @@ test.describe('on a phone', () => {
 
     await pill.tap();
     await expect(pill).toHaveAttribute('aria-expanded', 'false');
-    await expect(row(page, RUNS[0]!)).toHaveCount(0);
+    await expect(row(page, RUNS[0])).toHaveCount(0);
 
     const content = sidebarRoot(page).locator('.sidebar-route-content, .sidebar-priority');
 

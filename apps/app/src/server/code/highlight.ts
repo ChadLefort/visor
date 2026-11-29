@@ -114,7 +114,7 @@ const tokenize = async ({
     for (const line of result.tokens) {
       lines.push(
         line.map(({ content, color, fontStyle }): [number, number] | [number, number, number] =>
-          fontStyle && fontStyle > 0
+          fontStyle && Number(fontStyle) > 0
             ? [content.length, colorOf(color), fontStyle]
             : [content.length, colorOf(color)],
         ),

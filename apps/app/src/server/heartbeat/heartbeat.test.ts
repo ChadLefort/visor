@@ -52,7 +52,9 @@ const fakes = () => {
   const meeting = new Date(Date.now() + 10 * 60_000).toISOString();
 
   const home = (async (input: string | URL | Request) => {
-    const path = new URL(String(input)).pathname;
+    const path = new URL(
+      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+    ).pathname;
 
     if (path === '/api/calendars') {
       return Response.json([{ entity_id: 'calendar.work', name: 'Work' }]);

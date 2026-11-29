@@ -20,7 +20,7 @@ const backends = (restart?: Restart) => {
   const messages: Record<string, string> = {};
 
   const fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-    const path = String(input);
+    const path = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
 
     if (path.startsWith('/api/link/backends')) {
       const url = new URL(path, 'http://pi.test').searchParams.get('url') ?? '';
@@ -28,7 +28,10 @@ const backends = (restart?: Restart) => {
       return Response.json([{ url, backend: states[url] }]);
     }
 
-    const { url, bootId } = JSON.parse(String(init?.body)) as { url: string; bootId: string };
+    const { url, bootId } = JSON.parse(typeof init?.body === 'string' ? init.body : '') as {
+      url: string;
+      bootId: string;
+    };
 
     requests.push(url);
 

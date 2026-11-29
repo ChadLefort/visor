@@ -75,7 +75,7 @@ test('the location names one line or the range', () => {
 test('the message names the lines and fences the code', () => {
   add('const a = 1;\nconst b = 2;', 4);
 
-  expect(snippetMessage(pendingSnippets(FOLDER)[0]!)).toBe(
+  expect(snippetMessage(pendingSnippets(FOLDER)[0])).toBe(
     '`src/app.ts:4-5`\n```ts\nconst a = 1;\nconst b = 2;\n```',
   );
 });
@@ -90,7 +90,7 @@ test('the same lines with a new note replace the old one', () => {
 test('code holding a fence can’t close the message’s own', () => {
   add('```\nfour ```` here', 1, 'notes');
 
-  const message = snippetMessage(pendingSnippets(FOLDER)[0]!);
+  const message = snippetMessage(pendingSnippets(FOLDER)[0]);
 
   expect(message.split('\n')[1]).toBe('`````');
   expect(message.endsWith('\n`````')).toBe(true);
@@ -207,7 +207,7 @@ test('a comment edited while it was sending keeps waiting, with the new wording'
 
   const carried = pendingSnippets(FOLDER);
 
-  addSnippet(FOLDER, { ...carried[0]!, note: 'New wording' });
+  addSnippet(FOLDER, { ...carried[0], note: 'New wording' });
   markSent(FOLDER, carried, { key: 'PROJ-1', summary: 'Fix the thing' });
 
   expect(pendingSnippets(FOLDER).map(({ note }) => note)).toEqual(['New wording']);

@@ -366,7 +366,7 @@ const bringContainerUp = async (
   const options = { cwd: workspace, env: { COMPOSE_PROJECT_NAME: files.project } };
 
   // Lifecycle hooks may prompt for owner credentials; installation is a separate, scoped command.
-  const result = JSON.parse(
+  const result: unknown = JSON.parse(
     (
       await run(
         'devcontainer',
@@ -383,7 +383,11 @@ const bringContainerUp = async (
   );
 
   if (
+    typeof result !== 'object' ||
+    result === null ||
+    !('outcome' in result) ||
     result.outcome !== 'success' ||
+    !('containerId' in result) ||
     typeof result.containerId !== 'string' ||
     !result.containerId
   ) {

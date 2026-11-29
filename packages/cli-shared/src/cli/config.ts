@@ -53,7 +53,7 @@ export const loadConfigFile = <Schema extends z.ZodType>(
     if (text !== null) json = JSON.parse(text);
   } catch (error) {
     throw new ConfigError(
-      `${configPath(cli)} is not valid JSON: ${error instanceof Error ? error.message : error}`,
+      `${configPath(cli)} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
 

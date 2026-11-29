@@ -66,7 +66,7 @@ window.visorDesktop = fakeDesktopBridge({
 if (mode === 'browser' || mode === 'remote') delete window.visorDesktop.macPermission;
 
 window.fetch = (async (input, init) => {
-  const path = String(input);
+  const path = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
 
   if (path === '/api/link') {
     return Response.json({
@@ -94,7 +94,7 @@ window.fetch = (async (input, init) => {
   }
 
   if (path === '/api/link/restart') {
-    const { url, bootId } = JSON.parse(String(init?.body));
+    const { url, bootId } = JSON.parse(typeof init?.body === 'string' ? init.body : '');
     const name = members.find((member) => member.url === url)?.name;
 
     document.body.dataset.restarted = [document.body.dataset.restarted, name]

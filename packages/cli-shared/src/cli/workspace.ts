@@ -26,7 +26,7 @@ const findField = (value: unknown, field: string): string => {
 
   const record = value as Record<string, unknown>;
 
-  if (typeof record[field] === 'string') return record[field] as string;
+  if (typeof record[field] === 'string') return record[field];
 
   for (const child of Object.values(record)) {
     const found = findField(child, field);

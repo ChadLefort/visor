@@ -43,7 +43,7 @@ const inHead = (path: string) => `HEAD:./${path}`;
 const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 
 export const readHeadText = async (folder: string, path: string): Promise<CodeHead> => {
-  await (await openCodeFile(folder, path)).close();
+  (await openCodeFile(folder, path)).close();
 
   const read = await runGit(folder, ['cat-file', 'blob', inHead(path)]);
 
@@ -102,7 +102,7 @@ export const blameHeadLine = async (
   path: string,
   line: number,
 ): Promise<CodeBlame> => {
-  await (await openCodeFile(folder, path)).close();
+  (await openCodeFile(folder, path)).close();
 
   const size = await runGit(folder, ['cat-file', '-s', inHead(path)]);
 

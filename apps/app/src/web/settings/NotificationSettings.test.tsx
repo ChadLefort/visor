@@ -83,7 +83,7 @@ it('renders System alerts above iPhone notifications and toggles the push relay'
   const page = await renderNotifications({ apns: false, apnsRelay: true });
   const switches = screen.getAllByRole('switch');
   const system = screen.getByRole('switch', { name: /System alerts/ });
-  const toggle = screen.getByRole('switch', { name: /iPhone notifications/ }) as HTMLInputElement;
+  const toggle = screen.getByRole<HTMLInputElement>('switch', { name: /iPhone notifications/ });
 
   expect(switches.indexOf(system)).toBeLessThan(switches.indexOf(toggle));
   expect(toggle.disabled).toBe(false);
@@ -103,9 +103,9 @@ it('renders System alerts above iPhone notifications and toggles the push relay'
 it('disables the iPhone toggle when no push relay is configured or notifications are forwarded', async () => {
   const withoutRelay = await renderNotifications({ apns: false, apnsRelay: false });
 
-  const unavailable = screen.getByRole('switch', {
+  const unavailable = screen.getByRole<HTMLInputElement>('switch', {
     name: /iPhone notifications/,
-  }) as HTMLInputElement;
+  });
 
   expect(unavailable.disabled).toBe(true);
   withoutRelay.unmount();
@@ -116,16 +116,16 @@ it('disables the iPhone toggle when no push relay is configured or notifications
     forward: 'https://lead.example.com',
   });
 
-  const forwarded = screen.getByRole('switch', {
+  const forwarded = screen.getByRole<HTMLInputElement>('switch', {
     name: /iPhone notifications/,
-  }) as HTMLInputElement;
+  });
 
   expect(forwarded.disabled).toBe(true);
 });
 
 it('keeps the iPhone toggle off and reports an error when saving fails', async () => {
   const page = await renderNotifications({ apns: false, apnsRelay: true, fail: true });
-  const toggle = screen.getByRole('switch', { name: /iPhone notifications/ }) as HTMLInputElement;
+  const toggle = screen.getByRole<HTMLInputElement>('switch', { name: /iPhone notifications/ });
 
   await page.user.click(toggle);
 

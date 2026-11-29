@@ -231,7 +231,7 @@ test('a model leading a subagent reaches delegate on the server, which knows onl
   ).toEqual(note.delegate);
   expect(
     delegateCall(
-      withSendNote('x', { ...note, models: [...models, { ...models[0]!, thinkingLevel: 'low' }] }),
+      withSendNote('x', { ...note, models: [...models, { ...models[0], thinkingLevel: 'low' }] }),
     ),
   ).toEqual({ ...note.delegate, background: true });
 });

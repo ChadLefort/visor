@@ -47,7 +47,9 @@ it('logs the route template, never the path, query, headers or body', async () =
 });
 
 it('hides a token however its path is encoded, and names the route a sign-in check refused', async () => {
-  const encoded = [...token].map((char) => `%${char.charCodeAt(0).toString(16)}`).join('');
+  const encoded = Array.from(token)
+    .map((char) => `%${char.charCodeAt(0).toString(16)}`)
+    .join('');
 
   await send(`/api/auth/local-launch/${encoded}`);
   await send(`/api/tickets/${token}/todos`, { method: 'POST' });

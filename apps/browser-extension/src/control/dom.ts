@@ -248,11 +248,11 @@ export const controlDom = (request: DomRequest): DomResult => {
           ? HTMLInputElement.prototype
           : HTMLTextAreaElement.prototype;
 
-      const setter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;
+      const descriptor = Object.getOwnPropertyDescriptor(prototype, 'value');
 
-      if (!setter) return refused('Text field is unavailable.');
+      if (!descriptor?.set) return refused('Text field is unavailable.');
 
-      setter.call(element, action.text);
+      descriptor.set.call(element, action.text);
       element.dispatchEvent(new Event('input', { bubbles: true }));
       element.dispatchEvent(new Event('change', { bubbles: true }));
     } else if (action.type === 'submit') {

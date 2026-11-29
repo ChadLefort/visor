@@ -15,7 +15,13 @@ export const readJsonRequest = async (
     signal.throwIfAborted();
 
     for await (const chunk of input) {
-      const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      const raw: unknown = chunk;
+
+      if (!Buffer.isBuffer(raw) && typeof raw !== 'string' && !(raw instanceof Uint8Array)) {
+        throw new TypeError('Unexpected request chunk');
+      }
+
+      const bytes = Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
 
       size += bytes.length;
 

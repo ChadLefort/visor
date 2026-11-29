@@ -61,7 +61,7 @@ const run = async ({ executable, timeout, signal }: Run, command: string, input:
     signal: stop,
   }).catch((error: unknown) => {
     throw new ManagedError(
-      `${name} failed: ${error instanceof Error ? error.message : error}. In a checkout, run bun run cli:build.`,
+      `${name} failed: ${error instanceof Error ? error.message : String(error)}. In a checkout, run bun run cli:build.`,
       'unavailable',
     );
   });

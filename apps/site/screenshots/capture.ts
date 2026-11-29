@@ -124,9 +124,15 @@ const SHOTS: Shot[] = [
         }
 
         const response = await route.fetch();
-        const issued: Record<string, unknown> = await response.json();
+        const issued: unknown = await response.json();
 
-        await route.fulfill({ response, json: { ...issued, code: FAKE_EXTENSION_CODE } });
+        await route.fulfill({
+          response,
+          json: {
+            ...(typeof issued === 'object' && issued !== null ? issued : {}),
+            code: FAKE_EXTENSION_CODE,
+          },
+        });
       });
       await page.getByRole('button', { name: 'Generate connection code' }).click();
       await visible(page, /Paste it into the Chrome extension/);

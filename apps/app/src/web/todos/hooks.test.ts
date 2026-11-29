@@ -28,15 +28,18 @@ it("links a chat by writing back every field the owner set, its Start too, and n
   await linkTodoChat(started, 'PROJ-9', true);
 
   const [url, init] = fetch.mock.calls[0] ?? [];
+  const requestUrl = typeof url === 'string' ? url : url instanceof URL ? url.href : url?.url;
 
-  expect(String(url)).toEndWith(`/api/todos/${todo.id}/edit`);
-  expect(TodoEditSchema.parse(JSON.parse(String(init?.body)))).toEqual({
-    title: todo.title,
-    notes: todo.notes,
-    ticket: 'PROJ-7',
-    project: '/work/app',
-    start: started.start,
-    conversationKeys: ['PROJ-9'],
-    revision: 3,
-  });
+  expect(requestUrl).toEndWith(`/api/todos/${todo.id}/edit`);
+  expect(TodoEditSchema.parse(JSON.parse(typeof init?.body === 'string' ? init.body : ''))).toEqual(
+    {
+      title: todo.title,
+      notes: todo.notes,
+      ticket: 'PROJ-7',
+      project: '/work/app',
+      start: started.start,
+      conversationKeys: ['PROJ-9'],
+      revision: 3,
+    },
+  );
 });

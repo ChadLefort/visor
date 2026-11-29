@@ -298,7 +298,7 @@ export const stampedKeys = async (page: Page) => {
 
   return {
     type: async (sequence: Sequence) => {
-      for (const name of typeof sequence === 'string' ? [...sequence] : sequence) {
+      for (const name of typeof sequence === 'string' ? Array.from(sequence) : sequence) {
         const { text, ...event } = keyEvent(name);
 
         await session.send('Input.dispatchKeyEvent', {

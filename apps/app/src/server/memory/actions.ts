@@ -47,7 +47,7 @@ const readOverview = async (options: MemoryActionOptions): Promise<MemoryOvervie
   const state = await options.harness().snapshot(MemoryDoc, options.root().id, options.context);
 
   // oxlint-disable-next-line react-doctor/no-json-parse-stringify-clone, unicorn/prefer-structured-clone -- A plain JSON copy of the stored review.
-  const review: MemoryReviewView = JSON.parse(JSON.stringify(reviewView(state)));
+  const review = JSON.parse(JSON.stringify(reviewView(state))) as MemoryReviewView;
 
   return {
     enabled: !state?.off,

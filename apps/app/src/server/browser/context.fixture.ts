@@ -42,7 +42,10 @@ export const fakeChrome = () => {
       case 'Target.createTarget': {
         const targetId = `page-${++next}`;
 
-        state.targets.set(targetId, String(params.browserContextId ?? ''));
+        const contextId =
+          typeof params.browserContextId === 'string' ? params.browserContextId : '';
+
+        state.targets.set(targetId, contextId);
 
         return { targetId };
       }

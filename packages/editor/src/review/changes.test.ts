@@ -30,8 +30,8 @@ it('puts back any of the changes, and all of them gets back what you looked at',
   const now = splitLines('a\nB\nc\nnew\nd\nf\n');
   const changes = reviewChanges(LOOKED, now);
 
-  expect(rejectedLines(now, [changes[1]!]).join('\n')).toBe('a\nB\nc\nd\nf\n');
-  expect(rejectedLines(now, [changes[2]!]).join('\n')).toBe('a\nB\nc\nnew\nd\ne\nf\n');
+  expect(rejectedLines(now, [changes[1]]).join('\n')).toBe('a\nB\nc\nd\nf\n');
+  expect(rejectedLines(now, [changes[2]]).join('\n')).toBe('a\nB\nc\nnew\nd\ne\nf\n');
   expect(rejectedLines(now, changes)).toEqual([...LOOKED]);
 });
 
@@ -58,11 +58,11 @@ it('takes a change into what you looked at, so only the others still differ', ()
 
   expect(second).toBeDefined();
 
-  const takenFirst = acceptedLines(LOOKED, now, first!);
+  const takenFirst = acceptedLines(LOOKED, now, first);
 
   expect(reviewChanges(takenFirst, now).map(({ old }) => old)).toEqual([['e']]);
 
-  const takenSecond = acceptedLines(LOOKED, now, second!);
+  const takenSecond = acceptedLines(LOOKED, now, second);
 
   expect(reviewChanges(takenSecond, now).map(({ old }) => old)).toEqual([['b']]);
 });

@@ -252,7 +252,9 @@ export const unlockLocalIdentity = async (
   try {
     await check(run, [SECURITY, 'unlock-keychain', '-p', password, keychain], 'Unlocking');
   } catch (error) {
-    throw fail(`its keychain won't unlock (${error instanceof Error ? error.message : error}).`);
+    throw fail(
+      `its keychain won't unlock (${error instanceof Error ? error.message : String(error)}).`,
+    );
   }
 
   const identity = await findIdentity(run, keychain);

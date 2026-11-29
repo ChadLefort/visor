@@ -43,7 +43,7 @@ const tone = () => {
   const header = new DataView(new ArrayBuffer(44));
 
   const text = (offset: number, value: string) =>
-    [...value].forEach((char, index) => header.setUint8(offset + index, char.charCodeAt(0)));
+    Array.from(value).forEach((char, index) => header.setUint8(offset + index, char.charCodeAt(0)));
 
   text(0, 'RIFF');
   header.setUint32(4, 36 + samples.byteLength, true);
@@ -102,9 +102,11 @@ const fakeSpeech = async (voiceSources = VOICE_SOURCES) => {
     chosenVoice: async () => chosen,
     tools,
     fetch: (async (url: string | URL | Request) => {
-      downloads.push(String(url));
+      const href = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
 
-      return new Response(String(url).endsWith('.json') ? CONFIG : MODEL);
+      downloads.push(href);
+
+      return new Response(href.endsWith('.json') ? CONFIG : MODEL);
     }) as typeof fetch,
     voiceSources,
   });

@@ -84,7 +84,7 @@ it('completes and reopens with revision checks and never starts agent work', asy
     request(`${path}/complete`, cookie, { revision: 0 }),
   ]);
 
-  expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
+  expect(responses.map((response) => response.status).sort((a, b) => a - b)).toEqual([200, 409]);
 
   const [completed] = (await app.dashboard()).todos ?? [];
 

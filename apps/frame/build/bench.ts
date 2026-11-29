@@ -247,7 +247,7 @@ try {
       return await run(await context.newPage(), frame);
     } finally {
       await context.close();
-      frame.stop();
+      await frame.stop();
     }
   };
 

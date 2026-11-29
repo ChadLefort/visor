@@ -36,7 +36,7 @@ const keys = (
   return { ...state, actions, passed };
 };
 
-const split = (sequence: string) => [...sequence];
+const split = (sequence: string) => Array.from(sequence);
 
 it('moves through the results with j, k, gg and G, with counts', () => {
   expect(keys('query', 0, split('j')).actions).toEqual([{ kind: 'move', motion: 'down' }]);

@@ -52,6 +52,8 @@ const equal = (left: Uint8Array, right: Uint8Array) =>
 
 const isBytes = (value: unknown): value is Uint8Array => value instanceof Uint8Array;
 
+const isArray = (value: unknown): value is unknown[] => Array.isArray(value);
+
 const field = (value: unknown, key: string): unknown =>
   typeof value === 'object' && value !== null && key in value
     ? (value as Record<string, unknown>)[key]
@@ -62,7 +64,7 @@ const parsed = (bytes: Uint8Array) => {
   const x5c = field(field(object, 'attStmt'), 'x5c');
   const authData = field(object, 'authData');
 
-  if (field(object, 'fmt') !== 'apple-appattest' || !isBytes(authData) || !Array.isArray(x5c)) {
+  if (field(object, 'fmt') !== 'apple-appattest' || !isBytes(authData) || !isArray(x5c)) {
     return undefined;
   }
 

@@ -66,21 +66,31 @@ export const stageRelease = () => ({
 
 export const PACKAGE_NAME = /^(@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i;
 
+const WorkspaceRootSchema = z.object({ workspaces: z.array(z.string()).default([]) });
+
+const DependencyManifestSchema = z.object({
+  dependencies: z.record(z.string(), z.string()).default({}),
+  optionalDependencies: z.record(z.string(), z.string()).default({}),
+});
+
 export const workspacePackages = async (project: string) => {
-  const metadata = await Bun.file(join(project, 'package.json')).json();
+  const metadata = WorkspaceRootSchema.parse(await Bun.file(join(project, 'package.json')).json());
   const packages = new Map<string, string>();
 
-  for (const pattern of metadata.workspaces ?? []) {
+  for (const pattern of metadata.workspaces) {
     for await (const manifest of new Bun.Glob(`${pattern}/package.json`).scan({ cwd: project })) {
-      const data = await Bun.file(join(project, manifest)).json();
+      const data: unknown = await Bun.file(join(project, manifest)).json();
 
-      if (typeof data.name !== 'string' || !PACKAGE_NAME.test(data.name)) {
+      const name =
+        typeof data === 'object' && data !== null && 'name' in data ? data.name : undefined;
+
+      if (typeof name !== 'string' || !PACKAGE_NAME.test(name)) {
         throw new Error('Invalid workspace package name.');
       }
 
-      if (packages.has(data.name)) throw new Error(`Duplicate workspace: ${data.name}`);
+      if (packages.has(name)) throw new Error(`Duplicate workspace: ${name}`);
 
-      packages.set(data.name, dirname(manifest));
+      packages.set(name, dirname(manifest));
     }
   }
 
@@ -113,16 +123,18 @@ export const runtimePackages = async (repository: string) => {
   const locations = ['', ...(await workspacePackages(repository)).values()];
 
   const metadata = await Promise.all(
-    locations.map((location) => Bun.file(join(repository, location, 'package.json')).json()),
+    locations.map(async (location) =>
+      DependencyManifestSchema.parse(
+        await Bun.file(join(repository, location, 'package.json')).json(),
+      ),
+    ),
   );
 
-  const declarations: Record<string, string> = Object.assign(
-    {},
-    ...metadata.map((data) => ({
-      ...data.dependencies,
-      ...data.optionalDependencies,
-    })),
-  );
+  const declarations: Record<string, string> = {};
+
+  for (const data of metadata) {
+    Object.assign(declarations, data.dependencies, data.optionalDependencies);
+  }
 
   // Copilot's language server is downloaded on request instead; see lsp/copilot.ts.
   const names = [...RESOURCE_PACKAGES, ...HOST_PACKAGES];

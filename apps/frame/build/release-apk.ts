@@ -13,13 +13,18 @@ const FRAME = join(import.meta.dir, '..');
 const ANDROID = join(FRAME, 'android');
 const OUTPUT = join(ANDROID, 'build/release');
 
-const { version }: { version?: unknown } = await Bun.file(
-  join(FRAME, '../app/package.json'),
-).json();
+const pkg: unknown = await Bun.file(join(FRAME, '../app/package.json')).json();
 
-const parts = typeof version === 'string' ? /^(\d+)\.(\d+)\.(\d+)$/.exec(version) : null;
+const rawVersion =
+  typeof pkg === 'object' && pkg !== null && 'version' in pkg ? pkg.version : undefined;
 
-if (!parts) throw new Error(`apps/app/package.json's version isn't major.minor.patch: ${version}`);
+const parts = typeof rawVersion === 'string' ? /^(\d+)\.(\d+)\.(\d+)$/.exec(rawVersion) : null;
+
+if (!parts) {
+  throw new Error(`apps/app/package.json's version isn't major.minor.patch: ${String(rawVersion)}`);
+}
+
+const version = parts[0];
 
 const [major, minor, patch] = parts.slice(1).map(Number);
 // Each release's code is above the last's, and above 1, which a frame built by hand has.

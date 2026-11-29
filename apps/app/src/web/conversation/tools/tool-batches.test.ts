@@ -23,8 +23,7 @@ const call = (id: string, toolName = 'bash', extra: Partial<Message> = {}): Mess
   ...extra,
 });
 
-const live = (id: string): LiveTool =>
-  ({ id, name: 'bash', arguments: '{}', output: '' }) as LiveTool;
+const live = (id: string): LiveTool => ({ id, name: 'bash', arguments: '{}', output: '' });
 
 const shape = (messages: Message[], tools: LiveTool[] = []) =>
   timelineItems(messages, tools).map((item) =>

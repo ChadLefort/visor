@@ -309,7 +309,7 @@ test("Pi's own default model is offered only while its provider is signed in and
   await runtime.login('openai', 'api_key', {
     notify: () => {},
     prompt: async () => 'key',
-  } as unknown as AuthInteraction);
+  });
 
   expect((await login('gpt-6.1-sol').status()).piDefault).toEqual({
     provider: 'openai',

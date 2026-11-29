@@ -21,7 +21,7 @@ export const InstanceBadge: FC<InstanceBadgeProps> = (instance) => {
       {instance.icon ? (
         <InstanceGlyph icon={instance.icon} />
       ) : (
-        [...instance.name][0]?.toUpperCase()
+        Array.from(instance.name)[0]?.toUpperCase()
       )}
     </span>
   );

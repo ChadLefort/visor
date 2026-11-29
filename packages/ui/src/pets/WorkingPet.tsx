@@ -60,7 +60,7 @@ const ART: { [F in Pet['family']]: Record<Extract<Pet, { family: F }>['variant']
 type WorkingPetProps = { pet: Pet; label: string };
 
 export const WorkingPet: FC<WorkingPetProps> = ({ pet, label }) => {
-  const [animated, still] = (ART[pet.family] as Record<string, Art>)[pet.variant] as Art;
+  const [animated, still] = (ART[pet.family] as Record<string, Art>)[pet.variant];
 
   return (
     <picture className="working-pet" data-family={pet.family} title={petTitle(pet)}>

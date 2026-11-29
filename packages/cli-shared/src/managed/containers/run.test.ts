@@ -5,15 +5,14 @@ import { join } from 'node:path';
 
 import { advanceTime } from '@visor/cli-shared/timers.fixture';
 
-await mock.module('execa', () => ({ execa: mock() }));
+const mockedExeca = mock();
+
+await mock.module('execa', () => ({ execa: mockedExeca }));
 await mock.module('./context', () => ({ contextEnv: async () => ({}) }));
 
-const { execa } = await import('execa');
 const { ContainerFailure, installCredentials, runContainer } = await import('./run');
 
 type ContainerRun = Parameters<typeof installCredentials>[0];
-
-const mockedExeca = execa as unknown as ReturnType<typeof mock>;
 
 const child = (result: Record<string, unknown>) =>
   Object.assign(Promise.resolve(result), {

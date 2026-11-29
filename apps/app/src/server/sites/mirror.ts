@@ -176,7 +176,18 @@ const websocket = {
     upstream.addEventListener('open', () => {
       for (const message of data.waiting.splice(0)) upstream.send(message);
     });
-    upstream.addEventListener('message', (event) => socket.send(event.data));
+    upstream.addEventListener('message', (event) => {
+      const payload: unknown = event.data;
+
+      if (
+        typeof payload === 'string' ||
+        payload instanceof ArrayBuffer ||
+        payload instanceof Uint8Array ||
+        payload instanceof Blob
+      ) {
+        socket.send(payload);
+      }
+    });
     upstream.addEventListener('error', () => {
       data.waiting.length = 0;
       socket.close();

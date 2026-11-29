@@ -372,7 +372,7 @@ describe('discord crons', () => {
     expect(discord.threads).toEqual([]);
     expect(discord.sent).toEqual([{ channel: `dm-${OWNER}`, text: REPLY }]);
 
-    await discord.say({ channelId: `dm-${OWNER}`, content: 'Thanks' });
+    discord.say({ channelId: `dm-${OWNER}`, content: 'Thanks' });
     await waitForPosts(discord.sent, 2);
 
     const run = await runChat(app, runs[0]?.chat);
@@ -421,7 +421,7 @@ describe('discord voice', () => {
       fauxAssistantMessage('Good morning.'),
     ]);
 
-    await discord.say({ channelId: 'dm-note', content: 'Morning' });
+    discord.say({ channelId: 'dm-note', content: 'Morning' });
     await waitForPosts(discord.sent, 1);
 
     await eventually(() => discord.voices.length);
@@ -433,7 +433,7 @@ describe('discord voice', () => {
   test('a voice message is heard as text, and the reply comes back as a voice message too', async () => {
     const { app, discord } = await openDiscordApp();
 
-    await discord.say({ channelId: 'dm-voice', content: '', audio: new Uint8Array([1, 2, 3]) });
+    discord.say({ channelId: 'dm-voice', content: '', audio: new Uint8Array([1, 2, 3]) });
     await waitForPosts(discord.sent, 1);
 
     const chat = (await app.dashboard()).chats?.[0];
@@ -485,7 +485,7 @@ describe('discord replies', () => {
       },
     ]);
 
-    await discord.say({ channelId: 'dm-pictures', content: 'Is it wet out front?' });
+    discord.say({ channelId: 'dm-pictures', content: 'Is it wet out front?' });
     await waitForPosts(discord.sent, 1);
 
     expect(systems[0]).toContain('show a picture as a Markdown image with its full local path');
@@ -555,13 +555,13 @@ describe('discord settings', () => {
       allowedUsers: [OWNER],
       status: { connected: true, bot: 'Visor#0001', home: false },
     });
-    expect(JSON.stringify(await app.discord.settings())).not.toContain(TOKEN);
+    expect(JSON.stringify(app.discord.settings())).not.toContain(TOKEN);
     expect(discord.tokens).toEqual([TOKEN]);
 
     await app.discord.save({ allowedUsers: [OWNER], homeChannel: '200000000000000002' });
 
     expect(discord.tokens).toEqual([TOKEN, TOKEN]);
-    expect((await app.discord.settings()).homeChannel).toBe('200000000000000002');
+    expect(app.discord.settings().homeChannel).toBe('200000000000000002');
 
     expect(await app.discord.save({ allowedUsers: [OWNER], removeToken: true })).toEqual({
       tokenSet: false,

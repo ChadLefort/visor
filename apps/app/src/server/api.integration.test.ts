@@ -97,7 +97,7 @@ const start = async (
     const headers = new Headers({
       host: new URL(config.origin).host,
       origin: config.origin,
-      ...init.headers,
+      ...Object.fromEntries(new Headers(init.headers)),
     });
 
     return api.fetch(new Request(`${config.origin}${path}`, { ...init, headers }), address);

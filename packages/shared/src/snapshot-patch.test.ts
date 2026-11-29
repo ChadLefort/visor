@@ -38,7 +38,7 @@ describe('splitChanges', () => {
     const [update] = sendAll([first]);
 
     expect(update?.event).toBeUndefined();
-    expect(JSON.parse(update!.data!)).toEqual({ revision: 0, value: first });
+    expect(JSON.parse(update.data!)).toEqual({ revision: 0, value: first });
   });
 
   it('sends nothing when nothing changed', () => {
@@ -238,7 +238,7 @@ it('rebuilds exactly the value sent, whatever changes in between', () => {
   for (const [index, update] of sendAll(values).entries()) {
     if (update.event !== 'patch') rebuilt = JSON.parse(update.data).value;
     else if (update.data && rebuilt) {
-      rebuilt = applyPatch(rebuilt, JSON.parse(update.data!), 'messages');
+      rebuilt = applyPatch(rebuilt, JSON.parse(update.data), 'messages');
     }
 
     expect(rebuilt).toEqual(values[index]);
@@ -327,7 +327,7 @@ it('preserves a streamed reply through edits, settlement and a fresh connection'
     expect(rebuilt).toEqual(values[index]);
   }
 
-  const current = values[3]!;
+  const current = values[3];
   const reconnect = splitChanges(undefined, current, 'messages', current.messages);
 
   expect(reconnect.event).toBeUndefined();

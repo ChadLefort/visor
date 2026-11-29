@@ -6,10 +6,10 @@ import { createPaneChecks } from './check';
 import { MAC, PARTITION } from './link.fixture';
 import { fakePane } from './pane.fixture';
 
-const stops: (() => void)[] = [];
+const stops: (() => Promise<void> | void)[] = [];
 
-afterEach(() => {
-  for (const stop of stops.splice(0)) stop();
+afterEach(async () => {
+  for (const stop of stops.splice(0)) await stop();
 });
 
 const setup = () => {

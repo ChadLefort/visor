@@ -92,7 +92,7 @@ const EntryItem: FC<EntryActions & { entry: MemoryEntry }> = ({ entry, locked, .
   );
 };
 
-export type Editing = string | 'new' | undefined;
+export type Editing = string | undefined;
 
 type FocusTarget = { edit: string } | { first: string } | 'add';
 

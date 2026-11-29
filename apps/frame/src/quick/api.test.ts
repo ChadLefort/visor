@@ -12,8 +12,8 @@ const answer = (...responses: Response[]) => {
   globalThis.fetch = Object.assign(
     async (input: RequestInfo | URL, init?: RequestInit) => {
       sent.push({
-        url: String(input),
-        body: init?.body ? JSON.parse(String(init.body)) : undefined,
+        url: typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+        body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
       });
 
       return responses.shift() ?? Response.json({ ok: true });

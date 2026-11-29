@@ -37,12 +37,14 @@ export const classifyNavigation = (
 };
 
 // Native rules are evaluated before navigation; will-navigate is only a notification.
+const navigationRuleList = (origin: string, instances: readonly string[] = []) => [
+  '^*',
+  `${ownedOrigin(`${origin}/`)}/*`,
+  ...instances.flatMap((url) => (url === origin ? [] : [`${url}/*`])),
+];
+
 export const nativeNavigationRules = (origin: string, instances: readonly string[] = []) =>
-  JSON.stringify([
-    '^*',
-    `${ownedOrigin(`${origin}/`)}/*`,
-    ...instances.flatMap((url) => (url === origin ? [] : [`${url}/*`])),
-  ]);
+  JSON.stringify(navigationRuleList(origin, instances));
 
 export const launchNavigationRules = (origin: string, instances: readonly string[] = []) =>
-  JSON.stringify([...JSON.parse(nativeNavigationRules(origin, instances)), 'about:blank']);
+  JSON.stringify([...navigationRuleList(origin, instances), 'about:blank']);

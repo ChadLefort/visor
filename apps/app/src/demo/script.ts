@@ -727,7 +727,7 @@ const followUpReply = (stage: string, last: Message, since: Message[]) => {
 
 const stageReply = (scenarios: Scenario[], messages: Message[], start: number) => {
   const last = messages.at(-1);
-  const stage = (start >= 0 && stageIn(messages[start] as Message)) || 'research';
+  const stage = (start >= 0 && stageIn(messages[start])) || 'research';
   const key = /\bTEST-\d+\b/.exec(messages.map(textOf).join('\n'))?.[0] ?? '';
   const scenario = scenarios.find((item) => item.key === key);
   const since = messages.slice(start + 1);

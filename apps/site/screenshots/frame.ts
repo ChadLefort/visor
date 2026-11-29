@@ -35,8 +35,13 @@ type FrameShotData = {
   albums: FrameAlbum[];
 };
 
-const parseShotData = (raw: Record<string, unknown>): FrameShotData => {
-  const { sections, settings, catalog, albums } = raw;
+const parseShotData = (raw: unknown): FrameShotData => {
+  if (typeof raw !== 'object' || raw === null) {
+    throw new Error("The frame's shot data must be an object.");
+  }
+
+  const record: Record<string, unknown> = Object.fromEntries(Object.entries(raw));
+  const { sections, settings, catalog, albums } = record;
 
   if (typeof sections !== 'object' || sections === null || !Array.isArray(albums)) {
     throw new Error("The frame's shot data has no sections or albums.");
@@ -117,7 +122,7 @@ export const startFrameShots = async (now: string): Promise<FrameShots> => {
 
   try {
     const [, url = ''] = await readLine(child.stdout, /Frame shots: (\S+)/);
-    const raw: Record<string, unknown> = await Bun.file(file).json();
+    const raw: unknown = await Bun.file(file).json();
     const data = parseShotData(raw);
 
     return { origin: new URL(url).origin, url, data, stop };

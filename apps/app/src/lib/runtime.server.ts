@@ -417,7 +417,7 @@ const startRuntime = async (
     app = opened;
     signal.throwIfAborted();
     api = timeStartup('api', () => createApiHandler(opened, config, auth));
-    app.harness.closed.then((result) => {
+    void app.harness.closed.then((result) => {
       if (result.kind === 'failed') {
         logger.fatal('Visor storage failed. Stopping the server; restart to recover.');
         process.exitCode = 1;

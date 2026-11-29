@@ -68,7 +68,10 @@ const searches: string[] = [];
 const completed: string[] = [];
 
 const fixtureFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-  const url = new URL(String(input), location.origin);
+  const url = new URL(
+    typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+    location.origin,
+  );
 
   if (url.pathname === '/api/code/search') {
     searches.push(url.search);
@@ -103,14 +106,14 @@ const fixtureFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   }
 
   if (url.pathname === '/api/chats') {
-    document.body.dataset.sent = String(init?.body);
+    document.body.dataset.sent = typeof init?.body === 'string' ? init.body : '';
     document.body.dataset.sends = String(Number(document.body.dataset.sends ?? 0) + 1);
 
     return Response.json(ticket);
   }
 
   if (url.pathname.endsWith('/messages')) {
-    document.body.dataset.sent = String(init?.body);
+    document.body.dataset.sent = typeof init?.body === 'string' ? init.body : '';
     document.body.dataset.sends = String(Number(document.body.dataset.sends ?? 0) + 1);
 
     return Response.json({ ok: true });

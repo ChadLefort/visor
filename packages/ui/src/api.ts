@@ -52,7 +52,7 @@ export const request = async <T>(
     credentials: 'same-origin',
     headers: {
       ...(cached ? { 'If-None-Match': cached.etag } : {}),
-      ...options?.headers,
+      ...Object.fromEntries(new Headers(options?.headers)),
       ...(options?.body ? { 'Content-Type': 'application/json' } : {}),
     },
   });
@@ -102,7 +102,13 @@ export const call = async <T extends ClientResponse<unknown>>(pending: Promise<T
   return parseResponse(response).catch((error: unknown) => {
     if (!(error instanceof DetailedError)) throw error;
 
-    throw apiErrorFrom(error.statusCode ?? 0, error.detail?.data);
+    const statusCode: unknown = error.statusCode;
+    const detail: unknown = error.detail;
+
+    const data =
+      typeof detail === 'object' && detail !== null && 'data' in detail ? detail.data : undefined;
+
+    throw apiErrorFrom(typeof statusCode === 'number' ? statusCode : 0, data);
   });
 };
 

@@ -22,7 +22,8 @@ const server = () => {
   const asked: string[] = [];
 
   spyOn(globalThis, 'fetch').mockImplementation((async (input: RequestInfo | URL) => {
-    const { pathname } = new URL(String(input), 'http://localhost');
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const { pathname } = new URL(url, 'http://localhost');
 
     asked.push(pathname);
 

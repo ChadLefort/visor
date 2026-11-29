@@ -149,7 +149,12 @@ const mapOidcProfile =
 
     if (email) return {};
 
-    const subject = String(profile.sub ?? profile.id ?? 'owner');
+    const rawSubject = profile.sub ?? profile.id;
+
+    const subject =
+      typeof rawSubject === 'string' || typeof rawSubject === 'number'
+        ? String(rawSubject)
+        : 'owner';
 
     return {
       email: `${subject}${SYNTHETIC_EMAIL_SUFFIX}`,
@@ -214,7 +219,9 @@ const serializedDrizzleAdapter = (
 
         if (typeof value !== 'function') return value;
 
-        return (...args: unknown[]) => runDb(() => value.apply(target, args));
+        const fn = value as (this: unknown, ...args: unknown[]) => unknown;
+
+        return (...args: unknown[]) => runDb(() => fn.apply(target, args));
       },
     });
 };

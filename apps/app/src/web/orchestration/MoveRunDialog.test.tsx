@@ -93,7 +93,7 @@ it('lists where a run can go, and keeps a refusal in the dialog', async () => {
   ]);
   expect(targets.map((radio) => radio.hasAttribute('disabled'))).toEqual([false, false, true]);
 
-  await user.click(targets[0]!);
+  await user.click(targets[0]);
   await user.click(within(dialog).getByRole('button', { name: 'Move' }));
 
   expect((await within(dialog).findByRole('alert')).textContent).toContain(

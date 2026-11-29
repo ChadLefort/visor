@@ -97,7 +97,9 @@ export const createFastMode = () => {
     models: (models: Models): Models =>
       new Proxy(models, {
         get: (target, property) =>
-          property === 'streamSimple' ? streamSimple(target) : Reflect.get(target, property),
+          property === 'streamSimple'
+            ? streamSimple(target)
+            : (Reflect.get(target, property) as unknown),
       }),
   };
 };
