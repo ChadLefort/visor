@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 
 import { getUpgradeCommand } from '@visor/cli-shared/managed/plan';
 import { runCapture } from '@visor/cli-shared/utils/shell';
+import { JsonObjectSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 export type InstalledPackage = {
   name: string;
@@ -11,7 +13,7 @@ export type InstalledPackage = {
 };
 
 export type OutdatedInfo = {
-  current: string;
+  current?: string;
   wanted: string;
   latest: string;
 };
@@ -31,28 +33,30 @@ export type GitHubRelease = {
   url: string;
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+const DependenciesSchema = z.catch(z.record(z.string(), z.unknown()), {});
+
+const PackageDependenciesSchema = z.catch(
+  z.object({ dependencies: DependenciesSchema, devDependencies: DependenciesSchema }),
+  { dependencies: {}, devDependencies: {} },
+);
+
+const VersionSchema = z.string();
 
 export const getInstalledPackages = (cwd = '.'): InstalledPackage[] => {
   const pkgPath = join(cwd, 'package.json');
   const raw = readFileSync(pkgPath, 'utf8');
-  const parsed: unknown = JSON.parse(raw);
-  const pkg = isRecord(parsed) ? parsed : {};
+  const pkg = z.parse(PackageDependenciesSchema, JSON.parse(raw));
   const results: InstalledPackage[] = [];
 
-  if (isRecord(pkg.dependencies)) {
-    for (const [name, version] of Object.entries(pkg.dependencies)) {
-      if (typeof version === 'string') {
-        results.push({ name, current: version.replace(/^[\^~]/, ''), type: 'dep' });
-      }
-    }
-  }
+  for (const [type, dependencies] of [
+    ['dep', pkg.dependencies],
+    ['devDep', pkg.devDependencies],
+  ] as const) {
+    for (const [name, value] of Object.entries(dependencies)) {
+      const version = z.safeParse(VersionSchema, value);
 
-  if (isRecord(pkg.devDependencies)) {
-    for (const [name, version] of Object.entries(pkg.devDependencies)) {
-      if (typeof version === 'string') {
-        results.push({ name, current: version.replace(/^[\^~]/, ''), type: 'devDep' });
+      if (version.success) {
+        results.push({ name, current: version.data.replace(/^[\^~]/, ''), type });
       }
     }
   }
@@ -60,26 +64,40 @@ export const getInstalledPackages = (cwd = '.'): InstalledPackage[] => {
   return results.sort((a, b) => a.name.localeCompare(b.name));
 };
 
+const OutdatedEntrySchema = z.object({
+  current: z.optional(z.string()),
+  wanted: z.string(),
+  latest: z.string(),
+  dependent: z.optional(z.string()),
+});
+
+const OutdatedValueSchema = z.union([OutdatedEntrySchema, z.array(OutdatedEntrySchema)]);
+
 export const getOutdatedPackages = async (cwd = '.'): Promise<Record<string, OutdatedInfo>> => {
   const result = await runCapture('npm', ['outdated', '--json'], { cwd });
 
   if (!result.stdout.trim()) return {};
 
   try {
-    const parsed: unknown = JSON.parse(result.stdout);
+    const parsed = z.safeParse(JsonObjectSchema, JSON.parse(result.stdout));
 
-    if (!isRecord(parsed)) return {};
+    if (!parsed.success) return {};
 
+    // oxlint-disable-next-line visor/comments
+    // A workspaces root lists one entry per dependent and names its own after its folder.
+    const dependent = basename(resolve(cwd));
     const outdated: Record<string, OutdatedInfo> = {};
 
-    for (const [name, value] of Object.entries(parsed)) {
-      if (
-        isRecord(value) &&
-        typeof value.current === 'string' &&
-        typeof value.wanted === 'string' &&
-        typeof value.latest === 'string'
-      ) {
-        outdated[name] = { current: value.current, wanted: value.wanted, latest: value.latest };
+    for (const [name, value] of Object.entries(parsed.data)) {
+      const entry = z.safeParse(OutdatedValueSchema, value);
+
+      if (!entry.success) continue;
+
+      const entries = [entry.data].flat();
+      const picked = entries.find((item) => item.dependent === dependent) ?? entries[0];
+
+      if (picked) {
+        outdated[name] = { current: picked.current, wanted: picked.wanted, latest: picked.latest };
       }
     }
 
@@ -128,6 +146,8 @@ const semverBumpType = (current: SemVer, target: SemVer): string => {
   return 'patch';
 };
 
+const VersionsSchema = z.union([VersionSchema, z.array(z.catch(VersionSchema, ''))]);
+
 export const getNewerVersions = async (
   packageName: string,
   currentVersion: string,
@@ -137,9 +157,8 @@ export const getNewerVersions = async (
   if (!result.stdout.trim()) return [];
 
   try {
-    const parsed: unknown = JSON.parse(result.stdout);
-    const rawVersions = Array.isArray(parsed) ? parsed : [parsed];
-    const allVersions = rawVersions.filter((value): value is string => typeof value === 'string');
+    const versions = z.safeParse(VersionsSchema, JSON.parse(result.stdout));
+    const allVersions = versions.success ? [versions.data].flat() : [];
     const current = parseSemver(currentVersion);
 
     if (!current) return [];
@@ -164,6 +183,14 @@ export const getVersionBumpLabel = (currentVersion: string, targetVersion: strin
   return semverBumpType(current, target);
 };
 
+const PackageViewSchema = z.object({
+  repository: z.catch(
+    z.optional(z.union([z.string(), z.object({ url: z.optional(z.string()) })])),
+    undefined,
+  ),
+  homepage: z.catch(z.optional(z.string()), undefined),
+});
+
 export const getPackageMetadata = async (name: string): Promise<PackageMetadata> => {
   const result = await runCapture('npm', ['view', name, '--json']);
   const npmUrl = `https://npmx.dev/package/${name}`;
@@ -171,17 +198,12 @@ export const getPackageMetadata = async (name: string): Promise<PackageMetadata>
   if (!result.stdout.trim()) return { npmUrl };
 
   try {
-    const data: unknown = JSON.parse(result.stdout);
+    const parsed = z.safeParse(PackageViewSchema, JSON.parse(result.stdout));
 
-    if (!isRecord(data)) return { npmUrl };
+    if (!parsed.success) return { npmUrl };
 
-    let repoUrl: string | undefined;
-
-    if (typeof data.repository === 'string') {
-      repoUrl = data.repository;
-    } else if (isRecord(data.repository) && typeof data.repository.url === 'string') {
-      repoUrl = data.repository.url;
-    }
+    const { repository, homepage } = parsed.data;
+    const repoUrl = typeof repository === 'string' ? repository : repository?.url;
 
     const githubRepo = repoUrl ? parseGitHubRepo(repoUrl) : undefined;
 
@@ -196,7 +218,7 @@ export const getPackageMetadata = async (name: string): Promise<PackageMetadata>
       npmUrl,
       repositoryUrl,
       githubRepo,
-      homepage: typeof data.homepage === 'string' ? data.homepage : undefined,
+      homepage,
     };
   } catch {
     return { npmUrl };

@@ -1,14 +1,18 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import {
-  ansiLink,
-  getInstalledPackages,
-  parseSemver,
-  stripMarkdown,
-} from '@visor/cli-shared/features/packages/api';
+const capture = mock(async (_command: string, _args: string[], _options?: { cwd: string }) => ({
+  exitCode: 1,
+  stdout: '',
+  stderr: '',
+}));
+
+await mock.module('@visor/cli-shared/utils/shell', () => ({ runCapture: capture }));
+
+const { ansiLink, getInstalledPackages, getOutdatedPackages, parseSemver, stripMarkdown } =
+  await import('@visor/cli-shared/features/packages/api');
 
 describe('getInstalledPackages', () => {
   let tempDir: string;
@@ -89,6 +93,78 @@ describe('getInstalledPackages', () => {
     const result = getInstalledPackages(tempDir);
 
     expect(result).toEqual([]);
+  });
+});
+
+describe('getOutdatedPackages', () => {
+  let tempDir: string;
+
+  beforeEach(() => {
+    tempDir = mkdtempSync(join(tmpdir(), 'visor-outdated-'));
+  });
+
+  afterEach(() => {
+    capture.mockReset();
+    rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  const outdatedIn = async (folder: string, output: unknown) => {
+    const cwd = join(tempDir, folder);
+
+    mkdirSync(cwd);
+    capture.mockResolvedValue({ exitCode: 1, stdout: JSON.stringify(output), stderr: '' });
+
+    return getOutdatedPackages(cwd);
+  };
+
+  it('keeps a declared package that is not installed yet', async () => {
+    const outdated = await outdatedIn('missing', {
+      'is-number': { wanted: '6.0.0', latest: '7.0.0', dependent: 'missing' },
+    });
+
+    expect(outdated).toEqual({ 'is-number': { wanted: '6.0.0', latest: '7.0.0' } });
+  });
+
+  it("takes a workspaces root's own entry when several workspaces use the package", async () => {
+    const entry = (current: string, dependent: string, location: string) => ({
+      current,
+      wanted: current,
+      latest: '7.0.0',
+      dependent,
+      location: `/work/ws/${location}node_modules/is-number`,
+    });
+
+    const outdated = await outdatedIn('ws', {
+      'is-number': [
+        entry('6.0.0', 'a', 'packages/a/'),
+        entry('4.0.0', 'b', 'packages/b/'),
+        entry('5.0.0', 'ws', ''),
+      ],
+    });
+
+    expect(outdated).toEqual({
+      'is-number': { current: '5.0.0', wanted: '5.0.0', latest: '7.0.0' },
+    });
+  });
+
+  it('takes the first entry when none belongs to the folder', async () => {
+    const outdated = await outdatedIn('elsewhere', {
+      'is-number': [
+        { current: '6.0.0', wanted: '6.0.0', latest: '7.0.0', dependent: 'a' },
+        { current: '4.0.0', wanted: '4.0.0', latest: '7.0.0', dependent: 'b' },
+      ],
+    });
+
+    expect(outdated['is-number']?.current).toBe('6.0.0');
+  });
+
+  it('skips an entry it cannot read and keeps the rest', async () => {
+    const outdated = await outdatedIn('project', {
+      broken: { current: '1.0.0' },
+      'is-number': { current: '6.0.0', wanted: '6.0.0', latest: '7.0.0', dependent: 'project' },
+    });
+
+    expect(Object.keys(outdated)).toEqual(['is-number']);
   });
 });
 
