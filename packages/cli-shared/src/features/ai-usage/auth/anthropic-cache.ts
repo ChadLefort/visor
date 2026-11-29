@@ -94,9 +94,3 @@ export const recordAnthropicRateLimit = (
 
   return blockedUntil;
 };
-
-export const formatCacheAge = (fetchedAt: number): string => {
-  const minutes = Math.max(1, Math.round((Date.now() - fetchedAt) / 60_000));
-
-  return minutes === 1 ? '1 min ago' : `${minutes} min ago`;
-};

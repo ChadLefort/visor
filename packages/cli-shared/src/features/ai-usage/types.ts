@@ -43,6 +43,8 @@ export type ProviderResult = {
   signInRequired?: boolean;
   /** Why a read failed for now, so the last good one shows as out of date. */
   errorReason?: ProviderUsageErrorReason;
+  /** Set when a re-check failed: when the limits kept from the last good read were read. */
+  staleObservedAt?: string;
   /** Which account it is, like its email, when the provider says. */
   accountName?: string;
 };

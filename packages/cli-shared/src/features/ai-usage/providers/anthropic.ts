@@ -14,7 +14,6 @@ import {
 } from '../auth/anthropic';
 import {
   type AnthropicUsageSlot,
-  formatCacheAge,
   isAnthropicUsageFresh,
   readAnthropicUsageCache,
   recordAnthropicRateLimit,
@@ -475,7 +474,7 @@ const fromCache = (slot: AnthropicUsageSlot, problem: string): ProviderResult | 
   const { last } = readAnthropicUsageCache(slot);
 
   return last
-    ? { ...last.result, detail: `Cached ${formatCacheAge(last.fetchedAt)} · ${problem}` }
+    ? { ...last.result, staleObservedAt: new Date(last.fetchedAt).toISOString(), detail: problem }
     : null;
 };
 

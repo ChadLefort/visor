@@ -73,7 +73,6 @@
   display: none;
 }
 .usage-card.limits-dialog {
-  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-2) var(--space-3);
   padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--border-subtle);
@@ -81,24 +80,10 @@
 .usage-card:last-child {
   border-bottom: 0;
 }
-.usage-card > * {
-  grid-column: 1 / -1;
-}
 .usage-card > :is(h2, .react-aria-Heading) {
-  grid-column: 1;
-  grid-row: 1;
   margin: 0;
   font-size: var(--text-md);
   font-weight: 500;
-}
-.usage-card > .limits-updated {
-  grid-column: 2;
-  grid-row: 1;
-  align-self: center;
-  padding-top: 0;
-  border-top: 0;
-  color: var(--dim);
-  font: var(--text-xs) var(--mono);
 }
 .usage-card .limits-window-name {
   color: var(--muted);

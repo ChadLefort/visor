@@ -46,7 +46,6 @@ await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic-cache', ()
   recordAnthropicSuccess: auth.recordAnthropicSuccess,
   recordAnthropicRateLimit: auth.recordAnthropicRateLimit,
   isAnthropicUsageFresh: mock(),
-  formatCacheAge: mock(),
 }));
 
 const { Readable } = await import('node:stream');

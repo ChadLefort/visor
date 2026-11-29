@@ -7,7 +7,7 @@ import {
   usageAccountLabel,
   usageWindowKind,
 } from '@visor/shared/models/provider-usage';
-import { bankedLabel, windowLabel } from '@visor/shared/models/usage-labels';
+import { bankedLabel, usageStaleLabel, windowLabel } from '@visor/shared/models/usage-labels';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { Button } from '@visor/ui/controls';
 import { CalendarDays, ChevronDown, Clock, Coins, Gauge } from 'lucide-react';
@@ -16,7 +16,7 @@ import { Dialog, DialogTrigger, Heading, Meter, Popover } from 'react-aria-compo
 
 import { useNow } from '~/web/shared/useNow';
 
-import { formatPercent, limitReset, usageUpdatedLabel } from './account-limit-format';
+import { formatPercent, limitReset } from './account-limit-format';
 import { usageColor } from './color';
 import { limitsLabel } from './format';
 import '../assets/account-limits.css';
@@ -104,15 +104,18 @@ const REASONS: Record<ProviderUsageErrorReason, string> = {
   'provider-error': 'the provider answered with an error',
 };
 
-const staleText = (reason?: ProviderUsageErrorReason) =>
-  reason ? `Usage may be out of date: ${REASONS[reason]}.` : 'Usage may be out of date.';
+const staleText = (
+  observedAt: string | null | undefined,
+  now: number,
+  reason?: ProviderUsageErrorReason,
+) => `${usageStaleLabel(observedAt, now)}${reason ? `: ${REASONS[reason]}` : ''}.`;
 
-type AccountLimitProps = { account: ProviderUsageShownAccount; globalStale: boolean };
+type AccountLimitProps = { account: ProviderUsageShownAccount; globalStale: boolean; now: number };
 
-const AccountLimit: React.FC<AccountLimitProps> = ({ account, globalStale }) => (
+const AccountLimit: React.FC<AccountLimitProps> = ({ account, globalStale, now }) => (
   <section className="limits-account" aria-label="Usage windows">
     {account.stale && !globalStale && (
-      <p className="limits-stale">{staleText(account.errorReason)}</p>
+      <p className="limits-stale">{staleText(account.observedAt, now, account.errorReason)}</p>
     )}
     {account.errorCode === 'SIGN_IN_REQUIRED' && (
       <p className="runtime-feedback-error">Sign in again to read this account’s usage.</p>
@@ -139,9 +142,9 @@ const AccountLimit: React.FC<AccountLimitProps> = ({ account, globalStale }) => 
   </section>
 );
 
-type UsageNoticesProps = { usage?: ProviderUsageSnapshot; stale?: boolean };
+type UsageNoticesProps = { usage?: ProviderUsageSnapshot; stale?: boolean; now: number };
 
-const UsageNotices: React.FC<UsageNoticesProps> = ({ usage, stale }) => (
+const UsageNotices: React.FC<UsageNoticesProps> = ({ usage, stale, now }) => (
   <>
     {!usage && <p className="limits-state">Account usage is unavailable.</p>}
     {usage?.state === 'unavailable' && (
@@ -163,7 +166,7 @@ const UsageNotices: React.FC<UsageNoticesProps> = ({ usage, stale }) => (
     )}
     {stale && (
       <p className="limits-stale" role="status">
-        {staleText(usage?.account?.errorReason)}
+        {staleText(usage?.observedAt, now, usage?.account?.errorReason)}
       </p>
     )}
   </>
@@ -188,13 +191,14 @@ export const AccountLimitsContent: React.FC<AccountLimitsContentProps> = ({ usag
           <span className="limits-account-name">{usage.account.accountName}</span>
         )}
       </Heading>
-      <UsageNotices usage={usage} stale={stale} />
+      <UsageNotices usage={usage} stale={stale} now={now} />
 
       {usage?.account && (
-        <AccountLimit account={usage.account} globalStale={Boolean(stale) || refreshing} />
-      )}
-      {usage?.observedAt && (
-        <p className="limits-updated">{usageUpdatedLabel(usage.observedAt, now)}</p>
+        <AccountLimit
+          account={usage.account}
+          globalStale={Boolean(stale) || refreshing}
+          now={now}
+        />
       )}
     </>
   );

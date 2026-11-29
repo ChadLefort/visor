@@ -1,5 +1,5 @@
 import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
-import { bankedLabel, limitResetText } from '@visor/shared/models/usage-labels';
+import { bankedLabel, limitResetText, usageStaleLabel } from '@visor/shared/models/usage-labels';
 
 // Codex reports separate windows for its extra models, which only show on request.
 const isCodexModelLimit = (result: ProviderResult, limit: UsageLimit) =>
@@ -22,21 +22,29 @@ type UsageNote = {
   text: string;
 };
 
-export const usageNote = (result: ProviderResult): UsageNote | undefined => {
+const usageNote = (result: ProviderResult): UsageNote | undefined => {
   const detail = result.status === 'success' ? result.detail : undefined;
   const banked = result.status === 'success' ? result.banked : undefined;
 
   if (banked) return { stale: false, text: bankedLabel(banked) };
-
-  // A cached reading, kept while the provider is rate limited or unreachable.
-  if (detail?.startsWith('Cached '))
-    return { stale: true, text: `Usage may be out of date · ${detail}` };
 
   return detail &&
     result.limits.length > 0 &&
     !result.limits.some((limit) => limit.label === detail)
     ? { stale: false, text: detail }
     : undefined;
+};
+
+/** The lines under a provider's windows: that its limits are stale, then any other note. */
+export const usageNotes = (result: ProviderResult, now = Date.now()): UsageNote[] => {
+  const note = usageNote(result);
+
+  const stale =
+    result.staleObservedAt === undefined
+      ? []
+      : [{ stale: true, text: usageStaleLabel(result.staleObservedAt, now) }];
+
+  return note ? [...stale, note] : stale;
 };
 
 /** A provider's highest reading among the windows shown, which runs out first; -1 without one. */

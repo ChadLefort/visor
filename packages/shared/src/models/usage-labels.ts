@@ -1,3 +1,4 @@
+import { isIsoInstant } from '../wire';
 import type { ProviderUsageBanked, ProviderUsageLimitKind } from './provider-usage';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -43,4 +44,28 @@ export const bankedLabel = ({ count, expiresLabel }: ProviderUsageBanked) => {
   const expires = usageResetDate(expiresLabel);
 
   return `↻ ${count} banked ${count === 1 ? 'reset' : 'resets'}${expires ? ` · expires ${expires}` : ''}`;
+};
+
+const ageText = (minutes: number) => {
+  if (minutes < 60) return `${minutes} min ago`;
+
+  const hours = Math.floor(minutes / 60);
+
+  if (hours < 24) return `${hours} hr ago`;
+
+  const days = Math.floor(hours / 24);
+
+  return days === 1 ? '1 day ago' : `${days} days ago`;
+};
+
+/** What a stale reading says: that a re-check failed, and how old the limits shown are when known. */
+export const usageStaleLabel = (observedAt: string | null | undefined, now = Date.now()) => {
+  const observed = observedAt && isIsoInstant(observedAt) ? Date.parse(observedAt) : Number.NaN;
+
+  if (!Number.isFinite(observed) || !Number.isFinite(now))
+    return 'Couldn’t refresh, showing older limits';
+
+  const minutes = Math.max(1, Math.floor((now - observed) / 60_000));
+
+  return `Couldn’t refresh, showing limits from ${ageText(minutes)}`;
 };

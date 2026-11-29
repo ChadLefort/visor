@@ -124,9 +124,6 @@ const UsageCardSkeleton = ({ index, windows, banked, height }: UsageCardSkeleton
         </p>
       )}
     </section>
-    <p className="limits-updated">
-      <Bone width={110} />
-    </p>
   </li>
 );
 

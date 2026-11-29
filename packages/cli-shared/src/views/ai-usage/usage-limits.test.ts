@@ -6,7 +6,7 @@ import {
   getVisibleUsageLimits,
   hasHiddenUsageLimits,
   resetLabel,
-  usageNote,
+  usageNotes,
   usagePeak,
 } from '@visor/cli-shared/views/ai-usage/usage-limits';
 import { windowLabel } from '@visor/shared/models/usage-labels';
@@ -65,7 +65,7 @@ describe('AI usage limit visibility', () => {
 
     expect(getVisibleUsageLimits(result, false)).toEqual(result.limits);
     expect(windowLabel('Fable Weekly limit')).toBe('Fable Weekly');
-    expect(usageNote(result)).toBeUndefined();
+    expect(usageNotes(result)).toEqual([]);
   });
 });
 
@@ -90,26 +90,36 @@ describe('AI usage labels', () => {
     expect(resetLabel(limit('Weekly limit', 40, 'soon'))).toBe('');
   });
 
-  it('notes banked resets and readings kept from cache', () => {
+  it('notes banked resets, and limits kept after a failed re-check with how old they are', () => {
     const withDetail = (detail: string): ProviderResult => ({
       ...createResult('openai-codex'),
       detail,
     });
 
+    const banked = {
+      ...createResult('openai-codex'),
+      banked: { count: 1, expiresLabel: '12-01 4:48 PM' },
+    };
+
+    const now = Date.parse('2026-11-24T12:05:00.000Z');
+
+    expect(usageNotes(banked)).toEqual([
+      { stale: false, text: '↻ 1 banked reset · expires Dec 1, 4:48 PM' },
+    ]);
+    expect(usageNotes({ ...banked, staleObservedAt: '2026-11-24T12:00:00.000Z' }, now)).toEqual([
+      { stale: true, text: 'Couldn’t refresh, showing limits from 5 min ago' },
+      { stale: false, text: '↻ 1 banked reset · expires Dec 1, 4:48 PM' },
+    ]);
     expect(
-      usageNote({
-        ...createResult('openai-codex'),
-        banked: { count: 1, expiresLabel: '12-01 4:48 PM' },
-      }),
-    ).toEqual({
-      stale: false,
-      text: '↻ 1 banked reset · expires Dec 1, 4:48 PM',
-    });
-    expect(usageNote(withDetail('Cached 5m ago · Anthropic rate limited'))).toEqual({
-      stale: true,
-      text: 'Usage may be out of date · Cached 5m ago · Anthropic rate limited',
-    });
-    expect(usageNote(withDetail('Weekly limit'))).toBeUndefined();
+      usageNotes(
+        { ...withDetail('Anthropic rate limited'), staleObservedAt: '2026-11-24T12:00:00.000Z' },
+        now,
+      ),
+    ).toEqual([
+      { stale: true, text: 'Couldn’t refresh, showing limits from 5 min ago' },
+      { stale: false, text: 'Anthropic rate limited' },
+    ]);
+    expect(usageNotes(withDetail('Weekly limit'))).toEqual([]);
   });
 
   it('ranks providers and windows by what runs out first', () => {

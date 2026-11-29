@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { expect, it } from 'bun:test';
+import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
 import { render } from '@testing-library/react';
 import {
@@ -9,6 +9,8 @@ import {
 } from '@visor/shared/models/provider-usage';
 import { Dialog } from 'react-aria-components';
 import { renderToStaticMarkup } from 'react-dom/server';
+
+import { forgetClocks } from '~/web/shared/useNow';
 
 import { AccountLimits, AccountLimitsContent } from './AccountLimits';
 import { limitsLabel } from './format';
@@ -66,6 +68,17 @@ const unreported: ProviderUsageAccount = {
     },
   ],
 };
+
+// Twelve minutes after the fixture's readings.
+const atTwelveMinutes = () => {
+  setSystemTime(new Date('2026-10-16T12:12:30.000Z'));
+  forgetClocks();
+};
+
+afterEach(() => {
+  setSystemTime();
+  forgetClocks();
+});
 
 const renderContent = (value?: ProviderUsageRead) =>
   render(
@@ -129,7 +142,9 @@ it('renders compact summary fallbacks for missing, unreported and loading usage'
   }
 });
 
-it('shows window meters, readable resets and one update label', () => {
+it('shows window meters, readable resets and one line saying how old stale limits are', () => {
+  atTwelveMinutes();
+
   const html = content({
     ...usage,
     account: { ...account, limits: [...account.limits, ...unreported.limits] },
@@ -145,12 +160,23 @@ it('shows window meters, readable resets and one update label', () => {
     '↻ Oct 24, 9:47 AM',
     '↻ Oct 25, 1:00 PM',
     'Reset time unavailable',
-    'Usage may be out of date',
   ])
     expect(html).toContain(text);
 
   expect(html.match(/role="meter"/g)).toHaveLength(2);
-  expect(html.match(/class="limits-updated"/g)).toHaveLength(1);
+  expect(html.match(/Couldn’t refresh, showing limits from 12 min ago\./g)).toHaveLength(1);
+});
+
+it('shows no time while the readings are fresh, however long ago they were first read', () => {
+  setSystemTime(new Date('2026-10-17T12:00:00.000Z'));
+  forgetClocks();
+
+  const html = content({ ...usage, stale: false, account: { ...account, stale: false } });
+
+  expect(html).toContain('42.5% used');
+  expect(html).not.toContain('ago');
+  expect(html).not.toContain('Updated');
+  expect(html).not.toContain('Couldn’t refresh');
 });
 
 it('says when usage is unavailable for the account', () => {
@@ -231,7 +257,7 @@ it('keeps account stale warnings and actual over-limit percentages visible', () 
     },
   });
 
-  expect(html).toContain('class="limits-stale">Usage may be out of date');
+  expect(html).toContain(`class="limits-stale">Couldn’t refresh, showing limits from`);
   expect(html).toContain('125% used');
   expect(html).toContain('width:100%');
   expect(html).not.toContain('width:125%');
@@ -300,7 +326,7 @@ it('shows unavailable, loading and failed states without implying zero quota', (
 
     expect(html).not.toContain('0%');
     expect(html).not.toContain('0 tokens');
-    expect(html).not.toContain('limits-updated');
+    expect(html).not.toContain('ago');
     expect(limitsLabel(value)).not.toContain('%');
   }
 
@@ -488,17 +514,21 @@ it('lists balances and spend apart from the limits, and says plainly when to sig
   });
 
   expect(expired).toContain('Sign in again');
-  expect(expired).not.toContain('out of date');
+  expect(expired).not.toContain('Couldn’t refresh');
 });
 
 it("says why a reading is old, and names the account it's for", () => {
+  atTwelveMinutes();
+
   const html = content({
     ...usage,
     stale: false,
     account: { ...account, stale: true, errorReason: 'network', accountName: 'work@example.com' },
   });
 
-  expect(html).toContain('Usage may be out of date: the provider couldn’t be reached.');
+  expect(html).toContain(
+    'Couldn’t refresh, showing limits from 12 min ago: the provider couldn’t be reached.',
+  );
   expect(html).toContain('<span class="limits-account-name">work@example.com</span>');
 });
 

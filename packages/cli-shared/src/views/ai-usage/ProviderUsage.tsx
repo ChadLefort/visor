@@ -13,7 +13,7 @@ import { windowLabel } from '@visor/shared/models/usage-labels';
 
 import { ProgressBar } from './ProgressBar';
 import { providerStyle } from './provider-style';
-import { getVisibleUsageLimits, resetLabel, usageNote } from './usage-limits';
+import { getVisibleUsageLimits, resetLabel, usageNotes } from './usage-limits';
 
 // Each row: the window's icon and name, its bar and percent, and when it resets, two apart.
 const GAP = 2;
@@ -104,17 +104,23 @@ type ProviderUsageProps = {
   result: ProviderResult;
   columns: UsageColumns;
   showMore: boolean;
-  /** When it last answered, or that it's reading again. */
-  updated: string;
+  refreshing: boolean;
+  now: number;
 };
 
 /** A provider, as the app's Usage page lists it: its mark and name, then each window most used first. */
-export const ProviderUsage = ({ result, columns, showMore, updated }: ProviderUsageProps) => {
+export const ProviderUsage = ({
+  result,
+  columns,
+  showMore,
+  refreshing,
+  now,
+}: ProviderUsageProps) => {
   const hex = useHex();
 
   const style = providerStyle(result.family);
   const limits = getVisibleUsageLimits(result, showMore).toSorted(mostUsedFirst);
-  const note = usageNote(result);
+  const notes = usageNotes(result, now);
   const readings = result.status === 'success' ? (result.readings ?? []) : [];
 
   return (
@@ -129,12 +135,14 @@ export const ProviderUsage = ({ result, columns, showMore, updated }: ProviderUs
             {result.accountName && <span fg={hex.muted}>{`  ${result.accountName}`}</span>}
           </text>
         </box>
-        <text flexShrink={0} fg={hex.muted}>
-          {updated}
-        </text>
+        {refreshing && (
+          <text flexShrink={0} fg={hex.muted}>
+            Refreshing...
+          </text>
+        )}
       </box>
       <box flexDirection="column" gap={1} paddingLeft={INDENT}>
-        <ProviderState result={result} noted={Boolean(note) || readings.length > 0} />
+        <ProviderState result={result} noted={notes.length > 0 || readings.length > 0} />
         {limits.map((limit) => (
           <box key={limit.label} flexDirection="column">
             <LimitRow limit={limit} columns={columns} />
@@ -153,7 +161,11 @@ export const ProviderUsage = ({ result, columns, showMore, updated }: ProviderUs
             </span>
           </text>
         ))}
-        {note && <text fg={note.stale ? hex.warn : hex.muted}>{note.text}</text>}
+        {notes.map((note) => (
+          <text key={note.text} fg={note.stale ? hex.warn : hex.muted}>
+            {note.text}
+          </text>
+        ))}
       </box>
     </box>
   );

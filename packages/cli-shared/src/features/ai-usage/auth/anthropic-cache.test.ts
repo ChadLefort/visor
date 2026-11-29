@@ -104,7 +104,8 @@ describe('anthropic usage caching', () => {
     const limited = await fetchConfiguredClaudeCodeUsage();
 
     expect(limited).toMatchObject({ status: 'success', limits: cachedSuccess.limits });
-    expect(limited.detail).toMatch(/^Cached 2 min ago · Anthropic rate limited, retrying after /);
+    expect(limited.detail).toMatch(/^Anthropic rate limited, retrying after /);
+    expect(limited.staleObservedAt).toBe(new Date(now - 120_000).toISOString());
 
     now += 30_000;
     await fetchConfiguredClaudeCodeUsage();

@@ -82,7 +82,6 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
       })),
       loading: visor.isFetching,
       progress: new Map(visor.data.map(({ id }) => [id, 'done'] as const)) as ProviderProgress,
-      updatedAt: new Map(visor.data.map(({ id }) => [id, visor.dataUpdatedAt])),
       results: visor.data,
       refresh: () => queryClient.refetchQueries({ queryKey: ['ai-usage'], type: 'active' }),
     };
@@ -93,11 +92,6 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
     return result ? [result] : [];
   });
 
-  // When each provider last answered, for the time beside its name.
-  const updatedAt = new Map(
-    providers.map((provider, index) => [provider.id, queries[index]?.dataUpdatedAt ?? 0]),
-  );
-
   return {
     providers,
     loading:
@@ -105,7 +99,6 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
       signedIn.isPending ||
       queries.some((query) => query.isPending || query.isFetching),
     progress,
-    updatedAt,
     results,
     refresh: () => queryClient.refetchQueries({ queryKey: ['ai-usage'], type: 'active' }),
   };

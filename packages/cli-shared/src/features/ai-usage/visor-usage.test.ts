@@ -84,3 +84,31 @@ test('without a running Visor, or with an answer that is not its usage, the TUI 
   expect(await readVisorUsage(ON, async () => 'Visor backend is not running.')).toBeUndefined();
   expect(await readVisorUsage(ON, answering([{ providerId: 'openai-codex' }]))).toBeUndefined();
 });
+
+test('a stale account keeps when its limits were read, and a fresh one carries no time', async () => {
+  const stale = providerUsageSnapshot({
+    ...snapshot('openai-codex', 'Codex'),
+    stale: true,
+    account: { ...account('Codex'), stale: true, errorReason: 'network' },
+  });
+
+  const [kept, fresh] =
+    (await readVisorUsage(ON, answering([stale, snapshot('antigravity', 'Antigravity')]))) ?? [];
+
+  expect(kept?.staleObservedAt).toBe('2026-11-24T12:00:00.000Z');
+  expect(fresh).not.toHaveProperty('staleObservedAt');
+});
+
+test('an account re-checking right now is not called stale', async () => {
+  const checking = providerUsageSnapshot({
+    ...snapshot('openai-codex', 'Codex'),
+    state: 'loading',
+    stale: true,
+    account: { ...account('Codex'), stale: true },
+  });
+
+  const [result] = (await readVisorUsage(ON, answering([checking]))) ?? [];
+
+  expect(result?.limits).toHaveLength(1);
+  expect(result).not.toHaveProperty('staleObservedAt');
+});

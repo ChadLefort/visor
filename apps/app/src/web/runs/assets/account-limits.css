@@ -55,8 +55,7 @@
   font-weight: 500;
 }
 .limits-meta,
-.limits-state,
-.limits-updated {
+.limits-state {
   color: var(--muted);
 }
 .limits-stale {
@@ -150,11 +149,6 @@
 }
 .limits-readings dd {
   margin: 0;
-}
-.limits-updated {
-  padding-top: 10px;
-  border-top: 1px solid var(--border-subtle);
-  font-size: 13px;
 }
 .runtime-quota {
   min-width: 0;

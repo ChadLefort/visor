@@ -46,21 +46,6 @@ const AiUsageLoading = ({ progress }: Pick<UsageQuery, 'progress'>) => {
   );
 };
 
-// As the app says it beside each provider: how long ago its reading came in.
-const updatedLabel = (at: number, now: number) => {
-  if (!at) return '';
-
-  const seconds = Math.max(0, Math.floor((now - at) / 1000));
-
-  if (seconds < 10) return 'Updated just now';
-
-  if (seconds < 60) return `Updated ${seconds}s ago`;
-
-  if (seconds < 3600) return `Updated ${Math.floor(seconds / 60)}m ago`;
-
-  return `Updated ${Math.floor(seconds / 3600)}h ago`;
-};
-
 const useNow = () => {
   const [now, setNow] = useState(Date.now);
 
@@ -120,12 +105,12 @@ const ProviderDivider = ({ width }: { width: number }) => {
   );
 };
 
-type AiUsageResultsProps = Pick<UsageQuery, 'providers' | 'results' | 'progress' | 'updatedAt'> & {
+type AiUsageResultsProps = Pick<UsageQuery, 'providers' | 'results' | 'progress'> & {
   showMore: boolean;
 };
 
 // Providers without a login stay out of the list, most used first, as on the app's Usage page.
-const UsageList = ({ providers, results, progress, updatedAt, showMore }: AiUsageResultsProps) => {
+const UsageList = ({ providers, results, progress, showMore }: AiUsageResultsProps) => {
   const hex = useHex();
 
   const now = useNow();
@@ -140,9 +125,6 @@ const UsageList = ({ providers, results, progress, updatedAt, showMore }: AiUsag
   const columns = usageColumns(shown, width, showMore);
   const watched = limitToWatch(shown, successLimits);
 
-  const updated = (id: string) =>
-    progress.get(id) === 'fetching' ? 'Refreshing...' : updatedLabel(updatedAt.get(id) ?? 0, now);
-
   return (
     <box flexDirection="column" gap={1}>
       {watched && <LimitToWatch result={watched.account} limit={watched.limit} width={width} />}
@@ -154,7 +136,8 @@ const UsageList = ({ providers, results, progress, updatedAt, showMore }: AiUsag
               result={result}
               columns={columns}
               showMore={showMore}
-              updated={updated(result.id)}
+              refreshing={progress.get(result.id) === 'fetching'}
+              now={now}
             />
           </Fragment>
         ))}
@@ -201,9 +184,7 @@ const AiUsageResults = (props: AiUsageResultsProps) => {
 export const AiUsage = ({ onBack }: AiUsageProps) => {
   const config = useAppConfig();
 
-  const { loading, progress, providers, results, updatedAt, refresh } = useAiUsageQuery(
-    config.ai_usage,
-  );
+  const { loading, progress, providers, results, refresh } = useAiUsageQuery(config.ai_usage);
 
   const [showMore, setShowMore] = useState(false);
 
@@ -217,7 +198,6 @@ export const AiUsage = ({ onBack }: AiUsageProps) => {
       providers={providers}
       results={results}
       progress={progress}
-      updatedAt={updatedAt}
       showMore={showMore}
     />
   );
