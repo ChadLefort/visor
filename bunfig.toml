@@ -165,6 +165,7 @@ ignorePatterns = [
 "typescript/no-unsafe-enum-comparison" = "error"
 "typescript/no-unsafe-member-access" = "error"
 "typescript/no-unsafe-return" = "error"
+"typescript/no-unsafe-type-assertion" = "error"
 "typescript/only-throw-error" = [
   "error",
   { allow = [{ from = "package", name = "Redirect", package = "@tanstack/router-core" }] },
@@ -305,6 +306,7 @@ files = [
 "typescript/no-unsafe-call" = "off"
 "typescript/no-unsafe-member-access" = "off"
 "typescript/no-unsafe-return" = "off"
+"typescript/no-unsafe-type-assertion" = "off"
 "typescript/unbound-method" = "off"
 
 # A test never works out a path from the home folder: run from a folder that doesn't load the test
