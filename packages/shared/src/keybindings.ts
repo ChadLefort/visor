@@ -3,11 +3,6 @@ import * as z from 'zod/mini';
 import { parseVimMappings, type VimMapping } from './code/vim-mappings';
 import { type GoAction, VIEWS } from './views';
 
-/**
- * Where a key works: `typing` keys also work in text fields, so they need ⌘, Ctrl or Alt unless
- * they're a named key like Enter, and can't be sequences. `menu` keys are the Mac app's native
- * menu shortcuts, which need ⌘ or Ctrl with one character.
- */
 type KeyGroupKind = 'typing' | 'plain' | 'menu';
 
 export const KEY_GROUPS = {
@@ -44,9 +39,7 @@ type KeyActionDefinition = {
   group: KeyGroup;
   label: string;
   keys: readonly string[];
-  /** Actions that only work on some pages; keys shared across different pages don't clash. */
   page?: 'code' | 'lists' | 'runs' | 'outside-code' | 'composer' | 'forms';
-  /** A leader key's app shortcut, which it runs as that shortcut's own key would. */
   runs?: ShortcutAction;
   /** What which-key calls the keys this one shares a start with, like Space b for Buffers. */
   chain?: LeaderChain;
@@ -112,11 +105,6 @@ const AREA_ACTIONS = Object.fromEntries(
   ]),
 ) as Record<`leader.go-${(typeof AREAS)[number][0]}`, KeyActionDefinition>;
 
-/**
- * Every key that can be changed, with its default. A key is a chord like `Mod+p` (⌘ on macOS,
- * Ctrl elsewhere), `Ctrl+d` or `G`, or up to four chords in a row like `g g`. A letter with ⌘, Ctrl or
- * Alt is lowercase with Shift spelled out; a plain character carries Shift in itself, like `G`.
- */
 const KEY_ACTIONS = {
   'resize.left': { group: 'resizing', label: 'Move divider left', keys: ['ArrowLeft'] },
   'resize.right': { group: 'resizing', label: 'Move divider right', keys: ['ArrowRight'] },
@@ -242,21 +230,18 @@ const KEY_ACTIONS = {
     page: 'outside-code',
     runs: 'app.terminal',
   },
-  // Toggles a chat's panel on Changes, Code's Git or the Git window's; elsewhere opens Code with Git.
   'leader.diff': {
     group: 'leader',
     label: 'Toggle Git',
     keys: ['Space g g'],
     chain: 'Git',
   },
-  // Shows Git on History, wherever it can show, and goes to its commits.
   'leader.git-history': {
     group: 'leader',
     label: 'Git history',
     keys: ['Space g l'],
     chain: 'Git',
   },
-  // Wherever Git can show, beside Code's splits too: shows it if it's hidden, then goes there.
   'leader.go-git': {
     group: 'leader',
     label: 'Go to Git',
@@ -826,7 +811,6 @@ const OTHER_NAMES: Record<string, string> = {
   ' ': 'Space',
 };
 
-/** How one chord reads: ⌘P or Space on macOS, Ctrl+P elsewhere. */
 export const chordLabel = (chord: Chord, mac: boolean) => {
   const letter = held(chord) ? chord.key.toUpperCase() : chord.key;
 
@@ -851,15 +835,11 @@ export const chordLabel = (chord: Chord, mac: boolean) => {
     .join('+');
 };
 
-/** How a key reads: ⌘P and g g on macOS, Ctrl+P elsewhere. */
 export const keyLabelOf = (text: string, mac: boolean) =>
   parseSequence(text)
     ?.map((chord) => chordLabel(chord, mac))
     .join(' ');
 
-// Keys that move focus, confirm, cancel or delete, and editing's ⌘C, ⌘V, ⌘X, ⌘A and ⌘Z, stay as
-// they are everywhere. Send keeps Enter and taking a suggestion keeps Tab, their own defaults, which
-// only work while there's a message or a suggestion.
 const RESERVED = new Set(['Enter', 'Escape', 'Tab', 'Backspace', 'Delete']);
 const EDITING = new Set(['c', 'v', 'x', 'a', 'z']);
 
@@ -910,8 +890,6 @@ export const bindingProblem = (action: KeyAction, text: string) => {
   if (kind === 'typing') {
     if (chords.length > 1) return 'This one works while typing, so it takes one key, not two.';
 
-    // Send also takes a plain Enter, and a suggestion Tab; anything else needs a held key, or a
-    // function key.
     return first && (held(first) || /^F\d+$/.test(first.key) || ownPlainKey(action, first))
       ? undefined
       : 'This one works while typing, so hold ⌘, Ctrl or Alt with the key.';
@@ -924,10 +902,6 @@ export const bindingProblem = (action: KeyAction, text: string) => {
 const sameKeys = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((key, index) => key === b[index]);
 
-/**
- * The owner's saved keys, checked: known actions only, keys each action can take, no repeats.
- * Keys that match the defaults are dropped, so only changes are kept.
- */
 export const parseKeybindings = (value: unknown): Keybindings | undefined => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
 
@@ -980,12 +954,10 @@ export const KeybindingsSchema = z.pipe(
   }),
 );
 
-/** What Settings saves: every change to the keys at once. */
 export const KeybindingsInputSchema = z.object({ bindings: KeybindingsSchema });
 
 export type KeybindingsInput = z.infer<typeof KeybindingsInputSchema>;
 
-/** Whether Vim mode is on, for every device here. */
 export const VimInputSchema = z.object({ enabled: z.boolean() });
 
 export type VimInput = z.infer<typeof VimInputSchema>;
@@ -996,10 +968,6 @@ export const keysOf = (bindings: Keybindings, action: KeyAction): readonly strin
 const startsWith = (longer: readonly string[], shorter: readonly string[]) =>
   shorter.every((chord, index) => longer[index] === chord);
 
-/**
- * The other actions a key would clash with: ones in the same group that work on the same pages,
- * where one key is the other or starts it.
- */
 export const clashes = (bindings: Keybindings, action: KeyAction, text: string) => {
   const own = definition(action);
   const chords = text.split(' ');
@@ -1019,7 +987,6 @@ export const clashes = (bindings: Keybindings, action: KeyAction, text: string) 
   });
 };
 
-/** A native menu accelerator, like `Command+1` or `Shift+Control+n`. */
 export const menuAccelerator = (text: string) => {
   const chord = parseChord(text);
 

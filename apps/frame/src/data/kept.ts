@@ -1,7 +1,5 @@
 import type { FrameState, FrameStore } from './store';
 
-// What this frame alone keeps across its reloads, the nightly one included, as its quick controls
-// set it. Without storage it lasts until the page reloads.
 const KEYS = {
   paused: 'visor-frame-paused',
   awake: 'visor-frame-awake',
@@ -18,7 +16,6 @@ const read = (key: Kept) => {
   }
 };
 
-/** This frame's pause, Stay awake while its hour lasts, and the night clock it asked for. */
 export const keptState = (now = Date.now()): Pick<FrameState, Kept> => {
   const awake = Number(read('awake'));
 
@@ -29,7 +26,6 @@ export const keptState = (now = Date.now()): Pick<FrameState, Kept> => {
   };
 };
 
-/** Keeps the pause, Stay awake and the night clock in this frame's storage as they change. */
 export const keepState = (store: FrameStore) => {
   for (const key of Object.keys(KEYS) as Kept[])
     store.subscribe(key, () => {

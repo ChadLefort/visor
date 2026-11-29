@@ -9,7 +9,6 @@ const MacPermissionActionSchema = z.discriminatedUnion('action', [
 
 export type MacPermissionAction = z.infer<typeof MacPermissionActionSchema>;
 
-/** What a page asks of macOS's privacy settings, with an id its answer comes back with. */
 export const MacPermissionRequestSchema = z.intersection(
   MacPermissionActionSchema,
   z.object({ id: z.int().check(z.gte(1)) }),

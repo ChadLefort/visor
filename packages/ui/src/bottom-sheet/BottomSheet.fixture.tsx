@@ -12,7 +12,6 @@ import { BottomSheet } from './BottomSheet';
 
 type LateOptionsProps = { options: Promise<string[]> };
 
-// Options the fixture backend sends after the sheet has opened, as a picker's list can arrive.
 const LateOptions = ({ options }: LateOptionsProps) =>
   use(options).map((option) => <p key={option}>{option}</p>);
 

@@ -63,7 +63,6 @@ test("a pull request's checks", async ({ page }) => {
   await capture(page, 'one-dark-pull-checks.png');
 });
 
-// With the demo project's chats open.
 test('Projects', async ({ page }) => {
   await visit(page, '/projects');
   await page.getByRole('button', { name: '3 chats' }).click();

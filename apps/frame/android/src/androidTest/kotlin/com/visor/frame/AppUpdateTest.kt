@@ -18,13 +18,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * Visor's update of the app, against the fake Visor serving test APKs: the frame says its build and
- * signer, downloads what Visor offers, refuses anything that isn't this app signed by this key or
- * isn't exactly the announced file, says on its card what happens and tells Visor each step. The
- * install itself is Android's own screen, which these tests open and cancel; they never install
- * over the app under test. `tools/update-test.sh` installs a real update on the emulator.
- */
+/** Tests never install over the app under test; `tools/update-test.sh` runs a real install on the emulator. */
 @RunWith(AndroidJUnit4::class)
 class AppUpdateTest {
   private var unknownSources: String = "0"
@@ -54,7 +48,6 @@ class AppUpdateTest {
     assertTrue(card(), card()!!.contains(reason))
     waitOff("Visor to hear it failed") { states().lastOrNull() == "failed" }
     assertTrue(reports().last().getString("reason"), reports().last().getString("reason").contains(reason))
-    // Nothing is left in the cache, and the card closes with a tap.
     assertFalse(Installer.folder(InstrumentationRegistry.getInstrumentation().targetContext).listFiles()?.isNotEmpty() == true)
     Device.tapText("Close")
     waitFor("the card to close") { card() == null }
@@ -101,7 +94,6 @@ class AppUpdateTest {
     waitFor("the card to say Unknown sources") { card()?.contains("Turn on Unknown sources") == true }
     waitOff("Visor to hear it's blocked") { states().lastOrNull() == "blocked" }
     assertEquals(listOf("downloading", "downloaded", "blocked"), states())
-    // The card's button opens Android's settings, over the frame.
     Device.tapText("Open Android settings")
     waitFor("Android's settings in front") { Device.activity == null }
     Device.shell("am start -n com.visor.frame/.MainActivity")
@@ -112,7 +104,6 @@ class AppUpdateTest {
   fun asksForOneTapOnAndroidsScreenAndReportsACancel() {
     Device.shell("settings put secure install_non_market_apps 1")
     Fake.update("self", 1, reinstall = true)
-    // Android's install screen covers the frame; the card behind it says what to do.
     waitFor("Android's install screen", timeoutMs = 20_000) { Device.activity == null }
     waitOff("Visor to hear it waits for a tap") { states().lastOrNull() == "waiting" }
     assertEquals(listOf("downloading", "downloaded", "waiting"), states())
@@ -125,7 +116,6 @@ class AppUpdateTest {
   @Test
   fun comesBackByItselfAfterTheAppIsReplaced() {
     val context = InstrumentationRegistry.getInstrumentation().targetContext
-    // What a download a power cut stopped would leave.
     File(Installer.folder(context).apply { mkdirs() }, "frame.apk.part").writeText("half")
     Device.shell("input keyevent KEYCODE_HOME")
     waitFor("the frame to leave the screen") { Device.activity == null }

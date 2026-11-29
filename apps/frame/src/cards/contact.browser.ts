@@ -55,11 +55,9 @@ type Kind = {
   name: string;
   card: Pick<FrameCard, 'kind' | 'entity' | 'controls' | 'system'>;
   idle?: true;
-  /** Entities beside the fixture home's, for a kind it doesn't have. */
   adds?: FrameEntity;
 };
 
-// A robot vacuum with two routines, which the fixture home doesn't have.
 const VACUUM: FrameEntity = {
   id: 'vacuum.scooter',
   kind: 'vacuum',
@@ -75,7 +73,6 @@ const VACUUM: FrameEntity = {
 
 const entity = (name: string, id: string): Kind => ({ name, card: { kind: 'entity', entity: id } });
 
-// The smaller kinds with sheets that the fixture home doesn't have.
 const sheetKind = (name: string, id: string): Kind => ({
   ...entity(name, id),
   adds: fixtureSheetEntities().find((item) => item.id === id),
@@ -120,7 +117,6 @@ const KINDS: readonly Kind[] = [
   { name: 'idle-needs', card: { kind: 'needs' }, idle: true },
 ];
 
-/** The sizes packed onto as few screens as hold them, largest first, below a tab's header. */
 const screensOf = (kind: Kind) => {
   const top = kind.idle ? 0 : 1;
   const left = [...SIZES].sort(([aw, ah], [bw, bh]) => bw * bh - aw * ah);
@@ -144,15 +140,9 @@ const screensOf = (kind: Kind) => {
   return screens;
 };
 
-/** Text that may shorten with an ellipsis: names and titles, never values, times or labels. */
 const NAMES =
   '.tile-name, .row-title, .todo-title, .need-title, .tile-label, .media-title, .routine-name, .day-block, .next-title, .next-then, .sv-name, .sv-os, .sv-meter-label, .sv-busy-name span';
 
-/**
- * What's wrong with each card on screen: an element outside the card's padding box, text or
- * controls over each other, text clipped or cut short other than a name, a tap target under
- * 48 px. A card-wide tap surface (`.tile-tap`) may lie under the card's other controls.
- */
 const problems = (page: Page, selector: string, names: string, sizes: string[]) =>
   page.evaluate(
     ({ selector, names, sizes }) => {
@@ -287,7 +277,6 @@ const problems = (page: Page, selector: string, names: string, sizes: string[]) 
     { selector, names, sizes },
   );
 
-/** Waits until every card on screen has drawn, its lazy code too. */
 const drawn = (page: Page, selector: string, count: number) =>
   expect
     .poll(() =>
@@ -299,7 +288,6 @@ const drawn = (page: Page, selector: string, count: number) =>
     )
     .toBe(count);
 
-/** Each card's picture, side by side with its size, as one sheet. */
 const contactSheet = async (page: Page, shots: { size: string; png: Buffer }[]) => {
   const sheet = await page.context().newPage();
 
@@ -357,7 +345,6 @@ for (const kind of KINDS)
         if (!kind.idle) await page.getByRole('button', { name: 'Show today' }).tap();
       }
 
-      // Cards draw in the layout's order, so each is known by its place.
       const sizes = cards.map(({ id }) => id);
 
       await expect(page.locator(cell)).toHaveCount(cards.length);
@@ -429,14 +416,12 @@ test("lays every small entity card's header out as the light card's", async ({
   await page.getByRole('button', { name: 'Show today' }).tap();
   await expect(page.locator('.grid-cell')).toHaveCount(ids.length);
 
-  // Where the icon box and the name sit in each card, from its top left corner.
   const heads = await page.locator('.grid-cell > *').evaluateAll((cards) =>
     cards.map((card) => {
       const at = card.getBoundingClientRect();
       const icon = card.querySelector('.card-head .tile-icon')?.getBoundingClientRect();
       const name = card.querySelector('.card-head .tile-name')?.getBoundingClientRect();
 
-      // A name with no status (a scene's) centres on the box; the rest sit at its top.
       const alone = card.querySelector('.card-head.is-alone') !== null;
 
       return icon && name
@@ -456,15 +441,11 @@ test("lays every small entity card's header out as the light card's", async ({
 
   expect(light).toBeDefined();
 
-  // The same box and name x on every card; each name at the box's top, or centred on it when
-  // it stands alone.
   for (const head of heads) {
     expect(head?.slice(0, 5)).toEqual(light?.slice(0, 5));
     expect(Math.abs(head?.[5] ?? 99)).toBeLessThanOrEqual(1);
   }
 
-  // Each control row starts where the light's track does, 12 px under the header. The sensors
-  // hold a reading, not a control.
   const rows = await page
     .locator('.grid-cell > *:not(.sensor-card, .reading-card)')
     .evaluateAll((cards) =>

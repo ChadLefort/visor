@@ -6,7 +6,6 @@ import { PullPage } from '~/web/github/PullPage';
 import { pullOptions } from '~/web/github/queries';
 
 export const Route = createFileRoute('/_workspace/github/$owner/$repo/pull/$number')({
-  // `file` and `line` open the diff at a spot, as a chat's links to it do.
   validateSearch: searchSchema({
     tab: param(z.enum(['files', 'checks'])),
     file: param(z.string().check(z.minLength(1), z.maxLength(4096))),

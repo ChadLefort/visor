@@ -31,7 +31,6 @@ public enum TicketStatus: OpenEnum, Sendable, Hashable {
   }
 }
 
-/// A kind of work; an unknown one from a newer server reads as general, so it still lists.
 public enum TicketKind: String, OpenEnum, Sendable {
   case coding, general, chat
 
@@ -55,7 +54,6 @@ public struct TicketStage: Decodable, Sendable, Hashable, Identifiable {
 }
 
 public struct StageResult: Decodable, Sendable, Hashable {
-  /// The part a return that starts the next one just finished.
   public struct Part: Decodable, Sendable, Hashable {
     public let pullRequest: PullRequest?
   }
@@ -81,14 +79,12 @@ public struct LinkedTicket: Decodable, Sendable, Hashable {
   public let summary: String?
 }
 
-/// A page or container linked to the work.
 public struct ItemLink: Decodable, Sendable, Hashable {
   /// url or container.
   public let kind: String
   public let target: String
   public let title: String?
 
-  /// The page to open, when it's a page rather than a container.
   public var url: URL? { kind == "url" ? URL(string: target) : nil }
 }
 
@@ -109,14 +105,12 @@ public struct RemoteWaiting: Decodable, Sendable, Hashable {
   public let kind: String
 }
 
-/// Where a ticket lives outside Visor, `TicketExternalLinksSchema`: Jira, GitHub and its repository.
 public struct TicketLinks: Decodable, Sendable, Hashable {
   public struct Link: Decodable, Sendable, Hashable {
     public let state: String
     public let url: String?
     public let reason: String?
 
-    /// The address, when it's there to open.
     public var available: URL? { state == "available" ? url.flatMap(URL.init(string:)) : nil }
   }
 
@@ -126,7 +120,6 @@ public struct TicketLinks: Decodable, Sendable, Hashable {
   public let linkedJira: [String: Link]?
 }
 
-/// A chat, ticket or local task, as lists and the conversation show it.
 public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public let key: String
   public let source: String
@@ -154,9 +147,7 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public let pullRequest: PullRequest?
   public let pullRequests: [PullRequest]?
   public let linkedTicket: LinkedTicket?
-  /// Other Jira tickets the chat is linked to, after its primary one.
   public let linkedTickets: [LinkedTicket]?
-  /// Pages and containers linked to the work.
   public let links: [ItemLink]?
   public let origin: String?
   public let provider: String?
@@ -182,14 +173,12 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public var id: String { key }
   public var isChat: Bool { kind == .chat }
 
-  /// The stage's name, or the id itself for one the stages no longer list.
   public func stageName(_ id: String) -> String {
     stages.first { $0.id == id }?.name ?? id.prefix(1).uppercased() + id.dropFirst()
   }
 
   public var stageName: String { stageName(stage) }
 
-  /// Where the current stage comes in its workflow, for ordering a board by stage.
   public var stageIndex: Int? { stages.firstIndex { $0.id == stage } }
 
   /// The key a person reads, which a chat's generated key isn't.
@@ -197,7 +186,6 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
 
   public var isArchived: Bool { archivedAt != nil }
 
-  /// Every Jira ticket the chat links, its primary first and each once.
   public var chatTickets: [LinkedTicket] {
     var seen = Set<String>()
 

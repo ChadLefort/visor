@@ -22,11 +22,9 @@ export const WORKFLOW_RESTRICTIONS = {
   deploy: 'Agents never deploy. The owner deploys from the Deploy tab.',
 };
 
-/** Whether the workflow lets a ticket move in `stage`. */
 export const movesJiraIn = (workflow: WorkflowConfig, stage: Stage) =>
   findStage(workflow, stage)?.movesJira === true;
 
-/** Why a Jira change was refused before the workflow lets tickets move. */
 export const jiraWaitRestriction = (workflow: WorkflowConfig) => {
   const first = enabledStages(workflow).find((stage) => stage.movesJira);
 
@@ -37,11 +35,9 @@ export const jiraWaitRestriction = (workflow: WorkflowConfig) => {
     : `Jira changes wait for ${first.name}.`;
 };
 
-/** The one Jira change the workflow allows, once it lets tickets move. */
 export const jiraMoveRestriction = ({ jira }: WorkflowConfig) =>
   `Only moving a Jira ticket to ${jira.moveTo.length ? orList(jira.moveTo) : 'a status'} is allowed from Visor, with no comment or other change.`;
 
-/** Every rule the agent hears at kickoff, Visor's own and the workflow's Jira ones. */
 export const workflowRestrictions = (workflow: WorkflowConfig) =>
   [
     ...Object.values(WORKFLOW_RESTRICTIONS),
@@ -51,7 +47,6 @@ export const workflowRestrictions = (workflow: WorkflowConfig) =>
       : []),
   ].join(' ');
 
-/** Whether the item's agent may move its Jira ticket now. */
 export const jiraHandoff = (
   item: { source: string; stage: Stage; status: string },
   workflow: WorkflowConfig,
@@ -59,15 +54,9 @@ export const jiraHandoff = (
 
 type StageAction = 'mutate' | 'prepareWorkspace' | 'startChat';
 
-// Where the work can change files first, like "Reproduce or Implement".
 const worktreeNames = (workflow: WorkflowConfig, lane: StageLane) =>
   orList(worktreeStages(workflow, lane).map((stage) => stage.name));
 
-/**
- * Why a stage refuses the action. A stage that is read-only refuses changes, and so does one the
- * workflow no longer has, which the work only reports complete to move on. Where the work can
- * change files is named the way its lane goes through the workflow.
- */
 export const stageRefusal = (
   item: { stage: Stage; status: string; lane?: StageLane },
   action: StageAction,

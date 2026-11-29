@@ -1,4 +1,3 @@
-// Backs up Visor's profile and tries Visor as a fresh user. Run `bun run profile` for its commands.
 import { realpath, stat } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 
@@ -33,7 +32,6 @@ started again afterwards when the command stopped it. Nothing is killed.`;
 
 type Command = (profile: Profile) => Promise<unknown>;
 
-/** The command `args` name, or nothing when they name none. */
 export const parseCommand = (args: string[]): Command | undefined => {
   const [first, second, third, ...rest] = args;
 

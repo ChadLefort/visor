@@ -18,10 +18,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * A Roborock: a routine or its buttons from its card, and rooms, a drawn area, suction
- * and mode from its screen.
- */
 @RunWith(AndroidJUnit4::class)
 class VacuumTest {
   private val scooter = "vacuum.roborock_s8_maxv_ultra"

@@ -27,12 +27,10 @@ import { makePrivate, move, type Profile } from './files';
 
 export type Scenario = 'no-pi' | 'with-pi';
 
-/** The Mac app's own folders, named after its bundle id. */
 const MAC_APP_FOLDERS = ['Application Support', 'WebKit', 'Caches'].map(
   (folder) => `Library/${folder}/${BUNDLE_ID}`,
 );
 
-/** What a fresh user doesn't have. The Pi command is added for `no-pi`. */
 const statePaths = (home: string, platform: Platform) =>
   [
     VISOR_PROFILE,
@@ -51,7 +49,6 @@ const isCommand = async (file: string) => {
   return Boolean(info && !info.isDirectory() && info.mode & 0o111);
 };
 
-/** Every `pi` on the PATH in a folder this account owns, and only inside a pretend home. */
 const piCommands = async (profile: Profile) => {
   const folders = [
     ...new Set(profile.path.split(delimiter).filter((folder) => isAbsolute(folder))),
@@ -75,7 +72,6 @@ type Entry = { original: string; name: string };
 
 const ITEM = /^item-\d+$/;
 
-/** The manifest's lines, refusing any this tool wouldn't have written. */
 const readManifest = async (folder: string): Promise<Entry[]> =>
   (await readFile(join(folder, 'manifest.tsv'), 'utf8'))
     .split('\n')
@@ -121,7 +117,6 @@ export const status = async (profile: Profile) => {
 
 const PI_FILES = ['auth.json', 'models.json'];
 
-// A plain Pi: the sign-ins and custom models, none of the extensions or settings.
 const leavePlainPi = async (profile: Profile, setAside: string | undefined) => {
   if (!setAside) {
     profile.say('   there was no ~/.pi to take sign-ins from.');

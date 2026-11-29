@@ -1,14 +1,10 @@
 import type { Application } from '~/server/runtime/application';
 
-// A Beszel hub for the demo and tests: the four collections Visor reads, as a read-only user's API
-// token sees them, with readings made up from the clock so every look agrees with the last.
-
 const DEMO_USER = 'demouser0000001';
 
 const base64url = (text: string) =>
   btoa(text).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 
-/** A token shaped like PocketBase's for the demo's read-only user, good until `exp`, in seconds. */
 export const demoBeszelToken = (exp = 4_102_444_800) =>
   [
     base64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' })),
@@ -50,7 +46,6 @@ const container = (name: string, cpu: number, memory: number, recv: number, sent
   sent,
 });
 
-/** Five invented systems, sized like a small home server fleet. */
 const DEMO_SYSTEMS: readonly DemoSystem[] = [
   {
     id: 'g1ad0s000000001',
@@ -154,7 +149,6 @@ const DEMO_SYSTEMS: readonly DemoSystem[] = [
   },
 ];
 
-// A steady wobble about each value, the same for the same minute.
 const wave = (at: number, seed: number) => {
   const step = at / MINUTE;
 
@@ -204,7 +198,6 @@ const INTERVALS: Record<string, { minutes: number; keep: number }> = {
 
 type Filter = { type?: string; system?: string; created?: string };
 
-/** The few filters Visor sends: `type`, `system` and `created>=`, joined with `&&`. */
 const parseFilter = (filter: string | null): Filter => {
   const parsed: Filter = {};
 
@@ -223,7 +216,6 @@ const json = (status: number, body: unknown) =>
 
 type Clock = { now: () => number; started: number };
 
-// The records Beszel keeps of a type: one per interval, back as far as it keeps them or `since`.
 const recordTimes = (type: string, since: number, now: number) => {
   const interval = INTERVALS[type];
 
@@ -278,7 +270,6 @@ const detailsRecord = (system: DemoSystem) => ({
   memory: Math.round(system.memory.total * GIB),
 });
 
-// The four collections Visor reads, as their records stand now. A system that's down sends none.
 const demoCollections = (
   systems: readonly DemoSystem[],
   clock: Clock,
@@ -316,7 +307,6 @@ const demoCollections = (
   };
 };
 
-/** A page of a collection, as PocketBase lists it. */
 const listPage = (records: unknown[], url: URL) => {
   const sorted = url.searchParams.get('sort') === '-created' ? records.toReversed() : records;
   const page = Number(url.searchParams.get('page') ?? 1);
@@ -333,11 +323,9 @@ const listPage = (records: unknown[], url: URL) => {
 
 export type DemoBeszelOptions = {
   now?: () => number;
-  /** Systems in place of the homelab's five. */
   systems?: DemoSystem[];
 };
 
-/** The fake hub: its `fetch`, the requests it saw, and handles to change what it reports. */
 export const createDemoBeszel = ({
   now = Date.now,
   systems = structuredClone([...DEMO_SYSTEMS]),
@@ -373,7 +361,6 @@ export const createDemoBeszel = ({
   return {
     fetch,
     requests,
-    /** Stops taking the demo's token, as a new password for its user does. */
     revokeToken: () => accepted.clear(),
     system: (name: string) => {
       const found = systems.find((system) => system.name === name);
@@ -382,7 +369,6 @@ export const createDemoBeszel = ({
 
       return found;
     },
-    /** Connects Beszel in the demo's profile. */
     seed: async (app: Pick<Application, 'beszel'>) => {
       await app.beszel.save({ ...DEMO_BESZEL });
     },

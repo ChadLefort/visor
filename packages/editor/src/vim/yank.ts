@@ -4,7 +4,6 @@ import { Debouncer } from '@tanstack/pacer/debouncer';
 
 type Span = { from: number; to: number };
 
-// As long as LazyVim's.
 const HIGHLIGHT_MS = 150;
 
 const highlighted = Decoration.mark({ class: 'cm-yank-highlight' });
@@ -44,7 +43,6 @@ const highlights = ViewPlugin.define(
   { decorations: (plugin) => plugin.decorations },
 );
 
-/** Lights up the selection, which is what Vim's yanking at that moment. */
 export const highlightYank = (view: EditorView) => {
   const spans = view.state.selection.ranges.filter((range) => !range.empty);
 

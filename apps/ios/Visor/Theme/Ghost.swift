@@ -9,17 +9,14 @@ extension View {
     modifier(Ghost(wave: wave, label: label))
   }
 
-  /// One of a run of sample rows, the first of which gives VoiceOver `label`.
   func ghostRow(_ index: Int, label: String) -> some View {
     ghost(index, label: index == 0 ? label : nil)
   }
 }
 
-/// A list's rows on their way, for a page whose rows aren't known yet: a line over its detail.
 struct GhostRows: View {
   let label: String
   var count = 4
-  /// Where the rows start in the screen's wave.
   var offset = 0
 
   var body: some View {
@@ -34,7 +31,6 @@ struct GhostRows: View {
   }
 }
 
-/// A list's sections on their way: a heading over each group of `GhostRows`.
 struct GhostSections: View {
   let label: String
   var rows = [2, 4]
@@ -52,8 +48,6 @@ struct GhostSections: View {
   }
 }
 
-/// Each line of text as the web's bone: a pill about the height of its lowercase letters, in the
-/// middle of the line, as wide as the line would be.
 private struct Bones: TextRenderer {
   func draw(layout: Text.Layout, in context: inout GraphicsContext) {
     for line in layout {

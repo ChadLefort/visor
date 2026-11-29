@@ -19,20 +19,16 @@ import type { CommandContext } from './program';
 export const visorCommand = () =>
   Bun.main.startsWith('/$bunfs/') ? [process.execPath] : [process.execPath, Bun.main];
 
-/** What makes one build of visor, which its entry point hands to runVisor. */
 export type VisorCli<Config extends CliConfig> = {
   /** Its id, which also names its state folder. */
   id: string;
   /** What Visor calls it in Settings, like "Visor": one short line of plain text. */
   name?: string;
-  /** visor's package version, which every build shares. */
   version: string;
   /** Its views bring the TUI, so only a command loads it, and Visor's requests and `--version` start quickly. */
   definition: () => Promise<AppDefinition>;
   loadConfig: () => Config;
-  /** What `status` checks beyond the shared sections. */
   status: (config: Config, root: string) => { agentDirs: string[]; envFiles: EnvCheckGroup[] };
-  /** Commands only this build has. */
   commands?: (context: CommandContext<Config>) => Promise<SubCommandsDef>;
   providers: CliProviders;
   deployJson?: () => Promise<number>;
@@ -40,10 +36,6 @@ export type VisorCli<Config extends CliConfig> = {
   capabilities?: CliCapability[];
 };
 
-/**
- * What `visor capabilities` answers: every build manages workspaces and checks env files in
- * `status`, and deploys when it can.
- */
 const cliCapabilities = <Config extends CliConfig>(
   cli: VisorCli<Config>,
 ): CliCapabilitiesReply => ({
@@ -59,7 +51,6 @@ const cliCapabilities = <Config extends CliConfig>(
   ],
 });
 
-/** Runs one build of visor: Visor's machine interfaces, or the commands and TUI for a person. */
 export const runVisor = async <Config extends CliConfig>(cli: VisorCli<Config>) => {
   const args = process.argv.slice(2);
   const [command = ''] = args;

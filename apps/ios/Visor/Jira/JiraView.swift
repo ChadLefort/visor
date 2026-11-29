@@ -288,8 +288,6 @@ struct JiraView: View {
     }
   }
 
-  /// Moves the issue with the transition, showing it in its new column straight away. A move Jira
-  /// refuses puts the card back where it was and says why on `column`.
   private func take(_ move: JiraTransition, for issue: JiraIssue, noting column: String) async {
     guard let client = app.client else { return }
 

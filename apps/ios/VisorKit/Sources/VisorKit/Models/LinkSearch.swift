@@ -17,27 +17,22 @@ public enum LinkSearch {
   public static var pause: Duration { .milliseconds(Contract.shared.search.waitMs) }
   static var least: Int { Contract.shared.search.min }
 
-  /// What's searched for: what's typed once it's a few letters long, or nothing, for suggestions.
   public static func term(_ query: String) -> String {
     let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
 
     return term.count >= least ? term : ""
   }
 
-  /// A Jira key typed in any case, as Jira writes it.
   static func typedKey(_ term: String) -> String? {
     let key = term.uppercased()
 
     return JiraKey.matches(key) ? key : nil
   }
 
-  /// The board's tickets before typing, then a search's.
   public static func ticketsPath(_ term: String) -> String {
     term.isEmpty ? "/api/jira/issues/board" : VisorClient.path("/api/jira/issues/search", ["q": term])
   }
 
-  /// Where pull requests come from: the owner's own before typing, then every one whose title or
-  /// branch names a typed Jira key, so a ticket's can all be linked at once, or else a search's.
   public static func pulls(_ term: String) -> PullSource {
     if term.isEmpty { return .mine }
 
@@ -66,7 +61,6 @@ public enum LinkSearch {
     }
   }
 
-  /// Events a link is likely to mean: the last month's and the next three months'.
   public static func eventsPath(around now: Date = .now, calendar: Calendar = .current) -> String {
     let search = Contract.shared.search
     let today = calendar.startOfDay(for: now)
@@ -76,7 +70,6 @@ public enum LinkSearch {
     return CalendarSources.path(from: start, to: end)
   }
 
-  /// Visor's own events, which are the ones that keep links, nearest to now first.
   public static func nearest(_ sources: CalendarSources, to now: Date = .now) -> [PlanningEvent] {
     sources.events.map(PlanningEvent.init).enumerated()
       .sorted { a, b in
@@ -88,7 +81,6 @@ public enum LinkSearch {
   }
 }
 
-/// The owner's pull requests as `/api/github/pulls` lists them, of which the picker suggests theirs.
 public struct OwnPulls: Decodable, Sendable {
   public let authored: [PullResult]
 }

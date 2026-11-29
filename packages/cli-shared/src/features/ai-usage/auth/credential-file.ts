@@ -29,35 +29,22 @@ export const replaceCredentialFile = (path: string, data: Record<string, unknown
 
 type RefreshAnswer<Tokens, Login> = {
   tokens: z.ZodType<Tokens>;
-  /** Whether a refused refresh means the login is gone for good. */
   signedOut: (response: Response) => Promise<boolean>;
-  /** Writes the new tokens back and gives the login to use. */
   save: (tokens: Tokens) => Login | null;
-  /** What's left once the login is gone: another reader's newer login, else sign in again. */
   afterSignOut: () => Login | 'sign-in-required';
 };
 
-/**
- * What a token endpoint's answer means for a CLI's login. Null for anything that may work later:
- * an endpoint out of reach, an answer Visor can't read, or a refusal that isn't a sign-out.
- */
 export const settleRefresh = async <Tokens, Login>(
   request: Promise<Response>,
   throwIfCompromised: () => void,
   answer: RefreshAnswer<Tokens, Login>,
 ) => {
-  const response = await request.catch(
-    () => /* An endpoint out of reach may answer next time; the login stays as it is. */ null,
-  );
+  const response = await request.catch(() => null);
 
   if (!response) return null;
 
   if (response.ok) {
-    const refreshed = answer.tokens.safeParse(
-      await response
-        .json()
-        .catch(() => /* Malformed token JSON cannot replace the saved credential. */ null),
-    );
+    const refreshed = answer.tokens.safeParse(await response.json().catch(() => null));
 
     if (!refreshed.success) return null;
 

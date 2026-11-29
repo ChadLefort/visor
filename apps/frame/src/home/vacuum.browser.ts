@@ -7,7 +7,6 @@ import type { FrameServer } from '../testing/server.fixture';
 
 test.use(FRAME_SCREEN);
 
-// A Roborock: routines as buttons, a cleaning-mode select, rooms mapped to areas.
 const SCOOTER: FrameEntity = {
   id: 'vacuum.scooter',
   kind: 'vacuum',
@@ -66,7 +65,6 @@ const showHome = async (page: Page, frame: FrameServer, openFrame: () => Promise
   frame.push('home', { ...fixtureHome(), entities: [SCOOTER] });
   await openFrame();
   await photoShown(page);
-  // One tab has no tab bar: waking shows it.
   await page.getByRole('button', { name: 'Show today' }).tap();
 
   return page.locator('.tile').filter({ has: page.getByText('Scooter', { exact: true }) });
@@ -101,7 +99,6 @@ test('its screen cleans the rooms picked and sets its suction and mode', async (
   const suction = page.getByRole('group', { name: 'Suction' });
   const mode = page.getByRole('group', { name: 'Cleaning mode' });
 
-  // The app-defined custom levels stay off the screen; the rest read as people say them.
   await expect(suction.getByRole('button')).toHaveText([
     'Quiet',
     'Balanced',
@@ -114,7 +111,6 @@ test('its screen cleans the rooms picked and sets its suction and mode', async (
     'aria-pressed',
     'true',
   );
-  // Its three settings scroll; Clean and Dock stay on screen under them.
   await expect(page.getByRole('button', { name: 'Clean everywhere' })).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Dock' })).toBeInViewport();
 
@@ -170,7 +166,6 @@ test('its map draws the home and picks the rooms whose names are tapped', async 
 
   const map = page.locator('.vacuum-map');
 
-  // The fixture home: four rooms, the hall not mapped to an area, and the robot in the living room.
   await expect(map.locator('.map-room')).toHaveCount(4);
   await expect(map.getByRole('button', { name: 'Hall' })).toBeDisabled();
   await expect(map.locator('.vacuum-map-robot .robot')).toHaveCount(1);
@@ -200,7 +195,6 @@ test('a drag on its map marks an area, and Clean this area cleans just that', as
   await expect(page.getByText('Drag across the map to mark an area')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Pick all' })).toHaveCount(0);
 
-  // From cell (4, 3) to (14, 9) of the fixture's 40 by 23 map.
   const box = await page.locator('.vacuum-map').boundingBox();
 
   if (!box) throw new Error('The map has no box.');
@@ -224,7 +218,6 @@ test('a drag on its map marks an area, and Clean this area cleans just that', as
   expect(call.service).toBe('clean_zone');
   [4, 3, 14, 9].forEach((cell, i) => expect(call.data.zone[i]).toBeCloseTo(cell, 0));
 
-  // Clear takes it off; Pick rooms goes back to picking rooms.
   await page.getByRole('button', { name: 'Clear' }).tap();
   await expect(page.locator('.map-zone')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Clean everywhere' })).toBeVisible();
@@ -277,7 +270,6 @@ test('a card set to show its buttons starts, stops, docks and finds the robot', 
         .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-label'))),
     )
     .toEqual(['Start', 'Stop', 'Dock', 'Locate']);
-  // Docked, so there's nowhere to go home to.
   await expect(card.getByRole('button', { name: 'Dock' })).toBeDisabled();
 
   await card.getByRole('button', { name: 'Locate' }).tap();
@@ -349,7 +341,6 @@ test("Upkeep opens the vacuum's parts, dock, errors, settings and history", asyn
 
   if (shots) await page.screenshot({ path: `${shots}/vacuum-upkeep.png` });
 
-  // Do Not Disturb goes to the vacuum's own switch, and its voice to its own number.
   const dnd = page.getByRole('switch', { name: 'Do Not Disturb' });
 
   await dnd.tap();
@@ -371,7 +362,6 @@ test("Upkeep opens the vacuum's parts, dock, errors, settings and history", asyn
     ]);
   await expect(page.locator('.upkeep-volume-value')).toHaveText('30');
 
-  // Back to the vacuum, then Home.
   await page.getByRole('button', { name: 'Back to Scooter' }).tap();
   await expect(page.getByRole('button', { name: 'Upkeep' })).toBeVisible();
 });

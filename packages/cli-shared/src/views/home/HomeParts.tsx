@@ -17,12 +17,10 @@ type HomeSectionProps = {
   icon: string;
   color: string;
   title: string;
-  /** Blank rows between the section's rows. */
   gap?: number;
   children: ReactNode;
 };
 
-// Every section title gets a blank row under it, as `Header` does in a view's gap.
 export const HomeSection = ({ icon, color, title, gap, children }: HomeSectionProps) => {
   const hex = useHex();
 
@@ -49,7 +47,6 @@ export const Note = ({ children, color }: { children: string; color?: string }) 
   );
 };
 
-// A dev container's stack shows Docker's whale where a host worktree has a dot.
 export const WorktreeRow = ({ worktree }: { worktree: RunningWorktree }) => {
   const hex = useHex();
 

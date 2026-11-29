@@ -7,7 +7,6 @@ import { CROWDED_TITLES, expect, POPUP_VIEW, test } from './page.fixture';
 
 test.use(POPUP_VIEW);
 
-// With POPUP_SCREENSHOTS set to a folder, each view is saved there to look over by eye.
 const screenshot = async (page: Page, name: string) => {
   const directory = process.env.POPUP_SCREENSHOTS;
 

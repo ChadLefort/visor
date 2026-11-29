@@ -23,11 +23,9 @@ class LayoutTest {
     assertEquals(true, layout.fill)
     assertEquals(listOf("home", "tab-1"), layout.tabs.map { it.id })
     assertEquals(true, layout.tabs[0].areaChips)
-    // Centering is optional: unset, as older layouts have it, is off.
     assertEquals(listOf(false, true), layout.tabs.map { it.center })
     assertEquals(Card("t", "entity", "climate.thermostat", 0, 1, 6, 9), layout.tabs[0].cards[0])
     assertEquals("camera.front_gate_doorbell", layout.tabs[0].cards[1].entity)
-    // Only clock, weather-now, events, todos and needs sit over the photos.
     assertEquals(listOf("c"), layout.idle.map { it.id })
     assertTrue(layout.sent)
   }
@@ -46,10 +44,8 @@ class LayoutTest {
       ),
       minRow = 1,
     )
-    // Off the right edge and into the header: pulled to x 12, y 1. Overlapping ones go.
     assertEquals(Card("a", "needs", null, 12, 1, 4, 3), cards[0])
     assertEquals(listOf("a"), cards.map { it.id })
-    // Too big for the grid: as big as it can be, under the header.
     val big = Layout.cards(org.json.JSONArray("""[{"id":"f","kind":"todos","x":3,"y":8,"w":20,"h":20}]"""), minRow = 1)
     assertEquals(listOf(Card("f", "todos", null, 0, 1, 16, 9)), big)
   }
@@ -62,7 +58,6 @@ class LayoutTest {
     val layout = Layout.parse(JSONObject().put("tabs", tabs).toString()) ?: error("unparsed")
     assertEquals(FrameLayoutContract.TABS_MAX, layout.tabs.size)
     assertEquals(FrameLayoutContract.TITLE_MAX, layout.tabs[0].title.length)
-    // One-cell clocks, side by side under the header: more than a page holds.
     val clocks = (0 until FrameLayoutContract.PAGE_CARDS_MAX + 8).map {
       JSONObject().put("id", "c$it").put("kind", "clock").put("x", it % Grid.COLUMNS).put("y", 1 + it / Grid.COLUMNS).put("w", 1).put("h", 1).put("title", long)
     }
@@ -75,13 +70,11 @@ class LayoutTest {
   fun standsInWithTodaysScreensUntilVisorSendsALayout() {
     assertNull(Layout.parse("""{"tabs":[]}"""))
     assertNull(Layout.parse("not json"))
-    // Visor's default, `DEFAULT_FRAME_LAYOUT`: Today, an empty Home for the owner to fill, and Weather.
     val tabs = Layout.DEFAULT_TABS
     assertEquals(listOf("today", "home", "weather"), tabs.map { it.id })
     assertEquals(listOf("events", "weather-now", "needs", "todos", "working"), tabs[0].cards.map { it.kind })
     assertTrue(tabs[1].cards.isEmpty())
     assertTrue(tabs[1].areaChips)
-    // Nothing overlaps, and nothing sits in the header.
     for (tab in tabs) {
       for ((i, a) in tab.cards.withIndex()) for (b in tab.cards.drop(i + 1)) assertTrue(!a.overlaps(b))
       assertTrue(tab.cards.all { it.y >= 1 && it.y + it.h <= Grid.ROWS })
@@ -114,12 +107,10 @@ class LayoutTest {
     assertEquals("Desk lamp", desk.title)
     assertEquals("lamp-desk", desk.icon)
     assertEquals(listOf(5, 20, 30, 60, 90), desk.steps)
-    // A blank title, an unknown icon and steps that aren't five are left out, not the card.
     assertNull(hall.title)
     assertNull(hall.icon)
     assertNull(hall.steps)
     assertEquals("Chores" to "list-checks", chores.title to chores.icon)
-    // A vacuum's buttons instead of its routines; unset, its routines.
     assertEquals(true to false, scooter.controls to desk.controls)
     assertEquals("house", layout.tabs[0].icon)
     assertNull(layout.tabs[1].icon)
@@ -135,10 +126,8 @@ class LayoutTest {
         {"cards":[]},{"cards":[]},{"cards":[]},{"cards":[]}]},
         {"id":"day","title":"Day","areaChips":false,"cards":[{"id":"c","kind":"events","x":0,"y":1,"w":5,"h":4}]}]}""",
     )!!
-    // `{ cards }` pages, at most FRAME_PAGES_MAX (5); one that isn't an object is left out.
     assertEquals(listOf(listOf("a"), listOf("b"), emptyList(), emptyList(), emptyList()), layout.tabs[0].pages.map { page -> page.map { it.id } })
     assertEquals(listOf("a", "b"), layout.tabs[0].cards.map { it.id })
-    // `cards` on a tab is gone from the contract: such a tab has one empty page.
     assertEquals(listOf(emptyList<String>()), layout.tabs[1].pages.map { page -> page.map { it.id } })
   }
 }

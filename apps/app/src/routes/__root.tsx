@@ -148,8 +148,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
     ],
     links: [
-      // The web fonts load with the page rather than once the styles ask for them, so text draws
-      // in them from the first paint instead of reflowing a moment later when they swap in.
       ...[textFont, monoFont].map((href) => ({
         rel: 'preload',
         href,

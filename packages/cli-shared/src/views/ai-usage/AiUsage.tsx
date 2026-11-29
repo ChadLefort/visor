@@ -109,7 +109,6 @@ type AiUsageResultsProps = Pick<UsageQuery, 'providers' | 'results' | 'progress'
   showMore: boolean;
 };
 
-// Providers without a login stay out of the list, most used first, as on the app's Usage page.
 const UsageList = ({ providers, results, progress, showMore }: AiUsageResultsProps) => {
   const hex = useHex();
 
@@ -180,7 +179,6 @@ const AiUsageResults = (props: AiUsageResultsProps) => {
   );
 };
 
-/** Every provider's windows in one compact list, as the app's Usage page shows them. */
 export const AiUsage = ({ onBack }: AiUsageProps) => {
   const config = useAppConfig();
 

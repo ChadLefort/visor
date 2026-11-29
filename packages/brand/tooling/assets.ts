@@ -8,10 +8,6 @@ import { TEMPLATE_FONTS } from '../src/templates/fonts';
 import { THUMBNAIL, THUMBNAIL_FILES, tourThumbnailHtml } from '../src/templates/tour-thumbnail';
 import type { Shot } from './rasterize';
 
-/**
- * A committed brand file, by its path in the repository: written straight from code, or photographed
- * from an HTML template in Chromium.
- */
 export type Asset =
   { path: string; contents: () => string | Uint8Array } | { path: string; shot: () => Shot };
 

@@ -12,7 +12,6 @@ const buttonCalled = (page: Page, label: string) =>
     .locator(`button[aria-label=${JSON.stringify(label)}]`)
     .or(page.locator('button:not([aria-label])', { hasText: new RegExp(`^\\s*${label}\\s*$`) }));
 
-// Presses a button from the keyboard once it's enabled.
 const pressButton = async (page: Page, label: string) => {
   const button = buttonCalled(page, label);
 

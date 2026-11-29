@@ -1,4 +1,3 @@
-// In a real browser: diagnostics land in two CodeMirror views through the language server extension.
 import { expect, test } from '@visor/testing/browser.fixture';
 
 test('an unsaved dependency edit refreshes diagnostics in the importing pane', async ({

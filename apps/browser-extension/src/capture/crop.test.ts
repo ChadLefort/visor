@@ -83,7 +83,6 @@ test('successful crop releases the decoded bitmap', async () => {
   expect(graphics.state.closed).toBe(1);
 });
 
-// A 6 by 4 CSS pixel page captured at twice its density, as crop.browser.ts draws for real.
 const page = { width: 6, height: 4 };
 const hiDpi = () => screenshotFixture(12, 8);
 

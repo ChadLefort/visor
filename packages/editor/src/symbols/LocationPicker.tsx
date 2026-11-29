@@ -15,24 +15,19 @@ type LocationPickerProps = {
   label: string;
   placeholder: string;
   rows: Row[];
-  /** What to say with no rows, like that it's still looking. */
   empty?: string;
   error?: string;
-  /** Above the prompt, like a choice of what to list. */
   header?: ReactNode;
-  /** Who does the filtering instead, when that's the server. */
   onQuery?: (query: string) => void;
   onOpen: (row: Row) => void;
   onClose: () => void;
 };
 
-// Rows all from one file match on what they say, not the path they share.
 const matches = (row: Row, query: string) =>
   `${row.lineOnly ? '' : `${row.path} `}${row.text ?? ''}`
     .toLowerCase()
     .includes(query.toLowerCase());
 
-/** A list of places in the project beside a preview, as the finder shows its results. */
 type LocationPreviewProps = {
   ref: Ref<HTMLDivElement>;
   folder: string;
@@ -47,7 +42,6 @@ const LocationPreview: FC<LocationPreviewProps> = ({ ref, folder, location }) =>
           {location.path}
           {location.line ? `:${location.line}` : ''}
         </span>
-        {/* A problem's row cuts it short, and it's the part worth reading. */}
         {location.tone && <p className="finder-preview-message">{location.text}</p>}
         <CodeFile folder={folder} path={location.path} line={location.line} />
       </>
@@ -55,7 +49,6 @@ const LocationPreview: FC<LocationPreviewProps> = ({ ref, folder, location }) =>
   </div>
 );
 
-// Ctrl+D and Ctrl+U scroll the code in the preview, half of what shows at a time.
 const usePreviewKeys = (onClose: () => void) => {
   const preview = useRef<HTMLDivElement>(null);
 

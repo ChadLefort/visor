@@ -16,13 +16,8 @@ import {
   demoTransitionStatus,
 } from './jira-boards';
 
-// Canned gh and jira output for the GitHub and Jira views; the demo never calls either service.
-// Aperture Laboratories is a made-up company. Test Chambers, its shop for test subjects, has a web
-// app, an API and a mobile app.
-
 const WEB = 'aperture/test-chambers';
 
-// The web app's labels, in GitHub's default colors.
 const LABELS = [
   { name: 'bug', color: 'd73a4a', description: "Something isn't working" },
   { name: 'enhancement', color: 'a2eeef', description: 'New feature or request' },
@@ -71,7 +66,6 @@ const pull = (
   labels: labelled(options.labels),
 });
 
-// Three web pull requests stack on each other, from the base branch up.
 const STACK = [118, 121, 124];
 
 const stacked = (node: ReturnType<typeof pull>) => {
@@ -115,7 +109,6 @@ const REVIEWING = [
   }),
 ];
 
-// Finished pull requests, which only their ticket or a link reaches: one merged and one closed.
 const ENDED = [
   {
     ...pull(109, 'Export order history as CSV', {
@@ -152,7 +145,6 @@ const stackDetail = (node: ReturnType<typeof pull>) =>
       }
     : null;
 
-// Threads resolved from a pull request's page, kept until the demo restarts.
 const resolvedThreads = new Set<string>();
 
 const reviewThreadsDetail = (number: number) => ({
@@ -226,7 +218,6 @@ const checksDetail = (node: ReturnType<typeof pull>) => ({
   ],
 });
 
-// Descriptions edited in the demo, by pull request number, until it restarts.
 const descriptions = new Map<number, string>();
 
 const detail = (node: ReturnType<typeof pull>) => ({
@@ -317,7 +308,6 @@ const JOBS = {
   ],
 };
 
-// The failing verify job's log, by step, and the passing lint job's.
 export const DEMO_GITHUB_JOBS: Record<number, DemoJob> = {
   71: {
     name: 'verify',
@@ -386,7 +376,6 @@ const runDetail = (id: number) => {
 const findPull = (number: number) =>
   [...AUTHORED, ...REVIEWING, ...ENDED].find((item) => item.number === number);
 
-// Labels put on or taken off from a pull request's page, kept until the demo restarts.
 const editLabels = (method: string, path = '', body?: string) => {
   const added = /^repos\/[^/]+\/[^/]+\/issues\/(\d+)\/labels$/.exec(path);
   const removed = /^repos\/[^/]+\/[^/]+\/issues\/(\d+)\/labels\/(.+)$/.exec(path);
@@ -407,7 +396,6 @@ const editLabels = (method: string, path = '', body?: string) => {
   return true;
 };
 
-// A pull request's description saved from its page, kept until the demo restarts.
 const editDescription = (path = '', body?: string) => {
   const edited = /^repos\/[^/]+\/[^/]+\/pulls\/(\d+)$/.exec(path);
   const input: unknown = edited?.[1] && body ? JSON.parse(body) : undefined;
@@ -422,12 +410,10 @@ const editDescription = (path = '', body?: string) => {
     descriptions.set(Number(edited[1]), input.body);
 };
 
-// The demo's GitHub GraphQL: a pull request, reviewer candidates, review requests and ticket searches.
 const demoGraphql = (args: string[]) => {
   const query = args.find((arg) => arg.startsWith('query=')) ?? '';
   const number = args.find((arg) => arg.startsWith('number='));
 
-  // People to ask for a review: one suggestion, then the demo's people.
   if (query.includes('assignableUsers'))
     return JSON.stringify({
       data: {
@@ -442,7 +428,6 @@ const demoGraphql = (args: string[]) => {
       },
     });
 
-  // A review thread looked up before it's resolved, then resolved.
   const thread = /^id=demo-thread-(\d+)$/.exec(args.find((arg) => arg.startsWith('id=')) ?? '');
 
   if (thread?.[1] && query.includes('resolveReviewThread')) {
@@ -479,7 +464,6 @@ const demoGraphql = (args: string[]) => {
   if (query.includes('review-requested'))
     return JSON.stringify({ data: { search: { nodes: REVIEWING } } });
 
-  // A ticket's pull requests: the search names its key in quotes.
   const ticket = /^q="([^"]+)"/.exec(args.find((arg) => arg.startsWith('q=')) ?? '')?.[1];
 
   if (ticket)
@@ -517,7 +501,6 @@ export const demoGh: GhCommand = async (args, options) => {
     return '{}';
   }
 
-  // The demo accepts comments and reviews without sending them anywhere.
   if (args[0] === 'api' || (args[0] === 'pr' && args[1] === 'comment')) return '{}';
 
   if (args[0] === 'pr' && args[1] === 'diff') return PATCH;
@@ -532,8 +515,6 @@ export const demoGh: GhCommand = async (args, options) => {
 
 export const DEMO_JIRA_SITE = 'https://jira.aperture.example';
 
-// Aperture's Test Chambers team: Chell, who owns the demo, two engineers, a product manager, QA
-// and design.
 const PEOPLE = {
   chell: { name: 'Chell Johnson', color: '#4ec9b0' },
   cave: { name: 'Cave Lindqvist', color: '#569cd6' },
@@ -584,10 +565,8 @@ const issue = (key: string, summary: string, status: string, assignee?: Person) 
   },
 });
 
-// Each sub-task's parent, by key.
 const PARENTS = new Map<string, string>();
 
-// A sub-task of `parent`, which Jira types as one.
 const subtask = (parent: string, ...[key, summary, status, assignee]: Parameters<typeof issue>) => {
   const item = issue(key, summary, status, assignee);
 
@@ -596,8 +575,6 @@ const subtask = (parent: string, ...[key, summary, status, assignee]: Parameters
   return { ...item, fields: { ...item.fields, issuetype: { name: 'Sub-task', subtask: true } } };
 };
 
-// A story split into sub-tasks that have moved on from it: Ready for QA shares its Code Review
-// column, so only the three in other columns are cards of their own, and one is done.
 const EXPORT_SUBTASKS = [
   subtask('TEST-450', 'TEST-451', 'Agree the spreadsheet columns', 'Done', 'caroline'),
   subtask('TEST-450', 'TEST-452', 'Write the spreadsheet writer', 'Ready for QA', 'cave'),
@@ -617,12 +594,10 @@ const ISSUES = [
   issue('TEST-436', 'Make the chamber board readable on phones', 'In Progress', 'chell'),
   // After the eight the Link picker suggests, yet still the card in QA's QA Passed lane.
   issue('TEST-423', 'Remove the legacy checkout feature flag', 'QA Passed', 'doug'),
-  // Off the Sprint board's lanes, so only the Gel and Core boards show them.
   issue('GEL-77', 'Keep the cart when the app goes offline', 'Selected for Development', 'cave'),
   issue('GEL-81', 'Show order status in a push notification', 'In Review', 'caroline'),
   issue('GEL-84', 'Support dark mode on the receipt screen', 'Backlog'),
   issue('CORE-31', 'Rotate the payments service certificates', 'Blocked', 'doug'),
-  // The Sprint board's backlog, which its Jira page hides until shown.
   issue('TEST-440', 'Let test subjects pick their own chamber music', 'Solutioning'),
   issue('TEST-442', 'Archive chamber results older than a year', 'Solutioning', 'rick'),
   issue('TEST-445', 'Translate the safety briefing into Portuguese', 'Solutioning'),
@@ -634,7 +609,6 @@ type DemoIssue = (typeof ISSUES)[number];
 
 const isSubtask = ({ key }: DemoIssue) => PARENTS.has(key);
 
-// The issue as Jira answers it, naming its parent as it stands now and listing its sub-tasks.
 const answer = (item: DemoIssue) => {
   const parent = ISSUES.find(({ key }) => key === PARENTS.get(item.key));
 
@@ -669,7 +643,6 @@ const answer = (item: DemoIssue) => {
   };
 };
 
-// Which issue types the JQL asks for: the board's cards, its sub-tasks, or any.
 const typeFilter = (jql: string) => {
   if (jql.includes('issuetype NOT IN subTaskIssueTypes()'))
     return (item: DemoIssue) => !isSubtask(item);
@@ -679,7 +652,6 @@ const typeFilter = (jql: string) => {
   return () => true;
 };
 
-// The issues a board's JQL asks for, by its projects and statuses.
 const boardIssues = (jql: string) => {
   const projects = /project (?:= (\w+)|IN \(([^)]+)\))/.exec(jql);
   const keys = (projects?.[1] ?? projects?.[2] ?? '').split(', ');
@@ -702,7 +674,6 @@ const boardIssues = (jql: string) => {
   ).map(answer);
 };
 
-// A tinted circle with initials stands in for each person's photo.
 const avatarSvg = (id: Person) => {
   const { name, color } = PEOPLE[id];
 
@@ -761,8 +732,6 @@ export const demoJiraRest: JiraRest = {
       return { issues: boardIssues(jql) };
     }
 
-    // The demo accepts comments and assignees without sending them anywhere, and keeps status
-    // moves in memory so the board shows them.
     if (/^\/issue\/[A-Z]+-\d+\/(comment|assignee)$/.test(path)) return {};
 
     const moving = /^\/issue\/([A-Z]+-\d+)\/transitions$/.exec(path)?.[1];
@@ -770,7 +739,6 @@ export const demoJiraRest: JiraRest = {
     if (moving) {
       const moved = ISSUES.find((item) => item.key === moving);
 
-      // Jira lists the moves the issue's workflow has from where it is.
       if (options.method !== 'POST')
         return {
           transitions: demoTransitions(moved?.fields.status.name ?? '').map(({ id, status }) => ({
@@ -789,7 +757,6 @@ export const demoJiraRest: JiraRest = {
       return {};
     }
 
-    // A description saved from the issue page stays until the demo restarts.
     const described = ISSUES.find((item) => path === `/issue/${item.key}`);
 
     if (described && options.method === 'PUT') {
@@ -819,10 +786,6 @@ const DemoSearchSchema = z.object({
   ),
 });
 
-/**
- * Jira intake's read, in place of the jira CLI the demo doesn't have: Chell's tickets in the Sprint
- * board's building lane, so moving one of hers to In Progress starts it on the next poll.
- */
 export const demoJiraReader: JiraReader = async (signal) => {
   const jql = jiraInProgressJql(DEMO_JIRA_BOARD);
 

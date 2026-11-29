@@ -11,7 +11,6 @@ afterEach(async () => {
   for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
 });
 
-// A small repository: one test that opens a page through a helper, and one that stands alone.
 const repository = async (files: Record<string, string>) => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-browser-affected-')));
 
@@ -52,7 +51,6 @@ it('finds a test through the page it opens, the page named by a helper, and what
   expect(affected(['web/Thing.tsx'])).toEqual(['web/Thing.browser.ts']);
   expect(affected(['web/Thing.fixture.tsx'])).toEqual(['web/Thing.browser.ts']);
   expect(affected(['web/thing-page.fixture.ts'])).toEqual(['web/Thing.browser.ts']);
-  // A stylesheet a stylesheet imports, and the stand-ins built into the page.
   expect(affected(['web/base.css'])).toEqual(['web/Thing.browser.ts']);
   expect(affected(['web/Thing.plugins.fixture.ts'])).toEqual(['web/Thing.browser.ts']);
   expect(affected(['web/other.ts'])).toEqual(['web/Other.browser.ts']);

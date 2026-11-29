@@ -39,7 +39,6 @@ if (percent > MAX_ENTRY_PERCENT) {
   process.exit(1);
 }
 
-// Unused files, exports, types, members and dependencies, import cycles and stale suppressions.
 const checked = fallow(['dead-code', '--fail-on-issues', '--quiet']);
 const findings = checked.stdout.trim();
 

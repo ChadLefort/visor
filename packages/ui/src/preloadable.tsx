@@ -2,12 +2,7 @@ import { type ComponentType, use } from 'react';
 
 type Preloadable<Props> = ComponentType<Props> & { preload: () => Promise<ComponentType<Props>> };
 
-/**
- * A component whose code loads the first time it renders, or sooner through `preload`, from a
- * route's loader or on hover. Until then it suspends; once the code is here it renders straight
- * away. `lazy` suspends on its first render even with the code already loaded, which flashes its
- * fallback for a frame.
- */
+/** Like React.lazy, but skips suspending on first render if already preloaded. */
 export const preloadable = <Props extends object>(
   load: () => Promise<ComponentType<Props>>,
 ): Preloadable<Props> => {
@@ -24,7 +19,6 @@ export const preloadable = <Props extends object>(
         return component;
       },
       (error: unknown) => {
-        // A failed load can be tried again, by the next render or preload.
         loading = undefined;
 
         throw error;
@@ -36,7 +30,6 @@ export const preloadable = <Props extends object>(
     return tracked;
   };
 
-  // `use` on every render, as React requires: once the code is here it returns at once.
   const Component = (props: Props) => {
     const Loaded = use(preload());
 

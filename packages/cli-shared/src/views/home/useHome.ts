@@ -48,7 +48,6 @@ type UseHomeOptions = {
   initialRestore?: NavigationRestore;
 };
 
-/** Home's reads, each loading and failing on its own, and the keys for its Needs you rows. */
 export const useHome = ({ onNavigate, onBack, initialRestore }: UseHomeOptions) => {
   const { definition, config, managed } = useApp();
   const { spacing, needsYouRows } = homeSpacing(usePane().height);

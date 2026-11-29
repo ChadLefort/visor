@@ -5,10 +5,7 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const TIMING = { duration: 220, easing: 'cubic-bezier(0.2, 0, 0, 1)' };
 
-/**
- * Runs the frames with the element clipped, so what's outside it stays hidden meanwhile. The last
- * frame holds until `done` has been applied, so nothing flashes between the two.
- */
+// Hold the final keyframe with fill: 'forwards' until flushSync(done) commits, avoiding a flash.
 const run = (element: HTMLElement, frames: Keyframe[], done?: () => void) => {
   const overflow = element.style.overflow;
 
@@ -41,7 +38,6 @@ const frame = ({ left, top, width, height }: Box) => ({
   height: `${height}px`,
 });
 
-// Lifts the element out of the page over everything, at `box`; the returned function puts it back.
 const lift = (element: HTMLElement, box: Box) => {
   const style = element.style.cssText;
 
@@ -60,7 +56,6 @@ const lift = (element: HTMLElement, box: Box) => {
 
 const windowBox = (): Box => ({ left: 0, top: 0, width: innerWidth, height: innerHeight });
 
-/** A still copy of `element` in its place, for the page behind something that grows over it. */
 const still_copy = (element: Element | null) => {
   if (!(element instanceof HTMLElement)) return () => undefined;
 
@@ -83,11 +78,6 @@ const still_copy = (element: Element | null) => {
   return () => copy.remove();
 };
 
-/**
- * Lifts the element off the page, applies `apply`, the layout that fills the window, and grows it
- * from its place to fill the window in that layout, as Markdown's focus mode opens. `behind` is
- * what the layout hides that showed around it, like the sidebar, held still behind it meanwhile.
- */
 export const growOver = (
   element: Element | null,
   apply: () => unknown,
@@ -114,10 +104,6 @@ export const growOver = (
   });
 };
 
-/**
- * Applies `apply`, the layout the element shrinks back into, then shrinks it from the window onto
- * its place there, over the page drawn behind it, as Markdown's focus mode closes.
- */
 export const shrinkBack = (find: () => Element | null, apply: () => unknown) => {
   if (still() || !find()) {
     void apply();
@@ -152,10 +138,6 @@ const growOpen = (element: HTMLElement) => {
   ]);
 };
 
-/**
- * Changes what a list holds with `change`, like showing more of it or folding it to one row, and
- * moves its height from the old to the new rather than jumping.
- */
 export const reflow = (element: Element | null, change: () => void) => {
   if (!(element instanceof HTMLElement) || still()) {
     change();
@@ -172,7 +154,6 @@ export const reflow = (element: Element | null, change: () => void) => {
   if (from !== to) run(element, [{ height: `${from}px` }, { height: `${to}px` }]);
 };
 
-/** Shrinks an element to nothing, then runs `done`, which hides it. */
 const shrinkClosed = (element: HTMLElement, done: () => void) => {
   if (still()) {
     done();
@@ -190,10 +171,6 @@ const shrinkClosed = (element: HTMLElement, done: () => void) => {
   );
 };
 
-/**
- * Opens or closes a section with `set`, its contents found by `find`: closing, they shrink away
- * before they hide; opening, they grow in once they're drawn, before the browser paints them.
- */
 export const toggleSection = (
   find: () => Element | null,
   open: boolean,
@@ -215,10 +192,6 @@ export const toggleSection = (
   else set(false);
 };
 
-/**
- * Moves the element from the box it had, `before`, to the one it has now, both its size and where it
- * sits, as a view grows to fill the window or shrinks back.
- */
 export const glide = (element: Element | null, before: DOMRect | undefined) => {
   if (!before || !(element instanceof HTMLElement) || still()) return;
 
@@ -244,10 +217,6 @@ export const glide = (element: Element | null, before: DOMRect | undefined) => {
   ]);
 };
 
-/**
- * Applies `change` at once, then glides the element from the box it had to the one it has now,
- * before the browser paints the new box on its own.
- */
 export const morph = (element: Element | null, change: () => void) => {
   const before = element?.getBoundingClientRect();
 
@@ -272,10 +241,6 @@ const holdWidth = (side: Element | null, width: number) => {
   };
 };
 
-/**
- * Shows or hides a grid's side column with `apply`, sliding it in or out beside the main one, which
- * gives it room. A grid with other columns too, or none, just changes.
- */
 export const slideSideColumn = (grid: Element | null, hide: boolean, apply: () => void) => {
   if (!(grid instanceof HTMLElement)) {
     apply();
@@ -339,11 +304,6 @@ const holdFirstPane = (grid: HTMLElement, widths: number[]) => {
   };
 };
 
-/**
- * Shows or hides a grid's first column, like a file tree, with `apply`, sliding it in or out from
- * the left edge while the rest gives it room. The column's contents keep their width meanwhile,
- * clipped by the column, so they slide rather than wrap.
- */
 export const slideStartColumn = (grid: Element | null, hide: boolean, apply: () => void) => {
   if (!(grid instanceof HTMLElement) || still()) {
     apply();
@@ -381,10 +341,6 @@ export const slideStartColumn = (grid: Element | null, hide: boolean, apply: () 
   resize(grid, 'gridTemplateColumns', foldedColumns(shown), openedColumns(shown), release);
 };
 
-/**
- * Shows or hides a panel beside others in a flex row, like the symbol map, with `apply`, growing its
- * width from nothing or shrinking it away. Its contents keep their width meanwhile, clipped.
- */
 export const slidePanel = (find: () => Element | null, hide: boolean, apply: () => void) => {
   if (still()) {
     apply();
@@ -444,10 +400,6 @@ export const slidePanel = (find: () => Element | null, hide: boolean, apply: () 
   );
 };
 
-/**
- * Holds an element that motion started outside its owner needs, like a command folding a column:
- * the owner hands it over as its `ref` through `hold` while it's drawn, and `held` reads it.
- */
 export const heldElement = () => {
   let held: HTMLElement | null = null;
 
@@ -478,10 +430,6 @@ const resize = (
   run(element, [{ [property]: from }, { [property]: to }], done);
 };
 
-/**
- * Opens every native `<details>` the owner opens with the same motion, wherever it is. One open
- * from the start, as the page draws, stays still.
- */
 export const animateDetails = () => {
   const pressed = new WeakSet<HTMLDetailsElement>();
 
@@ -497,7 +445,6 @@ export const animateDetails = () => {
 
     if (!(details instanceof HTMLDetailsElement)) return;
 
-    // A control inside the summary does its own thing rather than toggling.
     const control = target?.closest('a, button, input, select, textarea, label');
 
     if (control && control !== summary && summary?.contains(control)) return;

@@ -1,9 +1,5 @@
 import { type RefObject, useEffect, useState } from 'react';
 
-/**
- * Whether a scene is the one in the middle of the screen right now. Only that scene animates, so
- * scrolling past one pauses it and the next starts.
- */
 export const useActive = (ref: RefObject<Element | null>) => {
   const [active, setActive] = useState(false);
 

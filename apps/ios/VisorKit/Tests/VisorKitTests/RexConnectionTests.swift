@@ -81,7 +81,6 @@ private struct RexBodies: Decodable {
   let sent: [JSONValue]
 }
 
-/// The action a body asks for, as the app makes it.
 private func action(_ body: JSONValue) throws -> RexAction {
   let name = try #require(body["action"]?.string)
 

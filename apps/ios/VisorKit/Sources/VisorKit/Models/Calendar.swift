@@ -11,7 +11,6 @@ public struct CalendarTime: Decodable, Sendable, Hashable {
 
   public var allDay: Bool { kind == "all-day" }
 
-  /// When it starts and ends, an all-day event's in the phone's own day.
   public var interval: (start: Date, end: Date)? {
     if allDay {
       guard let start = startDate.flatMap(ISO8601.day), let end = endDate.flatMap(ISO8601.day) else { return nil }
@@ -25,7 +24,6 @@ public struct CalendarTime: Decodable, Sendable, Hashable {
   }
 }
 
-/// One of Visor's own events, which the owner can change.
 public struct VisorEvent: Decodable, Sendable, Hashable, Identifiable {
   public struct Links: Decodable, Sendable, Hashable {
     public var todoIds: [String]?
@@ -50,7 +48,6 @@ public struct VisorEvent: Decodable, Sendable, Hashable, Identifiable {
   public let revision: Int
 }
 
-/// An event from Home Assistant's or Google's calendars, read-only in Visor.
 public struct ExternalEvent: Decodable, Sendable, Hashable, Identifiable {
   public struct Source: Decodable, Sendable, Hashable {
     public let id: String
@@ -63,13 +60,10 @@ public struct ExternalEvent: Decodable, Sendable, Hashable, Identifiable {
   public let location: String?
   public let description: String?
   public let time: CalendarTime
-  /// Where a Google event opens in Google Calendar.
   public let link: String?
 }
 
-/// Every calendar Visor shows for a range, from `GET /api/calendar/sources`.
 public struct CalendarSources: Decodable, Sendable, Hashable {
-  /// Where to read the days from `start` up to `end`, in this phone's time zone.
   public static func path(from start: Date, to end: Date) -> String {
     VisorClient.path(
       "/api/calendar/sources",
@@ -83,7 +77,6 @@ public struct CalendarSources: Decodable, Sendable, Hashable {
   public let googleError: String?
 }
 
-/// An event as the agenda lists it, whichever calendar it's from.
 public struct Occurrence: Sendable, Hashable, Identifiable {
   public enum Source: Sendable, Hashable {
     case visor(VisorEvent)
@@ -134,7 +127,6 @@ public struct Occurrence: Sendable, Hashable, Identifiable {
     }
   }
 
-  /// Every source's events in one list, earliest first, all-day ones before timed ones on a day.
   public static func all(_ sources: CalendarSources) -> [Occurrence] {
     var all: [Occurrence] = []
 
@@ -153,7 +145,6 @@ public struct Occurrence: Sendable, Hashable, Identifiable {
     return all.sorted { ($0.start, $0.allDay ? 0 : 1) < ($1.start, $1.allDay ? 0 : 1) }
   }
 
-  /// Whether it's on a day, an event running over midnight counting on both.
   public func on(_ day: Date, calendar: Calendar = .current) -> Bool {
     let start = calendar.startOfDay(for: day)
 

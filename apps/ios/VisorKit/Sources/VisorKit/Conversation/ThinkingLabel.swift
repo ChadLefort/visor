@@ -1,17 +1,13 @@
 import Foundation
 
-/// The row a reply starts from before any of its text shows, as the web's `WorkingMessage.tsx` and
-/// `working-message.css` draw it.
 public enum ThinkingLabel {
   /// Waiting for the model and its thinking read the same, so the label doesn't jump between them.
   public static func label(retrying: Bool) -> String { retrying ? "retrying" : "thinking" }
 
-  /// How long the reply has been under way: `12s`, `1m 5s`.
   public static func elapsed(_ seconds: Int) -> String {
     seconds < 60 ? "\(seconds)s" : "\(seconds / 60)m \(seconds % 60)s"
   }
 
-  /// The shimmer as the web draws it, from `packages/shared/src/working-shimmer.ts`.
   struct Shimmer: Decodable, Sendable {
     let periodMs: Double
     let staggerMs: Double

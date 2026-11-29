@@ -25,10 +25,8 @@ const SOURCE_ICON: Record<(typeof SOURCES)[number], ReactNode> = {
   Agent: <MascotMark size={16} />,
 };
 
-/** Which sources have sent something by second `t`, so their chips light as items arrive. */
 const sentBy = (t: number) => new Set(needsRows(t).map(({ item }) => item.source));
 
-/** Needs you, split: the sources on one side feed the panel on the other, which sorts and clears. */
 export const NeedsYou = () => {
   const ref = useRef<HTMLElement>(null);
   const t = useClock(useActive(ref), NEEDS_LOOP, NEEDS_REST);

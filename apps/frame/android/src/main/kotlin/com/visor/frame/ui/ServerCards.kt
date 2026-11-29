@@ -11,7 +11,6 @@ import com.visor.frame.data.Server
 import com.visor.frame.logic.CardSizes
 import com.visor.frame.logic.ServerText
 
-/** A reading out of 100 as a 10 px bar: the series blue, yellow from 80% and red from 90%. */
 class MeterBar(private val ui: Ui) : View(ui.context) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
   private val rect = RectF()
@@ -38,10 +37,6 @@ class MeterBar(private val ui: Ui) : View(ui.context) {
   }
 }
 
-/**
- * One meter: its label, bar and value in a row with its sizes under the bar, as the web frame's
- * `Meter`; or, with [stacked], label and value over the bar, for meters side by side.
- */
 class MeterRow(private val ui: Ui, label: String, private val stacked: Boolean = false) {
   private val name = ui.text(if (stacked) 16f else 17f, "muted").name().apply { text = label }
   private val value = ui.text(if (stacked) 18f else 22f, "text", 500).apply { gravity = Gravity.END }
@@ -67,10 +62,6 @@ class MeterRow(private val ui: Ui, label: String, private val stacked: Boolean =
     }
   }
 
-  /**
-   * In a narrow card the label and value columns tighten, as the web frame's do under 300 px:
-   * 84 and 64 px with 14 px between, else 60 and 48 with 8.
-   */
   fun narrow(narrow: Boolean) {
     if (stacked) return
     val label = ui.px(if (narrow) 60 else 84)
@@ -81,7 +72,6 @@ class MeterRow(private val ui: Ui, label: String, private val stacked: Boolean =
       rightMargin = gap
     }
     value.layoutParams = ui.linear(ui.px(if (narrow) 48 else 64), ui.wrap())
-    // Narrow, the sizes run under the label rather than beside it, so they keep their room.
     detail.layoutParams = LinearLayout.LayoutParams(ui.match(), ui.wrap()).apply { leftMargin = if (narrow) 0 else label + gap }
   }
 
@@ -94,7 +84,6 @@ class MeterRow(private val ui: Ui, label: String, private val stacked: Boolean =
   }
 }
 
-/** A status dot: the accent's teal while up, red when down, dim while paused or waiting. */
 class StatusDot(private val ui: Ui) : View(ui.context) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
@@ -115,10 +104,6 @@ class StatusDot(private val ui: Ui) : View(ui.context) {
   }
 }
 
-/**
- * One of Beszel's systems, big enough to read across the room, as the web frame's `ServerCard`:
- * its name and uptime, its CPU, memory and disk, and its foot. A tap opens its last hour.
- */
 class ServerCard(private val deps: CardDeps, private val card: LayoutCard) : CardView {
   private val ui = deps.ui
   private val look = CardSizes.server(card.w, card.h)
@@ -138,7 +123,6 @@ class ServerCard(private val deps: CardDeps, private val card: LayoutCard) : Car
   private val head = ui.row(10f)
   private val rule = View(ui.context).also { line -> ui.bind(line) { line.setBackgroundColor(it["border-subtle"]) } }
 
-  /** What fits at the card's size in pixels, which with area chips or a larger scale is less than its cells say. */
   private var fitted = Fitted(look.os, look.details, look.foot, tight = card.h < 3)
   private var footRoom = Int.MAX_VALUE
 
@@ -146,7 +130,6 @@ class ServerCard(private val deps: CardDeps, private val card: LayoutCard) : Car
 
   init {
     ui.surface(column, "panel", 16f, "border-subtle", pressed = "surface-active")
-    // The owner's icon stands in for the status dot, as on the web frame.
     val icon = card.icon
     if (icon != null) head.addView(ui.icon(icon, 20f, "text"), ui.linear(ui.px(20), ui.px(20))) else head.addView(dot, ui.linear(ui.px(12), ui.px(12)))
     head.addView(name, ui.linear(0, ui.wrap(), 1f))
@@ -169,15 +152,10 @@ class ServerCard(private val deps: CardDeps, private val card: LayoutCard) : Car
     }
   }
 
-  // The height each look takes, from the parts' line heights at the owner's scale.
   private fun need(look: Fitted) =
     ui.px(if (look.tight) 28 else 40) + ui.px(30) + (if (look.os) ui.px(24) else 0) + ui.px(if (look.tight) 8 else 18) +
       3 * ui.px(28) + 2 * ui.px(if (look.tight) 4 else 10) + (if (look.details) 3 * ui.px(20) else 0) + (if (look.foot) ui.px(46) else 0)
 
-  /**
-   * Under 250 px of room the meters tighten and the uptime steps aside, as on the web frame; short
-   * of height, the OS goes first, then the foot, then the sizes, then the spacing tightens.
-   */
   override fun fit(width: Int, height: Int) {
     val narrow = width - column.paddingLeft - column.paddingRight < ui.px(250)
     footRoom = width - ui.px(48)
@@ -196,7 +174,6 @@ class ServerCard(private val deps: CardDeps, private val card: LayoutCard) : Car
     bind(System.currentTimeMillis())
   }
 
-  // Padding, the meters' margin and the gaps between them, as tight or roomy as the card's look.
   private fun space() {
     val tight = fitted.tight
     if (tight) column.pad(ui, 18f, 14f) else column.pad(ui, 24f, 20f)
@@ -234,13 +211,11 @@ class ServerCard(private val deps: CardDeps, private val card: LayoutCard) : Car
     cpu.show(server.cpu, server.load?.takeIf { fitted.details }?.let { "load ${"%.1f".format(it)}" })
     memory.show(server.memoryPercent, server.memory?.takeIf { fitted.details }?.let(ServerText::usage))
     disk.show(server.diskPercent, server.disk?.takeIf { fitted.details }?.let(ServerText::usage))
-    // As many of its facts as its width has room for.
     foot.say((3 downTo 1).map { ServerText.foot(server, it) }.firstOrNull { foot.paint.measureText(it) <= footRoom } ?: ServerText.foot(server, 1))
     column.contentDescription = "$label, $status"
   }
 }
 
-/** The busiest containers across every system, a row each with the system it runs on, as many as fit whole. */
 class BusyContainersCard(deps: CardDeps) : ListCard(deps, "Busiest containers", null, false) {
   override fun bind(now: Long) {
     val servers = deps.store.servers

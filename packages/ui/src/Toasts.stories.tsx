@@ -21,7 +21,6 @@ const RAISE: Record<ToastKind, (title: string, options?: ToastOptions) => string
 const undo = { label: 'Undo', onPress: () => {} };
 const tryAgain = { label: 'Try again', onPress: () => {} };
 
-// Raises the story's toasts in the app's queue, oldest first, and clears them when it leaves.
 const Raise = ({ toasts }: { toasts: Raised[] }) => {
   useEffect(() => {
     for (const { kind, title, ...options } of toasts) RAISE[kind](title, options);

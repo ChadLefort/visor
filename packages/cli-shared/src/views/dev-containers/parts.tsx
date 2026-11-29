@@ -14,7 +14,6 @@ import { type ReactNode, useEffect, useState } from 'react';
 
 type Hint = { key: string; label: string };
 
-/** A step's content with its keys on the last line. */
 export const Screen = ({ hints, children }: { hints: Hint[]; children: ReactNode }) => (
   <box flexDirection="column" flexGrow={1} justifyContent="space-between">
     <box flexDirection="column" gap={1}>
@@ -24,7 +23,6 @@ export const Screen = ({ hints, children }: { hints: Hint[]; children: ReactNode
   </box>
 );
 
-/** r and h for steps without a menu, like a failure. */
 export const useRetryKeys = (onRetry: () => void, onBack: () => void) =>
   useViewKeyboard((event) => {
     if (event.eventType !== 'press') return;
@@ -49,7 +47,6 @@ const statusOf = (hex: CliColors, worktree: DevWorktree): { label: string; color
 // The longest status, so the ports line up after any of them.
 const STATUS_WIDTH = 'status unknown'.length;
 
-/** A worktree in the pick list, in columns: its name, where it runs and, when it's up, its ports. */
 export const WorktreeOption = ({
   worktree,
   nameWidth,
@@ -81,7 +78,6 @@ export const WorktreeOption = ({
   );
 };
 
-/** A worktree's services: each one's URL and the port it listens on. */
 export const Endpoints = ({ services }: { services: ManagedEndpoint[] }) => {
   const hex = useHex();
 
@@ -123,7 +119,6 @@ const Elapsed = ({ since }: { since: number }) => {
   return <text fg={hex.muted}>{`${formatDuration(Math.max(0, now - since))} so far`}</text>;
 };
 
-/** Each step of a running action: done, under way, or still to come, and how long it's taken. */
 export const Progress = ({
   stages,
   stage,
@@ -163,7 +158,6 @@ export const Progress = ({
 // The message, a heading, a blank row and the full log's path, beside the title and keys.
 const FAILURE_CHROME = 8;
 
-/** What failed and the end of its output, with secrets already taken out, as much as the pane fits. */
 export const FailureDetails = ({ failure }: { failure: Failure }) => {
   const hex = useHex();
 

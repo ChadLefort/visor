@@ -18,7 +18,6 @@ const THEMES = [
 ];
 const HOLD = 2.6;
 
-/** Pick a theme: the same conversation in each theme. It cycles until you pick one. */
 export const Themes = () => {
   const ref = useRef<HTMLElement>(null);
   const [picked, setPicked] = useState<string>();

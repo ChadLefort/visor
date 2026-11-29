@@ -13,12 +13,10 @@ public struct FileTree: Sendable {
 
     /// The file's path, or the last folder's in a shared row, which is what opens and closes.
     public let path: String
-    /// The file's or folder's name, or `ios/Visor/Code` for folders sharing a row.
     public let name: String
     public let depth: Int
     public let kind: Kind
     public let status: String?
-    /// For a folder, whether a file somewhere inside it changed.
     public let holdsChanges: Bool
     public let isOpen: Bool
 
@@ -61,7 +59,6 @@ public struct FileTree: Sendable {
     self.searchable = searchable
   }
 
-  /// Every folder's row, as if each were open.
   public var allFolders: Set<String> {
     var paths = Set<String>()
 
@@ -98,7 +95,6 @@ public struct FileTree: Sendable {
     return rows(shown: shown, open: shown.subtracting(browsing.closedInSearch))
   }
 
-  /// How the web reads what's typed: trimmed, with backslashes as slashes, in lowercase.
   public static func normalize(_ query: String) -> String {
     query.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "\\", with: "/").lowercased()
   }
@@ -124,7 +120,6 @@ public struct FileTree: Sendable {
     return rows
   }
 
-  /// The folders and files as they're listed, before they're sorted and their rows shared.
   private final class Builder {
     let path: String
     var folders: [String: Builder] = [:]
@@ -261,7 +256,6 @@ extension FileTree {
     }
   }
 
-  /// -1, 0 or 1 as the web's `compareNaturalTokens` answers.
   private static func compare(_ left: [Token], _ right: [Token]) -> Int {
     for (one, other) in zip(left, right) where one != other {
       if case .number(let a) = one, case .number(let b) = other { return a < b ? -1 : 1 }

@@ -3,10 +3,8 @@ import { expect, fakeBackend, test as base } from '@visor/testing/browser.fixtur
 
 type SaveBody = { text: string; revision?: string; format?: boolean };
 
-// What's on disk when a conflict is reloaded, unlike the file the page opened with.
 const LATEST = { path: 'src/app.ts', size: 16, text: 'from the disk;\n', revision: 'r9' };
 
-// The file `FileEditor.fixture.tsx` opens with, which is on disk until a save or a conflict.
 const openedFile = (search: string) => {
   const asked = new URLSearchParams(search);
   const text = asked.get('text') ?? 'const first = 1;\nconst second = 2;\nconst third = 3;\n';
@@ -31,17 +29,13 @@ const BLAME = {
 };
 
 type EditorOptions = {
-  /** The page's search, which picks the file and how it opens, like `?read-only`. */
   search?: string;
-  /** The file as Git's HEAD has it, or nothing for a file that isn't in HEAD. */
   head?: string;
   /** What `.editorconfig` says, answered only once the test calls `releaseEditorConfig`. */
   editorConfig?: object;
-  /** Another fixture page that shows the editor. */
   entry?: URL;
 };
 
-// The code API's disk, with what the page asked of it.
 const codeBackend = ({ search = '', head, editorConfig }: EditorOptions) => {
   const heads: string[] = [];
   const blames: string[] = [];
@@ -49,7 +43,6 @@ const codeBackend = ({ search = '', head, editorConfig }: EditorOptions) => {
   const made: string[] = [];
   const state = { conflict: false };
   const config = Promise.withResolvers<void>();
-  // What a read finds, like a disk: a reread the editor makes on its own then changes nothing.
   let disk: ReturnType<typeof openedFile> = openedFile(search);
 
   const handleSave = async (request: Request) => {
@@ -101,7 +94,6 @@ const codeBackend = ({ search = '', head, editorConfig }: EditorOptions) => {
       return Response.json(head === undefined ? { unavailable: 'Not in HEAD' } : { text: head });
     }
 
-    // Held until the test says, as a slow disk might, so it lands after the file shows.
     if (pathname === '/api/code/editorconfig' && editorConfig) {
       await config.promise;
 
@@ -118,7 +110,6 @@ const codeBackend = ({ search = '', head, editorConfig }: EditorOptions) => {
 
     if (request.method === 'POST') return handleSave(request);
 
-    // Someone else wrote it, which is what a conflict found.
     return Response.json(state.conflict ? LATEST : disk);
   };
 
@@ -135,12 +126,7 @@ const codeBackend = ({ search = '', head, editorConfig }: EditorOptions) => {
   };
 };
 
-/**
- * The browser test for the file editor. `openEditor` fakes the code API, opens `FileEditor.fixture`
- * (or `entry`) at 1280 × 900 and focuses the editor once its commands are registered, ready to type.
- * It returns what the page saved, made and asked for, and the status line. Register any other fake
- * with `fakeBackend` before it; the editor's own answers come first.
- */
+/** Register any extra `fakeBackend` handlers before `openEditor`; Playwright checks later routes first. */
 export const test = base.extend<{
   openEditor: (options?: EditorOptions) => Promise<ReturnType<typeof codeBackend>>;
 }>({
@@ -165,22 +151,17 @@ export { expect };
 
 export const status = (page: Page) => page.locator('.code-status');
 
-/** The editor's lines as they show, counting from zero. */
 export const line = (page: Page, index: number) => page.locator('.cm-line').nth(index);
 
-/** Types an ex command, or any text, and presses Enter. */
 export const command = async (page: Page, typed: string) => {
   await page.keyboard.type(typed);
   await page.keyboard.press('Enter');
 };
 
-/** The keys which-key offers to finish what's half typed. */
 export const whichKey = (page: Page) => page.locator('.which-key kbd');
 
-/** The context menu's labels, in order. */
 export const menuItems = (page: Page) => page.locator('[role="menuitem"] [slot="label"]');
 
-/** A real right click, just inside the start of a line counting from zero, or of what's named. */
 export const rightClick = async (page: Page, index: number, selector = '.cm-line') => {
   const target = page.locator(selector).nth(index);
   const box = await target.boundingBox();
@@ -188,13 +169,11 @@ export const rightClick = async (page: Page, index: number, selector = '.cm-line
   await target.click({ button: 'right', position: { x: 12, y: (box?.height ?? 0) / 2 } });
 };
 
-/** Right-clicks a line, or what's named, and waits for the context menu. */
 export const openMenu = async (page: Page, index: number, selector?: string) => {
   await rightClick(page, index, selector);
   await expect(menuItems(page).first()).toBeVisible();
 };
 
-/** Clicks a context menu item once the menu has finished opening, and waits for it to close. */
 export const pickFromMenu = async (page: Page, label: string) => {
   await expect(page.locator('.context-menu[data-placement]:not([data-entering])')).toBeVisible();
   await page

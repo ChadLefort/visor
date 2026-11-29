@@ -1,5 +1,3 @@
-// What needs the owner besides the agents: events about to start and due todos, then Jira
-// handoffs, their own PRs and review requests, one row per ticket.
 import * as z from 'zod/mini';
 
 import { type GithubPull, type GithubPulls, pullId, pullTicket } from './github';
@@ -95,16 +93,11 @@ export const NeedsYouItemSchema = z.object({
   id: z.string(),
   kind: z.enum(['jira', 'pull', 'review', 'event', 'todo', 'model', 'server']),
   state: z.enum(STATES),
-  /** The Jira ticket, when one is known. */
   key: z.optional(z.string()),
-  /** What the row leads with: the ticket, or else the pull request. */
   label: z.string(),
   title: z.string(),
-  /** What to do, like Merge PRs. */
   action: z.string(),
-  /** Why, like QA passed with the PRs approved and passing. */
   reason: z.string(),
-  /** A calendar row's time, calendar and reminder in one line, for its tooltip. */
   detail: z.optional(z.string()),
   overdue: z.optional(z.literal(true)),
   target: NeedsYouTargetSchema,
@@ -116,7 +109,6 @@ export const NeedsYouItemSchema = z.object({
    * have none.
    */
   version: z.optional(z.string()),
-  /** The linked instance that listed it, for a row this instance has from another. */
   instance: z.optional(LinkMemberSchema),
 });
 
@@ -126,15 +118,12 @@ export type NeedsYouInput = {
   pulls?: GithubPulls;
   /** The Jira board; empty without Jira, and missing until it's read. */
   issues?: JiraIssue[];
-  /** The board that names tickets and says what each lane means. */
   board: JiraBoard;
   /** Tickets the agents' rows already show, which keep that one row. */
   shown: ReadonlySet<string>;
-  /** Calendar events and todos, where the dashboard has them. */
   calendar?: CalendarNeedsInput;
 };
 
-/** Needs in the order Needs you lists them, by what can wait least. */
 export const byUrgency = (a: Pick<NeedsYouItem, 'state'>, b: Pick<NeedsYouItem, 'state'>) =>
   STATES.indexOf(a.state) - STATES.indexOf(b.state);
 
@@ -187,7 +176,6 @@ const BLOCKERS: Rule[] = [
   },
 ];
 
-// What GitHub hasn't settled, which doesn't block a merge but doesn't make it ready either.
 const PENDING: Rule[] = [
   {
     test: (pull) => pull.checks !== 'passed' && pull.checks !== 'failed',
@@ -206,8 +194,6 @@ const findings = (rules: Rule[], pulls: GithubPull[]) =>
     return found.length ? [says(which(found))] : [];
   });
 
-// QA passed and assigned back is the big handoff, so it always shows, claiming ready only on
-// evidence: unread or missing pull requests and unsettled checks say so instead.
 const qaHandoff = (pulls: GithubPull[] | undefined): Handoff => {
   const check = (reason: string): Handoff => ({
     state: 'qa-passed',
@@ -259,7 +245,6 @@ const jiraHandoff = (
       reason: `Changes requested on ${which(changes)}`,
     };
 
-  // A PR that conflicts or fails checks isn't ready for QA, so its own row asks for the fix.
   if (
     stage === 'review' &&
     pulls.every(
@@ -346,7 +331,6 @@ const jiraEntries = (
     return [[issue.key, { item, since: issue.updated }]];
   });
 
-/** Pull requests under one row: a ticket's, or a single one that names no ticket. */
 type Group = { id: string; key?: string; pulls: GithubPull[] };
 
 const authoredGroups = (authored: GithubPull[], board: JiraBoard): Group[] => {
@@ -488,11 +472,6 @@ const versioned = (item: NeedsYouItem, pulls: ReadonlyMap<string, GithubPull>): 
   return { ...item, version: [item.state, item.action, ...facts].join(' ') };
 };
 
-/**
- * What the owner needs to do outside the agents' rows: what's starting or due, then one row per
- * ticket, the closest to done first, each the longest waiting first. A ticket's own PRs and review
- * requests join its handoff.
- */
 export const needsYouItems = ({ pulls, issues, board, shown, calendar }: NeedsYouInput) => {
   const rows = new Map(jiraEntries(issues ?? [], pulls?.authored, shown, board));
 

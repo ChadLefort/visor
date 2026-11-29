@@ -5,15 +5,12 @@ import { defineConfig } from 'astro/config';
 
 import { CODE_FRAME_STYLES, codeThemes, codeThemeSelector } from './src/docs/code-themes';
 
-// Visor's site: static HTML, with the animated scenes as React islands, and the docs under /docs.
-// The React Compiler runs as it does in the app.
 export default defineConfig({
   site: SITE_ORIGIN,
   trailingSlash: 'always',
   output: 'static',
   server: { port: 3180 },
   devToolbar: { enabled: false },
-  // Pages that moved, so old links still land.
   redirects: { '/docs/connect/frame': '/docs/frame/overview/' },
   integrations: [
     react({ compiler: { target: '19', reportDiagnostics: true } }),

@@ -10,12 +10,9 @@ import {
 import { FramePhotoChoicesSchema } from '@visor/shared/frame';
 
 /**
- * The fake Visor the native app's instrumented tests run against, on the Mac that runs the
- * emulator, reached from it through `adb reverse`. It wraps the web frame's own stand-in Visor
- * (`src/testing/server.fixture.ts`), so both clients meet the same fake routes, and adds what a
- * native client needs: photos as PNG (Android decodes no SVG) and a weather section. A second port
- * lets a test change sections, fail a route or drop the stream. Nothing reaches a real Visor,
- * Home Assistant or Immich.
+ * Fake Visor for Android instrumented tests via `adb reverse`. Wraps `src/testing/server.fixture.ts`,
+ * converts photos/artwork to PNG (Android decodes no SVG), adds a weather fixture, and exposes a
+ * control port for mutating sections, failing routes, or dropping streams.
  *
  *   bun tools/fake-visor.fixture.ts [frame port, 5180] [control port, 5181]
  */
@@ -25,7 +22,6 @@ const dist = resolve(import.meta.dir, '../../dist');
 
 const HOUR = 3_600_000;
 
-/** A forecast around `now`, as the brief's `FrameForecastSchema` has it. */
 const fixtureForecast = (now = Date.now()) => {
   const hour = Math.floor(now / HOUR) * HOUR;
   const rain = [10, 10, 5, 5, 0, 0, 10, 20, 40, 60, 40, 20];
@@ -115,10 +111,8 @@ const chunk = (type: string, data: Uint8Array) => {
 };
 
 /**
- * A PNG in two bands of an id's colors: a photo the frame decodes like a JPEG. Visor fits photos
- * inside 1280 by 800, so a landscape one is 1280 by 800, an id starting `portrait-` 533 by 800 and
- * one starting `square-` 800 by 800. One starting `face-` is square with a white disc, the "face",
- * centred at 0.5 across and 0.7 down, for a `focus` of `[0.5, 0.7]`.
+ * Generates a test PNG keyed by id prefix: `portrait-` (533×800), `square-` (800×800), `face-`
+ * (800×800 with a white disc at 0.5, 0.7 for focus tests), else 1280×800.
  */
 const photo = (id: string) => {
   const hue = [...id].reduce((sum, char) => sum + char.charCodeAt(0) * 37, 0);
@@ -159,14 +153,6 @@ const photos = new Map<string, Buffer>();
 
 type Entity = { id: string; [field: string]: unknown };
 
-/**
- * A full Home Assistant, as a frame shows it: the thermostat idle in cool mode with its fan modes
- * and hold presets, the office lights at 28%, Study Desk (a template cover that can stop, by its
- * own id, beside the fixture's desk that the default Home pins), the office's temperature and
- * humidity sensor, and Scooter, a Roborock, with its routines, cleaning settings and rooms, and
- * the smaller kinds with sheets. What the web frame's fixture already has (by id, or by name) is
- * kept and only brought in line.
- */
 const fullHome = (home: { areas: { id: string; name: string }[]; entities: Entity[] }) => {
   const areas = [
     { id: 'home', name: 'Home' },
@@ -221,7 +207,6 @@ const fullHome = (home: { areas: { id: string; name: string }[]; entities: Entit
       battery: 100,
       fanSpeed: 'balanced',
       fanSpeeds: ['quiet', 'balanced', 'turbo', 'max', 'max_plus', 'off', 'smart_mode', 'custom'],
-      // The stand-in serves the web fixture's made-up home as every vacuum's map.
       mapVersion: 'map-1',
       rooms: [
         { id: 'bathroom', name: 'Bathroom' },
@@ -251,7 +236,6 @@ const fullHome = (home: { areas: { id: string; name: string }[]; entities: Entit
         },
       ],
     },
-    // The smaller kinds with sheets: a switch with its power, a door, a scene, an alarm, a person.
     ...fixtureSheetEntities(),
   ].filter(
     (entity) =>
@@ -271,7 +255,6 @@ const fullHome = (home: { areas: { id: string; name: string }[]; entities: Entit
         entity.id === 'climate.thermostat'
           ? {
               ...entity,
-              // This thermostat is in the Home area.
               area: 'home',
               state: 'cool',
               hvacAction: 'idle',
@@ -298,12 +281,10 @@ const seed = () => {
   inner.push('weather', fixtureForecast());
   inner.push('home', fullHome(inner.section('home') as Parameters<typeof fullHome>[0]));
 
-  // The doorbell, as Home Assistant names it.
   inner.push('cameras', [
     { id: 'camera.front_gate_doorbell', name: 'Front Gate Doorbell', area: 'home' },
   ]);
 
-  // The office sensor's day, as the living room's.
   const history = inner.section('history') as Record<string, unknown> | undefined;
 
   if (history)
@@ -314,7 +295,6 @@ const seed = () => {
     });
 };
 
-/** A full Home tab, which the frame's tests measure. */
 const homeLayout = (scale = 'standard', h = 2) => ({
   scale,
   photoFit: 'fit',
@@ -388,15 +368,10 @@ const reset = () => {
 
 seed();
 
-/** The app version the frame last sent in `x-visor-frame-app`, and its build and signer. */
 let app: string | null = null;
 let build: string | null = null;
 let signer: string | null = null;
 
-/**
- * The APK the fake Visor offers at the update route, if any: one of Visor's own test APKs
- * (`apps/app/src/server/frame/apk-fixtures`), or `self`, the debug build of this app under test.
- */
 let apk: Uint8Array | null = null;
 
 const ANDROID = join(import.meta.dir, '..');
@@ -440,7 +415,6 @@ const proxy = async (request: Request) => {
   build = request.headers.get('x-visor-frame-build') ?? build;
   signer = request.headers.get('x-visor-frame-signer') ?? signer;
 
-  // Visor's download answers only the frame's own cookie, which the inner server set when it paired.
   if (url.pathname === '/api/frame/update/apk') {
     if (!request.headers.get('cookie')?.includes('visor_frame='))
       return Response.json({ error: 'Pair this frame' }, { status: 401 });
@@ -502,7 +476,6 @@ type Control = {
   camera?: string;
   scale?: string;
   h?: number;
-  /** For `/update`: which APK, and what to announce, each worked out from the file unless given. */
   file?: string;
   versionCode?: number;
   versionName?: string;
@@ -510,7 +483,6 @@ type Control = {
   reinstall?: boolean;
 };
 
-/** Holds the APK and sends the open streams Visor's update event for it. */
 const offer = async (body: Control) => {
   apk = await apkFile(body.file ?? 'self');
 

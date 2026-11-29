@@ -19,7 +19,6 @@ type HomeProps = {
 
 type HomeState = ReturnType<typeof useHome>;
 
-// Name Jira once, whether or not its message already does.
 const jiraNote = (message: string) => (message.startsWith('Jira') ? message : `Jira: ${message}`);
 
 const NeedsYouSources = ({ pulls, jira }: Pick<HomeState, 'pulls' | 'jira'>) => {
@@ -80,8 +79,6 @@ const Worktrees = ({ worktrees }: Pick<HomeState, 'worktrees'>) => {
   );
 };
 
-// Providers without a login stay off Home; the AI usage section still lists them. With room a
-// blank row between bars keeps each provider's apart.
 const Usage = ({ usage, spacing }: Pick<HomeState, 'usage' | 'spacing'>) => (
   <HomeSection
     icon={icons.chart}
@@ -102,7 +99,6 @@ const Usage = ({ usage, spacing }: Pick<HomeState, 'usage' | 'spacing'>) => (
   </HomeSection>
 );
 
-/** What needs you, the worktrees running and how much AI usage is left, each loading on its own. */
 export const Home = (props: HomeProps) => {
   const home = useHome(props);
 

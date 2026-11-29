@@ -4,12 +4,10 @@ import { findChanges } from '../git/changes';
 
 type Place = { line: number; character: number };
 
-/** A change a language server asks for, in its own lines and characters from zero. */
 export type TextEdit = { range: { start: Place; end: Place }; newText: string };
 
 export type FileEdits = { path: string; edits: TextEdit[] };
 
-/** A file's text with a server's edits made, keeping its line endings. */
 export const applyTextEdits = (text: string, edits: readonly TextEdit[]) => {
   const starts = [0];
 
@@ -41,7 +39,6 @@ export const applyTextEdits = (text: string, edits: readonly TextEdit[]) => {
 const lines = (doc: Text) =>
   Array.from({ length: doc.lines }, (_, index) => doc.line(index + 1).text);
 
-// The lines from `first` up to `stop` in `before`, counting from zero, replaced with `added`.
 const replaced = (before: Text, first: number, stop: number, added: readonly string[]) => {
   if (stop < before.lines)
     return {
@@ -50,7 +47,6 @@ const replaced = (before: Text, first: number, stop: number, added: readonly str
       insert: added.map((line) => `${line}\n`).join(''),
     };
 
-  // Up to the end of the file, the last line has no line break of its own to replace.
   if (first === before.lines) return { from: before.length, insert: `\n${added.join('\n')}` };
 
   if (added.length)

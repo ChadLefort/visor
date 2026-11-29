@@ -39,7 +39,6 @@ const test = base.extend<{ openSite: () => Promise<string[]> }, { site: string }
     },
     { scope: 'worker' },
   ],
-  /** Opens the built site and returns the script errors it throws, as they come. */
   openSite: async ({ page, site }, use) => {
     await use(async () => {
       const errors: string[] = [];
@@ -68,7 +67,6 @@ const hydrated = (page: Page, selector: string) =>
     )
     .toBe(true);
 
-/** Scrolls so a scene's middle sits in the middle of the screen, then waits for its island. */
 const centre = async (page: Page, id: string) => {
   await page.evaluate((scene) => {
     const element = document.getElementById(scene);
@@ -79,7 +77,6 @@ const centre = async (page: Page, id: string) => {
   await page.clock.runFor(1200);
 };
 
-// What each scene shows right now; it changes only while the scene animates.
 const factoryFrame = (page: Page) =>
   page.locator('#factory .pipeline').evaluate((e) => e.outerHTML);
 const needsFrame = (page: Page) => page.locator('#needs').evaluate((e) => e.outerHTML);
@@ -92,7 +89,6 @@ test('loads without script errors and hydrates the hero at once', async ({ page,
   expect(errors).toEqual([]);
 });
 
-// The section links only scroll this page, so a phone drops them; Docs is the one way off it.
 test('keeps the docs one tap away on a phone', async ({ page, openSite }) => {
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 700 });
@@ -112,7 +108,6 @@ test('keeps the docs one tap away on a phone', async ({ page, openSite }) => {
 });
 
 test('animates only the scene in the middle of the screen', async ({ page, openSite }) => {
-  // The scenes' clocks run on animation frames, which the test moves on itself.
   await page.clock.install();
   await openSite();
   await centre(page, 'factory');
@@ -132,7 +127,6 @@ test.describe('with reduced motion', () => {
 
     const errors = await openSite();
 
-    // The hero's eye doesn't follow the pointer either.
     await hydrated(page, '.hero');
 
     const pupil = page.locator('.hero .mascot-pupil');
@@ -196,8 +190,6 @@ test('follows the system light or dark with Auto', async ({ page, openSite }) =>
   expect(errors).toEqual([]);
 });
 
-// What a search engine or a link preview reads, from the built pages themselves. The schema.org
-// data is a list, named here by the type of each entry at its top level.
 const headOf = async (page: Page) => {
   const data = (await page.locator('script[type="application/ld+json"]').textContent()) ?? '';
 
@@ -232,7 +224,6 @@ test('tells search engines and link previews what each page is', async ({ page, 
     types: ['TechArticle'],
   });
 
-  // The share card and the crawler rules ship with the pages.
   expect((await page.request.get(`${site}share-card.png`)).headers()['content-type']).toBe(
     'image/png',
   );
@@ -241,7 +232,6 @@ test('tells search engines and link previews what each page is', async ({ page, 
   );
 });
 
-// However deep the address, the page still finds its styles and scripts, and its eye still watches.
 test('answers a missing page with the mascot watching the pointer', async ({ page, site }) => {
   const response = await page.goto(`${site}docs/nope/x/`);
 
@@ -249,7 +239,6 @@ test('answers a missing page with the mascot watching the pointer', async ({ pag
   await hydrated(page, '.hero');
   await expect(page.locator('.wordmark')).toHaveText('404');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
-  // The section links go back to the home page first.
   await expect(page.locator('.nav').getByRole('link', { name: 'Tour' })).toHaveAttribute(
     'href',
     '/#tour',
@@ -282,7 +271,6 @@ test.describe('the docs', () => {
     const command = block.locator('.ec-line .code span').first();
 
     await expect(block.locator('figure.frame.is-terminal figcaption.header')).toBeVisible();
-    // The token takes its color from the code stylesheet, so it isn't the page's text color.
     expect(await command.evaluate((token) => getComputedStyle(token).color)).not.toBe(
       await page.evaluate(() => getComputedStyle(document.body).color),
     );

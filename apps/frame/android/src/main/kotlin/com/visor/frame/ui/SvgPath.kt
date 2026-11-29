@@ -9,7 +9,6 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
 
-/** Where SVG path commands go: android.graphics.Path on the frame, a recorder in the tests. */
 interface PathSink {
   fun moveTo(x: Float, y: Float)
   fun lineTo(x: Float, y: Float)
@@ -17,10 +16,6 @@ interface PathSink {
   fun close()
 }
 
-/**
- * SVG path data, as Lucide writes its icons, to absolute moves, lines and cubics. Quadratics and
- * arcs become cubics, which every Canvas draws. Malformed data stops at the bad command.
- */
 object SvgPath {
   private const val COMMANDS = "MmLlHhVvCcSsQqTtAaZz"
 
@@ -169,7 +164,6 @@ object SvgPath {
         val a2 = angle + step
         fun px(a: Double, r: Double, s: Double) = cx + rx * cos(a) * cosPhi - ry * sin(a) * sinPhi + r * cosPhi - s * sinPhi
         fun py(a: Double, r: Double, s: Double) = cy + rx * cos(a) * sinPhi + ry * sin(a) * cosPhi + r * sinPhi + s * cosPhi
-        // The tangent at each end, scaled by k.
         val t1x = -rx * sin(a1) * k
         val t1y = ry * cos(a1) * k
         val t2x = rx * sin(a2) * k

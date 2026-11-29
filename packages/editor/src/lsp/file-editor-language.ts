@@ -18,7 +18,6 @@ import type { FileSession } from '../file-editor/session';
 import type { FileEdits } from '../file-editor/text-edits';
 import type { CodeLocation, LocationKind } from './file-editor-lsp';
 
-/** Goes to a place in the project, or says if Code can't show it. */
 export const goToLocation = (session: FileSession, target: Omit<CodeLocation, 'endColumn'>) => {
   const { view } = session;
 
@@ -31,7 +30,6 @@ export const goToLocation = (session: FileSession, target: Omit<CodeLocation, 'e
     return;
   }
 
-  // Opening the other file records the jump. Git-ignored files, like node_modules, stay out of Code.
   if (!session.navigation.openFile(target.path, target.line, target.column))
     session.announce(`Defined in ${target.path}`);
 };
@@ -40,7 +38,6 @@ export const goToLocation = (session: FileSession, target: Omit<CodeLocation, 'e
 // would open there.
 const leftSince = (view: EditorView, hadFocus: boolean) => hadFocus && !view.hasFocus;
 
-/** What a language server can do for the file showing, from a key or the palette. */
 export const goToLocationHere = async (session: FileSession, kind: LocationKind) => {
   const { view } = session;
 
@@ -59,7 +56,6 @@ export const goToLocationHere = async (session: FileSession, kind: LocationKind)
   else if (found) goToLocation(session, found);
 };
 
-/** One other use goes straight to it, as LazyVim's does, and more open a picker. */
 export const findReferencesHere = async (session: FileSession) => {
   const { view } = session;
 
@@ -112,7 +108,6 @@ export const findReferencesHere = async (session: FileSession) => {
     session.announce(`${found.length} references`);
 };
 
-// What a language server answered, against the files as they were then.
 const planEdits = async (session: FileSession, doc: Text, all: FileEdits[]) => ({
   doc,
   here: all.find(({ path }) => path === session.path),
@@ -131,9 +126,6 @@ const changesIn = (doc: Text, edits: FileEdits['edits']) =>
     insert: newText,
   }));
 
-// The file showing changes in place, like any edit. Others are written, through the same checks as
-// any save, since the server's copy of them is what's on disk. One with unsaved edits stops it all,
-// since the server's positions don't match it, and so does this one changing since it answered.
 const applyFileEdits = async (session: FileSession, view: EditorView, plan: PlannedEdits) => {
   const { doc, here, ready, unreadable } = plan;
 
@@ -154,8 +146,6 @@ const applyFileEdits = async (session: FileSession, view: EditorView, plan: Plan
   const failed = [...unreadable, ...(await saveFileEdits(session.folder, writes.files, ready))];
   const typedSince = view.state.doc !== edited;
 
-  // The files on disk only agree once this one's there too. If it had edits of its own, those are
-  // still the owner's to save.
   if ((ready.length || unreadable.length) && wasSaved) await saveFile(session);
 
   // Undo would take typing done since with it. A formatter's lines on save are part of the change.
@@ -195,7 +185,6 @@ export const renameHere = async (session: FileSession) => {
     return;
   }
 
-  // The server can take a while, and the box would name one thing and rename what's there now.
   if (view.state.doc !== asked || !view.state.selection.eq(selection)) return;
 
   openRenameBox(view, {
@@ -307,11 +296,9 @@ export const jumpToErrorHere = async (session: FileSession, direction: 'next' | 
   if (!jumpToError(view, direction)) session.announce('No errors here');
 };
 
-/** Whether there's an error at the cursor. With no server loaded yet, nothing could have found one. */
 export const hasErrorHere = ({ view }: FileSession) =>
   Boolean(view && loadedLanguageServer()?.errorAtCursor(view));
 
-/** The error here becomes a comment for the next message, so the agent gets it with its code. */
 export const sendErrorHere = async (session: FileSession) => {
   const { view } = session;
 

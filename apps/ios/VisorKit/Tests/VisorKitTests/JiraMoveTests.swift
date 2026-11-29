@@ -44,7 +44,6 @@ private func reachesLikeTypeScript(_ item: ReachableCase) {
   let issue = try #require(issues.first { $0.key == "TEST-419" })
   let moves = [transition("31", "QA Passed"), transition("32", "QA Passed")]
 
-  // In QA to QA Passed stays in the QA column, a move within it.
   #expect(board.drop(issue, on: "QA", transitions: moves) == .move(moves[0]))
 }
 

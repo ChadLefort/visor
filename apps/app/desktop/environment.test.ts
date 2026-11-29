@@ -12,8 +12,6 @@ const home = '/Users/owner';
 const values = { VISOR_BUNDLED_TOOLS: '/Applications/Visor.app/bin' };
 const base = { HOME: home, PATH: '/usr/bin', ...values };
 
-// A login shell that answers when told to, with the environment it's given; a prompt's session
-// key differs on every run.
 const loginShell = (environment: () => NodeJS.ProcessEnv) => {
   let runs = 0;
 
@@ -55,7 +53,6 @@ const launch = (store: SecretStore | undefined, shell: ReturnType<typeof loginSh
   return { ...launched, events };
 };
 
-// Lets queued promise work run, as the launch does between its steps.
 const settle = () => Bun.sleep(0);
 
 test('a first launch waits for the login shell, then keeps a copy for the next', async () => {
@@ -67,7 +64,6 @@ test('a first launch waits for the login shell, then keeps a copy for the next',
   void first.environment.then(() => (started = true));
   await settle();
   expect(started).toBe(false);
-  // Said before the shell answers, so the launcher knows not to hold its window for the backend.
   expect(first.events).toEqual(['no copy']);
 
   shell.answer();
@@ -86,7 +82,6 @@ test('the next launch starts from the copy at once and reads the shell behind it
   shell.answer();
   await first.settled;
 
-  // The shell's session key differs, so it's read once more to tell that apart.
   const second = launch(store, shell);
 
   expect((await second.environment).TOKEN).toBe('one');
@@ -97,14 +92,12 @@ test('the next launch starts from the copy at once and reads the shell behind it
   expect(await second.settled).toEqual({ from: 'last launch' });
   expect(shell.runs()).toBe(3);
 
-  // Having learnt what moves, the copy needs one read when nothing else changed.
   const third = launch(store, shell);
 
   shell.answer();
   expect(await third.settled).toEqual({ from: 'last launch' });
   expect(shell.runs()).toBe(4);
 
-  // A token the owner changed applies from the launch after; this one names it, never its value.
   token = 'two';
 
   const fourth = launch(store, shell);
@@ -165,7 +158,6 @@ test("a login shell that fails is the backend's to report, and leaves the copy a
   expect(writes()).toBe(0);
 });
 
-// The copy is better than no environment, so it stays in use, and every launch says so.
 test("a login shell that can't be read leaves the copy in use and says so each launch", async () => {
   const { store, raw } = memoryStore();
   const shell = loginShell(() => ({ ...base, TOKEN: 'one' }));
@@ -185,7 +177,6 @@ test("a login shell that can't be read leaves the copy in use and says so each l
     expect(raw()).toBe(kept);
   }
 
-  // Once the shell answers again, the fresh read replaces the copy and the warning stops.
   const recovered = launch(store, shell);
 
   shell.answer();
@@ -205,7 +196,6 @@ test('without a copy, a failed shell read leaves the backend to read it itself',
   expect(writes()).toBe(0);
 });
 
-// A sign-out, or Stop Backend, while the launch reads the shell must not be undone by its save.
 test('a copy forgotten while the launch reads the shell stays forgotten', async () => {
   for (const before of ['first launch', 'with a copy'] as const) {
     const { store, raw } = memoryStore();
@@ -255,7 +245,6 @@ test('stopping or restarting the backend forgets the copy, after the backend sto
   expect(application.origin).toBe('http://127.0.0.1:3141');
 });
 
-// Offline, a profile that times out would leave the next backend with no environment at all.
 test("a stop keeps the copy when this launch couldn't read the shell", async () => {
   const { store, raw, put } = memoryStore();
   const calls: string[] = [];
@@ -288,7 +277,6 @@ test('a forget the Keychain refuses says so with its code', async () => {
   ]);
 });
 
-// A demo's throwaway profile, or the copy turned off in Settings, Background.
 test('a launcher told to skip the Keychain never opens it, to read the copy or to forget it', async () => {
   const opened: string[] = [];
 
@@ -304,7 +292,6 @@ test('a launcher told to skip the Keychain never opens it, to read the copy or t
   expect(await skipped.forget()).toBeUndefined();
   expect(opened).toEqual([]);
 
-  // Off, a launch waits for the login shell as it did before there was a copy.
   const shell = loginShell(() => base);
   const off = launch(await skipped.get(), shell);
 

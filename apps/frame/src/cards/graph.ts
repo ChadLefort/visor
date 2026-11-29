@@ -1,17 +1,10 @@
-/** A reading at a time: epoch seconds and its value. */
 export type Point = readonly [number, number];
 
-/** The times and values a graph spans, edge to edge. */
 export type GraphDomain = { start: number; end: number; low: number; high: number };
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
-/**
- * A day's readings as a smooth curve through every point that never overshoots them (monotone
- * cubic, Fritsch and Carlson), and the area under it, in a `width` by `height` box: time runs
- * across, the lowest reading near the bottom and the highest near the top, or within `domain`
- * edge to edge when given. Answers nothing for fewer than two points.
- */
+// Monotone cubic interpolation (Fritsch-Carlson) so the curve never overshoots data points.
 export const sparkPaths = (
   points: readonly Point[],
   width = 100,
@@ -36,7 +29,6 @@ export const sparkPaths = (
     .slice(1)
     .map((x, index) => ((ys[index + 1] ?? 0) - (ys[index] ?? 0)) / (x - (xs[index] ?? 0) || 1));
 
-  // Each point's tangent: zero where the slope turns, else a harmonic mean that keeps it monotone.
   const tangents = xs.map((_, index) => {
     const before = slopes[index - 1];
     const after = slopes[index];

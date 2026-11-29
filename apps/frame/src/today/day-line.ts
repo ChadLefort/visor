@@ -12,10 +12,8 @@ const HOUR = 3_600_000;
 
 const DAY = 24 * HOUR;
 
-// An event without an end takes half an hour on the day's line.
 const UNTIMED = HOUR / 2;
 
-/** The event on now or next today, the timed one after it, and today's all-day ones. */
 export const nextUp = (events: readonly Event[], now: number) => {
   const timed = todaysEvents(events, now).filter((event) => !event.allDay);
 
@@ -40,11 +38,6 @@ const daylight = (sunrise: string | undefined, sunset: string | undefined) => {
     : [[rise, set]];
 };
 
-/**
- * The rest of the day as a line, from the hour before this one to twelve hours on, in percent of
- * it: each timed event as a block, now, the night outside the sun's hours with where it falls,
- * and every second hour's label.
- */
 export const dayLine = (
   events: readonly Event[],
   now: number,

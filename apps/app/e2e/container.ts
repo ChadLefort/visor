@@ -2,13 +2,6 @@ import { existsSync } from 'node:fs';
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
-// Runs `playwright test` on the end-to-end config with the given arguments in the pinned Linux container, the only place
-// visual baselines are made and compared: `bun run e2e:visual`. The container
-// gets a copy of the files Git tracks or would track and its own Linux install, and sees only one
-// scratch folder of the checkout; the report, traces and (with --update-snapshots) the baselines
-// come back through it.
-
-// The repository root, where the Playwright config and the lockfile live.
 const root = resolve(import.meta.dir, '../../..');
 const IMAGE = 'visor-e2e:playwright-1.65.1-bun-1.4.4';
 const PLATFORM = 'linux/arm64';
@@ -25,7 +18,6 @@ const docker = (command: string[], options: Parameters<typeof Bun.spawn>[1] = {}
 
 if ((await docker(['info'], { stdout: 'ignore', stderr: 'ignore' }).exited) !== 0) {
   console.warn(SKIPPED);
-  // CI asked for this suite, so there it's a failure rather than a skip.
   process.exit(process.env.CI ? 1 : 0);
 }
 
@@ -40,7 +32,6 @@ const built = docker([
 
 if ((await built.exited) !== 0) process.exit(1);
 
-// Tracked and new files, as Git sees them, so ignored output and other installs stay behind.
 const listed = Bun.spawnSync(
   ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'],
   { cwd: root },
@@ -64,8 +55,6 @@ const archive = Bun.spawn(
   },
 );
 
-// Runs inside: install for Linux, build Storybook, test, then leave the results in /out, the only
-// folder of the checkout's it can see.
 const script = `
 set -u
 mkdir /work && tar --extract --file - --directory /work && cd /work
@@ -94,7 +83,6 @@ const run = docker(
     '--platform',
     PLATFORM,
     '--init',
-    // Linux packages are cached between runs; nothing else outlives the container.
     '--volume',
     'visor-e2e-bun-cache:/root/.bun/install/cache',
     '--volume',
@@ -116,7 +104,6 @@ const run = docker(
 
 const [code] = await Promise.all([run.exited, archive.exited]);
 
-/** Replaces `to` in the checkout with what the container left at `from`, when it left anything. */
 const handBack = async (from: string, to: string) => {
   if (!existsSync(join(out, from))) return;
 

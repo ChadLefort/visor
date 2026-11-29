@@ -6,10 +6,8 @@ import type { RepositoryProvider } from '~/server/repositories/repositories';
 import type { Application } from '~/server/runtime/application';
 import type { ManagedCli } from '~/server/workspaces/managed-cli';
 
-/** A phone mockup of the chamber board, for Visor's read tool and for an owner message. */
 export const CHAMBERS_MOCKUP = join(import.meta.dir, 'assets/chambers-mobile.png');
 
-/** The owner shares design's mockup in TEST-436's conversation, as the demo does once Research ends. */
 export const shareChamberMockup = async (conversations: Application['conversations']) =>
   conversations.message(
     'TEST-436',
@@ -20,7 +18,6 @@ export const shareChamberMockup = async (conversations: Application['conversatio
   );
 
 const gitWith = async (cwd: string, env: Record<string, string>, ...args: string[]) => {
-  // Bun.spawn otherwise passes the environment Bun started with, not the demo's HOME and Git setup.
   const child = Bun.spawn(['git', ...args], {
     cwd,
     env: { ...process.env, ...env },
@@ -216,7 +213,6 @@ type Change = {
   files: Record<string, string>;
 };
 
-// Fixed authors and dates, so the Git panel's history reads the same in every demo.
 const signed = ({ by, at }: Pick<Change, 'by' | 'at'>) => {
   const [name, email] = PEOPLE[by];
 
@@ -340,7 +336,6 @@ const HISTORY: (
   },
 ];
 
-// A bare repository beside the checkout stands in for GitHub, so branches have upstreams.
 const addOrigin = async (path: string) => {
   const origin = `${path}.git`;
 
@@ -369,7 +364,6 @@ const addOrigin = async (path: string) => {
     await git(path, 'branch', '--quiet', `--set-upstream-to=origin/${branch}`, branch);
 };
 
-// A real git repository, so worktrees, diffs and inline review behave like a real ticket.
 export const createDemoRepository = async (path: string) => {
   for (const [file, content] of Object.entries(FILES)) {
     await mkdir(join(path, file, '..'), { recursive: true });
@@ -421,15 +415,12 @@ export const createDemoRepository = async (path: string) => {
   await addOrigin(path);
 };
 
-/** The demo's visor manages every repository with its generic provider, and no checkout's is asked. */
 export const demoRepositoryProvider: RepositoryProvider = async () => ({
   id: 'generic',
   generic: true,
 });
 
-// Git worktrees without visor. The demo never starts dev servers.
 export const demoManagedCli = (): ManagedCli => ({
-  // The demo's dev servers' API, which the phone's site list leaves out.
   services: async () => [{ id: 'chamber-api', kind: 'api', dependencies: [], setupFiles: [] }],
   prepare: async ({ sourceRepo, root, name, branch }) => {
     const workspace = join(root, name);

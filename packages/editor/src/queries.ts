@@ -24,10 +24,6 @@ import { currentSyntaxTheme } from '@visor/ui/themes/syntax';
 
 const params = (values: Record<string, string>) => new URLSearchParams(values).toString();
 
-/**
- * The Code view's query keys. Each folder's files, searches and symbol lookups share a prefix, so
- * they're refreshed together.
- */
 export const codeKeys = {
   folders: ['code', 'folders'],
   tree: (folder: string) => ['code', 'tree', folder],
@@ -53,10 +49,6 @@ export const codeTreeOptions = (folder: string) =>
     retry: false,
   });
 
-/**
- * The tree as the open tabs check it for files that have gone. It's read again when the folder's
- * watch hears a removal or a rescan, and on a timer.
- */
 export const codeTabsTreeOptions = (folder: string) =>
   queryOptions({ ...codeTreeOptions(folder), queryKey: codeKeys.tabs(folder) });
 
@@ -67,7 +59,6 @@ const grepParams = ({ matchCase, wholeWord, paths, many }: CodeGrepOptions) => (
   ...(paths ? { paths } : {}),
 });
 
-// Each keystroke asks FFF again; the last results stay up until the new ones land.
 export const codeSearchOptions = (
   folder: string,
   mode: CodeSearchMode,
@@ -126,10 +117,6 @@ export const shownCodeFileOptions = (folder: string, path: string) =>
       ),
   });
 
-/**
- * All of a file too big to edit, which only the open editor asks for. The stamp is what's on disk, so
- * it's only read again when that changes, and it's let go as soon as nothing's showing it.
- */
 export const codeLargeFileOptions = (folder: string, path: string, stamp: string) =>
   queryOptions({
     queryKey: ['code', 'large-file', folder, path, stamp],
@@ -142,7 +129,6 @@ export const codeLargeFileOptions = (folder: string, path: string, stamp: string
     retry: false,
   });
 
-/** The file as Git's HEAD has it, for the editor to compare with. */
 export const readCodeHead = (folder: string, path: string, signal: AbortSignal) =>
   request(`${editorApiPath('head')}?${params({ folder, path })}`, CodeHeadSchema, { signal });
 
@@ -153,7 +139,6 @@ export const readCodeBlame = (folder: string, path: string, line: number) =>
     CodeBlameSchema,
   );
 
-/** What `.editorconfig` files say about a file, which it opens without waiting for. */
 export const readCodeEditorConfig = (folder: string, path: string) =>
   request(`${editorApiPath('editorConfig')}?${params({ folder, path })}`, CodeEditorConfigSchema);
 
@@ -164,22 +149,18 @@ export const saveCodeFile = (save: CodeFileSaveRequest) =>
 export const lintCodeText = async (folder: string, path: string, text: string) =>
   (await post(editorApiPath('lint'), CodeLintReportSchema, { folder, path, text })).problems;
 
-/** Each file's edits, made on the revision they're about, with how each went. */
 export const replaceInCodeFiles = async (folder: string, files: readonly CodeReplaceFile[]) =>
   (await post(editorApiPath('replace'), CodeReplaceResultsSchema, { folder, files })).files;
 
 export const codeImageUrl = (folder: string, path: string) =>
   `${editorApiPath('image')}?${params({ folder, path })}`;
 
-/** A new empty file, with any folders it needs. */
 export const createCodeFile = (folder: string, path: string) =>
   post(editorApiPath('newFile'), CodeTextFileSchema, { folder, path });
 
-/** A new empty folder, with any folders it needs. */
 export const createCodeFolder = (folder: string, path: string) =>
   post(editorApiPath('newFolder'), CodeDoneSchema, { folder, path });
 
-/** A copy beside the file, under a name the server picks. */
 export const duplicateCodeFile = (folder: string, path: string) =>
   post(editorApiPath('duplicate'), CodeCopySchema, { folder, path });
 
@@ -190,7 +171,6 @@ export const moveCodeEntry = (folder: string, from: string, to: string) =>
 export const trashCodeEntry = (folder: string, path: string) =>
   post(editorApiPath('trash'), CodeDoneSchema, { folder, path });
 
-/** To the Trash, only if nothing's been put in it since it was made. */
 export const trashEmptyCodeEntry = (folder: string, path: string) =>
   post(editorApiPath('trashEmpty'), CodeDoneSchema, { folder, path });
 

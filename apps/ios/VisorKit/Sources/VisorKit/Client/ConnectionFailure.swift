@@ -1,14 +1,10 @@
 import Foundation
 
 extension VisorError {
-  /// What kind of failure it was, so a screen can say more than the words: the phone has no network,
-  /// Visor can't be reached, its certificate isn't trusted, or Visor answered with an error.
   public enum Kind: Sendable, Equatable {
     case server, offline, unreachable, untrusted
   }
 
-  /// A failed request in words for the owner, or nil when it was cancelled, as when its screen
-  /// closed, which isn't worth a word. `host` is the Visor it was for.
   public static func reaching(_ host: String, failed error: any Error) -> VisorError? {
     if error is CancellationError { return nil }
 
@@ -39,8 +35,6 @@ extension VisorError {
 
   public static let offline = VisorError(status: 0, message: "This phone is offline.", kind: .offline)
 
-  /// Visor at `host` didn't answer. A private address is most likely reached over a VPN, so it says
-  /// to check that.
   public static func unreachable(_ host: String, private: Bool? = nil) -> VisorError {
     let vpn = `private` ?? isPrivate(host)
     let hint = vpn ? " If you reach it over a VPN, check the VPN is connected." : ""
@@ -48,8 +42,6 @@ extension VisorError {
     return VisorError(status: 0, message: "Can't reach \(host).\(hint)", kind: .unreachable)
   }
 
-  /// What Visor answered with an error status: its own words for a request it turned down, and
-  /// what broke on its side, with the status, for one it couldn't serve.
   static func answered(_ status: Int, message: String?, host: String) -> VisorError {
     guard status >= 500 else {
       return VisorError(

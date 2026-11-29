@@ -1,4 +1,3 @@
-// In Playwright's Chromium: first-run pairing in the real extension's popup, against a fixture backend.
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,7 +12,6 @@ import { expect, test as base } from '@visor/testing/browser.fixture';
 
 const SOURCE = '<!doctype html><title>Pairing source</title><h1>Pairing source</h1>';
 
-/** A Visor backend's extension routes, as pairing reaches them, which also serves `/source`. */
 const pairingBackend = () => {
   const state = { reject: false, redeems: 0 };
 
@@ -54,11 +52,6 @@ const pairingBackend = () => {
 
 type Backend = ReturnType<typeof pairingBackend>;
 
-/**
- * The real extension built as it ships, or with loopback pregranted (`grantLoopback`), since
- * Chromium's own host access prompt can't be answered in automation. `backend` is a fixture Visor
- * and `source` a tab on it, which `openPopup` presses the toolbar button on.
- */
 const test = base.extend<
   { grantLoopback: boolean; backend: Backend; source: Page; openPopup: () => Promise<Page> },
   { pairingExtensions: { shipped: string; granted: string } }

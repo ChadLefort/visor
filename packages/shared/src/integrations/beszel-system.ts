@@ -13,7 +13,6 @@ export const ServerStatusSchema = z.enum(['up', 'down', 'paused', 'pending']);
 
 export type ServerStatus = z.infer<typeof ServerStatusSchema>;
 
-/** The longest id, name or other text a reading carries; the server cuts what's longer. */
 export const SERVER_TEXT_MAX = 200;
 
 const id = z.string().check(z.minLength(1), z.maxLength(SERVER_TEXT_MAX));
@@ -54,7 +53,6 @@ export const ServerSystemSchema = z.object({
   os: z.optional(text),
   cpuModel: z.optional(text),
   agent: z.optional(text),
-  /** When Beszel last heard from it. */
   updatedAt: instant,
 });
 
@@ -89,10 +87,8 @@ export const ServerContainerSchema = z.object({
 
 export type ServerContainer = z.infer<typeof ServerContainerSchema>;
 
-/** How many of the busiest containers, across every system, the frame and Home are sent. */
 export const BUSY_CONTAINERS = 8;
 
-/** One of the busiest containers across every system, with its system's name. */
 export const BusyContainerSchema = z.object({
   ...ServerContainerSchema.shape,
   system: text,

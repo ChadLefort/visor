@@ -4,7 +4,6 @@ import { resolve, sep } from 'node:path';
 import { assetResponse } from '~/lib/compression.server';
 import { securityHeaders } from '~/lib/http/response.server';
 
-// The file's real path, when it stays inside the client build after any symlinks resolve.
 const containedAsset = async (clientRoot: string, target: string) => {
   if (!target.startsWith(`${clientRoot}${sep}`)) return undefined;
 
@@ -13,13 +12,10 @@ const containedAsset = async (clientRoot: string, target: string) => {
 
     return real.startsWith(`${root}${sep}`) ? real : undefined;
   } catch {
-    // An unresolved asset cannot pass the real-path containment check.
-
     return undefined;
   }
 };
 
-/** A built file under `/assets/` from `clientRoot`, or undefined when the request isn't for one. */
 export const clientAssetResponse = async (request: Request, clientRoot: string) => {
   const path = new URL(request.url).pathname;
 

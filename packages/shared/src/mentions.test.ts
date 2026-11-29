@@ -135,7 +135,6 @@ test('beside an instance, the one model mentioned goes with the hand-off and not
     models: [],
     agents: [],
   });
-  // Two models leave each instance on its own default.
   expect(
     messageIntent(
       '@tower @imac compare @anthropic/claude-opus-5-5 and @openrouter/deepseek/deepseek-v4.1-flash[1m]',
@@ -151,14 +150,12 @@ test('the instances get the words without the mentions their agents would act on
   const prompt = (text: string) =>
     messageIntent(text, { ...withAgents, files: ['src/app.ts'] }).handOff?.prompt;
 
-  // As the owner sent it from MacBook: Tower took it, and the chat there already runs on the model.
   expect(prompt('@tower use @anthropic/claude-opus-5-5:medium to tell me a joke')).toBe(
     'use Claude Opus 5.5 (medium thinking) to tell me a joke',
   );
   expect(prompt(' @tower, @imac, compare @anthropic/claude-opus-5-5 runs')).toBe(
     'compare Claude Opus 5.5 runs',
   );
-  // Other mentions read as names, and code keeps what it says.
   expect(prompt('Ask @tower whether @agent:7 was right about @src/app.ts and `@tower`')).toBe(
     'Ask Tower whether Reviewer was right about src/app.ts and `@tower`',
   );
@@ -166,7 +163,6 @@ test('the instances get the words without the mentions their agents would act on
   const text = prompt('@tower @imac hand @anthropic/claude-opus-5-5:high @agent:7 @src/app.ts');
 
   expect(findMentions(text ?? '', { ...withAgents, files: ['src/app.ts'] })).toEqual([]);
-  // Nothing left to hand off stays here.
   expect(messageIntent('@tower, @imac', sources).handOff).toBeUndefined();
 });
 
@@ -255,7 +251,6 @@ test("a chat started on an instance goes by the instance's handle and its number
   ).toEqual([
     { text: '@tower:2', kind: 'conversation' },
     { text: '@imac:1', kind: 'conversation' },
-    // An unknown number isn't a chat, and a bare colon after an instance is only the instance.
     { text: '@tower', kind: 'instance' },
   ]);
 });
@@ -270,7 +265,6 @@ test('a chat started on an instance carries on with the message, beside new chat
     models: [],
     agents: [],
   });
-  // A model beside it goes with it, and one elsewhere in the message reads as a name.
   expect(
     messageIntent('@tower:1 @imac switch to @anthropic/claude-opus-5-5 and ask @tower:2', withChats)
       .handOff,
@@ -365,7 +359,6 @@ test('a model just before a new subagent runs that subagent on it, without switc
     model: 'anthropic/claude-opus-5-5',
   });
 
-  // Words between them, or no assignment, keep the model leading the conversation.
   const apart = messageIntent('@anthropic/claude-opus-5-5 ask @Reviewer to look', catalog);
 
   expect(apart.delegate).toBeUndefined();
@@ -380,7 +373,6 @@ test('a model right beside a subagent is the one it runs on, before or after it,
   const tester = { name: 'Tester', description: 'Test it', source: 'global' as const };
   const catalog = { ...sources, definitions: [reviewer, tester] };
 
-  // As the `@` menu writes it: the subagent, then its model, which leaves the assignment.
   expect(
     messageIntent('@Reviewer @anthropic/claude-opus-5-5:high check the auth', catalog),
   ).toMatchObject({
@@ -395,7 +387,6 @@ test('a model right beside a subagent is the one it runs on, before or after it,
     'pairs',
   );
 
-  // Mid-message, it's named for the agent, on whichever side it is.
   const mid = messageIntent(
     'Fix it, then ask @Reviewer @anthropic/claude-opus-5-5:high and @openrouter/deepseek/deepseek-v4.1-flash[1m] @Tester to check',
     catalog,
@@ -412,12 +403,10 @@ test('a model right beside a subagent is the one it runs on, before or after it,
     messageIntent('Then @subagent @anthropic/claude-opus-5-5 checks it', catalog).pairs,
   ).toEqual([{ model: 'anthropic/claude-opus-5-5' }]);
 
-  // A model takes one subagent: the one before it wins, and words between part them.
   expect(messageIntent('Ask @Reviewer @anthropic/claude-opus-5-5 @Tester', catalog).pairs).toEqual([
     { agent: 'Reviewer', model: 'anthropic/claude-opus-5-5' },
   ]);
 
-  // The leading subagent takes the one model no other subagent took, even at the same path.
   expect(
     messageIntent(
       '@Reviewer check auth with @anthropic/claude-opus-5-5, then ask @Tester @anthropic/claude-opus-5-5',

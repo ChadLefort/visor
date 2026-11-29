@@ -16,7 +16,6 @@ const listen = () => {
   return server.port;
 };
 
-// A port that was just free, so nothing answers on it.
 const closedPort = () => {
   const server = Bun.listen({ hostname: '127.0.0.1', port: 0, socket: { data: () => {} } });
   const { port } = server;

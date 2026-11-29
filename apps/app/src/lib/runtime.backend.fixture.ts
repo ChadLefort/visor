@@ -17,7 +17,6 @@ mock.module('../server/auth/os-identity', () => ({
 
 const entry = await import('./runtime.server');
 
-// Whether the runtime has ended within `ms`, which is when the daemon ends its process.
 const endsWithin = (ms: number) =>
   Promise.race([
     entry.runtimeEnded().then(() => true),

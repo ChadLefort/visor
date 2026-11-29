@@ -34,7 +34,6 @@ const encode = (bytes: Uint8Array, encoding: Encoding, best = false) =>
     ? brotliAsync(bytes, brotliOptions(best))
     : gzipAsync(bytes, { level: best ? 9 : 6 });
 
-/** Brotli when the client takes it, else gzip; a zero q-value turns one off. */
 export const acceptedEncoding = (header: string | null): Encoding | undefined => {
   const weights = new Map<string, number>();
 
@@ -127,10 +126,6 @@ const compressStream = (
 const reframe = (response: Response, body: BodyInit | null, headers: Headers) =>
   new Response(body, { status: response.status, statusText: response.statusText, headers });
 
-/**
- * Compresses a response the client accepts compressed. A body is read until it passes 1 KB, so a
- * small one goes as it is and a long one streams compressed as it arrives.
- */
 export const compressResponse = async (request: Request, response: Response) => {
   if (!compressible(request, response) || !response.body) return response;
 

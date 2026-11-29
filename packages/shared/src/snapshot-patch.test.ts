@@ -7,7 +7,6 @@ type Value = Record<string, unknown> & { messages: unknown[] };
 
 const message = (id: string, text = id) => ({ id, role: 'assistant', text });
 
-// Sends each value in turn, as one stream would, and gives every update.
 const sendAll = (values: Value[]) => {
   let held: HeldValue | undefined;
 
@@ -20,7 +19,6 @@ const sendAll = (values: Value[]) => {
   });
 };
 
-// The second value's update after the first, parsed.
 const updateBetween = (first: Value, second: Value) => {
   const update = sendAll([first, second])[1];
 
@@ -240,13 +238,11 @@ it('rebuilds exactly the value sent, whatever changes in between', () => {
     else if (update.data && rebuilt)
       rebuilt = applyPatch(rebuilt, JSON.parse(update.data!), 'messages');
 
-    // Keys set to undefined count as left out, as they are in JSON.
     expect(rebuilt).toEqual(values[index]);
   }
 });
 
 describe('splitChanges with stable items', () => {
-  // A transcript growing as a reply streams: settled messages keep their id and content.
   const values: Value[] = [
     first,
     { ...first, partial: 'Hello' },

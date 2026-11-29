@@ -10,7 +10,6 @@ const surface: { file: string; exports: string[] }[] = fallow.ignoreExports.filt
   ({ file }: { file: string }) => file.startsWith('packages/'),
 );
 
-/** Whether `source` exports `name`, by declaration or in an export list. */
 const exportsName = (source: string, name: string) =>
   new RegExp(
     `export\\s+(?:declare\\s+)?(?:async\\s+)?(?:const|let|function\\*?|class|type|interface|enum)\\s+${name}\\b`,
@@ -40,7 +39,6 @@ test('keeps what outside visors load at run time', () => {
   expect(named('packages/cli-shared/src/features/ai-usage/json.ts')).toContain('queryUsageJson');
 });
 
-// An outside visor's tests, shell setup and build reach these by path in this checkout.
 test.each([
   'apps/app/src/test-setup.ts',
   'apps/cli/bin/visor-wrapper.sh',
@@ -49,7 +47,6 @@ test.each([
   expect(await Bun.file(join(root, path)).exists()).toBe(true);
 });
 
-// Removing one breaks a visor built outside this repository, which nothing here would notice.
 test.each(surface)('$file still exports what outside visors import', async ({ file, exports }) => {
   const source = await Bun.file(join(root, file)).text();
 

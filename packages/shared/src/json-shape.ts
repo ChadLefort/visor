@@ -1,5 +1,3 @@
-// Reading JSON nobody has validated, like a CLI's output, without a schema for every field.
-
 export type Raw = Record<string, unknown>;
 
 /**
@@ -15,14 +13,12 @@ export const MAX_PARSE_LENGTH = 2_000_000;
 export const isRecord = (value: unknown): value is Raw =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
-/** The object, or an empty one for anything else, so a missing field reads as absent. */
 export const record = (value: unknown): Raw => (isRecord(value) ? value : {});
 
 export const list = (value: unknown): Raw[] => (Array.isArray(value) ? value.map(record) : []);
 
 export const text = (value: unknown) => (typeof value === 'string' ? value : '');
 
-/** A finite number, or 0 for anything else. */
 export const count = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) ? value : 0;
 

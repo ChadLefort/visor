@@ -48,7 +48,6 @@ const endpointOf = ({ pid: _, started: __, ...endpoint }: Recorded): Endpoint =>
 
 const ownerOf = ({ pid, started }: Owner): Owner => ({ pid, started });
 
-/** Whether the recorded process still runs and answers on its port. */
 const serving = async (record: Recorded) => (await alive(record)) && isListening(record.port);
 
 const signalGroup = (pid: number, signal: NodeJS.Signals) => {
@@ -59,7 +58,6 @@ const signalGroup = (pid: number, signal: NodeJS.Signals) => {
   }
 };
 
-// The worktree's own managed.json, which only visor writes.
 const StateSchema = z.object({
   services: z.array(RecordedSchema),
   phone: z.array(RecordedSchema).optional(),
@@ -224,7 +222,6 @@ const stopProcesses = async (services: Recorded[]) => {
     members: owns(service) ? table.filter((row) => row.pgid === service.pid) : [],
   }));
 
-  // One look at the process table each time, however many services there are.
   const running = async () => {
     if (!groups.some(({ members }) => members.length)) return [];
 

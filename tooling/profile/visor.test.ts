@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { temporaryFolder } from './profile.fixture';
 import { type Run, visorControl } from './visor';
 
-// Answers each command by its first words, in turn, and records what ran.
 const fakeRun = (answers: Record<string, number[]>, stdout = '') => {
   const ran: string[] = [];
 

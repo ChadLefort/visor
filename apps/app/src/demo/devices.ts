@@ -5,9 +5,7 @@ import type { Device, DeviceList } from '@visor/shared/devices';
 import { unavailable } from '~/server/devices/catalog';
 import type { Devices } from '~/server/devices/service';
 
-/** The chamber board after TEST-436's change, as Safari shows it on the demo's iPhone. */
 const SCREEN = join(import.meta.dir, 'assets/phone-chambers.jpg');
-/** The same screen as one H.264 keyframe in Annex B, so the panel plays it as live video. */
 const VIDEO = join(import.meta.dir, 'assets/phone-chambers.h264');
 
 const IPHONE: Device = {
@@ -42,7 +40,6 @@ const concat = (parts: Uint8Array[]) => {
   return joined;
 };
 
-// The NAL units of an Annex B stream, split on its start codes.
 const nalUnits = (stream: Uint8Array) => {
   const starts: number[] = [];
 
@@ -69,7 +66,6 @@ const lengthPrefixed = (unit: Uint8Array) => {
   return concat([prefix, unit]);
 };
 
-/** The keyframe as serve-sim sends it: an avcC description, then the length-prefixed picture. */
 const screenRecords = async () => {
   const units = nalUnits(await Bun.file(VIDEO).bytes());
   const sps = units.find((unit) => ((unit[0] ?? 0) & 0x1f) === 7);
@@ -98,10 +94,6 @@ const screenRecords = async () => {
 const stillStream = (chunk: Uint8Array) =>
   new ReadableStream<Uint8Array>({ start: (controller) => controller.enqueue(chunk) });
 
-/**
- * One iPhone simulator that boots at once and shows a still screen of the demo's chamber board, so
- * the device panel works without Xcode or a device hub. Input is accepted and goes nowhere.
- */
 export const createDemoDevices = (): Devices => {
   let booted = false;
 

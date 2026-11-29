@@ -202,7 +202,6 @@ struct NewChatComposer: View {
   }
 }
 
-/// Picked tickets and pull requests join; one todo or event, which take each other's place.
 private struct NewChatDraft {
   var tickets: [TicketResult] = []
   var pulls: [PullResult] = []

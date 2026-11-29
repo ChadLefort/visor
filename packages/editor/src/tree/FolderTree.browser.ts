@@ -22,7 +22,6 @@ const RpcSchema = z.object({
   method: z.string(),
 });
 
-// The code API's changes, with a language server for the imports that a rename would update.
 const codeBackend = () => {
   const changes: Change[] = [];
   const state = { fail: false, restorable: false, imports: false, servers: [] as string[] };
@@ -138,7 +137,6 @@ const selected = (page: Page) => page.locator(`${TREE} [data-item-selected="true
 
 const opened = (page: Page) => page.evaluate('window.opened');
 
-// A real click just inside a row, where its name is.
 const click = async (
   page: Page,
   path: string,
@@ -266,7 +264,6 @@ test('renaming happens in the row, whose typing isn’t taken for the tree’s k
   await pick(page, 'Rename');
   await expect(renameInput(page)).toBeFocused();
 
-  // Selecting the row to rename it doesn't open the file, which would take the focus and commit.
   expect(await opened(page)).toEqual([]);
   await expect(renameInput(page)).toBeFocused();
 
@@ -335,7 +332,6 @@ test('dragging a row doesn’t open it, and moves it into a folder', async ({
 test('a new file starts in the folder of what was clicked', async ({ page, openFixture }) => {
   const { changes } = await openTree(page, openFixture);
 
-  // Only src's own row is showing until it opens.
   await click(page, 'src/');
   await expect(row(page, 'src/app.ts')).toBeAttached();
   await openMenu(page, 'src/app.ts');
@@ -479,7 +475,6 @@ test('dragging several moves them as one, and Undo moves them all back', async (
 }) => {
   const { changes } = await openTree(page, openFixture);
 
-  // A folder takes what's in it with it, so what's inside isn't moved a second time.
   await click(page, 'src/');
   await expect(row(page, 'src/app.ts')).toBeAttached();
   await click(page, 'README.md', { modifiers: ['Meta'] });
@@ -631,7 +626,6 @@ test('a changed list doesn’t take the filter away from whoever’s typing', as
   await expect(filter(page)).toBeFocused();
   await page.keyboard.type('util');
   await expect(row(page, 'src/lib/util.ts')).toBeAttached();
-  // The tree redraws its rows once the new list has landed.
   await page.evaluate((selector) => {
     const root = document.querySelector(selector)?.shadowRoot;
 
@@ -750,7 +744,6 @@ test('folders show a folder icon, open while they are', async ({ page, openFixtu
   expect(open.mask).not.toBe(closed.mask);
 });
 
-// What a row's name shows: its parts' visible text, and whether any two parts' boxes overlap.
 const shownName = (page: Page, path: string) =>
   row(page, path).evaluate((item) => {
     const parts = [...item.querySelectorAll('[data-truncate-content="visible"]')];
@@ -790,7 +783,6 @@ test('a long name in a narrow tree cuts cleanly at every width', async ({ page, 
       main.style.width = `${wide}px`;
     }, width);
 
-    // Once the names have been laid out again at this width.
     for (const name of names)
       await expect
         .poll(() => shownName(page, name))

@@ -16,7 +16,6 @@ it('keeps each event until its end, in start order', () => {
     'dentist',
     'soccer',
   ]);
-  // Standup ends at 2 h, so at 1.9 h it is still on although it began.
   expect(todaysEvents(today.events, now + 1.9 * HOUR).map(({ id }) => id)).toEqual([
     'standup',
     'dentist',
@@ -56,7 +55,6 @@ it('puts the next event first, the one after it second, and the day on a line ar
     then: { id: 'dentist' },
   });
 
-  // From 8 AM to 8 PM: standup at 10:48, the dentist at 1:18, soccer cut at the line's end.
   const line = dayLine(today.events, now, sunrise, sunset);
   const round = (value: number) => Math.round(value * 10) / 10;
 
@@ -67,11 +65,9 @@ it('puts the next event first, the one after it second, and the day on a line ar
     ['soccer', 98.3, 1.7],
   ]);
   expect(line.hours.map(({ text }) => text)).toEqual(['10 AM', '12 PM', '2 PM', '4 PM', '6 PM']);
-  // Dark from sunset at 5 PM to the line's end.
   expect(line.nights).toEqual([{ left: 75, width: 25 }]);
   expect(line.dusk).toBe(75);
 
-  // Before sunrise and after sunset at night; none without the sun's times.
   const night = dayLine(
     [],
     new Date(2026, 10, 11, 4).getTime(),

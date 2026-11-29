@@ -137,8 +137,6 @@ struct TypingTests {
   @Test func theWorkingRowCountsUpAndShimmers() {
     #expect([0, 12, 59, 60, 65, 3600].map(ThinkingLabel.elapsed) == ["0s", "12s", "59s", "1m 0s", "1m 5s", "60m 0s"])
 
-    // Brightest a `rise` share into a pass, half as bright halfway back down, out by `fall`, and the
-    // same again each pass, each letter a `stagger` behind the one before.
     let (period, rise, fall) = (ThinkingLabel.period, ThinkingLabel.rise, ThinkingLabel.fall)
     let shimmer = { (letter: Int, at: Double) in ThinkingLabel.shimmer(letter: letter, at: at) }
 

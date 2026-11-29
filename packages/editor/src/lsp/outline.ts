@@ -25,7 +25,6 @@ const FUNCTION_VALUE =
 const ASSIGNED = new RegExp(`^\\s*(?::[\\s\\S]*?)?=\\s*${FUNCTION_VALUE}`);
 const KEYED = new RegExp(`^\\s*:\\s*${FUNCTION_VALUE}`);
 
-// Enough text to see past a type or parameters.
 const VALUE_TEXT = 400;
 
 const holdsFunction = (doc: Text, { kind, selectionRange, range }: DocumentSymbol) => {
@@ -77,7 +76,6 @@ const idsAmong = (parent: string) => {
 
 type TreePlace = { parent?: DocumentSymbol; id: string; inFunction: boolean };
 
-/** The tree the panel and breadcrumbs show, which a function kept in a variable is part of. */
 export const symbolTree = (
   doc: Text,
   symbols: readonly DocumentSymbol[],
@@ -111,17 +109,13 @@ export const symbolTree = (
 
 let known = new WeakMap<Text, SymbolNode[]>();
 
-/** After a restart, since an answer from a server that was confused could be wrong. */
 export const forgetKnownSymbols = () => {
   known = new WeakMap();
 };
 
-// A pause in typing, about what the file's errors wait for. Opening a file goes a little sooner,
-// though never during the switch itself.
 const AFTER_EDIT_MS = 400;
 const AFTER_OPEN_MS = 120;
 
-// Of however many editors are showing, the panes follow one.
 const isFollowed = (view: EditorView) => Boolean(readOutline().file?.isView(view));
 
 const land = (view: EditorView, symbols: SymbolNode[]) =>
@@ -131,7 +125,6 @@ const land = (view: EditorView, symbols: SymbolNode[]) =>
     trail: symbolTrail(symbols, view.state.selection.main.head),
   });
 
-// The same document again, like coming back to a tab, needs nothing asked.
 const askSymbols = async (view: EditorView, isHere: () => boolean) => {
   const { doc } = view.state;
   const seen = known.get(doc);
@@ -146,7 +139,6 @@ const askSymbols = async (view: EditorView, isHere: () => boolean) => {
 
   if (!plugin) return;
 
-  // What's showing stays up while a change is being read.
   if (readOutline().status !== 'ready') setOutline({ status: 'waiting' });
 
   const found = await requestDocumentSymbols(plugin);
@@ -174,7 +166,6 @@ const follow = (view: EditorView) => {
   if (!sameTrail(trail, next)) setOutline({ trail: next });
 };
 
-/** Keeps the panel and breadcrumbs' symbols current for as long as there's a server to ask. */
 export const lspOutline = ViewPlugin.fromClass(
   class {
     askLater = new Debouncer(() => void askSymbols(this.view, () => this.here), { wait: 0 });

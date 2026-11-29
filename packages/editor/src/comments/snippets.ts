@@ -2,7 +2,6 @@ import type { CodeComment } from '@visor/shared/code/comments';
 import { isRecordOf, persistedStore } from '@visor/ui/state/persisted';
 import { useStore } from 'zustand';
 
-/** A comment that's been sent, which stays in the file until it's dismissed. */
 export type SentComment = CodeComment & {
   sentTo: string;
   /** The conversation, whose list says whether it's resolved. */
@@ -16,7 +15,6 @@ type Snippets = { folders: Record<string, FolderSnippets> };
 
 const MAX_SNIPPETS = 10;
 const MAX_SENT = 50;
-// Well under what a message can hold, so one long yank can't use it all up.
 const MAX_SNIPPET_LENGTH = 6000;
 const NONE: CodeComment[] = [];
 const NONE_SENT: SentComment[] = [];
@@ -43,8 +41,6 @@ const isFolder = (value: unknown): value is FolderSnippets => {
   );
 };
 
-// Code and the conversation are different views, so what's picked out of a file waits here for
-// the next message in its folder, through a reload too.
 const snippets = persistedStore<Snippets>({
   key: 'visor:comments:snippets',
   defaults: { folders: {} },
@@ -98,7 +94,6 @@ const withRoom = (items: CodeComment[]) => {
   return oldest < 0 ? items : items.filter((_item, index) => index !== oldest);
 };
 
-/** Adds a snippet, or moves a plain one already waiting to the end. */
 export const addSnippet = (folder: string, snippet: Omit<CodeComment, 'id'> & { id?: string }) => {
   const whole = snippet.text.replace(/\n+$/, '');
 
@@ -135,7 +130,6 @@ export const removeSnippets = (folder: string | undefined, gone: CodeComment[]) 
   change(folder, { pending: pendingSnippets(folder).filter(({ id }) => !ids.has(id)) });
 };
 
-/** A message carried these: they stop waiting, and those with a note stay in their file as sent. */
 export const markSent = (
   folder: string | undefined,
   carried: CodeComment[],
@@ -168,7 +162,6 @@ export const markSent = (
   });
 };
 
-/** Dismisses a sent comment and the owner's replies in its thread. */
 export const dismissSent = (folder: string, id: string) =>
   change(folder, {
     sent: sentComments(folder).filter((item) => item.id !== id && item.replyTo?.id !== id),

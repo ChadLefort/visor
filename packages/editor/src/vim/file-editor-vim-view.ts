@@ -32,7 +32,6 @@ const defineFoldKeys = ({ viewOf, say }: VimConnection) => {
     });
   }
 
-  // `dd`, `yy` and the like, which take a closed fold whole, as Vim does.
   Vim.defineMotion('expandToLine', (cm, head, { repeat }) => {
     const { state } = viewOf(cm);
     const line = lineAfterMove(state, head.line + 1, (repeat ?? 1) - 1);
@@ -48,7 +47,6 @@ const preferenceOption = (preference: ViewPreference) => (value?: unknown) => {
   return viewPreference(preference);
 };
 
-// Goes by the file's language, which can have a choice of its own.
 const wrapOption = (viewOf: VimConnection['viewOf']) => (value?: unknown, cm?: CodeMirror) => {
   const path = cm ? viewOf(cm).state.facet(filePath) : '';
 
@@ -75,7 +73,6 @@ const defineSetOptions = (viewOf: VimConnection['viewOf']) => {
   });
 };
 
-/** Folding's keys and the `:set` options for how the file's shown. Vim's are global, so once. */
 export const defineViewKeys = (connection: VimConnection) => {
   defineFoldKeys(connection);
   defineSetOptions(connection.viewOf);

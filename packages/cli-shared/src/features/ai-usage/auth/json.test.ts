@@ -15,7 +15,6 @@ await mock.module('node:fs', async () => {
 await mock.module('node:os', async () => {
   const os = actualOs;
 
-  // The folder each test makes below, never the owner's home.
   return { ...os, homedir: () => home };
 });
 

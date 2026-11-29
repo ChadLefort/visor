@@ -2,7 +2,6 @@ import { capture } from '../src/server/processes/capture';
 import { adHocSign } from './codesign';
 import { SYSTEM_PATH } from './identity';
 
-// Xcode's clang on macOS; the system C compiler on Linux.
 const COMPILER = process.platform === 'darwin' ? '/usr/bin/clang' : '/usr/bin/cc';
 
 const compile = async (source: string, destination: string, flags: string[]) => {

@@ -29,7 +29,6 @@ export const INSTANCE_ICON_LABELS: Record<InstanceIcon, string> = {
   'raspberry-pi': 'Raspberry Visor',
 };
 
-/** A machine drawn with Lucide's strokes, or a system's filled logo. */
 export const InstanceGlyph: FC<{ icon: InstanceIcon }> = ({ icon }) => {
   const Machine = MACHINES[icon];
 

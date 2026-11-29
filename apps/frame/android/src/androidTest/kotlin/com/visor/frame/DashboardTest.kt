@@ -19,11 +19,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * What a frame on the wall needs: pairing behind LAN sharing (writes need an Origin, which the
- * fake Visor now checks), pairing twice, photo fit and swipes, the thermostat's choices, the
- * desk lift's icon, and the dashboard layout applied live.
- */
 @RunWith(AndroidJUnit4::class)
 class DashboardTest {
   @Before
@@ -44,7 +39,6 @@ class DashboardTest {
 
   @Test
   fun pairsOnceEvenWhenTheSetupArrivesWhileAway() {
-    // A frame once paired, then a second request for the same code came back 400.
     assertEquals(1, Fake.pairs())
     Fake.reset()
     Device.shell("input keyevent 3")
@@ -72,7 +66,6 @@ class DashboardTest {
     photoIn()
     Device.swipe(300f, 1000f)
     waitFor("the one before") { frame?.photo?.first == 0 }
-    // A swipe never opens the dashboard; a tap does.
     assertEquals(false, onMain { described("Back to photos")?.isShown == true })
     wake()
   }
@@ -82,7 +75,6 @@ class DashboardTest {
 
   @Test
   fun showsTwoPortraitPhotosSideBySide() {
-    // Without the photo on screen ("one"), the new album starts at its first.
     photos("portrait-a", "portrait-b", "two")
     waitFor("the pair as one slide") { frame?.photo == (0 to 2) }
   }
@@ -92,7 +84,6 @@ class DashboardTest {
     wake()
     tapText("Home")
     waitFor("the thermostat's status") { text { it.startsWith("Idle, cool at 71°") } != null }
-    // Idle in cool mode: the snowflake, not a flame.
     assertEquals("snowflake", onMain { iconIn(described("Thermostat")?.parent as? View)?.name })
     tapDescribed("Thermostat")
     waitFor("the thermostat's screen") { text("Preset") != null }
@@ -119,12 +110,9 @@ class DashboardTest {
   fun movesACoverWhateverItsStateSays() {
     wake()
     tapText("Home")
-    // The desk says it's open (a template cover's guess), and up still opens it: one call each,
-    // stop between them as it can stop, and nothing shown ahead of Home Assistant.
     waitFor("the desk's buttons") { described("Open Study Desk")?.isEnabled == true && described("Stop Study Desk") != null }
     fun calls() = (0 until Fake.calls().length()).map { Fake.calls().getJSONObject(it) }
       .mapNotNull { it.optJSONObject("body") }
-      // The default Home's desk is the web fixture's own.
       .filter { it.optString("entity") == "cover.study_desk" }
       .map { it.getString("service") }
     tapDescribed("Open Study Desk")
@@ -140,7 +128,6 @@ class DashboardTest {
   private fun tab(id: String, title: String, vararg cards: JSONObject, chips: Boolean = false) =
     JSONObject().put("id", id).put("title", title).put("areaChips", chips).put("pages", JSONArray().put(JSONObject().put("cards", JSONArray(cards.toList()))))
 
-  /** A custom layout: the thermostat as a dial, the office light with its bar, the sensors with graphs. */
   private fun custom(scale: String = "standard") = JSONObject()
     .put("scale", scale)
     .put("photoFit", "fit")
@@ -168,25 +155,20 @@ class DashboardTest {
   fun followsTheLayoutLive() {
     wake()
     Fake.layout(custom())
-    // The layout's tabs, in order: no Today, House first.
     waitFor("the layout's tabs") { text("House") != null && text("Day") != null && text("Today") == null }
     waitFor("the dial, the light's bar and two graphs") {
       Device.views(Device.rootView()).filterIsInstance<com.visor.frame.ui.DialView>().any { it.isShown } &&
         described("Office lights brightness")?.isShown == true &&
         Device.views(Device.rootView()).filterIsInstance<com.visor.frame.ui.GraphView>().count { it.isShown } == 2
     }
-    // Cards at their places: the dial six cells by nine under the header.
     val (dialWidth, dialHeight) = onMain {
       val dial = Device.views(Device.rootView()).filterIsInstance<com.visor.frame.ui.DialView>().first { it.isShown }
       (dial.parent.parent as View).width to (dial.parent.parent as View).height
     }
-    // Six of sixteen columns across; nine rows, less the area chips' row, down.
     assertTrue("a 6 by 9 card: $dialWidth by $dialHeight", dialWidth in 440..480 && dialHeight in 560..710)
-    // A small sensor shows its value, under the shared header, and no graph.
     waitFor("the small sensor's value") { Device.views(Device.rootView()).filterIsInstance<TextView>().any { it.isShown && it.text.toString().matches(Regex("^\\d+(\\.\\d)?°$")) } }
     tapText("Day")
     waitFor("the second tab") { text("Needs you") != null && described("Temperature now")?.isShown == true }
-    // Compact: everything smaller, but body text never under 16 px.
     val standard = onMain { (text("Needs you") as TextView).textSize }
     Fake.layout(custom("compact"))
     waitFor("compact text") {
@@ -207,7 +189,6 @@ class DashboardTest {
       // The ring round the box's top centre, 0.4 of its width out, as the web's dial.
       Triple(at[0] + dial.width / 2f, at[1] + dial.width / 2f, dial.width * 0.4f)
     }
-    // Along the ring from the top (70) clockwise to the right (83), a step at a time.
     val down = android.os.SystemClock.uptimeMillis()
     val inst = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
     fun at(degrees: Double) = (cx + r * Math.cos(Math.toRadians(degrees))).toFloat() to (cy + r * Math.sin(Math.toRadians(degrees))).toFloat()
@@ -219,8 +200,6 @@ class DashboardTest {
     }
     val (x1, y1) = at(360.0)
     inst.sendPointerSync(android.view.MotionEvent.obtain(down, down + 600, android.view.MotionEvent.ACTION_UP, x1, y1, 0))
-    // At most every 250 ms while dragging, and where the finger lifted on release, which Visor's
-    // thermostat ends on.
     fun sets() = (0 until Fake.calls().length()).map { Fake.calls().getJSONObject(it) }
       .filter { it.optJSONObject("body")?.optString("service") == "set_temperature" }
       .map { it.getJSONObject("body").getJSONObject("data").getDouble("temperature") }
@@ -232,18 +211,15 @@ class DashboardTest {
     assertTrue("a drag sends a few targets, not one per step: $sets", sets in 1..8)
   }
 
-  /** Office lights as a small 4 by 2 card on the first of two tabs. */
   private fun smallLight() = JSONObject()
     .put("scale", "standard")
     .put("tabs", JSONArray(listOf(tab("home", "House", card("light", "entity", 0, 1, 4, 2, "light.office_lights_group")), tab("tab-1", "Day", card("needs", "needs", 0, 1, 8, 9)))))
 
-  /** The brightness of each call Office lights got, in order. */
   private fun brightnesses() = (0 until Fake.calls().length()).map { Fake.calls().getJSONObject(it) }
     .mapNotNull { it.optJSONObject("body") }
     .filter { it.optString("entity") == "light.office_lights_group" && it.optString("service") == "turn_on" }
     .mapNotNull { it.optJSONObject("data")?.takeIf { data -> data.has("brightness") }?.getInt("brightness") }
 
-  /** The small light's slider on screen: its left edge, width and middle. */
   private fun slider(): Triple<Float, Float, Float> {
     waitFor("the small light's slider") { described("Office lights brightness")?.let { it.isShown && it.width > 0 } == true }
     return onMain {
@@ -259,7 +235,6 @@ class DashboardTest {
     Fake.layout(smallLight())
     val (left, width, y) = slider()
     val before = brightnesses().size
-    // A tap a little off the 30 mark lands on it exactly.
     val down = android.os.SystemClock.uptimeMillis()
     val inst = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
     val x = left + width * 0.30f + 10
@@ -278,7 +253,6 @@ class DashboardTest {
     waitFor("the House tab") { text("House")?.isSelected == true }
     val (left, width, y) = slider()
     val before = brightnesses().size
-    // From 10% to 88% over about a second and a half, a move every 50 ms.
     val down = android.os.SystemClock.uptimeMillis()
     val inst = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
     fun at(share: Float) = left + width * share
@@ -293,11 +267,9 @@ class DashboardTest {
     Device.waitOff("the release's brightness") { brightnesses().lastOrNull() == 88 }
     waitFor("the light's calls answered") { frame?.homeCalls == 0 }
     val sent = brightnesses().drop(before)
-    // At most one every 250 ms while held, plus the first and the release, one at a time, so in order.
     assertTrue("a ${held} ms drag sends a few levels, not one per move: $sent", sent.size in 2..(held / 250 + 2).toInt())
     assertEquals(sent.sorted(), sent)
     assertEquals(88, sent.last())
-    // The drag stayed on the slider: the tabs didn't swipe.
     assertTrue(onMain { text("House")?.isSelected == true })
   }
 
@@ -328,7 +300,6 @@ class DashboardTest {
     waitFor("the second page") { dots().getOrNull(1)?.isSelected == true && onScreen("Study Desk") && text("House")?.isSelected == true }
     Device.swipe(1000f, 300f, 500f)
     waitFor("the next tab") { text("Day")?.isSelected == true }
-    // Back from the next tab: the last page of the one before.
     Device.swipe(300f, 1000f, 500f)
     waitFor("back on the second page") { text("House")?.isSelected == true && dots().getOrNull(1)?.isSelected == true }
   }
@@ -351,7 +322,6 @@ class DashboardTest {
       .map { it.getTag(com.visor.frame.R.id.grid_card) as com.visor.frame.data.Card }
       .map { Triple(it.entity, it.x, it.y) }
       .toList()
-    // Only the room's thermostat and camera, packed from the top left at their own sizes.
     waitFor("the Home room packed") { shown() == listOf(Triple("climate.thermostat", 0, 1), Triple("camera.front_gate_doorbell", 6, 1)) }
   }
 }

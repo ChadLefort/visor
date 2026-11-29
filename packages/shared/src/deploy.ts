@@ -1,6 +1,3 @@
-// Deploys from the GitHub view, when the app's visor offers them. `visor deploy-json` owns the
-// targets: the apps, environments and plan rules. The app shows them, asks before dispatching and
-// follows the runs it starts.
 import * as z from 'zod/mini';
 
 export const DEPLOY_LIMITS = { groups: 10, apps: 20, envs: 10, tag: 255 } as const;
@@ -33,7 +30,6 @@ export const DeployGroupSchema = z.object(
   { error: groupError },
 );
 
-/** Which apps go out from which tags, and to which environments. */
 export const DeploySelectionSchema = z.object({
   groups: z
     .array(DeployGroupSchema, { error: groupsError })
@@ -63,7 +59,6 @@ export const DeployJsonRequestSchema = z.discriminatedUnion('action', [
 
 export type DeployJsonRequest = z.infer<typeof DeployJsonRequestSchema>;
 
-/** What an app is, which the app shows as its icon: a database, an API or a client. */
 const DeployAppKindSchema = z.enum(['database', 'api', 'client']);
 
 export type DeployAppKind = z.infer<typeof DeployAppKindSchema>;
@@ -74,7 +69,6 @@ export const DeployOptionsSchema = z.object({
   /** In the order to show them, the most important first. */
   envs: z.array(z.string()),
   tags: z.array(z.string()),
-  /** The environments that are production, which the app marks. */
   production: z._default(z.array(z.string()), []),
   /** What each app is, where visor says; an app it leaves out shows no icon. */
   kinds: z._default(z.record(z.string(), DeployAppKindSchema), {}),
@@ -90,7 +84,6 @@ const DISPATCH_FIELDS = {
   command: z.string(),
 };
 
-/** One `gh workflow run` the plan makes. */
 export const DeployDispatchSchema = z.object(DISPATCH_FIELDS);
 
 export type DeployDispatch = z.infer<typeof DeployDispatchSchema>;
@@ -122,7 +115,6 @@ export const DeployDoneSchema = z.object(DONE_FIELDS);
 
 export type DeployDone = z.infer<typeof DeployDoneSchema>;
 
-/** What a dispatch streams: each workflow as it starts, then a summary or why it couldn't. */
 export const DeployEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('result'), ...RESULT_FIELDS }),
   z.object({ type: z.literal('done'), ...DONE_FIELDS }),
@@ -140,7 +132,6 @@ export const DeployRunSchema = z.object({
 
 export type DeployRun = z.infer<typeof DeployRunSchema>;
 
-// visor's complete JSON output, including the non-streaming options, plan and history replies.
 export const DeployJsonEventSchema = z.discriminatedUnion('type', [
   z.extend(DeployOptionsSchema, { type: z.literal('options') }),
   z.extend(DeployPlanSchema, { type: z.literal('plan') }),

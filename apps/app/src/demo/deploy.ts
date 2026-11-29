@@ -10,9 +10,6 @@ import type { CliCapabilitiesReader } from '~/server/cli/capabilities';
 import type { CliInUse } from '~/server/cli/executable';
 import type { DeployJson } from '~/server/deploy/deploy';
 
-// A stand-in for `visor deploy-json`: the same apps and environments, a plan by the same shape and
-// dispatches that point at the demo's Actions runs, so nothing reaches GitHub.
-
 const REPO = 'aperture/chamber-api';
 
 const APPS = ['db', 'api', 'worker', 'webhooks', 'admin'];
@@ -25,18 +22,15 @@ const KINDS: Record<string, DeployAppKind> = {
   admin: 'client',
 };
 
-// Production first, as visor lists them.
 const ENVS = ['prod', 'staging', 'qa'];
 
 const PRODUCTION = ['prod'];
 
-// Twenty releases, newest first, as visor lists them.
 const TAGS = Array.from(
   { length: 20 },
   (_, index) => `3.${Math.floor((39 - index) / 5)}.${(39 - index) % 5}`,
 );
 
-// The demo's runs, one in progress, so a deploy shows each state.
 const RUN_IDS = [8999, 9001, 9000];
 
 const WORKFLOWS: Record<string, string> = {
@@ -64,7 +58,6 @@ const planOf = ({ groups, envs }: DeploySelection): DeployDispatch[] =>
 const started: DeployRun[] = [];
 
 export const demoDeploy: DeployJson = async (request, onLine) => {
-  // What the real `visor deploy-json` answers, line by line.
   const send = (line: DeployJsonEvent) => onLine(line);
 
   if (request.action === 'options') {
@@ -113,10 +106,8 @@ export const demoDeploy: DeployJson = async (request, onLine) => {
   send({ type: 'done', dispatched: plan.length, failed: 0, stopped: false });
 };
 
-/** The demo's visor, which manages worktrees and deploys, as a stand-in so no checkout's CLI is asked. */
 export const demoCliInUse = async (): Promise<CliInUse> => ({ source: 'bundled' });
 
-/** The demo's visor, which manages worktrees and deploys, as a stand-in so no checkout's CLI is asked. */
 export const demoCliCapabilities: CliCapabilitiesReader = async () => ({
   status: 'ready',
   cli: { id: 'demo', name: 'Visor', version: '0.0.0' },

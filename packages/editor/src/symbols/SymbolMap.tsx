@@ -84,12 +84,9 @@ const SymbolRow: FC<SymbolRowProps> = ({ symbol, activeId, query, go }) => (
   </TreeItem>
 );
 
-// The nearest row that's showing: what the cursor's in may be inside one that's closed.
 const activeRowId = (trail: readonly SymbolNode[], collapsed: ReadonlySet<string>) =>
   (trail.find(({ id }) => collapsed.has(id)) ?? trail.at(-1))?.id;
 
-// Follows the cursor, unless the owner's moving around the list themselves. A frame on, once the
-// tree has drawn it.
 const useFollowCursor = (
   list: RefObject<HTMLDivElement | null>,
   activeId: string | undefined,
@@ -122,12 +119,10 @@ const useSymbolRows = ({ file, symbols, trail }: SymbolRowsProps) => {
     query,
     setQuery,
     shown,
-    // Crossing into another symbol draws the rows again, which typing shouldn't wait for.
     activeId: useDeferredValue(activeRowId(trail, collapsed)),
     expanded: query.trim() ? parents : parents.filter((id) => !collapsed.has(id)),
     setExpanded: (keys: ReadonlySet<Key>) =>
       setCollapsed(new Set(parentIds(symbols).filter((id) => !keys.has(id)))),
-    // Back to the whole list, for it to show where that landed.
     go: (symbol: SymbolNode) => {
       setQuery('');
       file.go(symbol);
@@ -245,13 +240,10 @@ const SymbolPanel: FC<SymbolPanelProps> = ({ style, ref }) => {
 };
 
 type SymbolMapProps = {
-  /** The panel, which slides as the view shows or hides it. */
   panel?: RefObject<HTMLElement | null>;
 };
 
-/** The file's symbols beside the code, with its own handle. It's only here while it's showing. */
 export const SymbolMap: FC<SymbolMapProps> = ({ panel }) => {
-  // Saved when a drag ends, and followed from other windows the rest of the time.
   const { symbolMapWidth: saved, saveSymbolMapWidth } = useEditorLayout();
   const [dragged, setDragged] = useState<number>();
   const width = dragged ?? saved;

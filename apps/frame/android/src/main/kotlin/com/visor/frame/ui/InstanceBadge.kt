@@ -6,11 +6,6 @@ import android.view.View
 import android.widget.TextView
 import com.visor.frame.data.LinkedInstance
 
-/**
- * A linked instance's mark, as the app's badge: its icon, or its name's first letter, on its color,
- * in the same colors in every theme. Small beside a row's words and the instance's name; larger
- * beside a report or a chat's title. The web frame's `today/InstanceBadge.tsx` draws the same.
- */
 fun Ui.instanceBadge(instance: LinkedInstance, small: Boolean = false): View {
   val badge = layer()
   badge.minimumWidth = px(if (small) 22 else 36)

@@ -2,16 +2,13 @@ import * as z from 'zod/mini';
 
 import { isTaskKey } from './tasks/local-tasks';
 
-/** How many conversations, or web links, one todo or event keeps. */
 export const MAX_LINKS = 20;
 
 export const unique = (values: string[]) => new Set(values).size === values.length;
 
-/** A todo's or event's chats with one linked to it or taken off. */
 export const withChat = (keys: readonly string[] = [], key: string, set: boolean) =>
   set ? [...new Set([...keys, key])] : keys.filter((item) => item !== key);
 
-/** The longest web link a todo or event keeps. */
 export const MAX_WEB_URL = 2048;
 
 export const WebUrlSchema = z.url({ protocol: /^https?$/ }).check(

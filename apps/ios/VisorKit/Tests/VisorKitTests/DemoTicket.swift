@@ -3,7 +3,6 @@ import Testing
 
 @testable import VisorKit
 
-/// A demo ticket from `bun run dev:demo`, changed as a test needs.
 func demoTicket(_ changes: [String: Any] = [:]) throws -> Ticket {
   let url = try #require(Bundle.module.url(forResource: "Fixtures/dashboard.json", withExtension: nil))
   let dashboard = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])

@@ -20,16 +20,9 @@ const Swatch = ({ theme }: { theme: Theme }) => {
   );
 };
 
-/**
- * Every theme Visor ships, and Auto, applied to the whole site as you pick it, in the page's nav and
- * the docs' header. It renders only in the browser, where the visitor's stored pick is known, so there's no
- * static guess to disagree with.
- */
 export const ThemePicker = () => {
   const selected = useStore(siteTheme, (state) => state.id);
 
-  // Draws the stored theme on load and whenever it changes, here, in another tab or with the system,
-  // so a palette a new deploy changed or a pick made elsewhere repaints the page.
   useEffect(() => followSiteTheme(drawSiteTheme), []);
 
   return (

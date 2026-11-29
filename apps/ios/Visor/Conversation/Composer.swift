@@ -2,7 +2,6 @@ import PhotosUI
 import SwiftUI
 import VisorKit
 
-/// A `!` typed first runs what follows as a shell command, as on the web, until its chip is tapped.
 struct Composer: View {
   @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model

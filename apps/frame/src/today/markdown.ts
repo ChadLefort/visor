@@ -27,13 +27,10 @@ export type Block =
   | { kind: 'rule' }
   | { kind: 'table'; align: Align[]; head: Inline[][]; rows: Inline[][][] };
 
-/** How deep quotes and lists nest; deeper, their markers are text. */
 const MAX_DEPTH = 6;
 
-/** How deep emphasis and links nest; deeper, their markers are text. */
 const MAX_INLINE = 6;
 
-/** How far a link's words, address and title may run. */
 const MAX_LABEL = 500;
 const MAX_URL = 1000;
 
@@ -46,14 +43,12 @@ const MAX_CELLS = 200;
 
 const PUNCTUATION = '!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~';
 
-// What a bare address doesn't end on.
 const TRAILING = '.,:;!?\'"*_~';
 
 const isSpace = (char: string | undefined) => char === ' ' || char === '\n' || char === ' ';
 
 const isWordChar = (char: string | undefined) => char !== undefined && /[\p{L}\p{Nd}]/u.test(char);
 
-/** Without spaces either side; tabs are spaces by now. */
 const strip = (line: string) => {
   let start = 0;
   let end = line.length;
@@ -87,7 +82,6 @@ const text = (value: string): Inline => ({ kind: 'text', text: value });
 
 const isDigit = (char: string | undefined) => char !== undefined && char >= '0' && char <= '9';
 
-/** Whether `value` starts with `prefix`, a lowercase ASCII one, in any case. */
 const startsWithAscii = (value: string, prefix: string) =>
   value.length >= prefix.length &&
   [...prefix].every((char, at) => {
@@ -96,13 +90,10 @@ const startsWithAscii = (value: string, prefix: string) =>
     return (code >= 65 && code <= 90 ? code + 32 : code) === char.charCodeAt(0);
   });
 
-// Inline: tokens first (text, code, links, breaks and runs of `*`, `_` or `~`), then the runs paired.
-
 type Delimiter = { kind: 'delim'; char: string; size: number; open: boolean; close: boolean };
 
 type Token = Inline | Delimiter;
 
-/** Where the run of `size` backticks closing a code span starts, from `from`, or -1. */
 const closingTicks = (source: string, from: number, size: number) => {
   let at = source.indexOf('`', from);
 
@@ -127,7 +118,6 @@ const codeText = (raw: string) => {
     : flat;
 };
 
-/** `<https://…>` or `<mailto:…>`, its address and where it ends. */
 const autolinkAt = (source: string, at: number) => {
   const limit = Math.min(source.length, at + MAX_URL);
   let end = at + 1;
@@ -142,7 +132,6 @@ const autolinkAt = (source: string, at: number) => {
   return scheme && href.length > scheme.length ? { href, end: end + 1 } : undefined;
 };
 
-/** A link's destination after its `](`, with an optional title, up to its `)`. */
 const destinationAt = (source: string, from: number) => {
   let at = from;
 
@@ -201,7 +190,6 @@ const destinationAt = (source: string, from: number) => {
   return source[at] === ')' ? { href, end: at + 1 } : undefined;
 };
 
-/** `[words](address)` from its `[`: the words, the address and where it ends. */
 const linkAt = (source: string, at: number) => {
   const limit = Math.min(source.length, at + MAX_LABEL);
   let level = 0;
@@ -226,7 +214,6 @@ const linkAt = (source: string, at: number) => {
   return destination && { label: source.slice(at + 1, end), ...destination };
 };
 
-/** A bare `http://` or `https://` address at `at`, without the punctuation that ends a sentence. */
 const bareUrlAt = (source: string, at: number) => {
   if (isWordChar(source[at - 1])) return undefined;
 
@@ -267,7 +254,6 @@ const runOf = (source: string, at: number, char: string) => {
   return end - at;
 };
 
-/** A run of `*`, `_` or `~` as a delimiter, or undefined when it's only text. */
 const delimiterAt = (source: string, at: number, char: string, size: number) => {
   if (char === '~' ? size !== 2 : size > 3) return undefined;
 
@@ -276,16 +262,13 @@ const delimiterAt = (source: string, at: number, char: string, size: number) => 
   const open = after !== undefined && !isSpace(after);
   const close = before !== undefined && !isSpace(before);
 
-  // An underscore inside a word, as in snake_case, is a letter.
   return char === '_'
     ? { open: open && !isWordChar(before), close: close && !isWordChar(after) }
     : { open, close };
 };
 
-/** What the characters at a place are: a token, or words, and where they end. */
 type Step = { token?: Token; words?: string; end: number };
 
-/** A link, an image as a link, or a bare address at `at`. */
 const linkStepAt = (source: string, at: number, depth: number): Step | undefined => {
   const char = source[at];
 
@@ -300,7 +283,6 @@ const linkStepAt = (source: string, at: number, depth: number): Step | undefined
     );
   }
 
-  // An image shows its words as a link to it.
   const image = char === '!' && source[at + 1] === '[';
 
   if (char === '[' || image) {
@@ -308,7 +290,6 @@ const linkStepAt = (source: string, at: number, depth: number): Step | undefined
 
     if (!link) return undefined;
 
-    // Its words hold no links of their own; without words, the address stands in.
     const children = strip(link.label)
       ? parseInline(link.label, depth + 1, false)
       : [text(link.href)];
@@ -325,10 +306,6 @@ const linkStepAt = (source: string, at: number, depth: number): Step | undefined
   return { token: { kind: 'link', href, children: [text(href)] }, end };
 };
 
-/**
- * A code span from its backticks to a run as long, or the backticks as words. `unclosed` holds
- * the runs with no closing run after them: none closes a later one either.
- */
 const codeStepAt = (source: string, at: number, unclosed: Set<number>): Step => {
   const size = runOf(source, at, '`');
   const end = unclosed.has(size) ? -1 : closingTicks(source, at + size, size);
@@ -422,11 +399,6 @@ const wrap = (delimiter: Delimiter, children: Inline[]): Inline => {
   return { kind: 'strong', children: [{ kind: 'em', children }] };
 };
 
-/**
- * Pairs each run that opens with the first after it of the same character and length that closes,
- * the runs between them inside. A run with no such partner is text, and so is every later run of
- * its kind, which would look through the same tokens for nothing.
- */
 const build = (tokens: readonly Token[], from: number, to: number, depth: number): Inline[] => {
   const out: Inline[] = [];
   const unmatched = new Set<string>();
@@ -476,7 +448,6 @@ const build = (tokens: readonly Token[], from: number, to: number, depth: number
   return out;
 };
 
-/** A line's or a cell's inline markdown; a link's words, `links` false, hold no links. */
 const parseInline = (source: string, depth = 0, links = true): Inline[] => {
   if (depth > MAX_INLINE) return source ? [text(source)] : [];
 
@@ -484,8 +455,6 @@ const parseInline = (source: string, depth = 0, links = true): Inline[] => {
 
   return build(tokens, 0, tokens.length, depth);
 };
-
-// Blocks: each line is looked at once at each nesting level.
 
 type Fence = { indent: number; char: string; size: number; lang: string | undefined };
 
@@ -536,7 +505,6 @@ const headingOf = (line: string) => {
   let content = strip(line.slice(indent + level));
   const hashes = runOfEnd(content, '#');
 
-  // A closing run of #s goes, when a space or nothing comes before it.
   if (hashes && (hashes === content.length || content[content.length - hashes - 1] === ' '))
     content = strip(content.slice(0, content.length - hashes));
 
@@ -565,7 +533,6 @@ const isQuote = (line: string) => line[indentOf(line)] === '>';
 
 type Item = { indent: number; ordered: boolean; number: number; column: number; content: string };
 
-/** A list item's marker, `-`, `*`, `+`, `1.` or `1)`, then a space or the line's end. */
 const itemOf = (line: string): Item | undefined => {
   const indent = indentOf(line);
   const first = line[indent];
@@ -603,7 +570,6 @@ const startsBlock = (line: string, depth: number) =>
   isRule(line) ||
   (depth < MAX_DEPTH && (isQuote(line) || itemOf(line) !== undefined));
 
-/** A table's row, split on its pipes; `\|` is a pipe in a cell. */
 const cellsOf = (line: string) => {
   let row = strip(line);
 
@@ -631,7 +597,6 @@ const cellsOf = (line: string) => {
   return cells;
 };
 
-/** `---`, `:--`, `--:` or `:-:`. */
 const isDelimiterCell = (cell: string) => {
   const start = cell.startsWith(':') ? 1 : 0;
   const end = cell.length > start && cell.endsWith(':') ? cell.length - 1 : cell.length;
@@ -646,7 +611,6 @@ const alignOf = (cell: string): Align => {
   return left && right ? 'center' : right ? 'right' : left ? 'left' : undefined;
 };
 
-/** A table's header and its delimiter row at `at`, as its columns' alignments. */
 const tableAt = (lines: readonly string[], at: number) => {
   const head = lines[at] ?? '';
   const delimiter = lines[at + 1];
@@ -690,7 +654,6 @@ const parseFence = (lines: readonly string[], at: number, fence: Fence) => {
   const body: string[] = [];
   let next = at + 1;
 
-  // An unclosed fence runs to the end.
   while (next < lines.length && !closesFence(lines[next] ?? '', fence)) {
     const line = lines[next] ?? '';
 
@@ -715,7 +678,6 @@ const parseQuote = (lines: readonly string[], at: number, depth: number) => {
 
       body.push(rest.startsWith(' ') ? rest.slice(1) : rest);
     } else if (!isBlank(line) && !isBlank(body.at(-1) ?? '') && !startsBlock(line, depth))
-      // A paragraph's lazy line, without its `>`.
       body.push(line);
     else break;
 
@@ -727,11 +689,9 @@ const parseQuote = (lines: readonly string[], at: number, depth: number) => {
   return { block, next };
 };
 
-/** Whether `line` belongs to `item`: indented to its content, or an item nested deeper. */
 const continues = (line: string, item: Item) =>
   indentOf(line) >= item.column || (indentOf(line) > item.indent && itemOf(line) !== undefined);
 
-/** One item's lines from `at`, without its marker and indent, and where it ends. */
 const itemLines = (lines: readonly string[], at: number, item: Item, depth: number) => {
   const body = [item.content];
   let next = at + 1;
@@ -777,7 +737,6 @@ const parseList = (lines: readonly string[], at: number, depth: number, first: I
     items.push(parseBlocks(body, depth + 1));
     next = end;
 
-    // Blank lines between two items of the list.
     const filled = nextFilled(lines, next);
     const sibling = itemOf(lines[filled] ?? '');
 
@@ -810,7 +769,6 @@ const parseParagraph = (lines: readonly string[], at: number, depth: number) => 
   return { block, next };
 };
 
-/** The block at `at`, which always takes at least that line, and where the next one starts. */
 const blockAt = (lines: readonly string[], at: number, depth: number) => {
   const line = lines[at] ?? '';
   const fence = fenceOf(line);
@@ -863,11 +821,8 @@ const parseBlocks = (lines: readonly string[], depth: number): Block[] => {
   return blocks;
 };
 
-/** A reply's blocks. */
 export const parseMarkdown = (source: string): Block[] =>
   parseBlocks(source.replace(/\r\n?/g, '\n').replaceAll('\t', '    ').split('\n'), 0);
-
-// The blocks as compact HTML-like text, which the shared cases compare on both frames.
 
 const escape = (value: string) =>
   value
@@ -928,6 +883,5 @@ const describeBlock = (block: Block): string => {
   }
 };
 
-/** The blocks as compact HTML-like text, for the shared cases. */
 export const describeMarkdown = (blocks: readonly Block[]): string =>
   blocks.map(describeBlock).join('');

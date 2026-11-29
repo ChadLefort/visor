@@ -42,7 +42,6 @@ test('Mod is ⌘ on macOS and Ctrl elsewhere, where Ctrl keys match it too', () 
   expect(chordMatches(chord('Ctrl+d'), press('d', { ctrlKey: true }), true)).toBe(true);
   expect(chordMatches(chord('Mod+p'), press('p', { ctrlKey: true }), false)).toBe(true);
   expect(chordMatches(chord('Ctrl+d'), press('d', { ctrlKey: true }), false)).toBe(true);
-  // The Windows key isn't Mod.
   expect(chordMatches(chord('Mod+p'), press('p', { metaKey: true }), false)).toBe(false);
 });
 
@@ -56,7 +55,6 @@ test('Shift is part of a plain character and spelled out once a key is held', ()
     false,
   );
   expect(chordMatches(chord('Enter'), press('Enter', { shiftKey: true }), true)).toBe(false);
-  // ⌥P types π on macOS, so Alt keys read where the key sits.
   expect(chordMatches(chord('Alt+p'), press('π', { altKey: true, code: 'KeyP' }), true)).toBe(true);
 });
 
@@ -67,7 +65,6 @@ test('recording turns a press into the key it would match', () => {
   expect(pressedChord(press('G', { shiftKey: true }), true)).toEqual(chord('G'));
   expect(pressedChord(press('Enter', { shiftKey: true }), true)).toEqual(chord('Shift+Enter'));
   expect(pressedChord(press('Shift', { shiftKey: true }), true)).toBeUndefined();
-  // Off macOS, Ctrl records as Mod for app keys, so the terminal's shell keeps it; Vim keys keep Ctrl.
   expect(pressedChord(press('o', { ctrlKey: true }), false, true)).toEqual(chord('Mod+o'));
   expect(pressedChord(press('d', { ctrlKey: true }), false)).toEqual(chord('Ctrl+d'));
   expect(pressedChord(press('o', { ctrlKey: true }), true, true)).toEqual(chord('Ctrl+o'));
@@ -134,7 +131,6 @@ test('a reader can wait as long as it likes for the second key, and forget the f
 });
 
 test('Option keys read where the key sits, punctuation and dead keys too', () => {
-  // ⌥[ types “ on macOS, and ⌥E waits as a dead key for the letter it accents.
   expect(
     chordMatches(chord('Alt+['), press('“', { altKey: true, code: 'BracketLeft' }), true),
   ).toBe(true);
@@ -154,7 +150,6 @@ test('AltGr types a character rather than holding Ctrl and Alt', () => {
       getModifierState: (name: string) => name === 'AltGraph',
     });
 
-  // AltGr+Q types @ on a German layout.
   expect(chordMatches(chord('Ctrl+Alt+q'), altGraph('@', 'KeyQ'), false)).toBe(false);
   expect(chordMatches(chord('@'), altGraph('@', 'KeyQ'), false)).toBe(true);
   expect(pressedChord(altGraph('@', 'KeyQ'), false)).toEqual({

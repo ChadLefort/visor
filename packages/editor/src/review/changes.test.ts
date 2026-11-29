@@ -82,6 +82,5 @@ it('names who did it only while it can’t have been anyone else', () => {
   expect(changedBy({ count: 2, by: 'Fix it' }, 'Fix it')).toBe('Fix it');
   expect(changedBy({ count: 2, by: 'Fix it' }, 'Another')).toBeUndefined();
   expect(changedBy({ count: 2, by: 'Fix it' }, undefined)).toBeUndefined();
-  // Earlier changes nobody could name stay that way, whoever's running now.
   expect(changedBy({ count: 2 }, 'Fix it')).toBeUndefined();
 });

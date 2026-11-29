@@ -55,7 +55,6 @@ const runFileTests = (session: FileSession) => {
   else session.announce('This isn’t a test file');
 };
 
-/** Neotest's keys, which type the test's command in the terminal. They never run on their own. */
 export const runCommands = (session: FileSession): Command[] => [
   {
     id: RUN_TEST,

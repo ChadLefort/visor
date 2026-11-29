@@ -23,7 +23,6 @@ type Report = {
   skipStages?: string[];
 };
 
-// A delegated assignment the scripted subagent answers after a few tool calls.
 type Subagent = { delayMs: number; steps: Step[]; answer: string };
 
 type Scenario = {
@@ -44,7 +43,6 @@ const textOf = (message: Message) =>
         .map((block) => block.text)
         .join('\n');
 
-// An expanded `/skill:name` message is quoted the way the owner typed it.
 const quote = (message: Message) => {
   const text = textOf(message);
   const skill = /^<skill name="([^"]+)"[\s\S]*?<\/skill>(?:\n\n([\s\S]*))?$/.exec(text);
@@ -103,7 +101,6 @@ const research = (summary: string, extra: Partial<Report> = {}): Report => ({
   ...extra,
 });
 
-// The web app's repository, which the demo's tickets work on.
 const WEB = 'https://github.com/aperture/test-chambers';
 
 // Linked like a real Publish does, which won't finish without its pull request.
@@ -547,7 +544,6 @@ const LONG_REPLY = /explain it at length/i;
 
 const BRIEFING = /morning briefing/i;
 
-// A bot's daily note: headings, lists and a picture on this machine, the design's phone mockup.
 const briefing = () =>
   [
     '## ☕ Home',
@@ -747,7 +743,6 @@ const stageReply = (scenarios: Scenario[], messages: Message[], start: number) =
       blockers: [textOf(failed).slice(0, 500)],
     });
 
-  // Local tasks have no TEST key and work like a Jira ticket's research.
   const steps = key
     ? (scenario?.steps?.[stage] ?? DEFAULT_STEPS[stage]?.(key) ?? [])
     : LOCAL_TASK_STEPS;
@@ -777,7 +772,6 @@ const demoCommitMessage = (prompt: string) => {
   return file ? `Update ${file}` : 'Update staged changes';
 };
 
-// Answers like an agent that follows each stage's script, so the UI sees real tool calls.
 export const createDemoResponder = (scenarios: Scenario[]) => (transcript: TranscriptContext) => {
   // What was said, without the prompt and tool updates the runtime puts between messages. One can
   // follow the owner's message, like the section a todo linked to the conversation adds.
@@ -805,7 +799,6 @@ export const createDemoResponder = (scenarios: Scenario[]) => (transcript: Trans
 
   const start = messages.findLastIndex((message) => stageIn(message));
 
-  // A chat has no stage instructions anywhere in its transcript.
   if (start === -1)
     return (
       sideChatReply(

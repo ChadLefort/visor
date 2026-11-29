@@ -55,7 +55,6 @@ test('each channel replaces only its own marks, and the rest stay where edits mo
 
   expect(marks(state)).toEqual(['cargo error@7-12', 'no-unused@26-27', 'other type error@13-14']);
 
-  // Twice over, since what's kept has been copied once already.
   state = apply(state, 'pull', []);
   state = apply(state, 'lint', []);
   expect(marks(state)).toEqual(['cargo error@7-12']);

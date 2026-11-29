@@ -4,10 +4,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-/**
- * Files every test depends on without importing them: the installed dependencies, the configs Bun
- * and TypeScript read, and what the affected runs themselves follow imports with.
- */
 export const UNIMPORTED = [
   /^bun\.lock$/,
   /(^|\/)bunfig\.toml$/,
@@ -17,16 +13,12 @@ export const UNIMPORTED = [
 
 const CODE = /\.(?:[cm]?tsx?|[cm]?jsx?)$/;
 
-// A file named as a URL beside the one naming it: a fixture page a test opens, as the browser
-// tests' setup finds the pages to build, a worker, or a module a test starts in its own process.
 const BESIDE = /new URL\(\s*['"](\.{1,2}\/[^'"]+)['"],\s*import\.meta\.url\s*\)/g;
 const CSS_IMPORT = /@import\s+(?:url\()?['"]([^'"]+)['"]/g;
 
-// The same through the folder: `join(import.meta.dir, 'x.ts')` or `import.meta.dir + '/x.ts'`.
 const IN_FOLDER =
   /(?:join|resolve)\(\s*import\.meta\.dir(?:name)?\s*,\s*['"]([^'"]+)['"]\s*\)|import\.meta\.dir(?:name)?\s*\+\s*['"]\/([^'"]+)['"]/g;
 
-/** The files `source` names by their path from its own folder. */
 export const namedBeside = (source: string) => [
   ...Array.from(source.matchAll(BESIDE), (match) => match[1]),
   ...Array.from(source.matchAll(IN_FOLDER), (match) => `./${match[1] ?? match[2]}`),
@@ -56,7 +48,6 @@ const named = (file: string, source: string) => {
   }
 };
 
-// The repository's own file a name leads to; a package from node_modules isn't one.
 const resolve = (root: string, name: string, folder: string) => {
   try {
     const found = Bun.resolveSync(name.replace(/\?.*$/, ''), folder);
@@ -67,13 +58,7 @@ const resolve = (root: string, name: string, folder: string) => {
   }
 };
 
-/**
- * What `changed` reaches, all paths relative to `folder`: `reaches(test)` whether the test, or
- * anything it imports or opens as a page, changed, reading each file once. `builds(app)` whether an
- * app built whole from the files `app` matches changed, or any package it's built from.
- */
 export const changeReach = (folder: string, changed: readonly string[]) => {
-  // Without a slash at its end, as the files Bun resolves are compared with it.
   const root = folder.replace(/\/+$/, '');
   const known = new Map<string, string[]>();
 

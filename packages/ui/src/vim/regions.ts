@@ -20,7 +20,6 @@ export const visible = (element: HTMLElement) =>
 
 export const clamp = (index: number, length: number) => Math.min(Math.max(index, 0), length - 1);
 
-/** h and l move between data-vim-column lanes, like a board's grids of cards, keeping the row. */
 export const moveAcrossColumns = (columns: Element, target: Element, motion: MotionKey) => {
   if (motion.motion !== 'left' && motion.motion !== 'right') return false;
 
@@ -48,7 +47,6 @@ export const moveAcrossColumns = (columns: Element, target: Element, motion: Mot
 
 type PaneDirection = 'left' | 'right' | 'up' | 'down';
 
-// Frames around a whole page or dialog, which come after any pane as near.
 const OUTER_FRAME = `aside, main, #main-content, ${MODAL}`;
 
 const OPPOSITE = {
@@ -68,23 +66,13 @@ export const paneName = (element: Element) => {
 const usable = (element: HTMLElement) =>
   visible(element) && !element.matches(':disabled, [aria-disabled="true"]');
 
-/**
- * One area to move between: an element, or several sharing a data-vim-pane name that read as one,
- * like a conversation's header rows. `key`, the first, remembers what had focus there. `box` spans
- * the parts, which `parts` keeps apart: a move reaches the nearest one.
- */
 type Pane = { key: HTMLElement; elements: HTMLElement[]; box: Box; parts: Box[] };
 
 const paneFocus = new WeakMap<HTMLElement, HTMLElement>();
 let lastMove: { from: HTMLElement; to: HTMLElement; direction: PaneDirection } | undefined;
 
-// The pane, or the parts of one, a pane key landed in, which the rest of the page dims around.
 let landed: readonly Element[] = [];
 
-/**
- * Lifts the dim around the pane a pane key landed in, as you act, unless focus only moved inside
- * that pane.
- */
 export const liftPane = (focus?: EventTarget | null) => {
   const light = focus instanceof Node ? lightNode(focus) : undefined;
 
@@ -96,15 +84,13 @@ export const liftPane = (focus?: EventTarget | null) => {
   document.documentElement.removeAttribute(VIM_ATTRIBUTE.dimmed);
 };
 
-/**
- * A list whose rows only take virtual focus, like the palette's results, is reached through the
- * field that drives it. While that field keeps focus, moves start from the list.
- */
 let landing: EventTarget | undefined;
 
 /** Whether this focus comes from a pane key, for a picker's prompt to start in normal mode. */
 export const isPaneLanding = (target: EventTarget) => target === landing;
 
+// A list whose rows only take virtual focus (e.g. palette results) is reached via its controlling
+// input; while that input keeps focus, pane moves start from the list.
 let drivenFrom: { field: HTMLElement; list: HTMLElement } | undefined;
 
 const driverOf = (elements: readonly HTMLElement[]) =>
@@ -114,14 +100,8 @@ const driverOf = (elements: readonly HTMLElement[]) =>
       : [],
   )[0];
 
-// The row a widget like a grid or tree keeps focusable, as Tab would reach it.
 const ROVING_ROW = ':is([role="row"], [role="treeitem"], [role="option"])[tabindex="0"]';
 
-/**
- * Back where focus was, else a field's own spot, a view that scrolls, the open row, a widget's
- * focusable row or the first control, looking into components' shadow roots. A frame lands only on what's outside the panes it holds, and never on itself, so
- * main-content isn't a catch-all around a page's finer panes.
- */
 const paneDestination = ({ key, elements }: Pane, held: readonly HTMLElement[]) => {
   const own = (element: HTMLElement) =>
     usable(element) &&
@@ -140,7 +120,6 @@ const paneDestination = ({ key, elements }: Pane, held: readonly HTMLElement[]) 
   const inside = (selector: string) =>
     elements.flatMap((element) => queryDeep(element, selector)).find(own);
 
-  // A Vim box is where focus lands in a pane, like the composer's, but not in a page or dialog.
   const page = elements.some((element) => element.matches(OUTER_FRAME));
 
   return (
@@ -157,7 +136,6 @@ const paneDestination = ({ key, elements }: Pane, held: readonly HTMLElement[]) 
 
 type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
 
-// Whether a view between the pane and the page scrolls along this axis.
 const inScroller = (pane: Element, axis: 'x' | 'y') => {
   for (let element = pane.parentElement; element; element = element.parentElement) {
     const [size, client, overflow] =
@@ -190,7 +168,6 @@ const onScreen = (pane: Element): Box | undefined => {
 
 type Reach = { nested: boolean; level: boolean };
 
-// How far ahead a pane is, if it's ahead at all: level with focus, unless `level` is off.
 const paneDistance = (from: Box, to: Box, direction: PaneDirection, { nested, level }: Reach) => {
   const horizontal = direction === 'left' || direction === 'right';
   const forward = direction === 'right' || direction === 'down';
@@ -226,10 +203,6 @@ const union = (boxes: readonly Box[]): Box => ({
   bottom: Math.max(...boxes.map((box) => box.bottom)),
 });
 
-/**
- * Every pane showing, with a sidebar's lists kept together unless they're marked panes themselves.
- * While a dialog is open, its panes are the only ones, and the dialog is their frame.
- */
 const panesOnScreen = (dialog: HTMLElement | null) => {
   const elements = [
     ...(dialog ? [dialog] : []),
@@ -290,14 +263,9 @@ type Move = {
   bounds: Box;
   point: Box | undefined;
   direction: PaneDirection;
-  /** Panes ahead count whether or not they're level with focus. */
   anywhere?: boolean;
 };
 
-/**
- * The pane a move into origin came from, when this one goes back the other way, unless a pane now
- * sits between them, like a sidebar shown again after a move across the space it left.
- */
 const paneBack = (origin: Pane, ahead: readonly Pane[], direction: PaneDirection) => {
   if (lastMove?.to !== origin.key || lastMove.direction !== OPPOSITE[direction]) return undefined;
 
@@ -306,7 +274,6 @@ const paneBack = (origin: Pane, ahead: readonly Pane[], direction: PaneDirection
 
   if (!back) return undefined;
 
-  // A frame around origin, like the aside around the rail, isn't between, nor is a pane in origin.
   const between = (pane: Pane) =>
     pane !== back &&
     !holds(pane, origin) &&
@@ -316,7 +283,6 @@ const paneBack = (origin: Pane, ahead: readonly Pane[], direction: PaneDirection
   return ahead.some(between) ? undefined : back;
 };
 
-// The panes a move from origin can land on, best first.
 const moveCandidates = (move: Move) => {
   const { panes, frames, origin, bounds, point, direction } = move;
 
@@ -328,8 +294,6 @@ const moveCandidates = (move: Move) => {
       level: !move.anywhere,
     };
 
-    // A pane in parts, like a run's header and the conversation's heading, is as near as its
-    // nearest part, rather than the space its parts span.
     const [nearest] = pane.parts
       .flatMap((part) => {
         const distance = paneDistance(bounds, part, direction, reach);
@@ -355,8 +319,6 @@ const moveCandidates = (move: Move) => {
     offset,
   }));
 
-  // A page's or dialog's frame comes last, and another frame after a pane it holds as near, like a
-  // section after its header; a feed beside an aside is still an area of its own.
   const frame = ({ pane, rank }: (typeof candidates)[number]) =>
     frames.has(pane) && pane.key.matches(OUTER_FRAME)
       ? 2
@@ -370,7 +332,7 @@ const moveCandidates = (move: Move) => {
     .map(({ pane }) => pane);
 };
 
-// Focuses where a move lands in pane, if it holds focus there; a grid hands its focus on to a row.
+// Focus may move to a descendant (e.g. a grid forwarding focus to its active row).
 const landIn = (pane: Pane, panes: readonly Pane[]) => {
   const held = panes.flatMap((other) =>
     other !== pane && holds(pane, other) ? other.elements : [],
@@ -389,11 +351,6 @@ const landIn = (pane: Pane, panes: readonly Pane[]) => {
   return focused && destination.contains(focused) ? destination : undefined;
 };
 
-/**
- * The best candidate that takes focus. When none does, a frame entered from outside with nothing of
- * its own, like main-content around a page narrower than the top bar, passes the move on to the
- * nearest pane it holds, level with focus or not.
- */
 const land = (move: Move): { pane: Pane; destination: HTMLElement } | undefined => {
   const candidates = moveCandidates(move);
 
@@ -420,7 +377,6 @@ const land = (move: Move): { pane: Pane; destination: HTMLElement } | undefined 
   return undefined;
 };
 
-// The innermost pane holding focus, or the list a field that has it drives.
 const paneHolding = (panes: readonly Pane[], target: Element) => {
   const light = lightNode(target);
   const placeIn = (pane: Pane) => pane.elements.find((element) => element.contains(light));
@@ -434,8 +390,6 @@ const paneHolding = (panes: readonly Pane[], target: Element) => {
   );
 };
 
-// Marks where a pane key landed for the page to dim around. A pane's own view it focused, like the
-// transcript, shows no ring for that focus; the dim shows the way.
 const dim = (elements: readonly HTMLElement[], destination: HTMLElement) => {
   landed = elements;
 
@@ -451,8 +405,6 @@ const dim = (elements: readonly HTMLElement[], destination: HTMLElement) => {
   });
 };
 
-// Marks the pane focus landed in, which the panes around it dim for outside a dialog (a window isn't
-// one), and tells a Vim field it's there, so it starts in normal mode as a Neovim window does.
 const arrive = (pane: Pane, destination: HTMLElement) => {
   drivenFrom = pane.elements.some((element) => element.contains(destination))
     ? undefined
@@ -465,16 +417,9 @@ const arrive = (pane: Pane, destination: HTMLElement) => {
   destination.dispatchEvent(new Event('vimpanefocus', { bubbles: true }));
 };
 
-/**
- * Move between visible panes by layout, as Neovim's windows. Of panes as near as each other, the
- * one level with focus wins, and the pane just left comes first going back while nothing has come
- * between them. A pane holding others, like main-content around a page's header, is their frame:
- * moves from it start where focus is, and it comes after a pane it holds as near.
- */
 export const focusPane = (target: Element, direction: PaneDirection) => {
   if (target.closest(POPOVER_LIST)) return false;
 
-  // Through a component's shadow root, like the diff dialog's file tree.
   const light = lightNode(target);
 
   const dialog = light instanceof Element ? light.closest<HTMLElement>(MODAL) : null;
@@ -507,11 +452,6 @@ export const focusPane = (target: Element, direction: PaneDirection) => {
   return true;
 };
 
-/**
- * Lands in the pane these elements are, or are part of, as a pane key would, like Space w c in the
- * conversation. Several elements of one pane can be a part of their own, like the run header apart
- * from the conversation's heading. Nothing happens when none is on screen.
- */
 export const jumpToPane = (elements: readonly HTMLElement[]) => {
   const panes = panesOnScreen(null);
   const whole = panes.find((pane) => pane.elements.some((element) => elements.includes(element)));
@@ -542,12 +482,6 @@ const scrolls = (element: Element) =>
   element.scrollHeight > element.clientHeight &&
   ['auto', 'scroll'].includes(getComputedStyle(element).overflowY);
 
-/**
- * What j and k scroll on a plain page like Settings: the nearest scrolling container, the main
- * content or the document. A pane in the page's flow, like a pull request's feed, scrolls with the
- * page, while a side pane like Chat details scrolls only itself. Views that scroll themselves
- * (data-vim-scroll) and dialogs keep the keys.
- */
 export const pageScroller = (target: Element) => {
   if (target.closest(`${VIM_SELECTOR.scroll}, ${KEY_OVERLAY}`)) return;
 
@@ -560,8 +494,6 @@ export const pageScroller = (target: Element) => {
     if (element === side) return;
   }
 
-  // Off every pane, as after a click on empty space, the main content still scrolls; a pane beside
-  // it, like the docked terminal, leaves it alone.
   const main = target.closest(VIM_SELECTOR.pane) ? null : document.getElementById('main-content');
 
   if (main && scrolls(main)) return main;

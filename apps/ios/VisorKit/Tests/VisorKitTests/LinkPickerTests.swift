@@ -9,7 +9,6 @@ private struct GroupCases: Decodable {
     let ids: [String]
   }
 
-  // The app builds what a place offers and what was found; the fixture writes them as the web's.
   struct Offer: Decodable {
     var work, pulls, events, projects, web: Bool?
     var todos: [LinkTodo]?

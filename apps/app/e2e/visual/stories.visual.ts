@@ -5,17 +5,14 @@ import * as z from 'zod';
 
 import { fontsLoaded, freezeClock, OUTSIDE_CONTAINER, VISUAL } from './capture.fixture';
 
-// Where the config's Storybook server said it serves.
 const STORYBOOK = process.env.VISOR_E2E_STORYBOOK;
 
-// One Dark, the default, and the light theme the Storybook a11y check runs.
 const THEMES = ['one-dark', 'github-light'];
 
 const IndexSchema = z.object({
   entries: z.record(z.string(), z.object({ id: z.string(), type: z.string() })),
 });
 
-/** Every story in the built Storybook, read only where the suite runs. */
 const stories = VISUAL
   ? Object.values(
       IndexSchema.parse(

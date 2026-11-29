@@ -18,7 +18,6 @@ export const readProcessOwner = async (pid: number): Promise<ProcessOwner> => {
 export const ownsProcess = async (owner: ProcessOwner) =>
   Boolean(owner.started) && (await readProcessOwner(owner.pid)).started === owner.started;
 
-/** Every live process with its group, from one look at the process table. */
 export const readProcesses = async (): Promise<(ProcessOwner & { pgid: number })[]> => {
   const result = await execa('ps', ['-axo', 'pid=,pgid=,stat=,lstart=']);
 
@@ -31,7 +30,6 @@ export const readProcesses = async (): Promise<(ProcessOwner & { pgid: number })
   });
 };
 
-/** Whether anything still has the PID, without spawning `ps`. */
 export const isRunning = (pid: number) => {
   try {
     process.kill(pid, 0);

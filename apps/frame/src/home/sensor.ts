@@ -5,7 +5,6 @@ import { midnight, monthDay, shortWeekday } from '../time/format';
 import type { IconName } from '../ui/Icon';
 import { hourText, timeWithPeriod } from '../weather/forecast';
 
-/** What a sensor's view graphs: its last day from the stream, or 7 or 30 days fetched for it. */
 export type SensorRange = '24h' | FrameSensorDays;
 
 export const SENSOR_RANGES: readonly { id: SensorRange; label: string }[] = [
@@ -14,7 +13,6 @@ export const SENSOR_RANGES: readonly { id: SensorRange; label: string }[] = [
   { id: '30', label: '30 days' },
 ];
 
-/** A sensor's look by its unit: temperature in blue, humidity in purple, the rest in the accent. */
 export const sensorLook = (unit: string | undefined): { icon: IconName; tone: string } => {
   if (unit === '°F' || unit === '°C') return { icon: 'thermometer', tone: 'is-temperature' };
 
@@ -35,11 +33,6 @@ type Stat = { label: string; value: number; note: string };
 const extreme = (points: readonly Point[], pick: (a: number, b: number) => boolean) =>
   points.reduce((best, point) => (pick(point[1], best[1]) ? point : best));
 
-/**
- * The low, high and average under the big reading. Over the last day the low and high are today's,
- * since midnight, with the time each came; the average is the whole day's. Over 7 or 30 days, all
- * three are the range's, with the low's and high's dates. None without a reading.
- */
 export const sensorStats = (
   points: readonly Point[],
   range: SensorRange,
@@ -74,15 +67,10 @@ export const sensorStats = (
 
 const STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
 
-/**
- * The graph's values from a round number under the lowest reading to one over the highest, and its
- * grid lines a round step apart, three to five of them.
- */
 export const sensorScale = (points: readonly Point[]) => {
   const values = points.map(([, value]) => value);
   const lowest = Math.min(...values);
   const highest = Math.max(...values);
-  // A flat reading gets a band around it, so it draws across the middle.
   const pad = lowest === highest ? Math.max(Math.abs(lowest) * 0.04, 1) / 2 : 0;
   const low = lowest - pad;
   const high = highest + pad;
@@ -98,7 +86,6 @@ export const sensorScale = (points: readonly Point[]) => {
   };
 };
 
-/** The graph's span: the range back from now, whatever its first reading. */
 export const sensorDomain = (points: readonly Point[], range: SensorRange, now: number) => {
   const end = Math.floor(now / 1000);
   const { low, high } = sensorScale(points);
@@ -106,23 +93,17 @@ export const sensorDomain = (points: readonly Point[], range: SensorRange, now: 
   return { start: end - HOURS[range] * 3600, end, low, high } satisfies GraphDomain;
 };
 
-/** Where a point sits in the graph, as shares of its width and height from the top left. */
 export const plotAt = ([time, value]: Point, domain: GraphDomain) => ({
   x: (time - domain.start) / (domain.end - domain.start || 1),
   y: 1 - (value - domain.low) / (domain.high - domain.low || 1),
 });
 
-// Each range's marks along the bottom: every four hours, each day, or every fifth day.
 const MARKS: Record<SensorRange, { every: number; text: (date: Date) => string }> = {
   '24h': { every: 4 * 3600, text: hourText },
   7: { every: 86_400, text: shortWeekdayText },
   30: { every: 5 * 86_400, text: monthDayText },
 };
 
-/**
- * The times along the graph's foot, on the local hour or day, as shares of its width, ending in
- * Now; a mark crowding Now is left out.
- */
 export const sensorMarks = (domain: GraphDomain, range: SensorRange) => {
   const { every, text } = MARKS[range];
   const first = new Date(domain.start * 1000);

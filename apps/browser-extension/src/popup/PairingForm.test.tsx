@@ -27,7 +27,6 @@ type Options = {
   pairError?: string;
 };
 
-// The popup's side of Chrome before pairing, answering as the worker does.
 const fakeChrome = (options: Options) => {
   const fixture = { commands: [] as PopupRequest[], prompts: [] as string[][] };
   let pairing: typeof PAIRING | null = null;
@@ -93,7 +92,6 @@ const fakeChrome = (options: Options) => {
 const open = async (options: Options = {}) => {
   const fixture = fakeChrome(options);
 
-  // As the popup's own client sets it up.
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false, refetchOnWindowFocus: false },

@@ -2,7 +2,6 @@ import Observation
 import SwiftUI
 import VisorKit
 
-/// The agent CLIs on Visor's machine, read once for each Visor and kept for every terminal.
 @Observable
 final class TerminalAgents {
   static let shared = TerminalAgents()

@@ -17,7 +17,6 @@ const applied = (text: string, { changes }: SurroundEdit) =>
     text,
   );
 
-// The cursor is where the bar is.
 const at = (marked: string) => ({ text: marked.replace('|', ''), place: marked.indexOf('|') });
 
 const removed = (key: string, marked: string) => {

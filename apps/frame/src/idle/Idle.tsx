@@ -77,17 +77,12 @@ const usePhotoSwipe = (slideshow: { current: Slideshow | undefined }, onWake: ()
   };
 };
 
-/**
- * The frame at rest: the album with the widgets over it, or between the night hours a dim clock on
- * black. A tap anywhere wakes it; a sideways swipe over the photos changes photo.
- */
 export const Idle = ({ onWake }: { onWake: () => void }) => {
   const { photoFit } = useLayout();
   const minute = useMinute();
   const dark = useNightClock();
   const slideshow = useRef<Slideshow>(undefined);
   const swipe = usePhotoSwipe(slideshow, onWake);
-  // The cards over the photos come with the dashboard's code, loaded at once; the photos show first.
   const widgets = useModule(loadActive, true);
 
   return (

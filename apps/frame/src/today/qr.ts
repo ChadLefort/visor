@@ -8,13 +8,10 @@
  * `qr-cases.ts`.
  */
 
-/** Dark modules, row by row, without the quiet zone: `size` by `size`. */
 export type QrCode = { version: number; mask: number; size: number; dark: boolean[] };
 
-/** The four modules of light ground a reader needs around the code. */
 export const QUIET_ZONE = 4;
 
-// Level M, by version from 1: error correction codewords per block, and blocks.
 const ECC_PER_BLOCK = [
   10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28,
   28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28,
@@ -59,7 +56,6 @@ const utf8 = (text: string) => {
   return bytes;
 };
 
-/** The modules a version has for data and error correction, outside every function pattern. */
 const rawModules = (version: number) => {
   let modules = (16 * version + 128) * version + 64;
 
@@ -78,17 +74,14 @@ const blocksOf = (version: number) => BLOCKS[version - 1] ?? 1;
 
 const eccOf = (version: number) => ECC_PER_BLOCK[version - 1] ?? 0;
 
-/** The data codewords a version holds at level M. */
 const dataCodewords = (version: number) =>
   Math.floor(rawModules(version) / 8) - eccOf(version) * blocksOf(version);
 
 const countBits = (version: number) => (version < 10 ? 8 : 16);
 
-/** The most bytes a version holds in byte mode at level M. */
 export const byteCapacity = (version: number) =>
   Math.floor((dataCodewords(version) * 8 - 4 - countBits(version)) / 8);
 
-/** Where a version's alignment patterns' centers sit along each side. */
 export const alignmentPositions = (version: number) => {
   if (version === 1) return [];
 
@@ -137,7 +130,6 @@ const divisor = (degree: number) => {
   return result;
 };
 
-/** A block's error correction codewords. */
 export const errorCodewords = (data: readonly number[], degree: number) => {
   const by = divisor(degree);
   const result: number[] = Array.from({ length: degree }, () => 0);
@@ -154,7 +146,6 @@ export const errorCodewords = (data: readonly number[], degree: number) => {
   return result;
 };
 
-/** The data codewords: mode, count, the bytes, the terminator and padding. */
 const dataOf = (bytes: readonly number[], version: number) => {
   const bits: number[] = [];
 
@@ -182,7 +173,6 @@ const dataOf = (bytes: readonly number[], version: number) => {
   return codewords;
 };
 
-/** The data split into blocks, each with its error correction, interleaved as they're placed. */
 const interleave = (data: readonly number[], version: number) => {
   const count = blocksOf(version);
   const ecc = eccOf(version);
@@ -212,7 +202,6 @@ const interleave = (data: readonly number[], version: number) => {
   return result;
 };
 
-/** The 15 format bits for level M and a mask, with their BCH code, masked. */
 export const formatBits = (mask: number) => {
   const data = (LEVEL_M << 3) | mask;
   let remainder = data;
@@ -222,7 +211,6 @@ export const formatBits = (mask: number) => {
   return ((data << 10) | remainder) ^ 0x5412;
 };
 
-/** The 18 version bits from version 7, with their BCH code. */
 export const versionBits = (version: number) => {
   let remainder = version;
 
@@ -232,7 +220,6 @@ export const versionBits = (version: number) => {
   return (version << 12) | remainder;
 };
 
-/** A code being drawn: its modules and which of them belong to function patterns. */
 class Grid {
   readonly dark: boolean[];
   readonly fixed: boolean[];
@@ -269,7 +256,6 @@ const drawFormat = (grid: Grid, mask: number) => {
   const bit = (at: number) => ((bits >>> at) & 1) === 1;
   const { size } = grid;
 
-  // Around the top left finder.
   for (let at = 0; at <= 5; at++) grid.set(8, at, bit(at));
 
   grid.set(8, 7, bit(6));
@@ -278,7 +264,6 @@ const drawFormat = (grid: Grid, mask: number) => {
 
   for (let at = 9; at < 15; at++) grid.set(14 - at, 8, bit(at));
 
-  // Again by the other two.
   for (let at = 0; at < 8; at++) grid.set(size - 1 - at, 8, bit(at));
 
   for (let at = 8; at < 15; at++) grid.set(8, size - 15 + at, bit(at));
@@ -318,7 +303,6 @@ const drawFunctions = (grid: Grid, version: number) => {
 
   positions.forEach((y, row) =>
     positions.forEach((x, column) => {
-      // Not where a finder is.
       if (
         (row === 0 && column === 0) ||
         (row === 0 && column === last) ||
@@ -337,7 +321,6 @@ const drawFunctions = (grid: Grid, version: number) => {
   drawVersion(grid, version);
 };
 
-/** The codewords up and down the columns in pairs, right to left, round the function patterns. */
 const drawCodewords = (grid: Grid, codewords: readonly number[]) => {
   const { size } = grid;
   let bit = 0;
@@ -385,7 +368,6 @@ const N2 = 3;
 const N3 = 40;
 const N4 = 10;
 
-/** Finder-like runs, 1:1:3:1:1 with four light either side, in the last seven runs of a line. */
 const finderLike = (runs: readonly number[]) => {
   const [before = 0, a = 0, b = 0, c = 0, d = 0, e = 0, after = 0] = runs;
   const core = a > 0 && b === a && c === a * 3 && d === a && e === a;
@@ -396,7 +378,6 @@ const finderLike = (runs: readonly number[]) => {
   );
 };
 
-/** One row or column's penalty: runs of five or more, and finder-like patterns. */
 const linePenalty = (size: number, darkAt: (at: number) => boolean) => {
   // The newest run first; the light margin counts as part of the runs at either end.
   const runs = [0, 0, 0, 0, 0, 0, 0];
@@ -463,7 +444,6 @@ const penaltyOf = (grid: Grid) => {
   return penalty + (Math.ceil(Math.abs(dark * 20 - total * 10) / total) - 1) * N4;
 };
 
-/** The smallest version that holds `count` bytes, or undefined past version 40. */
 const versionFor = (count: number) => {
   for (let version = 1; version <= MAX_VERSION; version++)
     if (byteCapacity(version) >= count) return version;
@@ -471,7 +451,6 @@ const versionFor = (count: number) => {
   return undefined;
 };
 
-/** `text` as a QR code, or undefined when it's too long for one. */
 export const encodeQr = (text: string): QrCode | undefined => {
   const bytes = utf8(text);
   const version = versionFor(bytes.length);
@@ -506,17 +485,14 @@ export const encodeQr = (text: string): QrCode | undefined => {
   return { version, mask: best, size: grid.size, dark: grid.dark };
 };
 
-// The last address encoded and its code.
 let last: { text: string; code: QrCode | undefined } | undefined;
 
-/** `text`'s code, kept: opening the same link again doesn't encode it again. */
 export const qrFor = (text: string) => {
   if (last?.text !== text) last = { text, code: encodeQr(text) };
 
   return last.code;
 };
 
-/** The modules as rows of 1s and 0s, which the shared cases compare. */
 export const describeQr = (code: QrCode) => {
   const rows: string[] = [];
 

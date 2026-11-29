@@ -115,8 +115,6 @@ const CouncilNoteSchema = z.object({ name: z.string(), outcome: z.enum(COUNCIL_O
 const councilLine = ({ name, outcome }: z.infer<typeof CouncilNoteSchema>) =>
   noteLine('council', COUNCIL_WORDS[outcome](name));
 
-// The delegate call the note asks for: the model the message gives the subagent, or else the one
-// model sent beside it when no other subagent has a model.
 const delegateLine = (
   { model, ...delegate }: NonNullable<SendNote['delegate']>,
   models: readonly MentionedModel[],
@@ -161,11 +159,8 @@ export const SendNoteSchema = z.object({
   delegate: z.optional(DelegationSchema),
   /** The subagents the message names beside a model, past its lead. */
   pairs: z.optional(z.array(AgentModelSchema)),
-  /** The workflow the message named, and what that did. */
   workflow: z.optional(WorkflowNoteSchema),
-  /** The council the message named, and what Visor did with it. */
   council: z.optional(CouncilNoteSchema),
-  /** What the chat was started with as background, like a side chat's parent conversation. */
   context: z.optional(z.string()),
   /**
    * What Visor tells the model about this message, like a stage that isn't approved yet. The model
@@ -198,7 +193,6 @@ export const sendEntry = (text: string, note?: SendNote) => {
   return { kind: SEND_ENTRY, data: SendEntrySchema.parse(JSON.parse(stored)) };
 };
 
-/** The message with the note of what Visor did as it was sent, if it did anything. */
 export const withSendNote = (
   text: string,
   {
@@ -242,7 +236,6 @@ export const withSendNote = (
     .join('\n\n');
 };
 
-// One option for each model, with every level the message names it at.
 const modelOptionsOf = (models: readonly MentionedModel[]) => {
   const options = new Map<string, ModelOption>();
 
@@ -326,7 +319,6 @@ const legacyMessage = (text: string) => {
   };
 };
 
-/** Projects canonical send data for the page; only historical rows need the English parser. */
 export const readSendMessage = (text: string, entry?: { kind: string; data?: unknown }) => {
   const parsed = entry?.kind === SEND_ENTRY ? SendEntrySchema.safeParse(entry.data) : undefined;
 

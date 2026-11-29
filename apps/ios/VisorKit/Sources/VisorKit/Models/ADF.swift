@@ -18,7 +18,6 @@ public enum ADF {
     var content: [Node]? = nil
   }
 
-  /// A ticket's description as Markdown: ADF when it's an ADF document, else the text as it is.
   public static func description(_ raw: String) -> String {
     guard raw.utf16.count <= 2_000_000, raw.drop(while: \.isWhitespace).first == "{",
       let data = raw.data(using: .utf8), let document = try? JSONDecoder().decode(Node.self, from: data),
@@ -53,7 +52,6 @@ public enum ADF {
     return out
   }
 
-  // What starts a heading, list, quote or underline at the start of a line, after any indent.
   private static func escapeLineStarts(_ text: String) -> String {
     text.split(separator: "\n", omittingEmptySubsequences: false).map { line in
       guard let start = line.prefixMatch(of: /([ \t]*)(?:([#>+=-])|([0-9]{1,9})([.)]))/) else { return String(line) }
@@ -167,7 +165,6 @@ public enum ADF {
     return items.joined(separator: "\n") + "\n\n"
   }
 
-  // A list right under an item's text stays tight against it, as people write nested lists.
   private static func item(_ node: Node) -> String {
     (node.content ?? []).map { child -> (list: Bool, text: String) in
       (

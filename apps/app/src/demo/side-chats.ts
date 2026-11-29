@@ -1,16 +1,11 @@
 import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 
-// Chats the site's screenshots start (apps/site/screenshots/site.ts): a side question, a guided
-// review, a question about a line, picking up a ticket, three takes as an artifact and a hand-off
-// to GLaDOS. Each is known by its first message and answers with a few tool calls, then its reply.
-
 type Call = { say: string; name: string; args: Parameters<typeof fauxToolCall>[1] };
 
 type SideChat = {
   first: RegExp;
   calls?: Call[];
   answer: string;
-  /** The reply to the owner's next message, once the answer is in. */
   followUp?: string;
 };
 
@@ -121,17 +116,12 @@ const SIDE_CHATS: SideChat[] = [
       'Going with A. Stacking the cards with chambers in test first, then checking it on the iPhone beside us.',
   },
   {
-    // Handed to GLaDOS with an @ mention; its report comes back as the owner's next message.
     first: /run the migration audit on staging/,
     answer: 'Started it on GLaDOS. Its report lands here when it’s done.',
     followUp: 'The index drop is the one to fix first. Want me to open a ticket for it?',
   },
 ];
 
-/**
- * The scripted reply to one of the site's chats, or undefined for any other chat. `results` counts
- * the tool results so far and `owners` the owner's messages.
- */
 export const sideChatReply = (first: string, results: number, owners: number) => {
   const chat = SIDE_CHATS.find((item) => item.first.test(first));
 

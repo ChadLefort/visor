@@ -9,7 +9,6 @@ export const SYSTEM_PATH = '/usr/bin:/bin:/usr/sbin:/sbin';
 export const defaultDesktopApp = (applications = DEFAULT_APPLICATIONS) =>
   join(applications, MAC_APP);
 
-/** The Applications folder by its real path, refusing a link or anything but a folder. */
 export const applicationsFolder = async (directory: string) => {
   const folder = await lstat(directory);
 

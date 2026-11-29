@@ -5,21 +5,13 @@ import { fixtureHome, fixturePhotos } from './testing/sections.fixture';
 
 test.use(FRAME_SCREEN);
 
-/**
- * What the frame does while idle: an idle page that runs nothing, swaps that touch only the photos,
- * and a heap that stays flat over hundreds of swaps and stream updates. Its timings, first paint,
- * tap feedback, long tasks and idle cost, are in `bun run bench`'s frame group.
- */
-
 const note = (name: string, value: number, unit: string) => {
   test.info().annotations.push({ type: name, description: `${value.toFixed(1)} ${unit}` });
   console.log(`${name}: ${value.toFixed(1)} ${unit}`);
 };
 
-// Records any interval, timeout or animation frame the page asks for.
 const instrument = (page: Page) =>
   page.addInitScript(() => {
-    // Each timeout's delay, and when it ends, so the clock's next minute can be told apart.
     const counts = { intervals: 0, frames: 0, timeouts: [] as { delay: number; ends: number }[] };
     const record = Object.assign(window, { __frame: { counts } });
     const realInterval = window.setInterval.bind(window);
@@ -56,7 +48,6 @@ const recorded = (page: Page) =>
 const loadedPhotos = (page: Page) =>
   page.evaluate(() => [...document.images].filter((image) => image.getAttribute('src')).length);
 
-// The dashboard's code loads two seconds after the photos and renders hidden.
 const dashboardLoaded = (page: Page) => expect(page.locator('.active')).toBeAttached();
 
 test('runs nothing while idle but the photo timer and the clock', async ({
@@ -69,7 +60,6 @@ test('runs nothing while idle but the photo timer and the clock', async ({
   await instrument(page);
   await openFrame();
   await photoShown(page);
-  // Past the crossfade and the dashboard's hidden first render.
   await dashboardLoaded(page);
   await expect
     .poll(() => page.evaluate(() => document.getAnimations().length), { timeout: 5000 })
@@ -80,7 +70,6 @@ test('runs nothing while idle but the photo timer and the clock', async ({
   await page.waitForTimeout(3000);
 
   const after = (await recorded(page)).counts;
-  // Timers set in the window: only the clock's next minute could be one, never a short loop.
   const timeouts = after.timeouts.slice(before.timeouts.length).filter((t) => !nextMinute(t));
 
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
@@ -98,7 +87,6 @@ const swap = async (page: Page) => {
 
   await page.clock.runFor(8000);
   await expect.poll(() => frontPhoto(page)).not.toBe(before);
-  // The old photo lets go once it has faded.
   await page.clock.runFor(1300);
 };
 
@@ -110,7 +98,6 @@ test('swaps photos without touching anything outside the photo layer', async ({
   await page.clock.install({ time: new Date('2026-11-11T12:00:01Z') });
   await openFrame();
   await photoShown(page);
-  // Past the dashboard's hidden first render, which is the page's last change before the swaps.
   await page.clock.runFor(2500);
   await dashboardLoaded(page);
 

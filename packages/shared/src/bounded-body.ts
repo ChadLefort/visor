@@ -21,7 +21,6 @@ export type BoundedBodyOptions = {
   limit: number;
   /** Milliseconds the whole body may take to arrive. */
   deadline?: number;
-  /** Aborting it stops the read, like a request going away. */
   signal?: AbortSignal;
 };
 
@@ -37,11 +36,6 @@ const concat = (chunks: Uint8Array[], size: number) => {
   return bytes;
 };
 
-/**
- * Hands each chunk of a body to `take`, in order, up to `limit` bytes in all, without keeping them.
- * One past the limit, still arriving at `deadline` or whose `signal` aborts is cancelled and refused
- * with a `BoundedBodyError`; a missing body takes nothing. Answers the bytes read.
- */
 export const pumpBounded = async (
   body: ReadableStream<Uint8Array> | null | undefined,
   { limit, deadline, signal }: BoundedBodyOptions,
@@ -106,10 +100,6 @@ export const pumpBounded = async (
   return size;
 };
 
-/**
- * A body's bytes, up to `limit`. One past the limit, still arriving at `deadline` or whose `signal`
- * aborts is cancelled and refused with a `BoundedBodyError`; a missing body is empty.
- */
 export const readBounded = async (
   body: ReadableStream<Uint8Array> | null | undefined,
   options: BoundedBodyOptions,
@@ -120,7 +110,6 @@ export const readBounded = async (
   return concat(chunks, size);
 };
 
-/** A body's JSON, read as `readBounded` reads it; an empty body or malformed JSON is refused. */
 export const readBoundedJson = async (
   body: ReadableStream<Uint8Array> | null | undefined,
   options: BoundedBodyOptions,

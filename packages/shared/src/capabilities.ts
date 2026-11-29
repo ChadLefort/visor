@@ -1,6 +1,5 @@
 import * as z from 'zod/mini';
 
-/** What Settings can turn on and off for the agent. */
 export const ToolInfoSchema = z.object({
   name: z.string(),
   description: z.string(),
@@ -28,7 +27,6 @@ export const SkillInfoSchema = z.object({
 
 export type SkillInfo = z.infer<typeof SkillInfoSchema>;
 
-/** Whether a skill runs on its slash command only, as its own SKILL.md is to say. */
 export const SkillSlashOnlySchema = z.strictObject({
   name: z.string().check(z.minLength(1), z.maxLength(200)),
   slashOnly: z.boolean(),
@@ -49,7 +47,6 @@ export type McpServerInfo = z.infer<typeof McpServerInfoSchema>;
 export const CapabilitiesSchema = z.object({
   tools: z.array(ToolInfoSchema),
   skills: z.array(SkillInfoSchema),
-  /** The servers in Pi's `mcp.json`. */
   mcpServers: z.array(McpServerInfoSchema),
   /** Which web keys the backend's environment has, never their values. */
   webKeys: z.object({ brave: z.boolean(), firecrawl: z.boolean() }),

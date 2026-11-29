@@ -14,7 +14,6 @@ const same = (path: string, expected: Uint8Array) => {
   }
 };
 
-/** Every committed brand file that differs from what `bun run brand:build` would write. */
 export const brandDrift = () => {
   const manifest = readManifest();
 

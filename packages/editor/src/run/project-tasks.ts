@@ -20,13 +20,10 @@ const matching = (text: string, pattern: RegExp) => [
   ...new Set(text.split('\n').flatMap((line) => pattern.exec(line)?.[1] ?? [])),
 ];
 
-/** A Makefile's targets, in the order it gives them. */
 export const makeTargets = (text: string) => matching(text, MAKE_TARGET);
 
-/** A justfile's recipes, in the order it gives them. */
 export const justRecipes = (text: string) => matching(text, JUST_RECIPE);
 
-/** A package.json's scripts, leaving out anything that isn't one. */
 export const packageScripts = (text: string) => {
   const { scripts } = readPackageJson(text);
 
@@ -51,7 +48,6 @@ const FILE_COMMANDS: { names: readonly string[]; commands: (text: string) => str
 const scriptCommands = (text: string, manager: PackageManager) =>
   packageScripts(text).map((script) => `${manager} run ${shellQuote(script)}`);
 
-/** The commands for what one task file offers, run from where that file is. */
 export const taskCommands = (files: ReadonlySet<string>, path: string, text: string) => {
   const name = path.split('/').at(-1) ?? path;
   const folder = path.slice(0, path.length - name.length);
@@ -64,7 +60,6 @@ export const taskCommands = (files: ReadonlySet<string>, path: string, text: str
   return commands.map((command) => inFolder(folder, command));
 };
 
-/** The task files that apply here: those beside this file and up to the project's own. */
 export const taskFiles = (files: ReadonlySet<string>, from: string | undefined) => {
   const folders = from ? foldersUp(from) : [''];
 

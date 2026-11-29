@@ -47,7 +47,6 @@ import Testing
       return $0.count == 1
     }
 
-    // The first request stays out until everything else is typed, which then goes as one.
     if first {
       start.yield()
 

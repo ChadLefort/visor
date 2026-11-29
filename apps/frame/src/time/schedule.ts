@@ -8,7 +8,6 @@ const minutesOf = (time: string) => {
   return minutes < 24 * 60 ? minutes : undefined;
 };
 
-/** Whether `now` falls in the night hours, `HH:MM` to `HH:MM` local, which may cross midnight. */
 export const isNight = (now: Date, night: { start: string; end: string } | undefined) => {
   const start = night && minutesOf(night.start);
   const end = night && minutesOf(night.end);
@@ -20,10 +19,6 @@ export const isNight = (now: Date, night: { start: string; end: string } | undef
   return start < end ? at >= start && at < end : at >= start || at < end;
 };
 
-/**
- * Whether the idle screen shows the night clock: asked for now from the quick controls, or in the
- * night hours unless Stay awake runs until after `now`.
- */
 export const nightClock = (
   now: Date,
   night: { start: string; end: string } | undefined,
@@ -31,10 +26,6 @@ export const nightClock = (
   asked: boolean | undefined,
 ) => asked === true || (isNight(now, night) && !(awake !== undefined && awake > now.getTime()));
 
-/**
- * The screen's level as a share of full, 1 to 100, or undefined to leave it as it is: a level being
- * dragged first, then the night clock's, else the day's, which is left out to keep the system's.
- */
 export const screenLevel = (
   brightness: { day?: number; night: number } | undefined,
   dark: boolean,
@@ -64,7 +55,6 @@ export const nightOffset = (now: Date) => {
 
 const RELOAD_HOUR = 3;
 
-/** The next 3 AM, local, after `now`. */
 export const nextReload = (now: Date) => {
   const at = new Date(now);
 
@@ -77,14 +67,8 @@ export const nextReload = (now: Date) => {
 
 const HOUR = 3_600_000;
 
-/** How long to wait before trying the reload again when Visor isn't serving the page. */
 export const RELOAD_RETRY_MS = 5 * 60_000;
 
-/**
- * Reloads the page once a day at 3 AM, which clears what weeks of running leak, but only once
- * `ready` finds Visor serving the page; until then it tries again every five minutes. It looks at
- * the wall clock at least hourly, so a frame that slept or had its clock set still reloads.
- */
 type Timers = {
   set: (run: () => void, ms: number) => ReturnType<typeof setTimeout>;
   clear: (timer: ReturnType<typeof setTimeout>) => void;
@@ -95,6 +79,7 @@ const browserTimers: Timers = {
   clear: (timer) => clearTimeout(timer),
 };
 
+// Reloads daily at 3 AM to clear long-running browser leaks; rechecks hourly so sleep or clock jumps don't skip it.
 export const scheduleDailyReload = (
   ready: () => Promise<boolean>,
   reload: () => void,
@@ -134,12 +119,10 @@ export const scheduleDailyReload = (
   };
 };
 
-/** How long the dashboard waits untouched by default before going back to the photos. */
 const IDLE_AFTER_DEFAULT = 60;
 
 const IDLE_AFTER_CHOICES = new Set([0, 30, 60, 120, 300, 600]);
 
-/** The local time the night next starts after `now`, or undefined without night hours. */
 const nextNightStart = (now: Date, night: { start: string; end: string } | undefined) => {
   const start = night && minutesOf(night.start);
   const end = night && minutesOf(night.end);
@@ -155,12 +138,6 @@ const nextNightStart = (now: Date, night: { start: string; end: string } | undef
   return at;
 };
 
-/**
- * How long the dashboard waits untouched before going back to the photos, in ms: the owner's
- * `idleAfter` seconds, or a minute when it's missing or not one of the choices, and never past the
- * start of the night hours, which still win. Never (0) waits for the night; woken at night, it
- * waits the default minute. Undefined when nothing ends it: Never, with no night hours.
- */
 export const idleWait = (
   idleAfter: number | undefined,
   night: { start: string; end: string } | undefined,

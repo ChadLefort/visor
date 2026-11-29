@@ -137,7 +137,6 @@ private struct OpenFilesMenu: View {
     }
   }
 
-  // Its folder under its name, when another open file has the same name, as the web's tab has it.
   @ViewBuilder
   private func tabLabel(_ tab: EditorTabsReport.Tab, closing: Bool = false) -> some View {
     Text(closing ? "Close \(tab.name)" : tab.name)

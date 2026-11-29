@@ -87,8 +87,6 @@ struct JiraIssueView: View {
     .listRowBackground(Palette.panel)
   }
 
-  // Starting runs the staged workflow; only unstarted tickets assigned to the owner in a building
-  // lane can start, which the dashboard lists as candidates.
   private var start: some View {
     HStack(spacing: 10) {
       Menu {

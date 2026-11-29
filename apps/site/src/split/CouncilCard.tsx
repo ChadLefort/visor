@@ -10,17 +10,12 @@ import {
 const done = (members: readonly Member[], t: number) =>
   `${members.filter((member) => memberStateAt(member, t) === 'Done').length} of ${members.length} done`;
 
-/** Where the council is, as its panel's sections say it, until the report takes the line. */
 const progress = (t: number) => {
   const reviewing = REVIEWERS.some((member) => memberStateAt(member, t) !== 'Waiting');
 
   return `Workers ${done(WORKERS, t)} · Reviewers ${reviewing ? done(REVIEWERS, t) : 'wait for the workers'}`;
 };
 
-/**
- * The Review stage's council in the MacBook's conversation: its lineup as one row per member, with
- * the model and state like the runs, then the report's one line once the reviewers finish.
- */
 export const CouncilCard = ({ t, shown }: { t: number; shown: boolean }) => {
   const reported = t >= REPORT_AT;
 

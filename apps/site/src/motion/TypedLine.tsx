@@ -1,9 +1,5 @@
 import { typedText, typingTime } from './typed';
 
-/**
- * A line typing out behind the teal block cursor, which blinks once the line is done. `elapsed` is
- * seconds since it started typing.
- */
 export const TypedLine = ({ text, elapsed }: { text: string; elapsed: number }) => {
   const done = elapsed >= typingTime(text);
   const blinkOff = done && Math.floor(elapsed * 2.4) % 2 === 1;

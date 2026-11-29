@@ -20,12 +20,6 @@ import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sin
 
-/**
- * The thermostat's dial, as `CardSizes.dc.html` draws it: a three-quarter track, the stretch on the
- * side the thermostat works from in the mode's color, and a thumb at the target. A finger on the
- * ring drags the thumb to a new target, in the thermostat's steps; [onDrag] hears each new value and
- * [onRelease] the last. Drawn with Canvas only; nothing moves unless a finger does.
- */
 @SuppressLint("ClickableViewAccessibility")
 class DialView(context: Context, private val ui: Ui) : View(context) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
@@ -44,10 +38,6 @@ class DialView(context: Context, private val ui: Ui) : View(context) {
     ui.bind(this) { invalidate() }
   }
 
-  /**
-   * Shows `value` on `range` in `tone`. A cooling thermostat's stretch runs from the target to the
-   * top of the range, a heating one's from the bottom to the target.
-   */
   fun set(value: Double?, range: Pair<Double, Double>, step: Double, tone: Int, fromEnd: Boolean) {
     if (value == this.value && range == this.range && tone == this.tone && fromEnd == this.fromEnd) return
     this.value = value
@@ -59,7 +49,6 @@ class DialView(context: Context, private val ui: Ui) : View(context) {
     invalidate()
   }
 
-  // As the web's view box: the ring round the box's top centre, its width a share of the diameter.
   private val stroke get() = width * Dial.STROKE
   private val radius get() = width * Dial.RING
 
@@ -96,7 +85,6 @@ class DialView(context: Context, private val ui: Ui) : View(context) {
     val cy = width / 2f
     when (event.actionMasked) {
       MotionEvent.ACTION_DOWN -> {
-        // Only a finger on the ring, give or take a fingertip, takes the thumb.
         val off = hypot(event.x - cx, event.y - cy) - radius
         dragging = kotlin.math.abs(off) <= ui.pxf(36f)
         if (!dragging) return false
@@ -122,19 +110,12 @@ class DialView(context: Context, private val ui: Ui) : View(context) {
     onDrag(next)
   }
 
-  /** As wide as its diameter and [Dial.RATIO] of that tall, the web's box. */
   override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
     val diameter = MeasureSpec.getSize(widthMeasureSpec)
     setMeasuredDimension(diameter, Math.round(diameter * Dial.RATIO))
   }
 }
 
-/**
- * The dial, its words in the middle and its minus and plus, laid out as the web's `.dial-area`
- * lays out a [Dial.Plan]: the dial's box ([Dial.RATIO] as tall as it's wide) centred in the area;
- * the steps in the ring's open bottom, beside the box or in a row under it, 16 px from it. The
- * words sit centred on the ring's centre, sized and spaced as `cards.css` sets them.
- */
 class DialArea(
   private val ui: Ui,
   private val dial: DialView,
@@ -147,10 +128,8 @@ class DialArea(
   private val lower: View,
   private val raise: View,
 ) : ViewGroup(ui.context) {
-  /** The plan for the area's size: the diameter and where the steps go, as the web's. */
   private var plan = Dial.Plan(0f, Dial.Steps.GAP, true)
 
-  /** Whether there's a reading to show. */
   var hasReading = true
   private val scale get() = ui.pxf(1f)
   private val step get() = Math.round(Dial.STEP * scale)
@@ -163,13 +142,11 @@ class DialArea(
   override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
     val width = MeasureSpec.getSize(widthMeasureSpec)
     val height = MeasureSpec.getSize(heightMeasureSpec)
-    // The web's plan for the space this area has, which on the owner's cards is the web's own.
     plan = Dial.planFor(width.toFloat(), height.toFloat(), scale)
     // As the web, whose dial's font size is the diameter, floored.
     val diameter = plan.diameter.toInt().coerceAtLeast(0)
     sizeWords(diameter)
     val free = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
-    // In an area too short for all three lines, what it's doing goes first, then the reading.
     status.shown(true)
     middle.measure(free, free)
     if (middle.measuredHeight > height) {
@@ -200,7 +177,6 @@ class DialArea(
     unit.sizePx(text.unit)
     reading.sizePx(text.now)
     lineBox(status, 1.2f, 0f)
-    // The target's row 4 px under what it's doing; the reading 6 px under the target.
     (number.layoutParams as LinearLayout.LayoutParams).topMargin = Math.round(4 * scale)
     lineBox(reading, 1.2f, 6 * scale)
     // The unit at the target's top, 0.12 of its own size down, in its 1em line box: measured from
@@ -231,7 +207,6 @@ class DialArea(
     dial.layout(left, top, left + diameter, top + box)
     val cx = left + diameter / 2
     val cy = top + diameter / 2
-    // Centred on the ring's centre, and inside the area, which only a very short card makes it move for.
     val middleTop = (cy - middle.measuredHeight / 2).coerceIn(0, maxOf(0, height - middle.measuredHeight))
     middle.layout(cx - middle.measuredWidth / 2, middleTop, cx - middle.measuredWidth / 2 + middle.measuredWidth, middleTop + middle.measuredHeight)
     val (lx, ly) = when (plan.steps) {
@@ -245,12 +220,7 @@ class DialArea(
   }
 }
 
-/**
- * A sensor's last day as a smooth curve ([SensorText.monotone]) with a flat fill under it at
- * 0.25, drawn once per history update across the view. Its left 15% fades in. It draws into its
- * own hardware layer, which the fade's mask needs, so the curve is drawn again only when it
- * changes rather than each time the screen draws.
- */
+/** Uses a hardware layer so the left-edge DST_IN mask composites against the graph alone rather than the window. */
 class GraphView(context: Context, private val ui: Ui) : View(context) {
   private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
     style = Paint.Style.STROKE

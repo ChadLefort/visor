@@ -1,6 +1,5 @@
 import { docsUrl } from '@visor/shared/site';
 
-/** Where the site sends people. Install steps live in the docs, so they never drift from them. */
 export const GITHUB = 'https://github.com/ChadLefort/visor';
 export const LATEST_RELEASE = `${GITHUB}/releases/latest`;
 export const INSTALL_STEPS = docsUrl('install/macos/');

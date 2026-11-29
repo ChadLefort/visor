@@ -28,7 +28,6 @@ const focusSheetContent = (content: HTMLDivElement | null) => {
 
 type BottomSheetContentProps = {
   title: string;
-  /** Ids of what describes the sheet, like a warning at its top. */
   describedBy?: string;
   children: DialogProps['children'];
   contentClassName?: string;
@@ -86,25 +85,18 @@ const BottomSheetContent: FC<BottomSheetContentProps> = ({
   );
 };
 
-/**
- * Keeps an open sheet fully on screen when the screen or the sheet changes size, as when the
- * keyboard goes away while it slides in or its content arrives after it opens. React Aria aims the
- * slide at the screen's height when it starts and never aims again, which stopped a sheet part way
- * off the bottom of an iPhone. A finger on the sheet wins: nothing moves it while it's held or flung.
- */
+// React Aria aims the entrance scroll at the initial viewport height; re-settle when the viewport
+// or sheet resizes (e.g. iOS keyboard dismiss or late content) unless the user is dragging/scrolling.
 const keepAtRest = (overlay: HTMLDivElement | null) => {
   const scroller = overlay?.querySelector<HTMLElement>('[data-sheet-scroll]');
   const sheet = overlay?.querySelector<HTMLElement>('.bottom-sheet');
-  // The screen-tall box the sheet sits at the bottom of, which rests in view at this scroll.
   const stage = sheet?.parentElement;
 
   if (!scroller || !sheet || !stage) return;
 
-  // Nothing moves until the sheet starts to slide in, which can wait for the keyboard.
   let sliding = false;
   let touching = false;
   let wheeled = -Infinity;
-  // Moved by a finger or a wheel, until that scroll ends.
   let flung = false;
 
   const settle = () => {

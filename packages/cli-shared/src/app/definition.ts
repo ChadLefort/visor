@@ -22,7 +22,6 @@ type Look = { label: string; icon: string; iconColor: Paint };
 // Menus and leader keys open a view by its name, so they only offer views without required parameters.
 type Offer<Name extends ViewName, Shape> = object extends ViewParams[Name] ? Shape : never;
 
-/** One view: how it renders, the rail section it opens in, and where menus and leader keys offer it. */
 export type ViewSpec<Name extends ViewName> = {
   render: (view: ViewOf<Name>, context: AppViewContext) => ReactNode;
   /** The id of the rail section it opens in; Home without one. */
@@ -54,11 +53,9 @@ export type AppDefinition = {
   maintenance?: (workspace: string) => Promise<ManagedProvider['maintenance']>;
   /** The rail's sections after Home. */
   sections: Section[];
-  /** Every view this build has; a view it leaves out has no renderer, menu entry or leader keys. */
   views: ViewTable;
   /** A fixed repository skips the GitHub repository picker. */
   githubRepo?: string;
-  /** The owner's Jira tickets for Home's Needs you, the view that opens one and their board. */
   jira?: {
     issues: () => Promise<Result<JiraIssue[]>>;
     view: (issueKey: string) => View;
@@ -67,11 +64,8 @@ export type AppDefinition = {
   worktree: {
     /** What a worktree is called in titles, such as "Bookshop Worktree". */
     label: string;
-    /** Profiles offered to start in the new worktree. */
     profiles?: (config: CliConfig) => Record<string, { description: string }>;
-    /** The command that starts a profile in the new worktree's shell. */
     startCommand?: (profile: string) => string[];
-    /** The profile `wt create --auto-start` starts. */
     autoStartProfile?: string;
   };
 };

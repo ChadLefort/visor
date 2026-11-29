@@ -2,8 +2,6 @@ import { parseChord } from '@visor/shared/keybindings';
 
 import { chordMatches, pressedChord } from './keymap';
 
-// Each keydown is read the way Keyboard Settings records it and a handler matches it, from the
-// browser's own KeyboardEvent rather than a plain object.
 window.addEventListener('keydown', (event) => {
   const output = document.createElement('output');
   const at = parseChord('@');

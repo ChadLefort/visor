@@ -16,7 +16,6 @@ extension TerminalPalette {
 
   static func selection(_ theme: VisorTheme) -> TerminalColor { color(theme.terminalColors["selectionBackground"]) }
 
-  // The contract has every key, so only a color that isn't #rrggbb falls back.
   private static func color(_ hex: String?) -> TerminalColor {
     let rgb = hex.flatMap(RGB.init(hex:))
 

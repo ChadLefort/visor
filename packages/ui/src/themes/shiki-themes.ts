@@ -1,9 +1,5 @@
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 
-/**
- * Shiki's theme for each syntax theme, loaded when first used. The app's code view and the docs'
- * code blocks both highlight with these, so code looks the same in each.
- */
 export const SHIKI_THEMES = {
   'dark-plus': () => import('shiki/themes/dark-plus.mjs'),
   'one-dark-pro': () => import('shiki/themes/one-dark-pro.mjs'),

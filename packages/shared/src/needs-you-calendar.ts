@@ -1,5 +1,3 @@
-// Calendar events about to start and todos that came due, for Needs you and the notifications
-// Visor sends at the same moment.
 import * as z from 'zod/mini';
 
 import { DEFAULT_REMINDER, type Reminder, REMINDER_LABELS, REMINDER_MINUTES } from './calendar';
@@ -9,7 +7,6 @@ import { sidebarLayout, type ViewId, viewOn } from './views';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
-// A meeting that just started still shows for a few minutes, then leaves.
 const GRACE = 5 * MINUTE;
 // A todo notifies only when it comes due, not when it's made or found already overdue.
 const DUE_NOTICE = 10 * MINUTE;
@@ -20,7 +17,6 @@ export const CalendarNeedTargetSchema = z.discriminatedUnion('kind', [
     source: z.enum(['pi', 'home-assistant', 'google']),
     id: z.string(),
     day: z.string(),
-    /** A Home Assistant or Google event's calendar, for its color and icon. */
     calendar: z.optional(z.object({ key: z.string(), name: z.string() })),
   }),
   z.object({ kind: z.literal('todo'), id: z.string() }),
@@ -33,29 +29,22 @@ export type CalendarNeed = {
   id: string;
   kind: 'event' | 'todo';
   state: 'upcoming' | 'due';
-  /** The time, like 10:30 AM, or All day. */
   label: string;
   title: string;
-  /** Like In 10 min, Now, Today or Due. */
   action: string;
   reason: string;
-  /** Everything about it in one line, like its time, calendar and reminder, for a tooltip. */
   detail: string;
   target: CalendarNeedTarget;
-  /** The event's start, or its date when all-day, or the todo's due time. */
   at: string;
-  /** Whether Visor sends a notification for it; all-day events without a reminder only show. */
   notify: boolean;
   overdue?: true;
 };
 
 export type CalendarNeedsInput = {
-  /** Every calendar's events, with the owner's default reminder for those without one. */
   sources?: Pick<CalendarSources, 'events' | 'home' | 'google' | 'reminder'>;
   todos?: Todo[];
   now: number;
   timeZone: string;
-  /** Views turned off in Settings, Sidebar; Calendar or Todos off takes its rows and reminders. */
   off?: readonly ViewId[];
 };
 
@@ -89,7 +78,6 @@ type Occurrence = {
   source: 'pi' | 'home-assistant' | 'google';
   title: string;
   calendar: string;
-  /** Another calendar's key, like `google:team@…`. */
   key?: string;
   time: { kind: 'timed'; start: string; end: string } | { kind: 'all-day'; startDate: string };
   reminder?: Reminder;
@@ -166,7 +154,6 @@ const duration = (minutes: number) => {
   return minutes % 60 ? `${hours} hr ${minutes % 60} min` : `${hours} hr`;
 };
 
-// The zone's offset from UTC at a moment, from its name like GMT-05:00.
 const offsetAt = (at: number, timeZone: string) => {
   const name = formatter('offset', timeZone)
     .formatToParts(at)
@@ -187,10 +174,6 @@ export const dayStart = (date: string, timeZone: string, days = 0) => {
 
 type Window = { from: number; until: number; notify: boolean };
 
-/**
- * When an event is in Needs you: from its reminder before the start until just after it, or for an
- * all-day event without its own reminder, the whole first day with no notice. None is never.
- */
 const reminderWindow = (
   { time, reminder }: Occurrence,
   fallback: Reminder,
@@ -308,7 +291,6 @@ const todoNeed = (todo: Todo, now: number, timeZone: string): CalendarNeed[] => 
   ];
 };
 
-/** Events within their reminder, today's all-day events and due todos, soonest first. */
 export const calendarNeeds = (input: CalendarNeedsInput) => {
   const { sources, todos, now, timeZone } = switchedOn(input);
 
@@ -325,14 +307,11 @@ export const calendarNeeds = (input: CalendarNeedsInput) => {
 export type TodayEvent = {
   id: string;
   title: string;
-  /** The start, like 3:30 PM, or All day. */
   label: string;
-  /** When a timed event starts; all-day ones have none. */
   start?: number;
   target: CalendarNeedTarget;
 };
 
-/** Today's all-day events, then its timed events that haven't ended, soonest first. */
 export const todayEvents = (input: Omit<CalendarNeedsInput, 'todos'>): TodayEvent[] => {
   const { sources, now, timeZone } = switchedOn(input);
   const today = dayOf(now, timeZone);
@@ -363,7 +342,6 @@ export const todayEvents = (input: Omit<CalendarNeedsInput, 'todos'>): TodayEven
   return events.sort((a, b) => (a.start ?? 0) - (b.start ?? 0));
 };
 
-/** When the next event's reminder or todo comes into Needs you with a notification, or Infinity. */
 export const nextCalendarNeed = (input: CalendarNeedsInput) => {
   const { sources, todos, now, timeZone } = switchedOn(input);
 
@@ -387,7 +365,6 @@ export const nextCalendarNeed = (input: CalendarNeedsInput) => {
  */
 export type HeldReminders = { todos: boolean; events: boolean; away: boolean };
 
-/** The owner's reminder switches, and what this instance holds for the leader. */
 export type ReminderSwitches = {
   events: boolean;
   todos: boolean;
@@ -436,7 +413,6 @@ export const createReminderQueue = () => {
   };
 };
 
-/** Where a need opens: the event on its day in Calendar, or the todo in Todos. */
 export const calendarNeedPath = (target: CalendarNeedTarget) => {
   if (target.kind === 'todo') return `/todos?todo=${encodeURIComponent(target.id)}`;
 

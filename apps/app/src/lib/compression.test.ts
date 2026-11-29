@@ -102,7 +102,6 @@ test('compresses a build asset once and serves the same bytes after', async () =
     const request = get({ 'accept-encoding': 'br' });
     const first = await assetResponse(request, Bun.file(path), {});
 
-    // The cached copy wins over the file even if it somehow changed.
     await writeFile(path, 'changed'.repeat(500));
 
     const second = await assetResponse(request, Bun.file(path), {});

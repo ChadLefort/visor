@@ -47,7 +47,6 @@ test("with none running, the window opens for the profile's address, or a new pr
   });
 });
 
-// The desktop's page is only ever on its private loopback address.
 test('an address past loopback or without its own port is no answer', async () => {
   await withProfile(async (root) => {
     for (const origin of [
@@ -61,7 +60,6 @@ test('an address past loopback or without its own port is no answer', async () =
   });
 });
 
-// The first launch after an update opens before the backend splits the old settings file.
 test("before the backend first splits a profile's settings, the window opens at the address the old file names", async () => {
   await withProfile(async (root) => {
     await writeFile(

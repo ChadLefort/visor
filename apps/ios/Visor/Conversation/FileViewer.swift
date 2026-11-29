@@ -57,7 +57,6 @@ struct FileViewer: View {
     }
   }
 
-  // Text the phone can read, up to a size a scrolling view draws comfortably.
   private static func text(_ url: URL) -> String? {
     guard let data = try? Data(contentsOf: url), data.count <= 1_000_000, !data.contains(0) else { return nil }
 

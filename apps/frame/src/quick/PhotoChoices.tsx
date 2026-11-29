@@ -21,10 +21,6 @@ const photoCount = (count: number) => (count === 1 ? '1 photo' : `${counted.form
 const same = (a: FramePhotoSource | undefined, b: FramePhotoSource) =>
   a?.kind === b.kind && (a.kind === 'recent' || (b.kind === 'album' && a.id === b.id));
 
-/**
- * Recent photos, then Immich's albums with their counts, the one showing marked, in a list that
- * scrolls however many albums there are.
- */
 const Sources = ({
   choices,
   onChoose,
@@ -72,7 +68,6 @@ const Sources = ({
   );
 };
 
-/** The order as the header's tabs look: the album's own, shuffled, or at random. */
 const Order = ({
   order,
   onChoose,
@@ -99,7 +94,6 @@ const Order = ({
   </div>
 );
 
-/** Pauses this frame's slideshow on the photo it shows, remembered across its reloads. */
 const Pause = () => {
   const paused = useFrame('paused') === true;
 
@@ -110,10 +104,6 @@ const Pause = () => {
   );
 };
 
-/**
- * Visor's photo choices once they come, held here so a pick shows at once. Once Visor refuses one,
- * they're read again when no other pick is on its way, rather than guessing what to go back to.
- */
 const useChoices = () => {
   const [choices, setChoices] = useState<FramePhotoChoices | 'failed'>();
   const posting = useRef(0);
@@ -122,7 +112,6 @@ const useChoices = () => {
   const load = () =>
     photoChoices().then(
       (loaded) => {
-        // A pick made since this read wins; its own answer reads again if it's refused too.
         if (posting.current === 0) setChoices(loaded);
       },
       () => {
@@ -167,7 +156,6 @@ const useChoices = () => {
   return { choices, choose };
 };
 
-/** Where the photos come from: the list once it's in, or why there's none. */
 const SourceList = ({
   choices,
   onChoose,
@@ -187,10 +175,6 @@ const SourceList = ({
   );
 };
 
-/**
- * The photos' column: where they come from and in what order, which every frame follows, and this
- * frame's pause. Without Immich it says where to connect it.
- */
 export const PhotoChoices = () => {
   const { choices, choose } = useChoices();
 

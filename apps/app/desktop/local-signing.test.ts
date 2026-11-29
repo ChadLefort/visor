@@ -28,8 +28,6 @@ const temporaryHome = async () => {
   return home;
 };
 
-// Stands in for openssl and security: records each command, and makes the keychain file as
-// `create-keychain` would. `fail` names a subcommand that exits non-zero.
 const stub = (
   options: { fail?: string; identities?: string } = {},
 ): { run: CommandRun; calls: string[][] } => {
@@ -94,13 +92,11 @@ test('setup makes the certificate and a keychain of its own, then is a no-op', a
   expect(importing).toEqual(
     expect.arrayContaining(['-k', paths.keychain, '-T', '/usr/bin/codesign']),
   );
-  // Nothing touches the search list or the default keychain.
   expect(calls.flat()).not.toContain('list-keychains');
   expect(calls.flat()).not.toContain('default-keychain');
   expect(created).toContain('Created Visor Local Signing');
   expect(created).not.toContain(password);
 
-  // The private key and its bundle lived only in a temporary folder that's gone.
   const key = req[req.indexOf('-keyout') + 1];
 
   expect(key.startsWith(paths.folder)).toBe(false);

@@ -6,7 +6,6 @@ import { type LinkedItem, LinkedItemSchema, type LinkedNow, LinkMemberSchema } f
 import { isSnoozed } from './notices';
 import { needsOwner, type Ticket, TICKET_KINDS, TicketSchema } from './types';
 
-/** A linked instance's ticket or chat, as this one lists it, with the instance it's on. */
 export const RemoteItemSchema = z.extend(LinkedItemSchema, {
   instance: LinkMemberSchema,
   runsWaiting: TicketSchema.shape.runsWaiting,
@@ -14,8 +13,6 @@ export const RemoteItemSchema = z.extend(LinkedItemSchema, {
 
 export type RemoteItem = z.infer<typeof RemoteItemSchema>;
 
-// The runs that wait on the owner, as the orchestrator's own instance keeps them, so it shows in
-// Needs you here for them as it does there.
 const runsWaiting = ({ runs }: LinkedItem): Pick<Ticket, 'runsWaiting'> => {
   const waiting = (runs ?? []).flatMap(({ key, title, state, waiting: kind, instance }) =>
     state === 'waiting'
@@ -26,10 +23,8 @@ const runsWaiting = ({ runs }: LinkedItem): Pick<Ticket, 'runsWaiting'> => {
   return waiting.length ? { runsWaiting: waiting } : {};
 };
 
-/** The linked instance a linked conversation waits on the owner on: its own, or the one it asked. */
 export const linkedPlace = (item: RemoteItem) => item.remoteWaiting?.instance ?? item.instance;
 
-/** What each linked instance has on, as this one lists it. */
 export const remoteItems = (now: LinkedNow) =>
   now.flatMap(({ instance, items }) =>
     items.map((item): RemoteItem => ({ ...item, instance, ...runsWaiting(item) })),
@@ -45,10 +40,6 @@ const sameTime = (a: Ranked, b: Ranked) =>
   KIND_ORDER.indexOf(a.kind ?? 'coding') - KIND_ORDER.indexOf(b.kind ?? 'coding') ||
   (a.key ?? '').localeCompare(b.key ?? '');
 
-/**
- * What needs the owner, longest waiting first, then what's working, newest first. Archived
- * conversations are left to their own list, which reads them a page at a time.
- */
 export const priorityItems = <
   T extends Pick<Ticket, 'status' | 'unseenCompletion' | 'snoozedUntil'> &
     Ranked & { archivedAt?: string },

@@ -24,7 +24,6 @@ const alive = (pid: number) => {
   }
 };
 
-// A backend that takes the connection and never answers, with its pid and scratch folder recorded.
 const hungApp = async (root: string, marker: string) => {
   const layout = bundleLayout(desktopPlatform());
   const app = join(root, layout.bundle);
@@ -79,7 +78,6 @@ test('an installer interrupted mid-smoke-run stops the backend and removes its p
   } finally {
     installer.kill('SIGKILL');
 
-    // Whatever the outcome, no backend or profile is left behind.
     if (backend && alive(backend.pid)) process.kill(backend.pid, 'SIGKILL');
 
     if (backend) await rm(backend.scratch, { recursive: true, force: true });

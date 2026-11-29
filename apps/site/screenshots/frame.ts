@@ -90,7 +90,6 @@ const readLine = async (stream: ReadableStream<Uint8Array>, pattern: RegExp) => 
   }
 };
 
-/** Builds the frame's page and serves it with the Enrichment Center's sections, dated `now`. */
 export const startFrameShots = async (now: string): Promise<FrameShots> => {
   await run(['bun', 'run', 'build'], FRAME);
 
@@ -128,7 +127,6 @@ const shotsOf = (demo: Demo) => {
   return demo.frame;
 };
 
-// The made-up map's rooms, named for the Enrichment Center rather than a house.
 const ROOMS: Record<string, string> = {
   Kitchen: 'Break Room',
   'Living Room': 'Test Chamber',
@@ -213,7 +211,6 @@ const chamberCamera = (photo: string) => {
   Object.defineProperty(window, 'RTCPeerConnection', { value: ChamberPeer });
 };
 
-/** Wakes the frame from its photos and opens a tab. */
 const openTab = async (page: Page, tab: string) => {
   await page.locator('.slide.is-front').waitFor();
   await page.getByRole('button', { name: 'Show today' }).click();
@@ -324,7 +321,6 @@ export const FRAME_SHOTS: Shot[] = [
     now: '2036-03-03T23:12:00Z',
   },
   settingsShot('settings-frame', '/settings/frame', (page) => visible(page, 'Aperture Frame 10')),
-  // The Frame app card: an APK added, one frame waiting for a tap on Install, the other offline.
   settingsShot('settings-frame-app', '/settings/frame', async (page) => {
     await visible(page, 'Waiting for a tap on Install on the frame.');
     await page

@@ -7,14 +7,12 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-/** How a vacuum's upkeep reads, as the web frame's `home/upkeep.ts` says it. */
+/** Mirrors web `home/upkeep.ts`. */
 object UpkeepText {
-  /** At or under this much of its life left, a part says it's due. */
   const val DUE_PERCENT = 15.0
 
   fun due(part: Part): Boolean = part.percent?.let { it <= DUE_PERCENT } ?: (part.hours == 0.0)
 
-  /** "212 h left", "3.9 h left" or "43% left"; due, "Clean soon" for the sensors, else "Replace soon". */
   fun part(part: Part): String {
     if (due(part)) return if (part.kind == "sensor") "Clean soon" else "Replace soon"
     val hours = part.hours ?: return "${(part.percent ?: 0.0).roundToInt()}% left"
@@ -22,13 +20,10 @@ object UpkeepText {
     return "$shown h left"
   }
 
-  /** A problem sensor is "Fine" or "Check it", the rest "Attached" or "Not attached". */
   fun fact(fact: DockFact): String = if (fact.problem) (if (fact.on) "Check it" else "Fine") else if (fact.on) "Attached" else "Not attached"
 
-  /** Whether a fact wants doing: a problem that's on, or something that isn't fitted. */
   fun wants(fact: DockFact): Boolean = fact.problem == fact.on
 
-  /** "46 min", "1 h 32 min" or "2 h". */
   fun length(minutes: Double): String {
     val whole = minutes.roundToInt()
     val hours = whole / 60
@@ -40,13 +35,11 @@ object UpkeepText {
     }
   }
 
-  /** A lifetime total, like "6,240 m²". */
   fun total(value: Double, unit: String? = null): String {
     val text = NumberFormat.getIntegerInstance(Locale.US).format(value.roundToLong())
     return if (unit != null) "$text $unit" else text
   }
 
-  /** "10:00 PM to 8:00 AM" from 24-hour times. */
   fun hoursSpan(from: String, to: String): String = "${twelve(from)} to ${twelve(to)}"
 
   private fun twelve(time: String): String {

@@ -23,7 +23,6 @@ import { withStage } from '@visor/shared/github-stage';
 import { count, list, type Raw, record, strictShape, text } from '@visor/shared/json-shape';
 import { singleQuote } from '@visor/shared/shell-quote';
 
-/** A pull request from gh with each of its checks, which visor lists one by one. */
 export type GithubPullChecks = Pick<GithubPullDetail, 'pull' | 'checks'> & { changedFiles: number };
 
 export type GithubPullPage = GithubPullChecks & Pick<GithubPullDetail, 'body' | 'comments'>;
@@ -48,10 +47,8 @@ const runGh = async (args: string[]): Promise<Result<string>> => {
   return { ok: true, data: result.stdout };
 };
 
-// A list or object where gh promised one; the fields inside are read leniently.
 const strict = strictShape(() => new Error('gh returned JSON of the wrong shape'));
 
-/** gh's JSON output read by `parse`; a failure says what couldn't be read and why. */
 const readGh = async <T>(
   args: string[],
   what: string,
@@ -126,7 +123,6 @@ export const fetchMyPRs = (repo: string): Promise<Result<GithubPullChecks[]>> =>
 export const fetchReviewRequests = (repo: string): Promise<Result<GithubPullChecks[]>> =>
   readPRList(repo, ['--search', 'review-requested:@me'], 'review requests');
 
-/** A branch's newest pull request: its number, whether it's open, merged or closed, and whether it can merge. */
 export type BranchPull = Pick<GithubPull, 'number' | 'state' | 'mergeable'>;
 
 const branchPullsQuery = (branches: readonly string[]) =>
@@ -141,10 +137,6 @@ ${branches
   }
 }`;
 
-/**
- * Each branch's newest pull request in `repo`, by branch, in one call however many branches there
- * are. A branch that never had one is left out.
- */
 export const fetchBranchPulls = async (
   repo: string,
   branches: readonly string[],
@@ -197,7 +189,6 @@ const fetchCurrentRepo = async (): Promise<Result<string>> => {
   return result.ok ? { ok: true, data: result.data.trim() } : result;
 };
 
-/** The build's own repository, or else this checkout's; never another build's. */
 export const buildRepo = async (githubRepo: string | undefined): Promise<Result<string>> =>
   githubRepo ? { ok: true, data: githubRepo } : fetchCurrentRepo();
 
@@ -231,7 +222,6 @@ const parseRepo = (raw: Raw): GithubRepo => {
   };
 };
 
-/** The signed-in account's own repositories, for the picker when the build has no fixed one. */
 export const fetchActionRepos = (): Promise<Result<GithubRepo[]>> =>
   readGh(
     ['repo', 'list', '--json', 'name,nameWithOwner,description,isPrivate', '--limit', '100'],

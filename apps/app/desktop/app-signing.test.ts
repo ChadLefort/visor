@@ -80,7 +80,6 @@ test('with an identity every part the build signed is signed with it, inside out
     ['--force', '--sign', identity.hash, '--keychain', identity.keychain, app],
     verified(app, true),
   ]);
-  // Bun keeps the signature its recorded bytes carry.
   expect(calls.flat()).not.toContain(join(binaries, 'bun'));
 });
 

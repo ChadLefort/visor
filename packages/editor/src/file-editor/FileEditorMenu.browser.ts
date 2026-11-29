@@ -1,4 +1,3 @@
-// In a real browser: it right-clicks CodeMirror's lines where they show and edits through Vim.
 import type { Page } from '@playwright/test';
 import { backendCaughtUp } from '@visor/testing/browser.fixture';
 
@@ -15,7 +14,6 @@ import {
 
 const backInTheFile = (page: Page) => expect(page.locator('.cm-content')).toBeFocused();
 
-// A clipboard that keeps what's written, and holds what's read.
 const fakeClipboard = (page: Page, holds = '') =>
   page.evaluate((held) => {
     Object.assign(globalThis, { clipped: [] });
@@ -139,7 +137,6 @@ test('a clean file changed on disk keeps the cursor, and undo can’t bring back
   await page.keyboard.type('u');
   await expect(status(page)).not.toContainText('Unsaved');
 
-  // The page's file comes from a query, so what's on disk arrives as it would from one.
   await page.evaluate(
     `window.changeOnDisk('const first = 1;\\nconst two = 2;\\nconst third = 3;\\n')`,
   );
@@ -147,7 +144,6 @@ test('a clean file changed on disk keeps the cursor, and undo can’t bring back
   await expect(status(page)).toContainText('Ln 2');
   await expect(status(page)).not.toContainText('Unsaved');
 
-  // Handled before the press returns, as Vim's undo is.
   await page.keyboard.press('u');
   await expect(line(page, 1)).toHaveText('const two = 2;');
   await expect(status(page)).not.toContainText('Unsaved');

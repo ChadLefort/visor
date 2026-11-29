@@ -7,7 +7,6 @@ export type VimMappingMode = (typeof VIM_MAPPING_MODES)[number];
 const MAX_MAPPINGS = 100;
 const MAX_KEYS_LENGTH = 200;
 
-/** One of the owner's own Vim keys, like `jk` to `<Esc>` in insert mode. */
 export const VimMappingSchema = z.object({
   mode: z.enum(VIM_MAPPING_MODES),
   from: z.string().check(z.maxLength(MAX_KEYS_LENGTH)),
@@ -19,7 +18,6 @@ export type VimMapping = z.infer<typeof VimMappingSchema>;
 /** Only their shape is checked, so one that no longer parses stays to be seen and removed. */
 export const VimMappingsSchema = z.array(VimMappingSchema).check(z.maxLength(MAX_MAPPINGS));
 
-/** Saved mappings, in plain copies. */
 export const parseVimMappings = (value: unknown): VimMapping[] | undefined => {
   const mappings = VimMappingsSchema.safeParse(value);
 
@@ -48,7 +46,6 @@ const NAMED_KEYS = new Map(
   ].map((name) => [name.toLowerCase(), name]),
 );
 
-// Vim's own alternatives for those names.
 const OTHER_NAMES: Record<string, string> = {
   escape: 'Esc',
   enter: 'CR',
@@ -59,7 +56,6 @@ const OTHER_NAMES: Record<string, string> = {
 
 const MODIFIERS = { c: 'C', a: 'A', m: 'M', s: 'S' } as const;
 
-// The spelling Vim gives a key press, or nothing for a name it doesn't have.
 const normalizedName = (inside: string) => {
   const parts = inside.split('-');
   const name = parts.pop() ?? '';
@@ -76,7 +72,6 @@ const normalizedName = (inside: string) => {
 
 const SPECIAL_KEY = /<[^<>\s]+>/g;
 
-/** Keys as Vim spells them, so `<esc>` matches a press, or the first one that isn't a key. */
 const normalizedKeys = (keys: string): { keys: string } | { unknown: string } => {
   let unknown: string | undefined;
 
@@ -91,7 +86,6 @@ const normalizedKeys = (keys: string): { keys: string } | { unknown: string } =>
   return unknown ? { unknown } : { keys: normalized };
 };
 
-/** A mapping in Vim's spelling, or why it can't be one. */
 export const checkVimMapping = (
   mapping: VimMapping,
 ): { mapping: VimMapping } | { problem: string } => {
@@ -115,5 +109,4 @@ export const checkVimMapping = (
 
 const KEY = /<(?:[CSMA]-)*\w+>|./g;
 
-/** Each key of a mapping's `from`, as a key press would spell it. */
 export const mappingKeys = (keys: string) => keys.match(KEY) ?? [];

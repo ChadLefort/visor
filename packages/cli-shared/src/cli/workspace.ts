@@ -8,7 +8,7 @@ import { shellWord } from '@visor/shared/shell-quote';
 
 // After a worktree is created it opens as a Herdr workspace or tmux session with nvim, a shell and pi.
 // Outside a multiplexer the CLI can't change its parent shell's directory, so it leaves the path in
-// the file the shell wrapper (bin/visor-wrapper.sh) made for this one run, for the wrapper to `cd` into.
+// the file the shell wrapper (apps/cli/bin/visor-wrapper.sh) made for this one run, for the wrapper to `cd` into.
 
 export type OpenOptions = {
   /** Typed into the shell tab, such as `visor profile web`. */
@@ -47,8 +47,6 @@ const herdr = async (args: string[]) => {
   try {
     return JSON.parse(result.stdout) as unknown;
   } catch {
-    // Malformed optional workspace metadata contributes no fields.
-
     return {};
   }
 };
@@ -163,7 +161,6 @@ const openInTmux = async (dir: string, session: string, options: OpenOptions) =>
   return (await tmux(['switch-client', '-t', `=${session}`])).exitCode === 0;
 };
 
-/** Opens `dir` in Herdr or tmux when running inside one; otherwise asks the shell wrapper to `cd` there. */
 export const openWorkspace = async (dir: string, options: OpenOptions = {}) => {
   const name = sessionName(dir);
 
@@ -185,7 +182,6 @@ export const queueWorkspace = (dir: string, startCommand?: string[]) => {
   queued = { dir, startCommand };
 };
 
-/** Opens a worktree the TUI created, if any, and says where it is. */
 export const openQueuedWorkspace = async (from?: string) => {
   if (!queued) return;
 

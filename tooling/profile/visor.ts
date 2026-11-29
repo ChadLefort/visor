@@ -16,14 +16,11 @@ export type Run = (
 type Options = {
   platform: Platform;
   home: string;
-  /** The checkout whose `backend:stop` asks the backend to stop. */
   checkout: string;
   run: Run;
-  /** Whether something answers on the backend's port. */
   listening: () => Promise<boolean>;
   tick: () => Promise<void>;
   say: (line: string) => void;
-  /** The Mac app, `/Applications/Visor.app` unless a test names another. */
   app?: string;
 };
 
@@ -73,7 +70,6 @@ const stopService = async ({ run, say }: Options) => {
   return true;
 };
 
-// Asked the way the docs say: the backend finishes running work first. Nothing is killed.
 const stopBackend = async ({ run, listening, tick, say, checkout }: Options) => {
   if (!(await listening())) return false;
 
@@ -139,7 +135,6 @@ const startAgain = async ({ platform, run, say }: Options, { app, service, backe
     say(`   That failed, so Visor isn't running. Run it yourself: ${command.join(' ')}`);
 };
 
-/** Stops and starts the Visor this machine runs: the Mac app, or the Linux service. */
 export const visorControl = (options: Options): VisorControl => ({
   stop: async (): Promise<Stopped> => {
     const mac = options.platform === 'darwin';

@@ -4,7 +4,6 @@ import type { CodeLocation } from '../lsp/file-editor-lsp';
 
 type FileOpener = (path: string, line?: number) => boolean;
 
-/** What `gr` found, for the Code view to show. */
 export type ReferenceList = {
   folder: string;
   name: string;
@@ -12,10 +11,8 @@ export type ReferenceList = {
   onOpen: (location: CodeLocation) => void;
 };
 
-/** A row in a picker that goes somewhere, like a symbol or a problem. */
 export type PlaceRow = Row & { line: number; column: number };
 
-/** What the editor asks of the owner, which the Code view draws since its session is outside React. */
 export type EditorDialog =
   | ({ kind: 'references' } & ReferenceList)
   | { kind: 'actions'; label?: string; actions: { title: string; run: () => void }[] }

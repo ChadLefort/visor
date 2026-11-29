@@ -83,7 +83,6 @@ test('every built-in theme draws text that reads at AA on each surface, accent b
     ]);
   }
 
-  // Colors that already read stay as the theme has them.
   const oneDark = BUILT_IN_THEMES[0] as Theme;
 
   expect(readablePalette(oneDark)).toEqual(oneDark.palette);

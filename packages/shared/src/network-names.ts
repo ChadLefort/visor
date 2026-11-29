@@ -5,18 +5,12 @@ export const NAME_PREFIX = 'visor-';
 
 export const LOCAL_SUFFIX = '.local';
 
-/** The longest short name, so `visor-<short>` still fits one label. */
 export const SHORT_NAME_MAX = LABEL_MAX - NAME_PREFIX.length;
 
-/**
- * The part of this instance's network name the owner picks, between `visor-` and `.local`: lower
- * case letters, numbers and dashes, so the whole name stays one mDNS label.
- */
 export const SHORT_NAME = new RegExp(`^[a-z0-9](?:[a-z0-9-]{0,${SHORT_NAME_MAX - 2}}[a-z0-9])?$`);
 
 export const networkHostname = (short: string) => `${NAME_PREFIX}${short}${LOCAL_SUFFIX}`;
 
-/** The short name in a `visor-<short>.local` name, or undefined for any other name. */
 export const shortNameOf = (hostname: string) => {
   const short =
     hostname.startsWith(NAME_PREFIX) && hostname.endsWith(LOCAL_SUFFIX)
@@ -34,12 +28,10 @@ export const localLabel = (hostname: string) =>
 
 export const hostnameOf = (url: string) => new URL(url).hostname;
 
-/** The DNS-SD service other Visors browse for, beside the plain HTTPS one. */
 export const VISOR_SERVICE = '_visor._tcp';
 
 export const HTTPS_SERVICE = '_https._tcp';
 
-/** A short name made from an instance's name, like `mini` from Mac Mini, or empty when none fits. */
 export const shortNameFrom = (name: string) =>
   name
     .toLowerCase()

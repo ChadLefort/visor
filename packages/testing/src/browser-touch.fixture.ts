@@ -2,10 +2,7 @@ import type { Page } from '@playwright/test';
 
 type TouchPoint = { x: number; y: number };
 
-/**
- * Moves one finger or more from and to points over ten frames, as a swipe or a pinch does, with
- * Chrome's own touch events: Playwright's touch input stops at a tap. Needs `hasTouch`.
- */
+/** Dispatches a multi-frame CDP touch gesture (Playwright's touch API only supports taps). Requires hasTouch. */
 export const moveTouches = async (page: Page, touches: { from: TouchPoint; to: TouchPoint }[]) => {
   const session = await page.context().newCDPSession(page);
 

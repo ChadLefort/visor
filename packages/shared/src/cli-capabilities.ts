@@ -20,10 +20,6 @@ const ID = z.string().check(z.maxLength(64), z.regex(/^[a-z][a-z0-9-]*$/));
 
 const VERSION = z.int().check(z.positive());
 
-/**
- * What a CLI calls itself in the app, like "Visor". Shown as plain text: one short line of letters,
- * numbers, punctuation and single spaces, with no control or formatting characters.
- */
 const CliNameSchema = z
   .string()
   .check(z.maxLength(32), z.regex(/^[\p{L}\p{N}\p{P}\p{S}](?: ?[\p{L}\p{N}\p{P}\p{S}])*$/u));
@@ -31,7 +27,6 @@ const CliNameSchema = z
 /** Only the version, which every contract version keeps, so a newer reply of any shape is known. */
 const VersionedSchema = z.looseObject({ version: VERSION });
 
-/** What `visor capabilities` writes, as one JSON line. */
 export const CliCapabilitiesSchema = z.object({
   version: VERSION,
   /**
@@ -49,7 +44,6 @@ export const CliCapabilitiesSchema = z.object({
 
 export type CliCapabilitiesReply = z.infer<typeof CliCapabilitiesSchema>;
 
-/** What Visor knows about its CLI: what it offers, or why it can't tell. */
 export type CliCapabilities =
   | {
       status: 'ready';
@@ -58,7 +52,6 @@ export type CliCapabilities =
       /** Ids this build doesn't know, from a newer CLI, which Settings lists as they are. */
       others: string[];
     }
-  /** The CLI speaks a contract version this build doesn't read. */
   | { status: 'unsupported'; version: number }
   /** No CLI, or one from before the probe, which offers nothing beyond what every visor did. */
   | { status: 'missing' };
@@ -66,7 +59,6 @@ export type CliCapabilities =
 const isCapability = (id: string): id is CliCapability =>
   (CLI_CAPABILITIES as readonly string[]).includes(id);
 
-/** Reads a probe's answer; anything that isn't one reads as an older CLI with no probe. */
 export const readCliCapabilities = (value: unknown): CliCapabilities => {
   const versioned = VersionedSchema.safeParse(value);
 
@@ -91,6 +83,5 @@ export const readCliCapabilities = (value: unknown): CliCapabilities => {
   };
 };
 
-/** Whether the CLI offers `capability`; an unknown or unsupported CLI offers nothing. */
 export const offers = (capabilities: CliCapabilities, capability: CliCapability) =>
   capabilities.status === 'ready' && capabilities.capabilities.includes(capability);

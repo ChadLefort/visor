@@ -15,7 +15,6 @@ import {
   WORK,
 } from './machines-timeline';
 
-/** Many machines as a network: the mention travels down the wire, the mac-mini works, the report comes back. */
 export const Machines = () => {
   const ref = useRef<HTMLElement>(null);
   const t = useClock(useActive(ref), LOOP, DONE_AT + TRAVEL + 0.5);

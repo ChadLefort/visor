@@ -1,4 +1,3 @@
-// In a real browser: it saves through Vim's ex commands in CodeMirror, and reads tabs and wrapping.
 import type { Page } from '@playwright/test';
 import { backendCaughtUp } from '@visor/testing/browser.fixture';
 import * as z from 'zod';
@@ -78,8 +77,6 @@ test('Save as comes from the palette, and shows what went wrong in place', async
   expect(saves[0]?.path).toBe('fresh.ts');
 });
 
-// Refused before it starts, a save leaves the refusal showing; one that started would clear it. The
-// fake backend then catches up on anything the page did ask for.
 const refusedAgain = async (page: Page, typed: string, refusal: string) => {
   await command(page, typed);
   await expect(status(page)).toContainText(refusal);
@@ -134,7 +131,6 @@ test('a big file says it’s too big to edit, and gets no colors or language ser
   page,
   openEditor,
 }) => {
-  // The page's clock, so the wait for HEAD that an ordinary file starts can be run out at once.
   await page.clock.install();
 
   const { heads, saves } = await openEditor({ search: `?large&refused=${TOO_BIG}` });
@@ -159,7 +155,6 @@ test('.editorconfig adjusts the indent just after the file opens, without holdin
     editorConfig: { indentStyle: 'tab', tabWidth: 8 },
   });
 
-  // The file's there at once, under what the text says, and takes the config when it comes.
   await expect(status(page)).toContainText('Spaces: 2');
   releaseEditorConfig();
   await expect(status(page)).toContainText('Tabs');
@@ -193,7 +188,6 @@ test('a file that already ends its lines keeps doing so, whatever .editorconfig 
   page,
   openEditor,
 }) => {
-  // The tabs show when the config has landed.
   const { releaseEditorConfig } = await openEditor({
     editorConfig: { endOfLine: 'crlf', indentStyle: 'tab' },
   });
@@ -212,7 +206,6 @@ const content = (page: Page) => page.locator('.cm-content');
 test('a language’s settings apply at once to its open files', async ({ page, openEditor }) => {
   const { saves } = await openEditor();
 
-  // A flat file has nothing to show, so the language's say counts.
   await setLanguageSettings(page, { TypeScript: { tabs: true, wrap: true, format: false } });
   await expect(status(page)).toContainText('Tabs');
   await expect(content(page)).toHaveClass(/\bcm-lineWrapping\b/);
@@ -228,7 +221,6 @@ test('a language’s settings apply at once to its open files', async ({ page, o
 
 test('another language’s settings don’t touch this file', async ({ page, openEditor }) => {
   await openEditor();
-  // TypeScript's width in the same change shows when it has landed.
   await setLanguageSettings(page, { Python: { tabs: true, wrap: true }, TypeScript: { width: 4 } });
   await expect(status(page)).toContainText('Spaces: 4');
   await expect(status(page)).not.toContainText('Tabs');

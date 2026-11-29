@@ -52,10 +52,8 @@ const stateSchema = z.object({
 /** Where a repository keeps its own dev container config, in the order the CLI looks. */
 export const DEVCONTAINER_CONFIGS = ['.devcontainer/devcontainer.json', '.devcontainer.json'];
 
-// Marks the containers visor's dev container runs start, beside the workspace label.
 const DEVCONTAINER_LABEL = 'pi.devcontainer=true';
 
-// The port the generic stack's dev server listens on inside its container.
 const APP_PORT = 3000;
 
 const argumentsFor = (workspace: string, files: Files, config: string) => [
@@ -389,7 +387,6 @@ const bringContainerUp = async (
   state.containerId = result.containerId;
   saveState(files, state);
 
-  // A Compose stack's labels route through its own network, which the proxy joins.
   if (context.routing) await joinProxy(files.project, run, preparing);
 
   return result.containerId;

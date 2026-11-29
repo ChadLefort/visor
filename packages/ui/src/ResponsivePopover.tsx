@@ -13,7 +13,6 @@ import { useIsMobile } from './useIsMobile';
 
 type ResponsivePopoverProps = Omit<PopoverProps, 'children'> & {
   title: string;
-  /** Ids of what describes the dialog, like a warning at its top. */
   describedBy?: string;
 } & (
     | { dialogClassName?: never; children: ReactNode }
@@ -68,10 +67,7 @@ export const ResponsivePopover: FC<ResponsivePopoverProps> = ({
 
 type SelectPopoverProps = Omit<PopoverProps, 'children'> & { title: string; children: ReactNode };
 
-/**
- * A select's list: a popover, or a bottom sheet on a phone. It follows the select's own open state,
- * not that of a dialog the select sits in.
- */
+// Read SelectStateContext directly so an enclosing dialog's open state doesn't hijack the sheet.
 export const ResponsiveSelectPopover: FC<SelectPopoverProps> = ({ title, children, ...props }) => {
   const isMobile = useIsMobile();
   const select = useContext(SelectStateContext);

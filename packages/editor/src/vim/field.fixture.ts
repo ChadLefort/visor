@@ -4,12 +4,10 @@ import { setKeybindings } from '@visor/ui/keys/keymap';
 
 import { fieldVim } from './field';
 
-// Keys out of insert mode of every kind Settings takes, read as each box connects.
 setKeybindings({
   'insert.leave': ['j j', 'F2', 'Shift+ArrowUp', 'Alt+[', 'Ctrl+Shift+k', 'q Ctrl+k'],
 });
 
-// Two boxes with Vim, like the composer and a subagent's steering sheet.
 const box = (name: string) => {
   const parent = document.createElement('div');
   const vim = fieldVim({ mode: () => {}, pending: () => {}, keys: {} });

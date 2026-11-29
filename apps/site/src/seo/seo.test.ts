@@ -33,7 +33,6 @@ test('describes a docs page as an article about Visor, with its own address', ()
     url: `${SITE_ORIGIN}/docs/install/macos/`,
     about: { '@id': softwareLd('').url + '/#visor' },
   });
-  // A page with no description says nothing rather than an empty one.
   expect('description' in article).toBe(false);
   expect(articleLd({ title: 'A', description: 'B', pathname: '/docs/' }).description).toBe('B');
 });

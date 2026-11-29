@@ -86,7 +86,6 @@ const send = async (page: Page, text: string) => {
   await panel(page).getByRole('button', { name: 'Send message' }).click();
 };
 
-// The reply has finished streaming once its partial message has gone.
 const replied = (page: Page) => expect(panel(page).locator('.message-partial')).toHaveCount(0);
 
 const pinnedThroughout = async (page: Page) => {
@@ -208,7 +207,6 @@ for (const phone of [false, true]) {
 
       await expect(jumpButton(page)).toBeVisible();
       await step(page, 12);
-      // The reply grows on below where the owner reads.
       expect(await fromBottom(page)).toBeGreaterThan(200);
 
       await jumpButton(page).click();
@@ -217,7 +215,6 @@ for (const phone of [false, true]) {
       await replied(page);
       await pinnedThroughout(page);
 
-      // A short follow-up and its short reply: at the bottom, the outline marks that last turn.
       await send(page, 'Thanks, that helps.');
       await expect(panel(page).getByText('Noted: "Thanks, that helps."')).toBeVisible();
       await replied(page);

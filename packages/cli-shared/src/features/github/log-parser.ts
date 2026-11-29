@@ -7,7 +7,6 @@ import type { CliColor } from '@visor/cli-shared/theme/colors';
 
 export type GithubLogLine = {
   text: string;
-  /** Its role, which the viewer draws in the current theme. */
   color: CliColor;
   segments: AnsiSegment[];
 };

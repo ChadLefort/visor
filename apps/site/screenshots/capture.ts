@@ -1,9 +1,3 @@
-// Takes the docs' and the site's screenshots from the demo: `bun run --cwd apps/site screenshots`.
-// It starts throwaway demos at the demo's fixed instant, one fresh for setup, one seeded for the
-// docs and another seeded for the site's own shots (./site.ts), and the wall frame's stand-in Visor
-// for the frame's (./frame.ts), and writes WebP files under src:
-// the docs' to assets/screenshots, the site's where its pages import them. Pass shot names to take
-// only those.
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -23,7 +17,6 @@ const APPS = join(import.meta.dirname, '../..');
 const CHECKOUT = join(APPS, '..');
 const VIEW = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 };
 
-// A made-up connection code, so no picture shows one a demo really issued.
 const FAKE_EXTENSION_CODE = encodeExtensionCode({
   origin: 'http://127.0.0.1:3141',
   claim: 'a'.repeat(43),
@@ -86,8 +79,7 @@ const SHOTS: Shot[] = [
     name: 'settings-models-picker',
     demo: 'seeded',
     path: () => '/settings/models',
-    // Anthropic narrowed to the models chosen, with Haiku turned off. React Aria hides the inputs,
-    // so this clicks their labels.
+    // React Aria hides the inputs, so click their labels.
     prepare: async (page) => {
       await page
         .getByRole('radiogroup', { name: 'anthropic models in the picker' })
@@ -242,7 +234,6 @@ const waitForBanner = async (stream: ReadableStream<Uint8Array>) => {
   })();
 };
 
-/** Waits until nothing in the demo runs and two looks agree, so its scripted work has stopped. */
 const settle = async (origin: string) => {
   let previous = '';
 
@@ -278,10 +269,8 @@ const startDemo = async (kind: Exclude<Shot['demo'], 'frame'>): Promise<Demo> =>
       '--no-open',
       `--now=${DEMO_NOW}`,
       `--port=${port}`,
-      // No Chrome for the demo's browser tools, as in the end-to-end run.
       '--no-chrome',
       ...(kind === 'fresh' ? ['--fresh'] : []),
-      // Linked to the demo's stand-in second Visor, as the site's shots have always been taken.
       ...(kind === 'site' ? ['--linked'] : []),
     ],
     {
@@ -310,7 +299,6 @@ const startDemo = async (kind: Exclude<Shot['demo'], 'frame'>): Promise<Demo> =>
   }
 };
 
-/** The demo's folders sit in this machine's temp folder and checkout; the pictures show generic ones. */
 const scrub = (page: Page) =>
   page.evaluate((checkout) => {
     const swaps: [RegExp, string][] = [
@@ -376,7 +364,6 @@ const take = async (browser: Browser, demo: Demo, shot: Shot) => {
   }
 };
 
-/** The extension's popup as it first opens: a pasted code and Chrome's access step to approve. */
 const takePopup = async (browser: Browser) => {
   const build = Bun.spawn(['bun', 'run', 'build'], {
     cwd: join(APPS, 'browser-extension'),
@@ -400,7 +387,6 @@ const takePopup = async (browser: Browser) => {
   await page.route('http://popup.test/**', (route) =>
     route.fulfill({ path: join(dist, new URL(route.request().url()).pathname) }),
   );
-  // The worker's first answers, before anything is paired or allowed.
   await page.addInitScript(() => {
     const replies: Record<string, unknown> = {
       'pair-status': { ok: true, pairing: null },
@@ -461,7 +447,6 @@ try {
 
     console.log(`Starting the ${kind} demo…`);
 
-    // The frame's shots need no demo of the app, only the frame's own server.
     const demo: Demo =
       kind === 'frame'
         ? { origin: frame?.origin ?? '', repository: '', stop: async () => {} }
@@ -476,7 +461,6 @@ try {
 
   if (only.size === 0 || only.has('extension-popup')) await takePopup(browser);
 
-  // The terminal UI draws from the CLI's fixtures, with no demo behind it.
   if (only.size === 0 || only.has('terminal'))
     await save('media/terminal.webp', await takeTerminal(browser));
 } finally {

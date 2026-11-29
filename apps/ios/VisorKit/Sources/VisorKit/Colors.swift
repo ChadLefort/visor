@@ -1,12 +1,10 @@
 import Foundation
 
-/// A `#rrggbb` colour's red, green and blue, the one way the app and the terminal read a hex colour.
 public struct RGB: Hashable, Sendable {
   public let red: UInt8
   public let green: UInt8
   public let blue: UInt8
 
-  /// Reads `#rrggbb`, or `rrggbb` as GitHub sends a label's colour.
   public init?(hex: String) {
     let digits = hex.hasPrefix("#") ? hex.dropFirst() : Substring(hex)
 
@@ -30,7 +28,6 @@ public struct RGB: Hashable, Sendable {
     return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
   }
 
-  /// WCAG's contrast ratio between two colours, as the web's `contrast` works it out.
   public func contrast(with other: RGB) -> Double {
     let (light, dark) = (max(luminance, other.luminance), min(luminance, other.luminance))
 
@@ -39,7 +36,6 @@ public struct RGB: Hashable, Sendable {
 }
 
 extension VisorTheme {
-  /// A palette key's `#rrggbb` colour, or One Dark's for a key a theme the owner made leaves out.
   public func hex(_ key: String) -> String? { palette[key] ?? Self.oneDark.palette[key] }
 
   public var onAccent: String {

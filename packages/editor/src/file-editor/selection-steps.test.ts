@@ -63,7 +63,6 @@ it('takes the next stretch that holds the selection going out, and within it goi
   expect(smallerSpan(spans, call)).toEqual(word);
   expect(smallerSpan(spans, word)).toBeUndefined();
 
-  // Selected by hand, across what the tree knows about.
   expect(largerSpan(spans, { from: 15, to: 25 })).toEqual(call);
   expect(smallerSpan(spans, { from: 15, to: 25 })).toEqual(word);
 });

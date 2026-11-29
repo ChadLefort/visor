@@ -13,7 +13,6 @@ test("follows the thermostat's action and mode, with every choice whole", async 
   await page.getByRole('button', { name: 'Show today' }).tap();
   await page.getByRole('button', { name: 'Home' }).tap();
 
-  // Cooling mode, idle.
   const tile = page.locator('.tile').filter({ has: page.getByText(/^Thermostat$/) });
 
   await expect(tile).toContainText('Idle, cool at 71°');
@@ -34,7 +33,6 @@ test("follows the thermostat's action and mode, with every choice whole", async 
     'Diffuse',
   ]);
 
-  // Too long for one row, the presets wrap as chips, each name whole.
   await expect(preset).toHaveClass(/choices/);
   await expect(preset.getByRole('button')).toHaveText([
     'No hold',
@@ -92,7 +90,6 @@ test("draws a cover's up, stop and down as Home Assistant does, whatever its sta
 
   const card = (name: string) => page.locator('.small-card').filter({ hasText: name });
 
-  // The card's own buttons, not the garage door's arrow to its sheet.
   const labels = (name: string) =>
     card(name)
       .locator('.card-control')
@@ -104,8 +101,6 @@ test("draws a cover's up, stop and down as Home Assistant does, whatever its sta
   await expect.poll(() => labels('Study Desk')).toEqual(['Open', 'Stop', 'Close']);
   await expect.poll(() => labels('Garage door')).toEqual(['Open', 'Stop', 'Close']);
 
-  // Study Desk says closed, a guess its template makes, yet Close is there and goes as asked, its
-  // state left to Home Assistant.
   const close = card('Study Desk').getByRole('button', { name: 'Close' });
 
   await expect(close).toBeEnabled();
@@ -113,7 +108,6 @@ test("draws a cover's up, stop and down as Home Assistant does, whatever its sta
   await expect.poll(calls).toEqual([{ entity: 'cover.study_desk', service: 'close_cover' }]);
   await expect(card('Study Desk').locator('.card-status')).toHaveText('Closed');
 
-  // The garage door's Stop goes at once; its Open asks first.
   await card('Garage door').getByRole('button', { name: 'Stop' }).tap();
   await expect.poll(calls).toHaveLength(2);
   expect(calls()[1]).toEqual({ entity: 'cover.garage', service: 'stop_cover' });

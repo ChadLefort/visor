@@ -20,7 +20,6 @@ const FileSchema = z
     z.regex(/^(?:[^./\\\0][^/\\\0]*\/)*[^./\\\0][^/\\\0]*$/u),
   );
 
-// Visor's `councils` folders, or Pi's `prompts` folders, at the project's level or every project's.
 const place = {
   project: z.optional(ProjectPathSchema),
   folder: z.enum(COUNCIL_SOURCES),
@@ -44,22 +43,14 @@ export const CouncilCheckSchema = z.strictObject({
   text: DefinitionTextSchema,
 });
 
-/** What a council file's front matter gives: what it's for and who runs it. */
 export type CouncilLook = { description?: string; lineup: CouncilLineup };
 
-/** What Visor reads from a council's text, or what's wrong with it. */
 export type CouncilCheck = { look: CouncilLook } | { error: string };
 
-/**
- * One council file, as Settings lists and edits it. `folder` is `visor` for Visor's `councils`
- * folders and `pi` for Pi's `prompts` folders. `name` is what conversations call it: the name of the
- * file it leads to.
- */
 export type CouncilFile = Pick<
   SubagentFile,
   'scope' | 'folder' | 'name' | 'path' | 'target' | 'writable' | 'text' | 'replaced' | 'replaces'
 > & {
-  /** Where it is in its folder, without `.md`, which names it to every action. */
   file: string;
   look?: CouncilLook;
   /** Why conversations can't start it. Unlike a subagent's, it never stops the others. */

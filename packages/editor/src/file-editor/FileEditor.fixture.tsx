@@ -24,7 +24,6 @@ import { setAutosaveMode } from './autosave-mode';
 import FileEditor from './FileEditor';
 import { setLanguageSettings } from './language-settings';
 
-// A test can ask for another file, or for Vim off, in the page's address.
 const asked = new URLSearchParams(location.search);
 
 const file = {
@@ -79,14 +78,12 @@ Object.assign(window, {
   sanitizeDocs,
 });
 
-// Tests type once the editor's commands are registered.
 const CommandsReady = () => {
   const ready = useRegisteredCommands().length > 0;
 
   return ready ? <div hidden data-commands-ready /> : null;
 };
 
-// The file as a query brings it, for what happens when it changes on disk.
 const Editor = () => {
   const [shown, setShown] = useState(file);
 

@@ -33,7 +33,6 @@ type Options = {
   control?: ConnectionState['control'];
 };
 
-// The popup's side of Chrome, connected to a conversation in tab 7, answering as the worker does.
 const fakeChrome = (options: Options) => {
   const fixture = {
     commands: [] as PopupRequest[],
@@ -113,7 +112,6 @@ const fakeChrome = (options: Options) => {
 const open = async (options: Options = {}) => {
   const fixture = fakeChrome(options);
 
-  // As the popup's own client sets it up.
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false, refetchOnWindowFocus: false },
@@ -134,7 +132,6 @@ const control = () => document.querySelector<HTMLInputElement>('[role="switch"]'
 
 const checked = (value: boolean) => waitFor(() => expect(control()?.checked).toBe(value));
 
-// Space on the focused switch, as a keyboard user turns it.
 const toggle = async ({ user }: Popup) => {
   act(() => control()?.focus());
   await user.keyboard(' ');

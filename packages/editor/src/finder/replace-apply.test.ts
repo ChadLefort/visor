@@ -9,7 +9,6 @@ import {
 import { applyReplace, outcomeText, type ReplaceAccess, undoReplace } from './replace-apply';
 import { type FilePick, pickedFiles, replaceRows } from './replace-plan';
 
-// Files as text on a pretend disk, written through the same revision rule as the server's.
 const disk = (files: Record<string, string>, dirty: string[] = []) => {
   const revisions = new Map(Object.keys(files).map((path) => [path, 1]));
   const saved: string[] = [];
@@ -52,7 +51,6 @@ const disk = (files: Record<string, string>, dirty: string[] = []) => {
   };
 };
 
-// What grep would have shown for this word in these files.
 const search = (files: Record<string, string>, query: string, replacement: string) =>
   pickedFiles(
     replaceRows(
@@ -165,7 +163,6 @@ test('binary files, long lines, gone files and refused saves are each named', as
     'ok.ts': 'foo\n',
   });
 
-  // FFF shows a long line cut short, which isn't the whole line.
   const picks: FilePick[] = search(files, 'foo', 'bar').map((pick) =>
     pick.path === 'long.ts'
       ? {

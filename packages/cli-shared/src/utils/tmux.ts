@@ -24,14 +24,12 @@ const buildPaneCommandScript = (command: string, args: string[], holdOpen = true
 type SplitOptions = {
   /** 'h' for horizontal (left/right), 'v' for vertical (top/bottom). Default: 'h' */
   direction?: 'h' | 'v';
-  /** Target pane to split. If omitted, splits the current pane. */
   targetPane?: string;
   cwd?: string;
   env?: Record<string, string>;
 };
 
 type NewWindowOptions = {
-  /** Name shown in the multiplexer tab/window list. */
   windowName?: string;
   cwd?: string;
   env?: Record<string, string>;
@@ -64,8 +62,6 @@ const parseJson = <T>(value: string): T | null => {
   try {
     return JSON.parse(value) as T;
   } catch {
-    // Malformed multiplexer metadata cannot identify a usable pane.
-
     return null;
   }
 };
@@ -179,9 +175,6 @@ const tmuxNewWindowOnly = async (
   return windowId || null;
 };
 
-/**
- * Open a new tmux window or Herdr tab and run a command in it.
- */
 export const tmuxNewWindow = async (
   command: string,
   args: string[] = [],
@@ -192,8 +185,6 @@ export const tmuxNewWindow = async (
 
     return await tmuxNewWindowOnly(command, args, options);
   } catch {
-    // The caller can fall back when opening a multiplexer window fails.
-
     return null;
   }
 };
@@ -227,9 +218,6 @@ const tmuxSplitAndRunOnly = async (
   return paneId || null;
 };
 
-/**
- * Split a tmux/Herdr pane and run a command in the new pane.
- */
 export const tmuxSplitAndRun = async (
   command: string,
   args: string[] = [],
@@ -240,8 +228,6 @@ export const tmuxSplitAndRun = async (
 
     return await tmuxSplitAndRunOnly(command, args, options);
   } catch {
-    // The caller can fall back when opening a multiplexer pane fails.
-
     return null;
   }
 };

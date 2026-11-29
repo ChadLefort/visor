@@ -24,7 +24,6 @@ type VimAction = Parameters<typeof Vim.defineAction>[1];
 
 type Editor = Parameters<VimOperator>[0];
 
-/** What was typed for the new delimiters. A tag ended with Enter keeps the old one's attributes. */
 type Chosen = Delimiters & { renameTo?: string };
 
 type Reader = (key: string) => void;
@@ -51,7 +50,6 @@ const readAction: VimAction = (cm, { selectedCharacter }) => {
   if (selectedCharacter) next?.(selectedCharacter);
 };
 
-// One change, so one `u`, and nothing at all in a read-only file.
 const apply = (cm: Editor, { changes, cursor }: SurroundEdit) => {
   const view = cm.cm6;
 
@@ -173,7 +171,6 @@ const surroundOperator: VimOperator = (cm, args, ranges, oldAnchor) => {
   return cm.state.vim?.visualMode ? cm.posFromIndex(place.from) : oldAnchor;
 };
 
-/** vim-surround's keys, since `gs` here adds to the next message. Global, like the rest of Vim's. */
 export const defineSurroundKeys = (sayInEditor: typeof say) => {
   say = sayInEditor;
   Vim.defineAction('surroundRead', readAction);

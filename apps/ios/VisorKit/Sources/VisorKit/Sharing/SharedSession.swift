@@ -78,7 +78,6 @@ public struct SharedSession: Sendable {
   private var defaults: UserDefaults? { UserDefaults(suiteName: group) }
 }
 
-/// The Keychain turned a write down, with its `OSStatus`.
 public struct KeychainRefused: LocalizedError {
   public let status: OSStatus
 

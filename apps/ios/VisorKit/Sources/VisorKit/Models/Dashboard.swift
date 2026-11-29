@@ -8,7 +8,6 @@ public struct Project: Decodable, Sendable, Hashable, Identifiable {
 
   public var id: String { path }
 
-  /// A project by its folder alone, as a todo names one this Visor no longer lists.
   public init(path: String) {
     self.path = path
     name = URL(fileURLWithPath: path).lastPathComponent
@@ -17,7 +16,6 @@ public struct Project: Decodable, Sendable, Hashable, Identifiable {
   }
 }
 
-/// Open work and what the app needs around it, from `GET /api/events`.
 public struct Dashboard: Decodable, Sendable, Hashable {
   public struct Speech: Decodable, Sendable, Hashable {
     public let speaking: Bool
@@ -31,18 +29,13 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   public let projects: [Project]?
   public let speech: Speech?
   public let appearance: Appearance?
-  /// Present once Home Assistant's address and token are saved.
   public let homeAssistant: HomeAssistantStatus?
   public let crons: [Cron]?
-  /// Present once a Discord bot token is saved in Settings.
   public let discord: DiscordStatus?
   /// The owner's open todos in list order, and ones done in the last week.
   public let todos: [OwnerTodo]?
-  /// Home's cards as Customize Home saved them; none until the owner arranges them.
   public let home: Home?
-  /// The web rail's order and the views turned off in its Settings, Sidebar.
   public let sidebar: Sidebar?
-  /// Chats, tickets and projects kept at the top of the sidebar, in the order they were pinned.
   public let pins: [Pin]?
 
   public struct Pin: Decodable, Sendable, Hashable {
@@ -52,7 +45,6 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     public let path: String?
   }
 
-  /// Whether a conversation is pinned.
   public func pinned(_ key: String) -> Bool { pins?.contains { $0.kind == "item" && $0.key == key } ?? false }
 
   public struct Sidebar: Decodable, Sendable, Hashable {
@@ -66,7 +58,6 @@ public struct Dashboard: Decodable, Sendable, Hashable {
 
   public let jira: JiraState?
 
-  /// Whether Jira can be read, and the assigned tickets ready to start.
   public struct JiraState: Decodable, Sendable, Hashable {
     public struct Candidate: Decodable, Sendable, Hashable {
       public let key: String
@@ -84,13 +75,11 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     public let location: String?
   }
 
-  /// The owner's theme in Visor, and the themes they made.
   public struct Appearance: Decodable, Sendable, Hashable {
     public let theme: String
     public let custom: [VisorTheme]?
   }
 
-  /// The theme Visor draws with: the chosen one, or One Dark when it's gone.
   public var theme: VisorTheme {
     let id = appearance?.theme
 
@@ -120,7 +109,6 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     conversations.first { $0.key == key }
   }
 
-  /// What's working now, newest first.
   public var running: [Ticket] {
     conversations.filter { $0.status == .running && !$0.isArchived }.newestFirst
   }

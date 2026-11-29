@@ -67,7 +67,6 @@ test('a changed list keeps the match the owner arrowed to, which Enter opens', a
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
 
-  // A file that sorts first arrives, which would take the focus as the first match.
   await page.evaluate(
     `setPaths(['README.md', '0-util.ts', 'a-util.ts', 'b-util.ts', 'c-util.ts'])`,
   );

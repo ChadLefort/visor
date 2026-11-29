@@ -3,7 +3,6 @@ export type TestName = { parts: readonly string[]; group: boolean };
 
 export type TestLanguage = 'js' | 'rust' | 'python' | 'go';
 
-/** The language of a file's tests, if it's one Visor knows how to run. */
 export const testLanguage = (path: string): TestLanguage | undefined => {
   if (/\.[cm]?[jt]sx?$/.test(path)) return 'js';
 
@@ -14,7 +13,6 @@ export const testLanguage = (path: string): TestLanguage | undefined => {
   return path.endsWith('.go') ? 'go' : undefined;
 };
 
-/** Whether a whole file can be asked for its tests. Rust keeps tests in any file. */
 export const isTestFile = (path: string) => {
   const name = path.split('/').at(-1) ?? path;
 
@@ -115,11 +113,7 @@ const depthAt = (lines: readonly string[], line: number) => {
   return indentOf(text) + (/^\s*[)}\]]/.test(text) ? 1 : 0);
 };
 
-/**
- * The tests around a zero-based line, outermost first, going by indentation: what opens further out
- * than the cursor holds it, and a test closed before it doesn't. Formatted code is all it needs, and
- * a miss only runs a little more or says there's no test here.
- */
+/** Outermost-first tests enclosing a 0-based line, inferred by indentation. */
 export const testsAround = (language: TestLanguage, text: string, line: number): TestName[] => {
   const lines = text.split('\n');
   const find = FINDERS[language];

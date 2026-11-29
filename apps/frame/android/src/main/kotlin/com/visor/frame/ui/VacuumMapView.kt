@@ -12,13 +12,6 @@ import com.visor.frame.data.VacuumMap
 import com.visor.frame.logic.Vacuums.Phase
 import kotlin.math.hypot
 
-/**
- * A vacuum's map in the frame's own colors, as the web frame's `VacuumMap` draws it: its rooms as
- * panels, its walls and furniture as the lines between, a seam where two rooms meet with no wall,
- * each room's name on it, and the robot where it is. A tap on a room Home Assistant maps to an
- * area picks or unpicks that area. The cells are one bitmap pixel each, scaled up unsmoothed, so a
- * redraw is one bitmap however big the home is.
- */
 class VacuumMapView(
   context: Context,
   private val ui: Ui,
@@ -36,7 +29,6 @@ class VacuumMapView(
       invalidate()
     }
 
-  /** The areas picked, whose rooms show in the accent. */
   var picked: Set<String> = emptySet()
     set(value) {
       if (field == value) return
@@ -45,7 +37,6 @@ class VacuumMapView(
       invalidate()
     }
 
-  /** While true, a drag marks an area instead of a tap picking a room. */
   var drawing = false
     set(value) {
       if (field == value) return
@@ -55,7 +46,6 @@ class VacuumMapView(
       invalidate()
     }
 
-  /** The area drawn, in cells: x, y, x, y. */
   var zone: List<Float>? = null
     set(value) {
       if (field == value) return
@@ -74,7 +64,6 @@ class VacuumMapView(
   private val robot = RobotView(context, ui, mini = true)
   private var bitmap: Bitmap? = null
   private var seams = FloatArray(0)
-  /** Each room's width in cells, which its name breaks onto two lines to fit within. */
   private var widths = emptyMap<Char, Int>()
   private val cellsPaint = Paint().apply { isFilterBitmap = false }
   private val seam = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -104,7 +93,6 @@ class VacuumMapView(
     val t = ui.tokens
     val on = pickedLetters(map)
     val panel = t["panel-light"]
-    // Picked rooms: the accent's tint over the panel, as the web frame's fill.
     val pickedFill = blend(panel, t["accent"], 0.22f)
     val colors = IntArray(map.cells.size) { i ->
       when (val cell = map.cells[i]) {
@@ -121,7 +109,6 @@ class VacuumMapView(
     return (255 shl 24) or mix(16) or mix(8) or mix(0)
   }
 
-  // Where two rooms meet with no wall between them, a line along the cells' shared edge.
   private fun seamsOf(map: VacuumMap): FloatArray {
     val lines = ArrayList<Float>()
     fun room(c: Char) = c != '.' && c != '#'
@@ -149,14 +136,12 @@ class VacuumMapView(
     return spans.mapValues { (_, span) -> span[1] - span[0] + 1 }
   }
 
-  // A name wider than its room goes on two lines, split at the space nearest its middle.
   private fun lines(name: String, room: Float): List<String> {
     if (label.measureText(name) <= room || ' ' !in name) return listOf(name)
     val split = name.indices.filter { name[it] == ' ' }.minBy { kotlin.math.abs(it - name.length / 2) }
     return listOf(name.substring(0, split), name.substring(split + 1))
   }
 
-  /** The map as large as the view allows, whole, centred: where its cells are drawn. */
   private fun fit(map: VacuumMap): Float {
     val scale = minOf(width / map.width.toFloat(), height / map.height.toFloat())
     val left = (width - map.width * scale) / 2
@@ -210,7 +195,6 @@ class VacuumMapView(
     }
   }
 
-  // The drawn area: the accent's tint, edged in the accent, as the web frame's.
   private fun drawZone(canvas: Canvas, scale: Float) {
     val (x1, y1, x2, y2) = zone ?: return
     val t = ui.tokens
@@ -232,7 +216,6 @@ class VacuumMapView(
     return round((x - box.left) / scale, map.width) to round((y - box.top) / scale, map.height)
   }
 
-  // A drag marks a rectangle; one smaller than a few cells either way is a slip and clears it.
   private fun drag(event: MotionEvent, map: VacuumMap, scale: Float): Boolean {
     val here = cellAt(map, event.x, event.y, scale)
     when (event.actionMasked) {
@@ -279,8 +262,6 @@ class VacuumMapView(
 
   override fun performClick() = super.performClick()
 
-  // A tap picks the room under it, or the room whose name is nearest, within a finger's width;
-  // while drawing, a drag marks an area instead.
   override fun onTouchEvent(event: MotionEvent): Boolean {
     map?.let { if (drawing) return drag(event, it, fit(it)) }
     super.onTouchEvent(event)
@@ -297,7 +278,6 @@ class VacuumMapView(
   }
 
   private companion object {
-    /** A drawn area smaller than this many cells across or down is a slip, not an area. */
     const val SMALLEST_ZONE = 4f
   }
 }

@@ -20,7 +20,6 @@ export type SelectMenuItem = {
 type SelectMenuProps = {
   items: SelectMenuItem[];
   onSelect: (value: string, restore?: NavigationRestore) => void;
-  /** h, q or escape. */
   onBack?: () => void;
   visibleCount?: number;
   initialRestore?: NavigationRestore;
@@ -51,7 +50,6 @@ const SelectMenuItemLabel = ({ item, lit }: { item: SelectMenuItem; lit: boolean
   );
 };
 
-// The arrow marks the selection in either region; only where keys go is the row lit.
 const SelectMenuRow = ({ item, isFocused }: { item: SelectMenuItem; isFocused: boolean }) => {
   const hex = useHex();
 

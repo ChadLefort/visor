@@ -34,7 +34,6 @@ window.addEventListener('keydown', (event) => {
 
 const editorHost = createTestEditorHost();
 
-// The Code view's own wiring around the tabs, without its router.
 const App = () => {
   const [file, setFile] = useState<string | undefined>('src/a.ts');
 

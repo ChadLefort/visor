@@ -25,13 +25,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * The vacuum from above, drawn by what it's doing, as the web frame's `Robot` draws it: cleaning,
- * its side brush spins, its lidar sweeps and the floor slides under it; docked, its light breathes;
- * heading home, it rolls to the dock; in trouble, a ring pulses. A mini one, in an icon box, is
- * lighter and has no floor. It moves only while shown, at 30 frames a second, and not at all when
- * Android's animations are off.
- */
 class RobotView(context: Context, private val ui: Ui, private val mini: Boolean = false) : View(context) {
   var phase: Phase = Phase.DOCKED
     set(value) {
@@ -123,7 +116,6 @@ class RobotView(context: Context, private val ui: Ui, private val mini: Boolean 
     canvas.restore()
   }
 
-  // Seen from above, front up: the side brush, the body and bumper, the lidar turret and the light.
   private fun robot(canvas: Canvas, now: Long) {
     val t = ui.tokens
     canvas.save()
@@ -180,10 +172,6 @@ class RobotView(context: Context, private val ui: Ui, private val mini: Boolean 
   }
 }
 
-/**
- * A routine's button: its icon and its name, pressed as Home Assistant presses the routine's
- * button. In a card's control row it's drawn as [rowButton] draws, 8 px shorter than its touch row.
- */
 private fun Ui.routineButton(routine: Routine, inRow: Boolean, onPress: () -> Unit): LinearLayout = row(8f).apply {
   gravity = Gravity.CENTER
   isClickable = true
@@ -203,7 +191,6 @@ private fun Ui.routineButton(routine: Routine, inRow: Boolean, onPress: () -> Un
   setOnClickListener { onPress() }
 }
 
-/** A vacuum's standard buttons, as Home Assistant's vacuum card has them: start or pause, stop, dock and locate. */
 private class Squares(ui: Ui, private val actions: Actions, private val press: (Entity, String) -> Unit) {
   private val go = ui.squareButton("play", "Start", fill = true)
   private val halt = ui.squareButton("stop", "Stop", fill = true)
@@ -222,7 +209,6 @@ private class Squares(ui: Ui, private val actions: Actions, private val press: (
 
   private fun phase(entity: Entity) = Vacuums.phase(actions.pending.state(entity.id, entity.state, System.currentTimeMillis()))
 
-  /** As many as fit across: Locate steps aside first, then Stop; Start or Pause and Dock stay. */
   fun fit(fits: Int) {
     locate.shown(fits >= 4)
     halt.shown(fits >= 3)
@@ -244,13 +230,6 @@ private class Squares(ui: Ui, private val actions: Actions, private val press: (
   }
 }
 
-/**
- * A vacuum. Docked or idle, its first two routines, else Start and Dock; working, Pause and Dock;
- * paused or stuck, Resume and Dock. With `controls` on, its standard buttons instead, whatever it's
- * doing. A card tall enough for two rows shows both, its standard buttons and its routines, the
- * owner's pick first, as the web frame's does. While it cleans, its icon is the robot at work.
- * Opens its screen.
- */
 class VacuumTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit, private val controls: Boolean = false) : HeaderTile(ui, actions) {
   private var entity: Entity? = null
   override val current get() = entity
@@ -269,7 +248,6 @@ class VacuumTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
     addView(routines, ui.frame(ui.match(), ui.match()))
     addView(squares.view, ui.frame(ui.match(), ui.match()))
   }
-  // The second row on a tall card: the kind the first doesn't show.
   private val lowRoutines = ui.row(8f)
   private val lowSquares = Squares(ui, actions, ::press)
   private val low = ui.layer().apply {
@@ -306,10 +284,8 @@ class VacuumTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
     entity?.let { bind(it, System.currentTimeMillis()) }
   }
 
-  /** Room under the header for two rows of controls, 8 px apart. */
   private fun tall() = height >= view.paddingTop + side + ui.px(ControlRow.GAP) - ui.dp(ControlRow.INSET) + ui.touch(48f) * 2 + ui.px(8) + view.paddingBottom
 
-  /** Each routine's name beside its icon when both fit across the card, else just the icons. */
   private fun compact(row: LinearLayout) {
     val buttons = (0 until row.childCount).map { row.getChildAt(it) as LinearLayout }
     val labels = buttons.map { it.getChildAt(it.childCount - 1) as TextView }
@@ -348,7 +324,6 @@ class VacuumTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
     status(if (width > 0) state.firstFitting(words, room) ?: words.last() else words.first())
     state.setTextColor(ui.tokens[if (needs) "warning" else "muted"])
     val offer = !Vacuums.working(phase) && !Vacuums.stopped(phase) && entity.routines.isNotEmpty()
-    // A tall card with no routines to offer shows its standard buttons rather than Start and Dock.
     val upperSquares = controls || (tall() && !offer)
     squares.view.shown(upperSquares)
     routines.shown(!upperSquares && offer)
@@ -393,11 +368,6 @@ class VacuumTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
   }
 }
 
-/**
- * A vacuum's screen, as the web frame's: the rooms Home Assistant maps for it to pick on the left,
- * else the robot; beside them the robot at work and its status, its routines, suction and choices,
- * and Clean, Pause or Resume, and Dock. Upkeep in its header opens its parts and history.
- */
 class VacuumDetail(
   private val ui: Ui,
   private val store: Store,
@@ -407,11 +377,9 @@ class VacuumDetail(
 ) : TabView {
   override val view: LinearLayout = ui.column()
   private val header = DetailHeader(ui, onBack)
-  // Its upkeep and history, from the header.
   private val upkeep = ui.rowButton("Upkeep")
   private val main = ui.column(12f)
   private val roomsTitle = ui.text(18f, "muted", 600).apply { text = "Rooms" }
-  // Draw an area, or back to Pick rooms, beside the heading when the map can take an area.
   private val drawToggle = ui.rowButton("Draw an area")
   private val headingRow = ui.row(12f)
   private val rooms = ui.column(8f)
@@ -445,7 +413,6 @@ class VacuumDetail(
       render(System.currentTimeMillis())
     },
   )
-  // The vacuum and map version last asked for, so a map is fetched once a version.
   private var mapKey: String? = null
   private var routineKeys: List<Routine>? = null
   private val roomButtons = LinkedHashMap<String, TextView>()
@@ -476,7 +443,6 @@ class VacuumDetail(
     settings.addView(now, ui.linear(ui.match(), ui.wrap()))
     settings.addView(suction.view, ui.linear(ui.match(), ui.wrap()))
     settings.addView(choices, ui.linear(ui.match(), ui.wrap()))
-    // A vacuum with many settings scrolls them; Clean and Dock stay put under them.
     val scroll = android.widget.ScrollView(ui.context).apply {
       isVerticalScrollBarEnabled = false
       addView(settings, android.widget.FrameLayout.LayoutParams(ui.match(), ui.wrap()))
@@ -516,7 +482,6 @@ class VacuumDetail(
     this.id = id
   }
 
-  // Its map from Visor once a version, drawn when it comes; until then, or without one, the buttons.
   private fun followMap(entity: Entity) {
     val key = entity.mapVersion?.let { "${entity.id}\n$it" } ?: return
     if (key == mapKey) return
@@ -535,7 +500,6 @@ class VacuumDetail(
     actions.home(HomeCall(entity.id, service, mode = mode, areas = areas, zone = zone), entity.name, optimistic, optimistic?.let { entity.state })
   }
 
-  /** Drawing an area, while the map can take one. */
   private fun drawn() = drawing && mapView.map?.zones == true
 
   private fun pick(next: List<String>) {
@@ -564,7 +528,6 @@ class VacuumDetail(
     if (entity == null) return
     val state = actions.pending.state(entity.id, entity.state, now)
     val phase = Vacuums.phase(state)
-    // Rooms Home Assistant stopped mapping drop out of what's picked.
     chosen = chosen.filter { id -> entity.rooms.any { it.id == id } }
     val hasRooms = entity.rooms.isNotEmpty()
     followMap(entity)
@@ -686,7 +649,6 @@ class VacuumDetail(
   }
 
   private companion object {
-    /** The side panel's width, as the web frame's. */
     const val SIDE = 512f
   }
 }

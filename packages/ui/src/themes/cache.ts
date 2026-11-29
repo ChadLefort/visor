@@ -1,16 +1,11 @@
 import { hasFields, persistedStore, storedStateScript } from '../state/persisted';
 
-/** The theme last drawn on this device: its CSS, and the syntax theme and scheme for code. */
 type CachedTheme = { css?: string; syntax?: string; scheme?: string };
 
 const isText = (value: unknown) => typeof value === 'string';
 
 const THEME_CACHE = 'visor:themes:cache';
 
-/**
- * The theme last drawn on this device, so the next page load paints in it, code included, before
- * the dashboard says which theme is chosen. The head script reads it before any module loads.
- */
 export const themeCache = persistedStore<CachedTheme>({
   key: THEME_CACHE,
   defaults: {},
@@ -24,11 +19,7 @@ declare global {
   }
 }
 
-/**
- * Runs in the page's head before it paints: the cached theme as an adopted stylesheet, which React
- * never sees, so hydration finds the page as the server sent it. The router runs head scripts again
- * on some navigations, so a page that already has its theme sheet keeps it.
- */
+// Pre-paint head script: adoptedStyleSheets avoids React hydration mismatches; guard against router re-runs.
 export const themeScript = `try {
   const cached = ${storedStateScript(THEME_CACHE)};
   if (!window.__visorThemeSheet && cached && typeof cached.css === 'string') {

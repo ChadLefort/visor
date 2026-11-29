@@ -2,7 +2,6 @@ import * as z from 'zod/mini';
 
 export const JsonObjectSchema = z.record(z.string(), z.unknown());
 
-/** `schema`, with any problem inside it reading as `error`, for a field that has one message. */
 export const withError = <S extends z.core.$ZodType>(schema: S, error: string) =>
   z.pipe(z.unknown().check(z.refine((value) => z.validate(schema, value), { error })), schema);
 
@@ -23,8 +22,6 @@ export const webUrl = (value: string) => {
     : undefined;
 };
 
-/** Whether `value` is exactly a web origin, like `https://example.com`, with no path. */
 export const isWebOrigin = (value: string) => webUrl(value)?.origin === value;
 
-/** An http or https URL without credentials. */
 export const WebUrlSchema = z.string().check(z.refine((value) => webUrl(value) !== undefined));

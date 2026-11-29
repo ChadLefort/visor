@@ -21,13 +21,10 @@ const regex = z.string().refine((value) => {
 
     return true;
   } catch {
-    // Invalid patterns are reported by the configuration schema.
-
     return false;
   }
 }, 'Invalid regular expression');
 
-/** The settings every visor has, around each one's own defaults. */
 export const sharedConfigShape = (defaults: {
   environments: string[];
   process_matchers: string[];
@@ -38,13 +35,11 @@ export const sharedConfigShape = (defaults: {
   ai_usage: aiUsageSchema.default(AI_USAGE_DEFAULTS),
 });
 
-// Without a file the build's config is its defaults, which become the first file.
 const ensureConfigFile = (cli: string, defaults: () => unknown) => {
   if (!existsSync(configPath(cli)))
     writeState(cli, FILE, `${JSON.stringify(defaults(), null, 2)}\n`);
 };
 
-/** Reads `~/.config/<cli>/config.json`, or the defaults without one. A broken file stops the CLI with the reason. */
 export const loadConfigFile = <Schema extends z.ZodType>(
   cli: string,
   schema: Schema,

@@ -20,13 +20,11 @@ test.skip(!VISUAL, OUTSIDE_CONTAINER);
 const openLoginChat = async (page: Page) => {
   await visit(page, await chatPath(page.request, LOGIN_CHAT));
   await expect(messages(page).getByRole('table')).toBeVisible();
-  // Its pull request's checks, which the demo's CI failed.
   await expect(page.getByRole('button', { name: 'Failed Checks' })).toBeVisible();
 };
 
 const messages = (page: Page) => page.getByRole('region', { name: 'Conversation messages' });
 
-/** A ticket's conversation, once its stage and its first message are in. */
 const openTicket = async (page: Page, key: string, stage: RegExp) => {
   await visit(page, `/development/${key}`);
   await expect(
@@ -44,21 +42,17 @@ inEachTheme((shot) => {
     await capture(page, shot('chat.png'));
   });
 
-  // The header's "+ Link", the chat's only one, open on the open todos, events, the board's tickets
-  // and open pull requests.
   test("a chat's link picker", async ({ page }) => {
     await openLoginChat(page);
     await openLinkPicker(page);
     await capturePart(linkPicker(page), shot('chat-link-picker.png'));
 
-    // Scrolled to its end, the tickets and pull requests.
     await linkPicker(page)
       .getByRole('menu')
       .evaluate((menu) => menu.scrollTo({ top: menu.scrollHeight }));
     await expect(linkPicker(page).getByRole('menuitemcheckbox').last()).toBeInViewport();
     await capturePart(linkPicker(page), shot('chat-link-picker-end.png'));
 
-    // Its ticket's key finds that ticket, checked as linked already.
     await page.keyboard.type('TEST-428');
     await expect(
       linkPicker(page).getByRole('menuitemcheckbox', { name: /^TEST-428/ }),
@@ -66,7 +60,6 @@ inEachTheme((shot) => {
     await capturePart(linkPicker(page), shot('chat-link-picker-linked.png'));
   });
 
-  // Mid-workflow with its stage banner, checklist and the run details beside it.
   test('a ticket waiting on approval', async ({ page }) => {
     await openTicket(page, 'TEST-436', /^Branch\s*Needs approval/);
     await expect(page.getByRole('button', { name: 'Start Branch' })).toBeVisible();

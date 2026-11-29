@@ -14,9 +14,7 @@ type CommentEditorProps = {
   initialText: string;
   onChange: (note: string) => void;
   onSave: (note: string) => void;
-  /** Sends it now to the conversation with this key. */
   onSend: (note: string, key: string) => void;
-  /** Starts a side chat with it instead, in this folder. */
   onStartChat: (note: string) => void;
   onCancel: () => void;
 };
@@ -24,7 +22,6 @@ type CommentEditorProps = {
 type CommentCardProps = {
   label: string;
   text: string;
-  /** Beside the label, for a comment that's past being a draft. */
   status?: string;
   onEdit?: () => void;
   onDelete: () => void;
@@ -38,46 +35,33 @@ type DiffModalProps = {
   onOpenChange: (isOpen: boolean) => void;
 };
 
-/** One message under a comment, in the order they were said. */
 export type ThreadReply = { id: string; by: 'agent' | 'owner'; text: string; at: string };
 
-/** What's become of a comment since: whether it's been dealt with, and what's been said. */
 export type CommentThread = { resolved?: ResolvedComment; replies: ThreadReply[] };
 
 export type SentCard = { comment: SentComment; thread: CommentThread };
 
 export type AgentCard = { comment: AgentComment; conversation: Ticket; thread: CommentThread };
 
-/**
- * Comments the app the editor is hosted in draws and writes itself, like the iPhone app's sheets. The
- * editor then marks the lines threads are on, and hands writing and reading them to the app.
- */
 export type NativeComments = {
   compose: (draft: CommentDraft) => void;
   open: (ids: readonly string[]) => void;
   show: (folder: string, path: string, cards: { sent: SentCard[]; agent: AgentCard[] }) => void;
 };
 
-/** An open file, with its folder's name when another open file shares its own. */
 export type NativeTab = { path: string; name: string; folder?: string | undefined };
 
-/** What the app's list of open files does to them. */
 export type TabActions = {
   open: (path: string) => void;
-  /** Asks first about unsaved changes, as a tab's own close does. */
   close: (path: string) => void;
-  /** Closes the saved ones; one with unsaved changes stays. */
   closeOthers: (path: string) => void;
 };
 
 export type NativeTabs = {
-  /** The folder's open files in order and the one showing, each time they change. */
   show: (folder: string, tabs: NativeTab[], active: string | undefined) => void;
-  /** What the app's picks do while the tabs are up. What it returns lets go of them. */
   handle: (actions: TabActions) => () => void;
 };
 
-/** What a hosting app shows in place of the comment cards, the comment box and the tab row. */
 export type EditorSurface = { comments: NativeComments; tabs: NativeTabs };
 
 type GitPanelProps = {
@@ -94,7 +78,7 @@ type GitFilesProps = GitViewProps & {
   onBack: () => void;
 };
 
-/** Git beside the code: its panel, and the views its tabs show, by paths that start with a slash. */
+/** Git views use paths starting with `/`. */
 export type EditorGit = {
   Panel: ComponentType<GitPanelProps>;
   View: ComponentType<GitViewProps>;
@@ -114,10 +98,6 @@ type TerminalPaneProps = {
 
 export type OpenInPiProps = EditorSelection & { compact?: boolean; isDisabled?: boolean };
 
-/**
- * What the editor needs from whatever it's embedded in: conversations to ask, how a comment is
- * written, a diff, Markdown and a way to get to the Code view. `DiffModal` may be lazy.
- */
 export type EditorHost = {
   navigation: EditorNavigation;
   agent: (client: QueryClient, folder: string) => SessionAgent;
@@ -127,19 +107,15 @@ export type EditorHost = {
     SentCard & { folder: string; onDismiss: () => void; onDone?: () => void }
   >;
   AgentCommentCard: ComponentType<AgentCard & { folder: string; onDone?: () => void }>;
-  /** Hands down the comments in a folder that have gone to a conversation or come from one. */
   FolderComments: ComponentType<{
     folder: string;
     children: (comments: { sent: SentCard[]; agent: AgentCard[] }) => ReactNode;
   }>;
-  /** Hears what changes on disk in a folder, until what it returns is called. */
   watchFolderChanges: (folder: string, listener: (changes: CodeChanges) => void) => () => void;
-  /** A shell in the place of a second editor. May be lazy. */
   TerminalPane: ComponentType<TerminalPaneProps>;
   DiffModal: ComponentType<DiffModalProps>;
   MarkdownPreview: ComponentType<{ text: string }>;
   OpenInPi: ComponentType<OpenInPiProps>;
-  /** Reopens the folder's side chats beside the code, and shows nothing while it has none. */
   SideChats: ComponentType<{ folder: string }>;
   git?: EditorGit;
   surface?: EditorSurface;

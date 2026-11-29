@@ -75,7 +75,6 @@ const AllButtons: FC<BarProps> = ({ session, status: { gone, review } }) => {
   );
 };
 
-/** What's changed on disk and what to do about all of it, at the top of the file. */
 export const FileReviewBar: FC<BarProps> = ({ session, status }) => {
   const { review, gone } = status;
 
@@ -149,7 +148,6 @@ const Region: FC<RegionProps> = ({ session, review, region: { id, old }, gone })
   );
 };
 
-/** Each change's old text and buttons, drawn among the file's lines. */
 export const FileReviewRegions: FC<BarProps> = ({ session, status: { review, gone } }) =>
   review?.regions.map((region) =>
     createPortal(

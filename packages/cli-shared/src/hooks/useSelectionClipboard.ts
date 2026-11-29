@@ -14,8 +14,6 @@ const copyToMacClipboard = (text: string): boolean => {
 
     return true;
   } catch {
-    // The caller reports an unavailable clipboard without echoing copied text.
-
     return false;
   }
 };

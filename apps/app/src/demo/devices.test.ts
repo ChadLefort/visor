@@ -4,7 +4,6 @@ import { avccChunk, createFramer } from '~/web/devices/stream';
 
 import { createDemoDevices } from './devices';
 
-// The first chunk of a still stream holds every record the screen needs.
 const firstChunk = async (body: ReadableStream<Uint8Array>) => {
   const reader = body.getReader();
   const { value } = await reader.read();

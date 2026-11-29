@@ -1,18 +1,14 @@
 import Foundation
 
-/// A web page another app shared, with the title it gave.
 public struct SharedLink: Sendable, Hashable {
   public let url: URL
   public let title: String?
 
-  /// The title, or the address without its scheme when there's none.
   public var label: String {
     title ?? (url.host().map { $0 + url.path() } ?? url.absoluteString)
   }
 }
 
-/// The links and text another app shared into Visor, and the chat or todo they start. Pictures and
-/// files travel beside them, as `POST /api/chats` takes pictures and `/api/uploads` files.
 public struct SharedContent: Sendable, Hashable {
   public private(set) var links: [SharedLink] = []
   public private(set) var texts: [String] = []
@@ -21,7 +17,6 @@ public struct SharedContent: Sendable, Hashable {
 
   public var isEmpty: Bool { links.isEmpty && texts.isEmpty }
 
-  /// Adds a web page once, however many ways the sharing app offered it.
   public mutating func add(link url: URL, title: String? = nil) {
     guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
       add(text: url.absoluteString)
@@ -41,7 +36,6 @@ public struct SharedContent: Sendable, Hashable {
     links.append(SharedLink(url: url, title: named))
   }
 
-  /// Adds text, or a link when the text is only a web address, as some apps share a page.
   public mutating func add(text: String) {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -50,8 +44,6 @@ public struct SharedContent: Sendable, Hashable {
     if WebLink.valid(trimmed), let url = URL(string: trimmed) { add(link: url) } else { texts.append(trimmed) }
   }
 
-  /// The chat's first message: what to do, then each page, the text and the uploaded files, which
-  /// Visor reads as `withFiles` lists them.
   public func message(task: String, files: [UploadedFile] = []) -> String {
     let pages = links.map { link in link.title.map { "\($0)\n\(link.url.absoluteString)" } ?? link.url.absoluteString }
     let parts = [task.trimmingCharacters(in: .whitespacesAndNewlines)] + pages + texts
@@ -59,8 +51,6 @@ public struct SharedContent: Sendable, Hashable {
     return UploadedFile.withFiles(parts.filter { !$0.isEmpty }.joined(separator: "\n\n"), files)
   }
 
-  /// The first page that's a Jira issue or a GitHub pull request, which the chat links as the web's
-  /// composer does.
   public var chatLinks: NewChatLinks? {
     for link in links {
       let parts = link.url.pathComponents
@@ -78,8 +68,6 @@ public struct SharedContent: Sendable, Hashable {
     return nil
   }
 
-  /// A todo for what was shared, as `POST /api/todos` takes one: titled by what to do, or else the
-  /// first page or line of text, with the pages as its links. Nil when there's nothing to title it.
   public func todo(task: String, project: String? = nil) -> SharedTodo? {
     let typed = task.trimmingCharacters(in: .whitespacesAndNewlines)
     let firstLine = texts.first?.split(separator: "\n", omittingEmptySubsequences: true).first.map(String.init)
@@ -97,7 +85,6 @@ public struct SharedContent: Sendable, Hashable {
   }
 }
 
-/// A todo to add, as `TodoInputSchema` takes one.
 public struct SharedTodo: Encodable, Sendable, Hashable {
   public let title: String
   public let notes: String

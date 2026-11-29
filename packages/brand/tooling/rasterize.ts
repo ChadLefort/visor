@@ -2,7 +2,6 @@ import { join } from 'node:path';
 
 import { chromium } from 'playwright';
 
-/** A page to photograph: its HTML, the files it loads by URL, and the picture to take. */
 export type Shot = {
   html: string;
   /** Repository paths by the relative URL the page loads them from. */

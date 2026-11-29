@@ -11,10 +11,8 @@ import * as z from 'zod/mini';
 
 import type { DesktopInstance } from './interactions';
 
-/** What a menu item asks the page to do: open a page, or run one of its registered commands. */
 export type DesktopMenuAction = { go: string } | { command: string };
 
-/** What the native host does itself rather than hand to the page. */
 export const HOST_ACTIONS = {
   quit: 'visor-quit',
   close: 'visor-close',
@@ -32,7 +30,6 @@ type MenuItem =
 
 const MENU_ACTIONS = keyActions().filter((action) => definition(action).group === 'mac');
 
-// An empty key turns a shortcut off; any other has to be one the item can take.
 const usableKeys = (keys: Partial<Record<KeyAction, string>>) =>
   MENU_ACTIONS.every((action) => {
     const key = keys[action];
@@ -46,10 +43,8 @@ export const MenuKeysSchema = z
 
 export type MenuKeys = z.infer<typeof MenuKeysSchema>;
 
-/** The views the page offers now; the Go menu leaves out the rest. */
 export const MenuViewsSchema = z.array(ViewIdSchema).check(z.maxLength(VIEWS.length));
 
-// The owner's key for an item, or its default until the page has said.
 const accelerator = (keys: MenuKeys, action: KeyAction) => {
   const key = keys[action] ?? definition(action).keys[0];
   const native = key ? menuAccelerator(key) : undefined;
@@ -79,7 +74,6 @@ const pageItems = (keys: MenuKeys, views: readonly ViewId[]): MenuItem[] => {
   }));
 };
 
-// This Mac first, then the other instances, as the sidebar's switcher lists them.
 const instanceItems = (instances: readonly DesktopInstance[]): MenuItem[] =>
   instances.length > 1
     ? [
@@ -185,7 +179,6 @@ export const desktopMenu = (
   WINDOW_MENU,
 ];
 
-/** The page's part of a clicked item, or nothing for the ones the host handles itself. */
 export const menuAction = (action: unknown): DesktopMenuAction | undefined => {
   if (typeof action !== 'string') return undefined;
 

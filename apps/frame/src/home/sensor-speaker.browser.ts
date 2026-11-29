@@ -10,7 +10,6 @@ const NOW = Date.parse('2026-11-11T15:00:00Z');
 
 test.use({ ...FRAME_SCREEN, now: NOW });
 
-// A second speaker that groups, so Play on has somewhere to go.
 const OFFICE: FrameEntity = {
   id: 'media.office',
   kind: 'media',
@@ -73,7 +72,6 @@ test("a sensor's arrow opens its reading with today's low, high and average, and
   await expect(page.locator('.sensor-stat-note').last()).toHaveText('24 hours');
   await expect(page.locator('.sensor-chart .sensor-line')).toHaveCount(1);
   await expect(page.locator('.sensor-mark').last()).toHaveText('Now');
-  // The room's humidity and the thermostat sit under the graph.
   await expect(page.locator('.sensor-related')).toContainText('Humidity 61.8%');
 
   const asked = page.waitForRequest('**/api/frame/home/history/sensor.living_temperature/7');
@@ -87,14 +85,12 @@ test("a sensor's arrow opens its reading with today's low, high and average, and
   await expect(page.locator('.sensor-stat-note').last()).toHaveText('7 days');
   await expect(page.locator('.sensor-mark')).toHaveCount(8);
 
-  // A failed read says so in place, and Try again reads it again.
   frame.failNext('/home/history/sensor.living_temperature/30');
   await page.getByRole('button', { name: '30 days' }).tap();
   await expect(page.locator('.sensor-chart')).toContainText("Couldn't load 30 days.");
   await page.getByRole('button', { name: 'Try again' }).tap();
   await expect(page.locator('.sensor-chart .sensor-line')).toHaveCount(1);
 
-  // A room reading opens its own screen.
   await page.getByRole('button', { name: 'Humidity 61.8%' }).tap();
   await expect(page.getByRole('heading', { name: 'Humidity' })).toBeVisible();
   await expect(page.getByRole('button', { name: '24 h' })).toHaveAttribute('aria-pressed', 'true');
@@ -126,7 +122,6 @@ test("a speaker's arrow opens its track, transport, volume, speakers and what's 
   await page.getByRole('button', { name: 'Pause' }).tap();
   await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
 
-  // A tap three quarters along the volume sets it there.
   const volume = page.locator('.media-volume .light-track');
   const box = await volume.boundingBox();
 
@@ -158,7 +153,6 @@ test('a speaker that only plays and pauses shows just its track and transport', 
   await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Shuffle' })).toHaveCount(0);
   await expect(page.locator('.media-volume, .media-progress')).toHaveCount(0);
-  // Its group has the kitchen speaker in it, which it can join.
   await expect(page.getByRole('button', { name: 'Kitchen speaker' })).toHaveAttribute(
     'aria-pressed',
     'false',

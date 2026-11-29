@@ -13,7 +13,6 @@ const LABELS = {
 
 export type VimModeName = keyof typeof LABELS;
 
-/** The current Vim mode, styled like the composer's. */
 export const VimMode: FC<{ mode?: VimModeName }> = ({ mode }) =>
   mode && (
     <span className="vim-mode" data-mode={mode}>

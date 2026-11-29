@@ -12,8 +12,6 @@ const scriptsIn = async (folder: string) =>
     ManifestSchema.parse(await Bun.file(join(root, folder, 'package.json')).json()).scripts ?? {},
   );
 
-// What a reader is told to run, in the contributor docs, the agents' notes, the READMEs and the
-// published docs.
 const PAGES = [
   'AGENTS.md',
   'README.md',
@@ -30,7 +28,6 @@ const pages = (
   .flat()
   .sort();
 
-// `bun run name`, or `bun run --cwd folder name`, up to the name's last word character.
 const COMMAND = /bun run (?:--cwd (\S+) )?([a-z][\w:-]*\w)/g;
 
 test('finds the pages it checks', () => {
@@ -38,7 +35,6 @@ test('finds the pages it checks', () => {
   expect(pages.some((page) => page.startsWith('apps/site/src/content/'))).toBe(true);
 });
 
-// A command that no longer exists is the first thing a stranger following the docs runs into.
 test('every bun run command the docs name is a script', async () => {
   const missing: string[] = [];
 

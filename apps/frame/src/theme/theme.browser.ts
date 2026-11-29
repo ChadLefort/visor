@@ -40,7 +40,6 @@ for (const id of ['github-light', 'dracula'] as const)
     const title = page.locator('.need-title').first();
     const primary = page.getByRole('button', { name: 'Start Publish' });
 
-    // One Dark first, from the built-in defaults.
     await expect.poll(() => style(active, 'backgroundColor')).toBe(rgb('#1b1f24'));
 
     const theme = fixtureTheme(id);
@@ -52,7 +51,6 @@ for (const id of ['github-light', 'dracula'] as const)
     expect(await style(title, 'color')).toBe(rgb(theme.tokens.text ?? ''));
     expect(await style(primary, 'backgroundColor')).toBe(rgb(theme.tokens.accent ?? ''));
 
-    // Text still reads on its ground.
     expect(
       contrast(await style(title, 'color'), await style(card, 'backgroundColor')),
     ).toBeGreaterThanOrEqual(4.5);
@@ -60,14 +58,12 @@ for (const id of ['github-light', 'dracula'] as const)
       contrast(await style(primary, 'color'), await style(primary, 'backgroundColor')),
     ).toBeGreaterThanOrEqual(3);
 
-    // The idle widgets sit on the theme's ground over the photo.
     await page.getByRole('button', { name: 'Back to photos' }).tap();
 
     const clock = page.locator('.clock-card');
 
     expect(await style(clock, 'color')).toBe(rgb(theme.tokens.text ?? ''));
 
-    // Its ground is the theme's, at the owner's panel opacity (74% by default).
     const ground = await clock.evaluate((element) => {
       const before = getComputedStyle(element, '::before');
 
@@ -85,7 +81,6 @@ test('keeps the night clock near black in a light theme, with text that reads', 
   await openFrame();
   frame.push('theme', fixtureTheme('github-light'));
 
-  // Night from an hour ago to an hour from now, in the page's time zone (UTC in tests).
   const hour = new Date().getUTCHours();
   const at = (shift: number) => `${String((hour + shift + 24) % 24).padStart(2, '0')}:00`;
 

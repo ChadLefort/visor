@@ -31,7 +31,6 @@ it('promotes the next ticket when the primary comes off, and drops the list once
 it("reads an older instance's ticket change as one to the primary alone", () => {
   const linked = { linkedTicket: ONE, linkedTickets: [TWO, THREE] };
 
-  // Setting the primary replaces it, and a ticket linked beside it moves up rather than twice.
   expect(relinkedTickets(linked, { linkedTicket: THREE })).toEqual({
     linkedTicket: THREE,
     linkedTickets: [TWO],

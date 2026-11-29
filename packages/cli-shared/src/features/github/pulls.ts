@@ -3,7 +3,6 @@ import type { GithubPulls } from '@visor/shared/github';
 
 import { fetchMyPRs, fetchReviewRequests } from './api';
 
-/** The owner's open pull requests and review requests in one repository. */
 export const fetchNeedsYouPulls = async (repository: string): Promise<Result<GithubPulls>> => {
   const [authored, reviewing] = await Promise.all([
     fetchMyPRs(repository),

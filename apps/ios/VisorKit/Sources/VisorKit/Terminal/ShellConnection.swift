@@ -1,7 +1,5 @@
 import Foundation
 
-/// A login shell Visor runs on its own machine, in a conversation's folder or the home folder,
-/// through the routes the web app's terminal panel uses: `/api/terminals/:id`.
 public struct ShellConnection: TerminalTransport {
   public let client: VisorClient
   /// A conversation's key, or `home`.
@@ -18,7 +16,6 @@ public struct ShellConnection: TerminalTransport {
     "/api/terminals/\(VisorClient.escape(id))/\(action)"
   }
 
-  /// Starts the shell, or finds the one already running, then reads it from its recent output on.
   public func connect(_ size: TerminalSize) async throws -> AsyncThrowingStream<TerminalOutput, any Error> {
     nonisolated struct Opened: Decodable { let folder: String }
 
@@ -27,8 +24,6 @@ public struct ShellConnection: TerminalTransport {
     return client.terminalOutput(path("events"), first: .opened(folder: folder), read: Self.output(from:opening:))
   }
 
-  /// Reads one event of the stream: `data` carries the text as a JSON string, and a connection's
-  /// first is the shell's recent output again.
   static func output(from event: ServerSentEvent, opening: Bool) -> TerminalOutput? {
     switch event.kind {
     case .data:

@@ -12,12 +12,10 @@ import { useHomeCall } from './useHomeCall';
 
 import './devices.css';
 
-// The side's width beside the fan, for laying out its choices.
 const SIDE_WIDTH = 808;
 
 const DIRECTIONS = { forward: 'Forward, summer', reverse: 'Reverse, winter' } as const;
 
-/** Off, then each speed, the one it runs at marked. */
 const Speeds = ({
   entity,
   at,
@@ -54,7 +52,6 @@ const Speeds = ({
   );
 };
 
-/** Beside the fan: its swing, which way it turns and its presets, each when it reports them. */
 const FanSettings = ({
   entity,
   send,
@@ -108,10 +105,6 @@ const FanSettings = ({
   );
 };
 
-/**
- * A fan: on and off, and only what it reports beside that: its speeds, its swing, which way it
- * turns and its presets. A plain fan is just its switch.
- */
 export const FanDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: () => void }) => {
   const { state, send, toggle } = useHomeCall(entity);
   const speed = useHeld(entity.percentage);

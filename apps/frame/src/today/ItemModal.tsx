@@ -25,7 +25,6 @@ const useLast = <T,>(item: T | undefined) => {
   return item ?? last;
 };
 
-/** One line of the card: what it is, 96 px wide, and its value; left out when there's no value. */
 export const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="modal-fact">
     <span className="modal-label">{label}</span>
@@ -33,7 +32,6 @@ export const Fact = ({ label, children }: { label: string; children: ReactNode }
   </div>
 );
 
-/** Notes as plain text that scrolls in place, so the card never outgrows the screen. */
 const Notes = ({ notes }: { notes: string | undefined }) =>
   notes ? (
     <div className="modal-fact is-notes">
@@ -44,14 +42,12 @@ const Notes = ({ notes }: { notes: string | undefined }) =>
 
 type CardProps = {
   icon: ReactNode;
-  /** The icon box's color, as a card's header tints it by kind; neutral when left out. */
   tone?: 'accent' | 'warning';
   title: string;
   when: string;
   pill?: { text: string; tone: 'accent' | 'warning' | 'neutral' };
   children: ReactNode;
   footer?: ReactNode;
-  /** In the middle of the screen and as tall as it holds, rather than near the top. */
   centered?: boolean;
   onClose: () => void;
 };
@@ -60,10 +56,6 @@ const CENTERED = { alignItems: 'center', paddingTop: 0 } as const;
 
 const UNCAPPED = { maxHeight: 'none' } as const;
 
-/**
- * A modal card over the tab, which stays in view behind its tint: a tap outside or Close closes
- * it, as going idle does. It takes the focus while open and gives it back to what opened it.
- */
 export const ModalCard = ({
   icon,
   tone,
@@ -104,7 +96,6 @@ export const ModalCard = ({
         onClose();
       }}
     >
-      {/* A tap anywhere outside the card closes it; the card's own Close is the one to reach. */}
       <button
         type="button"
         className="modal-outside"
@@ -149,7 +140,6 @@ const ICON_SIZE = 26;
 
 const iconOf = (name: IconName) => <Icon name={name} size={ICON_SIZE} />;
 
-/** "In 11 h 32 m", "Now" or "Ended", beside the event's time. */
 const eventPill = (event: FrameEvent, minute: number): CardProps['pill'] => {
   const start = Date.parse(event.start);
   const end = event.end ? Date.parse(event.end) : undefined;
@@ -202,10 +192,6 @@ const LINK_GLYPHS = {
   chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
 };
 
-/**
- * A todo's links: a chat the frame can show opens its conversation; the rest, web pages by their
- * sites and chats it can't show, are named only, since the frame has no browser.
- */
 const Links = ({
   links,
   onChat,
@@ -260,7 +246,6 @@ const TodoModal = ({
   const minute = useMinute();
   const found = useFrame('today')?.todos.find((item) => item.id === id);
   const todo = useLast(found);
-  // What the owner set here, ahead of Visor; a ticked todo leaves Today's list, so it stays.
   const [marked, setMarked] = useState<boolean>();
   const [busy, setBusy] = useState(false);
 
@@ -321,7 +306,6 @@ const TodoModal = ({
   );
 };
 
-// The address under the code: three lines at most.
 const ADDRESS: CSSProperties = {
   display: '-webkit-box',
   overflow: 'hidden',
@@ -341,15 +325,8 @@ const LINK_BODY: CSSProperties = {
   gap: 'calc(14px * var(--scale))',
 };
 
-/** Words longer than this end in an ellipsis, so the code keeps its room. */
 const TITLE_MAX = 90;
 
-/**
- * A link tapped in a chat, as a modal in the middle of the screen: the link's words, a QR code of
- * its address for a phone to open, since the frame has no browser and a tap must never leave the
- * page, and the address under it. A tap outside or Close closes it. An address too long for a code
- * shows on its own.
- */
 export const LinkCard = ({
   href,
   words,
@@ -358,7 +335,6 @@ export const LinkCard = ({
 }: {
   href: string;
   words: string;
-  /** The address's code, or none when it's too long for one. */
   code: QrCode | undefined;
   onClose: () => void;
 }) => {
@@ -385,7 +361,6 @@ export const LinkCard = ({
   );
 };
 
-/** An event's or a todo's card over the tab it was opened from. */
 export const ItemModal = ({
   detail,
   onClose,
@@ -393,7 +368,6 @@ export const ItemModal = ({
 }: {
   detail: { kind: 'event' | 'todo'; id: string };
   onClose: () => void;
-  /** Opens a chat's conversation in place of the card, from a todo's links. */
   onChat: (key: string) => void;
 }) =>
   detail.kind === 'event' ? (

@@ -28,8 +28,6 @@ const otherFile = (split: CodeSplit | undefined, first: string | undefined) => {
   return split.focus === 'second' ? first : split.file;
 };
 
-// Closing, losing or renaming a tab moves any pane showing it, as Snacks' bufdelete does. Closing
-// the one in the focused pane already says where to go next.
 const followTabs = (
   { folder, first, showFirst }: CodePanesOptions & { folder: string },
   split: CodeSplit,
@@ -149,10 +147,6 @@ const useTerminalPort = (options: CodePanesOptions, actions: PaneActions) => {
   }, [terminal]);
 };
 
-/**
- * The Code view's two panes. The first's file is the address's and the second's is kept with the
- * split. Tabs are one list for the project, as LazyVim's bufferline is, and belong to the focused pane.
- */
 export const useCodePanes = (options: CodePanesOptions) => {
   const { folder, first, terminal, isMobile } = options;
   const stored = useCodeSplit(folder);

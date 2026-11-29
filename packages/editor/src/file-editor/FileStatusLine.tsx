@@ -34,7 +34,6 @@ const FileConflict: FC<FileConflictProps> = ({ overwrite, reload, compare }) => 
   </span>
 );
 
-// A narrow pane leaves out how long the file is, which matters least.
 const StatusPosition: FC<{ status: FileEditorStatus }> = ({ status }) => {
   const { saving, message, selected, total, line, column } = status;
 
@@ -120,7 +119,6 @@ const SaveStatus: FC<SaveStatusProps> = ({
   undoFiles,
 }) => {
   const autosave = useAutosaveMode();
-  // Saving by itself, there's nothing to do about edits unless a save has gone wrong.
   const quiet = autosave === 'delay' && !readOnly && !status.error && !status.changedOnDisk;
 
   return (

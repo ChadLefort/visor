@@ -173,7 +173,6 @@ const renderCard = (node: AdfNode) => {
   return /^https?:\/\/[^\s<>]+$/i.test(url) ? `<${url}>` : escape(url);
 };
 
-// An image on its own line, as Jira lays one out.
 const renderImage = (node: AdfNode, options: AdfMarkdownOptions) => {
   const image = blockImage(node, options.media);
   const alt = image?.attrs.alt;
@@ -219,7 +218,6 @@ const headingLevel = (node: AdfNode) =>
 
 const LISTS = new Set(['bulletList', 'orderedList']);
 
-// A list right under an item's text stays tight against it, as people write nested lists.
 const renderItem = (node: AdfNode, options: AdfMarkdownOptions) =>
   (node.content ?? [])
     .map((child) => ({ list: LISTS.has(child.type), text: renderNode(child, options).trim() }))

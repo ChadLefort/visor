@@ -9,7 +9,6 @@ import { lineChanges } from './text-edits';
 
 type Written = { path: string; text: string };
 
-/** Remembers the revision of each file a change writes, so that undoing it can check nothing moved. */
 export const trackWrites = (files: OtherFiles) => {
   const revisions = new Map<string, string>();
 
@@ -30,7 +29,6 @@ export const trackWrites = (files: OtherFiles) => {
   };
 };
 
-/** Offers Undo for a change that wrote other files, for as long as this file stays as it is now. */
 export const offerFileUndo = (session: FileSession, undo: Omit<FileUndo, 'after'>, after: Text) => {
   if (!undo.others.length) return;
 
@@ -38,10 +36,6 @@ export const offerFileUndo = (session: FileSession, undo: Omit<FileUndo, 'after'
   session.publish({ fileUndo: true });
 };
 
-/**
- * Puts one file back. Its revision is the one this change wrote, so if anything has touched it since
- * the save stops, and unsaved edits there stay the owner's to deal with.
- */
 const restoreFile = async (
   folder: string,
   files: OtherFiles,
@@ -60,7 +54,6 @@ const restoreFile = async (
   }
 };
 
-/** Writes the other files' old text back and undoes this one's part, as one ordinary edit. */
 export const undoFileEdits = async (session: FileSession) => {
   const { view, fileUndo: undo } = session;
 

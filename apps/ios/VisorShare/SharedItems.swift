@@ -4,14 +4,12 @@ import UIKit
 import UniformTypeIdentifiers
 import VisorKit
 
-/// A picture to send with the chat, and a small copy for its chip.
 struct SharedPicture: Identifiable {
   let id = UUID()
   let attachment: ImageAttachment
   let preview: UIImage
 }
 
-/// A file to upload when the chat starts, copied where the extension can read it until then.
 struct SharedFile: Identifiable {
   let id = UUID()
   let name: String
@@ -19,12 +17,10 @@ struct SharedFile: Identifiable {
   let size: Int
 }
 
-/// Everything another app shared, read from its item providers.
 struct SharedItems {
   var content = SharedContent()
   var pictures: [SharedPicture] = []
   var files: [SharedFile] = []
-  /// What couldn't come along, like a file over the server's size limit.
   var skipped: [String] = []
 
   var isEmpty: Bool { content.isEmpty && pictures.isEmpty && files.isEmpty }

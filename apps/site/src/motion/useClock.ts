@@ -21,11 +21,6 @@ export const useReducedMotion = () =>
     () => false,
   );
 
-/**
- * Seconds since `running` last turned on, looping every `loop` seconds. It stops while `running` is
- * off and starts from zero when it comes back on. With reduced motion it holds at `rest`, a moment
- * where the scene reads complete, instead of animating.
- */
 export const useClock = (running: boolean, loop: number, rest: number) => {
   const [time, setTime] = useState(0);
   const still = useReducedMotion();

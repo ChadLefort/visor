@@ -34,12 +34,10 @@ export type FileEditorVim = {
   saveAs: (path: string, options: { stay: boolean; forced: boolean }) => void;
   mode: (mode: VimModeName) => void;
   prompt: (prompt: VimPrompt | undefined) => void;
-  /** Yanked, so also on the clipboard. */
   yank: (text: string) => void;
   /** Picked out with `gs`, which leaves the registers alone. */
   pick: (text: string) => void;
   ask: (question: string, first: number, last: number) => void;
-  /** What `:ask` would go to, shown as it's typed. */
   askTarget: () => string | undefined;
   /** Opens the comment box on these lines, counting from one. */
   comment: (first: number, last: number) => void;
@@ -47,9 +45,7 @@ export type FileEditorVim = {
   say: (text: string) => void;
   /** Vim's own jump, like G or a search, leaving from this line and column, counting from one. */
   jumped: (line: number, column: number) => void;
-  /** Ctrl-O and Ctrl-I, which go between files as well as within this one. */
   walk: (direction: JumpDirection) => void;
-  /** What's half typed, for which-key, or undefined once there's nothing waiting. */
   pending: (keys: PendingKeys | undefined) => void;
   /** Adds a comment that's already written, as `:comment why?` does. */
   note: (note: string, first: number, last: number) => void;
@@ -81,7 +77,6 @@ const paramLines = (cm: CodeMirror, { line, lineEnd }: AskParams) => {
 
 type LineSend = (handler: FileEditorVim, text: string, first: number, last: number) => void;
 
-// With nothing written yet, both open the box to write it in.
 const lineCommand = (send: LineSend) => (cm: CodeMirror, params: AskParams) => {
   const handler = handlers.get(viewOf(cm));
   const [first, last] = paramLines(cm, params);
@@ -107,7 +102,6 @@ const commentOnSelection = (
   return oldAnchor;
 };
 
-// Like `y`, but for the agent alone: it takes any motion or text object, or `gss` for the line.
 const pickForAgent = (cm: CodeMirror, _args: unknown, _ranges: unknown, oldAnchor: Position) => {
   const editor = cm as unknown as VimEditor;
   const view = viewOf(cm);
@@ -125,10 +119,8 @@ const afterKey = (cm: CodeMirror, run: () => void) => {
   if (handlers.has(viewOf(cm))) queueMicrotask(run);
 };
 
-// LazyVim's keys for moving between open files, and Vim's commands for it.
 const runAfterKey = (id: string) => (cm: CodeMirror) => afterKey(cm, () => runCommand(id));
 
-/** `:q`, as Vim has it: it closes this pane, and without another one, this tab. */
 export const quitPane = () => runCommand(CLOSE_PANE) || runCommand(CLOSE_TAB);
 
 const defineBindings = () => {
@@ -174,7 +166,6 @@ const editFile = (cm: CodeMirror, params: { argString?: string }) => {
   });
 };
 
-// `:vs` and `:sp`. With no file the new pane shows this one, with its own cursor, as in Vim.
 const splitFile = (id: string) => (cm: CodeMirror, params: { argString?: string }) => {
   const view = viewOf(cm);
   const path = pathArgument(params);
@@ -186,7 +177,6 @@ const splitFile = (id: string) => (cm: CodeMirror, params: { argString?: string 
   });
 };
 
-// With editing off there's nothing to save, and they're not on offer.
 const savingCommand = (id: string) => (cm: CodeMirror) => {
   const view = viewOf(cm);
 
@@ -226,7 +216,6 @@ const defineJumpKeys = () => {
   };
 };
 
-// The file editor's own keys. Vim's commands are global, so each finds its own editor.
 const defineFileEditorKeys = () => {
   const write = (cm: CodeMirror, params: WriteParams) => {
     const view = viewOf(cm);
@@ -272,7 +261,6 @@ const defineFileEditorKeys = () => {
   defineSurroundKeys((view, text) => handlers.get(view)?.say(text));
 };
 
-/** Back to normal mode from a selection, once a command has used it. */
 export const leaveVisual = (view: EditorView) => {
   const cm = getCM(view);
 
@@ -294,7 +282,6 @@ const pendingState = (operator: unknown, visualMode: unknown): PendingKeys['stat
   return visualMode ? 'visual' : 'normal';
 };
 
-/** Hands this editor's Vim its save and mode reports. Returns what to call when it closes. */
 export const connectVim = (view: EditorView, connected: FileEditorVim) => {
   const cm = getCM(view);
 
@@ -329,7 +316,6 @@ export const connectVim = (view: EditorView, connected: FileEditorVim) => {
     );
   };
 
-  // What's half typed stops being what's next once the keys go somewhere else.
   const onBlur = () => connected.pending(undefined);
 
   const disconnect = connectVimEditor(view, {

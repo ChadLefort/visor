@@ -13,7 +13,6 @@ type Snapshot = { text: string; cursor: number };
 
 type History = { undo: Snapshot[]; redo: Snapshot[] };
 
-/** What a picker does with the keys that move through its results or close it. */
 export type PromptOutcome = Extract<PromptAction, { kind: 'move' | 'close' }>;
 
 /** The native setter and an input event, so React and Autocomplete both see the new text. */
@@ -32,7 +31,6 @@ const NAMED_KEYS = new Set([
   'ArrowRight',
 ]);
 
-/** Vim's name for a key the prompt knows, like <C-r>, or nothing for one it leaves alone. */
 export const promptKeyName = (event: KeyboardEvent<HTMLElement>) => {
   if (event.metaKey || event.altKey) return undefined;
 
@@ -41,7 +39,6 @@ export const promptKeyName = (event: KeyboardEvent<HTMLElement>) => {
   return event.key.length === 1 || NAMED_KEYS.has(event.key) ? event.key : undefined;
 };
 
-// Undo and redo swap the text for the one kept, and leave the cursor where that one had it.
 const travel = (history: History, action: 'undo' | 'redo', now: Snapshot) => {
   const [from, to] =
     action === 'undo' ? [history.undo, history.redo] : [history.redo, history.undo];
@@ -53,10 +50,6 @@ const travel = (history: History, action: 'undo' | 'redo', now: Snapshot) => {
   return snapshot;
 };
 
-/**
- * The one-line Vim of `prompt-keys` on a real input: its mode, the cursor it draws while not
- * typing, and undo. `kind` says whether results sit under it, as a picker's do.
- */
 export const usePromptInput = (kind: PromptKind) => {
   const [mode, setMode] = useState<PromptMode>('insert');
   const [pending, setPending] = useState(false);
@@ -80,7 +73,6 @@ export const usePromptInput = (kind: PromptKind) => {
     show(input, { ...snapshot, mode: 'normal', pending: '' });
   };
 
-  /** One key, claimed through `claim` when it stays here. Moves and closing go to `onOutcome`. */
   const edit = (
     input: HTMLInputElement,
     key: string,
@@ -100,7 +92,6 @@ export const usePromptInput = (kind: PromptKind) => {
     const { state, action } = result;
     const before = { text, cursor };
 
-    // A field that can't change, like one saving, still moves and changes mode.
     const next = input.readOnly ? { ...state, text } : state;
 
     if (next.text !== text || (!typing && next.mode === 'insert')) {
@@ -126,7 +117,6 @@ export const usePromptInput = (kind: PromptKind) => {
     event.preventDefault();
 
     const input = event.currentTarget;
-    // One line, so a pasted line break becomes a space.
     const pasted = event.clipboardData.getData('text/plain').replace(/\r?\n/g, ' ');
 
     if (!pasted || input.readOnly) return;

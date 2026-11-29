@@ -1,4 +1,3 @@
-// Each download Visor publishes, what its code is built from, and so what third-party code it carries.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -17,7 +16,6 @@ import { readLicense } from './licenses';
 import { createInstall, type Platform, reachedPackages, type Shipped } from './packages';
 
 export type Download = {
-  /** Where its notices file is written, from the repository root. */
   file: string;
   title: string;
   /** Where the file travels in the download. */
@@ -59,7 +57,6 @@ const appRoutes = (root: string) =>
     .filter((file) => !/\.(?:test|browser|fixture|stories)\.tsx$/.test(file))
     .sort();
 
-/** Reads what a download's code and copies carry, one entry per package and version. */
 const createReader = (root: string) => {
   const install = createInstall(root);
   const pi = { file: 'Pi-MIT.txt', text: readFileSync(join(root, PI_TEXT), 'utf8').trim() };
@@ -106,7 +103,6 @@ const createReader = (root: string) => {
     }));
   };
 
-  /** Packages a download carries a copy of without importing them, like the icons it draws. */
   const named = (names: string[]) => names.map((name) => install.installed(`node_modules/${name}`));
 
   return { bundled, whole, named, licensed };
@@ -114,7 +110,6 @@ const createReader = (root: string) => {
 
 type Reader = ReturnType<typeof createReader>;
 
-/** The desktop app: the server, client and frame bundles, what it copies whole, its CLI and runtime. */
 const desktop = async (root: string, reader: Reader): Promise<Download> => {
   const platforms = [MAC, LINUX];
 
@@ -134,7 +129,6 @@ const desktop = async (root: string, reader: Reader): Promise<Download> => {
   };
 };
 
-/** Every download, in the order the root notices list them. */
 export const downloads = async (root: string): Promise<Download[]> => {
   const reader = createReader(root);
 

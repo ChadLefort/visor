@@ -154,7 +154,6 @@ export const prepare = async (provider: ManagedProvider, input: ManagedRequest<'
       ? await install(workspace)
       : undefined;
 
-  // Where the branch left the default branch, so callers can diff the ticket's own changes.
   const baseCommit = await git(workspace, [
     'merge-base',
     'HEAD',

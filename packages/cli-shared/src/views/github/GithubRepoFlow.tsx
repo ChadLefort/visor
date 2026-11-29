@@ -90,7 +90,6 @@ const GithubRepoPicker = ({ onBack, initialRestore, children }: GithubRepoFlowPr
   );
 };
 
-/** Lets the user pick a repository, unless the CLI works in a single one. */
 export const GithubRepoFlow = (props: GithubRepoFlowProps) => {
   const fixed = useApp().definition.githubRepo;
 

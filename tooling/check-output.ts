@@ -18,7 +18,6 @@ const NOISE = [
   /WARN Skipped \d+ package\.json entry points? outside project root/,
 ];
 
-/** `output` without colour codes, Bun's echoed commands, Fallow's known warning or extra blank lines. */
 export const readable = (output: string) =>
   Bun.stripANSI(output)
     .split('\n')
@@ -28,7 +27,6 @@ export const readable = (output: string) =>
     .replaceAll(/\n{3,}/g, '\n\n')
     .trim();
 
-/** Runs Fallow from the repository root, passing on what it warns bar the known noise. */
 export const fallow = (args: string[]) => {
   const ran = Bun.spawnSync(['fallow', ...args], { cwd: ROOT });
   const warnings = readable(ran.stderr.toString());

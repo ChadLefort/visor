@@ -8,20 +8,16 @@ export type CodePanesOptions = {
   /** What the address says the first pane shows, and what it shows if it doesn't say. */
   linked: string | undefined;
   first: string | undefined;
-  /** Phones have one pane, and the docked terminal. */
   isMobile: boolean;
   terminal: string | undefined;
-  /** The docked terminal is open on the same shell, and how to close it. */
   docked: boolean;
   closeDocked: () => void;
   showFirst: (file: string | undefined, line?: number) => void;
   focusEditor: (pane: PaneName) => void;
 };
 
-// Each reads the split as it is when the owner acts, and has nothing to do without a folder.
 type Acting = CodePanesOptions & { folder: string; split: CodeSplit | undefined };
 
-/** The second pane is the terminal for as long as that's showing, leaving the first with a file. */
 export const secondHasFocus = (split: CodeSplit | undefined) =>
   split?.focus === 'second' && !split.terminal;
 
@@ -41,7 +37,6 @@ const showFile = ({ folder, split, showFirst }: Acting, file?: string, line?: nu
     return;
   }
 
-  // From the terminal, it's the file beside it that's asked for.
   if (split?.focus === 'second') changeSplit(folder, { ...split, focus: 'first' });
 
   showFirst(file, line);
@@ -73,8 +68,6 @@ const hideTerminal = ({ folder, split, focusEditor }: Acting) => {
   focusEditor('first');
 };
 
-// The terminal stops being the second pane, and otherwise the focused pane goes, leaving the other
-// as the only one, which is always the first.
 const closePane = (acting: Acting) => {
   const { folder, split, showFirst, focusEditor } = acting;
 
@@ -103,7 +96,6 @@ const toggleTerminal = (acting: Acting) => {
 
   if (docked) closeDocked();
 
-  // Below the file by default, as LazyVim's opens.
   changeSplit(folder, { direction: 'below', ...split, terminal: true, focus: 'second' });
 };
 

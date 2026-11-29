@@ -351,7 +351,6 @@ const shotCameras = (now: number): FrameCameras => [
   { id: CAMERA, name: 'Test Chamber 19 Cam', area: 'chamber', motion: at(now, -0.3) },
 ];
 
-// A day of readings, every half hour: warm by afternoon, cool before dawn, about `base`.
 const series = (now: number, base: number, swing: number, unit: string) => ({
   unit,
   points: Array.from({ length: 48 }, (_, index): [number, number] => {
@@ -461,7 +460,6 @@ const HOME_TAB: FrameScreen = {
   icon: 'house',
   areaChips: true,
   center: true,
-  // A few cards at the sizes the editor gives them, with room around them; the rest on page 2.
   pages: [
     {
       cards: [
@@ -492,7 +490,6 @@ const HOME_TAB: FrameScreen = {
   ],
 };
 
-/** The Enrichment Center's screens: Today as a new frame has it, Home, Weather and Servers. */
 const shotLayout = (): FrameLayout => {
   const [today, , weather] = DEFAULT_FRAME_LAYOUT.tabs;
 
@@ -504,8 +501,6 @@ const shotLayout = (): FrameLayout => {
       { ...weather, icon: 'cloud-sun' },
       SERVERS_TAB,
     ],
-    // The clock low on the left, the weather up on the right and the day's events under it, clear
-    // of the candle in the middle, on lightly blurred panels.
     idle: [
       card('clock', [0, 7, 6, 3], { kind: 'clock' }),
       card('weather', [12, 0, 4, 3], { kind: 'weather-now' }),
@@ -516,7 +511,6 @@ const shotLayout = (): FrameLayout => {
   };
 };
 
-/** Every section of the Enrichment Center's frame at `now`, by the days in `timeZone`. */
 export const shotSections = (now: number, timeZone?: string) => ({
   layout: shotLayout(),
   today: shotToday(now, timeZone),
@@ -535,15 +529,10 @@ export const shotSections = (now: number, timeZone?: string) => ({
   cameras: shotCameras(now),
 });
 
-// The Enrichment Center's made-up signing key, and the next APK it signed.
 const SHOT_SIGNER = '1d19d931387c20b5d991dd9a8df20669b8a17f28872719001f143e835838ada1';
 const SHOT_BUILD = 20_200;
 const SHOT_APP = { versionCode: 20_300, versionName: '2.0.300' };
 
-/**
- * Settings, Frame as the Enrichment Center left it: two frames, its album, a voice satellite, and
- * the next APK, which the wall frame waits to install.
- */
 export const shotSettings = (now: number): FrameSettingsView => ({
   devices: [
     {
@@ -594,7 +583,6 @@ export const SHOT_ALBUMS: FrameAlbum[] = [
   { id: 'cubes', name: 'Companion Cubes', count: 41 },
 ];
 
-/** What Home Assistant offers the Screens editor: every device on the frame and a few more. */
 export const shotCatalog = (now: number): FrameEntityCatalog => {
   const home = shotHome(now);
 
@@ -625,34 +613,22 @@ export const shotCatalog = (now: number): FrameEntityCatalog => {
   };
 };
 
-// The album: a cake, a test chamber and a Companion Cube. The chamber and the cube are drawn here;
-// the cake is a public domain photo, cut to the frame's 1280 by 800 (photos/), with one lit candle
-// drawn into it. Each is served as SVG, the photo inside it as data, as the stand-in Visor serves
-// every photo.
-//
 // photos/black-forest-cake.jpg: "Schwarzwalder Kirschtorte" by Pv, public domain.
 //   https://commons.wikimedia.org/wiki/File:Schwarzwalder_Kirschtorte.jpg
-// The cake, warmed and darkened at the edges, with a striped candle lit in the middle of its ring.
 const CANDLE = `<defs><radialGradient id="flame-glow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient><radialGradient id="edges" cx=".5" cy=".45" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient><linearGradient id="stripes" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="22" spreadMethod="repeat" gradientTransform="rotate(30)"><stop offset=".5" stop-color="#fbfbf7"/><stop offset=".5" stop-color="#e8475f"/></linearGradient></defs><rect width="1280" height="800" fill="#ff9a3c" opacity=".06"/><rect width="1280" height="800" fill="url(#edges)"/><circle cx="640" cy="196" r="120" fill="url(#flame-glow)"/><rect x="630" y="232" width="20" height="150" rx="4" fill="url(#stripes)"/><path d="M640 222V232" stroke="#2a2a2a" stroke-width="3"/><path d="M640 168C652 190 656 206 640 224C624 206 628 190 640 168Z" fill="#ffb648"/><path d="M640 190C646 202 647 212 640 222C633 212 634 202 640 190Z" fill="#fff4c9"/>`;
 
 const cake = () =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800"><image width="1280" height="800" href="data:image/jpeg;base64,${readFileSync(join(import.meta.dir, 'photos/black-forest-cake.jpg')).toString('base64')}"/>${CANDLE}</svg>`;
 
-// One face of the cube, 200 units square: rounded corner guards, a pink light at each edge's middle
-// and a heart in a ring at the center. Each face maps it onto the cube with its own matrix.
 const CUBE_FACE = `<symbol id="face" viewBox="0 0 200 200"><rect width="200" height="200" fill="#c9ced4"/><rect x="26" y="26" width="148" height="148" rx="6" fill="#b4bac1"/><g fill="#8a9199"><path d="M0 0H64V22H22V64H0Z"/><path d="M200 0H136V22H178V64H200Z"/><path d="M0 200H64V178H22V136H0Z"/><path d="M200 200H136V178H178V136H200Z"/></g><g fill="#ff9ccf"><rect x="88" y="0" width="24" height="9" rx="3"/><rect x="88" y="191" width="24" height="9" rx="3"/><rect x="0" y="88" width="9" height="24" rx="3"/><rect x="191" y="88" width="9" height="24" rx="3"/></g><circle cx="100" cy="100" r="46" fill="#e9ecef" stroke="#8a9199" stroke-width="8"/><path d="M100 128C80 113 70 103 70 91C70 82 77 75 86 75C92 75 97 78 100 84C103 78 108 75 114 75C123 75 130 82 130 91C130 103 120 113 100 128Z" fill="#f06aa9"/></symbol>`;
 
 const face = (matrix: string, shade: number) =>
   `<g transform="matrix(${matrix})"><use href="#face" width="200" height="200"/><rect width="200" height="200" fill="#000" opacity="${shade}"/></g>`;
 
-/** The cube, about 350 wide and 400 tall, its front corner's foot at (640, 630). */
 const CUBE = `${face('0.865,-0.5,0.865,0.5,467,330', 0)}${face('0.865,0.5,0,1,467,330', 0.14)}${face('0.865,-0.5,0,1,640,430', 0.3)}<path d="M467 330L640 230L813 330L640 430Z M640 430V630" fill="none" stroke="#eef1f4" stroke-width="2" opacity=".55"/>`;
 
 const companionCube = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800"><defs><radialGradient id="room" cx=".5" cy=".4" r=".75"><stop offset="0" stop-color="#4a5560"/><stop offset="1" stop-color="#14181d"/></radialGradient><radialGradient id="glow"><stop offset="0" stop-color="#ff9ccf" stop-opacity=".35"/><stop offset="1" stop-color="#ff9ccf" stop-opacity="0"/></radialGradient>${CUBE_FACE}</defs><rect width="1280" height="800" fill="url(#room)"/><rect y="560" width="1280" height="240" fill="#0e1115" opacity=".55"/><ellipse cx="640" cy="640" rx="260" ry="46" fill="#000" opacity=".45"/><circle cx="640" cy="420" r="330" fill="url(#glow)"/><g transform="translate(640 450) scale(1.2) translate(-640 -430)">${CUBE}</g></svg>`;
 
-// A test chamber in one-point perspective: white panels on the walls, gray ones on the floor, light
-// strips overhead, the chamber's number on the back wall and the cube on the floor. With portals, a
-// blue one on the left wall and an orange one on the right.
 const line = (x1: number, y1: number, x2: number, y2: number) =>
   `<path d="M${x1} ${y1}L${x2} ${y2}"/>`;
 
@@ -706,16 +682,13 @@ const portal = (cx: number, color: string, skew: number) =>
 const testChamber = (portals: boolean, cube = { y: 700, scale: 0.42 }) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800"><defs><linearGradient id="wall" x2="0" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset="1" stop-color="#d6dbe0"/></linearGradient><linearGradient id="floor" x2="0" y2="1"><stop offset="0" stop-color="#a7aeb6"/><stop offset="1" stop-color="#6c747d"/></linearGradient><linearGradient id="ceiling" x2="0" y2="1"><stop offset="0" stop-color="#3a4047"/><stop offset="1" stop-color="#5a6169"/></linearGradient><radialGradient id="light" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>${CUBE_FACE}</defs>${ceiling()}${backWall()}${floor()}${sideWall(false)}${sideWall(true)}${portals ? `${portal(165, '#2f9bff', 25)}${portal(1115, '#ff8a1f', -25)}` : ''}<ellipse cx="640" cy="${cube.y}" rx="${360 * cube.scale}" ry="${62 * cube.scale}" fill="#000" opacity=".3"/><g transform="translate(640 ${cube.y}) scale(${cube.scale}) translate(-640 -630)">${CUBE}</g><rect width="1280" height="800" fill="url(#light)"/></svg>`;
 
-/** The album, in its order, opening on the cake. */
 const SHOT_PHOTOS = ['cake', 'test-chamber', 'companion-cube'];
 
 const ALBUM: Record<string, () => string> = {
   cake,
   'test-chamber': () => testChamber(true),
   'companion-cube': () => companionCube,
-  // Not in the album: what Test Chamber 19's camera sees, the cube close enough to make out.
   'chamber-cam': () => testChamber(false, { y: 600, scale: 0.6 }),
 };
 
-/** One of the album's photos as SVG, by its id; the test chamber for any other. */
 export const shotPhoto = (id: string) => (ALBUM[id] ?? (() => testChamber(true)))();

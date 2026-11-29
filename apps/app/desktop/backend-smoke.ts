@@ -85,12 +85,6 @@ const stopOnSignals = (cleanUp: () => Promise<void>) => {
   };
 };
 
-/**
- * Starts the app's own Bun on its backend, with a throwaway profile and home on a free loopback
- * port, asks for the first page and stops it. A page means the build serves; a 5xx or no answer
- * means it would have failed once installed. The owner's login shell is skipped, so nothing the
- * owner's own profile or home holds is read.
- */
 export const smokeTestBackend = async (app: string, deadlineMs = DEADLINE_MS) => {
   const layout = bundleLayout(desktopPlatform());
   const resources = join(app, layout.app);
@@ -128,7 +122,6 @@ export const smokeTestBackend = async (app: string, deadlineMs = DEADLINE_MS) =>
       ],
       {
         cwd: scratch,
-        // The bundle's CLIs, skills and manifest, as when the app starts its backend.
         env: {
           HOME: home,
           TMPDIR: scratch,

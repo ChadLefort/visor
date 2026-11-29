@@ -149,7 +149,6 @@ test('matches and whole files go in and out', () => {
 
   expect(countMatches(pickedFiles(rows, oneOut))).toBe(2);
 
-  // A file with some left out takes the rest out with it, then all come back.
   const fileOut = toggledExclusions(oneOut, file);
 
   expect(pickedFiles(rows, fileOut).map(({ path }) => path)).toEqual(['b.ts']);

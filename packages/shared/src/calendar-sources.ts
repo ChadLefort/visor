@@ -33,15 +33,12 @@ const EXTERNAL_EVENT = {
   reminder: z.optional(ReminderSchema),
 };
 
-/** An event from one of Home Assistant's calendars, read-only; Home Assistant stays its source. */
 export const HomeCalendarEventSchema = z.strictObject(EXTERNAL_EVENT);
 
 export type HomeCalendarEvent = z.infer<typeof HomeCalendarEventSchema>;
 
-/** An event from a Google calendar the agent's account sees, read-only in Visor. */
 export const GoogleCalendarEventSchema = z.strictObject({
   ...EXTERNAL_EVENT,
-  /** Where it opens in Google Calendar. */
   link: z.optional(z.url({ protocol: /^https$/ })),
 });
 
@@ -105,7 +102,6 @@ export const CALENDAR_ICONS = [
 
 export type CalendarIcon = (typeof CALENDAR_ICONS)[number];
 
-/** The owner's own color and icon for a calendar, over the ones Visor picks. */
 export const CalendarStyleSchema = z.strictObject({
   color: z.optional(z.enum(CALENDAR_COLORS)),
   icon: z.optional(z.enum(CALENDAR_ICONS)),
@@ -113,32 +109,25 @@ export const CalendarStyleSchema = z.strictObject({
 
 export type CalendarStyle = z.infer<typeof CalendarStyleSchema>;
 
-/** Each calendar's style by key, like `home-assistant:calendar.work`. */
 export const CalendarStylesSchema = z.record(
   z.string().check(z.minLength(1), z.maxLength(600)),
   CalendarStyleSchema,
 );
 
-/** A color its own source gives it, like Google's, as #rrggbb. */
 const SourceColorSchema = z.string().check(z.regex(/^#[0-9a-f]{6}$/i));
 
-/** A calendar Visor can see, for Settings and for choosing where a new event goes. */
 export const CalendarInfoSchema = z.strictObject({
   key: z.string(),
   source: z.literal(CALENDAR_SOURCES.map((source) => source.id)),
   name: z.string(),
-  /** Whether Visor can add events to it: its own, and Google calendars the agent may write to. */
   writable: z.boolean(),
-  /** Out of sight, by its own switch or its whole source's. */
   hidden: z.boolean(),
   color: z.optional(SourceColorSchema),
-  /** The owner's choice of color and icon, from Settings. */
   style: z.optional(CalendarStyleSchema),
 });
 
 export type CalendarInfo = z.infer<typeof CalendarInfoSchema>;
 
-/** Every calendar Visor can see, where new events go, and which sources couldn't say. */
 export const CalendarListSchema = z.object({
   calendars: z.array(CalendarInfoSchema),
   newEvents: z.string(),
@@ -159,14 +148,11 @@ export const GoogleEventInputSchema = z.strictObject({
 
 export type GoogleEventInput = z.infer<typeof GoogleEventInputSchema>;
 
-/** Every calendar Visor shows for a range: its own events, then Home Assistant's and Google's. */
 export const CalendarSourcesSchema = z.object({
   events: z.array(CalendarEventSchema),
   home: z.array(HomeCalendarEventSchema),
-  /** Why some or all of Home Assistant's calendars couldn't be read, while Visor's events still show. */
   homeError: z.optional(z.string()),
   google: z.optional(z.array(GoogleCalendarEventSchema)),
-  /** Why some or all of Google's calendars couldn't be read. */
   googleError: z.optional(z.string()),
   /** The owner's default reminder, for events without their own. */
   reminder: z.optional(ReminderSchema),

@@ -65,12 +65,7 @@ import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.Executors
 
-/**
- * The native frame: the stream from Visor into the store, and the store onto the screens. While
- * idle only two things ever run: the photo timer and the minute's clock; everything else waits for
- * a section, a touch or a voice phase. The stream stops with the activity, so nothing runs in the
- * background. [backlight] sets the screen's level in whole percent, or null for the system's.
- */
+/** [backlight] sets the screen's level in whole percent (1..100), or null for the system default. */
 class NativeFrame(
   private val activity: Activity,
   private val origin: String?,
@@ -97,7 +92,6 @@ class NativeFrame(
   private val idle: IdleScreen = IdleScreen(ui, store, formats, { wake() }, { slideshow.swipe(it) })
   private val slideshow: Slideshow = Slideshow(idle.photos, { api }, photoIo, { store.layout.fill }, { ui.tokens["bg"] }, { store.layout.panel.blur })
 
-  /** The toolkit at the owner's scale, for the dashboard and the idle widgets. */
   private var screensUi = ui
   private var fill = false
   private var blur = 0
@@ -110,19 +104,14 @@ class NativeFrame(
     renderRing()
   }
 
-  /** Plays cameras in their cards and the doorbell's view, only while one is on screen. */
   private val cameras: CameraWebHost? =
     if (origin != null && pin != null) CameraWebHost(activity, origin, pin, cookies, prefs::trusted) else null
   private var showingActive = false
   private var started = false
   private var pairCode: String? = null
-
-  /** The code whose request is out now, so starting the screen doesn't send it a second time. */
   private var pairing: String? = null
   private var pairAttempt = 0
   private var nextReload = Schedule.nextReload(System.currentTimeMillis(), formats)
-
-  /** Whether it was the night hours when the night was last drawn, to tell them beginning. */
   private var nightHours = false
 
   private val scheduler = object : Scheduler {
@@ -154,11 +143,8 @@ class NativeFrame(
     )
   }
 
-  /** Visor's updates of the app, made the first time one comes; nothing of it runs before. */
   private var updater: Updater? = null
   private var updateCard: UpdateCard? = null
-
-  /** What the update card says, for the instrumented tests; null while it's hidden. */
   val updateText: String? get() = updateCard?.takeIf { it.showing }?.text
 
   private fun updateHeard(data: String) {
@@ -201,10 +187,6 @@ class NativeFrame(
     }
   }
 
-  /**
-   * The app's version, version code and signing certificate, as Android has them installed, for
-   * Visor's Settings and its updates. One call, as the client is made.
-   */
   @Suppress("DEPRECATION")
   private fun appBuild(activity: Activity): AppBuild? = try {
     val info = activity.packageManager.getPackageInfo(activity.packageName, android.content.pm.PackageManager.GET_SIGNATURES)
@@ -213,7 +195,6 @@ class NativeFrame(
     null
   }
 
-  /** What's on screen, for Visor's Settings: the voice over all, then a tab, night or the photos. */
   private fun reportShowing() {
     val screen = when {
       voice.view.visibility == View.VISIBLE -> "voice"
@@ -240,13 +221,9 @@ class NativeFrame(
     if (!Quick.awake(store.awake, System.currentTimeMillis())) store.set(Key.AWAKE, null) else followAwake()
   }
 
-  /** Going back to the photos, waiting on their slide, timed to the log once they fade in; else null. */
   private var idleTimes: ShowTimes? = null
-
-  /** Whether the photos have come back over the dashboard before, for the log. */
   private var idleSeen = false
 
-  /** What the quick controls ask of the frame: the night clock now, a reload, and what it says of itself. */
   private val quickHost = object : QuickHost {
     override val visorHost = visorHostOf(origin)
     override val appVersion = build?.version
@@ -256,11 +233,9 @@ class NativeFrame(
       sleep()
     }
 
-    // Built anew, as the web version reloads its page.
     override fun reload() = activity.recreate()
   }
 
-  /** Android set the clock, the time zone or the 12 or 24-hour clock: the times follow at once. */
   private val clockChanged = object : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
       if (intent.action == Intent.ACTION_TIMEZONE_CHANGED) TimeZone.setDefault(null)
@@ -271,7 +246,6 @@ class NativeFrame(
 
   init {
     root.addView(idle.view, FrameLayout.LayoutParams(-1, -1))
-    // The doorbell over the photos, the night and the dashboard; a voice satellite in use over it.
     root.addView(ringScreen.view, FrameLayout.LayoutParams(-1, -1))
     root.addView(voice.view, FrameLayout.LayoutParams(-1, -1))
     cameras?.ringSlot = ringScreen.slot
@@ -348,11 +322,10 @@ class NativeFrame(
     store.subscribe(Key.CONFIRM) { active?.renderConfirm(showingActive) ?: actions?.confirm(false) }
   }
 
-  /** A section as the stream read it, off the main thread: null when it doesn't match the contract. */
   private fun receive(section: Section, parsed: Any?) {
     if (parsed == null) {
       Log.w(MainActivity.TAG, "Dropped a ${section.wire} section that doesn't match the contract")
-      // Read the next copy even if it's the same, in case this app is the one that's behind.
+      // Clear cached payload so a rejected section is not suppressed on later events.
       stream?.forget(section)
       return
     }
@@ -373,7 +346,6 @@ class NativeFrame(
     pairCode?.let(::pair)
     tick()
     if (!showingActive && !idle.dark && !ringScreen.shown) slideshow.start()
-    // Back from Android's settings or a power cycle, the dashboard's minute starts over.
     if (showingActive) {
       touched()
       active?.visible(true)
@@ -384,7 +356,6 @@ class NativeFrame(
     main.postDelayed(buildActive, ACTIVE_BUILD_MS)
   }
 
-  /** Takes the device's time zone, language and 12 or 24-hour clock, which may have changed while stopped. */
   private fun followClock() {
     val is24 = android.text.format.DateFormat.is24HourFormat(activity)
     if (formats.update(TimeZone.getDefault(), Locale.getDefault(), is24)) {
@@ -403,7 +374,6 @@ class NativeFrame(
     slideshow.stop()
     voice.stop()
     active?.visible(false)
-    // No camera streams behind a frame that left the screen.
     cameras?.stop()
     main.removeCallbacks(ringEnd)
     main.removeCallbacks(minute)
@@ -424,14 +394,13 @@ class NativeFrame(
     photoIo.shutdownNow()
   }
 
-  /** Reconnects now, with the retry delay starting over. */
   fun reload() {
     store.set(Key.PAIRING, store.pairing.takeUnless { it == Pairing.FAILED })
     stream?.restart()
     renderConnection()
   }
 
-  /** Trades a setup's one-time code for the frame's cookie. Wi-Fi may come up late at boot, so it retries. */
+  /** Retries because Wi-Fi may come up late after boot. */
   fun pair(code: String) {
     val client = api ?: return
     pairCode = code
@@ -450,10 +419,8 @@ class NativeFrame(
     }
   }
 
-  /** What pairing answered: [PAIRED], [NO_ANSWER], or the status Visor refused it with. */
   private fun paired(code: String, status: Int) {
     pairing = null
-    // A code already traded, or replaced by a newer one, has nothing more to say.
     if (code != pairCode) return
     when {
       status == PAIRED -> {
@@ -472,11 +439,7 @@ class NativeFrame(
     }
   }
 
-  /**
-   * Follows the owner's new layout, live. A new scale makes the dashboard and the widgets again at
-   * the new sizes (sizes are multiplied as views are made, never a bitmap scaled); the rest, the
-   * tabs, Home's grid, Today's cards, Weather's parts and the widgets shown, applies in place.
-   */
+  /** Rebuild views on scale change because sizes are baked at view creation rather than bitmap-scaled. */
   private fun relayout() {
     val now = System.currentTimeMillis()
     val layout = store.layout
@@ -503,7 +466,6 @@ class NativeFrame(
     if (!showingActive) main.post(buildAhead)
     placeIdle(now)
     renderAll()
-    // The photo on screen is drawn again for a new fit or blur.
     if (layout.fill != fill || layout.panel.blur != blur) {
       fill = layout.fill
       blur = layout.panel.blur
@@ -511,26 +473,13 @@ class NativeFrame(
     }
   }
 
-  /** The slide on screen, for the instrumented tests: its first photo's index and how many it holds. */
   val photo: Pair<Int, Int> get() = slideshow.showing
-
-  /** Whether the slideshow runs, for the instrumented tests: it stops under the dashboard, a ring and the dark screen. */
   val photosRunning: Boolean get() = slideshow.running
-
-  /** Whether the next photo waits on its timer, for the instrumented tests. */
   val photoDue: Boolean get() = slideshow.nextDue
-
-  /** Home Assistant calls sent and not yet answered, for the instrumented tests. */
   val homeCalls: Int get() = actions?.calling ?: 0
-
-  /** When the dashboard goes back to the photos untouched, or null while nothing takes it back; for the instrumented tests. */
   var idleAt: Long? = null
     private set
 
-  /**
-   * Any touch while the dashboard shows starts the owner's countdown to the photos over; Never has
-   * none but in the night hours, and Stay awake has none while it runs.
-   */
   fun touched() {
     if (!showingActive) return
     cancelIdle()
@@ -543,7 +492,6 @@ class NativeFrame(
     }
   }
 
-  /** A finger lifted at `at`, its event's uptime: the screen it brings is timed to the log. */
   fun tapped(at: Long) = timer.tapped(at)
 
   private fun cancelIdle() {
@@ -551,14 +499,12 @@ class NativeFrame(
     idleAt = null
   }
 
-  /** Ends Stay awake when its hour is up, while the screen is on. */
   private fun followAwake() {
     main.removeCallbacks(awakeEnd)
     val until = store.awake ?: return
     if (started) main.postDelayed(awakeEnd, maxOf(0L, until - System.currentTimeMillis()) + 50)
   }
 
-  /** The screen's backlight: a dragged level, the night clock's, or the day's, else the system's. */
   private fun applyBacklight() {
     val dark = idle.dark && !showingActive && !ringScreen.shown
     backlight(Quick.level(store.brightness, dark, store.preview))
@@ -582,24 +528,18 @@ class NativeFrame(
     }
   }
 
-  /**
-   * The dashboard's tabs not ready yet, made, drawn and laid out one per turn of the main loop
-   * while the photos show, so a tab's first tap doesn't wait for them; once all are, nothing runs.
-   */
+  /** Pre-build dashboard tabs one per main-loop turn while idle so the first tap is instant. */
   private fun buildNextTab() {
     if (!started || showingActive) return
     if (active?.buildAhead(System.currentTimeMillis()) == true) main.post(buildAhead)
   }
 
-  /** A tap on the photos or the night clock: the dashboard, on Today. The night clock asked for now ends with it. */
   private fun wake() {
     val times = timer.begin()
     val screen = activeScreen() ?: return
     showingActive = true
     store.set(Key.NIGHT_NOW, null)
-    // The photos coming back stop here, their fade turned round from where it got to.
     stopWaitingForIdle()
-    // Showing the tab drew it; the header, the notice and the question are drawn here.
     screen.showTab(screen.tabs().first(), times = times)
     renderActive(cards = false)
     fadeIn(screen.view)
@@ -610,7 +550,6 @@ class NativeFrame(
     times?.bound()
   }
 
-  /** Back to the photos: a question left open goes, and so does any answer still on its way. */
   private fun sleep() {
     if (!showingActive) return
     val times = timer.beginAnyway()
@@ -621,19 +560,12 @@ class NativeFrame(
     actions?.leaveDashboard()
     active?.quick?.close()
     renderAll()
-    // A tab the owner added, or one a swipe interrupted, is made ahead now.
     main.post(buildAhead)
     if (started && !idle.dark && !ringScreen.shown) slideshow.start()
     renderVoice()
     comeToIdle(times)
   }
 
-  /**
-   * The dashboard fades in over the photos, which stay whole under it until it is, then rest with
-   * only their slide kept; at once without animations. It takes every tap from the start, so
-   * nothing under it can be tapped. A wake while the photos were coming in over it turns their
-   * fade round from where it got to.
-   */
   private fun fadeIn(view: View) {
     val photos = idle.view
     val coming = if (photos.visibility == View.VISIBLE) photos.alpha else 1f
@@ -652,17 +584,11 @@ class NativeFrame(
     view.animate().alpha(1f).setDuration(ms).onLayer(view).withEndAction(::dashboardWhole).start()
   }
 
-  /** The dashboard whole: the photos under it go, keeping only the slide on screen for coming back. */
   private fun dashboardWhole() {
     idle.view.visibility = View.INVISIBLE
     slideshow.rest()
   }
 
-  /**
-   * The photos come back over the dashboard, which stays whole under them until their slide is up,
-   * none can come, or [Fades.IDLE_WAIT_MS] passes; then they fade in, clock and cards with them.
-   * They take every tap from the start, so a tap while they come wakes the dashboard again.
-   */
   private fun comeToIdle(times: ShowTimes) {
     val dashboard = active?.view
     val photos = idle.view
@@ -681,7 +607,6 @@ class NativeFrame(
     slideshow.whenReady(::fadeToIdle)
   }
 
-  /** The photos' slide is up, or none came: they fade in over the dashboard, timed to the log. */
   private fun fadeToIdle() {
     val times = idleTimes ?: return
     stopWaitingForIdle()
@@ -706,7 +631,6 @@ class NativeFrame(
     slideshow.whenReady(null)
   }
 
-  /** The photos whole: the dashboard under them goes, and its cameras with it. */
   private fun idleWhole() {
     idle.view.alpha = 1f
     val dashboard = active ?: return
@@ -715,7 +639,6 @@ class NativeFrame(
     dashboard.visible(false)
   }
 
-  /** Ends a fade between the dashboard and the photos at once, where it was going: off screen, or before the dashboard is made again. */
   private fun settleFades() {
     stopWaitingForIdle()
     val dashboard = active?.view ?: return
@@ -758,7 +681,6 @@ class NativeFrame(
     idle.render(now)
   }
 
-  /** The dashboard drawn again; `cards` off when showing its tab or detail just drew them. */
   private fun renderActive(cards: Boolean = true) {
     val screen = active ?: return
     val now = System.currentTimeMillis()
@@ -778,13 +700,11 @@ class NativeFrame(
     }
   }
 
-  /** The dashboard's tab or detail on screen, drawn again: a section its cards read changed. */
   private fun renderCards() {
     if (!showingActive) return
     active?.current()?.render(System.currentTimeMillis())
   }
 
-  /** The owner's cards over the photos, at the layout's scale. */
   private fun placeIdle(now: Long) {
     val actions = actions ?: return
     idle.place(CardDeps(screensUi, store, formats, actions, store.layout.panel) {}, store.layout.idle, now)
@@ -851,17 +771,12 @@ class NativeFrame(
     reportShowing()
   }
 
-  /** A doorbell press from Visor: its camera fills the frame. */
   private fun ringHeard(data: String) {
     val camera = RingGate.parse(data) ?: return
     rings.heard(camera, System.currentTimeMillis())
     renderRing()
   }
 
-  /**
-   * The doorbell over everything for its minute, night included, unless a voice satellite is in
-   * use; the photos rest under it, since the camera alone takes most of the frame's cores.
-   */
   private fun renderRing() {
     val now = System.currentTimeMillis()
     val voiceActive = store.voice?.phase.let { it != null && it != Phase.IDLE }
@@ -873,6 +788,7 @@ class NativeFrame(
       val card = store.layout.tabs.flatMap { it.cards }.firstOrNull { it.kind == "camera" && it.entity == camera }
       ringScreen.show(card?.title ?: CameraCard.cameraName(camera), card?.icon ?: "video")
       cameras?.ring(camera)
+      // Pause slideshow under the doorbell camera, which saturates the frame's CPU cores.
       slideshow.stop()
       applyBacklight()
       return
@@ -884,12 +800,10 @@ class NativeFrame(
     applyBacklight()
   }
 
-  /** Reduced motion: the system's animator duration scale is off, as Android's accessibility setting sets it. */
   private fun reducedMotion() =
     Settings.Global.getFloat(activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
   companion object {
-    /** Back to the photos after this long without a touch. */
     private const val MINUTE = 60_000L
     private const val PAIRED = -1
     private const val NO_ANSWER = 0

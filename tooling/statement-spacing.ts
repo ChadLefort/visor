@@ -191,7 +191,6 @@ export const collectSpacingFiles = async (root: string) => {
 
   for (const directory of SPACED_FOLDERS) await visit(join(root, directory));
 
-  // Config files at the top of the repository and the app, like vite.config.ts.
   for (const folder of ['.', 'apps/app'])
     for (const entry of await readdir(join(root, folder), { withFileTypes: true }))
       if (entry.isFile() && isSource(entry.name)) files.push(join(root, folder, entry.name));

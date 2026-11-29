@@ -17,7 +17,6 @@ import { createInterface } from 'node:readline/promises';
 import { passwordPrompt } from '../apps/app/src/server/auth/passwords/password-prompt';
 import { GITHUB } from '../apps/site/src/links';
 
-/** The secrets without which the Release workflow stops before building anything. */
 export const REQUIRED_SECRETS = [
   'MACOS_CERTIFICATE',
   'MACOS_CERTIFICATE_PASSWORD',
@@ -38,7 +37,6 @@ const REPOSITORY = new URL(GITHUB).pathname.slice(1);
 const NOTARY_PROFILE = 'visor-notary';
 const DEVELOPER_ID = /^Developer ID Application: .+ \(([A-Z0-9]{10})\)$/;
 
-/** The one Developer ID Application identity in `security find-identity` output, and its team. */
 export const developerIdentity = (output: string) => {
   const names = [...new Set([...output.matchAll(/"([^"]+)"/g)].map((match) => match[1]))];
   const [identity, ...others] = names;

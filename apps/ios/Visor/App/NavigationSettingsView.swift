@@ -67,7 +67,6 @@ struct NavigationSettingsView: View {
     .toolbarTitleDisplayMode(.large)
   }
 
-  // Every place that isn't a tab, in the slide-out's order, with Needs you, which only the tab bar takes.
   private var listed: [Place] {
     let arranged = places.arranged(app.dashboard?.sidebar)
 

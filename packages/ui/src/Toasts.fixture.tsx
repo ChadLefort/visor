@@ -18,8 +18,6 @@ const raiseError = () =>
     action: { label: 'Try again', onPress: () => {} },
   });
 
-// Each press counts and raises a toast, or closes the newest, so quick presses land as one comes or
-// goes.
 const Counter = () => {
   const [count, setCount] = useState(0);
 
@@ -48,7 +46,6 @@ const Counter = () => {
   );
 };
 
-// A pinned bar like the app's, which sets how far toasts keep below it the same way.
 const Fixture = () => (
   <>
     <style>{':root { --toast-inset-top: calc(52px + var(--space-4)); }'}</style>

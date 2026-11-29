@@ -79,7 +79,6 @@ extendedKeyUsage = critical,codeSigning
 subjectKeyIdentifier = hash
 `;
 
-// Writes the key and certificate into `work` as a PKCS #12 bundle, which it returns.
 const createCertificate = async (run: CommandRun, passwordFile: string, work: string) => {
   const [config, key, certificate, bundle] = [
     'certificate.cnf',
@@ -155,7 +154,6 @@ const createKeychain = async (run: CommandRun, keychain: string, password: strin
   );
 };
 
-/** Removes the identity and its keychain; builds after it are signed ad hoc again. */
 const removeLocalIdentity = async (home: string, run: CommandRun) => {
   const { folder, keychain } = localSigningPaths(home);
 
@@ -169,7 +167,6 @@ const removeLocalIdentity = async (home: string, run: CommandRun) => {
   return true;
 };
 
-/** Makes the identity once; `false` when it already exists. */
 const createLocalIdentity = async (home: string, run: CommandRun) => {
   const { folder, keychain, password: passwordFile } = localSigningPaths(home);
 
@@ -266,7 +263,6 @@ export const unlockLocalIdentity = async (
   return { hash: identity.hash, keychain };
 };
 
-/** The certificate's subject, SHA-1 fingerprint (the hash codesign records) and expiry. */
 const describeLocalIdentity = async (home: string, run: CommandRun) => {
   const { folder, keychain } = localSigningPaths(home);
 
@@ -288,7 +284,6 @@ const describeLocalIdentity = async (home: string, run: CommandRun) => {
   return { folder, keychain, details: details.trim() };
 };
 
-/** What the checkout install signs with, saying which, and how to keep permissions without one. */
 export const installSigningIdentity = async (
   home: string,
   run: CommandRun,
@@ -311,7 +306,6 @@ const describe = async (home: string, run: CommandRun) => {
   return identity && `${identity.details}\nKeychain: ${identity.keychain}`;
 };
 
-/** The `desktop:signing` command: no argument makes the identity, `show` and `remove` as named. */
 export const runLocalSigning = async (args: string[], home: string, run = runCommand(home)) => {
   const [action, ...rest] = args;
 

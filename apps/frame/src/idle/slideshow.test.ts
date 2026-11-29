@@ -9,7 +9,6 @@ class FakeClasses {
   contains = (name: string) => this.names.has(name);
 }
 
-// A photo's size comes from its address, like `/w1200h1600`; `/broken` never loads.
 class FakePhoto {
   src = '';
   readonly classList = new FakeClasses();
@@ -57,7 +56,6 @@ const timers = () => {
         if (index >= 0) queue.splice(index, 1);
       },
     },
-    /** Runs the next timer that waits `ms`. */
     run: (ms: number) => {
       const index = queue.findIndex((timer) => timer.ms === ms);
       const [timer] = queue.splice(index, 1);
@@ -91,7 +89,6 @@ const start = (
     random,
     box: () => ({ width: 1280, height: 800 }),
     timers: clock.timers,
-    // `/broken` never loads, as a 404 wouldn't.
     preload: (url) => Promise.resolve(!url.includes('broken')),
   });
 
@@ -110,27 +107,20 @@ it('covers the screen only when that crops little, and always for fill', () => {
   expect(fitFor({ width: 1600, height: 1200 }, screen, 'fit')).toBe('contain');
   expect(fitFor({ width: 800, height: 1200 }, screen, 'fit')).toBe('contain');
   expect(fitFor({ width: 800, height: 1200 }, screen, 'fill')).toBe('cover');
-  // A portrait in half the screen: 632 by 800.
   expect(fitFor({ width: 600, height: 800 }, { width: 632, height: 800 }, 'fit')).toBe('cover');
 });
 
 it('crops a covering photo to put its focus in the middle, as far as the photo reaches', () => {
   const screen = { width: 1280, height: 800 };
-  // 1600 by 1200 covers at 1280 by 960: 160 px to crop top and bottom together.
   const tall = { width: 1600, height: 1200 };
 
-  // Without a focus, a point 0.4 down comes to the middle: 384 px down, so here the top stays.
   expect(coverPosition(tall, screen)).toEqual({ x: 50, y: 0 });
-  // A portrait covers at 1280 by 1920: 768 px down, up 368 of the 1120 to crop.
   expect(coverPosition({ width: 800, height: 1200 }, screen)).toEqual({ x: 50, y: 32.9 });
   expect(coverPosition(tall, screen, [0.5, 0.5])).toEqual({ x: 50, y: 50 });
-  // 0.55 of 960 is 528 px down; up 128 of the 160 puts it at the middle.
   expect(coverPosition(tall, screen, [0.5, 0.55])).toEqual({ x: 50, y: 80 });
-  // Near an edge the crop stops at the photo's edge.
   expect(coverPosition(tall, screen, [0.5, 0.3])).toEqual({ x: 50, y: 0 });
   expect(coverPosition(tall, screen, [0.5, 0.9])).toEqual({ x: 50, y: 100 });
 
-  // A wide photo crops from the sides, centered without a focus.
   const wide = { width: 2000, height: 800 };
 
   expect(coverPosition(wide, screen)).toEqual({ x: 50, y: 50 });
@@ -141,7 +131,6 @@ it('crops a covering photo to put its focus in the middle, as far as the photo r
 it('crops each photo of a portrait pair by its own focus, and the rest by the default', async () => {
   const urls = ['/a1w600h900', '/a2w600h900', '/a3w600h900', '/w1600h1200'];
 
-  // Each half is 632 by 800, so a 600 by 900 portrait covers at 632 by 948.
   const { clock, front } = start(urls, 'fill', 'album', Math.random, [
     [0.5, 0.5],
     [0.5, 0.45],
@@ -188,13 +177,11 @@ it('shows two portrait photos in a row side by side, as one slide', async () => 
   expect(shown()).toEqual(['/p1w600h800', '/p2w600h900']);
   expect(front()?.classList.contains('is-pair')).toBe(true);
 
-  // The pair counts as one slide: the next one is the landscape after it.
   clock.run(8000);
   await settle();
   expect(shown()).toEqual(['/landscape']);
   expect(front()?.classList.contains('is-pair')).toBe(false);
 
-  // A portrait followed by a landscape shows alone, whole on the ground.
   clock.run(8000);
   await settle();
   expect(shown()).toEqual(['/p3w600h800']);
@@ -215,7 +202,6 @@ it('changes slide on a swipe, back and forth, and restarts the timer', async () 
   await settle();
   expect(shown()).toEqual(['/s1']);
 
-  // Before the first there is nothing shown, so the album's order goes back one.
   show.previous();
   await settle();
   expect(shown()).toEqual(['/s3']);
@@ -277,7 +263,6 @@ it('skips a photo that fails to load and clears everything on stop', async () =>
   expect(clock.queue).toEqual([]);
 });
 
-// A fixed run of random numbers, for a shuffle the test can predict.
 const numbers = (...values: number[]) => {
   let index = 0;
 
@@ -328,19 +313,16 @@ it('shows only a decoded photo, keeping the current one up past one that fails',
       .filter((slide) => slide.classList.contains('is-front'))
       .flatMap((slide) => slide.photos.filter((photo) => photo.src));
 
-  // Every photo on the front layer is ready to paint.
   expect(visible().every((photo) => photo.classList.contains('is-ready'))).toBe(true);
 
   clock.run(8000);
   await settle();
-  // The broken one never took the front; the layer that tried it is hidden and empty.
   expect(shown()).toEqual(['/a']);
   expect(slides.find((slide) => slide !== front())?.classList.contains('is-gone')).toBe(true);
   expect(
     slides.flatMap((slide) => slide.photos).some((photo) => photo.src.includes('broken')),
   ).toBe(false);
 
-  // It goes on to the next.
   clock.run(8000);
   await settle();
   expect(shown()).toEqual(['/c']);

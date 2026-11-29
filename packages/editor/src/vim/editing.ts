@@ -18,7 +18,6 @@ const toggleComments: VimOperator = (cm, _args, _ranges, oldAnchor) => {
 
   if (visualMode) return first;
 
-  // Taking a comment away can leave the line shorter than where the cursor was.
   const last = Math.max(cm.getLine(oldAnchor.line).length - 1, 0);
 
   return { ...oldAnchor, ch: Math.min(oldAnchor.ch, last) };
@@ -78,7 +77,6 @@ const moveAction =
     }
   };
 
-/** Global to the Vim package, like the rest of its keys. */
 export const defineEditingKeys = () => {
   Vim.defineOperator('toggleComment', toggleComments);
 

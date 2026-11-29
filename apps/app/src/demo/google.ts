@@ -18,8 +18,6 @@ type DemoEvent = {
   end: DemoTime;
 };
 
-// The agent's own calendar, which it can add to, and the owner's, shared with it to read, each in
-// the color Google gives it.
 const CALENDARS = [
   {
     id: AGENT,
@@ -88,14 +86,12 @@ const BodySchema = z.object({
   end: TimeSchema,
 });
 
-// What follows a flag like --params or --json, as JSON.
 const flag = (args: string[], name: string): unknown => {
   const index = args.indexOf(name);
 
   return index === -1 ? {} : JSON.parse(args[index + 1] ?? '{}');
 };
 
-// Google's sign-in, which hands out a token for the demo's saved login.
 const demoSignIn = (async (input: string | URL | Request) =>
   new URL(input instanceof Request ? input.url : String(input)).pathname === '/token'
     ? Response.json({ access_token: 'demo-google-token', expires_in: 3600 })
@@ -104,7 +100,6 @@ const demoSignIn = (async (input: string | URL | Request) =>
         scope: 'https://www.googleapis.com/auth/calendar',
       })) as typeof fetch;
 
-/** Saves the demo login, as pasting `gws auth export` under Connectors would. */
 const saveDemoLogin = (app: Application) =>
   app.google.save({
     credentials: JSON.stringify({
@@ -114,7 +109,6 @@ const saveDemoLogin = (app: Application) =>
     }),
   });
 
-/** The agent's Google account as gws would answer for it: two calendars, a few events, and adding one. */
 export const createDemoGoogle = (startedAt = Date.now()) => {
   const events = demoEvents(startedAt);
   let added = 0;

@@ -9,7 +9,6 @@ if (process.argv.length > 2) {
 const ruleArgs = (rules: Record<string, string>) =>
   Object.entries(rules).flatMap(([rule, severity]) => ['--rule', `${rule}: ${severity}`]);
 
-// Doctor's rules run as a pass of their own, and a warning from either fails it.
 const doctorArgs = ruleArgs(doctorRules);
 const cliArgs = ruleArgs(cliDoctorRules);
 

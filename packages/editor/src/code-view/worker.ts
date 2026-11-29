@@ -13,7 +13,6 @@ const useWorkerSyntaxTheme = () => {
   }, [pool, theme]);
 };
 
-/** Placed inside a WorkerPoolContextProvider, keeps its worker on the current syntax theme. */
 export const WorkerSyntaxTheme = () => {
   useWorkerSyntaxTheme();
 

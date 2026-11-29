@@ -19,14 +19,12 @@ type Kind = FrameCameraToday['events'][number]['kind'];
 
 const ICONS = { ring: 'bell', motion: 'wind' } as const;
 
-/** Today's rings and motion from Visor, read again when the camera rings or sees motion. */
 const useToday = (camera: string, ring: string | undefined, motion: string | undefined) => {
   const [today, setToday] = useState<FrameCameraToday>();
 
   useEffect(() => {
     const abort = new AbortController();
 
-    // One that fails keeps what was there; the last ring and motion still show.
     void fetchCameraToday(camera, abort.signal).then(setToday, () => undefined);
 
     return () => abort.abort();
@@ -35,7 +33,6 @@ const useToday = (camera: string, ring: string | undefined, motion: string | und
   return today;
 };
 
-/** A setting as the frame shows it, held until Visor's stream agrees; one that fails says so. */
 const useSetting = (camera: string, name: string, current: boolean) => {
   const held = useHeld(current);
 
@@ -80,11 +77,6 @@ const Today = ({ today, now }: { today: FrameCameraToday | undefined; now: numbe
   </section>
 );
 
-/**
- * A camera on its own, from its card's arrow: the same live feed as the card, the last ring and
- * motion, today's rings and motion, and the doorbell's settings: whether it fills the frame when
- * it rings, saved as Settings, Frame saves it, and Quiet rings for an hour.
- */
 export const CameraDetail = ({ camera, onBack }: { camera: string; onBack: () => void }) => {
   const info = useFrame('cameras')?.find(({ id }) => id === camera);
   const layout = useLayout();

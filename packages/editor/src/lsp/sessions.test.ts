@@ -38,7 +38,6 @@ test('a server outlasts tab switches, and stops once nothing has used it for a w
   first.release();
   vi.advanceTimersByTime(MINUTES / 2);
 
-  // Back before it stopped: the same one, and the wait starts over.
   const second = holdLspClient('/idle', () => {}, 'typescript');
 
   expect(FakeEventSource.opened).toHaveLength(1);
@@ -106,7 +105,6 @@ test('each language has its own server, and the backend ending one reaches its f
   expect(FakeEventSource.opened).toHaveLength(2);
   expect(stopped).toBe(0);
 
-  // How making room looks from here: its stream just ends.
   FakeEventSource.opened[0]?.emit('error');
   expect(stopped).toBe(1);
   expect(FakeEventSource.opened[1]?.closed).toBe(false);
@@ -133,7 +131,6 @@ test('a language with no server stays quiet until asked, then says why', () => {
   expect(explainNoServer('main.go', NO_SERVER)).toBe(NO_SERVER);
   expect(explainNoServer('README.md', NO_SERVER)).toBe(NO_SERVER);
 
-  // Installed since: it asks again, and being answered clears the reason.
   holdLspClient('/rust', noop, 'rust');
   FakeEventSource.opened[1]?.emit('session');
   expect(explainNoServer('src/main.rs', NO_SERVER)).toBe(NO_SERVER);

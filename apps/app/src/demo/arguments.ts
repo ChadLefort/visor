@@ -3,13 +3,10 @@ import { PortSchema } from '@visor/shared/network';
 import { DEMO_PORT } from '~/lib/ports.server';
 import { strictArguments } from '~/server/cli/arguments';
 
-/** What the demo prints once it's serving, which the bench waits for. */
+/** Stdout line matched by E2E, bench, and screenshot runners to discover the demo origin. */
 export const demoBanner = (origin: string) => `Visor demo: ${origin}`;
 
-/**
- * What the demo prints once its seeded tickets and chats have all finished their scripted work, which
- * the end-to-end tests wait for.
- */
+/** Stdout line matched by E2E tests to wait until seeded work finishes. */
 export const DEMO_IDLE = 'Visor demo is idle.';
 
 export const DEMO_USAGE = `Usage: bun run dev:demo [options]
@@ -42,7 +39,6 @@ const isoTime = (value: string | undefined) => {
   return time;
 };
 
-/** The demo's options, or only `help` when it should print its usage and stop. */
 export const demoArguments = (args: string[]) => {
   const { values } = strictArguments({
     args,

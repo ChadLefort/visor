@@ -18,7 +18,6 @@ const claim = (event: KeyboardEvent) => {
   event.stopPropagation();
 };
 
-// What a key does in the filter, which keeps all its typing.
 const filterKey = (event: KeyboardEvent, { query, setQuery, goFirst, leave, list }: SymbolKeys) => {
   if (event.key === 'Escape') {
     claim(event);
@@ -36,7 +35,6 @@ const filterKey = (event: KeyboardEvent, { query, setQuery, goFirst, leave, list
 
 type MotionReader = ReturnType<typeof createMotionReader>;
 
-// Whether Vim's motions took it, as the file tree has them.
 const motionKey = (event: KeyboardEvent, readMotion?: MotionReader) => {
   const motion = readMotion?.(event.nativeEvent);
 
@@ -52,7 +50,6 @@ const motionKey = (event: KeyboardEvent, readMotion?: MotionReader) => {
 const isPlainCharacter = ({ key, ctrlKey, metaKey, altKey }: KeyboardEvent) =>
   key.length === 1 && key !== ' ' && !ctrlKey && !metaKey && !altKey;
 
-// `/` goes to the filter, and whatever else is typed starts one.
 const listKey = (event: KeyboardEvent, keys: SymbolKeys, readMotion?: MotionReader) => {
   if (event.key === 'Escape') {
     claim(event);
@@ -70,7 +67,6 @@ const listKey = (event: KeyboardEvent, keys: SymbolKeys, readMotion?: MotionRead
   keys.field.current?.focus();
 };
 
-/** What keys do in the panel, ahead of the tree's own. Its Vim keys only with Vim on. */
 export const useSymbolKeys = (keys: SymbolKeys) => {
   const vim = useVimPreference();
   const [readMotion] = useState(createMotionReader);

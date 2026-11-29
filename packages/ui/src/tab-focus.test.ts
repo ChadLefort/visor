@@ -30,12 +30,10 @@ it('marks focus that Tab moved and nothing else', () => {
   fire('focusin');
   expect(tabbed()).toBe(true);
 
-  // Typing in the field keeps the mark; it changes only when focus moves.
   fire('keyup', { key: 'Tab' });
   fire('keydown', { key: 'a' });
   expect(tabbed()).toBe(true);
 
-  // A popover opened from the keyboard focuses its field without Tab.
   fire('keydown', { key: 'Enter' });
   fire('focusin');
   expect(tabbed()).toBe(false);
@@ -44,13 +42,11 @@ it('marks focus that Tab moved and nothing else', () => {
   fire('focusin');
   expect(tabbed()).toBe(true);
 
-  // A click hides the ring, and what it focuses never gets one.
   fire('pointerdown');
   expect(tabbed()).toBe(false);
   fire('focusin');
   expect(tabbed()).toBe(false);
 
-  // Focus moved after Tab is let go, like a timer's, isn't Tab's.
   fire('keydown', { key: 'Tab' });
   fire('keyup', { key: 'Tab' });
   fire('focusin');

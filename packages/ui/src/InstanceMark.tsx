@@ -6,13 +6,9 @@ import { InstanceBadge } from './InstanceBadge';
 import './assets/instances.css';
 
 type InstanceMarkProps = Pick<Instance, 'name' | 'color' | 'icon'> & {
-  /** What a screen reader hears, "On" and its name unless the words around it say otherwise. */
   label?: string;
 };
 
-/**
- * Another instance in a row: its badge, its full name the tooltip and what a screen reader hears.
- */
 export const InstanceMark: FC<InstanceMarkProps> = ({ label, ...instance }) => (
   <span
     className="instance-mark"
@@ -26,7 +22,6 @@ export const InstanceMark: FC<InstanceMarkProps> = ({ label, ...instance }) => (
 
 type InstanceNameProps = Pick<Instance, 'name' | 'color' | 'icon'>;
 
-/** Another instance where there's room: its badge, then its full name. */
 export const InstanceName: FC<InstanceNameProps> = (instance) => (
   <span className="instance-name">
     <InstanceBadge {...instance} />

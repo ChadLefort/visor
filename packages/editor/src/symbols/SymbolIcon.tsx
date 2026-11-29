@@ -57,7 +57,6 @@ const LOOKS: readonly Look[] = [
 
 const OTHER: Look = { icon: CircleDot, tone: 'other' };
 
-/** What sort of thing a symbol is, at a glance. */
 export const SymbolIcon: FC<{ kind: number }> = ({ kind }) => {
   const { icon: Icon, tone } = LOOKS[kind - 1] ?? OTHER;
 

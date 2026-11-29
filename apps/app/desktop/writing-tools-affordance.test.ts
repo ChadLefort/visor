@@ -9,7 +9,6 @@ import {
 
 afterEach(resetWritingToolsAffordance);
 
-// Stands in for the Objective-C runtime: these names exist, and replacements are recorded.
 const fakeRuntime = (present: string[]) => {
   const replaced: string[] = [];
   const pointerFor = (name: string) => (present.includes(name) ? (1 as Pointer) : null);

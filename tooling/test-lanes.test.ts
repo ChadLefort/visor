@@ -60,7 +60,6 @@ it('runs the component tests, and only them, compiled in a lane of their own', a
   expect(components.length).toBeGreaterThan(0);
   expect(components).not.toContain('tooling/test-lanes.test.ts');
 
-  // Each is a component test by its own first lines, whatever it's called.
   for (const file of components)
     expect([file, (await Bun.file(join(root, file)).text()).slice(0, 300)]).toEqual([
       file,
@@ -234,8 +233,6 @@ afterEach(async () => {
   for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
 });
 
-// A small repository: tests that start a module they name by path, one that imports its module,
-// and a component test.
 const repository = async () => {
   const folder = await realpath(await mkdtemp(join(tmpdir(), 'visor-test-lanes-')));
 
@@ -282,7 +279,6 @@ it('runs a test that starts code by path when that code, or what it imports, cha
   expect(started(['apps/cli/src/daemon.ts'])).toEqual(['apps/cli/src/daemon.test.ts']);
   expect(started(['apps/cli/src/cli.ts'])).toEqual(['apps/cli/src/cli.test.ts']);
   expect(started(['apps/cli/src/bench.ts'])).toEqual(['apps/cli/src/bench.test.ts']);
-  // What the started modules import; the bench imports nothing.
   expect(started(['apps/cli/src/store.ts'])).toEqual(NAMING.slice(1));
   expect(started(['README.md', 'apps/cli/src/index.ts'])).toEqual([]);
   // The script's own folder ends in a slash.
@@ -300,7 +296,6 @@ it("runs a whole app's tests when the app or any package changed", async () => {
     'apps/app/desktop/first-load-budget.build.test.ts',
     'apps/app/src/build/auth-startup.test.ts',
   ]);
-  // Server code never reaches the client build.
   expect(started(['apps/app/src/server/Thing.ts'])).toEqual([
     'apps/app/src/build/auth-startup.test.ts',
   ]);
@@ -309,7 +304,6 @@ it("runs a whole app's tests when the app or any package changed", async () => {
     'apps/app/src/build/auth-startup.test.ts',
     'apps/frame/build/bundle.test.ts',
   ]);
-  // The frame's Android project builds no page, and the CLI is neither app.
   expect(started(['apps/frame/android/src/main/kotlin/Frame.kt'])).toEqual([]);
   expect(started(['apps/cli/src/index.ts'])).toEqual([]);
 });

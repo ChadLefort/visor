@@ -31,7 +31,6 @@ type Capture = {
   /** Where the demo answers it. A response no route gives on its own, like a file read's colours, isn't captured. */
   path?: string;
   schema: z.ZodMiniType;
-  /** Keeps only what the schema names, for an answer the tests read a small part of. */
   trim?: true;
 };
 

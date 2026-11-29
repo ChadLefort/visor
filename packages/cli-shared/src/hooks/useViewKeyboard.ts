@@ -4,7 +4,6 @@ import { useKeyboard } from '@opentui/react';
 import { isPaneFocused, isShellKey } from '../app/focus';
 import { isWhichKeyActive } from './useWhichKeyLock';
 
-/** A view's keys: only while the pane has focus, and never the shell's own. */
 export const useViewKeyboard = (handler: (event: KeyEvent) => void) => {
   useKeyboard((event) => {
     if (isWhichKeyActive() || !isPaneFocused() || isShellKey(event)) return;

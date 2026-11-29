@@ -9,7 +9,6 @@ export type GitChange = {
   kind: 'added' | 'changed' | 'removed';
   first: number;
   last: number;
-  /** What HEAD has in their place. */
   old: readonly string[];
 };
 
@@ -74,9 +73,7 @@ const sharedEnd = (a: readonly string[], b: readonly string[], start: number) =>
   return end;
 };
 
-/** Where the file differs from HEAD, top to bottom, as Git would call each part. */
 export const findChanges = (head: readonly string[], now: readonly string[]): GitChange[] => {
-  // Typing changes a line or two of a big file, which needn't all become text first.
   const start = sharedStart(head, now);
   const end = sharedEnd(head, now, start);
   const before = head.slice(start, head.length - end);
@@ -98,7 +95,6 @@ export const findChanges = (head: readonly string[], now: readonly string[]): Gi
   );
 };
 
-/** The line a change's mark sits on: its first, or for a removal the one above where it was. */
 export const markLine = ({ kind, first }: GitChange) =>
   kind === 'removed' ? Math.max(first - 1, 1) : first;
 
@@ -109,7 +105,6 @@ export const changeAt = (changes: readonly GitChange[], line: number) =>
       : change.first <= line && line <= change.last,
   );
 
-/** The next change past this line in a direction, going round the file as Vim's searches do. */
 export const changeFrom = (
   changes: readonly GitChange[],
   line: number,
@@ -119,7 +114,6 @@ export const changeFrom = (
     ? (changes.find((change) => markLine(change) > line) ?? changes[0])
     : (changes.findLast((change) => markLine(change) < line) ?? changes.at(-1));
 
-/** Where a line now was in HEAD, or undefined if HEAD doesn't have it. */
 export const headLineOf = (changes: readonly GitChange[], line: number) => {
   let shift = 0;
 
@@ -134,7 +128,6 @@ export const headLineOf = (changes: readonly GitChange[], line: number) => {
   return line + shift;
 };
 
-/** The edit that puts a change back as HEAD has it. A file's last line has no line break of its own. */
 export const revertChange = (doc: Text, { first, last, old }: GitChange): ChangeSpec => {
   const text = old.join('\n');
 

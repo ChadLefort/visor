@@ -98,7 +98,6 @@ private func theActivityShowsWhatTheServerPushes(_ item: RunsCase) throws {
 
   #expect(RunsActivity(runs: [run, run, run], running: 4, needs: 1, detail: "").more == 2)
   #expect(RunsActivity(runs: [run], running: 1, needs: 0, detail: "").more == 0)
-  // An ended activity counts nothing.
   #expect(RunsActivity(runs: [run, run], running: 0, needs: 0, detail: "").more == 0)
 }
 

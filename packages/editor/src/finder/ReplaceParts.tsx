@@ -75,7 +75,6 @@ const FileRowView: FC<{ row: FileRow; choices: RowChoices }> = ({ row, choices }
 
 const LEAD_IN = 24;
 
-// A match far along a line would be off the end of its row, so what's before it is cut to fit.
 const before = (text: string, start: number) => {
   const indent = text.length - text.trimStart().length;
 
@@ -133,7 +132,6 @@ const filesText = (files: number) => (files === 1 ? '1 file' : `${files} files`)
 
 type ReplaceBarProps = FinderFieldShared & { replace: Replace; regex: boolean };
 
-/** The Replace field, what it would do, what it did, and the way back. */
 export const ReplaceBar: FC<ReplaceBarProps> = ({ replace, regex, ...keys }) => {
   const { replacement, picks, matches, ready, shown } = replace;
 

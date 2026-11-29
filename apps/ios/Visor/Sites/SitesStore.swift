@@ -15,8 +15,6 @@ final class SitesStore {
 
   var running: [Site] { listed.filter { $0.running && $0.address != nil } }
 
-  /// Opened lately and not running now, then the stopped ones Visor lists, never an API or another
-  /// Visor.
   var stopped: [Site] { read.value?.stopped(recents: recents.apps) ?? recents.apps }
 
   var removable: Set<String> { Set(recents.map(\.id)).subtracting(listed.map(\.id)) }

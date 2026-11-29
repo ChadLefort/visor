@@ -55,13 +55,7 @@ const toLogin = ({ claudeAiOauth }: Credentials): KeychainCredentials => ({
 const signedOut = async (response: Response) => {
   if (response.status !== 400 && response.status !== 401) return false;
 
-  const body = TokenErrorSchema.safeParse(
-    await response
-      .json()
-      .catch(
-        () => /* An unparseable response does not prove that the refresh grant was revoked. */ null,
-      ),
-  );
+  const body = TokenErrorSchema.safeParse(await response.json().catch(() => null));
 
   return body.success && body.data.error?.toLowerCase() === 'invalid_grant';
 };

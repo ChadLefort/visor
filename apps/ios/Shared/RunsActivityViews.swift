@@ -155,7 +155,6 @@ private struct AskButtons: View {
   }
 }
 
-/// What the run is doing now, after a dot in its color.
 private struct Doing: View {
   let detail: String
   let dot: Color
@@ -169,8 +168,6 @@ private struct Doing: View {
   }
 }
 
-/// One run among several in the island: its ring, title and stage on one line, and its time or what
-/// it needs.
 private struct IslandRunRow: View {
   let run: RunsActivity.Run
 
@@ -193,7 +190,6 @@ private struct IslandRunRow: View {
   }
 }
 
-/// One run among several: its ring, title, key and stage, and its time or what it needs.
 private struct LockScreenRunRow: View {
   let run: RunsActivity.Run
   let colors: SurfaceColors
@@ -224,8 +220,6 @@ private struct LockScreenRunRow: View {
   }
 }
 
-/// The Lock Screen, in the theme: one run with its stages, the run waiting on the owner with what it
-/// needs, or each run with its ring. In StandBy it's `StandByActivity` on black.
 struct ActivityLockScreen: View {
   let state: RunsActivity
   @Environment(\.isActivityFullscreen) private var fullscreen

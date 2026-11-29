@@ -23,7 +23,6 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
-// A worktree whose repository has gone, so its `.git` file points at nothing.
 const orphanedWorktree = async (root: string) => {
   const source = join(root, 'source');
   const workspace = join(root, 'orphan');
@@ -48,7 +47,6 @@ const orphanedWorktree = async (root: string) => {
   return workspace;
 };
 
-// Folders visor can't have started anything in: gone, plain, and cut off from their repository.
 const folders = async () => {
   const root = await mkdtemp(join(tmpdir(), 'managed-git-dir-'));
 
@@ -62,7 +60,6 @@ const folders = async () => {
   };
 };
 
-// Read as the app reads it: a JSON reply, not one command's typed answer.
 const reply = (command: ManagedCommand, input: object): Promise<unknown> =>
   managedReply(select, command, input);
 

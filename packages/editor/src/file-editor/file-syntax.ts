@@ -27,10 +27,8 @@ export type SyntaxResult = {
   lines: SyntaxLine[];
 };
 
-/** Colors already worked out for the text, which an editor opens with instead of waiting. */
 export type SyntaxSeed = Pick<SyntaxResult, 'foreground' | 'lines'>;
 
-/** The server's highlight, its runs as the worker's. */
 export const seedOf = ({ colors, lines }: Pick<CodeHighlight, 'colors' | 'lines'>): SyntaxSeed => ({
   foreground: colors[0] ?? '',
   lines: lines.map((runs) =>
@@ -54,7 +52,6 @@ const mark = (color: string) => {
   return decoration;
 };
 
-/** Shiki's runs as colors on the document. Text in the plain color needs no mark. */
 export const syntaxDecorations = (doc: Text, lines: SyntaxLine[], foreground: string) => {
   const builder = new RangeSetBuilder<Decoration>();
 
@@ -80,7 +77,6 @@ export const syntaxDecorations = (doc: Text, lines: SyntaxLine[], foreground: st
 
 const setColors = StateEffect.define<DecorationSet>();
 
-// Between results the colors move with the text, so typing never flashes it plain.
 const colors = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update: (value, transaction) =>
@@ -127,7 +123,6 @@ const tokenize = (code: string, { language, theme }: SyntaxSource) => {
   });
 };
 
-/** What goes to the worker: the whole file, or its start when it's big. */
 export const coloredText = (doc: Text) => doc.sliceString(0, MAX_COLORED);
 
 let painting = false;
@@ -160,10 +155,6 @@ const paintWhenFree = async (view: EditorView) => {
 
 const CODE_WAIT_MS = 200;
 
-/**
- * Colors a code sample in place, as its file is colored. The worker may be busy with a whole file,
- * so past a moment it stays plain rather than holding up what it's in.
- */
 export const colorCode = async (view: EditorView, code: Element, language?: string) => {
   const syntax = view.state.facet(source);
   const text = (code.textContent ?? '').replace(/\n$/, '');
@@ -200,7 +191,6 @@ export const colorCode = async (view: EditorView, code: Element, language?: stri
 };
 
 const paint = (view: EditorView, doc: Text, result: SyntaxResult) => {
-  // A newer edit has its own request coming, and this one no longer lines up.
   if (view.state.doc !== doc) return;
 
   view.dom.style.setProperty('--file-editor-fg', result.foreground);
@@ -209,7 +199,6 @@ const paint = (view: EditorView, doc: Text, result: SyntaxResult) => {
   });
 };
 
-// Seeded with the text's colors, it waits for an edit before coloring again.
 const painterFor = (seed?: SyntaxSeed) =>
   ViewPlugin.fromClass(
     class {
@@ -239,10 +228,6 @@ const painterFor = (seed?: SyntaxSeed) =>
 
 const painter = painterFor();
 
-/**
- * The same Shiki themes as diffs and the code view, off the main thread. With a seed, the text opens
- * in its colors rather than plain until the worker's first answer.
- */
 export const fileSyntax = (value: SyntaxSource, seed?: SyntaxSeed): Extension =>
   seed
     ? [

@@ -49,7 +49,6 @@ test.describe('with reduced motion', () => {
     await page.getByRole('alertdialog').focus();
     await page.keyboard.press('Escape');
     await expect(saved(page)).toHaveCount(0);
-    // With the last one gone, focus goes back where it was.
     await expect(save).toBeFocused();
   });
 
@@ -122,7 +121,6 @@ test.describe('with reduced motion', () => {
         Math.round(((await dismissed.boundingBox())?.y ?? 0) + (newest?.height ?? 0)),
       )
       .toBe(488);
-    // And above a bar pinned to the foot, which the app measures.
     await page.evaluate(() =>
       document.documentElement.style.setProperty('--toast-inset-bottom', '100px'),
     );
@@ -131,27 +129,24 @@ test.describe('with reduced motion', () => {
         Math.round(((await dismissed.boundingBox())?.y ?? 0) + (newest?.height ?? 0)),
       )
       .toBe(388);
-    // Its action and close are full touch targets.
+    // Action button meets the 44px touch target minimum.
     expect(
       (await saved(page).getByRole('button', { name: 'Try again' }).boundingBox())?.height,
     ).toBe(44);
   });
 });
 
-// With motion on, as the owner has it: a toast coming or going never swallows a click.
 test('clicks land while toasts come and go', async ({ page, openFixture }) => {
   await open(page, openFixture);
 
   const raise = page.getByRole('button', { name: 'Count and raise' });
   const close = page.getByRole('button', { name: 'Count and close' });
 
-  // Each press raises a toast, so every press after the first lands the moment one arrives.
   for (let press = 0; press < 3; press += 1) await raise.click();
 
   await expect(page.locator('output')).toHaveText('3');
   await expect(page.getByRole('alertdialog')).toHaveCount(3);
 
-  // The newest is nearest the top right edge.
   const [newest, oldest] = await Promise.all([
     page.getByRole('alertdialog', { name: 'Counted PROJ-3' }).boundingBox(),
     page.getByRole('alertdialog', { name: 'Counted PROJ-1' }).boundingBox(),
@@ -159,7 +154,6 @@ test('clicks land while toasts come and go', async ({ page, openFixture }) => {
 
   expect(newest && oldest && newest.y < oldest.y).toBe(true);
 
-  // Each press closes the newest, so every press after the first lands the moment one leaves.
   for (let press = 0; press < 3; press += 1) await close.click();
 
   await expect(page.locator('output')).toHaveText('6');

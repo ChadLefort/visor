@@ -380,7 +380,6 @@ test('native Bun launcher preserves a live application parent and suppresses dot
 
   const result = JSON.parse(stdout);
 
-  // The launch's start, which the app reports its first window frame against.
   expect(result.launchedAt).toBeGreaterThanOrEqual(before);
   expect(result.launchedAt).toBeLessThanOrEqual(Date.now());
 
@@ -454,7 +453,6 @@ const spawnSignalFixtures = (
 
 type SignalFixtures = ReturnType<typeof spawnSignalFixtures>;
 
-// Release fixture drains even when an assertion fails; never abandon a launcher child.
 const releaseSignalFixtures = async (
   root: string,
   unrelatedRoot: string,
@@ -493,7 +491,6 @@ test.each(['SIGINT', 'SIGTERM', 'SIGHUP'] as const)(
       await waitForFixture(join(root, 'received'));
       expect(await readFile(join(root, 'received'), 'utf8')).toBe(signal);
       expect(await Bun.file(join(unrelatedRoot, 'received')).exists()).toBe(false);
-      // Still there while the child drains; the exit code below is the child's, once released.
       process.kill(child.pid, 0);
       await writeFile(join(root, 'release'), '');
       expect(await child.exited).toBe(23);
@@ -529,8 +526,6 @@ test('native launcher preserves signal exit status and supplies safe environment
   expect(await new Response(child.stderr).text()).toBe('');
 });
 
-// What the backend reports about itself: who macOS holds responsible for it, its parent and how it
-// was started.
 const backendProbe = `import { dlopen, FFIType } from 'bun:ffi';
     const system = dlopen('/usr/lib/libSystem.B.dylib', {
       responsibility_get_pid_responsible_for_pid: { args: [FFIType.i32], returns: FFIType.i32 },
@@ -579,13 +574,11 @@ test.skipIf(!mac)(
     );
 
     expect(child.exitCode).toBe(7);
-    // The launcher stays its parent, and macOS judges it by the launcher, not by what started that.
     expect(result.parent).toBe(child.pid);
     expect(result.responsible).toBe(child.pid);
     expect(result.cwd).toBe(await realpath(resources));
     expect(result.args).toEqual(['7', 'second']);
     expect(result.execArgv).toEqual(['--no-env-file']);
-    // The environment the app read for it, untouched.
     expect(result.env).toMatchObject({
       HOME: expect.any(String),
       PATH: '/owner/bin',
@@ -621,7 +614,6 @@ test.skipIf(!mac)(
   },
 );
 
-// What logout and launchd send the keeper: the backend drains and the keeper ends with it.
 test.skipIf(!mac)('a keeper passes SIGTERM to its backend and ends as it does', async () => {
   const { root, bin, resources } = await nativeFixture();
   const drained = join(root, 'drained');

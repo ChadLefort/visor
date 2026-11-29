@@ -36,7 +36,6 @@ test('shows now, the next 12 hours and 7 days, with nothing moving', async ({
   const now = page.getByRole('region', { name: 'Now' });
 
   await expect(now.getByText('48°', { exact: true })).toBeVisible();
-  // Its sky stands in for the icon, the condition under the temperature.
   await expect(now.locator('.weather-sky')).toContainText('Partly cloudy');
   await expect(now.getByText('Feels like 44°')).toBeVisible();
   await expect(now.getByText('H 54° · L 39°')).toBeVisible();
@@ -44,7 +43,6 @@ test('shows now, the next 12 hours and 7 days, with nothing moving', async ({
   await expect(now.getByText('8 mph NW')).toBeVisible();
   await expect(now.getByText('62%')).toBeVisible();
   await expect(now.getByText('2, low')).toBeVisible();
-  // Its readings sit on the card itself, with no box around each.
   expect(await style(now.locator('.weather-reading').first(), 'backgroundColor')).toBe(
     'rgba(0, 0, 0, 0)',
   );
@@ -59,13 +57,11 @@ test('shows now, the next 12 hours and 7 days, with nothing moving', async ({
   const days = page.getByRole('region', { name: '7 days' });
 
   await expect(days.locator('.weather-day')).toHaveCount(7);
-  // All seven fit at the frame's 800 high, with nothing to scroll.
   expect(await days.evaluate((card) => card.scrollHeight <= card.clientHeight)).toBe(true);
   await expect(days.locator('.weather-day').first()).toContainText('Today');
   await expect(days.locator('.weather-dot')).toHaveCount(1);
   await expect(days.locator('.weather-day').first().locator('.weather-dot')).toHaveCount(1);
 
-  // Static: no animation, no transition running on the tab.
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
 
@@ -97,13 +93,11 @@ test('says calmly when there is no weather, or only part of it', async ({
   frame.push('weather', { hourly: [], daily: [] });
   await openWeather(page);
 
-  // Each of the tab's three cards says so.
   await expect(page.getByRole('heading', { name: 'No weather yet' })).toHaveCount(3);
   await expect(
     page.getByText('It shows here once Home Assistant has a weather entity.').first(),
   ).toBeVisible();
 
-  // Only the week: the rest says what's missing, and no tile shows without its reading.
   const { daily } = fixtureWeather(NOW, '°F', timezoneId);
 
   frame.push('weather', { hourly: [], daily });
@@ -132,7 +126,6 @@ test('follows a light theme, with rain in its cyan', async ({ page, frame, openF
       'color',
     ),
   ).toBe(rgb(theme.tokens.cyan ?? ''));
-  // The words on the sky keep its own colors in any theme, rain in its light cyan.
   expect(await style(page.locator('.weather-now-temperature'), 'color')).toBe(rgb('#f4f5f7'));
   expect(await style(page.locator('.weather-sky-rain'), 'color')).toBe(rgb('#9cdcfd'));
   expect(await style(page.locator('.weather-range').first(), 'backgroundColor')).toBe(
@@ -159,7 +152,6 @@ test('draws the weather in its own colors, each part of an icon in its own', asy
       .first()
       .evaluate((part) => getComputedStyle(part).stroke);
 
-  // A yellow sun and a grey cloud; a grey cloud and blue drops.
   expect(await stroke(partly, '.icon-sun')).toBe(rgb(FRAME_WEATHER_COLORS.sun));
   expect(await stroke(partly, '.icon-cloud')).toBe(rgb(FRAME_WEATHER_COLORS.cloud));
   expect(await stroke(rain, '.icon-cloud')).toBe(rgb(FRAME_WEATHER_COLORS.cloud));
@@ -169,7 +161,6 @@ test('draws the weather in its own colors, each part of an icon in its own', asy
     rgb(FRAME_WEATHER_COLORS.sun),
   );
 
-  // Behind the temperature, partly cloudy's sky by day, and the night's after the sun sets.
   const sky = page.getByRole('region', { name: 'Now' }).locator('.weather-sky');
 
   expect(await style(sky, 'backgroundColor')).toBe(rgb('#33507a'));

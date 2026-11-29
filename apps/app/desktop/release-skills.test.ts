@@ -52,7 +52,6 @@ test('the release takes each skill whole from the repository', async () => {
 test('a listed skill the repository lacks fails the release before it builds', async () => {
   const repository = await folder([['gh-stack', 'Stacks.']]);
 
-  // A folder without SKILL.md isn't a skill.
   await mkdir(join(repository, 'pr-babysit'));
 
   expect(() => skillSources(['gh-stack', 'pr-babysit'], repository)).toThrow(

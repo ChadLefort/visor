@@ -17,16 +17,11 @@ import type { LaunchEnvironment } from '../src/server/runtime/launch-timing';
 type Environment = NodeJS.ProcessEnv;
 
 type LaunchEnvironmentOptions = {
-  /** Where the copy is kept, or nothing where the launch reads the login shell every time. */
   store: SecretStore | undefined;
-  /** The owner's home, and what Visor itself hands the backend, which a usable copy matches. */
   home: string;
   values: Record<string, string>;
-  /** The environment as the login shell gives it, read the same way each time. */
   readShell: () => Promise<Environment>;
-  /** When the backend's environment comes from the copy, and when the login shell has answered. */
   onCopy?: () => void;
-  /** When there's no copy to start from, so the backend waits for the login shell. */
   onNoCopy?: () => void;
   onShell?: (ms: number) => void;
 };
@@ -74,7 +69,6 @@ const settle = async (
   try {
     fresh = await shell;
   } catch (error) {
-    // The copy stays as it was, and is used again until a read of the login shell succeeds.
     return { from, shell: shellProblem(error), ...(problem ? { copy: problem } : {}) };
   }
 
@@ -97,14 +91,6 @@ const settle = async (
   return { from, ...(changes ? { changes } : {}), ...(failed ? { copy: failed } : {}) };
 };
 
-/**
- * The backend's environment for this launch. With a copy from the last launch the backend starts
- * with it at once and the login shell is read behind it; without one, as on a first launch or when
- * the Keychain won't answer without asking, the launch waits for the login shell as it always did.
- * Either way the fresh read becomes the copy for the next launch. A login shell that can't be read
- * leaves the copy in use, and says so each launch until a read succeeds. `settled` says how it
- * went, once the login shell has answered and the copy is kept, and never rejects.
- */
 export const launchEnvironment = (options: LaunchEnvironmentOptions) => {
   const started = performance.now();
 
@@ -154,7 +140,6 @@ export const launcherStore = (
 
   return {
     get,
-    /** Forgets the copy, or nothing without a store. */
     forget: async () => {
       const opened = await get();
 

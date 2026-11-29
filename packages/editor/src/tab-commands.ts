@@ -1,4 +1,3 @@
-/** The editor's commands, which Vim's keys, the leader keys and the palette all run. */
 export const CLOSE_TAB = 'close-tab';
 export const NEXT_TAB = 'next-tab';
 export const PREVIOUS_TAB = 'previous-tab';
@@ -50,11 +49,8 @@ export const TOGGLE_INLAY_HINTS = 'toggle-inlay-hints';
 export const TOGGLE_COPILOT = 'toggle-copilot';
 export const SYMBOL_MAP = 'symbol-map';
 export const GIT_PANEL = 'git-panel';
-/** `<leader> g g` anywhere: Code with Git open, which a chat's panel and Code's own Git stand in for. */
 export const OPEN_GIT = 'open-git';
-/** `<leader> w g` where Git isn't showing: what shows it, so Git's own jump then lands there. */
 export const SHOW_GIT = 'show-git';
-/** `<leader> g l` where Git's history isn't showing: what shows it, for History's own jump to land. */
 export const SHOW_GIT_HISTORY = 'show-git-history';
 export const CALL_HIERARCHY = 'call-hierarchy';
 export const EXPAND_SELECTION = 'expand-selection';

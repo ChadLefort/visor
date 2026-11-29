@@ -28,7 +28,6 @@ export const FrameSensorHistorySchema = z.object({
 
 export type FrameSensorHistory = z.infer<typeof FrameSensorHistorySchema>;
 
-/** What a speaker plays next, as `/api/frame/home/media-queue/:id` answers, when it says. */
 export const FrameMediaQueueSchema = z.object({
   items: z
     .array(

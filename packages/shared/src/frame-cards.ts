@@ -1,9 +1,3 @@
-// What a card shows at its size, as both frames draw it and Settings previews it.
-
-/**
- * A card's footprint on the frame's grid, in cells, and the cells' size in px when they aren't the
- * usual 80: a tab with area chips fits its rows under them in 79 by 72 cells.
- */
 export type CardSize = {
   w: number;
   h: number;
@@ -13,53 +7,36 @@ export type CardSize = {
 /** A tab's cells under its area chips: 1264 px across 16 columns, 648 px down 9 rows. */
 export const CHIPS_CELL = { width: 79, height: 72 } as const;
 
-/** A card's size in px at scale 1: its cells less the 8 px margin on each side. */
 export const cardBox = ({ w, h, cell }: CardSize) => ({
   width: w * (cell?.width ?? 80) - 16,
   height: h * (cell?.height ?? 80) - 16,
 });
 
-/** What a thermostat shows at its size: the number, a row with its steps, or the dial. */
 export const climateVariant = ({ w, h }: CardSize) =>
   w >= 5 && h >= 4 ? 'dial' : w >= 6 ? 'row' : 'small';
 
-/** A numeric sensor shows its last day as a graph once it's wide enough. */
 export const sensorVariant = ({ w }: CardSize) => (w >= 5 ? 'graph' : 'value');
 
-/** A light grows its tall brightness bar once it's four rows high. */
 export const lightVariant = ({ h }: CardSize) => (h >= 4 ? 'bar' : 'small');
 
-/** A light card has room for its five quick steps as buttons from three rows high and four wide. */
 export const stepButtons = ({ w, h }: CardSize) => w >= 4 && h >= 3;
 
-// A card's inner width in px at scale 1: its cells less its margins and 20 px padding each side.
 const innerWidth = (size: CardSize) => cardBox(size).width - 40;
 
-/** How many of the next 12 hours fit across the hourly card, a column at least 56 px wide. */
 export const hoursShown = (size: CardSize) =>
   Math.min(12, Math.max(3, Math.floor(innerWidth(size) / 56)));
 
-/** Events: a list, or from 8 wide and 4 tall the next one big with the day as a line under it. */
 export const eventsVariant = ({ w, h }: CardSize) => (w >= 8 && h >= 4 ? 'next' : 'list');
 
-/** Over the photos a list card names itself, as on a tab, from two rows high. */
 export const titled = ({ h }: CardSize) => h >= 2;
 
-/** Over the photos, needs are a pill; from 4 by 3 they list what they are, without buttons. */
 export const needsVariant = ({ w, h }: CardSize) => (w >= 4 && h >= 3 ? 'list' : 'pill');
 
-/** The weather now: icon and temperature; then on its sky; then with its readings under the sky. */
 export const weatherNowVariant = ({ w, h }: CardSize) =>
   w >= 4 && h >= 6 ? 'full' : w >= 4 && h >= 3 ? 'medium' : 'small';
 
-/** A camera card plays its live view once it's at least 4 by 3; smaller, it shows a still. */
 export const cameraVariant = ({ w, h }: CardSize) => (w >= 4 && h >= 3 ? 'live' : 'small');
 
-/**
- * What a server card has room for: its meters side by side when it's two rows tall, under one
- * another from three, each meter's sizes from four, its OS from five, and its foot of network and
- * the rest from four tall and five wide.
- */
 export const serverParts = ({ w, h }: CardSize) => ({
   row: h < 3,
   os: h >= 5,
@@ -67,14 +44,9 @@ export const serverParts = ({ w, h }: CardSize) => ({
   foot: h >= 4 && w >= 5,
 });
 
-/** How many whole 52 px rows of containers fit under the busiest containers card's title. */
 export const busyRows = (size: CardSize) =>
   Math.max(1, Math.floor((cardBox(size).height - 76) / 52));
 
-/**
- * The owner's panels over the photos as fractions: the theme's background at `opacity` percent in
- * each, a step more in the small Needs pill, and the photo behind them blurred `blur` px.
- */
 export const panelLook = (opacity: number, blur: number) => ({
   opacity: opacity / 100,
   strong: Math.min(100, opacity + 16) / 100,
@@ -83,13 +55,6 @@ export const panelLook = (opacity: number, blur: number) => ({
 
 const between = (low: number, value: number, high: number) => Math.min(Math.max(value, low), high);
 
-/**
- * The weather now card's look at its size, in px at scale 1: its padding; how tall its sky is (all
- * of it, or 45% of a full card, as the full weather's Now card); on the sky, whether the Now label
- * and the rain hint fit, and the temperature as big as the card's width and the rest allow (its
- * icon in proportion beside it when small); and under a full card's sky, how many readings fit,
- * two to a row when it's wide enough.
- */
 export const nowLook = (size: CardSize) => {
   const { width, height } = cardBox(size);
   const pad = Math.round(between(16, 0.06 * Math.min(width, height), 32));
@@ -115,8 +80,7 @@ export const nowLook = (size: CardSize) => {
   }
 
   const sky = variant === 'full' ? Math.round(height * 0.45) : height;
-  // On the sky: the condition (31 px) and the foot's line (27), and the Now label (27) and the
-  // rain hint (30) when there's still room for a 72 px temperature with them.
+  // Vertical budget on the sky: condition (31), footer (27), gaps (16), Now label (35, needs >=72 px temp), rain hint (30, needs >=96 px temp).
   const words = sky - 2 * pad - 31 - 27 - 16;
   const label = words - 35 >= 72;
   const rain = words - (label ? 35 : 0) - 30 >= 96;

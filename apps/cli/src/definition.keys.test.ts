@@ -13,7 +13,6 @@ import {
 
 import { definition } from '~/definition';
 
-// visor's leader keys.
 const TREE = leaderTree(definition.views, [homeSection, ...definition.sections]);
 const getCompletions = (prefix: string) => completionsIn(TREE, prefix);
 const getGroupTitle = (prefix: string) => groupTitleIn(TREE, prefix);

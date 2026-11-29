@@ -61,7 +61,6 @@ export const SnoozeRequestSchema = z.union([
 
 export type SnoozeRequest = z.infer<typeof SnoozeRequestSchema>;
 
-/** A snooze request that ends after `now`, or nothing. */
 export const parseSnoozeRequest = (value: unknown, now = Date.now()): SnoozeRequest | undefined => {
   const parsed = SnoozeRequestSchema.safeParse(value);
 

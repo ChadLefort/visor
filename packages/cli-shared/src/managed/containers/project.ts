@@ -45,7 +45,6 @@ type Lifecycle<Service> = {
   ready: () => Promise<boolean>;
 };
 
-/** Stop, remove and status, which both container drivers answer alike once the project is theirs. */
 export const lifecycleCommand = async <Service>(
   command: 'stop' | 'remove' | 'status',
   { files, run, services, cleanup, ready }: Lifecycle<Service>,

@@ -18,21 +18,13 @@ type NativeStartup = {
 };
 
 type StartupDependencies<Setup extends DesktopWindowSetup> = {
-  /** What the window needs, from the profile's own files: quick, so the window opens at once. */
   prepareWindow: () => Promise<Setup>;
-  /**
-   * Everything else: the runtime check and the backend, which start before the window and finish
-   * behind it. Building the window blocks this thread, so it waits until `launching` is called,
-   * once the backend's process is spawned or there's no reason to wait for it.
-   */
   startApplication: (setup: Setup, launching: () => void) => Promise<DesktopApplication>;
   loadNative: () => Promise<NativeStartup>;
   onStarted: (lifecycle: ReturnType<typeof createDesktopLifecycle>) => void;
-  /** When the window's setup is read, its native code loaded, and the window is up. */
   onWindowSetup?: () => void;
   onNativeLoaded?: () => void;
   onWindow?: () => void;
-  /** When the window has drawn its launch page, and has loaded the app's page. */
   onLaunchShown?: () => void;
   onPageLoaded?: (application: DesktopApplication) => void;
 };
@@ -117,7 +109,6 @@ export const startDesktop = async <Setup extends DesktopWindowSetup>(
     console.error('Visor could not start:', error instanceof Error ? error.message : error);
 
     try {
-      // One that still starts once the window failed is detached as it answers, as a quit would.
       void application
         ?.then(async (started) => {
           started.rejectNewRequests();

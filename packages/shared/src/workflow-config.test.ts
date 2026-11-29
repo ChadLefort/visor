@@ -40,7 +40,6 @@ const stageAt = (id: string) => {
   return stage;
 };
 
-// The default workflow with some stages changed by id.
 const changed = (changes: Record<string, Partial<WorkflowStage>>): WorkflowConfig => ({
   ...DEFAULT_WORKFLOW,
   stages: DEFAULT_WORKFLOW.stages.map((stage) => ({ ...stage, ...changes[stage.id] })),
@@ -48,7 +47,6 @@ const changed = (changes: Record<string, Partial<WorkflowStage>>): WorkflowConfi
 
 const parse = (workflow: unknown) => WorkflowConfigSchema.safeParse(workflow);
 
-// The first problem, with where it is, as the Settings form reads it.
 const problem = (workflow: unknown) => {
   const issue = parse(workflow).error?.issues[0];
 
@@ -104,7 +102,7 @@ test('the default workflow is valid, is what settings start with, and is the fix
 test('a stage id is a slug, and names stay short and on one line', () => {
   const at = (change: Partial<WorkflowStage>) => problem(changed({ review: change }));
 
-  // Babysit goes back to review by id, so a stage renamed under it is checked from there.
+  // Publish goes back to review by id, so a valid new id on review fails there instead of on id.
   for (const id of ['code-review', 'r2', 'a'.repeat(40)])
     expect(at({ id })?.path, id).toEqual(['stages', 6, 'returnsTo']);
 
@@ -147,7 +145,6 @@ test('at least one stage runs, and the first that runs plans the work, so it can
     0,
     'skippable',
   ]);
-  // With research and branch off, reproduce runs first, and it may not be left out.
   expect(
     problem(changed({ research: { enabled: false }, branch: { enabled: false } }))?.path,
   ).toEqual(['stages', 2, 'skippable']);
@@ -316,7 +313,6 @@ test('a stage no workflow lists any more is named from its id', () => {
   expect(fallbackStageName('code-review')).toBe('Code review');
 });
 
-// A workflow of the owner's own, with the default's stages after Research.
 const hotfix: NamedWorkflow = {
   id: 'hotfix',
   name: 'Hotfix',
@@ -376,7 +372,6 @@ test('a Jira ticket follows its key’s workflow whatever its project says, and 
   ).toBeUndefined();
   expect(startingWorkflow(settings, { projectWorkflow: 'hotfix' })).toBe('hotfix');
   expect(startingWorkflow(settings, {})).toBeUndefined();
-  // A workflow removed since it was picked gives way to the default.
   expect(startingWorkflow(settings, { projectWorkflow: 'removed-since' })).toBeUndefined();
 });
 
@@ -435,7 +430,6 @@ test('the longest workflows still save together with the other settings, in one 
 
 const DEFAULT_IDS = ids(DEFAULT_WORKFLOW.stages);
 
-// The default workflow as work follows it with Orchestrator on.
 const split = workflowLookup({ workflow: DEFAULT_WORKFLOW, orchestrator: true })();
 
 test('with Orchestrator on, a workflow gets a split lane before the stages that check the change', () => {
@@ -455,7 +449,6 @@ test('with Orchestrator on, a workflow gets a split lane before the stages that 
   expect(parse(split).success).toBe(true);
   expect(splitStage(split)?.id).toBe('split');
   expect(runsStage(split)?.id).toBe('run');
-  // Stages that could go back can now send a part back to its run, or go back to Combine.
   expect(split.stages.find((stage) => stage.id === 'review')?.returnsTo).toEqual([
     'implement',
     'validate',
@@ -596,7 +589,6 @@ test('the split lane keeps together, after the first stage, with a Start stage b
 });
 
 test('a run never publishes: it hands back before any stage that opens a pull request', () => {
-  // Research, Implement, then Publish, which can go back to Implement.
   const short = DEFAULT_WORKFLOW.stages
     .filter((stage) => ['research', 'implement', 'publish'].includes(stage.id))
     .map((stage) => (stage.id === 'publish' ? { ...stage, returnsTo: ['implement'] } : stage));

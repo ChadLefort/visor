@@ -26,10 +26,6 @@ import { SplitCard } from './SplitCard';
 const FROM = { x: 50, y: 54.4 };
 const TO = { left: { x: 16, y: 69.1 }, right: { x: 84, y: 69.1 } };
 
-/**
- * A machine a line went to: idle until its message arrives, then its line's work and report, and
- * quiet again once the review moves to the MacBook.
- */
 const Remote = ({ line, t }: { line: Line; t: number }) => {
   const state = lineStateAt(line, t);
   const progress = progressAt(line, t);
@@ -66,11 +62,6 @@ const Stages = ({ t }: { t: number }) => {
   );
 };
 
-/**
- * One request split into lines of work: the MacBook asks, its split card names each line's machine
- * and model, Start sends two down the wires while one stays here, the reports come back and Combine
- * stacks them. Then the Review stage's council reviews the stack and its report lands.
- */
 export const Split = () => {
   const ref = useRef<HTMLElement>(null);
   const t = useClock(useActive(ref), LOOP, REST);

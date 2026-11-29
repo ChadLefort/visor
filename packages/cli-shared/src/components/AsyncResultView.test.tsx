@@ -25,7 +25,6 @@ const View = ({ read }: { read: () => Promise<Result<string>> }) => (
   />
 );
 
-// Renders the view with a read the test answers when it chooses.
 const render = async () => {
   let answer: (result: Result<string>) => void = () => {};
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -45,7 +44,6 @@ const render = async () => {
     return setup.captureCharFrame();
   };
 
-  // Renders until the loader gives way to what the read answered.
   const settle = async (result: Result<string>) => {
     await act(async () => answer(result));
 

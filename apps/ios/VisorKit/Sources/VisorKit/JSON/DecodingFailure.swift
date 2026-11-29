@@ -1,7 +1,6 @@
 import Foundation
 
 extension DecodingError {
-  /// Where decoding stopped and why, like "tickets.3.status: not a string", to show and report.
   public var summary: String {
     let (context, reason): (Context, String) =
       switch self {

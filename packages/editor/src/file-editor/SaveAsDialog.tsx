@@ -8,7 +8,6 @@ import type { FileSession } from './session';
 
 type SaveAsDialogProps = { session: FileSession; onClose: () => void };
 
-/** Save as, from the palette: the same as `:saveas`, with somewhere to type the path. */
 export const SaveAsDialog: FC<SaveAsDialogProps> = ({ session, onClose }) => {
   // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- The session's save refreshes the tree.
   const save = useMutation({

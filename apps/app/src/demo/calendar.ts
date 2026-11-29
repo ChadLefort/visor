@@ -16,7 +16,6 @@ export type DemoClock = {
   at: (minutes: number) => string;
 };
 
-/** The day the demo started in the local zone, and times counted from when it started. */
 export const demoClock = (startedAt: number): DemoClock => {
   const timeZone = getLocalTimeZone();
 
@@ -29,7 +28,6 @@ export const demoClock = (startedAt: number): DemoClock => {
 
 const instant = ({ dateTime, date }: DemoTime) => Date.parse(dateTime ?? date ?? '');
 
-/** The events that overlap `from` to `to`, as both calendar fixtures answer a range query. */
 export const eventsBetween = <Event extends { start: DemoTime; end: DemoTime }>(
   events: Event[],
   from: number,

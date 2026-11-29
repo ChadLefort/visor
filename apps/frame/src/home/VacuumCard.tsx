@@ -9,7 +9,6 @@ import { Action, CardHead, type SmallProps, SquareButton } from './SmallCards';
 import { useHomeCall } from './useHomeCall';
 import { type VacuumPhase, vacuumPhase, vacuumStatus } from './vacuum';
 
-/** One of the vacuum's saved routines, which Home Assistant runs as a button press. */
 export const RoutineButton = ({
   entity,
   routine,
@@ -19,7 +18,6 @@ export const RoutineButton = ({
   entity: FrameEntity;
   routine: NonNullable<FrameEntity['routines']>[number];
   className?: string;
-  /** Just its icon, named by its label, on a card too narrow for the names; a routine with none keeps its name. */
   iconOnly?: boolean;
 }) => (
   <button
@@ -47,7 +45,6 @@ const iconClass = (phase: VacuumPhase) => {
 
 type Call = (service: FrameHomeCall['service'], optimistic?: string) => void;
 
-/** Its standard buttons, as Home Assistant's vacuum card has them: start or pause, stop, dock and locate. */
 const Controls = ({
   entity,
   phase,
@@ -57,7 +54,6 @@ const Controls = ({
   entity: FrameEntity;
   phase: VacuumPhase;
   call: Call;
-  /** Too narrow for four: Locate steps aside. */
   narrow: boolean;
 }) => {
   const working = phase === 'cleaning' || phase === 'home';
@@ -85,7 +81,6 @@ const Controls = ({
   );
 };
 
-/** Docked or idle with routines saved: it offers its first two. */
 const offersRoutines = (entity: FrameEntity, phase: VacuumPhase) =>
   phase !== 'cleaning' &&
   phase !== 'home' &&
@@ -101,8 +96,6 @@ const Routines = ({ entity, iconOnly }: { entity: FrameEntity; iconOnly: boolean
   </div>
 );
 
-// Its row by what it's doing: docked or idle, its first two routines, else Start and Dock; working,
-// Pause and Dock; paused or stuck, Resume and Dock.
 const Row = ({
   entity,
   phase,
@@ -137,13 +130,6 @@ const Row = ({
   );
 };
 
-/**
- * A vacuum: what it's doing and its battery, then its row of routines or Start, Pause or Resume and
- * Dock, or with `controls` on, its standard buttons whatever it's doing. From three rows high it
- * has room for both, its standard buttons and its routines, the owner's pick first. While it
- * cleans, its icon is the robot at work. On a narrow card the battery and the routines' names step
- * aside.
- */
 export const VacuumCard = ({
   entity,
   icon,
@@ -180,7 +166,6 @@ export const VacuumCard = ({
         onDetail={() => onView({ tab, detail: { kind: 'vacuum', id: entity.id } })}
       />
       {height >= 3 ? (
-        // Tall enough for two rows: the standard buttons and the routines both, the picked first.
         controls || !routines ? (
           <>
             {squares}

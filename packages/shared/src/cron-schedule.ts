@@ -29,7 +29,6 @@ export const DAY_NAMES = [
   'Saturday',
 ];
 
-/** Every day of the week, counted from Sunday as `DAY_NAMES` is. */
 export const EVERY_DAY = DAY_NAMES.map((_, day) => day);
 
 const intervalMs = ({ every, unit }: Extract<CronSchedule, { kind: 'interval' }>) =>
@@ -85,7 +84,6 @@ export const nextRun = (
       return firstAfter(dates, schedule.times, timeZone, after);
     }
     case 'monthly': {
-      // Day 31 runs on the last day of shorter months, and days 29 and 30 on February's last day.
       const dates = Array.from({ length: 13 }, (_, offset) => {
         const month = today.set({ day: 1 }).add({ months: offset });
 
@@ -115,7 +113,6 @@ export const nextRuns = (schedule: CronSchedule, timeZone: string, after: Date, 
   return runs;
 };
 
-/** How late a run may start after downtime before it counts as missed. */
 export const lateRunGrace = (schedule: CronSchedule) =>
   schedule.kind === 'interval' ? Math.min(HOUR, intervalMs(schedule) / 2) : HOUR;
 

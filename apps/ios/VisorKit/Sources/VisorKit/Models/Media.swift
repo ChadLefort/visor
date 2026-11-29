@@ -1,7 +1,5 @@
 import Foundation
 
-/// Which of the app's viewers a file opens in, by its name, from the same lists as `mediaKind` in
-/// `packages/shared/src/images/local-images.ts`.
 public enum MediaKind: String, Sendable, CaseIterable {
   case image, video, audio, document
 
@@ -25,7 +23,6 @@ extension MediaKind {
 extension UploadedFile.Listed {
   public var kind: MediaKind { MediaKind(name: name) }
 
-  /// Where the server serves it.
   public var source: String { "/api/uploads/\(id)" }
 }
 
@@ -46,8 +43,6 @@ public enum LocalImage {
   }
 }
 
-/// A recording, or a note Visor said, with its words, as `parseVoiceMessage` in
-/// `packages/shared/src/speech.ts` reads one from a message.
 public struct VoiceNote: Sendable, Hashable {
   public let clip: String
   public let words: String
@@ -76,7 +71,6 @@ public struct VoiceClip: Decodable, Sendable, Hashable {
     self.waveform = waveform
   }
 
-  /// The waveform squeezed into `count` bars, the loudest at full height, as the web draws it.
   public func bars(_ count: Int) -> [Double] {
     let steps = [UInt8](Data(base64Encoded: waveform) ?? Data())
 
@@ -99,7 +93,6 @@ public struct SpeechVoice: Decodable, Sendable, Hashable, Identifiable {
   public let description: String
 }
 
-/// Whose avatar route serves a person's photo. Git's pictures come as the path to load.
 public enum AvatarSource: String, Sendable {
   case jira, github, git
 }

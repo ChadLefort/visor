@@ -14,16 +14,13 @@ export const DeviceSchema = z.object({
   id: DeviceIdSchema,
   name: z.string(),
   platform: DevicePlatformSchema,
-  /** Like `iOS 27.0` or `Android`. */
   version: z.string(),
   booted: z.boolean(),
 });
 
 export type Device = z.infer<typeof DeviceSchema>;
 
-/** What this machine has for each platform, for the panel's empty states and Settings. */
 export const DeviceToolsSchema = z.object({
-  /** The Xcode developer folder simctl runs from, or why there's none. */
   xcode: z.object({ path: z.optional(z.string()), problem: z.optional(z.string()) }),
   android: z.object({ path: z.optional(z.string()), problem: z.optional(z.string()) }),
   hub: z.object({ version: z.string(), running: z.boolean() }),
@@ -63,7 +60,6 @@ export const DeviceInputSchema = z.discriminatedUnion('type', [
 
 export type DeviceInput = z.infer<typeof DeviceInputSchema>;
 
-/** Pointer moves come a frame at a time, so a batch stays small. */
 export const DeviceInputBatchSchema = z.object({
   events: z.array(DeviceInputSchema).check(z.minLength(1), z.maxLength(64)),
 });

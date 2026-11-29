@@ -1,7 +1,5 @@
 import Foundation
 
-/// A scheduled agent run, from the dashboard's `crons`. Only what the phone shows is read, so a new
-/// field on the server never stops the dashboard decoding.
 public struct Cron: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String?
@@ -14,7 +12,6 @@ public struct Cron: Decodable, Sendable, Hashable, Identifiable {
   public var nextRun: Date? { nextRunAt.flatMap(ISO8601.date) }
 }
 
-/// Discord as the dashboard reports it, once a bot token is saved.
 public struct DiscordStatus: Decodable, Sendable, Hashable {
   public let connected: Bool
   public let bot: String?

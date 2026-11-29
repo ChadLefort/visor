@@ -6,7 +6,6 @@ import type { FrameServer } from '../testing/server.fixture';
 
 test.use(FRAME_SCREEN);
 
-/** The dashboard, woken from the photos, with the quick controls open. */
 const openQuick = async (page: Page, openFrame: () => Promise<void>) => {
   await openFrame();
   await photoShown(page);
@@ -23,7 +22,6 @@ const openQuick = async (page: Page, openFrame: () => Promise<void>) => {
 const posted = (frame: FrameServer, path: string) =>
   frame.calls.filter((call) => call.path === path).map(({ body }) => body);
 
-/** The black over the page, as opaque as the level asks, or 0 without one. */
 const dim = (page: Page) =>
   page.evaluate(() => {
     const cover = document.querySelector('.screen-dim');
@@ -31,7 +29,6 @@ const dim = (page: Page) =>
     return cover ? Number(getComputedStyle(cover).opacity) : 0;
   });
 
-/** Drags a slider from where it is to `share` of the way along it. */
 const drag = async (page: Page, name: string, share: number, hold?: () => Promise<void>) => {
   const box = await page.getByRole('slider', { name, exact: true }).boundingBox();
 
@@ -60,7 +57,6 @@ test('opens from the header over the tab, beside the photos button, and closes',
     sheet.boundingBox(),
   ]);
 
-  // The same size as the photos button, just left of it, and the sheet under the header.
   expect(quickBox?.width).toBe(photosBox?.width);
   expect(quickBox?.height).toBe(photosBox?.height);
   expect((quickBox?.x ?? 0) + (quickBox?.width ?? 0)).toBeLessThan(photosBox?.x ?? 0);
@@ -106,7 +102,6 @@ test('applies the brightness over the page while dragged, and posts it when let 
   await expect(sheet.getByText('80%')).toBeVisible();
   expect(await dim(page)).toBeCloseTo(0.16);
 
-  // Dragged near the start: about 5%, shown before anything is posted.
   await drag(page, 'Brightness', 0.02, async () => {
     expect(await dim(page)).toBeGreaterThan(0.7);
     expect(posted(frame, '/brightness')).toEqual([]);
@@ -123,7 +118,6 @@ test('applies the brightness over the page while dragged, and posts it when let 
   await expect(sheet.getByText(`${day}%`)).toBeVisible();
   expect(await dim(page)).toBeCloseTo((1 - day / 100) * 0.8);
 
-  // The night's level is posted whole, the day's with it.
   await drag(page, 'Brightness at night', 1);
   await expect.poll(() => posted(frame, '/brightness').at(-1)).toEqual({ day, night: 40 });
   await expect(sheet.getByText('40%')).toBeVisible();
@@ -152,7 +146,6 @@ test("uses the frame's own brightness, with nothing over the page and the slider
   await expect(sheet.getByRole('slider', { name: 'Brightness', exact: true })).toBeDisabled();
   expect(await dim(page)).toBe(0);
 
-  // Back on, at full, from Visor's echo as from any frame's.
   await own.tap();
   await expect.poll(() => posted(frame, '/brightness').at(-1)).toEqual({ day: 100, night: 8 });
   await expect(sheet.getByRole('slider', { name: 'Brightness', exact: true })).toBeEnabled();
@@ -215,11 +208,9 @@ test('stays awake for an hour, holding off the photos, until tapped again', asyn
   );
   await sheet.getByRole('button', { name: 'Close quick controls' }).tap();
 
-  // Past the minute the dashboard waits untouched, it stays.
   await page.clock.runFor(5 * 60_000);
   await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
 
-  // Ended early, the minute's wait starts again.
   await page.getByRole('button', { name: 'Quick controls', exact: true }).tap();
   await sheet.getByRole('button', { name: /Awake until/ }).tap();
   await expect(sheet.getByRole('button', { name: /Stay awake/ })).toHaveAttribute(
@@ -247,7 +238,6 @@ test('shows the night clock now at the night brightness, until a touch wakes the
   await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
   expect(await dim(page)).toBeCloseTo(0.08);
 
-  // Back at rest it's the photos again, by day.
   await page.getByRole('button', { name: 'Back to photos' }).tap();
   await photoShown(page);
   await expect(page.locator('.idle.is-night')).toHaveCount(0);
@@ -264,13 +254,11 @@ test('keeps Stay awake and the night clock asked for through a reload', async ({
 
   const until = await sheet.getByRole('button', { name: /Awake until/ }).textContent();
 
-  // Back on the tabs it keeps up, with the same end.
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible();
   await page.getByRole('button', { name: 'Quick controls', exact: true }).tap();
   await expect(sheet.getByRole('button', { name: /Awake until/ })).toHaveText(until ?? '');
 
-  // The night clock holds through a reload until a touch.
   await sheet.getByRole('button', { name: /Night clock now/ }).tap();
   await expect(page.locator('.idle.is-night')).toBeVisible();
   await page.reload();
@@ -299,7 +287,6 @@ test('chooses where the photos come from and their order, in a list that scrolls
   await expect(sources.getByRole('radio', { name: /Trips/ })).toContainText('1,208 photos');
   await expect(sources.getByRole('radio', { name: /Test chambers/ })).toContainText('1 photo');
 
-  // More albums than fit: the list scrolls, and the sheet stays inside the frame.
   expect(await sources.evaluate((list) => list.scrollHeight > list.clientHeight)).toBe(true);
   await sources.getByRole('radio', { name: /Test chambers/ }).scrollIntoViewIfNeeded();
   await expect(sources.getByRole('radio', { name: /Test chambers/ })).toBeInViewport();
@@ -318,7 +305,6 @@ test('chooses where the photos come from and their order, in a list that scrolls
   );
   await expect.poll(() => posted(frame, '/photo-source').at(-1)).toEqual({ order: 'shuffle' });
 
-  // A choice Visor refused goes back.
   frame.failNext('/photo-source');
   await order.getByRole('radio', { name: 'Random' }).tap();
   await expect(page.getByRole('alert')).toHaveText(
@@ -342,7 +328,6 @@ test('reads the photo choices again after a refused one, a pick made meanwhile k
 
   await expect(family).toHaveAttribute('aria-checked', 'true');
 
-  // The source is refused while the order, picked before its answer, goes through.
   const release = frame.hold();
 
   frame.failNext('/photo-source');
@@ -397,7 +382,6 @@ test('pauses the slideshow on its photo, remembered across a reload', async ({
 
   const first = await front();
 
-  // Far past the album's 8 seconds a photo, it's still the same one.
   await page.clock.runFor(30_000);
   expect(await front()).toBe(first);
 

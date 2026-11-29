@@ -22,7 +22,6 @@ beforeEach(async () => {
   });
 });
 
-// Like the API: a route with a value in its path, and a sign-in check every later path goes through.
 const api = new Hono()
   .use(requestLog)
   .get('/api/auth/local-launch/:token', (c) => c.body(null, 204))

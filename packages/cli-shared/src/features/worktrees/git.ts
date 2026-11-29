@@ -230,7 +230,6 @@ const gitRoot = () => {
   return root;
 };
 
-/** The configured repository and worktree root, or the current repository with a sibling `<repo>.worktrees`. */
 export const getWorktreePaths = (config: { worktree?: WorktreeConfig }) => {
   const repo = config.worktree?.repo || gitRoot();
 

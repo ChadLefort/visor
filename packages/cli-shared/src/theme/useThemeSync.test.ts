@@ -2,7 +2,6 @@ import { expect, it } from 'bun:test';
 
 import { throttledReads } from './useThemeSync';
 
-// A clock the test moves by hand, firing timers whose time has come.
 const manualClock = () => {
   let time = 0;
   let timers: { at: number; run: () => void; id: number }[] = [];
@@ -32,7 +31,6 @@ const manualClock = () => {
   };
 };
 
-// A read the test finishes when it chooses.
 const reads = () => {
   const finishers: (() => void)[] = [];
 
@@ -61,7 +59,6 @@ it('reads once more after focus that came while a read was still running', async
 
   clock.advance(2500);
   await visor.finish();
-  // Three focus events while reading make one more read, not three.
   expect(visor.count()).toBe(2);
 });
 
@@ -87,6 +84,5 @@ it('reads once the cooldown ends after focus that came during it', async () => {
   request();
   stop();
   clock.advance(2000);
-  // Stopped with the shell, so the queued read never runs.
   expect(visor.count()).toBe(2);
 });

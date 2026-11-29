@@ -5,15 +5,12 @@ import { ConversationKeysSchema, MAX_LINKS, unique, WebUrlsSchema, withChat } fr
 import { TODO_ID } from './todo-list';
 import { isIsoInstant } from './wire';
 
-/** How long before an event Visor reminds the owner, from none up to a day. */
 export const REMINDERS = ['none', 'start', '5m', '10m', '15m', '30m', '1h', '2h', '1d'] as const;
 
 export type Reminder = (typeof REMINDERS)[number];
 
-/** The lead an event without its own gets, until the owner picks another in Settings. */
 export const DEFAULT_REMINDER: Reminder = '15m';
 
-/** Minutes before the start, or undefined for none. */
 export const REMINDER_MINUTES: Record<Reminder, number | undefined> = {
   none: undefined,
   start: 0,
@@ -143,7 +140,6 @@ export type CalendarRevision = z.infer<typeof CalendarRevisionSchema>;
 
 export type CalendarRange = z.infer<typeof CalendarRangeSchema>;
 
-/** An event as it reads now, as the body of its edit, with one chat or todo linked to it or taken off. */
 export const relinkedEvent = (
   { id: _id, createdAt: _created, updatedAt: _updated, ...event }: CalendarEvent,
   field: 'conversationKeys' | 'todoIds',

@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The mark of the program in front of a Rex terminal: an agent's own, as Visor starts them, or a
-/// standard one for the shell and the owner's usual tools.
 struct RexProgramMark: View {
   let program: String?
   var size: CGFloat = 16

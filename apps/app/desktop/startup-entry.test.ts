@@ -94,7 +94,6 @@ test('the actual bundled native entry uses the release archive resource layout w
       daemonPath: join(resources, 'server/shared-backend.js'),
     });
 
-    // A Bun other than the one the build recorded never gets as far as starting the client.
     await writeFile(
       build,
       JSON.stringify({ visorRuntime: { ...runtime, sha256: 'f'.repeat(64) } }),

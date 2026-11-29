@@ -2,7 +2,6 @@ import * as z from 'zod/mini';
 
 import { fallow, HEALTH_SCORE, NEAR_FLOOR } from './check-output';
 
-/** The lowest health score `bun run health` passes. */
 const FLOOR = 92;
 
 const ScoreSchema = z.object({ health_score: z.object({ score: z.number() }) });
@@ -56,7 +55,6 @@ const brokenMetrics = (exceeded: string): Metric[] => {
   return exceeded === 'all' || named.length === 0 ? ['cyclomatic', 'cognitive', 'crap'] : named;
 };
 
-/** One function over its limits, as `path:line name: metric value, limit n`. */
 const describeFinding = (finding: Report['findings'][number], defaults: Report['summary']) => {
   const limits = finding.effective_thresholds ?? {
     max_cyclomatic: defaults.max_cyclomatic_threshold,
@@ -105,10 +103,6 @@ const reportFindings = (stdout: string, exitCode: number) => {
   for (const finding of findings) console.error(`  ${describeFinding(finding, summary)}`);
 };
 
-/**
- * Fallow's complexity check, with `args` added, listing each function over its limits when it
- * fails. Its exit code.
- */
 export const checkComplexity = (args: string[] = []) => {
   const complexity = fallow(['health', '--format', 'json', '--quiet', '--explain', ...args]);
 

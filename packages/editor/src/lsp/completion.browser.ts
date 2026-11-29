@@ -1,4 +1,3 @@
-// In a real browser: CodeMirror applies completions as snippets, with tab stops for a trusted Tab.
 import type { Page } from '@playwright/test';
 import { expect, test } from '@visor/testing/browser.fixture';
 

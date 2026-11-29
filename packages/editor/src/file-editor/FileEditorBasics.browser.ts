@@ -1,4 +1,3 @@
-// In a real browser: it drives CodeMirror's Vim, surround and tag editing with trusted key presses.
 import type { Page } from '@playwright/test';
 import { typeSequence } from '@visor/testing/browser.fixture';
 
@@ -6,7 +5,6 @@ import { expect, line, status, test, whichKey } from './file-editor-page.fixture
 
 type Opened = { path?: string; text?: string; vim?: 'off' };
 
-// The page's address for a file, and for Vim off.
 const opening = ({ path, text, vim }: Opened = {}) =>
   `?${new URLSearchParams({
     ...(path ? { path } : {}),
@@ -22,7 +20,6 @@ const JSX_FILE = { path: 'src/App.tsx', text: 'const a = <Box>\n  hi\n</Box>;\n'
 
 const lines = (page: Page) => page.locator('.cm-line');
 
-// A language loads after the file opens, and with it what its comments look like.
 const languageLoaded = (page: Page) =>
   expect(page.locator('.cm-content[data-language]')).toBeAttached();
 

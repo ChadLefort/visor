@@ -16,20 +16,17 @@ export type MatchRow = Row & {
   text: string;
   start: number;
   end: number;
-  /** What it becomes. Without it, there's only why it can't be replaced. */
   next?: string;
   problem?: string;
 };
 
 export type FileRow = Row & {
   kind: 'file';
-  /** The ids of its matches that can be replaced. */
   matches: string[];
 };
 
 export type ReplaceRow = FileRow | MatchRow;
 
-/** One file's matches that are going ahead. */
 export type FilePick = { path: string; matches: (MatchRow & { next: string })[] };
 
 const LINE_TOO_LONG = 'This line is too long to replace here';
@@ -133,7 +130,6 @@ export const replaceRows = (lines: readonly CodeLineMatch[], spec: ReplaceSpec) 
 const isReplaceable = (row: ReplaceRow): row is FilePick['matches'][number] =>
   row.kind === 'match' && row.next !== undefined;
 
-/** What's been chosen: whatever hasn't been left out. */
 export const pickedFiles = (rows: readonly ReplaceRow[], excluded: ReadonlySet<string>) => {
   const files = new Map<string, FilePick>();
 
@@ -152,7 +148,6 @@ export const pickedFiles = (rows: readonly ReplaceRow[], excluded: ReadonlySet<s
 export const countMatches = (files: readonly FilePick[]) =>
   files.reduce((total, { matches }) => total + matches.length, 0);
 
-/** A row's matches all go or all stay, so a file with some left out brings them back first. */
 export const toggledExclusions = (excluded: ReadonlySet<string>, row: ReplaceRow) => {
   if (row.kind === 'match' && row.next === undefined) return excluded;
 

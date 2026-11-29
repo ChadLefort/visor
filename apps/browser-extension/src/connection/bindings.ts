@@ -270,7 +270,6 @@ export const createConnections = (
     await badge(tabId);
   };
 
-  /** A tab closed, navigated or reached `url`; a binding it can't keep is let go. */
   const changed = async (
     tabId: number,
     {

@@ -4,7 +4,6 @@ import { webUrl } from '../wire';
 
 const CONTROL = /[\p{Cc}\p{Cf}]/u;
 
-/** Text the views show as is: up to `limit` characters, with no control or format characters. */
 export const plainText = (limit = 2048) =>
   z.string().check(
     z.maxLength(limit),
@@ -51,7 +50,6 @@ export const isGithubRepository = (repository: string) =>
 
 export const unavailableLink = (reason: string): ExternalLink => ({ state: 'unavailable', reason });
 
-/** An https URL with no credentials, query, fragment or port, or undefined for anything else. */
 export const httpsUrl = (value: unknown) => {
   if (
     typeof value !== 'string' ||
@@ -79,8 +77,6 @@ export const httpsUrl = (value: unknown) => {
 
     return url;
   } catch {
-    // Invalid external URLs are never offered as trusted integration links.
-
     return undefined;
   }
 };

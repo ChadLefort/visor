@@ -24,9 +24,7 @@ const EVENTS = ['answer', 'candidate', 'error', 'closed'] as const;
 
 export type CameraView = {
   onState: (state: CameraState) => void;
-  /** The camera's audio and video, once the first track arrives; it gains the second itself. */
   onStream: (stream: MediaStream) => void;
-  /** The video's size, frames and codec once a second, for a view that shows them. */
   onStats?: (stats: CameraStats) => void;
 };
 
@@ -34,10 +32,6 @@ type Dispatch = (action: CameraAction) => void;
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/**
- * A receive-only peer for the camera's audio and video, with a data channel when the camera wants
- * one (Nest does).
- */
 const createPeer = (config: FrameCameraConfig, view: CameraView, dispatch: Dispatch) => {
   const peer = new RTCPeerConnection({ iceServers: config.iceServers });
   const remote = new MediaStream();
@@ -47,7 +41,6 @@ const createPeer = (config: FrameCameraConfig, view: CameraView, dispatch: Dispa
   // Audio first, then video, as Home Assistant's player offers them; Nest expects both.
   peer.addTransceiver('audio', { direction: 'recvonly' });
   peer.addTransceiver('video', { direction: 'recvonly' });
-  // Audio and video each bring a track; the stream is handed over once, with the first.
   peer.ontrack = (event) => {
     const first = remote.getTracks().length === 0;
 
@@ -73,7 +66,6 @@ const createPeer = (config: FrameCameraConfig, view: CameraView, dispatch: Dispa
   return peer;
 };
 
-/** The session's answer, candidates, errors and end, from Visor's event stream. */
 const followSession = (
   session: string,
   peer: RTCPeerConnection,
@@ -117,11 +109,6 @@ const followSession = (
   return source;
 };
 
-/**
- * A receive-only WebRTC connection to `entity`, set up through Visor: the ICE servers, the offer,
- * then the answer and candidates from the session's events. Returns what closes it, which also
- * tells Visor.
- */
 export const openCamera = (entity: string, view: CameraView) => {
   let state = INITIAL_CAMERA;
   let peer: RTCPeerConnection | undefined;

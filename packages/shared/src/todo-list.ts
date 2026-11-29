@@ -34,15 +34,12 @@ const TodoStartSchema = z.strictObject({
   chat: z.optional(z.literal(true)),
   /** The workflow its staged work follows; unset is the one its ticket or project picks. */
   workflow: z.optional(WorkflowIdSchema),
-  /** The model and thinking level it starts on; unset is the owner's default. */
   model: z.optional(ModelChoiceSchema),
-  /** The linked instance it runs on, by its address; unset is this one. */
   instance: z.optional(InstanceUrlSchema),
 });
 
 export type TodoStart = z.infer<typeof TodoStartSchema>;
 
-/** The longest title and notes a todo keeps. */
 export const MAX_TODO_TITLE = 300;
 export const MAX_TODO_NOTES = 30000;
 
@@ -55,9 +52,7 @@ export const TODO_FIELDS = {
   repeat: z.optional(TodoRepeatSchema),
   conversationKeys: z.optional(ConversationKeysSchema),
   urls: z.optional(WebUrlsSchema),
-  /** The Jira ticket Start runs, as the Jira board starts it. */
   ticket: z.optional(z.string().check(z.regex(JIRA_KEY))),
-  /** The project Start works in, by its folder on this instance. */
   project: z.optional(z.string().check(z.startsWith('/'), z.maxLength(4096))),
   start: z.optional(TodoStartSchema),
 };
@@ -123,7 +118,6 @@ export type TodoWork =
   | { state: 'finished'; key: string; on?: string }
   | { state: 'unknown'; on: string };
 
-/** Whether work is going, rather than finished, unknown or not started. */
 export const isGoing = (
   work: TodoWork | undefined,
 ): work is Extract<TodoWork, { state: 'in-progress' | 'needs-you' }> =>
@@ -186,16 +180,13 @@ export const linkableTodos = <T extends Pick<Todo, 'id' | 'series' | 'completedA
     });
 };
 
-/** How long a completed todo stays in the dashboard, beside the open ones. */
 export const RECENT_DONE_MS = 7 * 24 * 60 * 60_000;
 
-/** Whether a todo belongs in the dashboard at `now`: open, or completed within the last week. */
 export const recentTodo = (todo: Pick<Todo, 'completedAt'>, now: number) =>
   !todo.completedAt || now - Date.parse(todo.completedAt) < RECENT_DONE_MS;
 
 export const TODO_PAGE = 50;
 
-/** As many todos as one look-up by id names. */
 export const TODO_LOOKUP_MAX = 50;
 
 export const TodoPageSchema = z.object({

@@ -89,8 +89,6 @@ const backendKeeper = async () => {
   return process.platform === 'darwin' && (await Bun.file(keeper).exists()) ? { keeper } : {};
 };
 
-// The backend starts before the window is built, which holds until its process is spawned, or
-// opens at once when one is running already; the rest runs behind the window's launch page.
 const startApplication = async (
   setup: Awaited<ReturnType<typeof prepareDesktopWindow>>,
   launching: () => void,
@@ -127,7 +125,6 @@ const startApplication = async (
 
   clock.mark('backend seen');
 
-  // The window's page is bound to the address it opened with.
   if (application.origin !== setup.origin) {
     await application.close();
     throw new Error('The backend answered at another address than the window opened for.');

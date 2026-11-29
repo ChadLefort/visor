@@ -18,7 +18,6 @@ const recentRows = (folder: string, tree: CodeTree): Row[] => {
     .map((path) => ({ id: path, path }));
 };
 
-/** The files opened in this project on this device, most recent first, as long as they're there. */
 export const RecentFiles: FC<RecentFilesProps> = ({ folder, tree, onOpen }) => {
   const [rows, setRows] = useState<Row[]>();
   const close = () => setRows(undefined);

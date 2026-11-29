@@ -38,7 +38,6 @@ const close = (view: EditorView) => {
 };
 
 const useFindBar = ({ view, source }: FindBarProps) => {
-  // Read in step with typing, so the fields never fall a key behind CodeMirror.
   const state = useSyncExternalStore(source.subscribe, source.current);
   const query = getSearchQuery(state);
   const [replacing, setReplacing] = useState(query.replace !== '');
@@ -142,11 +141,6 @@ const FindOptions: FC<FindOptionsProps> = ({ query, change }) => (
   </>
 );
 
-/**
- * Find and replace in the open file, drawn as the code finder draws them: a field row, its options
- * as icon toggles, and Replace as one more. It searches the editor's own text through CodeMirror,
- * so unsaved edits are found and replaced too, which the finder's search of saved files can't do.
- */
 export const FindBar: FC<FindBarProps> = ({ view, source }) => {
   const { query, replacing, setReplacing, editable, count, change, findKeys, replaceKeys } =
     useFindBar({ view, source });

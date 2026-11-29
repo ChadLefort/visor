@@ -27,7 +27,6 @@ test('the window opens opaque until a look is saved, then keeps it', async () =>
   await writeWindowLook(root, { opacity: 0.85, blur: 20 });
 
   expect(await readWindowLook(root)).toEqual({ opacity: 0.85, blur: 20 });
-  // Only the saved file is left behind.
   expect(await readdir(root)).toEqual(['desktop-window.json']);
 });
 

@@ -11,10 +11,8 @@ import { usageAccountsPath } from '~/server/models/usage/copilot-source';
 
 const IMAGES: FauxModelDefinition['input'] = ['text', 'image'];
 
-/** The scripted model the demo starts on, whichever provider signs in. */
 export const DEMO_MODEL = 'claude-opus-5-5';
 
-// Scripted stand-ins named like real models, so the picker, thinking levels and limits look real.
 const PROVIDERS: { provider: string; models: FauxModelDefinition[] }[] = [
   {
     provider: 'anthropic',

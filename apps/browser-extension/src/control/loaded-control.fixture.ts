@@ -54,19 +54,11 @@ const openControl = async (
 
   if (!connected.ok) throw new Error(connected.error);
 
-  // What the agent gets back: the extension's result, or the broker's once its deadline passes.
   const command = async (action: ExtensionControlAction) => (await broker.queue(action)).outcome;
 
   return { source, popup, tabId, send, command, broker, submitted };
 };
 
-/**
- * The browser test for the real extension's control of a page: built as it ships with loopback
- * pregranted, loaded in Playwright's Chromium, paired with a fixture backend and connected to the
- * tab `source` shows, which the toolbar's button was pressed on. Its popup sends the extension's
- * messages; `command` sends an action as the agent does, and resolves with what the agent gets
- * back once the extension's next poll has taken it and it has run, or its deadline has passed.
- */
 export const test = base.extend<
   { control: Awaited<ReturnType<typeof openControl>> },
   { controlExtension: string }

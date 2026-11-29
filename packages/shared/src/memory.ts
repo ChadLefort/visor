@@ -20,7 +20,6 @@ export const entriesOf = (text: string) =>
 export const joinEntries = (entries: string[]) =>
   entries.map((entry) => entry.trim().replace(/\n\s*\n/g, '\n')).join('\n\n');
 
-/** The persona and the two memory files, as the Bot pages edit them. */
 export const MemoryFilesSchema = z.strictObject({
   soul: z.string(),
   memory: z.string(),
@@ -66,7 +65,6 @@ export const MEMORY_VERDICTS = ['current', 'outdated', 'repeated', 'unknown'] as
 
 export type MemoryVerdict = (typeof MEMORY_VERDICTS)[number];
 
-/** The verdicts the owner is asked to act on. */
 export const isFlaggedVerdict = (verdict: MemoryVerdict | undefined) =>
   verdict === 'outdated' || verdict === 'repeated';
 
@@ -86,7 +84,6 @@ const MemoryEntrySchema = z.object({
 
 export type MemoryEntry = z.infer<typeof MemoryEntrySchema>;
 
-/** A flagged entry the owner hasn't kept. */
 export const isFlagged = (entry: Pick<MemoryEntry, 'verdict' | 'kept'>) =>
   !entry.kept && isFlaggedVerdict(entry.verdict);
 
@@ -94,7 +91,6 @@ const MemorySummarySchema = z.object({
   id: MemoryIdSchema,
   kind: z.enum(['bot', 'projects', 'project']),
   name: z.string(),
-  /** Its file on disk. */
   file: z.string(),
   limit: z.number(),
   enabled: z.boolean(),
@@ -109,7 +105,6 @@ const unique = (values: readonly unknown[]) => new Set(values).size === values.l
 
 const REVIEW_FIELDS = {
   enabled: z.boolean(),
-  /** When it runs, as wall-clock `HH:MM` in the settings' time zone. */
   time: z.string().check(z.regex(TIME, 'Give the time as HH:MM.')),
   /** The days it runs, counted from Sunday like `Date.getDay()`; left out for every day. */
   days: z.optional(z.array(z.int().check(z.gte(0), z.lte(6))).check(z.refine(unique))),
@@ -118,7 +113,6 @@ const REVIEW_FIELDS = {
 
 export const MemoryReviewSettingsSchema = z.object({
   ...REVIEW_FIELDS,
-  /** The model that checks the entries; unset uses the default model. */
   model: z.optional(AgentSettingsSchema),
 });
 
@@ -147,10 +141,8 @@ export const defaultMemoryReview = (timeZone: string): MemoryReviewSettings => (
 const MemoryReviewRunSchema = z.object({
   at: z.string(),
   outcome: z.enum(['reviewed', 'skipped', 'failed']),
-  /** Entries it got a verdict for. */
   checked: z.number(),
   flagged: z.number(),
-  /** The chat that checked each memory, while it's still kept. */
   chats: z.optional(z.array(z.object({ memory: MemoryIdSchema, chat: z.string() }))),
   error: z.optional(z.string()),
 });
@@ -160,7 +152,6 @@ export type MemoryReviewRun = z.infer<typeof MemoryReviewRunSchema>;
 const MemoryReviewViewSchema = z.object({
   settings: MemoryReviewSettingsSchema,
   nextAt: z.optional(z.string()),
-  /** A review is checking entries now. */
   running: z.boolean(),
   /** Newest first. */
   runs: z.array(MemoryReviewRunSchema),
@@ -168,7 +159,6 @@ const MemoryReviewViewSchema = z.object({
 
 export type MemoryReviewView = z.infer<typeof MemoryReviewViewSchema>;
 
-/** Everything Settings, Memory shows: the switch, each memory with its entries, and the review. */
 export const MemoryOverviewSchema = z.object({
   enabled: z.boolean(),
   folder: z.string(),
@@ -201,7 +191,6 @@ export const MemoryEntryChangeSchema = z
 
 export type MemoryEntryChange = z.infer<typeof MemoryEntryChangeSchema>;
 
-/** Keeps a flagged entry as it is. */
 export const MemoryKeepSchema = z.strictObject({ id: MemoryIdSchema, entry: z.string() });
 
 export type MemoryKeep = z.infer<typeof MemoryKeepSchema>;

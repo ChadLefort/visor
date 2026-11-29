@@ -93,7 +93,6 @@ const rebuildDependencies = async (
   return { ok: true, data: undefined };
 };
 
-/** A new worktree's post-install: what the workspace's maintenance says to rebuild. */
 export const rebuildAfterInstall =
   (maintenance: AppDefinition['maintenance']) => async (workspace: string) =>
     rebuildDependencies(workspace, (await maintenance?.(workspace))?.rebuild ?? []);

@@ -33,7 +33,6 @@ const tokenize = async ({ id, code, language, theme }: SyntaxRequest): Promise<S
 
 self.onmessage = (event: MessageEvent<SyntaxRequest>) => {
   void tokenize(event.data)
-    // A grammar that can't load leaves the file readable, in the editor's plain text color.
     .catch(() => ({ id: event.data.id, foreground: '', lines: [] }))
     .then((result) => self.postMessage(result));
 };

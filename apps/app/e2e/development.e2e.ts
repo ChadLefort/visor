@@ -41,7 +41,6 @@ test('a manual ticket waits at each stage until the owner starts it', async ({ p
 
   await expect(stage('Research')).toContainText('Completed');
   await expect(stage('Branch')).toContainText('Needs approval');
-  // The ticket carries its stages' names from the workflow, which the activity line says too.
   await expect(page.getByRole('region', { name: 'Stage activity' })).toContainText(
     'Branch is ready to start',
   );

@@ -3,7 +3,6 @@ import Vision
 import VisionKit
 import VisorKit
 
-/// The camera, reading an "Add a phone" code from Visor's Settings.
 struct PairingScanner: UIViewControllerRepresentable {
   let found: (PairingLink) -> Void
 
@@ -44,7 +43,6 @@ struct PairingScanner: UIViewControllerRepresentable {
   }
 }
 
-/// The scanner in a sheet, with what to point it at.
 struct PairingScannerSheet: View {
   @Environment(\.dismiss) private var dismiss
   let found: (PairingLink) -> Void

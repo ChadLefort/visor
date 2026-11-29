@@ -9,7 +9,6 @@ const model = (provider: string, id: string, name: string): ModelOption => ({
   thinkingLevels: ['off', 'low', 'medium', 'high'],
 });
 
-// A picker's worth of models, linked instances, subagents and attached files.
 const sources: MentionSources = {
   instances: [
     { name: 'Tower', url: 'https://tower.example.test', color: '#4ec9b0', icon: 'server' },

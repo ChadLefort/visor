@@ -1,10 +1,8 @@
 import type { SearchQuery } from '@codemirror/search';
 import type { EditorState } from '@codemirror/state';
 
-// Past this many, the count says so rather than reading the rest of a huge file on every key.
 const MAX_COUNTED = 5000;
 
-/** How many times the query matches, and which of them is selected, if one is. */
 export const matchCount = (state: EditorState, query: SearchQuery) => {
   if (!query.valid) return undefined;
 

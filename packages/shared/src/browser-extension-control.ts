@@ -25,7 +25,6 @@ export class ExtensionControlRefusedError extends WorkflowControlError {
 export const CONTROL_RESULT_BYTES = 2_200_000;
 const key = z.string().check(z.minLength(1), z.maxLength(200));
 const node = z.string().check(z.minLength(1), z.maxLength(100));
-/** The most text one control command reads back from a page. */
 export const CONTROL_TEXT_LIMIT = 100_000;
 
 const boundedText = z.string().check(z.maxLength(CONTROL_TEXT_LIMIT));

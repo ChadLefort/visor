@@ -16,7 +16,6 @@ type ActionPickerProps = {
   onClose: () => void;
 };
 
-// The finder's prompt and rows, without a preview to sit beside.
 const ActionPicker: FC<ActionPickerProps> = ({ label, actions, onClose }) => {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Key>();
@@ -67,7 +66,6 @@ const ActionPicker: FC<ActionPickerProps> = ({ label, actions, onClose }) => {
   );
 };
 
-/** Draws what the editor asks of the owner, since its session lives outside React. */
 export const EditorDialogs: FC = () => {
   const { DiffModal, navigation } = useEditorHost();
   const [dialog, setDialog] = useState<EditorDialog>();

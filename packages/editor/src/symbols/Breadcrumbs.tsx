@@ -12,7 +12,6 @@ const Separator: FC = () => (
   <ChevronRight className="breadcrumb-separator" size={13} aria-hidden="true" />
 );
 
-// Each part shows in the file tree, where there is one.
 const PathParts: FC<{ path: string }> = ({ path }) => {
   const reveal = use(PathRevealContext);
   const parts = path.split('/');
@@ -50,10 +49,6 @@ const SymbolParts: FC = () =>
     </Fragment>
   ));
 
-/**
- * The path and the symbols the cursor is inside, above the code. It only draws again when the cursor
- * crosses into another symbol, which the store works out without asking anyone.
- */
 export const Breadcrumbs: FC<{ path: string }> = ({ path }) =>
   useViewPreference('breadcrumbs') ? (
     <nav className="symbol-breadcrumbs" aria-label="Where the cursor is">

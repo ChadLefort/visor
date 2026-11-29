@@ -93,7 +93,6 @@ final class GitTests: DemoTestCase {
       app.descendants(matching: .any)["git-undo"].waitForExistence(timeout: 15), "Pushing said nothing")
   }
 
-  // Needs the demo's worktree stopped mid rebase first, which a test can't reach through the app.
   func testConflict() throws {
     try XCTSkipUnless(
       ProcessInfo.processInfo.environment["VISOR_GIT_CONFLICT"] == "1", "Stop a rebase in the demo first.")
@@ -268,7 +267,6 @@ final class GitTests: DemoTestCase {
         timeout: 15))
     shot("git-ios-chat-history")
 
-    // Asking Visor to commit messages this chat, so the chat comes back.
     show("Changes", in: "conversation-panel-tab")
     app.buttons["Ask Visor to commit"].firstMatch.tap()
     XCTAssertTrue(app.buttons["Git"].waitForExistence(timeout: 15), "Asking Visor didn't go back to the chat")

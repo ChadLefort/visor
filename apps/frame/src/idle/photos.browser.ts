@@ -7,7 +7,6 @@ import { fixturePhotos, fixtureVoice } from '../testing/sections.fixture';
 
 test.use(FRAME_SCREEN);
 
-/** The photos on the front slide, by id, and how each fills the screen. */
 const front = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll('.slide.is-front .photo')]
@@ -35,7 +34,6 @@ test('shows two portrait photos in a row side by side, as one slide', async ({
     ]);
   await expect(page.locator('.slide.is-front')).toHaveClass(/is-pair/);
 
-  // Each fills its half, with the gap between them.
   const [left, right] = await page
     .locator('.slide.is-front .photo')
     .evaluateAll((photos) => photos.map((photo) => photo.getBoundingClientRect().toJSON()));
@@ -98,7 +96,6 @@ test('keeps a photo up as the minute turns, and changes it when its time is up',
   await expect.poll(() => front(page)).toEqual([{ id: 'two', fit: 'cover' }]);
 });
 
-/** Where each photo on the front slide sits in its box, as `object-position`. */
 const positions = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll('.slide.is-front .photo')]
@@ -112,7 +109,6 @@ test('crops a filling photo around its faces, and a little above its middle with
   openFrame,
 }) => {
   frame.push('layout', { ...DEFAULT_FRAME_LAYOUT, photoFit: 'fill' });
-  // A 600 by 800 portrait fills 1280 by 800 at 1280 by 1707, so 907 px of it go.
   frame.push('photos', {
     ...fixturePhotos(3600, 'album', ['portrait-a', 'one', 'two']),
     photos: [{ id: 'portrait-a', focus: [0.5, 0.6] }, { id: 'one' }, { id: 'two' }],
@@ -120,14 +116,11 @@ test('crops a filling photo around its faces, and a little above its middle with
   await openFrame();
   await photoShown(page);
 
-  // The faces, 1024 px down, come to the middle: 624 of the 907 px go from the top.
   await expect.poll(() => positions(page)).toEqual(['50% 68.8%']);
 
-  // Without a focus, 0.4 down comes to the middle: 283 of the 907 px go from the top.
   frame.push('photos', fixturePhotos(3600, 'album', ['portrait-a', 'one', 'two']));
   await expect.poll(() => positions(page)).toEqual(['50% 31.2%']);
 
-  // A pair crops each half by its own faces: the first to its middle, the second as low as it goes.
   frame.push('photos', {
     ...fixturePhotos(3600, 'album', ['portrait-a', 'portrait-b', 'one']),
     photos: [
@@ -138,7 +131,6 @@ test('crops a filling photo around its faces, and a little above its middle with
   });
   await expect.poll(() => positions(page)).toEqual(['50% 50%', '50% 100%']);
 
-  // Whole photos stay as they were, centered on the ground.
   frame.push('layout', DEFAULT_FRAME_LAYOUT);
   frame.push('photos', {
     ...fixturePhotos(3600, 'album', ['portrait-a', 'one', 'two']),
@@ -154,7 +146,6 @@ test('never shows a photo that has not loaded, and skips one that fails', async 
   openFrame,
 }) => {
   test.setTimeout(60_000);
-  // Every frame painted, a visible photo must be a loaded one; a broken or empty image is noted.
   await page.addInitScript(() => {
     const seen: string[] = [];
     const fronts = new Set<string>();
@@ -190,7 +181,6 @@ test('never shows a photo that has not loaded, and skips one that fails', async 
 
   const fronts = (): Promise<string[]> => page.evaluate(() => [...Reflect.get(window, 'fronts')]);
 
-  // One, then past the missing one to the slow one, then round to one again.
   await expect.poll(fronts, { timeout: 30_000 }).toContain('/api/frame/photos/slow-b');
   expect(await fronts()).not.toContain('/api/frame/photos/missing-a');
   expect(await page.evaluate(() => (window as unknown as { unloaded: string[] }).unloaded)).toEqual(
@@ -198,7 +188,6 @@ test('never shows a photo that has not loaded, and skips one that fails', async 
   );
 });
 
-/** Each card over the photos: its blur, and how opaque the panel under its words is. */
 const panels = (page: Page) =>
   page.locator('.widgets > *').evaluateAll((cards) =>
     cards.map((card) => ({
@@ -216,7 +205,6 @@ test("draws the cards' panels at the owner's opacity and blur, live", async ({
   await openFrame();
   await photoShown(page);
 
-  // As they always looked: the theme's background at 74%, no blur.
   await expect
     .poll(() => panels(page))
     .toEqual([
@@ -224,7 +212,6 @@ test("draws the cards' panels at the owner's opacity and blur, live", async ({
       { blur: 'none', opacity: '0.74' },
     ]);
 
-  // Square, as each card clips its own corners: a weather card's ground starts under its sky.
   expect(
     await page
       .locator('.widgets > *')
@@ -241,7 +228,6 @@ test("draws the cards' panels at the owner's opacity and blur, live", async ({
       { blur: 'blur(12px)', opacity: '0.4' },
     ]);
 
-  // A layout from before the settings reads as the defaults.
   const { panelOpacity: _opacity, panelBlur: _blur, ...older } = DEFAULT_FRAME_LAYOUT;
 
   frame.push('layout', older);
@@ -253,7 +239,6 @@ test("draws the cards' panels at the owner's opacity and blur, live", async ({
     ]);
 });
 
-/** The docked voice panel's blur, how opaque its ground is, and its own background. */
 const dockedPanel = (page: Page) =>
   page.locator('.voice.is-docked').evaluate((panel) => ({
     blur: getComputedStyle(panel).backdropFilter,
@@ -285,7 +270,6 @@ test("docks the voice panel on the cards' panel look, and keeps the night's own"
     .poll(() => dockedPanel(page))
     .toEqual({ blur: 'blur(12px)', opacity: '0.4', ground: card });
 
-  // Over the night clock, its own dark panel and no blur.
   const hour = new Date().getUTCHours();
   const at = (shift: number) => `${String((hour + shift + 24) % 24).padStart(2, '0')}:00`;
 

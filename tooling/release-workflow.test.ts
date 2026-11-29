@@ -35,10 +35,8 @@ const WorkflowSchema = z.object({
 const workflow = WorkflowSchema.parse(Bun.YAML.parse(text));
 const steps = Object.values(workflow.jobs).flatMap((job) => job.steps);
 
-// The publish job's list, with the docs' <version> placeholder.
 const files = (steps.find((step) => step.env?.FILES)?.env?.FILES ?? '').split(/\s+/);
 
-// Where the docs name each download, as `Visor-<version>.dmg` and the like.
 const PAGES = [
   'README.md',
   'apps/site/src/content/docs/docs/install/macos.md',

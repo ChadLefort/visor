@@ -1,7 +1,6 @@
 import Foundation
 import VisorKit
 
-/// A read that fails leaves its kind empty, as the web's does, and says why.
 @Observable
 @MainActor
 final class LinkSearchModel {
@@ -10,7 +9,6 @@ final class LinkSearchModel {
   private var events: [PlanningEvent]?
   private var searched: String?
   private(set) var searching = false
-  /// Why the last search couldn't read something, so an empty result isn't taken for no matches.
   private(set) var problem: String?
 
   func found(_ offer: LinkOffer, projects: [Project]?) -> FoundLinks {

@@ -49,7 +49,6 @@ nonisolated struct ConversationEntity: SearchEntity {
 
   init(_ item: SearchItem) { self.item = item }
 
-  /// What a person calls it out loud: its key, or its title for a chat.
   var name: String { item.synonyms.first ?? item.title }
 }
 
@@ -65,7 +64,6 @@ nonisolated struct ConversationQuery: EntityStringQuery, IndexedEntityQuery {
       ConversationEntity.init)
   }
 
-  /// What Siri offers and matches spoken names against: the most recently active.
   func suggestedEntities() async throws -> [ConversationEntity] {
     SpotlightIndex.suggested(try await SiriData.dashboard()).map(ConversationEntity.init)
   }

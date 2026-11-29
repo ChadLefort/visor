@@ -3,10 +3,7 @@ package com.visor.frame.data
 /** Bytes in use out of the total. */
 data class Usage(val used: Double, val total: Double)
 
-/**
- * One system's last hour, oldest first, one entry per minute in every list: `at` in epoch ms, CPU
- * in percent, memory in bytes used, the rest in bytes a second.
- */
+/** Last hour, oldest first (1/min): [at] in epoch ms, [cpu] in %, [memory] in bytes, rest in bytes/s. */
 data class ServerHistory(
   val at: List<Long>,
   val cpu: List<Double>,
@@ -17,11 +14,11 @@ data class ServerHistory(
   val write: List<Double>,
 )
 
-/** One of Beszel's systems as Visor last read it. Percentages run 0 to 100. */
+/** Beszel system snapshot; percentages are 0..100. */
 data class Server(
   val id: String,
   val name: String,
-  /** `up`, `down`, `paused` or `pending`. */
+  /** `up`, `down`, `paused`, or `pending`. */
   val status: String,
   val uptime: Double?,
   val cpu: Double,
@@ -32,7 +29,7 @@ data class Server(
   val swap: Usage?,
   val diskPercent: Double,
   val disk: Usage?,
-  /** Bytes a second each way. */
+  /** Bytes/s. */
   val recv: Double?,
   val sent: Double?,
   val temperature: Double?,
@@ -41,10 +38,8 @@ data class Server(
   val history: ServerHistory,
 )
 
-/** One of the busiest containers, with the name of the system it runs on. */
 data class BusyContainer(val name: String, val system: String, val cpu: Double)
 
-/** The `servers` section: Beszel's systems and the busiest containers across them. */
 data class Servers(val connected: Boolean, val systems: List<Server>, val containers: List<BusyContainer>)
 
 object ServersSection {
@@ -86,7 +81,6 @@ object ServersSection {
     null
   }
 
-  /** The section read tolerantly: a system or container that doesn't read is left out. */
   fun parse(j: JsonFields) = Servers(
     connected = j.booleanOrNull("connected") ?: false,
     systems = j.listOrEmpty("systems", ::server),

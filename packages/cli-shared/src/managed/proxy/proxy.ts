@@ -87,11 +87,7 @@ export const saveRouting = async (workspace: string, host?: string, sourceRepo?:
       return existing;
     }
 
-    const saved: Partial<Routing> = JSON.parse(
-      await readFile(path, 'utf8').catch(
-        () => /* A new routing file starts with no saved host or route key. */ '{}',
-      ),
-    );
+    const saved: Partial<Routing> = JSON.parse(await readFile(path, 'utf8').catch(() => '{}'));
 
     const common = (
       await execa('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], {

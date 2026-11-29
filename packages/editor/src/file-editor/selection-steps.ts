@@ -3,12 +3,10 @@ import type { EditorState, Text } from '@codemirror/state';
 
 import { offsetOf } from '../lsp/position';
 
-/** A stretch of the document that makes sense to select. */
 export type Span = { from: number; to: number };
 
 type Place = { line: number; character: number };
 
-/** What a server answers: the smallest stretch, and each larger one around it in turn. */
 export type ServerRange = {
   range: { start: Place; end: Place };
   parent?: ServerRange;
@@ -24,7 +22,6 @@ const smallestFirst = (spans: readonly Span[]) => {
   return [...unique.values()].filter((span) => size(span) > 0).sort((a, b) => size(a) - size(b));
 };
 
-/** A server's answer, smallest first. */
 export const serverSpans = (doc: Text, first: ServerRange) => {
   const spans: Span[] = [];
 
@@ -34,10 +31,8 @@ export const serverSpans = (doc: Text, first: ServerRange) => {
   return smallestFirst(spans);
 };
 
-// A bit of time to parse further than what's showing, and what's there if that's not enough.
 const PARSE_MS = 50;
 
-/** The same from the language's syntax tree, with the word first and the whole file last. */
 export const syntaxSpans = (state: EditorState, { from, to }: Span) => {
   const tree = ensureSyntaxTree(state, to, PARSE_MS) ?? syntaxTree(state);
   const word = from === to ? state.wordAt(from) : null;

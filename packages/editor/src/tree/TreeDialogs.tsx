@@ -19,7 +19,6 @@ type PathDialogProps = {
   start: string;
   pending: boolean;
   error: unknown;
-  /** It names a folder, so a slash on the end is only a way of saying so. */
   forFolder?: boolean;
   onClose: () => void;
   onConfirm: (path: string) => void;
@@ -53,8 +52,6 @@ const PathPrompt: FC<PathPromptProps> = ({ title, icon: Icon, path, onPath, onEn
   </div>
 );
 
-// The finder's prompt, since this is one more thing to type a path into. A whole path, so a new file
-// can bring its folders and a move can go anywhere.
 export const PathDialog: FC<PathDialogProps> = ({
   title,
   icon: Icon,

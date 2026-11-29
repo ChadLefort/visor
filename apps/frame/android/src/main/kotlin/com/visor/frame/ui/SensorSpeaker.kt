@@ -31,11 +31,6 @@ import com.visor.frame.logic.Speakers
 import com.visor.frame.theme.Tokens
 import kotlin.math.roundToInt
 
-/**
- * A sensor's readings over its range on a grid of round values: the line over a flat area in the
- * sensor's color, the low and high marked, a dot at now, the values down the left and the times
- * along the foot.
- */
 class SensorChart(context: Context, private val ui: Ui, private val formats: Formats) : View(context) {
   private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
     style = Paint.Style.STROKE
@@ -70,7 +65,6 @@ class SensorChart(context: Context, private val ui: Ui, private val formats: For
     if (points.size < 2) return
     val t = ui.tokens
     val domain = SensorView.domain(points, range, now)
-    // The plot inside the panel's padding, the values left of it and the times under it.
     val plot = RectF(ui.pxf(72f), ui.pxf(24f), width - ui.pxf(40f), height - ui.pxf(48f))
     label.textSize = ui.pxf(ui.textSize(13f) / ui.scale)
     label.color = t["dim"]
@@ -114,10 +108,6 @@ class SensorChart(context: Context, private val ui: Ui, private val formats: For
   }
 }
 
-/**
- * A sensor: the big reading with today's low, high and average, the range picked of 24 hours, 7
- * days or 30 days over its graph, and the room's other readings under it, each opening its screen.
- */
 class SensorDetail(
   private val ui: Ui,
   private val store: Store,
@@ -139,7 +129,6 @@ class SensorDetail(
   private val related = ui.row(12f)
   private var id: String? = null
   private var range = SensorRange.DAY
-  /** The 7 or 30 days fetched for the sensor, by `id`, range and attempt; null while they load. */
   private var fetched: Pair<String, Series?>? = null
   private var failed: String? = null
   private var relatedShown: Any? = null
@@ -183,7 +172,6 @@ class SensorDetail(
     render(System.currentTimeMillis())
   }
 
-  // The 7 or 30 days from Visor, once each time they're picked; a failure says so in place.
   private fun fetch(again: Boolean) {
     val days = range.days ?: return
     val sensor = id ?: return
@@ -199,7 +187,6 @@ class SensorDetail(
     render(System.currentTimeMillis())
   }
 
-  /** The readings over the range, or null while they load or after they failed. */
   private fun series(): Series? = if (range == SensorRange.DAY) store.history[id] else fetched?.takeIf { it.first == key() }?.second
 
   override fun render(now: Long) {
@@ -284,10 +271,6 @@ class SensorDetail(
   }
 }
 
-/**
- * A bar a finger drags along, the track's place or the volume: the fill follows at once, [onMove]
- * hears it while the finger moves and [onRelease] where it was let go.
- */
 class TrackBar(context: Context, private val ui: Ui, private val thick: Float, private val tone: String) : View(context) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
   private val rect = RectF()
@@ -345,7 +328,6 @@ class TrackBar(context: Context, private val ui: Ui, private val thick: Float, p
   }
 }
 
-/** A speaker: its artwork and track, the transport, and the queue, volume and which speakers play. */
 class MediaDetail(private val ui: Ui, private val store: Store, private val actions: Actions, onBack: () -> Unit) : TabView {
   override val view: LinearLayout = ui.column()
   private val header = DetailHeader(ui, onBack)
@@ -437,7 +419,6 @@ class MediaDetail(private val ui: Ui, private val store: Store, private val acti
       volumeText.say(it.toInt().toString())
     }
     volume.onRelease = {
-      // A drag already sent where it went.
       if (it.toInt() != volumeDragging) volumes.push(it.toInt())
       volumes.flush()
       volumeDragging = null
@@ -527,7 +508,6 @@ class MediaDetail(private val ui: Ui, private val store: Store, private val acti
     }
     renderSpeakers(entity)
     followQueue(entity)
-    // Each second while it plays on screen; the frame never ticks while idle.
     if (playing && entity.mediaDuration != null && view.isShown) main.postDelayed(tick, 1000)
   }
 
@@ -540,7 +520,6 @@ class MediaDetail(private val ui: Ui, private val store: Store, private val acti
     val duration = entity.mediaDuration
     progress.shown(duration != null)
     if (duration == null) return
-    // A seek shows at once until Home Assistant reports where it went.
     val held = seek?.takeIf { it.third == entity.mediaPositionAt }
     val at = dragging ?: held?.let { it.first + if (state == "playing") (now - it.second) / 1000.0 else 0.0 } ?: Speakers.position(entity, state, now) ?: 0.0
     position.max = kotlin.math.floor(duration)
@@ -551,7 +530,6 @@ class MediaDetail(private val ui: Ui, private val store: Store, private val acti
     length.say(Speakers.time(duration))
   }
 
-  // Its artwork from Visor once per version; without one, or until it comes, the speaker's glyph.
   private fun renderArt(entity: Entity) {
     val version = entity.mediaArt
     val key = version?.let { "${entity.id}\n$it" }
@@ -590,7 +568,6 @@ class MediaDetail(private val ui: Ui, private val store: Store, private val acti
     }
   }
 
-  // What plays next, asked again with each new track; left out when the speaker doesn't say.
   private fun followQueue(entity: Entity) {
     val key = "${entity.id}\n${entity.mediaTitle ?: ""}"
     if (key != queueKey) {

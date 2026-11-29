@@ -1,4 +1,3 @@
-// In a real browser: review marks are CodeMirror decorations, kept right while Vim types around them.
 import { backendCaughtUp, typeSequence } from '@visor/testing/browser.fixture';
 
 import { command, status } from './file-editor-page.fixture';
@@ -33,7 +32,6 @@ test('a change on disk shows at once, marked, with the old text and the cursor k
   await expect(status(page)).not.toContainText('Unsaved');
   await expect(olds(page)).toHaveText(['const second = 2;', 'const fourth = 4;']);
   await expect(marked(page)).toHaveText(['const second = 22;', 'const fourth = 44;']);
-  // Nobody's words were written anywhere just by looking.
   await backendCaughtUp(page);
   expect(disk.saves).toEqual([]);
 });
@@ -48,7 +46,6 @@ test('Reject writes that one change back with its revision, and undo can’t und
   await expect(bar(page)).toContainText('2 changes');
   await expect(actions(page)).toHaveCount(2);
 
-  // The first change's, of the two.
   await button(page, 'Reject').first().click();
   await expect(bar(page)).toContainText('1 change');
 
@@ -106,7 +103,6 @@ test('Reject all puts back what you last looked at, and Accept all starts over f
   expect(disk.text()).toBe(AGENT);
   expect(await doc(page)).toBe(AGENT);
 
-  // Only what's new since then shows.
   disk.agentWrites(`${AGENT}// more\n`);
   await expect(bar(page)).toContainText('1 change');
   await expect(actions(page)).toHaveCount(1);
@@ -143,7 +139,6 @@ test('your own save never shows as a change, even when the formatter changes it'
   await page.keyboard.press('Escape');
   await command(page, ':w');
   await expect(status(page)).toContainText('Saved');
-  // The formatted text has come back, and the news of the write has been followed up.
   await expect.poll(() => doc(page)).toBe(disk.text());
   await expect.poll(() => page.evaluate('window.changesHeard()')).toBe(1);
   await backendCaughtUp(page);
@@ -169,14 +164,12 @@ test('your own save keeps showing the agent’s changes as they were, and not yo
   await command(page, ':w');
   await expect(status(page)).toContainText('Saved');
 
-  // The news of the write has come back, and been followed up.
   await expect.poll(() => page.evaluate('window.changesHeard()')).toBe(2);
   await backendCaughtUp(page);
   expect(disk.text()).toContain('mine');
   await expect(olds(page)).toHaveText(['const second = 2;', 'const fourth = 4;']);
   expect(await marked(page).allTextContents()).not.toContain('mine');
 
-  // And the next change from the agent still only counts theirs.
   disk.agentWrites((disk.text() ?? '').replace('first', 'FIRST'));
   await expect(bar(page)).toContainText('3 changes');
   await expect(olds(page)).toHaveCount(3);
@@ -271,7 +264,6 @@ test('an agent writing over and over shows one review, with its elements staying
     }).observe(document.body, { childList: true, subtree: true });
   });
 
-  // Each write lands before the next, so the review is redrawn for every one of them.
   for (let write = 0; write < 12; write += 1) {
     const text = AGENT.replace('fourth = 44', `fourth = ${write}`);
 

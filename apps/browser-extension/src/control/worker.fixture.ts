@@ -5,10 +5,6 @@ import { createWorker } from '../worker';
 import { controlBroker, controlEndpoint, nextTurn } from './broker.fixture';
 import { controlDom, type DomRequest, type DomResult } from './dom';
 
-/**
- * The extension's worker on a fake Chrome, paired with a backend whose control routes the app's own
- * broker answers (`controlBroker`). Commands go out with `queue`, as from the agent.
- */
 export const controlFixture = ({ now }: { now?: () => number } = {}) => {
   const fixture = chromeFixture();
   const broker = controlBroker({ now });

@@ -7,28 +7,17 @@ import com.visor.frame.data.Card as LayoutCard
 import com.visor.frame.logic.CardSizes
 import com.visor.frame.logic.Entities
 
-/**
- * What plays a camera inside a card: the camera agent's WebView host, in step 2. [show] is called
- * while the card's tab is on screen and the card is big enough to play live, [hide] as soon as
- * either stops, so a camera only streams while someone can see it.
- */
 interface CameraHost {
   fun show(slot: FrameLayout, entity: String)
   fun hide(slot: FrameLayout)
 }
 
-/** Where the camera host plugs in; with none, a camera card shows its name and waits. */
 object CameraHosts {
   var host: CameraHost? = null
 }
 
-/**
- * A Home Assistant camera: its name and its arrow to the camera on its own, and from 4 by 3 a slot
- * for the live view, filled by [CameraHosts] only while the tab shows.
- */
 class CameraCard(private val deps: CardDeps, private val card: LayoutCard) : CardView {
   private val ui = deps.ui
-  /** The shared header, as Office Lights': the camera's icon in its box and its name. */
   private val header = CardHeader(ui)
   private val panel = ui.column()
   private val slot = FrameLayout(ui.context)
@@ -55,14 +44,12 @@ class CameraCard(private val deps: CardDeps, private val card: LayoutCard) : Car
     header.more.setOnClickListener { card.entity?.let { deps.onScreen(Screen(detail = Detail(DetailKind.CAMERA, it))) } }
   }
 
-  /** The card's title, else Home Assistant's name for the camera, else its id, each as it comes. */
   override fun bind(now: Long) {
     val name = card.title ?: card.entity?.let { deps.store.cameras[it]?.name } ?: card.entity ?: "Camera"
     header.name.say(name)
     header.more.contentDescription = "$name settings"
   }
 
-  /** The header where every card has it, with its arrow to the camera on its own; the video under it. */
   override fun fit(width: Int, height: Int) = header.chevron(card.entity != null, width - panel.paddingLeft - panel.paddingRight)
 
   override fun retitle(title: String?, icon: String?) {
@@ -79,7 +66,6 @@ class CameraCard(private val deps: CardDeps, private val card: LayoutCard) : Car
   }
 
   companion object {
-    /** "camera.front_gate_doorbell" said as "Front gate doorbell". */
     fun cameraName(entity: String?) = Entities.humanize(entity?.substringAfter('.') ?: "Camera")
   }
 }

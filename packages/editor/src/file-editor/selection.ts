@@ -17,12 +17,10 @@ import {
 } from './selection-steps';
 import type { FileSession } from './session';
 
-/** The stretches around where the cursor started, and where to put it back. */
 type Steps = { doc: Text; origin: number; spans: Span[] };
 
 const kept = new WeakMap<EditorView, Steps>();
 
-// The syntax tree answers at once, so this doesn't wait long for what's only a little better.
 const SERVER_MS = 1500;
 
 // Selecting isn't worth most of a gigabyte, so with editing off it uses a server that's already up
@@ -51,7 +49,6 @@ const askServer = async (view: EditorView, at: number) => {
   return found?.[0] && serverSpans(view.state.doc, found[0]);
 };
 
-// Still the same walk if nothing else has moved the selection since the last step.
 const walkingFrom = (view: EditorView) => {
   const { doc, selection } = view.state;
   const steps = kept.get(view);
@@ -83,7 +80,6 @@ const stepSelection = async ({ view }: FileSession, direction: 'out' | 'in') => 
     spans: (await askServer(view, main.from)) ?? syntaxSpans(view.state, main),
   };
 
-  // A reply can arrive after the file changed, the cursor moved or the view went away.
   if (!view.dom.isConnected || view.state.doc !== doc || !view.state.selection.eq(selection))
     return;
 
@@ -103,7 +99,6 @@ const stepSelection = async ({ view }: FileSession, direction: 'out' | 'in') => 
   else if (!main.empty) select(view, steps.origin, steps.origin);
 };
 
-/** LazyVim's incremental selection, from a key or the palette. */
 export const selectionCommands = (session: FileSession): Command[] => [
   {
     id: EXPAND_SELECTION,

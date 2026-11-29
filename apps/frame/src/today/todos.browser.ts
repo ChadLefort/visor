@@ -9,7 +9,6 @@ test.use(FRAME_SCREEN);
 // A Wednesday at noon in the page's zone, UTC, so each due day has a known label.
 const NOW = new Date('2026-11-11T12:00:00Z');
 
-// In Visor's order: overdue, then soonest first, then undated.
 const TODOS: FrameToday['todos'] = [
   { id: 'plumber', title: 'Call the plumber', due: '2026-11-09', overdue: true, done: false },
   { id: 'filter', title: 'Replace furnace filter', due: '2026-11-11', overdue: false, done: false },
@@ -19,13 +18,11 @@ const TODOS: FrameToday['todos'] = [
   { id: 'ink', title: 'Order printer ink', overdue: false, done: false },
 ];
 
-// Under each title, on Today and over the photos alike, said in full past this week.
 const LINES = ['Overdue', 'Today', 'Tomorrow', 'Saturday', 'Fri, Nov 27 · in 2 weeks'];
 
 const pushTodos = (frame: FrameServer, todos: FrameToday['todos']) =>
   frame.push('today', { ...(frame.section('today') as FrameToday), todos });
 
-/** The theme's warning color, as the browser computes it. */
 const warning = (page: Page) =>
   page.evaluate(() => {
     const probe = document.createElement('span');
@@ -58,7 +55,6 @@ test('labels each todo by when it is due, overdue in the warning color', async (
 
   await expect(card.locator('.todo-title')).toHaveText(TODOS.map(({ title }) => title));
   await expect(due).toHaveText(LINES);
-  // The undated one has no label.
   await expect(card.locator('.todo').last().locator('.todo-due')).toHaveCount(0);
 
   const alert = await warning(page);
@@ -86,7 +82,6 @@ test('dates the todos over the photos as the tab does', async ({ page, frame, op
   const card = page.locator('.widgets .list-widget');
   const due = card.locator('.todo-due');
 
-  // Done ones stay off; each due line reads as on the tab, and the undated one has none.
   await expect(card.locator('.todo-title')).toHaveText(TODOS.map(({ title }) => title));
   await expect(due).toHaveText(LINES);
   await expect(card.locator('.widget-todo').last().locator('.todo-due')).toHaveCount(0);

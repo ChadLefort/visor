@@ -250,7 +250,6 @@ struct CommentThreadView: View {
   @State private var sending = false
   @FocusState private var typing: Bool
 
-  // Read from the page's latest report, so an answer or a resolve shows as it lands.
   private var thread: CodeThread? { editor.threads.first { $0.id == id } }
 
   var body: some View {

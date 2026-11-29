@@ -3,7 +3,6 @@ import { useStore } from 'zustand';
 
 import { type EditorSettings, editorSettings } from '../settings/store';
 
-/** How files are shown on this device, like Format on save. */
 export type ViewPreference = keyof Pick<
   EditorSettings,
   'wordWrap' | 'relativeNumbers' | 'indentGuides' | 'breadcrumbs' | 'symbolMap'

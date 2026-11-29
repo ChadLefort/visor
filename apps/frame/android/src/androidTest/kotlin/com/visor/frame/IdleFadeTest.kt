@@ -19,12 +19,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * Going from the dashboard to the photos and back, sampled every frame from the views' own
- * visibility and opacity rather than screenshots: never a frame with neither the dashboard nor a
- * photo, the photo and its clock fading in together, the clock alone when no photo can show, and
- * a tap during the fade waking the dashboard once.
- */
 @RunWith(AndroidJUnit4::class)
 class IdleFadeTest {
   @Before
@@ -36,13 +30,10 @@ class IdleFadeTest {
     }
   }
 
-  /** One frame: each screen's opacity (0 while hidden), whether a photo shows and whether the clock does. */
   private data class Frame(val at: Long, val dashboard: Float, val idle: Float, val photo: Boolean, val clock: Boolean) {
-    /** The dashboard whole, or the photos whole with a photo up. */
     val covered get() = dashboard == 1f || (idle == 1f && photo)
   }
 
-  /** Records a frame on every vsync until stopped. */
   private class Sampler(private val sample: () -> Frame?) : Choreographer.FrameCallback {
     val frames = mutableListOf<Frame>()
     var on = true
@@ -78,7 +69,6 @@ class IdleFadeTest {
     return Frame(SystemClock.uptimeMillis(), opacity(dashboardView()), opacity(idle), photo, clock)
   }
 
-  /** Samples every frame while `during` runs, then until `until` holds and 300 ms after. */
   private fun sampled(what: String, until: () -> Boolean, during: () -> Unit): List<Frame> {
     val sampler = Sampler(::sample)
     onMain { Choreographer.getInstance().postFrameCallback(sampler) }
@@ -89,10 +79,8 @@ class IdleFadeTest {
     return onMain { sampler.frames.toList() }
   }
 
-  /** How long frames that aren't covered stayed on screen, each to the next frame. */
   private fun bareMs(frames: List<Frame>) = frames.zipWithNext().filter { !it.first.covered }.sumOf { it.second.at - it.first.at }
 
-  /** A line for the log, `adb logcat -s VisorFrameTest`: what the transition did, frame by frame. */
   private fun report(name: String, start: Long, frames: List<Frame>) {
     val firstIn = frames.firstOrNull { it.idle > 0f && it.photo }?.at?.minus(start)
     val whole = frames.firstOrNull { it.idle == 1f && it.dashboard == 0f }?.at?.minus(start)
@@ -132,11 +120,9 @@ class IdleFadeTest {
     val start = SystemClock.uptimeMillis()
     val frames = sampled("the photo whole", { idleWhole() && photoUp() }) { tapDescribed("Back to photos") }
     report("Back to photos", start, frames)
-    // The photo on screen stays while the dashboard covers it: one bitmap, the other let go.
     assertEquals("photo bitmaps held under the dashboard", 1, kept)
     assertEquals("ms with neither the dashboard nor a photo", 0L, bareMs(frames))
     assertTrue("the photos fade in over the dashboard", frames.any { it.idle > 0f && it.idle < 1f && it.dashboard == 1f })
-    // The clock comes with the photo, never after it.
     assertTrue("the clock in with the photo", frames.filter { it.idle > 0f }.all { it.clock })
   }
 
@@ -144,7 +130,7 @@ class IdleFadeTest {
   fun waitsUnderTheDashboardForASlowPhoto() {
     wake()
     dropPhotos()
-    // Fetched for the first time and 1.5 s in coming, as a large photo on the frame might be.
+    // The fake server delays "slow-" photos to simulate a slow fetch.
     photosOf("slow-${SystemClock.uptimeMillis()}")
     val start = SystemClock.uptimeMillis()
     val frames = sampled("the slow photo whole", { idleWhole() && photoUp() }) { tapDescribed("Back to photos") }
@@ -158,13 +144,12 @@ class IdleFadeTest {
   fun fadesToTheClockWhenNoPhotoCanShow() {
     wake()
     dropPhotos()
-    // A photo Immich lost: nothing can show, so the clock does, on the theme's ground.
+    // The fake server returns 404 for "missing-" photos.
     photosOf("missing-${SystemClock.uptimeMillis()}")
     val start = SystemClock.uptimeMillis()
     val frames = sampled("the clock whole", ::idleWhole) { tapDescribed("Back to photos") }
     report("No photo", start, frames)
     assertTrue("no photo", frames.none { it.photo })
-    // A fade, not a cut: the dashboard stays whole until the clock's screen is.
     assertTrue("the clock fades in over the dashboard", frames.any { it.idle > 0f && it.idle < 1f && it.dashboard == 1f })
     assertTrue("never part of the clock's screen over nothing", frames.none { it.idle < 1f && it.dashboard < 1f && it.idle + it.dashboard > 0f })
     assertTrue("the clock in with the ground", frames.filter { it.idle > 0f }.all { it.clock })
@@ -189,7 +174,6 @@ class IdleFadeTest {
     }
     report("Tap during the fade", 0, frames)
     assertEquals("ms with neither the dashboard nor a photo", 0L, bareMs(frames))
-    // It stays on the dashboard: the tap woke it once and did nothing else.
     SystemClock.sleep(1000)
     assertTrue(onMain { opacity(dashboardView()) == 1f && opacity(idleView()) == 0f && described("Back to photos")?.isShown == true })
     Device.waitOff("Today said") { Fake.showings().lastOrNull() == "today" }

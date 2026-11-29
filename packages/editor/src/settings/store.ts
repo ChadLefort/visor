@@ -10,7 +10,6 @@ export const AUTOSAVE_MODES = ['off', 'delay', 'leave'] as const;
 
 export type AutosaveMode = (typeof AUTOSAVE_MODES)[number];
 
-/** How one language differs from the rest on this device. Whatever's left out follows the rest. */
 export type LanguageSetting = {
   width?: number;
   tabs?: boolean;
@@ -20,7 +19,6 @@ export type LanguageSetting = {
 
 export type LanguageSettings = Readonly<Record<string, LanguageSetting>>;
 
-/** How Visor's editor works on this device. */
 export type EditorSettings = {
   wordWrap: boolean;
   relativeNumbers: boolean;
@@ -32,7 +30,6 @@ export type EditorSettings = {
   formatOnSave: boolean;
   autosave: AutosaveMode;
   inlayHints: boolean;
-  /** Whether Copilot suggests what comes next as you type, where it's installed and signed in. */
   copilot: boolean;
   languages: LanguageSettings;
   /** The languages of files opened here, which are what Settings offers to add. */
@@ -68,16 +65,13 @@ export const editorSettings = persistedStore<EditorSettings>({
   defaults: {
     wordWrap: false,
     relativeNumbers: false,
-    // On, as LazyVim has them: scrolling 50,000 lines cost nothing measurable with them.
     indentGuides: true,
-    // Costs a row and a small question after each pause, so on.
     breadcrumbs: true,
     symbolMap: false,
     inApp: false,
     formatOnSave: true,
     autosave: 'off',
     inlayHints: false,
-    // On, since it only runs where the owner has installed it and signed in.
     copilot: true,
     languages: {},
     languagesSeen: [],

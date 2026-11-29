@@ -49,7 +49,6 @@ const Step = ({ off, nudge, by }: Steps & { by: 1 | -1 }) => (
   </button>
 );
 
-/** The ring lit in the mode's color, with the knob at the target. */
 const RingArt = ({ entity, target }: { entity: FrameEntity; target: number | undefined }) => {
   const range = dialRange(entity.unit);
   const dial = dialPaths(target ?? range.min, range, entity.state);
@@ -70,7 +69,6 @@ const RingArt = ({ entity, target }: { entity: FrameEntity; target: number | und
   );
 };
 
-/** Inside the ring: what it's doing, the target and the room. */
 const Middle = ({ entity, target }: { entity: FrameEntity; target: number | undefined }) => {
   const shown = entity.state !== 'off' && target !== undefined;
 
@@ -95,10 +93,6 @@ const StepRow = (steps: Steps) => (
   </div>
 );
 
-/**
- * The dial at the plan's diameter, its steps in the open gap, beside it or under it, as the plan
- * places them.
- */
 const Ring = ({ entity, send, plan }: DialProps & { plan: DialPlan }) => {
   const { target, nudge } = useClimateTarget(entity, send);
   const steps = { off: entity.state === 'off', nudge };
@@ -118,7 +112,6 @@ const Ring = ({ entity, send, plan }: DialProps & { plan: DialPlan }) => {
   );
 };
 
-/** The modes as icon buttons, the current one lit in its color. */
 const Modes = ({ entity, send }: DialProps) =>
   entity.hvacModes && entity.hvacModes.length > 1 ? (
     <div className="dial-modes" role="group" aria-label="Mode">
@@ -137,11 +130,6 @@ const Modes = ({ entity, send }: DialProps) =>
     </div>
   ) : null;
 
-/**
- * A large thermostat, as the owner's Home Assistant card draws it: three quarters of a turn lit in
- * its mode's color, the target and the room inside, the steps under them, the modes as icon
- * buttons, and the fan, preset and humidity along the bottom.
- */
 export const ClimateDial = ({
   entity,
   icon,
@@ -150,7 +138,6 @@ export const ClimateDial = ({
   onView,
 }: {
   entity: FrameEntity;
-  /** The owner's icon for the card, beside its name. */
   icon?: FrameIconName;
   size: CardSize;
   tab: string;

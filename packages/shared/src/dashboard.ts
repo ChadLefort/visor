@@ -37,17 +37,14 @@ export const DashboardSchema = z.object({
   /** Every archived conversation, chats and tickets. */
   archivedCount: z.number(),
   projects: z.optional(z.array(ProjectSchema)),
-  /** Stored projects nothing may work in, shown in Settings, Projects for the owner to remove. */
   refusedProjects: z.optional(z.array(RefusedProjectSchema)),
   /** Chats, tickets and projects kept at the top of the sidebar, in the order they were pinned. */
   pins: z.optional(z.array(PinSchema)),
-  /** Notice ids the owner cleared from the notifications list. */
   clearedNotices: z.optional(z.array(z.string())),
   /** Needs you rows the owner dismissed or asked not to be shown, newest first. */
   needDismissals: z.optional(z.array(NeedDismissalSchema)),
   /** The owner's changes to the app's keys, read through `parseKeybindings`. */
   keybindings: z.optional(UncheckedSchema),
-  /** Whether the owner keeps Vim mode on, on every device. */
   vim: z.optional(z.boolean()),
   /** The theme the owner picked and the ones they made, read through `parseAppearance`. */
   appearance: z.optional(UncheckedSchema),
@@ -60,9 +57,7 @@ export const DashboardSchema = z.object({
   /** Every completed todo, the ones carried here and the older ones. */
   doneTodos: z.number(),
   crons: z.optional(z.array(CronSchema)),
-  /** Models that can't run, and what fell back to the default model or stopped because of them. */
   modelAvailability: z.optional(ModelAvailabilitySchema),
-  /** Beszel's systems that are down and disks that are full, once Beszel is connected. */
   servers: z.optional(z.array(ServerAlertSchema)),
   /** Every calendar's events from yesterday through tomorrow, for what's starting soon. */
   upcoming: z.optional(CalendarSourcesSchema),
@@ -85,9 +80,7 @@ export const DashboardSchema = z.object({
   ),
   /** Home's cards as saved in Settings, read through `homeCardsOf`; no cards means the default. */
   home: z.optional(z.object({ cards: z.optional(z.array(z.unknown())) })),
-  /** The owner's scripts folder and the scripts in it, which crons and general chats can run. */
   scripts: z.optional(z.object({ folder: z.string(), names: z.array(z.string()) })),
-  /** Whether Whisper can hear recordings and Piper can read replies aloud. */
   speech: z.optional(
     z.object({
       hearing: z.boolean(),

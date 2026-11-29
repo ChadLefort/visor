@@ -30,7 +30,6 @@ const plain = (text: string) => text;
 
 const seconds = (value: number) => `${value.toFixed(1)}s`;
 
-/** The stage's line, its output and how to run it again when it failed. */
 export const report = (result: Result, colour: boolean) => {
   const [green, red, dim] = colour ? [style(32), style(31), style(2)] : [plain, plain, plain];
   const mark = result.passed ? green('✓') : red('✗');
@@ -50,7 +49,6 @@ export const report = (result: Result, colour: boolean) => {
   return [headline, ...output, `  Run it again: bun run ${result.stage.script}`].join('\n');
 };
 
-/** The last line: every stage that failed, or that all passed, and the time it all took. */
 export const summary = (results: Result[], total: number) => {
   const failed = results.filter(({ passed }) => !passed).map(({ stage }) => stage.name);
 
@@ -86,12 +84,10 @@ const main = async () => {
     process.exit(2);
   }
 
-  // Colour and the line that says what's running only reach a person's terminal, never a log.
   const live = Boolean(process.stdout.isTTY) && !process.env.NO_COLOR;
   const started = performance.now();
   const results: Result[] = [];
 
-  // Every stage runs after one fails, so one run reports everything that's broken.
   for (const stage of STAGES) {
     if (live) process.stdout.write(`\u001B[2m… ${stage.name}\u001B[0m`);
 

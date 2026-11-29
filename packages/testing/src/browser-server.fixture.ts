@@ -17,12 +17,6 @@ export type HandleRequest = (
   request: Request,
 ) => Response | undefined | Promise<Response | undefined>;
 
-/**
- * A test's loopback server: `/build/` serves the run's builds, a request the page's routes send on
- * (a stream) goes to the test's fake backend, newest first, and
- * anything else gets the page the test opened, so a fixture that routes or reloads at another path
- * still loads.
- */
 export const startFixtureServer = () => {
   const files = join(buildsFolder(), 'files');
   const state: { html: string; handlers: HandleRequest[] } = { html: '', handlers: [] };

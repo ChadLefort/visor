@@ -16,7 +16,6 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
-// A repo whose checkout hook leaves a marker, like one that installs packages on the host.
 const repository = async () => {
   const root = await mkdtemp(join(tmpdir(), 'managed-worktree-'));
   const source = join(root, 'source');

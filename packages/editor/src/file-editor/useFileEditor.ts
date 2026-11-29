@@ -142,7 +142,6 @@ const useAttachedSession = (
   return host;
 };
 
-/** The session behind the in-app editor, attached to `host` for as long as this file is open. */
 export const useFileEditor = (options: Options) => {
   const { folder, file } = options;
   const client = useQueryClient();
@@ -155,7 +154,6 @@ export const useFileEditor = (options: Options) => {
 
   const host = useAttachedSession(session, options);
 
-  // A conflict means what's cached is behind, so this asks the disk rather than trusting it.
   const reload = async () => {
     try {
       const latest = await client.fetchQuery({

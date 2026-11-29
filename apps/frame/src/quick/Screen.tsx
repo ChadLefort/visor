@@ -21,7 +21,6 @@ type Range = { readonly min: number; readonly max: number };
 
 const clamp = (value: number, { min, max }: Range) => Math.min(max, Math.max(min, value));
 
-/** The level under a finger `x` px from the page's left, along the track. */
 const levelAt = (event: PointerEvent<HTMLElement>, range: Range) => {
   const { left, width } = event.currentTarget.getBoundingClientRect();
   const share = width > 0 ? (event.clientX - left) / width : 0;
@@ -29,10 +28,6 @@ const levelAt = (event: PointerEvent<HTMLElement>, range: Range) => {
   return clamp(Math.round(range.min + share * (range.max - range.min)), range);
 };
 
-/**
- * A large slider that follows the finger from where it lands, holding it so nothing scrolls or
- * swipes under it; the range input under it is the same control for a keyboard or a screen reader.
- */
 const Slider = ({
   label,
   range,
@@ -112,11 +107,6 @@ const NightBrightness = ({ brightness }: { brightness: FrameBrightness }) => {
   );
 };
 
-/**
- * The day's brightness, the frame's own brightness instead, and the night clock's. The day's level
- * applies at once while it's dragged and every frame takes it once it's let go; the night's on let
- * go. Both go to Visor whole.
- */
 const Brightness = () => {
   const brightness = useFrame('brightness') ?? FRAME_BRIGHTNESS_DEFAULT;
   const preview = useFrame('preview');
@@ -160,7 +150,6 @@ const Brightness = () => {
   );
 };
 
-/** A large button with its icon, its name and a line under it. */
 const BigButton = ({
   icon,
   title,
@@ -188,10 +177,6 @@ const BigButton = ({
   </button>
 );
 
-/**
- * The screen's column: its brightness by day and at night, Stay awake for an hour, and the night
- * clock now. Stay awake and the night clock are this frame's alone.
- */
 export const Screen = ({ onNightNow }: { onNightNow: () => void }) => {
   const awake = useFrame('awake');
 

@@ -33,11 +33,9 @@ test('a write the disk refused wins over older text there until a later write la
 test('a revision Visor wrote stays its own until another revision shows up', () => {
   noteOwnWrite('b.ts', { revision: 'r1', text: 'one' });
 
-  // A split asks for the same revision twice.
   expect(isOwnWrite('b.ts', 'r1')).toBe(true);
   expect(isOwnWrite('b.ts', 'r1')).toBe(true);
 
   expect(isOwnWrite('b.ts', 'r2')).toBe(false);
-  // An agent putting the old text back is news.
   expect(isOwnWrite('b.ts', 'r1')).toBe(false);
 });

@@ -6,7 +6,6 @@ const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 export const windowLabel = (label: string) => label.replace(/ (limit|window)$/i, '');
 
-/** A reset label, like `11-07 5:00 AM`, as `Nov 7, 5:00 AM`, or nothing for one it can't read. */
 export const usageResetDate = (value: string | null) => {
   const match = /^(\d{2})-(\d{2}) (\d{1,2}):(\d{2}) ([AP]M)$/.exec(value ?? '');
 

@@ -3,7 +3,6 @@ import { type FC, type KeyboardEvent, type PointerEvent, useRef, useState } from
 
 const clampWidth = (width: number) => clampSidebarWidth('navigation', width + 60) - 60;
 
-/** What a divider is called and where it goes. A pixel counts for `perPixel` of what it measures. */
 type Divider = {
   label: string;
   min: number;
@@ -29,7 +28,6 @@ type TreeResizeProps = {
   width: number;
   onResize: (width: number) => void;
   onResizeEnd: () => void;
-  /** Anything other than the file tree's own. */
   divider?: Divider;
 };
 

@@ -23,9 +23,7 @@ type FinderControlsProps = {
   folder?: string;
   folders?: CodeFolder[];
   onFolder: (folder: string) => void;
-  /** Fuzzy has no exact text to replace. */
   fuzzyOff?: boolean;
-  /** What narrows a grep. */
   children?: ReactNode;
 };
 
@@ -83,7 +81,6 @@ type FinderPromptProps = {
   onKeyDownCapture: (event: KeyboardEvent<HTMLElement>) => void;
 };
 
-// The search bar: the query, the result count and the Vim mode.
 export const FinderPrompt: FC<FinderPromptProps> = ({
   label,
   placeholder,
@@ -146,14 +143,12 @@ export const FinderKeys: FC<{ vim: boolean; replacing?: boolean }> = ({ vim, rep
 
 type FinderOverlayProps = {
   label: string;
-  /** The finder's own sizes, like `finder finder-compact`. */
   className?: string;
   isOpen?: boolean;
   onClose: () => void;
   children: ReactNode;
 };
 
-/** A finder's window over the page, which Esc or a click outside closes. */
 export const FinderOverlay: FC<FinderOverlayProps> = ({
   label,
   className = 'finder',

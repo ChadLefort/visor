@@ -35,11 +35,9 @@ Object.assign(window, {
   documentText: () => openView()?.state.doc.toString(),
 });
 
-// One fake disk stream keeps delivering while React switches which file is mounted.
 const listeners = new Set<(changes: CodeChanges) => void>();
 const stream = new EventSource('/api/code/changes?' + new URLSearchParams({ folder: FOLDER }));
 
-// How many changes have arrived, for a test to know one has before it looks.
 let changesHeard = 0;
 
 Object.assign(window, { changesHeard: () => changesHeard });
@@ -62,7 +60,6 @@ const editorHost = createTestEditorHost({
   },
 });
 
-// The Code view's own wiring, with a real stream and real queries against the test's fake disk.
 const App = () => {
   const [file, setFile] = useState<string | undefined>('src/app.ts');
 

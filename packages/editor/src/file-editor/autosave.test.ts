@@ -45,7 +45,6 @@ test('only normal mode’s rule is Vim’s', () => {
   expect(autosaveReadiness(file({ mode: 'insert' }, { vim: false }))).toBe('save');
 });
 
-// Edits and readiness changes on fake timers; `pass` moves time on by that much.
 const counting = (readiness: () => 'save' | 'wait' | 'never') => {
   const count = { saves: 0 };
 
@@ -138,7 +137,6 @@ test('leaving saves at once, unless it’s off or something’s being typed', ()
   autosave.edited();
   autosave.left();
   expect(count.saves).toBe(2);
-  // The timer it had going went with it.
   pass(5000);
   expect(count.saves).toBe(2);
   autosave.stop();

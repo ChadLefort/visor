@@ -86,7 +86,6 @@ const functionName = (node: ts.FunctionLikeDeclaration) => {
   return '(anonymous)';
 };
 
-// The parser picks TypeScript, TSX, JavaScript or JSX from the file's extension.
 const functionsIn = async (api: API, path: string, source: string) => {
   await using retained = await api.createSourceFile(path, source);
   const file = retained.sourceFile;

@@ -1,4 +1,3 @@
-/// The terminal's settings on this iPhone, by the keys they're saved under, and their defaults.
 enum TerminalSettings {
   static let fontSize = "terminalFontSize"
   static let fontSizes: ClosedRange<Double> = 9...24

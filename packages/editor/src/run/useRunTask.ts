@@ -8,7 +8,6 @@ import { typeInTerminal } from './terminal-typing';
 // A connection that's down has its own notice, and the shell shows whatever it's sent.
 const ignoreFailure = () => {};
 
-/** Space r t: what this project can run, and only ever what's picked, typed in the terminal. */
 export const useRunTask = (folder: string | undefined, file: string | undefined) => {
   const client = useQueryClient();
   const { navigation } = useEditorHost();
@@ -32,7 +31,6 @@ export const useRunTask = (folder: string | undefined, file: string | undefined)
 
     navigation.showEditorDialog({
       kind: 'actions',
-      // A file that couldn't be read has tasks missing from the list, so the list says which.
       label: unread.length
         ? `Tasks, without ${unread.join(', ')}, which couldn’t be read`
         : 'Tasks',

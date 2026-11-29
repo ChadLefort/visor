@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Lays its views out in rows, wrapping to the next row when one won't fit.
 struct WrappingRow: Layout {
   var spacing: CGFloat
 

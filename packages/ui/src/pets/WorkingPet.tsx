@@ -58,7 +58,6 @@ const ART: { [F in Pet['family']]: Record<Extract<Pet, { family: F }>['variant']
 
 type WorkingPetProps = { pet: Pet; label: string };
 
-/** A working conversation's animated pet, still when the owner asks for less motion. */
 export const WorkingPet: FC<WorkingPetProps> = ({ pet, label }) => {
   const [animated, still] = (ART[pet.family] as Record<string, Art>)[pet.variant] as Art;
 

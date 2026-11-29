@@ -1,5 +1,4 @@
-// Home's grid as rules both Home and its editor follow: where a card sits, the sizes it snaps to,
-// and how a phone stacks the same layout. Kept apart from the frame's layout so Home loads neither.
+// Kept separate from frame-layout so Home does not pull frame modules into its bundle.
 import { HOME_COLUMNS, HOME_GRID, type StoredHomeCard } from './home-cards';
 
 type Size = { w: number; h: number };
@@ -8,7 +7,6 @@ type Spot = { x: number; y: number };
 
 export type HomeBox = Spot & Size;
 
-/** A card with its box on the grid. */
 export type PlacedHomeCard<Card extends StoredHomeCard = StoredHomeCard> = Card & HomeBox;
 
 export type HomeCardPreset = 'small' | 'medium' | 'large';
@@ -41,17 +39,9 @@ const WEATHER_PRESETS = {
   daily: presets([8, 3], [10, 5], [12, 6]),
 };
 
-/**
- * The sizes a card snaps to, in cells, where what it shows changes on the frame. Medium is what a
- * new card and a card saved before the grid start at.
- */
 export const homeCardPresets = (card: Pick<StoredHomeCard, 'kind' | 'shows'>): Presets =>
   card.kind === 'weather' ? WEATHER_PRESETS[card.shows ?? 'now'] : PRESETS[card.kind];
 
-/**
- * A card's box when it has all four of x, y, w and h as numbers; a card with fewer, or one that
- * isn't a number, is packed instead.
- */
 export const homeBoxOf = (card: StoredHomeCard): HomeBox | undefined => {
   const { x, y, w, h } = card;
 
@@ -64,11 +54,9 @@ export const homeBoxOf = (card: StoredHomeCard): HomeBox | undefined => {
 
 const between = (low: number, value: number, high: number) => Math.min(Math.max(value, low), high);
 
-// A whole number of cells, as the drag's arithmetic may not give: one that isn't a number is `low`.
 const whole = (low: number, value: number, high: number) =>
   Number.isFinite(value) ? between(low, Math.round(value), high) : low;
 
-/** A box in whole cells, moved and shrunk to lie inside the grid, as a save takes it. */
 export const clampHomeBox = ({ x, y, w, h }: HomeBox): HomeBox => {
   const width = whole(1, w, HOME_GRID.columns);
   const height = whole(1, h, HOME_GRID.cardRows);
@@ -84,7 +72,6 @@ export const clampHomeBox = ({ x, y, w, h }: HomeBox): HomeBox => {
 export const overlaps = (a: HomeBox, b: HomeBox) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-/** Which cards overlap another, by id, so the editor can mark them. */
 export const overlappingHomeCards = (cards: readonly PlacedHomeCard[]) =>
   new Set(
     cards.flatMap((card) =>
@@ -92,7 +79,6 @@ export const overlappingHomeCards = (cards: readonly PlacedHomeCard[]) =>
     ),
   );
 
-// Whether a spot comes at or after another in reading order: row by row, then left to right.
 const atOrAfter = (spot: Spot, from: Spot) =>
   spot.y > from.y || (spot.y === from.y && spot.x >= from.x);
 
@@ -104,12 +90,6 @@ const scan = (cards: readonly HomeBox[], { w, h }: Size, from: Spot) => {
   return undefined;
 };
 
-/**
- * The first free spot, row by row from `from`, where a card of this size fits beside the others,
- * inside the grid. The grid has rows for every card stacked at its tallest, so one is free unless
- * the cards are scattered to its foot: then the first free spot from the top, and failing that the
- * grid's last rows, where the card overlaps rather than falls off.
- */
 export const findSpot = (cards: readonly HomeBox[], size: Size, from: Spot = { x: 0, y: 0 }) => {
   const fits = {
     w: whole(1, size.w, HOME_GRID.columns),
@@ -122,7 +102,6 @@ export const findSpot = (cards: readonly HomeBox[], size: Size, from: Spot = { x
   );
 };
 
-/** Cards row by row, then left to right: how a phone stacks them and how the list is kept. */
 export const inReadingOrder = <Card extends HomeBox>(cards: readonly Card[]) =>
   cards.toSorted((a, b) => a.y - b.y || a.x - b.x);
 
@@ -132,12 +111,6 @@ const packedSize = (card: StoredHomeCard): Size => ({
   h: homeCardPresets(card).medium.h,
 });
 
-/**
- * Every card with a box. A card with one keeps it, inside the grid. A card without one, as Home
- * saved them before the grid, flows in list order as Home showed them: left to right across rows of
- * three columns, each row starting under the tallest card of the last. Nothing is saved until the
- * owner changes something.
- */
 export const placeHomeCards = <Card extends StoredHomeCard>(
   cards: readonly Card[],
 ): PlacedHomeCard<Card>[] => {
@@ -178,22 +151,12 @@ export const placeHomeCards = <Card extends StoredHomeCard>(
   });
 };
 
-/** Home's cards as a phone stacks them: one column, in reading order. */
 export const phoneOrder = <Card extends StoredHomeCard>(cards: readonly Card[]) =>
   inReadingOrder(placeHomeCards(cards));
 
-/** How many rows tall a card is on a phone: its own height, at most its medium preset's. */
 export const phoneHeight = (card: PlacedHomeCard) =>
   Math.min(card.h, homeCardPresets(card).medium.h);
 
-/**
- * Moves a card to `toIndex` in reading order, as a phone reorders, and repacks the grid so the wide
- * layout reads the same way. In the new order each card keeps its own box when it's free and still
- * comes after the card before it, and otherwise takes the first free spot after that card, at its
- * own size; the moved card always takes a spot. So the cards before both its old and new place
- * stay as they were, unless they overlapped, which this mends. Every card is kept, none overlap,
- * and the list comes back boxed, in its new reading order.
- */
 export const moveInReadingOrder = <Card extends StoredHomeCard>(
   cards: readonly Card[],
   id: string,

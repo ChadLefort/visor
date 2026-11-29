@@ -2,8 +2,6 @@ import SwiftUI
 import UIKit
 import VisorKit
 
-/// The share sheet's Visor: what another app shared starts a chat or a todo, with the sign-in the app
-/// left in the app group, whether or not the app is running.
 // swiftlint:disable:next unused_declaration - the extension's Info.plist names it as the principal class
 final class ShareViewController: UIViewController {
   override func viewDidLoad() {

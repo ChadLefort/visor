@@ -28,7 +28,6 @@ const seats = { plan_type: 'business', seat_breakdown: { total: 4, active_this_c
 
 type Answers = Record<string, () => Response>;
 
-// GitHub's billing API as fixtures; anything else is a request the reader shouldn't make.
 const github = (answers: Answers) => {
   const requests: { url: string; authorization: string | null; version: string | null }[] = [];
 

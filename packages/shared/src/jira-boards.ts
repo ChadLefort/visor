@@ -1,4 +1,3 @@
-// Picking a Jira board and mapping its columns to Visor's stages.
 import * as z from 'zod/mini';
 
 import {
@@ -13,7 +12,6 @@ import {
   JiraStatusIdSchema,
 } from './jira-panel';
 
-/** A board in Jira's list, with the project it belongs to. */
 export const JiraBoardSummarySchema = z.object({
   id: JiraBoardIdSchema,
   name: z.string(),
@@ -28,7 +26,6 @@ export const JiraBoardListSchema = z.object({
   boards: z.array(JiraBoardSummarySchema),
   /** False when Jira has more boards than one read lists, so finding one searches Jira. */
   complete: z.boolean(),
-  /** When Visor last read the boards and their columns from Jira. */
   readAt: z.string(),
   /** Saved boards a refresh couldn't read, which keep what was saved. */
   failed: z.optional(z.array(z.string())),
@@ -56,16 +53,13 @@ export const JiraConnectionSchema = z.object({
 
 export type JiraConnection = z.infer<typeof JiraConnectionSchema>;
 
-/** The board saved with Jira's id `id`: the default, or one opened before. */
 export const savedBoard = (
   { jiraBoard, jiraBoards = [] }: { jiraBoard: JiraBoard; jiraBoards?: JiraBoard[] },
   id?: number | null,
 ) => (id == null ? undefined : [jiraBoard, ...jiraBoards].find((board) => board.id === id));
 
-/** A status as Jira's board configuration lists it, with its category for guessing a stage. */
 export type JiraStatusRead = { id: string; name: string; category?: JiraStatusCategory };
 
-/** A board as read from Jira, before Visor maps it. */
 export type JiraBoardRead = Omit<JiraBoard, 'columns' | 'stages' | 'id'> & {
   id: number;
   columns: { name: string; statuses: JiraStatusRead[] }[];
@@ -73,7 +67,6 @@ export type JiraBoardRead = Omit<JiraBoard, 'columns' | 'stages' | 'id'> & {
   backlogUnread?: true;
 };
 
-/** The names Jira's common workflows give their steps. */
 export const COMMON_STAGES = new Map<string, JiraStage>([
   ['to do', 'new'],
   ['backlog', 'new'],
@@ -105,17 +98,14 @@ export const COMMON_STAGES = new Map<string, JiraStage>([
   ['rejected', 'stopped'],
 ]);
 
-/** The stage each Jira status category guesses. */
 export const CATEGORY_STAGES: Record<JiraStatusCategory, JiraStage> = {
   new: 'new',
   indeterminate: 'building',
   done: 'done',
 };
 
-/** A stage from the common status names, which Visor is sure of; none for a name it doesn't know. */
 export const namedStage = (name: string) => COMMON_STAGES.get(name.trim().toLowerCase());
 
-/** A status's stage from its name, then its Jira category, which is only a guess. */
 export const guessStage = (name: string, category?: JiraStatusCategory) => {
   const named = namedStage(name);
 
@@ -153,10 +143,6 @@ const columnsOf = (read: JiraBoardRead) =>
     statuses: statuses.map(({ id, name: status }) => ({ id, name: status })),
   }));
 
-/**
- * The board from Jira's latest read, keeping the mapping saved for it by status id. A board Visor
- * hasn't mapped gets a guess for each status, and says which guesses it isn't sure of.
- */
 export const reconcileBoard = (read: JiraBoardRead, saved?: JiraBoard): JiraBoardOpened => {
   const statuses = read.columns.flatMap((column) => column.statuses);
 
@@ -189,11 +175,6 @@ export const reconcileBoard = (read: JiraBoardRead, saved?: JiraBoard): JiraBoar
 const allNew = (board: JiraBoard, { statuses }: JiraBoard['columns'][number]) =>
   statuses.length > 0 && statuses.every(({ id }) => board.stages[id] === 'new');
 
-/**
- * The column that's the board's backlog, by name: the one Jira says it keeps, else a first column
- * named Backlog, or one whose statuses are all To do with another To do column after it. None when
- * the board shows no other column, so hiding it never empties the board.
- */
 export const boardBacklog = (board: JiraBoard) => {
   const shown = boardColumns(board).map(({ name }) => name);
   const [first] = board.columns;
@@ -216,10 +197,6 @@ export type BoardWarning =
   | { kind: 'unmapped'; column: string; statuses: string[] }
   | { kind: 'uncovered'; stage: JiraStage; removed: boolean };
 
-/**
- * What the mapping is missing: columns with a status Visor hasn't mapped, which it won't start or
- * wait on, and stages left without a status, like one whose column left the board.
- */
 export const boardWarnings = (board: JiraBoard): BoardWarning[] => {
   const present = new Set(board.columns.flatMap(({ statuses }) => statuses.map(({ id }) => id)));
 

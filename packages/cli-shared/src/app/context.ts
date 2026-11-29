@@ -8,9 +8,7 @@ import type { AppDefinition } from './definition';
 type App = {
   definition: AppDefinition;
   config: CliConfig;
-  /** The managed commands, for dev containers and Home's worktrees. */
   managed: ManagedClient;
-  /** The owner's theme in Visor, which the theme picker saves through; absent in tests. */
   appearance?: AppearanceClient;
 };
 
@@ -26,5 +24,4 @@ export const useApp = () => {
   return app;
 };
 
-/** The config of the running CLI; each CLI narrows it to its own type. */
 export const useAppConfig = <Config extends CliConfig = CliConfig>() => useApp().config as Config;

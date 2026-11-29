@@ -7,7 +7,6 @@ import { CodeRoute } from '~/web/code/CodeRoute';
 
 export const Route = createFileRoute('/_workspace/code')({
   validateSearch: CodeViewSearchSchema,
-  // Opening Code without a folder or file returns to what it showed last.
   beforeLoad: ({ search }) => {
     const last = lastCodeView();
 
@@ -18,8 +17,6 @@ export const Route = createFileRoute('/_workspace/code')({
         replace: true,
       });
   },
-  // The editor, comments and Markdown previews load with the page, so none of them waits once it
-  // shows.
   loader: async () => {
     await Promise.all([
       FileEditor.preload(),

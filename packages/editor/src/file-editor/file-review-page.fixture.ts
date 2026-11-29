@@ -27,8 +27,6 @@ type Save = { path: string; text: string; revision?: string; format?: boolean };
 
 const encoder = new TextEncoder();
 
-// A disk that takes writes only from who's read the latest, as the server does, and an agent that
-// writes to it. Each write tells the page, unless a test wants the news not to have reached it.
 const fakeDisk = () => {
   const files = new Map([
     [PATH, { text: ORIGINAL, revision: 1 }],
@@ -144,12 +142,10 @@ const fakeDisk = () => {
     options,
     tell,
     text: (path = PATH) => files.get(path)?.text,
-    /** Written by something else, with the page told about it. */
     agentWrites: (text: string, path = PATH) => {
       write(path, text);
       tell({ changed: [path] });
     },
-    /** Written, with the news still on its way. */
     agentWritesUnheard: (text: string, path = PATH) => write(path, text),
     agentDeletes: (path = PATH) => {
       files.delete(path);
@@ -158,7 +154,6 @@ const fakeDisk = () => {
   };
 };
 
-/** The fake disk `openReview` hands back. */
 export type ReviewDisk = ReturnType<typeof fakeDisk>;
 
 // The old texts the review baselines' IndexedDB store keeps, or none before the page has made it.
@@ -189,12 +184,6 @@ export const storedBaselines = (page: Page) =>
     });
   });
 
-/**
- * The browser test for reviewing changes on disk. `openReview` fakes a disk an agent writes to,
- * opens `FileReview.fixture`, or another page that shows the review as `entry`, with `search` at
- * 1280 × 900 and focuses the editor once it's listening for changes and has kept what it looked
- * at, so a change from then on is one to review.
- */
 export const test = base.extend<{
   openReview: (search?: string, entry?: URL) => Promise<ReviewDisk>;
 }>({
@@ -218,15 +207,12 @@ export { expect };
 
 export const bar = (page: Page) => page.locator('.file-review-bar');
 
-/** Old lines the review shows, and the lines it marks as changed. */
 export const olds = (page: Page) => page.locator('.file-review-old');
 
 export const marked = (page: Page) => page.locator('.cm-review-line');
 
-/** Each change's own Accept and Reject. */
 export const actions = (page: Page) => page.locator('.file-review-actions');
 
-/** A button in the file's editor, the review bar's or a change's, by what it says. */
 export const button = (page: Page, label: string) =>
   page.locator('.file-editor').getByRole('button', { name: label, exact: true });
 

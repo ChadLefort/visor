@@ -2,7 +2,6 @@ import Foundation
 
 public struct SiteLoadFailure: Equatable, Sendable {
   public let message: String
-  /// Whether iOS may be keeping Visor off the local network, which Settings turns back on.
   public let localNetwork: Bool
 
   public static let timeout: Duration = .seconds(15)
@@ -28,7 +27,6 @@ public struct SiteLoadFailure: Equatable, Sendable {
     localNetwork = false
   }
 
-  /// A name on this network or a private address, which iOS reaches only with Local Network allowed.
   public static func isLocal(_ host: String) -> Bool {
     let host = host.lowercased()
 

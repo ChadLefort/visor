@@ -1,10 +1,7 @@
 import * as z from 'zod/mini';
 
-// What the owner picks out of the browser pane for the agent: an element, or the visible page.
-
 const BoxSchema = z.object({ x: z.number(), y: z.number(), width: z.number(), height: z.number() });
 
-/** Where a picked element lives in the code, from the framework's development build. */
 export const PickedSourceSchema = z.object({
   framework: z.enum(['React', 'Vue', 'Svelte', 'Angular']),
   /** Outermost first, like App › Settings › SaveButton. */
@@ -19,7 +16,6 @@ export const PickedElementSchema = z.object({
   selector: z.string(),
   html: z.string(),
   text: z.string(),
-  /** The computed styles that usually matter when changing how it looks. */
   styles: z.record(z.string(), z.string()),
   source: z.optional(PickedSourceSchema),
 });
@@ -43,7 +39,6 @@ export type BrowserPick = z.infer<typeof BrowserPickSchema>;
 
 export const MAX_PICKS = 4;
 
-/** How much of an element's HTML a message carries. */
 export const MAX_PICK_HTML = 1500;
 
 const attribute = (value: string) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
@@ -71,7 +66,6 @@ const elementLines = (element: PickedElement) => [
   element.html,
 ];
 
-/** The element's own part of its selector, like `button.primary`, for a short label. */
 export const selectorName = (selector: string) =>
   (selector.split(' > ').at(-1) ?? selector).replace(/:nth-of-type\(\d+\)$/, '');
 
@@ -112,7 +106,6 @@ const line = (details: string, label: string) =>
     .find((entry) => entry.startsWith(`${label}: `))
     ?.slice(label.length + 2);
 
-/** The picks a message carries, and its text without them. */
 export const messagePicks = (text: string) => {
   const picks: MessagePick[] = [];
 

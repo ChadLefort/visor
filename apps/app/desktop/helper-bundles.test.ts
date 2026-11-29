@@ -199,7 +199,6 @@ macTest(
   },
 );
 
-// As post-build writes them, so the About window says "Version 1.2.3 (abc123def-dirty)".
 macTest('helpers carry the release version and the commit the build came from', async () => {
   const { app, frameworks } = await nativeFixture();
 

@@ -12,7 +12,6 @@ const INSTANCES = [
 const submenu = (label: string, instances = INSTANCES) =>
   desktopMenu(instances).find((item) => 'label' in item && item.label === label);
 
-// Every item in a menu and the menus under it.
 const itemsIn = (entry: unknown): object[] => {
   if (Array.isArray(entry)) return entry.flatMap(itemsIn);
 
@@ -103,7 +102,6 @@ test("the owner's keys replace the menus' shortcuts, and an empty one turns a sh
     action: 'go:/chat',
     accelerator: 'Shift+Command+n',
   });
-  // Turned off, so it has no shortcut at all.
   expect(labelled(menu, 'Chat')).toEqual({ label: 'Chat', action: 'go:/chat' });
   expect(labelled(menu, 'Settings…')).toEqual({
     label: 'Settings…',

@@ -24,7 +24,6 @@ const codexUsage = {
   credits: { has_credits: true, balance: 12 },
 };
 
-// Only fixture answers: a Codex usage reading, and refreshes turned down or unreachable.
 const answer = (url: string) => {
   if (url === 'https://chatgpt.com/backend-api/wham/usage') return Response.json(codexUsage);
 
@@ -117,7 +116,6 @@ it('reads a provider through pi-usage in a session of its own, never following a
   const host = await usageHost();
 
   expect(host.signedIn()).toEqual(['openai-codex', 'github-copilot', 'xai']);
-  // Visor changes none of pi-usage's settings.
   expect(existsSync(join(folder, 'pi-usage.json'))).toBe(false);
 
   const result = await host.query('openai-codex', AbortSignal.timeout(5000));

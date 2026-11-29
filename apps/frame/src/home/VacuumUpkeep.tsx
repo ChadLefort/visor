@@ -41,10 +41,6 @@ const PART_ICONS: Record<FrameVacuumPart['kind'], ReactNode> = {
 
 type Upkeep = { data?: FrameVacuumUpkeep; failed: boolean };
 
-/**
- * The vacuum's upkeep from Visor: read when it opens, again after one of its settings changes and
- * whenever the vacuum's state does, as a clean ending adds to its history.
- */
 const useUpkeep = (entity: FrameEntity) => {
   const [upkeep, setUpkeep] = useState<Upkeep>({ failed: false });
   const [asked, setAsked] = useState(0);
@@ -52,7 +48,6 @@ const useUpkeep = (entity: FrameEntity) => {
   useEffect(() => {
     const abort = new AbortController();
 
-    // One that fails keeps what showed before; with nothing yet, it says so and offers again.
     void fetchVacuumUpkeep(entity.id, abort.signal).then(
       (data) => setUpkeep({ data, failed: false }),
       () => {
@@ -80,7 +75,6 @@ const Parts = ({ parts }: { parts: FrameVacuumPart[] }) => (
             {part.percent === undefined ? (
               <span className="upkeep-bar-space" />
             ) : (
-              // What's left, drawn; the words beside it say it.
               <span className="upkeep-bar" aria-hidden="true">
                 <span style={{ width: `${part.percent}%` }} />
               </span>
@@ -129,7 +123,6 @@ const Errors = ({ errors }: { errors: string[] }) => (
   </section>
 );
 
-/** Do Not Disturb and its voice, set on its own switch and number through Home Assistant. */
 const Settings = ({
   entity,
   upkeep,
@@ -141,7 +134,6 @@ const Settings = ({
 }) => {
   const { send } = useHomeCall(entity);
   const { quiet, volume } = upkeep;
-  // What the owner just set, shown until Visor's upkeep says something else.
   const dnd = useHeld(quiet?.on);
   const level = useHeld(volume?.value);
 
@@ -241,11 +233,6 @@ const History = ({ upkeep, now }: { upkeep: FrameVacuumUpkeep; now: number }) =>
   );
 };
 
-/**
- * A vacuum's upkeep and history, from its screen: its parts from its consumable sensors, what's
- * at the dock, its errors, Do Not Disturb and its voice, and its totals and last cleans. Each part
- * shows only when the vacuum reports it.
- */
 export const VacuumUpkeep = ({ entity, onBack }: { entity: FrameEntity; onBack: () => void }) => {
   const { data, failed, again } = useUpkeep(entity);
   const now = useMinute();

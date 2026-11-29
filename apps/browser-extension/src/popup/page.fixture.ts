@@ -65,8 +65,6 @@ type PopupOptions = {
   deferCapture?: boolean;
 };
 
-// The page's `chrome` before its own scripts run: the worker's replies as `options` call for, with
-// what the popup asked recorded on `window.fixture`.
 const fakeChrome = (options: PopupOptions) => `
   const binding = ${JSON.stringify(BINDING)};
   const options = ${JSON.stringify(options)};
@@ -124,11 +122,6 @@ const fakeChrome = (options: PopupOptions) => `
 /** The popup's size as Chrome shows it, at a Retina display's scale. */
 export const POPUP_VIEW = { viewport: { width: 400, height: 600 }, deviceScaleFactor: 2 };
 
-/**
- * The browser test for the extension's popup, built as it ships and served at `/popup/`, with a
- * fake `chrome` for the worker it talks to. `openPopup` opens it and waits for its first view. The
- * page records what it sent on `window.fixture`, and a test resolves what it deferred there.
- */
 export const test = base.extend<
   { openPopup: (options?: PopupOptions) => Promise<void> },
   { popupBuild: string }

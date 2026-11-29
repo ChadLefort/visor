@@ -15,7 +15,6 @@ const close = (view: EditorView) => {
   view.focus();
 };
 
-/** Go to line, as the find bar is drawn, in place of CodeMirror's dialog. */
 export const GotoLineBar: FC<GotoLineBarProps> = ({ view, source }) => {
   const state = useSyncExternalStore(source.subscribe, source.current);
   const { doc } = state;

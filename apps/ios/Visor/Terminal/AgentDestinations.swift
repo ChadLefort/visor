@@ -11,8 +11,6 @@ struct RexMachine: Identifiable {
   var id: String { member?.url ?? "shown" }
 }
 
-/// Every machine with Rex: the Visor shown first, then the others in the linked group. A Visor that
-/// doesn't answer has no Rex to offer, so it's left out.
 @Observable
 final class RexMachines {
   private(set) var machines: [RexMachine] = []

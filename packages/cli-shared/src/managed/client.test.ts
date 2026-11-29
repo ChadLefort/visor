@@ -4,7 +4,6 @@ import { managedClient, ManagedFailure, type ManagedRunner, selectProvider } fro
 
 const docker = { ready: async () => true, workspaces: async () => [] };
 
-// A fixture runner: records what it was asked and answers with the reply it's given.
 const fixture = (reply: unknown) => {
   const calls: [string, object][] = [];
 

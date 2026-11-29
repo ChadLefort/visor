@@ -4,7 +4,6 @@ import Testing
 
 @testable import VisorKit
 
-/// A transport whose connections go as scripted: each throws, or gives its outputs and then drops.
 private final class ScriptedTransport: TerminalTransport {
   enum Connection {
     case refused(any Error)

@@ -77,7 +77,6 @@ final class CodeTests: DemoTestCase {
     shot("changes-comments")
   }
 
-  // Scrolls the list until the row is on screen, as rows further down aren't drawn until then.
   @discardableResult
   private func reveal(_ row: XCUIElement) -> XCUIElement {
     for _ in 0..<12 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }

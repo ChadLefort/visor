@@ -21,7 +21,6 @@ const TransitionsSchema = z.object({
   transitions: z.array(z.object({ id: z.string(), to: z.object({ name: z.string() }) })),
 });
 
-// Moves a demo issue on the board, as dragging its card does.
 const move = async (key: string, status: string) => {
   const path = `/issue/${key}/transitions`;
   const { transitions } = TransitionsSchema.parse(await demoJiraRest.request(path));
@@ -38,7 +37,6 @@ afterEach(async () => {
   await move('TEST-426', 'To Do');
 });
 
-// The demo's Jira watch, polling every 25 ms, and the tickets it has handed to intake.
 const watchDemoJira = async () => {
   const admitted: string[] = [];
 
@@ -95,7 +93,7 @@ it("starts one of Chell's tickets moved to In Progress on the next poll", async 
 it("suggests TEST-436 in the Link picker's first eight board tickets", async () => {
   const board = await createJiraPanel(demoJiraRest, async () => DEMO_JIRA_BOARD).board();
 
-  // The picker suggests the board's first eight tickets (`SUGGESTED` in link-choice).
+  // Matches `SUGGESTED` in `@visor/shared/search`.
   expect(board.slice(0, 8).map(({ key }) => key)).toEqual([
     'TEST-412',
     'TEST-415',

@@ -14,20 +14,12 @@ import {
 } from './types';
 import type { WorkflowChoice } from './workflow-config';
 
-/**
- * `@` mentions stay plain text in a message, so the agent reads the same thing the owner typed:
- * `@tower`, `@anthropic/claude-opus-5-5` or, with a thinking level, `@anthropic/claude-opus-5-5:high`,
- * the way Visor names a model, `@agent:7` for one of the conversation's subagents, `@tower:2` for a
- * chat it started on an instance, `@workflow:research-only` for one of the owner's workflows, and
- * `@src/app.ts` for a file attached from the project.
- */
 export type MentionInstance = Pick<LinkMember, 'name' | 'url' | 'color' | 'icon'>;
 
 export const MentionAgentDefinitionSchema = z.object({
   name: z.string().check(z.minLength(1), z.maxLength(200)),
   description: z.string().check(z.maxLength(6000)),
   source: z.enum(['global', 'project']),
-  /** From the agent's frontmatter, as its subagents show them. */
   color: z.optional(z.enum(AGENT_COLORS)),
   icon: z.optional(z.string().check(z.maxLength(8))),
   /** Its frontmatter's model, as `provider/model` or `provider/model:level`. */
@@ -38,10 +30,6 @@ export type MentionAgentDefinition = z.infer<typeof MentionAgentDefinitionSchema
 
 export const MentionAgentDefinitionsSchema = z.array(MentionAgentDefinitionSchema);
 
-/**
- * A chat this conversation started on a linked instance, mentioned as `@tower:2` for the second it
- * started on Tower, to carry on there.
- */
 export type MentionConversation = {
   instance: MentionInstance;
   key: string;
@@ -56,18 +44,14 @@ export type MentionConversation = {
 
 export type MentionSources = {
   instances: readonly MentionInstance[];
-  /** The chats this conversation started on linked instances. */
   conversations?: readonly MentionConversation[];
   models: readonly ModelOption[];
   /** Models the pickers leave out: a mention naming one exactly still finds it, the menu doesn't. */
   hidden?: readonly ModelOption[];
   agents?: readonly StageAgentProgress[];
   definitions?: readonly MentionAgentDefinition[];
-  /** The files attached to the message, by path; only those count as file mentions. */
   files?: readonly string[];
-  /** The owner's workflows, by id and name. */
   workflows?: readonly WorkflowChoice[];
-  /** The councils this conversation can start, by name. */
   councils?: readonly CouncilChoice[];
 };
 
@@ -85,7 +69,6 @@ export type Mention =
   | { kind: 'council'; council: CouncilChoice }
   | { kind: 'new-agent' };
 
-/** An instance as the owner mentions it: its name in lower case, with spaces as dashes. */
 export const instanceHandle = (name: string) =>
   name
     .trim()
@@ -112,13 +95,11 @@ const AGENT = 'agent:';
 
 export const agentToken = (agent: Pick<StageAgentProgress, 'id'>) => `@${AGENT}${agent.id}`;
 
-/** What a workflow's mention holds after its `@`, before the workflow's id. */
 export const WORKFLOW_PREFIX = 'workflow:';
 
 export const workflowToken = (workflow: Pick<WorkflowChoice, 'id'>) =>
   `@${WORKFLOW_PREFIX}${workflow.id}`;
 
-/** What a council's mention holds after its `@`, before the council's name. */
 export const COUNCIL_PREFIX = 'council:';
 
 export const councilToken = (council: Pick<CouncilChoice, 'name'>) =>
@@ -139,7 +120,6 @@ const resolveToken = (
 ) => {
   if (token.toLowerCase() === 'subagent') return { kind: 'new-agent' } as const;
 
-  // A council by its name; one that isn't a council stays plain text.
   if (token.startsWith(COUNCIL_PREFIX)) {
     const name = token.slice(COUNCIL_PREFIX.length).toLowerCase();
     const council = councils.find((item) => item.name.toLowerCase() === name);
@@ -147,7 +127,6 @@ const resolveToken = (
     return council ? ({ kind: 'council', council } as const) : undefined;
   }
 
-  // A workflow by its id; one that isn't a workflow stays plain text.
   if (token.startsWith(WORKFLOW_PREFIX)) {
     const workflow = workflows.find((item) => item.id === token.slice(WORKFLOW_PREFIX.length));
 
@@ -160,7 +139,6 @@ const resolveToken = (
     return agent ? ({ kind: 'agent', agent } as const) : undefined;
   }
 
-  // An instance's handle never has a colon, so `tower:2` can only be one of its chats.
   if (!token.includes('/') && token.includes(':')) {
     const conversation = conversations.find(
       (item) => conversationToken(item).slice(1) === token.toLowerCase(),
@@ -197,7 +175,6 @@ const resolveToken = (
     : ({ kind: 'model', model } as const);
 };
 
-/** What a token after `@` mentions, and how much of the token that takes. */
 export const resolveMention = (
   token: string,
   sources: MentionSources,
@@ -215,7 +192,6 @@ export const resolveMention = (
   return undefined;
 };
 
-/** A token after `@`, at the start or after a space or an opening bracket, never inside a word. */
 export const MENTION_START = /(?<![^\s([{])@/u;
 
 export const mentionStartsAt = (text: string, at: number) =>
@@ -226,14 +202,12 @@ export const MENTION_TOKEN = new RegExp(
   'gu',
 );
 
-// Code keeps its `@`s as they are; blanking it keeps every other offset where it was.
 const CODE = /```[\s\S]*?(?:```|$)|`[^`\n]*`/g;
 
 export type FoundMention = { from: number; to: number; mention: Mention };
 
 const AFTER = /[\s.,;:!?)\]}]/u;
 
-/** The attached file a path after `@` at `at` names, when the path ends where a word would. */
 export const fileAt = (text: string, at: number, files: readonly string[]) =>
   [...files]
     .sort((first, second) => second.length - first.length)
@@ -243,7 +217,6 @@ export const fileAt = (text: string, at: number, files: readonly string[]) =>
         (at + path.length === text.length || AFTER.test(text[at + path.length] ?? '')),
     );
 
-// Paths can hold what other tokens can't, like brackets, so attached files are looked for first.
 const fileMentions = (text: string, files: readonly string[]) => {
   const found: FoundMention[] = [];
 
@@ -256,7 +229,6 @@ const fileMentions = (text: string, files: readonly string[]) => {
   return found;
 };
 
-/** Every mention in some Markdown, outside code, by where it is. */
 export const findMentions = (text: string, sources: MentionSources): FoundMention[] => {
   const prose = text.replace(CODE, (code) => ' '.repeat(code.length));
   const files = fileMentions(prose, sources.files ?? []);
@@ -275,10 +247,8 @@ export const findMentions = (text: string, sources: MentionSources): FoundMentio
 
 const NameSchema = z.string().check(z.maxLength(200));
 
-/** A model a message mentions in passing, for the agent to use, as for subagents. */
 const MentionedModelSchema = z.extend(ModelChoiceSchema, { name: NameSchema });
 
-/** A subagent a message mentions in passing, for the agent to know which it means. */
 const MentionedAgentSchema = z.object({
   id: z.string().check(z.maxLength(100)),
   role: StageAgentProgressSchema.shape.role,
@@ -286,7 +256,6 @@ const MentionedAgentSchema = z.object({
   name: NameSchema,
 });
 
-/** The models and subagents a message names in passing, sent beside its text. */
 export const MessageMentionsSchema = z.object({
   models: z.array(MentionedModelSchema).check(z.maxLength(10)),
   agents: z.array(MentionedAgentSchema).check(z.maxLength(10)),
@@ -298,37 +267,26 @@ export type MentionedModel = z.infer<typeof MentionedModelSchema>;
 
 export type MentionedAgent = z.infer<typeof MentionedAgentSchema>;
 
-/** A subagent named right beside a model, by its definition's name, or a new one without. */
 export const AgentModelSchema = z.object({ agent: z.optional(z.string()), model: z.string() });
 
 export type AgentModel = z.infer<typeof AgentModelSchema>;
 
-/** A new subagent a message leads with, what it's asked, and the model it runs on. */
 export const DelegationSchema = z.object({
   agent: z.optional(z.string()),
   assignment: z.string(),
   model: z.optional(z.string()),
 });
 
-/** What a message's mentions ask for as it's sent. */
 export type MessageIntent = {
-  /** A model the message leads with switches the conversation, as the model picker does. */
   switchTo?: AgentSettings;
   definitions?: MentionAgentDefinition[];
-  /** A new subagent it leads with, on the model it names just before that, if it does. */
   delegate?: z.infer<typeof DelegationSchema>;
-  /** The subagents it names beside a model elsewhere, which run on that model if delegated to. */
   pairs?: AgentModel[];
-  /** The instances it mentions take it, on the model it mentions, or each one's own default. */
   handOff?: HandOffInput;
-  /** A subagent it leads with gets it instead of the conversation's agent. */
   steer?: StageAgentProgress;
-  /** The other models and subagents it mentions, which the agent reads about beside the text. */
   models: MentionedModel[];
   agents: MentionedAgent[];
-  /** The workflow it names, the first if it names several, for the work to follow. */
   workflow?: WorkflowChoice;
-  /** The council it names, the first if it names several, and what it asks without the mention. */
   council?: { name: string; request: string };
 };
 
@@ -346,8 +304,6 @@ const distinctModels = (models: ModelMention[]) => [
   ).values(),
 ];
 
-// Each instance takes the message, and each chat on one carries on with it, on the one model it
-// mentions, if it mentions just one.
 const handOffOf = (
   instances: MentionInstance[],
   conversations: MentionConversation[],
@@ -393,10 +349,6 @@ const plainMention = (mention: Mention) => {
 const gapAfter = (text: string, at: number) =>
   at + (/^[\s,]*/.exec(text.slice(at))?.[0].length ?? 0);
 
-/**
- * What the instances a message mentions get: its words without the instances it leads with, which
- * took it, and every other mention as plain words. Models can lead beside those instances.
- */
 const handOffPrompt = (text: string, mentions: readonly FoundMention[]) => {
   let prompt = '';
   let at = 0;
@@ -440,11 +392,6 @@ const isModel = (found?: FoundMention): found is FoundModel => found?.mention.ki
 const pathOf = ({ mention }: FoundModel) =>
   modelReference(mention.model.provider, mention.model.id, mention.thinkingLevel);
 
-/**
- * Each new subagent mentioned right beside a model, with only spaces between, and the model that
- * runs it: the one after it, as the `@` menu writes them, or else the one before. A model goes
- * with one subagent at most.
- */
 const pairsOf = (text: string, mentions: readonly FoundMention[]) => {
   const pairs = new Map<FoundMention, FoundModel>();
   const taken = new Set<FoundMention>();
@@ -474,7 +421,6 @@ const pairsOf = (text: string, mentions: readonly FoundMention[]) => {
 
 type Pairs = ReturnType<typeof pairsOf>;
 
-// The one model the message names that no subagent beside it took, when it names just one.
 const looseModel = (mentions: readonly FoundMention[], pairs: Pairs) => {
   const taken = new Set<FoundMention>(pairs.values());
 
@@ -485,11 +431,6 @@ const looseModel = (mentions: readonly FoundMention[], pairs: Pairs) => {
   return paths.size === 1 ? [...paths][0] : undefined;
 };
 
-/**
- * The new subagent a message leads with and what it's asked, on the model beside it, as
- * `@Reviewer @anthropic/claude-opus-5-5:high check it` or `@anthropic/claude-opus-5-5:high
- * @Reviewer check it`.
- */
 const delegationOf = (text: string, mentions: readonly FoundMention[], pairs: Pairs) => {
   const [first, second] = mentions;
 
@@ -515,7 +456,6 @@ const delegationOf = (text: string, mentions: readonly FoundMention[], pairs: Pa
   };
 };
 
-/** The subagents named beside a model past the message's lead, for the agent to run each on it. */
 const namedPairs = (pairs: Pairs, lead?: FoundMention): AgentModel[] =>
   [...pairs]
     .filter(([agent, model]) => agent !== lead && model !== lead)
@@ -524,7 +464,6 @@ const namedPairs = (pairs: Pairs, lead?: FoundMention): AgentModel[] =>
       model: pathOf(model),
     }));
 
-// The council a message names, and what it asks of it: the message without the mention.
 const councilOf = (text: string, mentions: readonly FoundMention[]) => {
   const found = mentions.find(({ mention }) => mention.kind === 'council');
 
@@ -535,12 +474,6 @@ const councilOf = (text: string, mentions: readonly FoundMention[]) => {
   return { name: found.mention.council.name, request: request.trim() };
 };
 
-/**
- * What a message's mentions ask for. Mentioning an instance hands the message there, and a chat
- * started on one carries on there, with the one model it mentions, unless nothing is left to hand off once the mentions are words. Otherwise a
- * model or subagent the message starts with is where it goes, and one anywhere else is only named
- * for the agent.
- */
 export const messageIntent = (
   text: string,
   sources: MentionSources,
@@ -579,7 +512,6 @@ export const messageIntent = (
   const pairs = pairsOf(text, mentions);
   const delegate = delegationOf(text, mentions, pairs);
   const paired = namedPairs(pairs, lead && first);
-  // A model that leads a new subagent is that subagent's, not the conversation's.
   const switching = lead?.kind === 'model' && !delegate ? lead : undefined;
   const steer = lead?.kind === 'agent' ? lead.agent : undefined;
   const switchTo = switching && switchOf(switching, thinking);

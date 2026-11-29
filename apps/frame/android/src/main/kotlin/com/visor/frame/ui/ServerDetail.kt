@@ -10,14 +10,12 @@ import com.visor.frame.data.Store
 import com.visor.frame.logic.Formats
 import com.visor.frame.logic.ServerText
 
-/** A chart's lines over a grid at the top, middle and bottom, on one axis from 0 to [max]. */
 class LineChartView(private val ui: Ui) : View(ui.context) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
   private val path = Path()
   private var series: List<Pair<String, List<Double>>> = emptyList()
   private var max = 1.0
 
-  /** Each line as its color token and its readings, oldest first. */
   fun show(lines: List<Pair<String, List<Double>>>, top: Double) {
     series = lines
     max = top.takeIf { it > 0 } ?: 1.0
@@ -49,7 +47,6 @@ class LineChartView(private val ui: Ui) : View(ui.context) {
   }
 }
 
-/** A legend's dot in a line's color. */
 private class Swatch(private val ui: Ui, private val token: String) : View(ui.context) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
@@ -59,7 +56,6 @@ private class Swatch(private val ui: Ui, private val token: String) : View(ui.co
   }
 }
 
-/** One chart card: its title, its reading now or a legend for two lines, the axis and the times. */
 private class ChartCard(private val ui: Ui, title: String) {
   val view: LinearLayout = ui.column(8f)
   private val now = ui.text(18f, "text", 500)
@@ -119,10 +115,6 @@ private class ChartCard(private val ui: Ui, title: String) {
   }
 }
 
-/**
- * One server's last hour a server card opens, as the web frame lays it out: its meters now in a
- * 380 px column at the left, its CPU, memory, network and disk charts two by two at the right.
- */
 class ServerDetail(private val ui: Ui, private val store: Store, private val formats: Formats, onBack: () -> Unit) : TabView {
   override val view: LinearLayout = ui.column()
   private val header = DetailHeader(ui, onBack, "Back")

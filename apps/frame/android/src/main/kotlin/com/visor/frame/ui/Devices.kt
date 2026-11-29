@@ -18,10 +18,7 @@ import com.visor.frame.logic.Devices
 import com.visor.frame.logic.Entities
 import kotlin.math.roundToInt
 
-/**
- * The window is a cover's slider: the blind comes down from the top to where the cover is, and a
- * finger drags its foot, sent once on release since a motor can't follow every step.
- */
+/** Sends the target position once on release since blind motors can't follow every drag step. */
 class CoverWindow(private val ui: Ui, private val onMove: (Int) -> Unit) : View(ui.context) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
   private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -39,7 +36,6 @@ class CoverWindow(private val ui: Ui, private val onMove: (Int) -> Unit) : View(
     ui.bind(this) { invalidate() }
   }
 
-  /** The position Home Assistant reports, or the owner just set. */
   fun set(value: Int) {
     if (value == position) return
     position = value
@@ -79,7 +75,6 @@ class CoverWindow(private val ui: Ui, private val onMove: (Int) -> Unit) : View(
     canvas.drawRect(rect, paint)
     paint.color = t["panel"]
     canvas.drawRect(0f, height - ui.pxf(120f), width.toFloat(), height.toFloat(), paint)
-    // The blind down to its foot, its slats 18 px every 22.
     val foot = height * (100 - shown()) / 100f
     paint.color = t["panel-dark"]
     canvas.drawRect(0f, 0f, width.toFloat(), foot, paint)
@@ -105,7 +100,6 @@ class CoverWindow(private val ui: Ui, private val onMove: (Int) -> Unit) : View(
   }
 }
 
-/** A big square button with its label under it: a cover's up, stop and down. */
 private fun Ui.bigButton(icon: String, onPress: () -> Unit): Pair<LinearLayout, TextView> {
   val label = text(15f, "muted")
   val button = column(10f).apply {
@@ -124,7 +118,6 @@ private fun Ui.bigButton(icon: String, onPress: () -> Unit): Pair<LinearLayout, 
   return button to label
 }
 
-/** A screen's header for one entity, its title and subtitle, or a note that it's no longer pinned. */
 private fun DetailHeader.say(entity: Entity?, fallback: String, subtitle: String?) {
   title.say(entity?.name ?: fallback)
   this.subtitle.say(if (entity == null) "No longer pinned" else subtitle)
@@ -134,11 +127,6 @@ private fun Store.entity(id: String?) = home?.entities?.firstOrNull { it.id == i
 
 private fun Store.areaName(entity: Entity?) = home?.areas?.firstOrNull { it.id == entity?.area }?.name
 
-/**
- * A cover: up, stop when it can stop partway, and down; and when it reports them, the window as its
- * slider with the position's steps, and its tilt. A cover that reports neither is just its three
- * buttons. A garage door asks before it moves, so it never moves ahead of Home Assistant.
- */
 class CoverDetail(private val ui: Ui, private val store: Store, private val actions: Actions, onBack: () -> Unit) : TabView {
   override val view: LinearLayout = ui.column()
   private val header = DetailHeader(ui, onBack)
@@ -217,11 +205,6 @@ class CoverDetail(private val ui: Ui, private val store: Store, private val acti
   }
 }
 
-/**
- * A lock: what it is in a big ring, the one button that changes it, and its door and battery when
- * its device reports them. Unlocking always asks first, locking never does; Visor decides which,
- * so the ring only ever shows what Home Assistant says.
- */
 class LockDetail(private val ui: Ui, private val store: Store, private val actions: Actions, onBack: () -> Unit) : TabView {
   override val view: LinearLayout = ui.column()
   private val header = DetailHeader(ui, onBack)
@@ -229,7 +212,6 @@ class LockDetail(private val ui: Ui, private val store: Store, private val actio
   private val ring = ui.column(8f).apply { gravity = Gravity.CENTER }
   private val ringIcon = IconView(ui.context, "lock", ui.pxf(96f), 1.6f)
   private val ringState = ui.text(30f, "text", 600)
-  // The button's glyph beside its word, both centred.
   private val action = ui.row(10f).apply {
     gravity = Gravity.CENTER
     isClickable = true
@@ -317,10 +299,6 @@ class LockDetail(private val ui: Ui, private val store: Store, private val actio
   }
 }
 
-/**
- * A fan: on and off, and only what it reports beside that: its speeds, its swing, which way it
- * turns and its presets. A plain fan is just its switch.
- */
 class FanDetail(private val ui: Ui, private val store: Store, private val actions: Actions, onBack: () -> Unit) : TabView {
   override val view: LinearLayout = ui.column()
   private val header = DetailHeader(ui, onBack)
@@ -451,10 +429,6 @@ class FanDetail(private val ui: Ui, private val store: Store, private val action
   }
 }
 
-/**
- * A fan: the header, with its speed and the chevron to its screen when it does more than turn on
- * and off, and under it its speeds by the switch when they fit, else just the switch.
- */
 class FanTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit) : HeaderTile(ui, actions) {
   private var entity: Entity? = null
   override val current get() = entity

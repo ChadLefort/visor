@@ -14,11 +14,6 @@ import { BASE, changedFiles, git, ROOT } from './repo';
  */
 const BUILT_APPS = [/^apps\/site\//, /^apps\/frame\//];
 
-/**
- * Files every browser test depends on without importing them: those of every affected run, the
- * config Playwright reads, this script, and what the run sets up before any test. A change to one
- * of these runs every browser test.
- */
 const RUNS_EVERYTHING = [
   ...UNIMPORTED,
   /^playwright\.config\.ts$/,
@@ -26,11 +21,9 @@ const RUNS_EVERYTHING = [
   /^packages\/testing\/src\/(browser-setup\.fixture|browser-builds\.fixture|isolation|isolation-preload)\.ts$/,
 ];
 
-/** The changed files that every browser test depends on, which no import says. */
 export const runsEveryBrowserTest = (files: readonly string[]) =>
   files.filter((file) => RUNS_EVERYTHING.some((pattern) => pattern.test(file)));
 
-/** The tests among `tests` that `changed` reaches, all paths relative to `root`. */
 export const affectedBrowserTests = (
   root: string,
   tests: readonly string[],
@@ -53,7 +46,6 @@ const browserTests = () =>
     .split('\n')
     .filter((file) => file && existsSync(join(ROOT, file)));
 
-/** The branch or commit to compare against, `main` unless named first, and Playwright's own flags. */
 export const affectedOptions = (argv: readonly string[]) =>
   argv[0] && !argv[0].startsWith('-')
     ? { base: argv[0], flags: argv.slice(1) }

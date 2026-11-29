@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 
-/** On the root while focus sits where the Tab key moved it. */
 const TAB_FOCUS = 'data-tab-focus';
 
 // Browsers and React Aria count every focused text field as focus-visible, even one a click or an

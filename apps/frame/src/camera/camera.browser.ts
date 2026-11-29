@@ -8,11 +8,6 @@ test.use(FRAME_SCREEN);
 
 const DOOR = 'camera.front_gate_doorbell';
 
-/**
- * A stand-in for the browser's `RTCPeerConnection`: it offers, takes any answer, connects and plays
- * a portrait canvas as the camera's video. The relay is the fixture server's fake, so nothing here
- * reaches a camera.
- */
 const fakePeer = () => {
   class FakePeer extends EventTarget {
     connectionState = 'new';
@@ -102,7 +97,6 @@ const cameraCard = (
   ...extra,
 });
 
-/** The frame with a Door tab first, holding one camera card, showing its photos. */
 const openWithCamera = async (
   page: Page,
   frame: FrameServer,
@@ -135,7 +129,6 @@ test('a big camera card plays while its tab shows and lets go 10 s after it hide
 }) => {
   await page.clock.install();
   await openWithCamera(page, frame, openFrame, cameraCard({ w: 6, h: 6 }, { title: 'Porch' }));
-  // Nothing connects while the dashboard sits hidden under the photos.
   expect(frame.cameraSessions).toHaveLength(0);
 
   await page.getByRole('button', { name: 'Show today' }).tap();
@@ -151,7 +144,6 @@ test('a big camera card plays while its tab shows and lets go 10 s after it hide
     'a=rtcp-fb:96 transport-cc',
   );
 
-  // The portrait video covers the card, cropped about its middle, and the loader is gone.
   const fit = await card
     .locator('video')
     .evaluate(
@@ -159,7 +151,6 @@ test('a big camera card plays while its tab shows and lets go 10 s after it hide
     );
 
   expect(fit).toBe('cover 50% 50%');
-  // Nothing in the card is filled, so its loader drew on the card's own surface.
   expect(
     await card.evaluate((element) =>
       [element.querySelector('.camera-live'), element.querySelector('video')].map(
@@ -168,7 +159,6 @@ test('a big camera card plays while its tab shows and lets go 10 s after it hide
     ),
   ).toEqual(['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)']);
 
-  // Its corners round as the frame's icon boxes do, and the video starts below the card's title.
   const [corners, below] = await card.evaluate((element) => {
     const live = element.querySelector('.camera-live');
     const head = element.querySelector('.card-head');
@@ -186,7 +176,6 @@ test('a big camera card plays while its tab shows and lets go 10 s after it hide
   await expect(card.getByRole('status', { name: 'Connecting' })).toHaveCount(0);
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 
-  // Back to the photos: still connected a moment, in case the owner comes right back.
   await pauseClock(page);
   await page.getByRole('button', { name: 'Back to photos' }).tap();
   await expect(page.locator('.header')).toBeHidden();
@@ -202,7 +191,6 @@ test('a small camera card shows its last motion and never connects', async ({
   frame,
   openFrame,
 }) => {
-  // A big card of another camera beside it, which connects as the small one would have.
   const garage = 'camera.garage';
 
   await openWithCamera(page, frame, openFrame, cameraCard({ w: 3, h: 2 }), [
@@ -233,7 +221,6 @@ test('a ring fills the frame over the photos until a tap, and voice comes first'
 
   await expect(takeover.getByText('Someone’s at the front door')).toBeVisible();
   await expect(takeover.locator('video')).toHaveJSProperty('paused', false);
-  // The doorbell keeps the whole picture.
   expect(
     await takeover.locator('video').evaluate((video) => getComputedStyle(video).objectFit),
   ).toBe('contain');
@@ -290,7 +277,6 @@ test("the embedded view fits a card's small window, not the frame's 1280 by 800 
   openFrame,
 }) => {
   await openWithCamera(page, frame, openFrame, cameraCard({ w: 5, h: 6 }));
-  // A 5 by 6 card's live view on the frame, about 360 by 400.
   await page.setViewportSize({ width: 360, height: 400 });
   await page.goto(`${frame.origin}/frame/camera/${DOOR}?embed=card`);
 
@@ -307,17 +293,14 @@ test("the embedded view fits a card's small window, not the frame's 1280 by 800 
       return view && `${getComputedStyle(view).borderRadius} ${getComputedStyle(view).overflow}`;
     });
 
-  // In a card the view rounds its corners as the frame's icon boxes do; the doorbell's is square.
   expect(await corners()).toBe('12px hidden');
   await expect(page.getByRole('status', { name: 'Connecting' })).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath('embedded-card.png') });
-  // The native frame moves the view to the doorbell's without loading it again.
   await page.evaluate(() => {
     document.documentElement.dataset.fit = 'contain';
   });
   expect(await video.evaluate((element) => getComputedStyle(element).objectFit)).toBe('contain');
   expect(await corners()).toBe('0px visible');
-  // No grey poster with a play button before the first frame.
   expect(await video.getAttribute('poster')).toMatch(/^data:image\/gif/);
 });
 
@@ -327,7 +310,6 @@ test('The mascot scans while the camera connects and stops once its first frame 
   openFrame,
 }) => {
   await openWithCamera(page, frame, openFrame, cameraCard({ w: 6, h: 6 }));
-  // The peer never connects, so the view stays before its first frame.
   await page.addInitScript(() => {
     RTCPeerConnection.prototype.setRemoteDescription = async () => {};
   });
@@ -336,7 +318,6 @@ test('The mascot scans while the camera connects and stops once its first frame 
   const loader = page.getByRole('status', { name: 'Connecting' });
 
   await expect(loader.locator('.mascot-pupil')).toHaveCount(1);
-  // See-through all the way down, so the scan draws on the native card's surface.
   expect(
     await page.evaluate(() =>
       ['html', 'body', '#root', '.camera', '.camera-waiting', 'video'].map((selector) => {
@@ -347,7 +328,6 @@ test('The mascot scans while the camera connects and stops once its first frame 
     ),
   ).toEqual(Array(6).fill('rgba(0, 0, 0, 0)'));
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(1);
-  // Only the pupil moves, and only by transform.
   expect(
     await page.evaluate(() =>
       document
@@ -401,7 +381,6 @@ test("a camera card's arrow opens the camera with today's rings and motion and i
   await page.getByRole('button', { name: 'Porch settings' }).tap();
 
   await expect(page.getByRole('heading', { name: 'Porch', level: 1 })).toBeVisible();
-  // The same live feed as the card, playing.
   await expect(page.locator('.camera-detail-video video')).toHaveJSProperty('paused', false);
 
   const today = page.getByRole('region', { name: 'Today' });
@@ -412,7 +391,6 @@ test("a camera card's arrow opens the camera with today's rings and motion and i
 
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/camera-detail.png` });
 
-  // Turning the takeover off goes to Visor as the camera's ring setting and stays off.
   const fill = page.getByRole('switch', { name: 'Fill the frame when the doorbell rings' });
 
   await expect(fill).toHaveAttribute('aria-checked', 'true');
@@ -424,7 +402,6 @@ test("a camera card's arrow opens the camera with today's rings and motion and i
     )
     .toEqual([{ ring: false }]);
 
-  // Visor saves it on the card, and the stream brings the layout back with it.
   frame.push('layout', {
     ...DEFAULT_FRAME_LAYOUT,
     tabs: [
@@ -439,7 +416,6 @@ test("a camera card's arrow opens the camera with today's rings and motion and i
   });
   await expect(fill).toHaveAttribute('aria-checked', 'false');
 
-  // Quiet rings shows until when, from the cameras section.
   const quiet = page.getByRole('switch', { name: 'Quiet rings for an hour' });
 
   await quiet.tap();
@@ -453,13 +429,11 @@ test("a camera card's arrow opens the camera with today's rings and motion and i
   await expect(quiet).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByText(/^Until /)).toBeVisible();
 
-  // A change Visor refuses goes back, and says so.
   frame.failNext(`/camera/${DOOR}/settings`);
   await quiet.tap();
   await expect(page.getByText("Couldn't change Quiet rings. It stays as it was.")).toBeVisible();
   await expect(quiet).toHaveAttribute('aria-checked', 'true');
 
-  // Back goes to the tab, whose card plays again.
   await page.getByRole('button', { name: 'Back to Home' }).tap();
   await expect(page.getByRole('region', { name: 'Porch' })).toBeVisible();
 });

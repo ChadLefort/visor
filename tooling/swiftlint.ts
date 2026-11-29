@@ -1,5 +1,3 @@
-// SwiftLint for the iPhone app, pinned to one release's portable macOS build and the SHA-256 GitHub
-// lists for it. Each checkout fetches it once into its git-ignored .cache folder; nothing installs it.
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';

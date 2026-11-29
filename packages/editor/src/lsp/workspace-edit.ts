@@ -3,7 +3,6 @@ import { relativePath } from './file-editor-lsp';
 
 type DocumentChange = { kind?: string; textDocument?: { uri: string }; edits?: TextEdit[] };
 
-/** What a server wants changed: by file, or as a list, which it uses if the client says it can. */
 export type WorkspaceEdit = {
   changes?: Record<string, TextEdit[]>;
   documentChanges?: DocumentChange[];
@@ -24,7 +23,6 @@ const editsByUri = ({ changes, documentChanges }: WorkspaceEdit) => {
   return [...byUri];
 };
 
-/** A server's edits by project path, or nothing if any would land outside the project. */
 export const fileEditsOf = (folder: string, edit: WorkspaceEdit | null | undefined) => {
   const entries = editsByUri(edit ?? {});
 

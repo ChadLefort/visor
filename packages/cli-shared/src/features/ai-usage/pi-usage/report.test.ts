@@ -121,7 +121,6 @@ it('has no account without a credential, and asks to sign in again for one Pi ca
     signInRequired: true,
   });
 
-  // A refresh that failed just now keeps the account, with why.
   const later = toProviderResult('xai', missing, 'oauth', 'transient');
 
   expect(later).toMatchObject({ status: 'error', errorReason: 'network' });

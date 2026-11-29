@@ -34,7 +34,6 @@ const card = (
   h,
 });
 
-// A full Home tab, area chips on, at the standard scale: 79 by 72 cells under the chips.
 const CARDS = [
   card('thermostat', 0, 1, 6, 9, 'climate.thermostat'),
   card('light', 6, 1, 5, 2, 'light.kitchen_ceiling'),
@@ -55,12 +54,10 @@ test('lays a full Home tab out with one header on every card and the controls 12
   });
   frame.push('cameras', [{ id: DOOR, name: 'Front Gate Doorbell' }]);
 
-  // Readings as Home Assistant sends them, more precise than the frame shows.
   const home = fixtureHome();
 
   frame.push('home', {
     ...home,
-    // The light, the desk and both sensors in the office.
     entities: home.entities.map((entity) => {
       const office = OFFICE.includes(entity.id) ? { ...entity, area: 'office' } : entity;
 
@@ -75,7 +72,6 @@ test('lays a full Home tab out with one header on every card and the controls 12
   await expect(page.locator('.grid-cell')).toHaveCount(CARDS.length);
   await expect(page.locator('.climate-dial')).toBeVisible();
 
-  // Each card's header, from its top left corner: the icon box, its glyph, and the title.
   const measured = await page.locator('.grid-cell > *').evaluateAll((cards) =>
     cards.map((element) => {
       const at = element.getBoundingClientRect();
@@ -114,7 +110,6 @@ test('lays a full Home tab out with one header on every card and the controls 12
         head: box &&
           title && {
             titleTop: title.top - box.top,
-            // From the box's middle.
             titleCenter: title.top + title.height / 2 - (box.top + box.height / 2),
             statusLeft: status ? status.left - title.left : undefined,
             statusBottom: status ? box.bottom - status.bottom : undefined,
@@ -130,12 +125,9 @@ test('lays a full Home tab out with one header on every card and the controls 12
 
   console.log(`Full Home measurements: ${JSON.stringify(byId)}`);
 
-  // The 5 by 2 cards: 72 px rows less the margins and the 1 px borders.
   for (const id of ['light', 'cover', 'temperature', 'humidity'])
     expect(byId[id]?.card.height).toBe(128);
 
-  // One header on every card: a 48 px box with a 24 px glyph at the same corner offset, and the
-  // same title font, x and middle.
   const [first] = measured;
 
   for (const card of measured) {
@@ -145,9 +137,6 @@ test('lays a full Home tab out with one header on every card and the controls 12
     expect(card.title?.font).toBe(first?.title?.font);
   }
 
-  // The name level with the icon box's top, and any status just under it, left with it and
-  // inside the box's 48 px.
-  // With none, the name centres on the box: the thermostat's and the camera's.
   for (const [index, card] of measured.entries()) {
     console.log(`Full Home ${CARDS[index]?.id} head: ${JSON.stringify(card.head)}`);
 
@@ -162,11 +151,8 @@ test('lays a full Home tab out with one header on every card and the controls 12
     expect(card.head.statusBottom ?? -1).toBeGreaterThanOrEqual(0);
   }
 
-  // Readings to one decimal, no space before ° or %.
   await expect(page.locator('.sensor-card .card-status')).toHaveText(['71.4°', '50.9%']);
 
-  // Each sensor: its reading just under its name, and its graph past the text, from near the
-  // card's top out to its right and bottom edges, with no control row.
   const sensors = await Promise.all(
     ['temperature', 'humidity'].map(async (id) => {
       const sensor = page.locator('.grid-cell > *').nth(CARDS.findIndex((one) => one.id === id));
@@ -206,23 +192,18 @@ test('lays a full Home tab out with one header on every card and the controls 12
     expect(Math.abs(shape.valueGap ?? 99)).toBeLessThanOrEqual(4);
     expect(graph?.left ?? 0).toBeGreaterThan(shape.textRight ?? 0);
     expect((graph?.top ?? 0) - shape.card.top).toBeLessThanOrEqual(shape.card.height * 0.3);
-    // Inside the card's 1 px border, where its corner clips it.
     expect(graph?.right).toBe(shape.card.right - 1);
     expect(graph?.bottom).toBe(shape.card.bottom - 1);
     expect(shape.controls).toBe(0);
   }
 
-  // The control row 12 px under the header on the small cards, the light's track too.
   expect(byId.light?.row?.gap).toBe(12);
   expect(byId.cover?.row?.gap).toBe(12);
 
-  // The cover's boxes: 40 px tall with the icon box's radius and surface and a 24 px glyph, stretched
-  // to share the row 10 px apart, in hit areas 48 px tall, at least 12 px above the card's bottom.
   const covers = byId.cover?.covers ?? [];
 
   expect(covers).toHaveLength(3);
 
-  // Inside the card's 1 px border.
   const bottomGap = (byId.cover?.coverBottom ?? 0) - 1 - (covers[0]?.box?.bottom ?? 0);
 
   console.log(`Full Home cover bottom gap: ${bottomGap} px`);
@@ -250,7 +231,6 @@ test('lays a full Home tab out with one header on every card and the controls 12
 
   expect(covers[0]?.box?.x).toBe(iconLeft);
 
-  // The light's track starts where the cover's buttons do, 12 px under the header.
   const trackTop = await page
     .locator('.light-track-bar')
     .evaluate((bar) => bar.getBoundingClientRect().top);
@@ -281,7 +261,6 @@ test("packs the office's cards from the first cell when its chip is picked", asy
     ...DEFAULT_FRAME_LAYOUT,
     tabs: [{ id: 'home', title: 'Home', areaChips: true, pages: [{ cards: CARDS }] }],
   });
-  // The doorbell camera and the thermostat in a room called Home.
   frame.push('cameras', [{ id: DOOR, name: 'Front Gate Doorbell', area: 'home' }]);
 
   const home = fixtureHome();
@@ -319,18 +298,14 @@ test("packs the office's cards from the first cell when its chip is picked", asy
 
   console.log(`Full Home office packed: ${JSON.stringify(places)}`);
 
-  // In reading order from the first cell under the chips, 79 by 72 cells, each 8 px in: three
-  // across the first two rows, the fourth starting the next.
   expect(places).toEqual([
     ['Kitchen ceiling', 16, 152, 379, 128],
     ['Study Desk', 16 + 5 * 79, 152, 379, 128],
     ['Temperature', 16 + 10 * 79, 152, 379, 128],
     ['Humidity', 16, 152 + 2 * 72, 379, 128],
   ]);
-  // One page holds them all, so no dots.
   await expect(page.locator('.page-dots')).toHaveCount(0);
 
-  // Home: the thermostat and the doorbell camera, a camera's room from the cameras section.
   await page.getByRole('group', { name: 'Rooms' }).getByRole('button', { name: 'Home' }).tap();
   await expect(page.locator('.grid-cell')).toHaveCount(2);
 

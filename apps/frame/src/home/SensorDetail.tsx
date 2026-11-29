@@ -26,7 +26,6 @@ import { type RangeRead, useSensorRange } from './useSensorRange';
 
 import './sensor-speaker.css';
 
-// The graph's drawing box; the page stretches it to the panel.
 const WIDTH = 1000;
 const HEIGHT = 300;
 
@@ -38,7 +37,6 @@ const Dot = ({ point, domain, kind }: { point: Point; domain: GraphDomain; kind:
   );
 };
 
-/** The readings over the range on a grid of round values, the low and high marked, and now. */
 const Chart = ({
   points,
   range,
@@ -81,7 +79,6 @@ const Chart = ({
       </div>
       <div className="sensor-marks mono lock-note" aria-hidden="true">
         {sensorMarks(domain, range).map(({ x, text }) => (
-          // Now ends at the graph's right edge; the rest centre on their times.
           <span
             key={`${x}`}
             className="sensor-mark"
@@ -95,7 +92,6 @@ const Chart = ({
   );
 };
 
-/** The chart, or what stands in for it while 7 or 30 days load, fail or have nothing yet. */
 const ChartPanel = ({
   read,
   range,
@@ -138,7 +134,6 @@ const ChartPanel = ({
   );
 };
 
-/** The room's other readings and the weather outside, each opening its own screen. */
 const Related = ({
   entity,
   onOpen,
@@ -194,7 +189,6 @@ const Related = ({
   );
 };
 
-/** A sensor: the big reading with today's low, high and average, and its graph over a range. */
 export const SensorDetail = ({
   entity,
   onBack,
@@ -209,7 +203,6 @@ export const SensorDetail = ({
   const area = useAreaName(entity.area);
   const unit = entity.unit ?? (read.status === 'ready' ? read.series?.unit : undefined);
   const numeric = Number.isFinite(Number(entity.state));
-  // The graph's Now and the stats' today move on once a minute.
   const now = useMinute();
   const points = read.status === 'ready' ? (read.series?.points ?? []) : [];
   const stats = sensorStats(points, range, new Date(now));

@@ -15,7 +15,6 @@ afterEach(async () => {
   );
 });
 
-// A stand-in helper that records each request and answers like the signed notifier.
 const fakeHelper = async (permission = 'granted') => {
   const directory = await mkdtemp(join(tmpdir(), 'visor-notifier-'));
   const path = join(directory, 'notifier');

@@ -4,8 +4,6 @@ import Testing
 
 @testable import VisorKit
 
-/// Connections that go as scripted, in order: each fails, or sends its events and then ends or stays
-/// open without a word.
 private final class Script: Sendable {
   enum Connection: Sendable {
     case fails(any Error)
@@ -14,7 +12,6 @@ private final class Script: Sendable {
 
   private let connections: Mutex<[Connection]>
   let opened = Mutex(0)
-  /// The first connection left open, for the test to send on later.
   let held = Mutex<AsyncThrowingStream<ServerSentEvent, any Error>.Continuation?>(nil)
 
   init(_ connections: [Connection]) {
@@ -154,7 +151,6 @@ private let dashboard = ServerSentEvent(event: "dashboard", data: "{}")
 }
 
 @Test func tryNowMidTryStartsAFreshOneAtOnce() async {
-  // The owner turns the VPN on while a try hangs on the old network, then taps Try now.
   let script = Script([
     .fails(dropped), .sends([], thenQuiet: true), .fails(VisorError(status: 401, message: "Sign in.")),
   ])
@@ -188,7 +184,6 @@ private let dashboard = ServerSentEvent(event: "dashboard", data: "{}")
   stream.start(handle: { hear.yield($0) })
   #expect(await events.next() == dashboard)
 
-  // What the first stream says after the wake still arrives, so that stream is still the one open.
   stream.reconnect()
   script.held.withLock { _ = $0?.yield(later) }
   #expect(await events.next() == later)

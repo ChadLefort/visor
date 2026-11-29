@@ -17,7 +17,6 @@ const copilotWith = async (stored?: object) => {
 
 test('Copilot suggestions start on, and a device keeps the choice it already made', async () => {
   expect(await copilotWith()).toBe(true);
-  // Saved before the choice was offered in Settings, with other settings beside it.
   expect(await copilotWith({ wordWrap: true })).toBe(true);
   expect(await copilotWith({ copilot: true })).toBe(true);
   expect(await copilotWith({ copilot: false })).toBe(false);

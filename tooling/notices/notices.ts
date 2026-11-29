@@ -9,7 +9,6 @@ import { renderDownload, renderRoot } from './render';
 
 const root = join(import.meta.dir, '../..');
 
-/** Every notices file, by its path from the repository root, as the generator writes it. */
 export const noticeFiles = async (): Promise<Record<string, string>> => {
   const all = await downloads(root);
 
@@ -27,7 +26,6 @@ const current = (path: string) => {
   }
 };
 
-/** The committed notices files that differ from what the generator writes now. */
 export const staleNotices = async () =>
   Object.entries(await noticeFiles())
     .filter(([path, text]) => current(path) !== text)

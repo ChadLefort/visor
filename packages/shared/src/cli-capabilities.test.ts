@@ -82,7 +82,6 @@ test('reads the name a CLI goes by, and drops one that is not a short line of pl
   ]) {
     const read = answer(name);
 
-    // The rest of the answer still counts.
     expect(read.status).toBe('ready');
     expect(read.status === 'ready' && read.cli.name).toBeFalsy();
   }

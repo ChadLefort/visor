@@ -1,7 +1,6 @@
 import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { commentIdsIn } from '@visor/shared/code/comment-ids';
 
-// "Leave a comment on src/login.ts:3" has the scripted agent do that.
 const LEAVE_COMMENT = /leave a comment on (\S+?):(\d+)/i;
 
 const call = (say: string, name: string, args: Parameters<typeof fauxToolCall>[1]) =>
@@ -12,7 +11,6 @@ const toComment = (text: string) => {
 
   if (!id) return undefined;
 
-  // A question gets an answer in the thread; anything else counts as done.
   return /\?/.test(text.replace(/`{3}[\s\S]*?`{3}/g, ''))
     ? call('Answering on the comment.', 'comment', {
         action: 'reply',
@@ -26,7 +24,6 @@ const toComment = (text: string) => {
       });
 };
 
-/** How the demo's agent uses code comments, so the cards can be tried without a real model. */
 export const demoCommentReply = (
   last: { role: string; toolName?: string; isError?: boolean } | undefined,
   text: string,

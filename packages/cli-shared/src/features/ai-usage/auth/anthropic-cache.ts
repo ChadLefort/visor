@@ -29,7 +29,6 @@ const cachePath = (slot: AnthropicUsageSlot) =>
 const isResult = (value: unknown): value is ProviderResult =>
   Boolean(value) && typeof value === 'object' && (value as ProviderResult).status === 'success';
 
-// The cache only saves a request: one that can't be read is as good as none.
 const readCache = (slot: AnthropicUsageSlot) => {
   try {
     return readJsonFile(cachePath(slot));
@@ -57,8 +56,6 @@ const write = (cache: AnthropicUsageCache, slot: AnthropicUsageSlot) => {
   try {
     mkdirSync(dirname(path), { recursive: true });
   } catch {
-    // Usage remains available without its optional credential cache directory.
-
     return;
   }
 
@@ -75,7 +72,6 @@ export const recordAnthropicSuccess = (
   write({ last: { result, fetchedAt: Date.now() }, failures: 0, blockedUntil: 0 }, slot);
 };
 
-/** Backs off 1, 2, 4… minutes up to 15, or longer when Anthropic asks for it. Returns when to try again. */
 export const recordAnthropicRateLimit = (
   retryAfterSeconds = 0,
   slot: AnthropicUsageSlot = 'anthropic-usage',

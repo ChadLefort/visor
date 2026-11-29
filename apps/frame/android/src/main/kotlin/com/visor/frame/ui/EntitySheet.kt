@@ -13,14 +13,6 @@ import com.visor.frame.logic.Entities
 import com.visor.frame.logic.Formats
 import kotlin.math.roundToInt
 
-/**
- * A smaller kind's sheet over the tab, which stays in view behind the scrim's tint: [ItemModal]'s
- * card, 640 px wide near the top, with the entity's icon tinted by kind, its name, its room and how
- * long it's been as it is, then what it offers: a switch's toggle and draw, a door's state, a
- * scene's Run and entities, an alarm's arming with its keypad, a garage door's one move, a
- * person's place and phone. A tap outside or Close closes it. The web frame's `HomeSheet` is the
- * same sheet.
- */
 class EntitySheet(
   private val ui: Ui,
   private val store: Store,
@@ -36,7 +28,6 @@ class EntitySheet(
   private val whenText = ui.text(18f, "muted")
   private val body = ui.column(20f)
   private var id: String? = null
-  // What the keypad holds, sent with the alarm's call and cleared after.
   private var code = ""
   private var shown: Any? = null
 
@@ -65,12 +56,10 @@ class EntitySheet(
     view.shown(false)
   }
 
-  /** Opens the sheet for one entity by its id. */
   fun open(id: String) {
     if (this.id != id) {
       code = ""
       shown = null
-      // It rises 12 px as it fades in, as Today's card does.
       card.alpha = 0f
       card.translationY = ui.pxf(Fades.RISE)
       card.animate().alpha(1f).translationY(0f).setDuration(Fades.DETAIL_MS).onLayer(card).start()
@@ -108,7 +97,6 @@ class EntitySheet(
     whenText.say(listOfNotNull(place, after).joinToString(", "))
   }
 
-  /** The icon box: its glyph, tinted by kind as a card's header is, else neutral. */
   private fun head(glyph: String, tone: String?) {
     val t = ui.tokens
     icon.name = glyph
@@ -116,7 +104,6 @@ class EntitySheet(
     iconBox.background = ui.shape(t[tone?.let { "$it-soft" } ?: "panel-light"], 14f)
   }
 
-  /** The state in large type, with what goes beside it at the right. */
   private fun big(text: String, warning: Boolean = false, beside: View? = null) {
     val row = ui.row(16f)
     row.minimumHeight = ui.px(64)
@@ -125,7 +112,6 @@ class EntitySheet(
     body.addView(row, ui.linear(ui.match(), ui.wrap()))
   }
 
-  /** A label 96 px wide and its value, under a divider, as Today's card's facts are. */
   private fun fact(label: String, value: String) {
     val row = ui.row(16f, center = false)
     row.addView(ui.text(15f, "muted").apply {
@@ -144,7 +130,6 @@ class EntitySheet(
     return row
   }
 
-  /** A 60 px button across the card, its glyph before its label. */
   private fun action(label: String, glyph: String? = null, primary: Boolean = false, enabled: Boolean = true, onPress: () -> Unit): TextView =
     ui.button(label, primary, height = 60f, size = 19f).apply {
       glyph?.let { name ->
@@ -156,7 +141,6 @@ class EntitySheet(
       setOnClickListener { onPress() }
     }
 
-  /** Buttons side by side, sharing the card's width. */
   private fun actions(buttons: List<TextView>) {
     val row = ui.row(12f)
     for (button in buttons) row.addView(button, ui.linear(0, ui.touch(60f), 1f))
@@ -205,7 +189,6 @@ class EntitySheet(
     head(if (armed) "shieldCheck" else "shield", if (entity.state == "triggered") "warning" else if (armed) "accent" else null)
     val wanted = Entities.codeFor(entity, !armed)
     val keypad = wanted == "number"
-    // A text code is one the frame can't type, so the call can't go.
     val ready = wanted == null || (keypad && code.isNotEmpty())
     val enabled = ready && !Entities.unavailable(entity)
     val send = { service: String ->
@@ -222,7 +205,6 @@ class EntitySheet(
     if (wanted == "text") fact("Code", "Its code is text, which only Home Assistant can take.")
   }
 
-  /** The keypad: what's typed as dots, then 1 to 9, and Clear, 0 and erase. */
   private fun keypad() {
     fact("Code", if (code.isEmpty()) "None yet" else "•".repeat(code.length))
     val pad = ui.column(8f)
@@ -259,10 +241,6 @@ class EntitySheet(
     render(System.currentTimeMillis())
   }
 
-  /**
-   * A garage door, a gate or a door: the one move its state calls for, which Visor asks about
-   * first; Stop while it moves, when it can stop; both ways when its state is unknown.
-   */
   private fun garage(entity: Entity) {
     val open = Entities.isOpen(entity)
     head(Entities.coverIcon(entity), if (open) "warning" else null)

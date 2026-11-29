@@ -2,8 +2,6 @@ import Charts
 import SwiftUI
 import VisorKit
 
-/// Beszel's systems, as the web's Servers page lists them: each one's state, its CPU over the last
-/// hour and how full it is, opening to its charts.
 struct ServersView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL

@@ -9,7 +9,6 @@ export const isEditable = (target: EventTarget | null) =>
       ),
     ));
 
-/** The focused element, looking inside shadow roots like Pierre's tree. */
 export const deepActiveElement = () => {
   let active = document.activeElement;
 
@@ -37,7 +36,6 @@ const press = (target: () => EventTarget | null, key: string, times = 1) => {
     );
 };
 
-/** Plays a motion as the widget's own keys: arrows, Home and End, Page Down and Up. */
 export const pressMotion = (target: () => EventTarget | null, { motion, count }: MotionKey) => {
   switch (motion) {
     case 'first':

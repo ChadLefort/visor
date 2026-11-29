@@ -3,10 +3,8 @@ import type { CSSProperties } from 'react';
 // The sheet's looks are inline: the frame's stylesheets are at their budget, and the sheet's code
 // loads on its own, after the dashboard's.
 
-/** A length at the owner's scale, as the build writes the stylesheets' own. */
 const scaled = (px: number) => `calc(${px}px * var(--scale))`;
 
-/** A text size at the owner's scale, never under 16 px, or its own size when smaller. */
 const textSize = (px: number) => `max(${Math.min(px, 16)}px, ${scaled(px)})`;
 
 export const SCRIM: CSSProperties = {
@@ -106,7 +104,6 @@ export const TOGGLE: CSSProperties = {
   textAlign: 'left',
 };
 
-/** The slider's 60 px track, filled to its level, a finger holding it once it lands. */
 export const track = (disabled: boolean): CSSProperties => ({
   position: 'relative',
   flex: 'none',
@@ -209,7 +206,6 @@ export const SOURCE_NOTE: CSSProperties = {
   fontSize: textSize(15),
 };
 
-// At a large scale the pause goes under the order.
 export const PHOTO_ROW: CSSProperties = {
   display: 'flex',
   flexWrap: 'wrap',
@@ -217,7 +213,6 @@ export const PHOTO_ROW: CSSProperties = {
   gap: scaled(12),
 };
 
-// Narrower than the header's tabs, so the order and the pause share a row.
 export const ORDER: CSSProperties = { padding: `0 ${scaled(14)}` };
 
 export const PAUSE: CSSProperties = { marginLeft: 'auto' };

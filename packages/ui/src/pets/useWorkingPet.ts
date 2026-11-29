@@ -3,10 +3,6 @@ import { use } from 'react';
 import { UiPreferencesContext } from '../preferences/context';
 import { type Pet, petFor } from './pick';
 
-/**
- * The pet a running conversation shows in place of the spinner, unless the owner turned pets off on
- * this device. A row that shows one drops its provider mark, since the pet already says who it is.
- */
 export const useWorkingPet = (
   status: string,
   provider: string | undefined,

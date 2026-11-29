@@ -160,7 +160,6 @@ test('the same toast again refreshes the one showing rather than stacking', () =
   pass(4000);
   expect(shown()).toHaveLength(1);
   expect(named('Copied')).not.toBeNull();
-  // Different words are different news.
   act(() => void toast.success('Copied', { detail: 'PROJ-6' }));
   expect(shown()).toHaveLength(2);
 });
@@ -172,7 +171,6 @@ test('three show at once and the rest wait their turn', () => {
     for (const n of [1, 2, 3, 4]) toast.error(`Couldn't save PROJ-${n}`);
   });
   expect(shown()).toHaveLength(3);
-  // The newest is first, nearest the edge.
   expect(shown()[0]?.textContent).toContain('PROJ-4');
   expect(named("Couldn't save PROJ-1")).toBeNull();
   act(() => toastQueue.close(toastQueue.visibleToasts[0]?.key ?? ''));
@@ -190,7 +188,6 @@ test('toasts with actions never merge, and an id refreshes its own toast in plac
   });
   expect(shown()).toHaveLength(2);
 
-  // Each Undo is its own; the newest is first.
   fireEvent.click(getAllByRole('button', { name: 'Undo' })[1] ?? document.body);
   expect([first.mock.calls.length, second.mock.calls.length]).toEqual([1, 0]);
 
@@ -228,7 +225,6 @@ test('a toast waiting in the queue keeps its time until it shows', () => {
   act(() => {
     for (const n of [1, 2, 3, 4]) toast.show(`Dismissed PROJ-${n}`);
   });
-  // The oldest waits behind three newer ones, and the pointer crossing the region holds them all.
   pass(3000);
   act(() => {
     toastQueue.pauseAll();
@@ -236,7 +232,6 @@ test('a toast waiting in the queue keeps its time until it shows', () => {
   });
   pass(2000);
   expect(named('Dismissed PROJ-4')).toBeNull();
-  // Once the newer ones have gone, the oldest shows for its whole five seconds.
   expect(named('Dismissed PROJ-1')).not.toBeNull();
   pass(4999);
   expect(named('Dismissed PROJ-1')).not.toBeNull();

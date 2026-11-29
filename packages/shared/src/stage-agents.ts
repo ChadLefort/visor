@@ -20,7 +20,6 @@ export type AgentColor = (typeof AGENT_COLORS)[number];
 
 export const StageAgentProgressSchema = z.object({
   id: z.string(),
-  /** The stage its item was in when it started; none outside staged work. */
   stage: z.optional(StageSchema),
   role: z.enum(['investigator', 'reviewer', 'implementer']),
   assignment: z.string(),
@@ -40,7 +39,6 @@ export const StageAgentProgressSchema = z.object({
 
 export type StageAgentProgress = z.infer<typeof StageAgentProgressSchema>;
 
-/** A subagent's own conversation, opened from the primary conversation. */
 export const AgentTranscriptSchema = z.object({
   agent: StageAgentProgressSchema,
   messages: z.array(MessageSchema),

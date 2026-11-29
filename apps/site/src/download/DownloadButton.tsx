@@ -23,10 +23,6 @@ const browserPlatform = () =>
 // The static page doesn't know the visitor's system, so it starts with the plain button.
 const unknownPlatform = (): Platform => 'other';
 
-/**
- * The download for this visitor's system: the DMG on a Mac, the package for their Linux. Elsewhere it
- * goes to the install section, which lists them all.
- */
 export const DownloadButton = ({ downloads }: { downloads: Downloads }) => {
   const platform = useSyncExternalStore(noSubscription, browserPlatform, unknownPlatform);
   const href = platform === 'other' ? '#install' : downloads[platform];

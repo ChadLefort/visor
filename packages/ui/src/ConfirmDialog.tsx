@@ -16,7 +16,6 @@ type ConfirmDialogProps = {
   pending: boolean;
   error?: unknown;
   confirmDisabled?: boolean;
-  /** Primary for what can be done again; Stop, the default, for what can't be taken back. */
   tone?: 'primary' | 'stop';
   onConfirm: () => void;
 };

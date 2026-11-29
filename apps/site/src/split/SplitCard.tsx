@@ -17,11 +17,7 @@ const STATUS: Record<LineState, string> = {
   back: 'Handed back',
 };
 
-/**
- * The split as the MacBook's conversation shows it: the proposed lines with their model and
- * instance, then Start, then the same lines as runs until Combine stacks them. Every part is always
- * laid out, so nothing moves as the beats change.
- */
+// Every part stays mounted so nothing shifts as the beats change.
 export const SplitCard = ({ t, shown }: { t: number; shown: boolean }) => {
   const started = t >= START_AT;
 

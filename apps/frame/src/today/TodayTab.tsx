@@ -23,7 +23,6 @@ type Need = FrameToday['needs'][number];
 
 type Todo = FrameToday['todos'][number];
 
-/** The tab a card is on and the way to a detail screen, which goes back to that tab. */
 export type CardOpens = { tab: string; onView: (view: View) => void };
 
 const open = ({ tab, onView }: CardOpens, kind: TodayDetailKind, id: string) =>
@@ -60,7 +59,6 @@ const NeedCard = ({ need, opens }: { need: Need; opens: CardOpens | undefined })
 
   const text = <NeedText need={need} />;
 
-  // A chat the frame may show opens, as Working's do.
   const { chat } = need;
 
   return (
@@ -123,7 +121,6 @@ const MARKS = {
   ),
 };
 
-/** A card with nothing to list, as the desktop's home says it: its mark, a word and a line. */
 const TodayEmpty = ({
   icon,
   title,
@@ -142,7 +139,6 @@ const TodayEmpty = ({
   </div>
 );
 
-/** The owner's name and icon for a card, from Settings, over its own. */
 export type CardLabel = { title?: string; icon?: FrameIconName };
 
 export const CardTitle = ({
@@ -193,7 +189,6 @@ export const NeedsSection = ({ opens, ...label }: CardLabel & { opens?: CardOpen
 
 type DayLine = ReturnType<typeof dayLine>;
 
-/** The rest of the day: its events as blocks, now in the accent, the night darker, every other hour. */
 const DayLineBar = ({ line, label }: { line: DayLine; label: string }) => (
   <div className="day-line" role="img" aria-label={label}>
     <div className="day-track">
@@ -228,7 +223,6 @@ const DayLineBar = ({ line, label }: { line: DayLine; label: string }) => (
   </div>
 );
 
-/** A button that opens a detail on a tab; over the photos, where a tap wakes the frame, just words. */
 const Opener = ({
   className,
   onOpen,
@@ -248,7 +242,6 @@ const Opener = ({
 
 type Upcoming = ReturnType<typeof nextUp>;
 
-/** The event on now or next with its time and calendar, then the one after it or the day's all-day ones. */
 const NextBody = ({
   next,
   then,
@@ -282,11 +275,6 @@ const NextBody = ({
   </div>
 );
 
-/**
- * Today's events big enough to read across the room: the one on now or next with how soon it
- * starts, the one after it, and the rest of the day as a line under them. Over the photos it has
- * nothing to open and nothing left today steps it aside.
- */
 export const NextUp = ({
   opens,
   label,
@@ -400,7 +388,6 @@ type Work = FrameToday['working'][number];
 
 const HOUR = 3_600_000;
 
-/** When a run next happens: within the hour as how soon, in the accent; else its time. */
 const nextRun = (next: string | undefined, minute: number, today: boolean) => {
   if (!next) return undefined;
 
@@ -446,7 +433,6 @@ const WorkRow = ({
     </>
   );
 
-  // Only a chat outside every project opens, as its conversation.
   const { chat } = work;
 
   return chat ? (
@@ -462,7 +448,6 @@ const WorkRow = ({
   );
 };
 
-/** The runs by the day they're next on: today's first, then each later day under its name. */
 const byDay = (working: readonly Work[], minute: number) => {
   const now = new Date(minute);
   const days = new Map<string, Work[]>();
@@ -509,7 +494,6 @@ export const WorkingSection = ({ opens, ...label }: CardLabel & { opens: CardOpe
 };
 
 const TodoRow = ({ todo, minute, opens }: { todo: Todo; minute: number; opens: CardOpens }) => {
-  // The tick shows at once; a failed save puts it back and says so.
   const [pending, setPending] = useState<{ done: boolean; from: boolean }>();
   const done = pending && pending.from === todo.done ? pending.done : todo.done;
   const due = dueLineText(todo.due, todo.overdue, new Date(minute));
@@ -525,7 +509,6 @@ const TodoRow = ({ todo, minute, opens }: { todo: Todo; minute: number; opens: C
     }
   };
 
-  // The box ticks it; the rest of the row opens its details.
   return (
     <div className={done ? 'todo is-done' : 'todo'}>
       <label className="todo-check">

@@ -8,7 +8,6 @@ import {
   type ViewUpdate,
 } from '@codemirror/view';
 
-// How far a blank line looks for code to take its guides from.
 const BLANK_REACH = 50;
 
 const columnsOf = (text: string, tabSize: number) => {
@@ -29,7 +28,6 @@ const nearestColumns = ({ doc, tabSize }: EditorState, line: number, step: 1 | -
   return 0;
 };
 
-/** How many guides a line has. A blank line carries those of the code around it, so they join up. */
 export const guidesOn = (state: EditorState, line: Line) => {
   const columns =
     columnsOf(line.text, state.tabSize) ??
@@ -53,8 +51,6 @@ const guidesDecoration = (guides: number, unit: number) => {
   return decoration;
 };
 
-// Only what's on screen, so a file's size doesn't matter, and scrolling only asks again when
-// CodeMirror draws more of it.
 const buildGuides = ({ state, visibleRanges }: EditorView) => {
   const builder = new RangeSetBuilder<Decoration>();
   const unit = getIndentUnit(state);
@@ -87,7 +83,6 @@ const guidesChanged = ({
   foldedRanges(startState) !== foldedRanges(state) ||
   transactions.some((transaction) => transaction.reconfigured);
 
-/** Thin lines at each level of indentation. Drawn behind a line, so they never move its text. */
 export const indentGuideLines = [
   ViewPlugin.fromClass(
     class {
@@ -104,7 +99,6 @@ export const indentGuideLines = [
     { decorations: (plugin) => plugin.decorations },
   ),
   EditorView.theme({
-    // Hard stops, so each is a line rather than a gradient, and as wide as the indentation it's on.
     '.cm-indent-guides': {
       backgroundImage:
         'repeating-linear-gradient(to right, var(--border-subtle) 0 1px, transparent 1px calc(var(--indent-unit) * 1ch))',

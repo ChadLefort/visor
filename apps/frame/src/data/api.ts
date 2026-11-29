@@ -9,10 +9,8 @@ export class FrameRequestError extends Error {
   }
 }
 
-/** How long an action waits on Visor before it counts as failed, so no button stays busy. */
 export const ACTION_MS = 15_000;
 
-/** The `error` a refusal from Visor names, if it names one. */
 const refusal = async (response: Response) => {
   const body: unknown = await response.json().catch(() => undefined);
   const error = body && typeof body === 'object' && 'error' in body ? body.error : undefined;
@@ -20,7 +18,6 @@ const refusal = async (response: Response) => {
   return typeof error === 'string' ? error : undefined;
 };
 
-/** A request to Visor that fails as a FrameRequestError, with what Visor said when it refused. */
 export const request = async (path: string, init: RequestInit = {}) => {
   let response: Response;
 

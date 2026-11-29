@@ -13,7 +13,6 @@ final class GitModel {
   private(set) var historyProblem: String?
   private var cursor: String?
   private(set) var historyEnded = false
-  /// The page being read, which a change of filters cancels so its answer for the old ones is dropped.
   private var reading: Task<GitGraphPage, any Error>?
   private(set) var filters: GitHistoryFilters
   private(set) var authors: [GitPerson] = []
@@ -69,7 +68,6 @@ final class GitModel {
     await status.load(client) { [target] in try await $0.gitStatus(target) }
   }
 
-  /// A graph whose cursor the server no longer knows starts again; a read under way is waited for.
   func readHistory(_ client: VisorClient?) async {
     guard let client, !historyEnded else { return }
 
@@ -203,7 +201,6 @@ final class GitModel {
       case .refused(.agentRunning, _):
         pending = Pending(action: request.action, confirm: request.confirm, reason: .agents)
       case .refused(.confirm, _), .refused(.changed, _):
-        // The checkout moved since its preview, or it needs one: preview it afresh.
         working = false
         await ask(request.action, client)
       case .refused(.notAllowed, let message), .refused(.unknown, let message), .failed(let message, _):

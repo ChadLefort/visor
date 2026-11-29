@@ -22,7 +22,6 @@ import { closeTab, folderTabs, moveTabFiles } from '../tabs/code-tabs';
 import { filesIn, movedPath } from './paths';
 
 const NOTICE_MS = 6000;
-// Long enough to notice the wrong thing went, and it's only ever the last thing done.
 const UNDO_MS = 15_000;
 
 type TreeDialog =
@@ -34,11 +33,9 @@ type TreeDialog =
 type Options = {
   folder: string;
   paths: readonly string[];
-  /** The file showing now, which goes with a move and closes with a removal. */
   showing: () => string | undefined;
   onOpen: (path: string) => void;
   onClosed: (next: string | undefined) => void;
-  /** A move the tree already drew didn't happen, so it has to go back. */
   onMoveFailed: () => void;
 };
 
@@ -89,7 +86,6 @@ const trashedNotice = (count: number, undo?: () => void) =>
 const backwards = (moves: readonly Move[]) =>
   moves.map(({ from, to }) => ({ from: to, to: from })).toReversed();
 
-// All of them or none, since what's already moved wouldn't have its tabs and imports followed.
 const moveAllOrNone = async (folder: string, moves: readonly Move[]) => {
   const done: Move[] = [];
 
@@ -191,7 +187,6 @@ const trashEntry = async (
   return restore ? { path, restore } : undefined;
 };
 
-// In turn, and it's only worth offering to undo if all of them can be.
 const trashEntries = async (context: TrashContext, paths: readonly string[]) => {
   const ways = [];
 
@@ -208,7 +203,6 @@ const restoreAll = async (folder: string, ways: readonly { path: string; restore
     await restoreCodeEntry(folder, path, restore);
 };
 
-// Something just made goes back only if it's still as it was made.
 const takeBackMade = (context: TrashContext, path: string) => {
   if (isDraftDirty(draftKey(context.folder, path)))
     throw new Error(`${path} has unsaved changes, so it stays`);
@@ -216,7 +210,6 @@ const takeBackMade = (context: TrashContext, path: string) => {
   return trashEntry(context, path, trashEmptyCodeEntry);
 };
 
-// What a move changed is worth a look, but not something to clear away. What went wrong stays.
 const useTreeNotice = () => {
   const [notice, setNotice] = useState<{ text: string; stays?: boolean; undo?: () => void }>();
 
@@ -277,7 +270,6 @@ const useMoves = ({ options, setDialog, setNotice }: TreeMutationContext) => {
     setNotice({ text: errorText(failure), stays: true });
   };
 
-  // Going back is a move like any other, through the same checks and with the same import edits.
   const undo = useTreeMutation(folder, {
     mutationFn: (moves: readonly Move[]) => moveEntries({ ...options, others }, backwards(moves)),
     onSuccess: ({ summary, followTo }) => {
@@ -295,7 +287,6 @@ const useMoves = ({ options, setDialog, setNotice }: TreeMutationContext) => {
     land(followTo);
   };
 
-  // From the Move dialog, which shows what goes wrong itself.
   const move = useTreeMutation(folder, {
     mutationFn: (entry: Move) => moveEntries({ ...options, others }, [entry]),
     onSuccess: (moved, entry) => {
@@ -338,7 +329,6 @@ const useTrash = ({ options, setDialog, setNotice }: TreeMutationContext) => {
   });
 };
 
-// What the tree makes, which can go straight back while it's still empty.
 const useMade = ({ options, setDialog, setNotice }: TreeMutationContext) => {
   const { folder, onOpen } = options;
 
@@ -371,7 +361,6 @@ const useMade = ({ options, setDialog, setNotice }: TreeMutationContext) => {
   return { create, createFolder };
 };
 
-/** A new empty file, which opens once the tree knows about it. */
 export const useCreateFile = (
   folder: string,
   onOpen: (path: string) => void,
@@ -390,7 +379,6 @@ export const useCreateFile = (
   });
 };
 
-/** Adding, moving and removing files, with everything else that has to follow them. */
 export const useTreeActions = (options: Options) => {
   const { folder, onOpen } = options;
   const [dialog, setDialog] = useState<TreeDialog>();
@@ -423,10 +411,8 @@ export const useTreeActions = (options: Options) => {
     trash,
     treeMove,
     notice: notice?.text,
-    /** Takes back what the notice is about, while it's offered. */
     undo: notice?.undo,
     moving,
-    /** A move the tree itself refused, like onto a name that's taken. */
     moveRefused: (text: string) => setNotice({ text, stays: true }),
     clearNotice: () => setNotice(undefined),
   };

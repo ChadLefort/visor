@@ -1,6 +1,3 @@
-// A theme's design tokens worked out to the values it draws: the variables `themeCss` sets over the
-// defaults in base.css and tokens.css, with aliases followed and `color-mix()` mixed. The design
-// system's tokens.json and the server's frame theme both read them from here.
 import { channels, mixHex, type Theme } from '@visor/shared/appearance/themes';
 
 import { themeCss } from './css';
@@ -9,7 +6,6 @@ type Rule = { prelude: string; body?: string; text: string };
 
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
-/** A stylesheet's top-level rules and statements, each with the comments above it. */
 export const cssRules = (css: string) => {
   const result: Rule[] = [];
   let start = 0;
@@ -43,7 +39,6 @@ export const cssRules = (css: string) => {
   return result;
 };
 
-/** A rule body's declarations, each with the comments above it and without its semicolon. */
 export const cssDeclarations = (body: string) =>
   cssRules(`${body};`)
     .map(({ text }) => text.replace(/;$/, ''))
@@ -55,7 +50,6 @@ export const cssProperty = (declaration: string) => {
   return [name.trim(), value.join(':').trim()] as const;
 };
 
-/** Everything a stylesheet's top-level `:root` rules declare. */
 export const rootDeclarations = (css: string) =>
   new Map(
     cssRules(css)
@@ -63,7 +57,6 @@ export const rootDeclarations = (css: string) =>
       .flatMap(({ body = '' }) => cssDeclarations(body).map(cssProperty)),
   );
 
-/** The custom properties among declarations, without their leading dashes. */
 export const cssVariables = (declared: Map<string, string>) =>
   new Map(
     [...declared]
@@ -71,7 +64,6 @@ export const cssVariables = (declared: Map<string, string>) =>
       .map(([name, value]) => [name.slice(2), value]),
   );
 
-/** The variables base.css and tokens.css set before any theme, from their text. */
 export const defaultVariables = (stylesheets: readonly string[]) =>
   new Map(stylesheets.flatMap((css) => [...cssVariables(rootDeclarations(css))]));
 
@@ -86,7 +78,6 @@ const operand = (text: string) => {
 
 export type ThemeVariables = { theme: Theme; variables: Map<string, string> };
 
-/** What a theme draws: `themeCss`'s variables over the defaults. */
 export const themeVariables = (theme: Theme, defaults: Map<string, string>): ThemeVariables => {
   const [, body = ''] = /^:root\{(.*)\}$/.exec(themeCss(theme)) ?? [];
 
@@ -99,7 +90,6 @@ export const themeVariables = (theme: Theme, defaults: Map<string, string>): The
   };
 };
 
-/** A variable as it's written, after the theme. */
 export const rawToken = ({ variables }: ThemeVariables, name: string) => {
   const value = variables.get(name);
 
@@ -108,7 +98,6 @@ export const rawToken = ({ variables }: ThemeVariables, name: string) => {
   return value;
 };
 
-/** A variable as a token value: an alias stays an alias, `{name}`, and a `color-mix()` is mixed. */
 export const tokenValue = (palette: ThemeVariables, name: string): string => {
   const value = rawToken(palette, name);
   const alias = ALIAS.exec(value)?.[1];
@@ -131,7 +120,6 @@ export const tokenValue = (palette: ThemeVariables, name: string): string => {
   return mixHex(colorOf(palette, first.color), colorOf(palette, second.color), 1 - share);
 };
 
-/** A color reference as the value it draws, following aliases. */
 export const colorOf = (palette: ThemeVariables, reference: string): string => {
   const name = ALIAS.exec(reference)?.[1];
 
@@ -142,13 +130,11 @@ export const colorOf = (palette: ThemeVariables, reference: string): string => {
   return value.startsWith('{') ? colorOf(palette, `var(--${value.slice(1, -1)})`) : value;
 };
 
-/** A variable's drawn color, following aliases and mixes. */
 export const drawnToken = (palette: ThemeVariables, name: string) =>
   colorOf(palette, `var(--${name})`);
 
 const HEX = /#([0-9a-f]{3,8})\b/gi;
 const COLOR = /^(?:#[0-9a-f]{6}|rgba\(\d+, \d+, \d+, [\d.]+\))$/i;
-// A shadow: lengths and one color, like `0 8px 24px rgba(0, 0, 0, 0.4)`.
 const SHADOW = /^(?:-?\d+(?:px)? ){2,4}rgba\(\d+, \d+, \d+, [\d.]+\)$/;
 
 // `#rgb`, `#rgba`, `#rrggbb` and `#rrggbbaa` as `#rrggbb`, or `rgba()` when they hold alpha, for
@@ -167,11 +153,6 @@ const plainHex = (css: string) =>
     return `rgba(${channels(color).join(', ')}, ${alpha})`;
   });
 
-/**
- * Every color and shadow a theme draws, by variable name without dashes, as concrete `#rrggbb`
- * or `rgba()` values: surfaces, text, accents, the `*-soft` and `*-border` tints, on-accent, the
- * stage colors and the shadows. Nothing in them needs `var()` or `color-mix()`.
- */
 export const concreteTokens = (theme: Theme, defaults: Map<string, string>) => {
   const palette = themeVariables(theme, defaults);
   const tokens: Record<string, string> = {};

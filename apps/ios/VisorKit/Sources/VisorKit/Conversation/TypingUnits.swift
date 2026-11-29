@@ -35,14 +35,12 @@ public enum TypingUnits {
   public static let cursorMark = "\u{E000}"
 
   private static let wordy = Pattern(#"[\p{L}\p{N}]"#)
-  // A list item, heading or quote marker at the start of a line, which shows with the word after it.
   private static let leadMarker = Pattern(#"^(?:[-*+]|[0-9]+[.)]|#{1,6}|>)\z"#)
   // Characters that mean something to Markdown inside a word. A word with any shows whole, so no
   // half of a link, code span, emphasis or character reference ever shows as its raw syntax.
   private static let markup = Pattern(#"[*_`\[\]~<>&\\|!]"#)
   private static let tableRow = Pattern(#"^\s*\|"#)
   private static let fence = Pattern(#"^(\s*)(`{3,}|~{3,})"#)
-  /// The line under a table's header that makes it a table, like `| --- | :-: |`.
   static let tableDivider = Pattern(#"^(?=.*\|)\s*\|?\s*:?-+:?\s*(\|\s*:?-*:?\s*)*\|?\s*\z"#)
   private static let blockMarker = Pattern(#"^\s*([-*+]|[0-9]+[.)]|#{1,6}|>)\z"#)
   // A fence, a rule or underline, or a table's divider line stops being one with anything else on it.
@@ -58,8 +56,6 @@ public enum TypingUnits {
     return Fence(marker: text.substring(with: match.range(at: 2)), indent: match.range(at: 1).length)
   }
 
-  // A fence closes on a line of only its own character, at least as long as the one that opened it
-  // and indented less than four spaces past it; further in, it's text inside the block.
   static func closes(_ line: String, _ fence: Fence) -> Bool {
     guard let closer = fenceAt(line), trimmed(line) == closer.marker else { return false }
 
@@ -116,8 +112,6 @@ public enum TypingUnits {
     return body + cursorMark + trailing
   }
 
-  /// Whether `line` ends inside a code span, emphasis, strikethrough or link, where cutting it would
-  /// show the syntax as text until the rest arrived.
   public static func opensInline(_ line: String) -> Bool {
     if ticks.count(in: line) % 2 == 1 { return true }
 
@@ -149,7 +143,6 @@ public enum TypingUnits {
   private static let leadingSpace = Pattern(#"^\s"#)
   private static let undecided = Pattern(#"^[\s|:-]*\z"#)
 
-  // More openers than closers of a single `*` or `_`, which emphasise only between word edges.
   private static let emphasis = ["*", "_"].map { mark in
     (
       opener: Pattern(#"(?:^|[\s(\[{])\"# + mark + #"(?=\S)"#),
@@ -157,11 +150,7 @@ public enum TypingUnits {
     )
   }
 
-  /// Splits a streaming reply into what types as one word: each word with the space after it, a code
-  /// block a line at a time, and a word that would show broken Markdown halfway (a link, a code span,
-  /// emphasis) whole, through where its syntax closes. A table's header waits for the divider under
-  /// it. Until the reply has ended, a last line still arriving isn't a unit, and neither is anything
-  /// waiting for its syntax to close. `from` has to be where a block starts, outside any code fence.
+  /// `from` must be a block start outside any code fence.
   public static func units(_ text: String, _ progress: TypingProgress, from: Int = 0) -> [TypingUnit] {
     var scan = Scan(text: text as NSString, progress: progress, start: from)
     let ended = progress == .ended
@@ -194,15 +183,10 @@ public enum TypingUnits {
     let text: NSString
     let progress: TypingProgress
     var units: [TypingUnit] = []
-    /// Where the next unit starts: everything before it has typed.
     var start: Int
-    /// Where the next unit's first word starts, once it has one.
     var word: Int?
-    /// The code fence the scan is inside.
     var fence: Fence?
-    /// Where a table's possible header line ends, while it waits for the line under it.
     var header: Int?
-    /// Whether the line before was a table row.
     var row = false
 
     init(text: NSString, progress: TypingProgress, start: Int) {
@@ -219,7 +203,6 @@ public enum TypingUnits {
       self.word = nil
     }
 
-    // One line's units; false once nothing after it can be a unit yet.
     mutating func line(_ line: Line) -> Bool {
       if let header {
         switch settle(header, line) {
@@ -248,7 +231,6 @@ public enum TypingUnits {
       return words(line)
     }
 
-    /// A line's words, each a unit once it's whole and closes whatever syntax it opened.
     private mutating func words(_ line: Line) -> Bool {
       let ns = line.text as NSString
       let tokens = TypingUnits.token.all(in: line.text).map(\.range)
@@ -281,7 +263,6 @@ public enum TypingUnits {
       return true
     }
 
-    // A code block's line, each a unit once whole; the closing fence shows with what comes next.
     private mutating func code(_ fence: Fence, _ line: Line) -> Bool {
       if TypingUnits.closes(line.text, fence) {
         self.fence = nil
@@ -308,8 +289,6 @@ public enum TypingUnits {
       case text
     }
 
-    /// The line under a table's possible header: a divider shows with the header, as a table, and
-    /// anything else shows the header as the line of text it is.
     private mutating func settle(_ header: Int, _ line: Line) -> Settled {
       if !line.whole && TypingUnits.undecided.matches(line.text) { return .waiting }
 

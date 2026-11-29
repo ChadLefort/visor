@@ -1,6 +1,5 @@
 import { FRAME_LIGHT_STEPS, type FrameCard, type FrameEntity } from './frame';
 
-/** A light card's five quick brightness steps: the owner's, else `FRAME_LIGHT_STEPS`. */
 export const lightSteps = (card: Pick<FrameCard, 'steps'>): readonly number[] =>
   card.steps ?? FRAME_LIGHT_STEPS;
 
@@ -22,7 +21,6 @@ export const dimmable = (entity: Light) =>
       entity.minColorTemp !== undefined ||
       entity.rgb !== undefined));
 
-/** The color temperatures a light's screen offers, in kelvin, with the bulb color each shows. */
 export const FRAME_WHITES = [
   { kelvin: 2200, label: 'Warm', color: '#ffc98a' },
   { kelvin: 2700, label: 'Soft white', color: '#ffd9a8' },
@@ -30,7 +28,6 @@ export const FRAME_WHITES = [
   { kelvin: 5500, label: 'Daylight', color: '#e6eeff' },
 ] as const;
 
-/** The whites a light can make, from its color temperature range. */
 export const whitesFor = (entity: Pick<FrameEntity, 'minColorTemp' | 'maxColorTemp'>) => {
   const { minColorTemp: low, maxColorTemp: high } = entity;
 
@@ -44,7 +41,6 @@ const hex = (value: number) =>
     .toString(16)
     .padStart(2, '0');
 
-/** What color a light is giving off: its RGB, else its nearest white, else a soft white. */
 export const bulbColor = (entity: Pick<FrameEntity, 'rgb' | 'colorTemp'> | undefined) => {
   if (entity?.rgb) return `#${entity.rgb.map(hex).join('')}`;
 
@@ -57,7 +53,6 @@ export const bulbColor = (entity: Pick<FrameEntity, 'rgb' | 'colorTemp'> | undef
   ).color;
 };
 
-/** `#rrggbb` taken toward black, for text that reads on a light's own color. */
 export const shade = (color: string, share: number) =>
   `#${[1, 3, 5].map((start) => hex(Number.parseInt(color.slice(start, start + 2), 16) * share)).join('')}`;
 

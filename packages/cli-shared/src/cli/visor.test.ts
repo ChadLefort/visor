@@ -6,8 +6,6 @@ import { join, resolve } from 'node:path';
 import { readCliCapabilities } from '@visor/shared/cli-capabilities';
 import { ManagedReplySchema } from '@visor/shared/managed-protocol';
 
-// What a visor built outside this repository relies on: runVisor answers Visor's machine
-// interfaces from what its entry hands it.
 const entry = resolve(import.meta.dir, 'visor.fixture.ts');
 
 const folders: string[] = [];

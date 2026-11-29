@@ -48,8 +48,6 @@ test('installs both hooks once, replaces the pre-move one, keeps a hand-written 
   }
 });
 
-// A stand-in Bun on the hooks' PATH: it notes each call, and `run check` says what it skipped and
-// fails when asked to.
 const standIn = `#!/bin/sh
 echo "$*" >> "$CALLS"
 if [ "$1 $2" = "run check" ]; then

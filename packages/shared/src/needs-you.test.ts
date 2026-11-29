@@ -27,7 +27,6 @@ const pull = (fields: Partial<GithubPull> = {}): GithubPull => ({
   ...fields,
 });
 
-// A review request on a PR that still needs an approval.
 const requested = (fields: Partial<GithubPull> = {}) => pull({ review: 'required', ...fields });
 
 const issue = (fields: Partial<JiraIssue> = {}): JiraIssue => ({
@@ -99,8 +98,6 @@ describe('QA Passed and assigned back', () => {
     );
   });
 
-  // The handoff always needs the owner, so it shows, but never claims ready on missing or unsettled
-  // evidence: GitHub not read yet, no open PR, checks still running or a merge state not computed.
   test('shows without a ready claim while PR evidence is missing or unsettled', () => {
     const reasons = [
       items([issue()], undefined),
@@ -410,7 +407,6 @@ describe('review requests', () => {
   test('name every PR a row speaks for, including ones that joined it', () => {
     const pulls = (...args: Parameters<typeof items>) => items(...args).map((item) => item.pulls);
 
-    // A handoff covers its ticket's PRs, and review requests folded into it.
     expect(
       pulls(
         [issue()],
@@ -418,14 +414,12 @@ describe('review requests', () => {
         [requested({ number: 7, repository: 'example/api' })],
       ),
     ).toEqual([['example/storefront#1', 'example/api#7']]);
-    // An own PR that fails joins the ticket's feedback row, which still covers both.
     expect(
       pulls(
         [issue({ status: 'In QA' })],
         [pull({ review: 'changes' }), pull({ number: 2, checks: 'failed' })],
       ),
     ).toEqual([['example/storefront#1', 'example/storefront#2']]);
-    // Before the board is read, a QA handoff names no PRs; rows for PRs and reviews name theirs.
     expect(pulls([issue()], undefined)).toEqual([[]]);
     expect(
       pulls([], [pull({ checks: 'failed' })], [requested({ number: 9, branch: 'x', title: 'X' })]),

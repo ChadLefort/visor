@@ -4,7 +4,6 @@ import { TimeZoneSchema } from './crons';
 import { AgentSettingsSchema } from './types';
 import { withError } from './wire';
 
-/** Where the heartbeat's messages go. Discord first; others plug in beside it. */
 const HEARTBEAT_CHANNELS = ['discord'] as const;
 
 /**
@@ -45,7 +44,6 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const unique = (values: readonly unknown[]) => new Set(values).size === values.length;
 
-/** A stretch of the day it may message in, as wall-clock `HH:MM` in the settings' time zone. */
 export const HeartbeatWindowSchema = z
   .object({ start: z.string().check(z.regex(TIME)), end: z.string().check(z.regex(TIME)) })
   .check(z.refine(({ start, end }) => start < end));
@@ -61,7 +59,6 @@ const HEARTBEAT_FIELDS = {
   /** The days it checks, counted from Sunday like `Date.getDay()`; left out for every day. */
   days: z.optional(z.array(z.int().check(z.gte(0), z.lte(6))).check(z.refine(unique))),
   timeZone: TimeZoneSchema,
-  /** How often it checks, while inside a window. */
   everyMinutes: z.literal(HEARTBEAT_EVERY),
   /** It sends at most one message this often, unless something can't wait. */
   quietMinutes: z.literal(HEARTBEAT_QUIET),
@@ -72,7 +69,6 @@ const HEARTBEAT_FIELDS = {
 
 export const HeartbeatSettingsSchema = z.object({
   ...HEARTBEAT_FIELDS,
-  /** The model that decides what's worth saying; unset uses Pi's default. */
   model: z.optional(AgentSettingsSchema),
 });
 
@@ -88,10 +84,6 @@ export const HeartbeatInputSchema = z.object({
 
 export type HeartbeatInput = z.infer<typeof HeartbeatInputSchema>;
 
-/**
- * What a check did: `sent` a message, decided to stay `quiet`, found `nothing` new, `held` news
- * for later to keep messages apart, `failed`, or was `skipped`.
- */
 export const HeartbeatOutcomeSchema = z.enum([
   'sent',
   'quiet',
@@ -113,7 +105,6 @@ export const HEARTBEAT_OUTCOME_LABELS: Record<z.infer<typeof HeartbeatOutcomeSch
 export const HeartbeatBeatSchema = z.object({
   at: z.string(),
   outcome: HeartbeatOutcomeSchema,
-  /** What it noticed, in a few words each. */
   noticed: z.optional(z.array(z.string())),
   chat: z.optional(z.string()),
   error: z.optional(z.string()),

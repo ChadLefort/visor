@@ -5,7 +5,6 @@ import Foundation
 /// pictures become their alt text so nothing loads unasked, and other tags keep just their text.
 /// Code, fenced or inline, stays as written.
 public enum GitHubHTML {
-  /// A comment cut where its `<details>` sections fold, each of those cut the same way inside.
   public indirect enum Section: Equatable, Sendable {
     case text(String)
     case details(summary: String, open: Bool, sections: [Section])
@@ -43,7 +42,6 @@ public enum GitHubHTML {
     return found
   }
 
-  /// The first `<details>` outside code, and the tag closing it, if any does.
   private static func firstDetails(_ text: Substring) -> (Range<Substring.Index>, Range<Substring.Index>?)? {
     let code = text.ranges(of: /```[\s\S]*?(?:```|\z)|`[^`\n]+`/)
     let tags = text.matches(of: /(?i)<(\/?)details\b[^>]*>/).filter { tag in

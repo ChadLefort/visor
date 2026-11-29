@@ -20,7 +20,6 @@ export type PickerExtras = Partial<Record<KeyAction, () => void>>;
 
 type PickerKeysOptions = {
   onClose: () => void;
-  /** Ctrl+D and Ctrl+U scroll a preview by half a page. */
   onScroll?: (direction: 1 | -1) => void;
   extras?: PickerExtras;
   /** The search field whose results these keys move through, if this is another field beside it. */
@@ -42,7 +41,6 @@ const extraKey = (event: KeyboardEvent<HTMLElement>, claim: Claim, extras?: Pick
   return true;
 };
 
-// The search field's arrows are the list's, and a field beside it passes them along.
 const arrowKey = (
   event: KeyboardEvent<HTMLElement>,
   claim: Claim,
@@ -58,7 +56,6 @@ const arrowKey = (
   return true;
 };
 
-// Whether a picker key (Ctrl+N, P, J, K, C, D and U by default) moved, closed or scrolled it.
 const pickerKey = (
   event: KeyboardEvent<HTMLElement>,
   input: HTMLInputElement,
@@ -96,12 +93,6 @@ const pickerKey = (
   }
 };
 
-/**
- * Telescope's prompt keys for a picker built on Autocomplete, as the keymap binds them: Ctrl+N/P
- * and Ctrl+J/K move and Ctrl+C closes by default. With Vim mode on, Esc enters normal mode, where
- * a few motions and operators edit the prompt, while j, k, gg and G move through the results,
- * Enter opens one, and Esc or q closes.
- */
 export const usePickerKeys = (options: PickerKeysOptions) => {
   const vim = useVimPreference();
   const { mode, prompt, show, edit } = usePromptInput('picker');
@@ -141,7 +132,6 @@ export const usePickerKeys = (options: PickerKeysOptions) => {
 
     if (!vim || !key) return;
 
-    // As Space ticks a box anywhere else, with nothing typed before it.
     const toggle = options.extras?.['picker.toggle-match'];
     const quiet = prompt.current.mode === 'normal' && !prompt.current.pending;
 
@@ -155,7 +145,6 @@ export const usePickerKeys = (options: PickerKeysOptions) => {
     edit(input, key, claim, (outcome) => onOutcome(outcome, input));
   };
 
-  // A pane key landing on the prompt starts it in normal mode, as a Vim box's does.
   const onFocusCapture = (event: FocusEvent<HTMLElement>) => {
     const input = event.target;
 

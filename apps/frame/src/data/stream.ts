@@ -25,7 +25,6 @@ export const parseSection = <N extends SectionName>(
 
   const result = FrameStreamSchemas[name].safeParse(json);
 
-  // Each section's schema is the one its name keys, so its output is that section.
   return result.success ? (result.data as Sections[N]) : undefined;
 };
 
@@ -45,17 +44,15 @@ const keepServers = (
 const FIRST_RETRY_MS = 1000;
 const LAST_RETRY_MS = 60_000;
 
-/** How long to wait before the `attempt`th reconnect: doubling from a second to a minute, jittered. */
 export const retryDelay = (attempt: number, random = Math.random) => {
   const base = Math.min(LAST_RETRY_MS, FIRST_RETRY_MS * 2 ** Math.min(attempt, 10));
 
   return Math.round(base * (0.75 + random() * 0.5));
 };
 
-/** Visor pings every 25 s; once it has, this long without a word means the link is dead. */
+/** Visor pings every 30 s; once it has, this long without a word means the link is dead. */
 export const SILENCE_MS = 70_000;
 
-/** What the stream uses of an `EventSource`. */
 type Source = {
   addEventListener(name: string, listener: (event: Event) => void): void;
   close(): void;
@@ -65,7 +62,6 @@ type Source = {
 
 export type StreamDeps = {
   open: (url: string) => Source;
-  /** The stream's status code without its body, to tell a dead link from a revoked frame. */
   probe: (url: string) => Promise<number | undefined>;
   now: () => number;
   setTimer: (run: () => void, ms: number) => ReturnType<typeof setTimeout>;
@@ -73,7 +69,6 @@ export type StreamDeps = {
   random?: () => number;
 };
 
-/** How long the probe waits for the stream's status before it counts as no answer. */
 const PROBE_MS = 10_000;
 
 const browserProbe = async (url: string) => {
@@ -104,12 +99,6 @@ export const browserDeps = (): StreamDeps => ({
   clearTimer: (timer) => clearTimeout(timer),
 });
 
-/**
- * The frame's one connection to Visor. Each event carries a whole section; one that parses replaces
- * the last, one that doesn't is dropped and the last good one stays. A section whose data hasn't
- * changed since it last came, as after a reconnect, sets nothing. When the stream fails it waits,
- * doubling up to a minute, and opens it again; a 401 means the frame isn't paired.
- */
 export const startStream = (store: FrameStore, deps: StreamDeps) => {
   const last = new Map<SectionName, string>();
   let source: Source | undefined;
@@ -141,7 +130,6 @@ export const startStream = (store: FrameStore, deps: StreamDeps) => {
     last.set(name, data);
     store.set(name, section);
 
-    // The quick controls show their own choice at once, and go back to Visor's if it's refused.
     if (name === 'brightness') store.set('streamedBrightness', store.get('brightness'));
   };
 
@@ -190,7 +178,6 @@ export const startStream = (store: FrameStore, deps: StreamDeps) => {
 
     keepServers(current, store, heard);
 
-    // A ring is an event, not a section: Visor sends each once, to the frames connected then.
     current.addEventListener(FRAME_RING_EVENT, (event) => {
       const ring = event instanceof MessageEvent ? parseRing(String(event.data)) : undefined;
 

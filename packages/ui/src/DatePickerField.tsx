@@ -20,13 +20,10 @@ type DatePickerFieldProps<T extends DateValue> = Pick<
   'value' | 'onChange' | 'minValue' | 'isDisabled' | 'isRequired'
 > & {
   label: string;
-  /** Days alone, or a date and time to the minute. */
   granularity?: 'day' | 'minute';
-  /** Why the value doesn't work, shown under the field. */
   error?: string;
 };
 
-/** A date, or date and time, typed by segment or picked from a calendar in a popover. */
 export const DatePickerField = <T extends DateValue>({
   label,
   value,

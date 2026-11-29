@@ -6,7 +6,6 @@ import type { ViewName } from '../types/view';
 export const LEADER_KEY = 'space';
 const LEADER_KEY_LABEL = 'SPC';
 
-/** Space starts a leader sequence, and so does ?, for help when you don't know the keys. */
 export const isLeaderKey = (key: string) => key === LEADER_KEY || key === '?';
 export const SEQUENCE_TIMEOUT = 5000;
 export const WHICH_KEY_DELAY = 300;
@@ -29,7 +28,6 @@ export type LeaderTree = Record<string, KeybindLeaf | KeybindGroup>;
 
 const isGroup = (node: KeybindLeaf | KeybindGroup): node is KeybindGroup => 'binds' in node;
 
-/** A build's leader keys, from its views' own; a group takes its name from its views' section. */
 export const leaderTree = (views: ViewTable, sections: readonly Section[]): LeaderTree => {
   const tree: LeaderTree = {};
   const sectionsById = new Map(sections.map((section) => [section.id, section]));

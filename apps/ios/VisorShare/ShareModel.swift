@@ -2,7 +2,6 @@ import Foundation
 import Observation
 import VisorKit
 
-/// The share sheet's state: what was shared, where the chat starts, and how starting it went.
 @Observable
 final class ShareModel {
   enum Phase: Equatable {
@@ -27,7 +26,6 @@ final class ShareModel {
   @ObservationIgnored private let inputs: [NSExtensionItem]
   @ObservationIgnored private let done: (_ cancelled: Bool) -> Void
   @ObservationIgnored private var client: VisorClient?
-  /// Where shared files wait to upload, removed when the sheet goes.
   @ObservationIgnored private let folder = FileManager.default.temporaryDirectory.appending(
     path: "shared-\(UUID().uuidString)")
 
@@ -38,7 +36,6 @@ final class ShareModel {
 
   var canStart: Bool { phase == .ready && (!items.isEmpty || !trimmedTask.isEmpty) }
 
-  /// A todo takes links and text, not pictures or files.
   var canAddTodo: Bool {
     phase == .ready && items.pictures.isEmpty && items.files.isEmpty
       && items.content.todo(task: task, project: project?.path) != nil

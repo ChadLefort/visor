@@ -28,7 +28,6 @@ it('gives each provider setup can sign in to its own mark, unless it has no logo
       expect(sharesProviderIcon(first, second)).toBe(false);
   }
 
-  // Providers with no logo share the plain chip, so a list tells them apart another way.
   expect(hasProviderMark('radius')).toBe(false);
   expect(sharesProviderIcon('radius', 'made-up')).toBe(true);
 });

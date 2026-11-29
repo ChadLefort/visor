@@ -13,19 +13,15 @@ import org.junit.Test
 class Round3Test {
   @Test
   fun fitsPhotosWithoutOddCrops() {
-    // A 1280 by 720 photo loses under a tenth across to fill 1280 by 800: it fills.
     assertTrue(PhotoFit.covers(1280, 720, 1280, 800))
     val filled = PhotoFit.place(1280, 720, 0, 0, 1280, 800, false)
     assertEquals(800f, filled.height, 0.01f)
-    // A 4:3 photo would lose a sixth: it shows whole, centred.
     assertFalse(PhotoFit.covers(1067, 800, 1280, 800))
     val square = PhotoFit.place(800, 800, 0, 0, 1280, 800, false)
     assertEquals(240f, square.left, 0.01f)
     assertEquals(800f, square.width, 0.01f)
-    // Fill always covers.
     val forced = PhotoFit.place(800, 800, 0, 0, 1280, 800, true)
     assertEquals(1280f, forced.width, 0.01f)
-    // Portrait pairs: two halves with 16 px between.
     assertEquals(listOf(listOf(0, 0, 632, 800), listOf(648, 0, 632, 800)), PhotoFit.boxes(2, 1280, 800).map { it.toList() })
     val tall = PhotoFit.place(533, 800, 648, 0, 632, 800, false)
     assertEquals(648f + (632 - 533) / 2f, tall.left, 0.5f)
@@ -35,34 +31,22 @@ class Round3Test {
 
   @Test
   fun cropsFilledPhotosAroundTheirFocus() {
-    // A 4:3 photo filling 1280 by 800 is 1280 by 960: 160 px to crop down, none across.
-    // Without a focus the point 40% down goes to the middle, as far as the crop allows: for a 4:3
-    // photo that's its top.
     val top = PhotoFit.place(1200, 900, 0, 0, 1280, 800, true)
     assertEquals(0f, top.top, 0.01f)
     assertEquals(0f, top.left, 0.01f)
-    // A tall photo, 1280 by 1707 filled, crops so its point 40% down sits at the middle.
     val tallFilled = PhotoFit.place(1200, 1600, 0, 0, 1280, 800, true)
     assertEquals(400f, tallFilled.top + 0.4f * tallFilled.height, 0.01f)
-    // A face at the middle: the crop is shared above and below.
     assertEquals(-80f, PhotoFit.place(1200, 900, 0, 0, 1280, 800, true, Focus(0.5f, 0.5f)).top, 0.01f)
-    // A face near the bottom: as far down as the photo still covers the screen, no further.
     assertEquals(-160f, PhotoFit.place(1200, 900, 0, 0, 1280, 800, true, Focus(0.5f, 0.95f)).top, 0.01f)
-    // A face near the top keeps the top, never a gap above.
     assertEquals(0f, PhotoFit.place(1200, 900, 0, 0, 1280, 800, true, Focus(0.5f, 0.1f)).top, 0.01f)
-    // Across: a wide photo (2400 by 800 at scale 1) with its face 960 px in sits it at the middle.
     val wide = PhotoFit.place(2400, 800, 0, 0, 1280, 800, true, Focus(0.4f, 0.5f))
     assertEquals(640f, wide.left + 0.4f * wide.width, 0.01f)
     assertEquals(0f, wide.top, 0.01f)
-    // A face a tenth in can't reach the middle: the photo's left edge stays at the screen's.
     assertEquals(0f, PhotoFit.place(2400, 800, 0, 0, 1280, 800, true, Focus(0.1f, 0.5f)).left, 0.01f)
-    // Without a focus a wide photo is centred across.
     assertEquals(-560f, PhotoFit.place(2400, 800, 0, 0, 1280, 800, true).left, 0.01f)
-    // A portrait pair's half crops by its own focus, inside its own box.
     val half = PhotoFit.place(600, 1200, 648, 0, 632, 800, true, Focus(0.5f, 0.6f))
     assertEquals(648f, half.left, 0.01f)
     assertEquals(400f, half.top + 0.6f * half.height, 0.01f)
-    // Whole photos stay whole and centred, focus or not.
     val whole = PhotoFit.place(800, 800, 0, 0, 1280, 800, false, Focus(0.1f, 0.9f))
     assertEquals(240f, whole.left, 0.01f)
     assertEquals(0f, whole.top, 0.01f)
@@ -79,7 +63,6 @@ class Round3Test {
     val firstRound = mutableListOf(at)
     repeat(4) { at = shuffle.next(at).also { firstRound += it } }
     assertEquals((0 until 5).toSet(), firstRound.toSet())
-    // Peek is what next answers, even across a reshuffle, and a new deck never repeats the last photo.
     val peeked = shuffle.peek(at)
     assertNotEquals(at, peeked)
     assertEquals(peeked, shuffle.next(at))
@@ -152,7 +135,6 @@ class Round3Test {
     val cloud = 0xffc9ced6.toInt()
     val rain = 0xff569cd6.toInt()
     val snow = 0xff9cdcfe.toInt()
-    // Each part in its own color: a yellow sun with a grey cloud, a grey cloud with blue drops.
     assertEquals(sun to null, WeatherText.tones("sunny"))
     assertEquals(0xffd7dae0.toInt() to null, WeatherText.tones("clear-night"))
     assertEquals(sun to cloud, WeatherText.tones("partlycloudy"))
@@ -162,7 +144,6 @@ class Round3Test {
     for (cold in listOf("snowy", "snowy-rainy", "hail")) assertEquals(cloud to snow, WeatherText.tones(cold))
     for (storm in listOf("lightning", "lightning-rainy")) assertEquals(cloud to 0xffe5c07b.toInt(), WeatherText.tones(storm))
     for (other in listOf("windy", "windy-variant", "new-condition")) assertEquals(cloud to null, WeatherText.tones(other))
-    // Severe weather in its warning orange.
     assertEquals(0xffd19a66.toInt() to null, WeatherText.tones("exceptional"))
     assertEquals(5, com.visor.frame.generated.FrameGlyphs.PARTS["cloud-sun"]?.at)
     assertEquals(1, com.visor.frame.generated.FrameGlyphs.PARTS["cloud-rain"]?.at)
@@ -177,7 +158,6 @@ class Round3Test {
       "fog" to "fog", "something-new" to "cloudy",
     )
     for ((condition, backdrop) in sky) assertEquals(condition, backdrop, WeatherText.backdrop(condition, night = false))
-    // Clear and partly cloudy by day take their night skies once the sun is down; the rest keep theirs.
     assertEquals("clear-night", WeatherText.backdrop("sunny", night = true))
     assertEquals("partly-cloudy-night", WeatherText.backdrop("partlycloudy", night = true))
     assertEquals("rain", WeatherText.backdrop("rainy", night = true))
@@ -186,7 +166,6 @@ class Round3Test {
     assertTrue(WeatherText.night(forecast(1_000, 2_000), 500))
     assertFalse(WeatherText.night(forecast(2_000, 1_000), 500))
     assertFalse(WeatherText.night(null, 500))
-    // Every backdrop has its art, drawn on the 296 by 200 box.
     for (backdrop in sky.values.toSet() + "partly-cloudy-night") assertTrue(backdrop, com.visor.frame.generated.FrameWeather.ART.getValue(backdrop).shapes.isNotEmpty())
   }
 

@@ -2,7 +2,6 @@ import { expect, it } from 'bun:test';
 
 import { type PromptAction, promptKey, type PromptKind, type PromptState } from './prompt-keys';
 
-// From `text` in normal mode with the cursor at `cursor`, typing in insert mode as the input would.
 const keys = (
   text: string,
   cursor: number,

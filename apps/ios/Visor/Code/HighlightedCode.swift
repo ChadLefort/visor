@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Colors via the server's Shiki; plain while loading, when too long, or on an older Visor.
 enum Highlighter {
   private static var known: [Int: CodeHighlight] = [:]
   /// Servers that answered 404, which predate the route.
@@ -11,7 +10,6 @@ enum Highlighter {
     guard let client, request.text.utf16.count <= CodeHighlight.maxLength, !unsupported.contains(client.server.origin)
     else { return nil }
 
-    // The owner's theme picks the colors, so a theme change reads them again.
     var hasher = Hasher()
 
     hasher.combine(client.server.origin.absoluteString)

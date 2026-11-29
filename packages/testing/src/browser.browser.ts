@@ -22,7 +22,6 @@ test('a fake backend streams an EventSource as the test writes to it', async ({
   await openFixture(HARNESS);
   await writer.write('data: first\n\n');
   await expect(page.getByRole('listitem')).toHaveText(['first']);
-  // Still open: a buffered answer would never have shown the first.
   await writer.write('data: second\n\n');
   await expect(page.getByRole('listitem')).toHaveText(['first', 'second']);
   await writer.close();

@@ -24,7 +24,6 @@ const INDENT = 3;
 const MIN_BAR = 10;
 const MAX_BAR = 48;
 
-/** The window column widths every provider shares. */
 export const usageColumns = (results: ProviderResult[], paneWidth: number, showMore: boolean) => {
   const limits = results.flatMap((result) => getVisibleUsageLimits(result, showMore));
   const name = Math.min(16, Math.max(6, ...limits.map((limit) => windowLabel(limit.label).length)));
@@ -82,7 +81,6 @@ const LimitRow = ({ limit, columns }: LimitRowProps) => {
   );
 };
 
-// What stands in for the windows when there are none to show, unless the note already says it.
 const ProviderState = ({ result, noted }: { result: ProviderResult; noted: boolean }) => {
   const hex = useHex();
 
@@ -108,7 +106,6 @@ type ProviderUsageProps = {
   now: number;
 };
 
-/** A provider, as the app's Usage page lists it: its mark and name, then each window most used first. */
 export const ProviderUsage = ({
   result,
   columns,
@@ -171,7 +168,6 @@ export const ProviderUsage = ({
   );
 };
 
-/** A provider still on its first read. */
 export const ProviderReading = ({ name, columns }: { name: string; columns: UsageColumns }) => {
   const hex = useHex();
 

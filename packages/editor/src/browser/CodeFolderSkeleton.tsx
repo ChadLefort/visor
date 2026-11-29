@@ -25,10 +25,6 @@ const TabsSkeleton: FC = () => (
   </div>
 );
 
-/**
- * The folder picker before the folders are known: its box, with a bone for the name, as wide as the
- * name it showed last time.
- */
 export const FolderPickerBone: FC = () => {
   const label = useStore(workspace, (state) => state.folderLabel);
 
@@ -46,11 +42,9 @@ export const FolderPickerBone: FC = () => {
 
 type CodeContentSkeletonProps = {
   label: string;
-  /** The tree is open, so it's beside the file, or on a phone, shown instead of it. */
   tree: boolean;
 };
 
-/** A folder on its way: the tree beside the open file, as the code browser lays them out. */
 export const CodeContentSkeleton: FC<CodeContentSkeletonProps> = ({ label, tree }) => (
   <div
     ref={codeGrid}

@@ -1,11 +1,9 @@
 import { findChanges, type GitChange } from '../git/changes';
 
-/** A difference from what you last looked at, known by where it starts in that text. */
 export type ReviewChange = GitChange & { id: string; at: number };
 
 const nowLength = ({ first, last }: GitChange) => last - first + 1;
 
-/** Where `now` differs from what you looked at, with the same diff and limits as Git's marks. */
 export const reviewChanges = (looked: readonly string[], now: readonly string[]) => {
   let shift = 0;
 
@@ -38,7 +36,6 @@ const edited = (lines: readonly string[], edits: readonly Edit[]) => {
   return result;
 };
 
-/** `now` with these changes put back as they were. */
 export const rejectedLines = (now: readonly string[], changes: readonly ReviewChange[]) =>
   edited(
     now,
@@ -49,7 +46,6 @@ export const rejectedLines = (now: readonly string[], changes: readonly ReviewCh
     })),
   );
 
-/** What you looked at with this change taken in, so it no longer counts as a difference. */
 export const acceptedLines = (
   looked: readonly string[],
   now: readonly string[],

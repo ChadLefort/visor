@@ -172,7 +172,6 @@ it('a repository that names no private registry gets no login and never asks gh 
     expect(asked).toEqual([]);
     await rm(join(root, 'repo', '.npmrc'));
 
-    // Once its own Yarn config names GitHub Packages, it gets that login and the token.
     await writeFile(
       join(root, 'repo', '.yarnrc.yml'),
       'npmScopes:\n  owner:\n    npmRegistryServer: "https://npm.pkg.github.com"\n',

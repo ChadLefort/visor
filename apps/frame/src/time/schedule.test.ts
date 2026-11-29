@@ -132,19 +132,15 @@ it("waits the owner's choice before going back to the photos, and never past the
   const noon = new Date(2026, 10, 12, 12, 0);
   const night = { start: '23:00', end: '06:00' };
 
-  // The owner's seconds; a minute when unset or not one of the choices.
   expect(idleWait(300, night, noon)).toBe(300_000);
   expect(idleWait(undefined, night, noon)).toBe(60_000);
   expect(idleWait(45, night, noon)).toBe(60_000);
 
-  // Never stays up until the night hours start, and with none at all, for good.
   expect(idleWait(0, night, noon)).toBe(11 * 3_600_000);
   expect(idleWait(0, { start: '00:00', end: '00:00' }, noon)).toBeUndefined();
   expect(idleWait(0, undefined, noon)).toBeUndefined();
 
-  // Ten minutes asked two minutes before the night: the night wins.
   expect(idleWait(600, night, new Date(2026, 10, 12, 22, 58))).toBe(120_000);
-  // Woken at night, Never waits the default minute.
   expect(idleWait(0, night, new Date(2026, 10, 13, 1, 0))).toBe(60_000);
   expect(idleWait(120, night, new Date(2026, 10, 13, 1, 0))).toBe(120_000);
 });

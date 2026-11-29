@@ -32,7 +32,6 @@ export type InlayHint = {
   paddingRight?: boolean;
 };
 
-// A type can run to thousands of characters, and this is only ever a reminder of it.
 const MAX_LABEL = 60;
 
 export const hintLabel = ({ label }: Pick<InlayHint, 'label'>) => {

@@ -1,6 +1,5 @@
 import { EditorView } from '@codemirror/view';
 
-/** The box a hover, the signature, an error or a git popup shows its text in. */
 export const docsBox = () => {
   const dom = document.createElement('div');
 
@@ -31,7 +30,6 @@ export const docsTheme = EditorView.theme({
     whiteSpace: 'pre-wrap',
     overflowWrap: 'anywhere',
   },
-  // The signature on top, with what it says about itself below.
   '.cm-lsp-documentation pre + *': {
     marginTop: 'var(--space-2)',
     paddingTop: 'var(--space-2)',

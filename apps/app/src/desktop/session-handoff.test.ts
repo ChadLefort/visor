@@ -82,7 +82,6 @@ test('a page that read its session before the window could hold it back reloads 
   await f.window.__durableLocalLaunch?.ready;
   expect(f.reloads.count).toBe(1);
 
-  // The reloaded page finds the session without a claim, so nothing reloads again.
   const reloaded = page();
 
   reloaded.run(desktopSessionPreload(origin));
@@ -166,7 +165,6 @@ test('failed HTTP redemption still releases the password fallback and malformed 
   expect(() => desktopSessionDelivery(origin, 'secret";alert(1)')).toThrow('unavailable');
 });
 
-// The window plays the launch intro before its app page loads, so the page's own intro carries on.
 test('the window tells only its own page when its launch intro began', () => {
   const own = page();
   const other = page('http://127.0.0.1:1');

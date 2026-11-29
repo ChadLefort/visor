@@ -26,7 +26,6 @@ test('builds a self-contained MV3 popup and worker without broad default permiss
     expect(files).toContain('worker.js');
     expect(files).toContain(script);
     expect(files).toContain(stylesheet);
-    // The popup takes Visor's base styles, not the app's, and nothing the app alone draws.
     expect(
       files.filter((name) => /\.(gif|png|woff2)$/.test(name) && !name.startsWith('icon-')),
     ).toEqual([]);
@@ -39,7 +38,6 @@ test('builds a self-contained MV3 popup and worker without broad default permiss
 
     expect(copiedManifest).toEqual({ ...manifest, version: extensionPackage.version });
     expect(manifest.permissions).toEqual(['activeTab', 'scripting', 'storage']);
-    // Visor is reached over HTTPS, or plain HTTP on this machine and by a local name.
     expect(manifest.optional_host_permissions).toEqual([
       'http://localhost/*',
       'http://*.localhost/*',
@@ -50,7 +48,6 @@ test('builds a self-contained MV3 popup and worker without broad default permiss
     ]);
     expect(manifest).not.toHaveProperty('host_permissions');
     expect(manifest).not.toHaveProperty('externally_connectable');
-    // The worker the manifest names is in the build.
     expect(await Bun.file(join(directory, manifest.background.service_worker)).exists()).toBe(true);
 
     for (const [size, file] of Object.entries(manifest.icons)) {

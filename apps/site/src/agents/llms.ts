@@ -2,13 +2,8 @@ import { docsUrl, SITE_ORIGIN } from '@visor/shared/site';
 
 import { FROM_CHECKOUT, GITHUB, INSTALL_STEPS } from '../links';
 
-/** The README's sections an agent needs to install, run and understand Visor, in this order. */
 const SECTIONS = ['Install', 'Run from a checkout', 'How it works', 'Docs'];
 
-/**
- * A README section's body, from its `## ` heading to the next one. A missing section fails the build,
- * so a renamed heading can't publish agent files without it.
- */
 export const section = (readme: string, title: string) => {
   const text = readme.replaceAll('\r\n', '\n');
   const body = new RegExp(`^## ${title}\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm')
@@ -23,7 +18,6 @@ export const section = (readme: string, title: string) => {
   return body;
 };
 
-/** The README's relative links, made absolute so they work outside the repository. */
 export const absoluteLinks = (markdown: string) =>
   markdown.replace(/\]\((?!https?:|#|mailto:)([^)]+)\)/g, (_, target: string) => {
     if (target.startsWith('../../')) return `](${GITHUB}/${target.slice('../../'.length)})`;
@@ -34,10 +28,6 @@ export const absoluteLinks = (markdown: string) =>
 const SUMMARY =
   '> Visor is a local development agent. It walks tasks through Research, Branch, Reproduce, Implement, Validate, Review, Publish and Babysit to green pull requests, with one agent conversation per task. The desktop app is for macOS on Apple silicon and Linux on x86-64.';
 
-/**
- * /llms.txt (llmstxt.org): the canonical reading list for agents, a summary and links, with the docs
- * list taken from the README so it never drifts. /llms-full.txt has the content itself.
- */
 export const llmsIndex = (readme: string) =>
   [
     '# Visor',
@@ -64,7 +54,6 @@ export const llmsIndex = (readme: string) =>
     '',
   ].join('\n');
 
-/** /llms-full.txt: the summary, then the README's install, run, how-it-works and docs sections. */
 export const llmsFull = (readme: string) => {
   const body = SECTIONS.map((title) => `## ${title}\n\n${absoluteLinks(section(readme, title))}`);
 

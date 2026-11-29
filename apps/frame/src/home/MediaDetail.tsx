@@ -17,18 +17,12 @@ import './sensor-speaker.css';
 
 type Send = ReturnType<typeof useHomeCall>['send'];
 
-/** How far along a horizontal bar a finger at `x` is, as a share of it. */
 const shareAt = (bar: HTMLElement, x: number) => {
   const { left, width } = bar.getBoundingClientRect();
 
   return Math.min(1, Math.max(0, (x - left) / (width || 1)));
 };
 
-/**
- * A bar a finger drags along, the track's place or the volume: the fill follows at once and
- * `onRelease` takes where it was let go. The range input over it is the same control for a
- * keyboard or a screen reader.
- */
 const Track = ({
   value,
   max,
@@ -42,10 +36,8 @@ const Track = ({
   max: number;
   label: string;
   color: string;
-  /** The track's place: a thin bar rather than the volume's wide one. */
   thin?: boolean;
   onMove?: (value: number) => void;
-  /** Where it was let go; none for a bar that only shows. */
   onRelease?: (value: number) => void;
 }) => {
   const share = max ? Math.min(1, value / max) : 0;
@@ -65,7 +57,6 @@ const Track = ({
           onMove?.(at(event.currentTarget, event.clientX));
       }}
       onPointerUp={(event) => onRelease?.(at(event.currentTarget, event.clientX))}
-      // A drag the system took over ends where the bar shows it.
       onPointerCancel={() => onRelease?.(Math.round(value))}
     >
       <span className={thin ? 'light-track-bar is-thin' : 'light-track-bar'}>
@@ -89,7 +80,6 @@ const Track = ({
   );
 };
 
-/** Where the track is, ticking each second while it plays, and a drag along it that seeks. */
 const Progress = ({
   entity,
   state,
@@ -102,7 +92,6 @@ const Progress = ({
   const [now, setNow] = useState(Date.now);
   const [dragging, setDragging] = useState<number>();
 
-  // A seek shows at once until Home Assistant reports where it went.
   const seek = useHeld<{ to: number; at: number } | undefined>(
     undefined,
     'change',
@@ -112,7 +101,6 @@ const Progress = ({
   const playing = state === 'playing';
   const duration = entity.mediaDuration;
 
-  // Only while it plays on screen; the frame never ticks while idle.
   useEffect(() => {
     if (!playing || duration === undefined) return;
 
@@ -158,7 +146,6 @@ const Progress = ({
   );
 };
 
-/** Shuffle, previous, play or pause, next and repeat; shuffle and repeat when the speaker has them. */
 const Transport = ({
   entity,
   state,
@@ -236,7 +223,6 @@ const Transport = ({
   );
 };
 
-/** The volume, which moves at once and reaches Home Assistant at most four times a second. */
 const Volume = ({ entity, send }: { entity: FrameEntity; send: Send }) => {
   const held = useHeld(entity.volume, 'match');
   const [dragging, setDragging] = useState<number>();
@@ -264,7 +250,6 @@ const Volume = ({ entity, send }: { entity: FrameEntity; send: Send }) => {
           throttled.push(volume);
         }}
         onRelease={(volume) => {
-          // A drag already sent where it went; a key or a tap without one sends it now.
           if (volume !== dragging) throttled.push(volume);
 
           throttled.flush();
@@ -276,7 +261,6 @@ const Volume = ({ entity, send }: { entity: FrameEntity; send: Send }) => {
   );
 };
 
-/** The pinned speakers it can play on, the ones playing with it marked; a tap joins or leaves. */
 const PlayOn = ({ entity, send }: { entity: FrameEntity; send: Send }) => {
   const speakers = playOn(entity, useFrame('home')?.entities ?? []);
 
@@ -296,7 +280,6 @@ const PlayOn = ({ entity, send }: { entity: FrameEntity; send: Send }) => {
                 : 'card-action has-icon device-chip'
             }
             aria-pressed={on}
-            // It always plays on itself.
             disabled={speaker.id === entity.id}
             onClick={() => void send(groupCall(entity, speaker, on))}
           >
@@ -309,7 +292,6 @@ const PlayOn = ({ entity, send }: { entity: FrameEntity; send: Send }) => {
   );
 };
 
-/** What plays next, fetched again with each new track; left out when the speaker doesn't say. */
 const UpNext = ({ entity }: { entity: FrameEntity }) => {
   const [queue, setQueue] = useState<{ track: string; queue: FrameMediaQueue }>();
   const track = `${entity.id}\n${entity.mediaTitle ?? ''}`;
@@ -317,7 +299,6 @@ const UpNext = ({ entity }: { entity: FrameEntity }) => {
   useEffect(() => {
     const abort = new AbortController();
 
-    // A queue that fails to load is left out, as one the speaker doesn't share is.
     fetchMediaQueue(entity.id, abort.signal).then(
       (next) => setQueue({ track, queue: next }),
       () => undefined,
@@ -352,7 +333,6 @@ const UpNext = ({ entity }: { entity: FrameEntity }) => {
   );
 };
 
-/** A speaker: its artwork and track, the transport, and the queue, volume and which speakers play. */
 export const MediaDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: () => void }) => {
   const { state, send } = useHomeCall(entity);
   const area = useAreaName(entity.area);

@@ -48,7 +48,6 @@ test('element capture crops high-DPI pixels outward and preserves metadata with 
     () => new Response(script, { headers: { 'content-type': 'text/javascript' } }),
     '**/crop.js',
   );
-  // Any page on the fixture server, which is all the worker needs.
   await page.goto('/crop');
 
   const box: BrowserPick['box'] = { x: 1.25, y: 0.75, width: 2.1, height: 1.5 };

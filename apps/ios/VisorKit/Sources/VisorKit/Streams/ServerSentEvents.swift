@@ -1,6 +1,5 @@
 import Foundation
 
-/// One server-sent event: its name, "message" when it had none, and its data.
 public struct ServerSentEvent: Sendable, Equatable {
   public let event: String
   public let data: String
@@ -11,7 +10,6 @@ public struct ServerSentEvent: Sendable, Equatable {
   }
 }
 
-/// The events the app reads from Visor's streams, named as the server names them.
 public enum StreamEvent: String, Sendable, CaseIterable {
   case dashboard, snapshot, patch, ping, data, exit, resize, needs, status, program
 }
@@ -20,7 +18,6 @@ extension ServerSentEvent {
   public var kind: StreamEvent? { StreamEvent(rawValue: event) }
 }
 
-/// Reads the `text/event-stream` format a chunk of bytes at a time. Lines end in LF, CR or CRLF.
 public struct ServerSentEventParser: Sendable {
   private var line: [UInt8] = []
   private var lastWasCR = false
@@ -30,7 +27,6 @@ public struct ServerSentEventParser: Sendable {
 
   public init() {}
 
-  /// The events the bytes complete, in order.
   public mutating func feed<Bytes: Sequence>(_ bytes: Bytes) -> [ServerSentEvent]
   where Bytes.Element == UInt8 {
     var events: [ServerSentEvent] = []

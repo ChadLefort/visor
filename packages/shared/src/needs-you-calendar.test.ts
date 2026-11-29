@@ -57,7 +57,6 @@ const sources = (events: CalendarEvent[] = [], home: HomeCalendarEvent[] = []) =
   home,
 });
 
-// What one look notifies about, with nothing held from before.
 const notifyingNeeds = (...args: Parameters<ReturnType<typeof createReminderQueue>>) =>
   createReminderQueue()(...args);
 
@@ -233,7 +232,6 @@ test("an event's own lead brings it in that long before, and the default covers 
     ['Haircut', 'In 25 min'],
     ['Design review', 'In 45 min'],
   ]);
-  // The owner's default from Settings moves the rest.
   expect(
     needs({ sources: { ...sources([], [standup]), reminder: '1h' } }).map((need) => need.title),
   ).toEqual(['Standup']);
@@ -508,7 +506,6 @@ describe('linked instances', () => {
     const later = { ...input, now: NOW + 60 * MINUTE };
 
     remind(input, { ...on, held: { ...following, away: true } });
-    // Another instance was made lead and answers, so it has this one.
     remind(later, { ...on, held: following });
     expect(remind(later, on)).toEqual([]);
   });

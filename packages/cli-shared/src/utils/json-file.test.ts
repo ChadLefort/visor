@@ -31,6 +31,5 @@ test('a locked update answers with its result, and its own failure reaches the c
       throw new Error('fixture update failed');
     }),
   ).rejects.toThrow('fixture update failed');
-  // Either way the lock is let go for the next update.
   expect(await lockfile.check(path, { realpath: false })).toBe(false);
 });

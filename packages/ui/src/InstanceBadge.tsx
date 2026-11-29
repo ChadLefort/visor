@@ -8,7 +8,6 @@ import './assets/instances.css';
 
 type InstanceBadgeProps = Pick<Instance, 'name' | 'color' | 'icon'>;
 
-/** The instance's icon, or its first letter, on its color, like a workspace icon. */
 export const InstanceBadge: FC<InstanceBadgeProps> = (instance) => {
   const color = instanceColor(instance);
 

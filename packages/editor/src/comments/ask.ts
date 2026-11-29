@@ -12,7 +12,6 @@ const QUESTIONS: Record<Ask, (subject: string) => string> = {
   fix: (subject) => `Fix what’s wrong with ${subject}.`,
 };
 
-// What's selected, or else the name under the cursor, or else its line.
 const subjectHere = ({ state }: EditorView) => {
   const { empty, head } = state.selection.main;
 
@@ -23,7 +22,6 @@ const subjectHere = ({ state }: EditorView) => {
   return word ? `\`${state.sliceDoc(word.from, word.to)}\`` : 'this line';
 };
 
-/** Asks the conversation in this folder about the selection or the cursor, with the lines attached. */
 export const askAboutHere = (session: FileSession, ask: Ask) => {
   const { view } = session;
 

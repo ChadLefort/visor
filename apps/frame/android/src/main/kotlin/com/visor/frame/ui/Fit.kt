@@ -10,9 +10,6 @@ import android.widget.TextView
 import com.visor.frame.R
 import kotlin.math.max
 
-// How cards fit the size they get: every card lays out from its pixel size, so nothing in it
-// overlaps or is cut off, and only names may end in "…".
-
 /** A line of text's height for its size, in the frame's fonts without their padding. */
 const val LINE = 1.18f
 
@@ -27,24 +24,18 @@ val TextView.isName: Boolean get() = getTag(R.id.name_text) == true
 /** Marks a row's part as one that steps aside when the row is narrow; the highest priority goes first. */
 fun <T : View> T.optional(priority: Int = 1): T = apply { setTag(R.id.optional, priority) }
 
-/** Sets the text size in screen pixels, only when it changed. */
 fun TextView.sizePx(size: Float) {
   if (textSize != size) setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
 }
 
-/** How wide `value` is on one line in this view's font and size, padding included. */
 fun TextView.widthOf(value: CharSequence): Float = paint.measureText(value.toString()) + paddingLeft + paddingRight
 
-/** One line's height in this view's font and size, padding included. */
 fun TextView.lineHeight(): Int = paint.getFontMetricsInt(null) + paddingTop + paddingBottom
 
-/** The first of `options` that fits on one line in `width`, or null when none does. */
 fun TextView.firstFitting(options: List<String>, width: Int): String? = options.firstOrNull { widthOf(it) <= width }
 
-/** The pixel size for text of `size` dp at the toolkit's scale, body text never under 16 px. */
 fun Ui.textPx(size: Float): Float = textSize(size) * context.resources.displayMetrics.density
 
-/** A column's children's natural heights, measured at `width`, for a card deciding what fits. */
 fun View.naturalHeight(width: Int): Int {
   measure(
     View.MeasureSpec.makeMeasureSpec(max(0, width), View.MeasureSpec.EXACTLY),
@@ -53,16 +44,11 @@ fun View.naturalHeight(width: Int): Int {
   return measuredHeight
 }
 
-/** A view's natural width on one line. */
 fun View.naturalWidth(): Int {
   measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
   return measuredWidth
 }
 
-/**
- * A row whose optional parts ([optional]) step aside, highest priority first, when it can't fit
- * them beside the room its weighted part (a name) needs, `nameMin` wide. The name takes the rest.
- */
 class FitRow(context: Context, private val ui: Ui, gap: Float, private val nameMin: Float = 64f) : LinearLayout(context) {
   private val gapPx = ui.px(gap)
 
@@ -91,7 +77,6 @@ class FitRow(context: Context, private val ui: Ui, gap: Float, private val nameM
     super.onMeasure(widthMeasureSpec, heightMeasureSpec)
   }
 
-  /** The row's width with every part but those `aside` at its own size and the name at its least. */
   private fun natural(parts: List<View>, aside: Set<View>): Int {
     var total = paddingLeft + paddingRight
     var shown = 0
@@ -110,7 +95,6 @@ class FitRow(context: Context, private val ui: Ui, gap: Float, private val nameM
   }
 }
 
-/** Children left to right, wrapping onto the next line when one doesn't fit, each centred in its line: a need's buttons. */
 class FlowRow(context: Context, ui: Ui, gap: Float) : ViewGroup(context) {
   private val gapPx = ui.px(gap)
   private var places = IntArray(0)
@@ -123,7 +107,6 @@ class FlowRow(context: Context, ui: Ui, gap: Float) : ViewGroup(context) {
     var y = 0
     var line = 0
     var first = 0
-    // Centres the line that ends before child `until` on its tallest child.
     fun close(until: Int) {
       for (j in first until until) {
         val child = getChildAt(j)

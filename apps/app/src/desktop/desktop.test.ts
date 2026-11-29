@@ -40,7 +40,6 @@ describe('desktop navigation', () => {
     expect(
       JSON.parse(nativeNavigationRules(origin, [origin, 'https://visor-tower.example.com'])),
     ).toEqual(['^*', `${origin}/*`, 'https://visor-tower.example.com/*']);
-    // Only the window's own launch page more, and only until the app's page loads.
     expect(JSON.parse(launchNavigationRules(origin))).toEqual(['^*', `${origin}/*`, 'about:blank']);
   });
   test('distinguishes exact-origin navigation and vetted web links', () => {
@@ -373,7 +372,6 @@ test('the window opens on its launch page at once and loads the app only once th
   expect(calls).toEqual(['window', 'app page']);
 });
 
-// Closing only detaches the window, so a quit before the backend answers has nothing to wait for.
 test('a quit before the backend answers detaches the application once it does', async () => {
   const calls: string[] = [];
   let pending: (application: ReturnType<typeof fakeApplication>) => void = () => {};

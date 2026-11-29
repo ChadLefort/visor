@@ -45,7 +45,6 @@ export const ProjectInstructionsSchema = z.strictObject({
   text: z.string().check(z.maxLength(INSTRUCTIONS_LIMIT)),
 });
 
-/** What a definition's front matter gives a subagent, as the list and the editor show it. */
 export const SubagentLookSchema = z.object({
   description: z.string(),
   color: z.optional(z.enum(AGENT_COLORS)),
@@ -57,17 +56,14 @@ export const SubagentLookSchema = z.object({
 
 export type SubagentLook = z.infer<typeof SubagentLookSchema>;
 
-/** What Visor reads from a definition's text, or what's wrong with it. */
 export type SubagentCheck = { look: SubagentLook } | { error: string };
 
-/** One of the folders Visor reads definitions from. */
 export type SubagentFolder = {
   scope: 'global' | 'project';
   folder: SubagentFolderKind;
   path: string;
 };
 
-/** One definition file, as Settings lists and edits it. */
 export type SubagentFile = Pick<SubagentFolder, 'scope' | 'folder'> & {
   name: string;
   path: string;

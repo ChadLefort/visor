@@ -43,7 +43,6 @@ const identity = process.env.VISOR_SIGN_IDENTITY;
 const platform = desktopPlatform();
 const layout = bundleLayout(platform);
 
-// Where the app keeps its server, CLIs, skills and manifest, inside the bundle.
 const appFiles = (app: string, ...path: string[]) => join(app, layout.app, ...path);
 
 const release = stageRelease();

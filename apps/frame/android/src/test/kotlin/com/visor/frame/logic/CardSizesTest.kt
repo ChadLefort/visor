@@ -11,7 +11,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CardSizesTest {
-  /** What the port shows at a size, in the words `FRAME_SIZE_CASES` uses. */
   private fun shows(rule: String, w: Int, h: Int): String = when (rule) {
     "climate" -> when (CardSizes.climate(w, h)) {
       CardSizes.Climate.NUMBER -> "small"
@@ -52,18 +51,13 @@ class CardSizesTest {
   @Test
   fun turnsAFingerOnTheDialIntoATarget() {
     val range = 50.0 to 90.0
-    // The dial runs from the lower left (135 degrees) clockwise to the lower right.
     assertEquals(0f, Dial.fraction(50.0, range))
     assertEquals(1f, Dial.fraction(95.0, range))
-    // Straight up is the middle of the arc.
     assertEquals(70.0, Dial.valueAt(100f, 0f, 100f, 100f, range, 1.0), 0.0)
-    // Lower left is the bottom of the range; right of centre is five sixths along.
     assertEquals(50.0, Dial.valueAt(0f, 200f, 100f, 100f, range, 1.0), 0.0)
     assertEquals(83.0, Dial.valueAt(200f, 100f, 100f, 100f, range, 1.0), 0.0)
-    // In the gap at the bottom, the nearer end holds.
     assertEquals(90.0, Dial.valueAt(110f, 200f, 100f, 100f, range, 1.0), 0.0)
     assertEquals(50.0, Dial.valueAt(90f, 200f, 100f, 100f, range, 1.0), 0.0)
-    // Celsius in half degrees, over the shared range.
     assertEquals(FrameCardRules.DIAL_CELSIUS, Dial.range("°C"))
     assertEquals(FrameCardRules.DIAL_FAHRENHEIT, Dial.range("°F"))
     assertEquals(21.0, Dial.valueAt(100f, 0f, 100f, 100f, 10.0 to 32.0, 0.5), 0.0)
@@ -84,7 +78,6 @@ class CardSizesTest {
     val plot = SensorText.plot(series, 100f, 40f)
     assertEquals(0f, plot.first().first, 0.001f)
     assertEquals(100f, plot.last().first, 0.001f)
-    // Higher readings sit higher up, with air above and below.
     assertTrue(plot.last().second < plot.first().second)
     assertTrue(plot.all { it.second in 0f..40f })
     assertEquals("blue", SensorText.color("°F"))
@@ -94,10 +87,9 @@ class CardSizesTest {
 
   @Test
   fun plansTheDialAsTheWebDoes() {
-    // The web's `cardPixels` on 80 px cells: the cells less 16 px of margin, kept at any scale.
     fun card(w: Int, h: Int, scale: Float = 1f) = (w * 80 - 16 + 16 - 16 * scale) to (h * 80 - 16 + 16 - 16 * scale)
     fun plan(w: Int, h: Int, scale: Float = 1f, footer: Boolean = true) = card(w, h, scale).let { (width, height) -> Dial.plan(width, height, scale, footer) }
-    // The same cases and numbers as the web's cards.test.ts.
+    // Mirrors web `cards.test.ts`.
     assertEquals(Dial.Plan(428f, Dial.Steps.GAP, true), plan(6, 9))
     val wide = plan(7, 6)
     assertEquals(Dial.Steps.SIDES, wide.steps)
@@ -111,7 +103,6 @@ class CardSizesTest {
     assertEquals(164.8f, large.diameter, 0.01f)
     assertTrue(large.footer)
     assertFalse(plan(5, 4, footer = false).footer)
-    // The target 0.28 of the diameter; the words within their limits.
     val big = Dial.text(400f, 1f)
     assertEquals(22f, big.action, 0.001f)
     assertEquals(18f, big.now, 0.001f)
@@ -127,13 +118,11 @@ class CardSizesTest {
     val points = listOf(0f to 50f, 10f to 50f, 20f to 10f, 30f to 12f, 40f to 40f)
     val segments = SensorText.monotone(points)
     assertEquals(points.size - 1, segments.size)
-    // Each segment's control points stay within its two points' range: the curve never swings past a reading.
     segments.forEachIndexed { i, (a, b) ->
       val low = minOf(points[i].second, points[i + 1].second)
       val high = maxOf(points[i].second, points[i + 1].second)
       for ((_, y) in listOf(a, b)) assertTrue("segment $i: $y", y in low - 0.001f..high + 0.001f)
     }
-    // A flat stretch stays flat.
     assertEquals(50f, segments[0].first.second, 0.001f)
     assertEquals(50f, segments[0].second.second, 0.001f)
   }

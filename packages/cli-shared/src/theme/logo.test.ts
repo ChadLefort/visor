@@ -36,7 +36,6 @@ it('draws two rows of pixels to a line of half blocks', () => {
   ]);
 });
 
-// The columns holding the accent, which is where the eye is looking.
 const eyeColumns = (pixels: (readonly number[] | null)[][]) => [
   ...new Set(
     pixels.flatMap((row) =>

@@ -11,20 +11,15 @@ import {
 
 import { Button, Input } from './controls';
 
-/** A unit's word, or its singular and plural when the value can be one. */
 type Unit = string | { one: string; other: string };
 
 type UnitNumberFieldProps = Omit<NumberFieldProps, 'children' | 'className'> & {
   label: string;
-  /** Keeps the label for screen readers only, for a field that a group's own label names. */
   labelHidden?: boolean;
-  /** Shown in the box after the value and read after it, like "5 minutes". */
   unit?: Unit;
   description?: ReactNode;
-  /** Shows − and + buttons beside the value. Arrow and Page keys step either way. */
   steppers?: boolean;
   placeholder?: string;
-  /** Classes added to the shared `field` class. */
   className?: string;
 };
 
@@ -32,7 +27,6 @@ const MIN_CHARS = 2;
 const MAX_CHARS = 12;
 const UNBOUNDED_CHARS = 6;
 
-// Wide enough for the longest value the field allows, as the field formats it, and no wider.
 const valueChars = (
   locale: string,
   placeholder: string | undefined,
@@ -73,7 +67,6 @@ const UnitWord: FC<UnitWordProps> = ({ id, unit, value }) => {
   );
 };
 
-// A press anywhere in the box that isn't on a stepper puts the caret in the value.
 const focusValue = (event: PointerEvent<HTMLElement>, input: HTMLInputElement | null) => {
   if (!(event.target instanceof Element) || event.target.closest('input, button')) return;
 
@@ -81,10 +74,6 @@ const focusValue = (event: PointerEvent<HTMLElement>, input: HTMLInputElement | 
   input?.focus();
 };
 
-/**
- * A number in a compact box sized to its range, with its unit inside on the right. Screen readers
- * hear the unit right after the value, then any description and error.
- */
 export const UnitNumberField: FC<UnitNumberFieldProps> = ({
   label,
   labelHidden = false,

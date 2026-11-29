@@ -10,7 +10,6 @@ type Place = { line: number; character: number };
 
 type Range = { start: Place; end: Place };
 
-/** A symbol in a file, as the server reports it to a client that says it takes the nesting. */
 export type DocumentSymbol = {
   name: string;
   kind: number;
@@ -135,10 +134,6 @@ export const fileSymbolRows = (
     return [row, ...fileSymbolRows(children, path, symbol, inside)];
   });
 
-/**
- * What a project search found, ready for a picker. Anything outside the folder goes here. The
- * picker still has to drop what's in the folder and not listed, like `node_modules`.
- */
 export const projectSymbolRows = (symbols: readonly ProjectSymbol[], folder: string) => {
   const rows = symbols.flatMap(({ name, kind, containerName, location }) => {
     const path = relativePath(folder, location.uri);
@@ -180,7 +175,6 @@ export const fileSymbols = async (view: EditorView, path: string) => {
   return found.ok ? fileSymbolRows(found.value ?? [], path) : found.error.message;
 };
 
-/** Searches the project's symbols. Throws what to tell the owner, for the picker to show. */
 export const projectSymbols = async (view: EditorView, folder: string, query: string) => {
   const plugin = LSPPlugin.get(view);
 

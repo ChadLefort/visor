@@ -9,7 +9,6 @@ import {
   type PopupRequest,
 } from '../popup-protocol';
 
-// Everything the popup reads, under one root; a pairing's own reads sit under its id.
 const ROOT = 'extension';
 
 export const PAIRING_QUERY = [ROOT, 'pairing'] as const;

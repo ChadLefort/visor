@@ -9,7 +9,6 @@ test('a phone shows a ticket without the sidebar or sideways scrolling', async (
     page.getByRole('heading', { level: 2, name: /^Update the footer year/ }),
   ).toBeVisible();
 
-  // The navigation sidebar folds away behind the menu rather than squeezing the ticket.
   const sidebar = page.locator('aside', { hasText: 'Needs you' });
 
   await expect(sidebar).toBeAttached();

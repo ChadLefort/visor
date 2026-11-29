@@ -9,7 +9,6 @@ type TabMenuActions = {
   onReveal: (path: string) => void;
 };
 
-/** What right-clicking a tab offers, for that tab, whichever one is showing. */
 export const tabMenu = (
   paths: string[],
   path: string,

@@ -18,7 +18,6 @@ type Runtime = z.infer<typeof RuntimeSchema>;
 
 export const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
-/** The Bun running this build, as the app records it in `build.json` to check at launch. */
 export const describeRuntime = (bytes: Uint8Array): Runtime => ({
   version: Bun.version,
   revision: Bun.revision,
@@ -26,11 +25,9 @@ export const describeRuntime = (bytes: Uint8Array): Runtime => ({
   binaryBytes: bytes.length,
 });
 
-/** The `build.json` in `directory`: Electrobun's build metadata and the runtime Visor records in it. */
 export const readBuild = async (directory: string) =>
   BuildSchema.parse(await Bun.file(join(directory, 'build.json')).json());
 
-/** Records `runtime` in the `build.json` in `directory`, keeping whatever else it holds. */
 export const recordRuntime = async (directory: string, runtime: Runtime) => {
   const file = Bun.file(join(directory, 'build.json'));
   const metadata = (await file.exists()) ? await readBuild(directory) : {};
@@ -63,7 +60,6 @@ export const verifyRuntimeBytes = (bytes: Uint8Array, runtime: Runtime) => {
     throw new Error('Bun executable differs from the one Visor was built with.');
 };
 
-/** Checks the Bun running the app is the one its build recorded, in `build.json` beside `resources`. */
 export const verifyBundledRuntime = async (resources: string) => {
   const runtime = await recordedRuntime(resolve(resources, '..'));
 

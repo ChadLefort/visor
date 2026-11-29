@@ -19,14 +19,12 @@ import { regionChange, reviewOf } from './field';
 const shownChanges = ({ state }: NonNullable<FileSession['view']>) =>
   reviewOf(state).regions.map((region) => regionChange(state.doc, region));
 
-/** Moves to the next or previous difference, going round the file. */
 export const walkReview = (session: FileSession, direction: 'next' | 'previous') => {
   const { view } = session;
 
   if (view) walkChanges(session, view, shownChanges(view), direction);
 };
 
-// The difference the cursor's on, or nothing having said so.
 const regionHere = (session: FileSession) => {
   const { view } = session;
 
@@ -78,7 +76,6 @@ const rejecting = (session: FileSession, label: typeof LABELS.review): Command[]
   },
 ];
 
-/** What can be done about the differences showing, from Space, `]r` or the palette. */
 export const reviewCommands = (
   session: FileSession,
   { review, gone }: Pick<FileEditorStatus, 'review' | 'gone'>,

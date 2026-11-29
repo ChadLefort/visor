@@ -28,7 +28,6 @@ import { isInserting } from '../vim/setup';
 import { cursorAt, type Ghost, ghostField, ghostFor, nextWord, showGhost } from './ghost';
 import { noteCopilotStatus } from './status';
 
-// Long enough that a run of keys asks once, short enough to show while the owner's thinking.
 const ASK_DELAY_MS = 150;
 
 // An automatic ask, as opposed to one the owner made.
@@ -36,8 +35,6 @@ const AUTOMATIC = 2;
 
 type FileArg = { client: LSPClient; uri: string; path: string };
 
-// What it knows the file as. Copilot suggests for any file, so one no language server knows goes by
-// its syntax's name, or its extension.
 const languageIdOf = (view: EditorView, path: string) =>
   lspLanguage(path) ??
   view.state.facet(language)?.name.toLowerCase() ??
@@ -53,7 +50,6 @@ const takenOf = ({ command }: CopilotSuggestion) => {
   return taken.success ? taken.data : undefined;
 };
 
-// Only while typing: in Vim, that's insert mode.
 const typing = (view: EditorView) => !getCM(view) || isInserting();
 
 /**
@@ -93,7 +89,6 @@ class CopilotFile {
     if (typed && !update.state.field(ghostField, false)) this.askLater.maybeExecute();
   }
 
-  /** For the workspace, once the server has these edits. */
   clear() {
     this.unsyncedChanges = ChangeSet.empty(this.view.state.doc.length);
   }
@@ -173,7 +168,6 @@ class CopilotFile {
     if (taken) client.notification('textDocument/didShowCompletion', { item: { command: taken } });
   }
 
-  /** Tells Copilot what was taken: all of it, or this much from the suggestion's start. */
   report(ghost: Ghost, length?: number) {
     const taken = takenOf(ghost.item);
 
@@ -240,7 +234,6 @@ const ghostKeys = Prec.highest(
         return true;
       }
 
-      // A selection, or more than one cursor, keeps Tab for indenting.
       if (!cursorAt(view.state.selection, ghost.at)) return false;
 
       let part: string | undefined;
@@ -275,10 +268,6 @@ export const copilotExtension = (client: LSPClient, folder: string, path: string
   EditorView.theme({ '.cm-copilot-ghost': { color: 'var(--dim)', whiteSpace: 'pre' } }),
 ];
 
-/**
- * Copilot for this folder, started if it isn't running. It stops a minute after `release`, as a
- * language server does, and `onStopped` hears if the backend ends it or it isn't installed.
- */
 export const holdCopilot = (folder: string, onStopped: () => void) =>
   holdLspClient(folder, onStopped, 'copilot', {
     workspace: fileWorkspaceOf((view) => view.plugin(copilotFile)),

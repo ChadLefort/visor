@@ -63,8 +63,6 @@ struct CheckMark: View {
   }
 }
 
-/// Someone's photo, which the server fetches from Jira or GitHub through the signed-in session, or
-/// their initials while it loads or when there's none.
 struct PersonPhoto: View {
   @Environment(AppModel.self) private var app
   let name: String

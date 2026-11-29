@@ -21,10 +21,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * The cover's, lock's and fan's screens against the fake Visor, as the web frame's
- * `home/devices.browser.ts` has them: a card's arrow opens each, and each sends what it shows.
- */
 @RunWith(AndroidJUnit4::class)
 class DevicesTest {
   private val cards = listOf("cover.living_blinds", "cover.study_desk", "cover.garage", "lock.front_door", "fan.bedroom", "switch.fan")
@@ -32,7 +28,6 @@ class DevicesTest {
   @Before
   fun pair() {
     Fake.reset()
-    // Each 5 by 2, three to a row under the header.
     val list = JSONArray()
     cards.forEachIndexed { index, entity ->
       list.put(JSONObject().put("id", entity).put("kind", "entity").put("entity", entity).put("x", index % 3 * 5).put("y", 1 + index / 3 * 2).put("w", 5).put("h", 2))
@@ -46,7 +41,6 @@ class DevicesTest {
     waitFor("the cards") { text("Bedroom fan") != null }
   }
 
-  /** The screen as it is, drawn from its views, beside the contact sheets that tools/device-test.sh pulls. */
   private fun shoot(name: String) {
     val context = InstrumentationRegistry.getInstrumentation().targetContext
     val file = File(context.getExternalFilesDir(null), "screen-$name.png")
@@ -60,9 +54,7 @@ class DevicesTest {
     Device.shell("cp ${file.absolutePath} /sdcard/Download/visor-contact-sheets/")
   }
 
-  /** Waits for `condition` on the calls sent, saying which were sent if they never are. */
   private fun waitForCalls(what: String, condition: (List<JSONObject>) -> Boolean) {
-    // Off the main thread, which can't reach the fake Visor.
     runCatching { Device.waitOff(what) { condition(homeCalls()) } }.onFailure { throw AssertionError("${it.message}; sent: ${homeCalls()}") }
   }
 
@@ -72,8 +64,6 @@ class DevicesTest {
 
   @Test
   fun onlyTheDevicesThatDoMoreThanTheirCardOpenAScreen() {
-    // A screen for the blinds, the lock and the fan; a sheet for the garage door, which asks first,
-    // and the switch, as Entities.hasSheet has them. Only the desk does nothing more than its card.
     for (name in listOf("Living room blinds", "Front door", "Bedroom fan", "Garage door", "Ceiling fan")) {
       waitFor("$name's arrow") { described("$name settings") != null }
     }

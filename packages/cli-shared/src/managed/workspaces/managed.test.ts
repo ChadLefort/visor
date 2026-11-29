@@ -19,7 +19,6 @@ let configHome: string | undefined;
 
 const git = (cwd: string, ...args: string[]) => execa('git', args, { cwd });
 
-// A real HTTP server on $PORT, or one that exits at once.
 const server = (
   service: string,
   code = 'require("http").createServer((_, r) => r.end("ok")).listen(+process.env.PORT, "127.0.0.1")',
@@ -45,7 +44,6 @@ const provider = (launch = server): ManagedProvider => ({
   launches: (_workspace, endpoints) => endpoints.map(({ service }) => launch(service)),
 });
 
-// This test process as a live reservation owner.
 const self = async () => ({
   pid: process.pid,
   started: (await execa('ps', ['-o', 'lstart=', '-p', String(process.pid)])).stdout.trim(),

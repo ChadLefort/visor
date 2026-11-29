@@ -213,7 +213,6 @@ test('an unavailable conversation rejects before taking a screenshot', async () 
   expect(f.state.screenshotCount).toBe(0);
 });
 
-// The binding and what it stored are gone once the worker has heard the change.
 const cleared = (f: Awaited<ReturnType<typeof connected>>) =>
   eventually(
     async () =>

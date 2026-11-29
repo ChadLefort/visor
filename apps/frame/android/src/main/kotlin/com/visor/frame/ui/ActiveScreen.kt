@@ -24,15 +24,12 @@ import com.visor.frame.logic.ShowTimer
 import com.visor.frame.logic.ShowTimes
 import com.visor.frame.logic.WeatherText
 
-/** What the active frame shows: a tab by its id (null keeps the one on screen), or a detail screen for one entity. */
 data class Screen(val tab: String? = null, val detail: Detail? = null)
 
-/** The detail screens there are: Home's, then Today's, Weather's and a server's. */
 enum class DetailKind {
   LIGHT,
   CLIMATE,
   VACUUM,
-  /** A vacuum's upkeep and history, from its screen; its id is the vacuum's. */
   UPKEEP,
   CAMERA,
   COVER,
@@ -45,22 +42,16 @@ enum class DetailKind {
   TODO,
   WEATHER,
   SERVER,
-  /** A smaller kind's sheet over the tab, like a switch's or an alarm's. */
   SHEET,
 }
 
 data class Detail(val kind: DetailKind, val id: String, val steps: List<Int>? = null)
 
-/** A screen's view, drawn from the store when it shows and when its sections change while it shows. */
 interface TabView {
   val view: View
   fun render(now: Long)
 }
 
-/**
- * The card for one layout card, by its kind; over the idle photos, the idle look. `cell` is how
- * wide its grid's cells are at scale 1, narrower under a tab's area chips.
- */
 fun makeCard(deps: CardDeps, card: LayoutCard, idle: Boolean, cell: Int = FrameLayoutContract.CELL): CardView = kindOf(deps, card, idle, cell).also {
   // An entity card takes the owner's title and icon itself, as it makes its look.
   if (card.kind != "entity") it.retitle(card.title, card.icon)
@@ -84,13 +75,6 @@ private fun kindOf(deps: CardDeps, card: LayoutCard, idle: Boolean, cell: Int): 
 /** The "All" chip's icon, drawn once the shared list has it. */
 private const val ALL_ICON = "layout-grid"
 
-/**
- * One tab: its pages of cards, each a grid under the header, side by side in a strip that slides a
- * page at a time (translation only, laid out once), with dots under the header for the pages when
- * there's more than one. With area chips on, picking a room gathers that room's entity cards from
- * every page, packed from the top left ([Packing]), as many pages as they need; "All" shows the
- * designed pages.
- */
 class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
   private val ui = deps.ui
   override val view: FrameLayout = ui.layer()
@@ -101,18 +85,14 @@ class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
   private val cards = mutableListOf<CardView>()
   private var area: String? = null
   private var pages: List<List<LayoutCard>> = emptyList()
-  // Whether the cards were made under the area chips, on their narrower cells.
   private var underChips = false
-  /** Whether its cards were made since the store last drew them. */
   var unbound = true
     private set
-  // What the chips and the dots were last made from, to make them again only when it changes.
   private var chipsFrom: Any? = null
   private var dotsFrom: Any? = null
   var layout: TabLayout = layout
     private set
 
-  /** The page on screen. */
   var page = 0
     private set
 
@@ -126,13 +106,10 @@ class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
     })
     column.addView(strip, ui.linear(ui.match(), 0, 1f))
     view.addView(column, ui.frame(ui.match(), ui.match()))
-    // Under the header, centred, in the grid's top gap or the gap under the chips: they take no room
-    // from the cards.
     view.addView(dots, ui.frame(ui.match(), ui.px(6), Gravity.TOP))
     build()
   }
 
-  /** Takes the tab's new layout; its cards are made again only when they changed. */
   fun update(next: TabLayout) {
     if (next == layout) return
     val rebuild = next.pages != layout.pages || next.center != layout.center
@@ -140,23 +117,18 @@ class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
     if (rebuild) build()
   }
 
-  /** The pages this tab shows now: the designed ones, or the picked room's cards packed. */
   private fun pagesNow(): List<List<LayoutCard>> {
     val room = area ?: return layout.pages
-    // The room's entity and camera cards from every page, in reading order, packed as Visor packs
-    // them; weather, lists and the clock wait for "All".
     val inRoom = Packing.readingOrder(layout.pages).filter { card -> areaOf(card) == room }
     return Packing.pack(inRoom)
   }
 
-  /** A card's room: its entity's, or its camera's from the `cameras` section; none for the rest. */
   private fun areaOf(card: LayoutCard): String? = when (card.kind) {
     "entity" -> deps.store.home?.entities?.firstOrNull { it.id == card.entity }?.area
     "camera" -> card.entity?.let { deps.store.cameras[it]?.area }
     else -> null
   }
 
-  /** The rooms of the tab's cards Home Assistant knows, which show as chips when the tab has them. */
   private fun chipAreas(): List<Area> {
     if (!layout.areaChips) return emptyList()
     val rooms = layout.cards.mapNotNull(::areaOf).toSet()
@@ -184,10 +156,6 @@ class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
     renderDots()
   }
 
-  /**
-   * Moves to `next` page, sliding there unless `animate` is off; answers false when there's no
-   * such page, for the screen to go to the next or the previous tab.
-   */
   fun go(next: Int, animate: Boolean = true): Boolean {
     if (next !in pages.indices) return false
     page = next
@@ -218,32 +186,27 @@ class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
     unbound = false
   }
 
-  /** Draws the tab only when its cards are new: under a card opening over it, it's drawn already. */
   fun renderIfNew(now: Long) {
     if (unbound) render(now)
   }
 
-  /** Whether the tab is on screen, which a camera card streams only while. */
   fun shown(visible: Boolean) = cards.forEach { it.shown(visible) }
 
   private fun renderChips() {
     val areas = chipAreas()
     val on = areas.isNotEmpty()
-    // The cards are made again on the cells they now sit on, keeping the page.
     if (on != underChips) {
       val keep = page
       build()
       go(keep.coerceAtMost(pages.lastIndex), animate = false)
     }
     chips.shown(on)
-    // Centred in the 16 px between the chips and the cards, the chips' 8 px below them and the cards' own.
     (dots.layoutParams as FrameLayout.LayoutParams).topMargin = (if (on) ui.touch(48f) else 0) + (ui.px(16) - ui.px(6)) / 2
     if (!on) {
       if (area != null) filter(null)
       return
     }
     if (area != null && areas.none { it.id == area }) filter(null)
-    // The chips' icons take the theme's colors as they're made.
     val from = listOf(areas, area, ui.tokens)
     if (from == chipsFrom) return
     chipsFrom = from
@@ -252,7 +215,6 @@ class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
       val chosen = id == area
       val chip = ui.text(16f, if (chosen) "accent" else "muted", 500).apply {
         text = name
-        // The area's icon before its name, at the text's size and in its color: accent when picked.
         icon?.takeIf { it in FrameIcons.SHAPES }?.let { name ->
           setCompoundDrawablesWithIntrinsicBounds(IconView.drawable(name, textSize, ui.tokens[if (chosen) "accent" else "muted"]), null, null, null)
           compoundDrawablePadding = ui.px(8)
@@ -281,10 +243,6 @@ class TabScreen(private val deps: CardDeps, layout: TabLayout) : TabView {
   }
 }
 
-/**
- * The dashboard's body: a sideways swipe across it, more across than down, turns the page. A child
- * that asks for the finger first (a slider, the dial) keeps it.
- */
 class SwipeFrame(private val ui: Ui, private val onSwipe: (Int) -> Unit) : FrameLayout(ui.context) {
   private val slop = android.view.ViewConfiguration.get(ui.context).scaledTouchSlop
   private var startX = 0f
@@ -321,15 +279,10 @@ class SwipeFrame(private val ui: Ui, private val onSwipe: (Int) -> Unit) : Frame
   }
 
   private companion object {
-    /** How far across a finger goes for a swipe. */
     const val SWIPE = 64f
   }
 }
 
-/**
- * A tab's pages side by side, each the strip's width, laid out once; showing a page slides the
- * whole strip there by its translation, so nothing lays out again during the slide.
- */
 class PageStrip(context: android.content.Context) : ViewGroup(context) {
   private var shown = 0
 
@@ -361,12 +314,6 @@ class PageStrip(context: android.content.Context) : ViewGroup(context) {
   }
 }
 
-/**
- * The frame once touched: the header in the grid's first row, with the time, the owner's tabs, the
- * quick controls and the way back to the photos, then the tab on screen, or a detail screen in
- * place of both. The quick controls' sheet lies over the tab; the notice and the confirm dialog sit
- * over all of it.
- */
 class ActiveScreen(
   private val ui: Ui,
   private val store: Store,
@@ -386,8 +333,6 @@ class ActiveScreen(
   private val stale = ui.text(16f, "muted")
   private var tabsShown: Any? = null
   private var segments = Segments(ui, emptyList(), false) {}
-  // A sideways swipe over the cards turns the page, then the tab; a slider or the dial holding the
-  // finger keeps it.
   private val body = SwipeFrame(ui) { swipe(it) }
   private val notice = ui.text(18f, "text", lines = 2)
   private val confirm = ConfirmDialog(ui, actions)
@@ -411,29 +356,23 @@ class ActiveScreen(
   private val sheet = EntitySheet(ui, store, formats, actions) { show(Screen(screen.tab)) }
   val quick = QuickSheet(ui, store, formats, actions, quickHost)
   private val quickButton = ui.iconButton("settings", "Quick controls")
-  // The screens shown so far, by name, for the log to tell a first show from another.
   private val seen = HashSet<String>()
-  // Whether the screen's cameras may stream, as last asked, and whether placing them waits.
   private var camerasOn = false
   private var camerasDue = false
   private val camerasTurn = Runnable { placeCameras() }
-  // The tab on screen when the last show ended, with no detail over it, to fade from.
   private var tabOnScreen: TabScreen? = null
-  // The detail screens' views, and the one in the tab's place when the last show ended.
   private val detailViews = mutableListOf<View>()
   private var detailOnScreen: View? = null
 
   var screen = Screen()
     private set
 
-  /** Hears each screen the dashboard shows, so Visor can be told; set before the first is shown. */
   var onShown: () -> Unit = {}
 
   init {
     ui.bind(view) { view.setBackgroundColor(it["bg"]) }
     view.isClickable = true
     buildHeader()
-    // Row 0 of the grid: 80 px, as every tab's first row.
     column.addView(header, ui.linear(ui.match(), ui.px(800 / Grid.ROWS)))
     column.addView(body, ui.linear(ui.match(), 0, 1f))
     for (detail in listOf(light, climate, vacuum, upkeep, camera, cover, lock, fan, sensor, media) + today.screens) {
@@ -441,7 +380,6 @@ class ActiveScreen(
       body.addView(detail.view, ui.frame(ui.match(), ui.match()))
     }
     view.addView(column, ui.frame(ui.match(), ui.match()))
-    // Over the header and the tab, under the notice and the confirm dialog.
     view.addView(today.modal.view, ui.frame(ui.match(), ui.match()))
     view.addView(sheet.view, ui.frame(ui.match(), ui.match()))
     view.addView(quick.view, ui.frame(ui.match(), ui.match()))
@@ -472,7 +410,6 @@ class ActiveScreen(
     header.addView(segments.view, segmentsPlace())
     stale.gravity = Gravity.END
     header.addView(stale, ui.linear(0, ui.wrap(), 1f))
-    // Lit while its sheet is open, as a chosen tab is.
     ui.bind(quickButton) { paintQuick(it) }
     quick.onClose = { paintQuick(ui.tokens) }
     quickButton.setOnClickListener {
@@ -497,13 +434,8 @@ class ActiveScreen(
 
   private fun segmentsPlace() = ui.linear(ui.wrap(), ui.wrap()).apply { leftMargin = ui.px(24) }
 
-  /** The owner's tabs, in order: their ids. */
   fun tabs(): List<String> = store.screens.map { it.id }
 
-  /**
-   * Follows a new layout: the tabs in the header, each tab's cards (made again only where they
-   * changed), and the tab on screen, which goes to the first if it's gone.
-   */
   fun relayout(now: Long) {
     val layouts = store.screens
     val next = layouts.map { it.id to it.title }
@@ -512,7 +444,6 @@ class ActiveScreen(
       tabsShown = next to icons
       val index = header.indexOfChild(segments.view)
       header.removeView(segments.view)
-      // A tab closes the quick controls over it.
       segments = Segments(ui, next, false, icons) {
         quick.close()
         showTab(it)
@@ -540,27 +471,19 @@ class ActiveScreen(
     }
   }
 
-  /**
-   * Makes and draws the first tab not ready yet (never made, or made again by a new layout), for
-   * the photos' idle time; answers whether another is left. One a turn keeps each step short.
-   */
+  /** Builds and binds one unready tab per call for idle-time prewarming; returns whether more remain. */
   fun buildAhead(now: Long): Boolean {
     val next = store.screens.firstOrNull { screens[it.id]?.unbound != false } ?: return false
     screenFor(next.id)?.render(now)
     return store.screens.any { screens[it.id]?.unbound != false }
   }
 
-  /** A tab at its first page, or another, as a tap on the tab or the way back from the photos opens it. */
   fun showTab(id: String, page: Int = 0, times: ShowTimes? = timer.begin()) {
     show(Screen(id), times = times)
     screens[id]?.let { tab -> tab.go(if (page < 0) tab.pageCount - 1 else page, animate = false) }
     onShown()
   }
 
-  /**
-   * A swipe: the next page (1) or the previous (-1); past the tab's last page, the next tab's
-   * first, and before its first, the previous tab's last.
-   */
   fun swipe(direction: Int) {
     if (screen.detail != null) return
     val id = screen.tab ?: return
@@ -574,7 +497,6 @@ class ActiveScreen(
     showTab(next, if (direction > 0) 0 else -1)
   }
 
-  /** Shows a tab or a detail; `times` follows a tapped show to the log. */
   fun show(next: Screen, now: Long = System.currentTimeMillis(), times: ShowTimes? = timer.begin()) {
     val tab = next.tab ?: screen.tab ?: store.screens.first().id
     screen = next.copy(tab = tab)
@@ -582,8 +504,6 @@ class ActiveScreen(
       it.name = next.detail?.kind?.name?.lowercase() ?: tab
       it.first = seen.add(it.name)
     }
-    // An event's, a to-do's or a smaller kind's card lies over the tab, which stays in view; the
-    // rest replace it.
     val full = next.detail != null && !overTab(next.detail.kind)
     header.shown(!full)
     segments.choose(tab)
@@ -629,7 +549,6 @@ class ActiveScreen(
     tabOnScreen = shownTab
     fadeDetail(if (full) detailViews.firstOrNull { it.visibility == View.VISIBLE } else null, shownTab, fades)
     times?.built()
-    // A card opening over the tab draws alone; the tab drew as it showed and with each update.
     val card = cardOver(next.detail?.kind)
     if (card != null) {
       shownTab?.renderIfNew(now)
@@ -642,17 +561,12 @@ class ActiveScreen(
     onShown()
   }
 
-  /** Ends a fade on a screen at once: fully drawn and in place. */
   private fun settle(screen: View) {
     screen.animate().cancel()
     screen.alpha = 1f
     screen.translationY = 0f
   }
 
-  /**
-   * The screen just shown fades in on a layer, a detail rising as it comes; the one before is
-   * already hidden. It takes taps from the start.
-   */
   private fun fadeIn(screen: View, ms: Long, rise: Boolean = false) {
     if (ms == 0L) return
     if (Fades.DETAIL_FADE) android.util.Log.d(com.visor.frame.MainActivity.TAG, "Fade in ${screen.javaClass.simpleName}")
@@ -661,7 +575,6 @@ class ActiveScreen(
     screen.animate().alpha(1f).translationY(0f).setDuration(ms).onLayer(screen).start()
   }
 
-  /** With [Fades.DETAIL_FADE] on: a detail opening fades in rising, and the tab it closes to fades back in. */
   private fun fadeDetail(detail: View?, tab: TabScreen?, fades: Boolean) {
     if (!Fades.DETAIL_FADE) return
     val before = detailOnScreen
@@ -670,7 +583,6 @@ class ActiveScreen(
     if (detail != null) fadeIn(detail, Fades.DETAIL_MS, rise = true) else if (tab != null) fadeIn(tab.view, Fades.DETAIL_MS)
   }
 
-  /** Whether the dashboard itself is on screen; a camera on its tab streams only then. */
   fun visible(shown: Boolean) {
     camerasOn = shown
     camerasSoon()
@@ -694,7 +606,6 @@ class ActiveScreen(
     camera.visible(camerasOn && screen.detail?.kind == DetailKind.CAMERA)
   }
 
-  /** The tab or detail on screen now. */
   fun current(): TabView? = when {
     screen.detail?.kind == DetailKind.LIGHT -> light
     screen.detail?.kind == DetailKind.CLIMATE -> climate
@@ -711,22 +622,18 @@ class ActiveScreen(
     else -> screen.tab?.let { screens[it] }
   }
 
-  /** The card a detail of this kind opens over the tab, or null for one that replaces it. */
   private fun cardOver(kind: DetailKind?): TabView? = when {
     kind == DetailKind.SHEET -> sheet
     TodayScreens.isModal(kind) -> today.modal
     else -> null
   }
 
-  /** The tab on screen, whatever it shows. */
   fun currentTab(): TabScreen? = screen.tab?.let { screens[it] }?.takeIf { !fullDetail() }
 
   private fun fullDetail() = screen.detail != null && !overTab(screen.detail?.kind)
 
-  /** Whether a detail is a card over the tab: an event's, a to-do's or a smaller kind's. */
   private fun overTab(kind: DetailKind?) = kind == DetailKind.SHEET || TodayScreens.isModal(kind)
 
-  /** The tab with a card over it: drawn together, the card last. */
   private fun withCard(tab: TabView?, card: TabView): TabView = object : TabView {
     override val view: View get() = card.view
 
@@ -758,10 +665,6 @@ class ActiveScreen(
   fun details(): List<TabView> = listOf(light, climate)
 }
 
-/**
- * Asks before a lock, a garage door or an alarm changes: a dialog on a darker tint, no blur, with
- * Cancel first. It only ever opens over the dashboard; one raised while the photos show is dropped.
- */
 class ConfirmDialog(private val ui: Ui, private val actions: Actions) {
   val view: FrameLayout = ui.layer()
   private val title = ui.text(22f, "text", 600, lines = 0)
@@ -802,7 +705,6 @@ class ConfirmDialog(private val ui: Ui, private val actions: Actions) {
     view.shown(question != null)
     if (question == null) return
     if (opening) {
-      // The dialog rises 12 px as it fades in, in 0.18 s; at once with reduced motion.
       dialog.alpha = 0f
       dialog.translationY = ui.pxf(Fades.RISE)
       dialog.animate().alpha(1f).translationY(0f).setDuration(Fades.DETAIL_MS).onLayer(dialog).start()

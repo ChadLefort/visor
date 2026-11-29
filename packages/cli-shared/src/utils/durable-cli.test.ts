@@ -27,7 +27,6 @@ beforeEach(async () => {
   backend = join(app, 'Resources', 'app', 'server', 'backend-cli.js');
   await mkdir(dirname(executable), { recursive: true });
   await mkdir(dirname(backend), { recursive: true });
-  // A stand-in for the bundled Bun that records its arguments and environment.
   await writeFile(
     executable,
     `#!/bin/sh\nprintf '%s\\n' "$@" > '${output}.args'\n/usr/bin/env > '${output}.env'\nexit 17\n`,

@@ -11,7 +11,6 @@ import type { FilePick } from './replace-plan';
 
 type Problem = { path: string; reason: keyof typeof SKIPPED | 'failed'; detail?: string };
 
-// What can be said of a file that wasn't touched, for one file and for several.
 const SKIPPED = {
   unsaved: ['has unsaved edits', 'have unsaved edits'],
   changed: ['changed on disk', 'changed on disk'],
@@ -19,7 +18,6 @@ const SKIPPED = {
   unavailable: ['is binary or over 2 MB', 'are binary or over 2 MB'],
 } as const;
 
-/** How Visor reaches files and whatever shows them. */
 export type ReplaceAccess = {
   read: (path: string) => Promise<CodeFile>;
   isDirty: (path: string) => boolean;
@@ -27,14 +25,12 @@ export type ReplaceAccess = {
   saved: (file: Extract<CodeFile, { text: string }>) => void;
 };
 
-/** A file's change, ready to send: the text it starts from and what that becomes. */
 type Prepared = { change: CodeReplaceFile; before: string; after: string };
 
 export type ReplaceOutcome = {
   replaced: number;
   files: number;
   problems: Problem[];
-  /** The way back for what changed, from the revisions it left. */
   undo: Prepared[];
 };
 
@@ -49,10 +45,6 @@ const lineStarts = (text: string) => {
 // FFF shows the first 512 bytes of a line, up to the end of a character.
 const wasCutShort = (shown: string) => new TextEncoder().encode(shown).length >= 508;
 
-/**
- * The edits, if each match's line is still what the preview showed, so what's written is what was
- * looked at. Line endings stay out of it: only the matched text changes, so a CRLF file stays one.
- */
 const editsFor = (text: string, { matches }: FilePick) => {
   const starts = lineStarts(text);
   const edits: CodeEdit[] = [];
@@ -113,7 +105,6 @@ const reverse = (prepared: Prepared, revision: string): Prepared => ({
   after: prepared.before,
 });
 
-// Reading took a moment, so a file edited meanwhile drops out here, as late as can be.
 const writeAll = async (
   prepared: readonly Prepared[],
   access: ReplaceAccess,
@@ -161,7 +152,6 @@ const isProblem = (item: Prepared | Problem): item is Problem => 'reason' in ite
 
 const isPrepared = (item: Prepared | Problem): item is Prepared => 'change' in item;
 
-/** Reads each file, checks it against the preview and writes it. Each file goes or fails alone. */
 export const applyReplace = async (picks: readonly FilePick[], access: ReplaceAccess) => {
   const { isDirty } = access;
   const unsaved = picks.filter(({ path }) => isDirty(path));
@@ -174,7 +164,6 @@ export const applyReplace = async (picks: readonly FilePick[], access: ReplaceAc
   ]);
 };
 
-/** Puts back the text from before, for files still as the replace left them. */
 export const undoReplace = (undo: readonly Prepared[], access: ReplaceAccess) =>
   writeAll(undo, access);
 
@@ -192,7 +181,6 @@ const skippedText = (problems: readonly Problem[]) =>
 
 const filesText = (files: number) => (files === 1 ? '1 file' : `${files} files`);
 
-/** What happened, plainly, naming every file that didn't change. */
 export const outcomeText = (verb: 'Replaced' | 'Undid', outcome: ReplaceOutcome) => {
   const { replaced, files, problems } = outcome;
 

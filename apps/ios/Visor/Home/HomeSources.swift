@@ -2,7 +2,6 @@ import Foundation
 import Observation
 import VisorKit
 
-/// Reads beside the dashboard, only for cards on it, plus just-saved cards shown until the dashboard brings them back.
 @Observable
 final class HomeSources {
   private(set) var weather: HomeWeather?

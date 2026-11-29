@@ -16,7 +16,6 @@ const wrapper = resolve(import.meta.dirname, 'visor-wrapper.sh');
 
 const roots: string[] = [];
 
-// A fake visor that leaves $NEXT_TARGET in the wrapper's cd file and exits with $EXIT_CODE.
 const setup = () => {
   const root = mkdtempSync(join(tmpdir(), 'visor-wrapper-'));
   const temp = join(root, 'tmp');

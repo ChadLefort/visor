@@ -25,7 +25,6 @@ const RUNNING = {
   container: { project: 'pi-box' },
 };
 
-// Fixture managed runner: answers each command from `answers` and records the calls, so no Docker runs.
 const fixture = (answers: Record<string, unknown>) => {
   const calls: [string, object][] = [];
 

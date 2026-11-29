@@ -10,14 +10,12 @@ import { basename, dirname, join, resolve } from 'node:path';
 const SOURCE = resolve(import.meta.dir, '../custom_components/visor');
 const PYCACHE = '__pycache__';
 
-/** Where the config folder is: a local path, or a `host:path` reached over SSH. */
 export type Destination =
   { kind: 'local'; path: string } | { kind: 'remote'; host: string; path: string };
 
 const USAGE =
   'Give the Home Assistant config folder, the one holding configuration.yaml: a path, or host:path.';
 
-// `host:path` as scp writes it; a path with a slash or a dot before any colon stays local.
 const REMOTE = /^([^\s/:]+):(.+)$/;
 
 export const parseDestination = (argument: string | undefined): Destination => {
@@ -39,7 +37,6 @@ const exists = (path: string) =>
     () => false,
   );
 
-/** Replaces `custom_components/visor` in a config folder on this machine. */
 export const copyLocal = async (config: string, source = SOURCE) => {
   if (!(await exists(join(config, 'configuration.yaml'))))
     throw new Error(`${config} has no configuration.yaml. ${USAGE}`);
@@ -64,11 +61,6 @@ export const copyLocal = async (config: string, source = SOURCE) => {
 
 const quote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
 
-/**
- * The two ends of replacing the integration on another machine: this side packs the folder, and
- * the other checks it's a config folder, clears the old copy's files (leaving `__pycache__`, which
- * Home Assistant may own as root) and unpacks the new ones.
- */
 export const remoteCommands = ({ host, path }: { host: string; path: string }, source = SOURCE) => {
   const base = path.replace(/\/+$/, '');
   const folder = `${base}/custom_components`;

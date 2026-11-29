@@ -19,7 +19,6 @@ test('fields work with password managers unless they say they are search or code
   }
 });
 
-// A radio doesn't tell an indicator inside it that it's picked, so Segment says so itself.
 test('a segmented choice draws its sliding highlight in the picked segment alone', () => {
   const markup = renderToStaticMarkup(
     <RadioGroup aria-label="View" value="b">

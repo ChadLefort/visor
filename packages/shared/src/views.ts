@@ -4,13 +4,11 @@ type PlaceDefinition = {
   id: string;
   /** The top bar's and the Go menu's name for it. */
   title: string;
-  /** The rail's name for it, where that differs. */
   railLabel?: string;
   /** What it holds, as Settings, Sidebar describes it. */
   note: string;
   /** Always on: Settings, Sidebar can move it but not turn it off. */
   locked?: boolean;
-  /** Only offered where the GitHub CLI or a Jira token is there to read it. */
   needs?: 'gh' | 'jira';
   /** Only the iPhone app has it, so the web leaves it out. */
   phone?: true;
@@ -18,7 +16,6 @@ type PlaceDefinition = {
 
 type ViewDefinition = PlaceDefinition & {
   path: `/${string}`;
-  /** Its Go menu item in the Mac app, and that item's default keys. */
   action: `mac.go-${string}`;
   keys: readonly string[];
   /** A page of its own, shown where the conversation would be. */
@@ -157,7 +154,6 @@ export type View = Omit<ViewDefinition, 'id' | 'path' | 'action'> & {
   action: GoAction;
 };
 
-/** Every workspace view. The rail, palette, Mac menu, its keys and Settings, Sidebar read this. */
 export const VIEWS: readonly View[] = VIEW_LIST.filter(
   (entry): entry is ViewEntry => !('phone' in entry),
 );
@@ -169,7 +165,6 @@ export type RailEntry = ViewId | typeof DIVIDER;
 export const ViewIdSchema = z.enum(VIEWS.map(({ id }) => id));
 export const RailEntrySchema = z.enum([...VIEWS.map(({ id }) => id), DIVIDER]);
 
-/** The rail as it came, before the owner arranged it. */
 export const DEFAULT_RAIL: readonly RailEntry[] = [
   'chat',
   'bot',
@@ -189,7 +184,6 @@ export const DEFAULT_RAIL: readonly RailEntry[] = [
 
 export const viewById = (id: ViewId) => VIEWS.find((view) => view.id === id) ?? VIEWS[0];
 
-/** The owner's arrangement from Settings, Sidebar: the rail's order and the views turned off. */
 export type SidebarLayout = { order?: RailEntry[]; off: ViewId[] };
 
 export const isRailEntry = (value: string): value is RailEntry =>
@@ -233,19 +227,15 @@ export const railOrder = (order: readonly RailEntry[] = DEFAULT_RAIL): RailEntry
 const isOn = (place: Place, off: readonly string[]) =>
   Boolean(place.locked) || !off.includes(place.id);
 
-/** Whether the owner left a view on in Settings, Sidebar. Development and Chats always are. */
 export const viewOn = (id: ViewId, off: readonly ViewId[] = []) => isOn(viewById(id), off);
 
-/** The Go menu keys no menu offers, which leave with the views turned off. */
 export const offActions = (off: readonly ViewId[]): ReadonlySet<string> =>
   new Set(VIEWS.flatMap(({ id, action }) => (viewOn(id, off) ? [] : [action])));
 
-/** Every view a menu could offer, before the page says which are on. */
 export const offeredViews = (): ViewId[] => VIEWS.map(({ id }) => id);
 
 export type ViewAvailability = { off?: readonly ViewId[]; gh: boolean; jira: boolean };
 
-/** Whether a view is offered: on, with what it reads there. */
 export const viewShown = (view: Place, { off = [], gh, jira }: ViewAvailability) =>
   isOn(view, off) && (view.needs !== 'gh' || gh) && (view.needs !== 'jira' || jira);
 
@@ -271,6 +261,5 @@ export const railGroups = <P extends Place>(
   return groups.filter((group) => group.length > 0);
 };
 
-/** The Go to views in the palette, in menu order. */
 export const paletteViews = (shown: (view: View) => boolean) =>
   VIEWS.filter((view) => !view.paletteless && shown(view));

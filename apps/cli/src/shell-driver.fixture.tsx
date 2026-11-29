@@ -1,6 +1,5 @@
-// Usage: bun driver.tsx '<json script>' — prints one JSON line with a frame before and after each key,
-// each as text and as rows of runs with their colors, weight and width in cells. The site's
-// terminal screenshot draws from the same line (apps/site/screenshots/terminal.ts).
+// Usage: bun shell-driver.fixture.tsx '<json script>' — prints one JSON line with frames before and
+// after each key; apps/site/screenshots/terminal.ts consumes the same output.
 
 import type { RGBA } from '@opentui/core';
 import { testRender } from '@opentui/react/test-utils';
@@ -23,7 +22,6 @@ const script = z
     width: z.number().int().positive(),
     height: z.number().int().positive(),
     keys: z.array(z.object({ key: z.string(), ctrl: z.boolean().optional() })),
-    /** The view a command opens, such as `visor usage`; plain `visor` without one. */
     view: z
       .custom<View>((value) => typeof value === 'object' && value !== null && 'name' in value)
       .optional(),
@@ -34,7 +32,6 @@ const script = z
 
 seedHome(queryClient);
 
-// The script seeds what Home shows, so a managed command here would be a mistake.
 const offline = managedClient({
   select: async () => ({ name: 'fixture', services: [], launches: () => [] }),
   run: async () => ({ ok: false, error: 'This fixture runs no managed commands.' }),

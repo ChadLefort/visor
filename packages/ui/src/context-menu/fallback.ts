@@ -34,7 +34,6 @@ const pasteText = (restore: () => void) => {
 type Editable = {
   selected: string;
   readOnly: boolean;
-  /** Puts focus and the selection back where the right click found them. */
   restore: () => void;
   selectAll: () => void;
 };
@@ -57,7 +56,6 @@ const fieldEditable = (field: TextField): Editable => {
   };
 };
 
-// Like the message box's editor, which watches its own content for edits.
 const contentEditable = (editor: HTMLElement): Editable => {
   const selection = window.getSelection();
   const range = selection?.rangeCount ? selection.getRangeAt(0).cloneRange() : undefined;
@@ -120,7 +118,6 @@ const linkItems = (link: HTMLAnchorElement): ContextMenuItem[] => [
   { id: 'copy-link', label: 'Copy link address', icon: Link, onAction: () => copy(link.href) },
 ];
 
-// What a right click offers where no component supplies its own menu.
 export const fallbackSections = (target: EventTarget | null): ContextMenuItem[][] => {
   if (!(target instanceof Element)) return [];
 

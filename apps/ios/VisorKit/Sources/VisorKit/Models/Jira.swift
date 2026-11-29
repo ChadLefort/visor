@@ -16,7 +16,6 @@ public struct JiraPerson: Decodable, Sendable, Hashable, Identifiable {
   }
 }
 
-/// An issue as the board and search list it, from `/api/jira/issues/board`.
 public struct JiraIssue: Decodable, Sendable, Hashable, Identifiable {
   public struct Parent: Decodable, Sendable, Hashable {
     public let key: String
@@ -42,9 +41,7 @@ public struct JiraIssue: Decodable, Sendable, Hashable, Identifiable {
   public let assignee: JiraPerson?
   public let updated: String
   public let url: String?
-  /// Assigned to the owner.
   public let mine: Bool?
-  /// The issue a sub-task belongs to.
   public let parent: Parent?
   public let subtaskCount: Progress?
 
@@ -72,8 +69,6 @@ public struct JiraComment: Decodable, Sendable, Hashable, Identifiable {
   public let created: String
 }
 
-/// An issue on its own page, from `/api/jira/issues/:key`: what the board shows and its description,
-/// people, sub-tasks and comments.
 public struct JiraIssueDetail: Decodable, Sendable, Hashable {
   public struct Subtask: Decodable, Sendable, Hashable, Identifiable {
     public let key: String
@@ -86,7 +81,6 @@ public struct JiraIssueDetail: Decodable, Sendable, Hashable {
   }
 
   public let issue: JiraIssue
-  /// The owner's account, for Assign to me.
   public let viewer: String
   /// Markdown converted from the issue's Atlassian document.
   public let description: String
@@ -115,7 +109,6 @@ public struct JiraIssueDetail: Decodable, Sendable, Hashable {
   }
 }
 
-/// A status the issue can move to, through its workflow's transition.
 public struct JiraTransition: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
@@ -123,20 +116,13 @@ public struct JiraTransition: Decodable, Sendable, Hashable, Identifiable {
   public let statusCategory: String?
 }
 
-/// What dropping an issue on a board column does.
 public enum JiraDrop: Sendable, Hashable {
-  /// Nothing: it's the issue's own column, with no other status to go to.
   case stays
-  /// The one transition into the column.
   case move(JiraTransition)
-  /// Several of the column's statuses are reachable, so the owner picks one.
   case choose([JiraTransition])
-  /// No transition from the issue's status leads into the column.
   case unreachable
 }
 
-/// A board Visor works from, as Settings keeps it: its columns in order, and each status's stage by
-/// Jira's status id. A status mapped to `ignore` is off the board.
 public struct JiraBoard: Decodable, Sendable, Hashable {
   public struct Status: Decodable, Sendable, Hashable {
     public let id: String
@@ -148,7 +134,6 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
     public let statuses: [Status]
   }
 
-  /// A status the board shows, with its column and the stage it stands for, if any.
   public struct Lane: Sendable, Hashable {
     public let id: String
     public let name: String
@@ -161,10 +146,8 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
   public let name: String
   public let columns: [Column]
   public let stages: [String: String]
-  /// The column Jira keeps as the board's backlog, when it says it has one.
   public let backlog: String?
 
-  /// The statuses the board shows, in board order.
   public var lanes: [Lane] {
     columns.flatMap { column in
       column.statuses.compactMap { status in
@@ -175,7 +158,6 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
     }
   }
 
-  /// The columns the board shows, each with its lanes; one whose statuses are all ignored is left out.
   public var shownColumns: [(name: String, lanes: [Lane])] {
     let lanes = lanes
 
@@ -186,22 +168,18 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
     }
   }
 
-  /// Whether an issue is in a lane: by status id on a board read from Jira, else by name.
   public func holds(_ lane: Lane, status: String, statusId: String?) -> Bool {
     if id != nil, let statusId { return statusId == lane.id }
 
     return status == lane.name
   }
 
-  /// The column an issue's status puts it in, if the board shows it.
   public func column(status: String, statusId: String?) -> String? {
     lanes.first { holds($0, status: status, statusId: statusId) }?.column
   }
 
   public func column(of issue: JiraIssue) -> String? { column(status: issue.status, statusId: issue.statusId) }
 
-  /// The statuses an issue in `current` can move to, of those given, in their order: the ones its
-  /// workflow's transitions lead to. Without transitions yet, every status but its own.
   public static func reachableStatuses(
     _ statuses: [String], from current: String, transitions: [JiraTransition]?
   )
@@ -212,15 +190,11 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
     return statuses.filter { $0 != current && reached?.contains($0) != false }
   }
 
-  /// The statuses of the column an issue could be dropped into now: those its transitions reach, or
-  /// while they're read, every one but its own.
   public func reachable(_ issue: JiraIssue, in column: String, transitions: [JiraTransition]?) -> [String] {
     Self.reachableStatuses(
       lanes.filter { $0.column == column }.map(\.name), from: issue.status, transitions: transitions)
   }
 
-  /// What dropping an issue on a column does, as the web's board picks the transition: the first one
-  /// leading to each of the column's statuses it can reach.
   public func drop(_ issue: JiraIssue, on column: String, transitions: [JiraTransition]) -> JiraDrop {
     let moves = reachable(issue, in: column, transitions: transitions).compactMap { status in
       transitions.first { $0.status == status }
@@ -231,8 +205,6 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
     return moves.count == 1 ? .move(first) : .choose(moves)
   }
 
-  /// The sub-tasks that are cards of their own: one in another column from its parent, or whose
-  /// parent isn't on the board. One in its parent's column counts on the parent's card instead.
   public func subtaskCards(issues: [JiraIssue], subtasks: [JiraIssue]) -> [JiraIssue] {
     let parents = Dictionary(issues.map { ($0.key, column(of: $0)) }, uniquingKeysWith: { first, _ in first })
 
@@ -243,8 +215,6 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
     }
   }
 
-  /// The column that's the board's backlog, which the web hides until asked: the one Jira names, or
-  /// a first column called Backlog, or one all To do with another To do column after it.
   public var backlogColumn: String? {
     let shown = shownColumns.map(\.name)
 
@@ -264,8 +234,6 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
     return named || waiting ? first.name : nil
   }
 
-  /// The stage a status stands for: its lane's on this board, else the common name's, else Jira's
-  /// category's, and not started without one.
   public func stage(status: String, category: String?) -> String {
     let name = status.trimmingCharacters(in: .whitespaces).lowercased()
 
@@ -274,8 +242,6 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
     return Self.stage(status: status, category: category)
   }
 
-  /// The stage a status stands for on no board in particular: the common name's, else Jira's
-  /// category's, and not started without one.
   public static func stage(status: String, category: String?) -> String {
     let name = status.trimmingCharacters(in: .whitespaces).lowercased()
     let stages = Contract.shared.jiraStages
@@ -285,7 +251,6 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
 
 }
 
-/// The boards saved in Settings: the default first, then each one opened.
 public struct JiraBoards: Sendable, Hashable {
   public let boards: [JiraBoard]
 
@@ -297,11 +262,8 @@ public struct JiraBoards: Sendable, Hashable {
     boards = ([chosen] + opened).filter { seen.insert($0.id).inserted }
   }
 
-  /// The board a saved choice names, or the default one.
   public func board(chosen: Int) -> JiraBoard? { boards.first { choice(of: $0) == chosen } ?? boards.first }
 
-  /// The choice the app saves for a board: 0 for the default, which reads without naming it, as the
-  /// web asks for it, else Jira's id.
   public func choice(of board: JiraBoard) -> Int { board.id == boards.first?.id ? 0 : board.id ?? 0 }
 }
 
@@ -329,7 +291,6 @@ extension VisorClient {
 
   public func jiraIssue(_ key: String) async throws -> JiraIssueDetail { try await get(Self.issuePath(key)) }
 
-  /// Where Jira's workflow lets an issue move from its status now.
   public func transitions(of key: String) async throws -> [JiraTransition] {
     try await get(Self.issuePath(key, "/transitions"), as: [JiraTransition].self)
   }

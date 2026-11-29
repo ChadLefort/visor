@@ -106,7 +106,6 @@ it('starts a change from what another window stored, so it can’t undo that win
   const there = settings();
 
   there.setState({ wrap: true });
-  // This window hasn't heard about it yet when it changes another setting.
   here.setState({ width: 100 });
 
   expect(JSON.parse(saved.get('visor:test:settings') ?? '').state).toEqual({

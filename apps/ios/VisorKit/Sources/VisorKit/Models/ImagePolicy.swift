@@ -7,7 +7,6 @@ public enum ImagePolicy: Hashable, Sendable {
   case none, local, jira
   case github(repository: String, number: Int)
 
-  /// Where Visor serves the picture `src` names, or nil when it stays as its description.
   public func source(_ src: String) -> String? {
     switch self {
     case .none:

@@ -27,7 +27,6 @@ export const shellQuote = (text: string) => {
   return singleQuote(text);
 };
 
-/** A name for a test runner's `-t`, which reads it as a pattern. */
 export const namePattern = (names: readonly TestName[]) => {
   const pattern = names
     .map(({ parts }) =>
@@ -35,7 +34,6 @@ export const namePattern = (names: readonly TestName[]) => {
     )
     .join(' ');
 
-  // Only this test, not one whose name goes on from it. A group means everything in it.
   return names.at(-1)?.group ? pattern : `${pattern}$`;
 };
 
@@ -56,7 +54,6 @@ const RUN_BINARY: Record<PackageManager, string> = {
   npm: 'npx',
 };
 
-/** Each folder from this file's own up to the project's, as a prefix to put names after. */
 export const foldersUp = (path: string) => {
   const parts = path.split('/').slice(0, -1);
 
@@ -65,11 +62,9 @@ export const foldersUp = (path: string) => {
   ).map((folder) => (folder ? `${folder}/` : ''));
 };
 
-/** The nearest folder above a file holding one of these names, or nothing if none does. */
 const nearestFolder = (files: ReadonlySet<string>, path: string, names: readonly string[]) =>
   foldersUp(path).find((folder) => names.some((name) => files.has(folder + name)));
 
-/** The lockfile's package manager, for this file's nearest one. */
 export const packageManagerFor = (files: ReadonlySet<string>, path: string): PackageManager => {
   const folder = nearestFolder(files, path, Object.keys(LOCKFILES));
   const entry = Object.entries(LOCKFILES).find(([name]) => files.has(`${folder ?? ''}${name}`));
@@ -77,7 +72,6 @@ export const packageManagerFor = (files: ReadonlySet<string>, path: string): Pac
   return entry?.[1] ?? 'npm';
 };
 
-/** A command that may have to start from a package further in than the project's own folder. */
 export const inFolder = (folder: string, command: string) =>
   folder ? `(cd ${shellQuote(folder.slice(0, -1))} && ${command})` : command;
 
@@ -90,7 +84,6 @@ const CONFIG_EXTENSIONS = ['ts', 'js', 'mts', 'mjs', 'cts', 'cjs', 'json'];
 const hasConfig = (files: ReadonlySet<string>, folder: string, name: string) =>
   CONFIG_EXTENSIONS.some((extension) => files.has(`${folder}${name}.config.${extension}`));
 
-/** The fields of a package.json that say how to run things, whatever else it might hold. */
 export const readPackageJson = (text: string | undefined) => {
   try {
     const value: unknown = JSON.parse(text ?? '');
@@ -126,7 +119,6 @@ const fromPackage = (manifest: Record<string, unknown>): JsRunner | undefined =>
 type JsProject = {
   files: ReadonlySet<string>;
   path: string;
-  /** The nearest package's folder, and what its package.json says. */
   folder: string;
   manifest: Record<string, unknown>;
 };
@@ -209,7 +201,6 @@ const goCommand = (files: ReadonlySet<string>, path: string, names?: readonly Te
   return inFolder(folder, `go test ${shellQuote(directory ? `./${directory}` : '.')}${run}`);
 };
 
-/** What the owner's project needs read to choose: its files, and its nearest package.json. */
 export type TestProject = {
   files: ReadonlySet<string>;
   path: string;

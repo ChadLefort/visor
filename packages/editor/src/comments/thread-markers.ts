@@ -1,7 +1,6 @@
 import { RangeSet, RangeSetBuilder, StateEffect, StateField } from '@codemirror/state';
 import { type BlockInfo, type EditorView, gutter, GutterMarker } from '@codemirror/view';
 
-/** A comment thread whose lines start here, for an app that draws the thread itself. */
 export type ThreadMark = { id: string; line: number; resolved: boolean };
 
 const setThreadMarks = StateEffect.define<ThreadMark[]>();
@@ -71,7 +70,6 @@ const threadMarks = StateField.define<RangeSet<ThreadMarker>>({
   },
 });
 
-/** The threads whose markers sit on this line. */
 export const threadsAt = (view: Pick<EditorView, 'state'>, from: number) => {
   let ids: readonly string[] = [];
 
@@ -82,7 +80,6 @@ export const threadsAt = (view: Pick<EditorView, 'state'>, from: number) => {
   return ids;
 };
 
-/** A marker beside each line a thread starts on, which opens the thread when tapped. */
 export const threadGutter = (open: (view: EditorView, ids: readonly string[]) => void) => [
   threadMarks,
   gutter({

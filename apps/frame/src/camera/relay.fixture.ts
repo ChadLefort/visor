@@ -5,17 +5,11 @@ const encoder = new TextEncoder();
 const event = (name: string, data: unknown) =>
   encoder.encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
 
-// H.264 alone, as Nest answers.
 const FAKE_ANSWER =
   'v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\ns=-\r\nm=video 9 UDP/TLS/RTP/SAVPF 100\r\na=rtpmap:100 H264/90000\r\na=rtcp-fb:100 transport-cc\r\n';
 
 type Session = { id: string; camera: string; closed: boolean; candidates: number };
 
-/**
- * Visor's camera relay for the frame's browser tests: ICE servers, sessions answered at once with
- * `FAKE_ANSWER`, the page's candidates counted, and DELETE remembered. No Home Assistant, no
- * WebRTC: the page's peer is the browser test's fake.
- */
 export const createFakeRelay = () => {
   const sessions: Session[] = [];
 
@@ -36,7 +30,6 @@ export const createFakeRelay = () => {
     handle: async (request: Request, route: string): Promise<Response | undefined> => {
       if (!route.startsWith('/camera/')) return undefined;
 
-      // `/camera/<entity>/config`, `/camera/<entity>/sessions`, `/camera/sessions/<id>[/...]`.
       const parts = route.split('/').filter(Boolean);
       const session = parts[1] === 'sessions' ? find(parts[2]) : undefined;
 
@@ -72,5 +65,4 @@ export const createFakeRelay = () => {
   };
 };
 
-/** A doorbell press as Visor's stream sends it, for `startFrameServer`'s `ring`. */
 export const ringEvent = (ring: FrameRing) => event(FRAME_RING_EVENT, ring);

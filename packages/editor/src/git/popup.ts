@@ -8,7 +8,6 @@ import { docsBox, docsTheme } from '../lsp/docs-box';
 
 const setPopup = StateEffect.define<Tooltip | null>();
 
-// Like the hover on K, it goes away when anything moves.
 const popup = StateField.define<Tooltip | null>({
   create: () => null,
   update: (open, transaction) => {
@@ -61,7 +60,6 @@ const openAtCursor = (view: EditorView, box: HTMLElement) => {
   });
 };
 
-/** HEAD's lines for a change, in the file's colors, at the cursor unless it moved meanwhile. */
 export const showOldLines = async (view: EditorView, old: readonly string[]) => {
   const dom = popupBox();
 
@@ -80,7 +78,6 @@ export const showOldLines = async (view: EditorView, old: readonly string[]) => 
 
 const SHORT_COMMIT = 8;
 
-/** A line's commit at the cursor. All of it's from Git, so it only ever goes in as text. */
 export const showBlame = (view: EditorView, { commit, author, date, subject }: CodeBlame) => {
   const dom = popupBox();
   const about = dom.appendChild(document.createElement('p'));

@@ -17,12 +17,10 @@ it('a waiting chat is idle rather than asking for the owner, until it has someth
   expect(needsOwner({ ...chat, unseenCompletion: true })).toBe(true);
   expect(needsOwner({ ...chat, question: 'Force push now?' })).toBe(true);
 
-  // A ticket that waits is waiting on the owner, and a decision always is.
   expect(needsOwner({ kind: 'coding', status: 'waiting' })).toBe(true);
   expect(needsOwner({ kind: 'chat', status: 'approval' })).toBe(true);
   expect(needsOwner({ kind: 'chat', status: 'blocked' })).toBe(true);
   expect(needsOwner({ kind: 'chat', status: 'running' })).toBe(false);
-  // An item from a linked instance says what it's waiting on but not what kind it is.
   expect(needsOwner({ status: 'waiting' })).toBe(true);
 });
 
@@ -71,14 +69,11 @@ it("leaves a chat another instance asked for out of Needs you, and puts who it w
 it('a reply reached the owner where they asked only in a conversation on Home Assistant or Discord', () => {
   for (const origin of ['voice', 'discord'] as const) {
     expect(repliedWhereAsked({ kind: 'chat', origin, repliedThere: true })).toBe(true);
-    // Visor's own later turn, or a reply that couldn't go out, isn't marked.
     expect(repliedWhereAsked({ kind: 'chat', origin })).toBe(false);
-    // Only chats: a staged card, or a linked item without a kind, which is staged work.
     expect(repliedWhereAsked({ kind: 'general', origin, repliedThere: true })).toBe(false);
     expect(repliedWhereAsked({ origin, repliedThere: true })).toBe(false);
   }
 
-  // A cron's report or the heartbeat's message that also goes to Discord is still news here.
   for (const origin of ['cron', 'heartbeat', 'agent', undefined] as const)
     expect(repliedWhereAsked({ kind: 'chat', origin, repliedThere: true })).toBe(false);
 });
@@ -98,7 +93,6 @@ it('leaves a reply that reached the owner where they asked out of Needs you, fin
   for (const state of states) {
     for (const origin of ['voice', 'discord'] as const) {
       expect(needsOwner({ kind: 'chat', origin, repliedThere: true, ...state })).toBe(false);
-      // Not delivered there, or a turn Visor started on its own: it's the app's to tell.
       expect(needsOwner({ kind: 'chat', origin, ...state })).toBe(true);
     }
 
@@ -106,7 +100,6 @@ it('leaves a reply that reached the owner where they asked out of Needs you, fin
       expect(needsOwner({ kind: 'chat', origin, repliedThere: true, ...state })).toBe(true);
   }
 
-  // A chat it started on another instance waiting on the owner was never said on Discord.
   expect(
     needsOwner({
       kind: 'chat',
@@ -117,7 +110,6 @@ it('leaves a reply that reached the owner where they asked out of Needs you, fin
     }),
   ).toBe(true);
 
-  // A chat that takes on stages keeps its origin, but its stages wait on the owner in the app.
   for (const kind of ['coding', 'general'] as const)
     for (const status of ['waiting', 'blocked', 'approval'] as const)
       expect(needsOwner({ kind, status, origin: 'discord', repliedThere: true })).toBe(true);

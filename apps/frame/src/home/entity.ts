@@ -7,7 +7,6 @@ import { climateStatus, humanize } from './climate';
 import { fanStatus } from './devices';
 import { vacuumStatus } from './vacuum';
 
-/** Entities a tap turns on and off. */
 export const TOGGLES = new Set<FrameEntity['kind']>(['light', 'switch', 'fan']);
 
 const isOn = (entity: FrameEntity) => entity.state === 'on';
@@ -22,7 +21,6 @@ export const tint = (color: string, alpha: number) => {
   return `rgba(${channels.join(', ')}, ${alpha})`;
 };
 
-/** A tile's second line: "On, 80%", "Locked", "Heating to 70°, 68° now". */
 export const stateText = (entity: FrameEntity) => {
   if (unavailable(entity)) return 'Unavailable';
 
@@ -56,17 +54,11 @@ export const stateText = (entity: FrameEntity) => {
   }
 };
 
-/** Where a person is: Home, Away, or the zone Home Assistant names. */
 const personText = (state: string) =>
   state === 'home' ? 'Home' : state === 'not_home' ? 'Away' : state;
 
-// Under an hour it says how long; after, since when.
 const HOUR_MS = 3_600_000;
 
-/**
- * How long an entity has been as it is, after its state's word: "On for 12 m", "Home since
- * 5:12 PM". None when Visor didn't say when it changed.
- */
 export const lastedSince = (entity: FrameEntity, state: string, now: number) => {
   if (!entity.since || unavailable({ ...entity, state })) return undefined;
 
@@ -78,11 +70,9 @@ export const lastedSince = (entity: FrameEntity, state: string, now: number) => 
     : `${word} since ${sinceText(new Date(at), new Date(now))}`;
 };
 
-/** Whether an alarm is armed or on its way to it, when Disarm is what it offers. */
 export const isArmed = (entity: FrameEntity) =>
   entity.state.startsWith('armed_') || ['arming', 'pending', 'triggered'].includes(entity.state);
 
-/** The code an alarm wants with this call, to disarm or to arm when it asks for that too, if any. */
 export const codeFor = (entity: FrameEntity, arming: boolean) =>
   !arming || entity.codeToArm === true ? entity.code : undefined;
 
@@ -94,21 +84,12 @@ const SHEETS = new Set<FrameEntity['kind']>([
   'person',
 ]);
 
-/**
- * Whether an entity's card opens a sheet over the tab: the smaller kinds, and the covers that ask
- * first, like a garage door.
- */
 export const hasSheet = (entity: FrameEntity) =>
   entity.kind === 'cover' ? entity.sensitive : SHEETS.has(entity.kind);
 
-/** Whether a lock, cover or alarm reads as open, which the frame marks in the warning color. */
 export const isOpen = (entity: FrameEntity) =>
   entity.state === 'unlocked' || entity.state === 'open' || entity.state === 'opening';
 
-/**
- * What a lock's button does: unlock it when locked, else lock it, which Visor answers with a
- * question first. A cover never goes by its state, which a template cover only guesses.
- */
 export const lockCall = (entity: FrameEntity): FrameHomeCall => ({
   entity: entity.id,
   service: entity.state === 'locked' ? 'unlock' : 'lock',
@@ -126,6 +107,5 @@ const COVER_ICONS: Record<string, IconName> = {
   awning: 'blinds',
 };
 
-/** A cover's icon by its device class: a garage door, a gate, blinds; else arrows up and down. */
 export const coverIcon = (entity: FrameEntity): IconName =>
   (entity.deviceClass && COVER_ICONS[entity.deviceClass]) || 'arrowUpDown';

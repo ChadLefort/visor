@@ -8,7 +8,6 @@ export type UsageFetch = (
 ) => Promise<Response>;
 
 export type UsageRequestOptions = {
-  /** Every request visor makes itself goes through it, so fixtures answer them all. */
   fetch?: UsageFetch;
   onSource?: (source: ProviderUsageCredentialSource) => void;
   /**
@@ -16,6 +15,5 @@ export type UsageRequestOptions = {
    * throws when gh can't answer. Fixtures stand in for gh.
    */
   githubToken?: (signal: AbortSignal) => Promise<string | null>;
-  /** Pi's usage session, started on first use; fixtures stand in for Pi and pi-usage. */
   host?: () => Promise<UsageHost>;
 };

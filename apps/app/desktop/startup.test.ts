@@ -74,7 +74,6 @@ const fixture = () => {
   return { calls, reports, application, host, dependencies };
 };
 
-// Building the window blocks the thread, so the backend starts first and finishes behind it.
 test('startup starts the application before it builds the window', async () => {
   const f = fixture();
 
@@ -145,7 +144,6 @@ test('a native host that failed to load is loaded again to report a failed start
   };
 
   expect(await startDesktop(f.dependencies)).toBe(false);
-  // The backend it started stays, as after a quit; this window lets go of it.
   expect(f.calls).toEqual(['setup', 'start', 'gate', 'close']);
   expect(f.reports).toHaveLength(1);
   expect(loads).toBe(2);
@@ -176,7 +174,6 @@ test('window creation failure reports the failed start and lets go of the applic
   expect(f.reports).toHaveLength(1);
 });
 
-// The launch line names what sits before the window, so a slow one shows on the owner's Mac.
 test('startup says when the window setup and native code are ready, before the window', async () => {
   const f = fixture();
 

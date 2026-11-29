@@ -9,10 +9,6 @@ import android.view.ViewTreeObserver
 import com.visor.frame.MainActivity
 import com.visor.frame.logic.ShowTimes
 
-/**
- * Logs a tapped show once its frame is drawn: laid out at the window's next pre-draw, on screen at
- * the frame after the one that drew it. Each listener runs once and goes.
- */
 fun logWhenDrawn(view: View, times: ShowTimes) {
   if (times.watched) return
   times.watched = true
@@ -37,11 +33,7 @@ fun logWhenDrawn(view: View, times: ShowTimes) {
   })
 }
 
-/**
- * For [Fades.DETAIL_FADE]'s debugging: the views a touch at `x`, `y` on screen goes down through,
- * the top child first as dispatch tries them, by kind, shown or not, opacity and whether it takes
- * taps (`*`). Never a view's words, which can be the owner's data.
- */
+/** Diagnostic touch-dispatch trace for [Fades.DETAIL_FADE]; never logs view text (may contain user data). */
 fun logTouch(root: View, action: String, x: Float, y: Float) {
   val path = StringBuilder()
   val at = IntArray(2)

@@ -1,7 +1,5 @@
 import { applyPatch, splitChanges } from './snapshot-patch';
 
-// A conversation of 40 settled messages while a reply streams: the next value's partial reply is a
-// few words longer, about 5 KB in all.
 const message = (index: number) => ({
   id: `message-${index}`,
   role: index % 2 ? 'assistant' : 'user',

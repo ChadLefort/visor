@@ -13,50 +13,37 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/**
- * What a card shows at its size in cells: the port of `@visor/shared/frame-cards`, tested against
- * its generated `FrameCardRules.SIZE_CASES`.
- */
+/** Port of `@visor/shared/frame-cards`, tested against generated `FrameCardRules.SIZE_CASES`. */
 object CardSizes {
   enum class Climate { NUMBER, ROW, DIAL }
   enum class WeatherNow { SMALL, MEDIUM, LARGE }
 
-  /** A thermostat: the dial from 5 by 4, a row with its steps from 6 wide, else the number. */
   fun climate(w: Int, h: Int) = when {
     w >= 5 && h >= 4 -> Climate.DIAL
     w >= 6 -> Climate.ROW
     else -> Climate.NUMBER
   }
 
-  /** A numeric sensor adds its day's graph from 5 wide. */
   fun sensorGraph(w: Int) = w >= 5
 
-  /** A light adds its tall brightness bar from 4 high. */
   fun lightBar(h: Int) = h >= 4
 
-  /** A light's five step buttons show from 4 wide and 3 high, where they fit. */
   fun stepButtons(w: Int, h: Int) = w >= 4 && h >= 3
 
-  /** The bar sits beside the light from 5 wide; narrower, under it, so the name keeps its room. */
   fun lightBarBeside(w: Int) = w >= 5
 
-  /** Events: a list, or from 8 wide and 4 tall the next one big with the day as a line under it. */
   fun nextUp(w: Int, h: Int) = w >= 8 && h >= 4
 
-  /** Over the photos a list card names itself, as on a tab, from two rows high. */
   fun titled(h: Int) = h >= 2
 
-  /** Over the photos, needs are a pill; from 4 by 3 they list what they are, without buttons. */
   fun needsList(w: Int, h: Int) = w >= 4 && h >= 3
 
-  /** Weather now: icon and temperature; the condition, high and low from 4 by 3; the detail tiles from 6 high too. */
   fun weatherNow(w: Int, h: Int) = when {
     w >= 4 && h >= 6 -> WeatherNow.LARGE
     w >= 4 && h >= 3 -> WeatherNow.MEDIUM
     else -> WeatherNow.SMALL
   }
 
-  /** A camera plays live from 4 by 3, while its tab shows. */
   fun cameraLive(w: Int, h: Int) = w >= 4 && h >= 3
 
   /**
@@ -65,19 +52,14 @@ object CardSizes {
    */
   fun hours(w: Int, cell: Int = FrameLayoutContract.CELL) = ((w * cell - 56) / 56).coerceIn(3, 12)
 
-  /**
-   * What a server card has room for, as the web frame's `serverLook`: its meters side by side when
-   * it's two rows tall, under one another from three, each meter's sizes from four, its OS from
-   * five, and its foot of network and the rest from four tall and five wide.
-   */
   data class ServerLook(val row: Boolean, val os: Boolean, val details: Boolean, val foot: Boolean)
 
   fun server(w: Int, h: Int) = ServerLook(row = h < 3, os = h >= 5, details = h >= 4, foot = h >= 4 && w >= 5)
 }
 
 /**
- * The thermostat dial: a three-quarter circle open at the bottom, from 135 degrees (lower left)
- * clockwise to 45 degrees (lower right), Android's angles, 0 pointing right and growing clockwise.
+ * Thermostat dial arc in Android angles (0° right, clockwise): 135° (lower left) through 270°
+ * sweep to 45° (lower right).
  */
 object Dial {
   const val START = 135f
@@ -86,7 +68,6 @@ object Dial {
   /** The ring's width, a share of the dial's diameter. */
   const val STROKE = 0.06f
 
-  /** Where a dial's minus and plus go: in the ring's open bottom, either side of it, or under it. */
   enum class Steps { GAP, SIDES, BELOW }
 
   /** The dial's box is this tall for its width (the web's 200 by 181 view box). */
@@ -109,10 +90,8 @@ object Dial {
   // The open gap at the bottom between the arc's round ends, a share of the diameter.
   private val GAP_WIDTH = (2 * 80 * Math.sqrt(0.5).toFloat() - 12) / 200f
 
-  /** A dial card's layout: the diameter, where the steps go and whether the footer shows. */
   data class Plan(val diameter: Float, val steps: Steps, val footer: Boolean)
 
-  /** The middle's text sizes for a diameter at `scale` (px per web px): what it's doing, the target and the room. */
   data class Text(val action: Float, val target: Float, val now: Float, val unit: Float)
 
   fun text(diameter: Float, scale: Float) = Text(
@@ -122,13 +101,11 @@ object Dial {
     unit = (0.25f * 0.28f * diameter).coerceIn(14 * scale, 22 * scale),
   )
 
-  // The middle's height: what it's doing, the target and the room, with their line heights and gaps.
   private fun middleHeight(diameter: Float, scale: Float): Float {
     val text = text(diameter, scale)
     return 1.2f * text.action + 4 * scale + text.target + 6 * scale + 1.2f * text.now
   }
 
-  /** Whether the steps fit the dial's open gap, beside each other and clear of the room's reading. */
   private fun gapFits(diameter: Float, scale: Float): Boolean {
     val step = STEP * scale
     val wide = 2 * step + STEP_GAP * scale <= GAP_WIDTH * diameter
@@ -136,7 +113,6 @@ object Dial {
     return wide && middleBottom + CLEAR * scale <= RATIO * diameter - step
   }
 
-  /** The dial in an area `width` by `height` px: the web's `planFor`, the footer left as it is. */
   fun planFor(width: Float, height: Float, scale: Float): Plan {
     val step = STEP * scale
     val gap = STEP_GAP * scale
@@ -148,12 +124,7 @@ object Dial {
     return if (sides >= below) Plan(sides, Steps.SIDES, true) else Plan(below, Steps.BELOW, true)
   }
 
-  /**
-   * How a dial card `width` by `height` px lays out at `scale`, exactly as the web's `dialPlan`:
-   * the dial as wide as the space left by the padding, the title, the modes and the footer allows;
-   * the steps in the open gap when they fit there clear of the reading, else beside the dial, else
-   * under it. The footer goes before the dial drops under 200 px.
-   */
+  /** Mirrors web `dialPlan`: drops the footer before the dial shrinks under 200 px. */
   fun plan(width: Float, height: Float, scale: Float, footer: Boolean): Plan {
     val inner = width - 2 * PAD_SIDE * scale
     val room = height - (PAD_TOP + PAD_BOTTOM + TITLE + MODES) * scale
@@ -164,33 +135,25 @@ object Dial {
     return if (without.diameter > withFooter.diameter) without.copy(footer = false) else withFooter
   }
 
-  /** The setpoint range for a unit when Home Assistant gives none: `FRAME_DIAL_RANGES`. */
   fun range(unit: String?): Pair<Double, Double> =
     if (unit == "°C") FrameCardRules.DIAL_CELSIUS else FrameCardRules.DIAL_FAHRENHEIT
 
-  /** Where a value sits along the arc, 0 to 1. */
   fun fraction(value: Double, range: Pair<Double, Double>) =
     ((value - range.first) / (range.second - range.first)).coerceIn(0.0, 1.0).toFloat()
 
-  /**
-   * The value a finger at `(x, y)` points at around `(cx, cy)`, in steps. Past either end of the
-   * arc, in the gap at the bottom, it holds the nearer end.
-   */
   fun valueAt(x: Float, y: Float, cx: Float, cy: Float, range: Pair<Double, Double>, step: Double): Double {
     val angle = (Math.toDegrees(atan2((y - cy).toDouble(), (x - cx).toDouble())) + 360) % 360
     var along = (angle - START + 360) % 360
+    // Points in the open bottom gap clamp to the nearer end of the arc.
     if (along > SWEEP) along = if (along > SWEEP + (360 - SWEEP) / 2) 0.0 else SWEEP.toDouble()
     val raw = range.first + along / SWEEP * (range.second - range.first)
     return ((raw / step).roundToInt() * step).coerceIn(range.first, range.second)
   }
 }
 
-/** How sensor cards say a reading and its day. */
 object SensorText {
-  /** A state as a number, or null for `on`, `unavailable` and the like. */
   fun number(state: String): Double? = state.toDoubleOrNull()?.takeIf { it.isFinite() }
 
-  /** "71.7°", "61.8%", "12 kWh": at most one decimal, the degree sign close up. */
   fun value(value: Double, unit: String?): String {
     val rounded = (value * 10).roundToInt() / 10.0
     val text = if (rounded % 1.0 == 0.0) rounded.toInt().toString() else rounded.toString()
@@ -202,11 +165,9 @@ object SensorText {
     }
   }
 
-  /** The points since local midnight, or the whole day's when today has fewer than two. */
   private fun today(series: Series, now: Long, formats: Formats) =
     series.points.filter { it.first >= formats.dayStart(now) }.takeIf { it.size >= 2 } ?: series.points
 
-  /** "70.7° to 71.7° today", or null without readings. */
   fun range(series: Series, now: Long, formats: Formats): String? {
     val points = today(series, now, formats)
     if (points.isEmpty()) return null
@@ -216,10 +177,6 @@ object SensorText {
     return "${value(low, series.unit)} to ${value(high, series.unit)} $period"
   }
 
-  /**
-   * "Up 1° since 6 AM", "Down 2% since 9 AM" or "Steady": against the reading about six hours
-   * ago (or the oldest), when it moved by more than a twentieth of the day's range.
-   */
   fun trend(series: Series, current: Double, now: Long, formats: Formats): String? {
     val points = series.points
     if (points.isEmpty()) return null
@@ -231,10 +188,9 @@ object SensorText {
     return "${if (change > 0) "Up" else "Down"} $unitless since ${formats.hour(then.first)}"
   }
 
-  /** The graph's points scaled into a box `width` by `height`, oldest left, highest top, with a little air. */
   /**
-   * A smooth curve through `points` (x increasing) that never overshoots them: monotone cubic
-   * (Fritsch and Carlson). Each segment from point i to i + 1 as its two control points.
+   * Monotone cubic (Fritsch–Carlson) control points for each segment i -> i + 1; requires
+   * increasing x.
    */
   fun monotone(points: List<Pair<Float, Float>>): List<Pair<Pair<Float, Float>, Pair<Float, Float>>> {
     val n = points.size
@@ -285,7 +241,6 @@ object SensorText {
     }
   }
 
-  /** The sensor's color by its unit: temperatures in `blue`, humidity in `purple`, the rest in `accent`. */
   fun color(unit: String?) = when {
     unit != null && unit.startsWith("°") -> "blue"
     unit == "%" -> "purple"

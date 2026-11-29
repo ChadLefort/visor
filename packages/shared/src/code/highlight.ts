@@ -2,7 +2,6 @@ import * as z from 'zod/mini';
 
 import { SYNTAX_THEMES } from '../appearance/themes';
 
-/** The most characters one request highlights; longer text shows plain. */
 export const MAX_HIGHLIGHT_LENGTH = 200_000;
 
 const SYNTAX_IDS = SYNTAX_THEMES.map(([id]) => id);

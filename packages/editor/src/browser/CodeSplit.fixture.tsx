@@ -51,14 +51,12 @@ window.addEventListener('keydown', (event) => {
 
 const editorHost = createTestEditorHost();
 
-// Tests type once the editor's commands are registered.
 const CommandsReady = () => {
   const ready = useRegisteredCommands().length > 0;
 
   return ready ? <div hidden data-commands-ready /> : null;
 };
 
-// The Code view's own wiring around the panes, without its router or file tree.
 const App = () => {
   const [first, setFirst] = useState<{ file?: string; line?: number }>({ file: 'src/a.ts' });
   const root = useRef<HTMLElement>(null);

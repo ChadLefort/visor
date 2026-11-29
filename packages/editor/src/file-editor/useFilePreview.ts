@@ -12,10 +12,6 @@ const previewOf = (path: string): PreviewKind | undefined => {
   return /\.svg$/i.test(path) ? 'image' : undefined;
 };
 
-/**
- * Markdown starts as its text and an svg as its picture, each a toggle away from the other. A comment
- * box being written is in the editor, so that uncovers it for as long as it's open.
- */
 export const useFilePreview = (path: string, commenting: unknown, active = true) => {
   const kind = previewOf(path);
   const [previewing, setPreviewing] = useState(kind === 'image');

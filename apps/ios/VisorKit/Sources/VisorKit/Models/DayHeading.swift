@@ -1,6 +1,5 @@
 import Foundation
 
-/// How a list heads a day: Today, Tomorrow, or its weekday and date.
 public enum DayHeading {
   public static func of(_ day: Date, now: Date = .now, calendar: Calendar = .current) -> String {
     if calendar.isDate(day, inSameDayAs: now) { return "Today" }
@@ -32,7 +31,6 @@ public enum EventWhen {
   }
 }
 
-/// When something happens, as a row shows it: the time today, otherwise `otherwise`'s words.
 public enum DayTime {
   public static func text(
     _ date: Date, otherwise: Date.FormatStyle, calendar: Calendar = .current, now: Date = .now

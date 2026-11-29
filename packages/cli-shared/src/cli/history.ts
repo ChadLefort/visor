@@ -24,8 +24,6 @@ export const loadHistory = (cli: string): HistoryEntry[] => {
       ? json.flatMap((entry) => entrySchema.safeParse(entry).data ?? [])
       : [];
   } catch {
-    // A missing or malformed history file starts with no remembered commands.
-
     return [];
   }
 };

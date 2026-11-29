@@ -7,16 +7,10 @@ import Foundation
 public struct Reveal: Sendable {
   /// How fast a reply types when the stream keeps ahead of it, in words a second.
   public static let basePace = 16.0
-  /// The fastest a reply types to catch up with a stream ahead of it, while it still reads as typing.
   public static let maxPace = 40.0
-  /// How far behind the stream typing aims to stay, so a burst types out over about this long.
   static let lagMs = 1000.0
-  /// The longest any word waits once it has arrived, so a reply finishes this long after its last
-  /// word arrives at most.
   public static let deadlineMs = 1500.0
-  /// How quickly the pace eases toward what the words waiting ask for.
   static let easeMs = 300.0
-  /// How long a last word that may still be arriving waits for the rest before it types anyway.
   public static let restMs = 300.0
   // About a frame: the least time left to keep a deadline, and how long ago a letter can be due
   // before typing takes it as having waited for the stream and starts again from now.
@@ -33,23 +27,14 @@ public struct Reveal: Sendable {
   public private(set) var text: String
   var progress: TypingProgress
   var units: [TypingUnit]
-  /// How much of `text` shows, in UTF-16.
   public private(set) var shown: Int
-  /// Words a second.
   public private(set) var pace = Reveal.basePace
-  /// When the next letter is due.
   var due = 0.0
-  /// When the last step ran.
   var at: Double?
-  /// How many units there were when more arrived, and when, while any of them waits to type.
   var arrivals: [Arrival] = []
-  /// How many units have arrived.
   var counted = 0
-  /// The text's length when it last changed, and when.
   var changed: (length: Int, at: Double)?
 
-  /// A reveal of `text` with `shown` of it already showing: none for a fresh reply, all of one that
-  /// was there before the screen opened.
   public init(_ text: String, shown: Int, ended: Bool = false) {
     self.text = text
     self.shown = shown
@@ -57,11 +42,8 @@ public struct Reveal: Sendable {
     units = TypingUnits.units(text, progress)
   }
 
-  /// Whether all of `text` shows.
   public var caughtUp: Bool { shown >= length(text) }
 
-  /// `text`'s units, keeping these up to the reply's last settled block when the texts agree that
-  /// far, so a long reply scans only its newest block again.
   private func units(for next: String, _ progress: TypingProgress) -> [TypingUnit] {
     let split = TypingUnits.settled(next)
 
@@ -133,7 +115,6 @@ public struct Reveal: Sendable {
     return next
   }
 
-  /// What shows at `now`. A burst of text types out as an even run rather than landing at once.
   public func step(_ now: Double, ended: Bool = false) -> Reveal {
     var current = following(now, ended: ended)
     let units = current.units
@@ -163,7 +144,6 @@ public struct Reveal: Sendable {
     return current
   }
 
-  /// The same reveal with `text` in place of what it had: what's shown stays, as far as they agree.
   public func following(_ text: String, ended: Bool = false) -> Reveal {
     var next = self
     let progress: TypingProgress = ended ? .ended : .streaming
@@ -179,8 +159,6 @@ public struct Reveal: Sendable {
     return next
   }
 
-  /// Whether the cursor is lit `ms` after the whole reply shows, or nil once it has gone: lit, dark,
-  /// lit for 0.4 s each, as the web's `typed-caret` steps.
   public static func cursorLit(after ms: Double) -> Bool? {
     guard ms < cursorEndMs else { return nil }
 

@@ -2,13 +2,8 @@ import type { FrameEntity } from '@visor/shared/frame';
 
 import type { IconName } from '../ui/Icon';
 
-// Home Assistant's names that read better said another way.
 const NAMES: Record<string, string> = { heat_cool: 'Heat and cool' };
 
-/**
- * One of Home Assistant's names as words in sentence case: `fan_only` is "Fan only", `NoHold`
- * "No hold", `PermanentHold` "Permanent hold", `heat_cool` "Heat and cool".
- */
 export const humanize = (name: string) => {
   const known = NAMES[name];
 
@@ -37,10 +32,6 @@ const degrees = (value: number | undefined) =>
 
 export type ClimateStatus = { icon: IconName; tone: 'heat' | 'cool' | 'quiet'; text: string };
 
-/**
- * What a thermostat is doing, from Home Assistant's action first and then its mode: heating or
- * cooling in their colors, idle in the mode's icon ("Idle, cool at 71°"), or off.
- */
 export const climateStatus = (entity: FrameEntity): ClimateStatus => {
   const target = degrees(entity.target);
   const to = target ? ` to ${target}` : '';
@@ -62,7 +53,6 @@ export const climateStatus = (entity: FrameEntity): ClimateStatus => {
   };
 };
 
-/** The room's reading: "68° now, 41% humidity", what Home Assistant gives of it. */
 export const climateReading = (entity: FrameEntity) =>
   [
     entity.current === undefined ? undefined : `${degrees(entity.current)} now`,
@@ -71,18 +61,11 @@ export const climateReading = (entity: FrameEntity) =>
     .filter(Boolean)
     .join(', ');
 
-// A segment's label at 17 px is about this wide a letter, with this much padding beside it.
 const LETTER_PX = 9;
 const SEGMENT_PADDING_PX = 36;
 
 const segmentWidth = (label: string) => label.length * LETTER_PX + SEGMENT_PADDING_PX;
 
-/**
- * How a set of choices lays out in `width`: one segmented row when every label fits whole, else a
- * grid of chips, three to a row when the labels are short and two when they're not. No label is
- * ever cut short or wrapped: a segmented row shares its width evenly, and while one word widens
- * its segment, a label of several words wraps once it's wider than its share.
- */
 export const choiceLayout = (labels: readonly string[], width: number) => {
   const needed = labels.reduce((sum, label) => sum + segmentWidth(label), 0);
   const share = width / labels.length;

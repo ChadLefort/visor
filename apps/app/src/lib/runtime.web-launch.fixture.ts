@@ -16,7 +16,6 @@ import {
   openRuntimeBrowserAfterListen,
 } from './runtime.server';
 
-// The folder everything here is written in, which the test makes and hands over.
 const [, , phase, home] = process.argv;
 
 assert(home);

@@ -1,6 +1,5 @@
 import Foundation
 
-/// One of the owner's todos, as the dashboard lists them in order: open ones, and ones done this week.
 public struct OwnerTodo: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let title: String
@@ -34,15 +33,10 @@ public struct OwnerTodo: Decodable, Sendable, Hashable, Identifiable {
   public var repeats: Bool { schedule != nil }
 }
 
-/// The todo list's groups, by the owner's day, as the web's `groupTodos` makes them.
 public struct TodoGroups: Sendable {
-  /// Due today or earlier, overdue ones included.
   public var today: [OwnerTodo] = []
-  /// Due later, a group per day in date order.
   public var upcoming: [(day: Date, todos: [OwnerTodo])] = []
-  /// No due date.
   public var someday: [OwnerTodo] = []
-  /// Done, the latest first.
   public var completed: [OwnerTodo] = []
 
   public init(_ todos: [OwnerTodo], now: Date = .now, calendar: Calendar = .current) {

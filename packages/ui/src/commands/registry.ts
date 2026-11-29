@@ -9,18 +9,14 @@ export type Command = {
   id: string;
   label: string;
   icon: LucideIcon;
-  /** The keymap action whose keys run it. */
   keys?: KeyAction;
   leader?: LeaderAction;
-  /** The commands this stands in for while it's mounted, in the palette and on its keys. */
   replaces?: string | readonly string[];
-  /** Left out of the palette, like a pane jump, which has nowhere to land while the palette is open. */
   palette?: false;
   run: () => void;
 };
 
 const commands = new Map<string, Command>();
-// What's listed, which changes only when a command mounts, unmounts or is renamed.
 const listed = createStore<{ commands: Command[] }>()(() => ({ commands: [] }));
 
 const replacedBy = ({ replaces }: Command) => [replaces ?? []].flat();
@@ -38,9 +34,8 @@ const publish = () => listed.setState({ commands: available() });
 const FIELD = '\u0000';
 const ENTRY = '\u0001';
 
-// Mounted components offer what they can do right now; shortcuts and the palette read that set.
 export const useCommands = (list: Command[]) => {
-  // Handlers change every render; only a new id, label or shortcut changes what's listed.
+  // Keep latest run callbacks without re-publishing the Zustand store on every render.
   useEffect(() => {
     for (const command of list) commands.set(command.id, command);
   });
@@ -70,7 +65,6 @@ export const useCommands = (list: Command[]) => {
 
 export const useRegisteredCommands = () => useStore(listed, (state) => state.commands);
 
-// A command standing in for this one runs instead, as it does for its keys.
 export const runCommand = (id: string) => {
   const command = available().find((item) => item.id === id || replacedBy(item).includes(id));
 
@@ -97,13 +91,11 @@ const shortcutFor = (event: KeyboardEvent, shell = false) => {
   );
 };
 
-/** Whether a mounted command's shortcut is this key, like Ctrl+K for Search code off macOS. */
 export const hasShortcut = (event: KeyboardEvent) => Boolean(shortcutFor(event));
 
 export const runShortcut = (event: KeyboardEvent, shell = false) => {
   if (event.repeat) return false;
 
-  // Confirmations keep their keys; everywhere else a shortcut runs, so it can close what it opened.
   if (event.target instanceof Element && event.target.closest('[role="alertdialog"]')) return false;
 
   const command = shortcutFor(event, shell);

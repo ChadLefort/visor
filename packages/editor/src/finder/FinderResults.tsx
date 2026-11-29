@@ -10,9 +10,7 @@ export type Row = {
   status?: CodeStatus;
   text?: string;
   ranges?: [number, number][];
-  /** All from one file, so only the line tells them apart. */
   lineOnly?: boolean;
-  /** What color its marked text takes, for a problem. */
   tone?: 'danger' | 'warning';
 };
 
@@ -34,7 +32,6 @@ const split = (path: string) => {
   return { name: path.slice(slash + 1), directory: path.slice(0, slash + 1) };
 };
 
-// Indentation is dropped so a deep match still shows its text.
 const Highlighted: FC<{ text: string; ranges: [number, number][]; tone?: Row['tone'] }> = ({
   text,
   ranges,
@@ -95,15 +92,12 @@ type FinderResultsProps = {
   active?: Row;
   error?: string;
   empty: string;
-  /** A row of its own kind, for a list that has them. */
   renderRow?: (row: Row) => ReactNode;
-  /** Still searching, so the rows showing may be the last search's. */
   busy?: boolean;
   onSelect: (key: Key | undefined) => void;
   onOpen: (row: Row) => void;
 };
 
-// Selection follows the arrow keys, so the preview shows whichever row is highlighted.
 export const FinderResults: FC<FinderResultsProps> = ({
   rows,
   active,

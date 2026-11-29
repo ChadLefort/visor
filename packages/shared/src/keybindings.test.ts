@@ -27,7 +27,6 @@ test('keys read back as written, and malformed ones are refused', () => {
   ])
     expect(formatSequence(parseSequence(key) ?? [])).toBe(key);
 
-  // A held letter is lowercase with Shift spelled out; a plain one carries Shift in itself.
   expect(parseSequence('Mod+P')).toBeUndefined();
   expect(parseSequence('Shift+g')).toBeUndefined();
   expect(parseSequence('Hyper+p')).toBeUndefined();
@@ -46,7 +45,6 @@ test('labels read as macOS and other systems write them', () => {
 });
 
 test('each group takes only keys that work where it does', () => {
-  // Typing keys need a held key or a named one, and no sequences.
   expect(bindingProblem('app.palette', 'p')).toContain('hold');
   expect(bindingProblem('app.palette', 'Mod+p Mod+p')).toContain('one key');
   expect(bindingProblem('edit.send', 'Enter')).toBeUndefined();
@@ -55,22 +53,17 @@ test('each group takes only keys that work where it does', () => {
   expect(bindingProblem('editor.accept-suggestion', 'Tab')).toBeUndefined();
   expect(bindingProblem('editor.accept-suggestion', 'Enter')).toContain('stay as they are');
   expect(bindingProblem('edit.send', 'Tab')).toContain('stay as they are');
-  // Menus need ⌘ or Ctrl with one character.
   expect(bindingProblem('mac.new-chat', 'Alt+n')).toContain('Menu keys');
   expect(bindingProblem('mac.new-chat', 'Mod+Enter')).toContain('Menu keys');
-  // Plain keys and sequences are fine for motions, but numbers count them.
   expect(bindingProblem('nav.down', 'n')).toBeUndefined();
   expect(bindingProblem('nav.first', 'g t')).toBeUndefined();
   expect(bindingProblem('nav.down', '5')).toContain('Numbers');
-  // Keys that confirm, cancel, move focus or edit stay put.
   expect(bindingProblem('app.palette', 'Tab')).toContain('stay as they are');
   expect(bindingProblem('nav.down', 'Enter')).toContain('stay as they are');
   expect(bindingProblem('edit.send', 'Escape')).toContain('stay as they are');
   expect(bindingProblem('edit.send', 'Shift+Enter')).toBeUndefined();
   expect(bindingProblem('app.palette', 'Mod+c')).toContain('keep their keys');
   expect(bindingProblem('app.palette', 'Mod+Shift+c')).toBeUndefined();
-  // Off macOS Ctrl edits, so app and editor keys leave Ctrl+C and the rest alone too; a picker
-  // still closes on Ctrl+C.
   expect(bindingProblem('app.terminal', 'Ctrl+v')).toContain('keep their keys');
   expect(bindingProblem('edit.bold', 'Ctrl+a')).toContain('keep their keys');
   expect(bindingProblem('picker.close', 'Ctrl+c')).toBeUndefined();
@@ -95,10 +88,8 @@ test('the defaults clash nowhere, and a clash is only within a group and its pag
     for (const key of keysOf({}, action))
       expect([action, clashes({}, action, key)]).toEqual([action, []]);
 
-  // Filter works on lists and Focus on runs, so the same key is fine; the palette works anywhere.
   expect(clashes({}, 'app.filter', 'Mod+f')).toEqual([]);
   expect(clashes({}, 'app.palette', 'Mod+f')).toEqual(['app.filter', 'app.focus']);
-  // A key that starts another's sequence clashes with it.
   expect(clashes({}, 'nav.down', 'g')).toEqual(['nav.first']);
   expect(clashes({ 'nav.up': ['j'] }, 'nav.down', 'j')).toEqual(['nav.up']);
 });

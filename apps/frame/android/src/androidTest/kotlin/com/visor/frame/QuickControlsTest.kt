@@ -25,12 +25,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * The quick controls on Android 6 against the fake Visor, as the web frame's `quick.browser.ts`
- * has them: the header's button, the brightness by day and at night on the window's backlight, the
- * frame's own brightness, Stay awake, the night clock now, the photos' source and order, the
- * pause and the frame's info with Reload. Timers are read where they're set, never waited out.
- */
 @RunWith(AndroidJUnit4::class)
 class QuickControlsTest {
   private val context get() = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
@@ -53,7 +47,6 @@ class QuickControlsTest {
 
   private fun wake() {
     tapDescribed("Show today")
-    // Whole, with the photos or the night clock it faded in over gone from under it.
     waitFor("the dashboard") { text("Needs you") != null && described("Show today")?.isShown != true }
   }
 
@@ -76,7 +69,6 @@ class QuickControlsTest {
     return Rect(at[0], at[1], at[0] + width, at[1] + height)
   }
 
-  /** Drags a slider from its middle to `share` of the way along it, resting before it lifts. */
   private fun drag(label: String, share: Float) {
     Device.settle()
     val track = onMain { described(label)?.screen() } ?: error("No $label slider")
@@ -99,7 +91,6 @@ class QuickControlsTest {
       assertEquals("the same size as the photos button", photos.width() to photos.height(), quick.width() to quick.height())
       assertTrue("left of the photos button", quick.right < photos.left)
       assertTrue("lit while open", shown("Quick controls").isSelected)
-      // Under the header, inside the frame.
       assertTrue((text("Quick controls")?.screen()?.top ?: 0) > 80)
       assertTrue(text("SCREEN") != null && text("PHOTOS") != null)
     }
@@ -121,7 +112,6 @@ class QuickControlsTest {
     assertEquals(5, sent.getInt("night"))
     assertTrue("near the start: $day", day in 5..10)
     waitFor("the backlight at it") { backlight() == day / 100f && text("$day%") != null }
-    // The night's level, posted whole with the day's.
     drag("Brightness at night", 1f)
     Device.waitOff("the night posted") { Fake.posted("/brightness").size == 2 }
     assertEquals(brightness(day, 40).toString(), Fake.posted("/brightness").last().toString())
@@ -160,13 +150,11 @@ class QuickControlsTest {
     tapDescribed("Stay awake")
     waitFor("awake") { described("Stay awake") == null && Device.text { it.startsWith("Awake until ") } != null }
     tapDescribed("Close quick controls")
-    // Touched while awake, nothing counts down to the photos.
     waitFor("the sheet closed") { text("Quick controls") == null }
     assertNull(onMain { frame().idleAt })
     tapDescribed("Quick controls")
     tapDescribed(awakeUntil())
     waitFor("awake no more") { described("Stay awake") != null }
-    // Ended, the owner's 30 seconds start again from now.
     val left = onMain { frame().idleAt?.minus(System.currentTimeMillis()) } ?: error("Nothing counts down")
     assertTrue("30 seconds from now: $left", left in 20_000L..30_000L)
   }
@@ -180,7 +168,6 @@ class QuickControlsTest {
     waitFor("awake") { Device.text { it.startsWith("Awake until ") } != null }
     tapDescribed(awakeUntil())
     waitFor("awake no more") { described("Stay awake") != null }
-    // Still the dashboard and its sheet, with the wait started over: a minute, as Never is at night.
     onMain {
       assertTrue(text("Quick controls")?.isShown == true && described("Night clock")?.isShown != true)
       val left = frame().idleAt?.minus(System.currentTimeMillis()) ?: error("Nothing counts down")
@@ -234,7 +221,6 @@ class QuickControlsTest {
   fun readsTheChoicesAgainAfterARefusedOneKeepingAPickMadeMeanwhile() {
     openQuick()
     waitFor("Family chosen") { described("Family, 412 photos")?.isSelected == true }
-    // The source is refused while the order, picked before its answer, goes through.
     Fake.delay(1500)
     Fake.failNext("/photo-source")
     tapDescribed("Recent photos, Your last 120")
@@ -266,7 +252,6 @@ class QuickControlsTest {
     }
     assertFalse(onMain { frame().photoDue })
     assertTrue("remembered", Prefs(context).paused)
-    // Unpaused, the next one is due again.
     onMain { frame().store.set(Key.PAUSED, false) }
     waitFor("the next photo due") { frame().photoDue }
   }

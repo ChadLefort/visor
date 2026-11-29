@@ -17,7 +17,6 @@ private enum SharedFixtureError: Error, CustomStringConvertible {
   }
 }
 
-/// The repository's root: the nearest folder above this file that holds the shared fixture list.
 private func repositoryRoot() throws -> URL {
   var folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
 
@@ -30,8 +29,6 @@ private func repositoryRoot() throws -> URL {
   throw SharedFixtureError.noRepository
 }
 
-/// A fixture the TypeScript tests read too, by its path from the repository's root, so the app's
-/// copies of TypeScript rules fail here when they drift.
 func sharedFixture<T: Decodable>(_ path: String, as type: T.Type = T.self) throws -> T {
   let root = try repositoryRoot()
   let listed = try JSONDecoder().decode([String].self, from: Data(contentsOf: root.appending(path: sharedFixtureList)))

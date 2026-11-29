@@ -108,7 +108,6 @@ const Pane: FC<PaneProps> = ({ name, panes, children }) => {
 type SecondPaneProps = {
   folder: string;
   panes: CodePanesState;
-  /** Whether the keys are in the code rather than the tree. */
   inCode: boolean;
 };
 
@@ -184,7 +183,6 @@ type CodePanesProps = {
   panes: CodePanesState;
 };
 
-/** The file showing, and with a split, what's beside it: a second file, or the terminal. */
 export const CodePanes: FC<CodePanesProps> = ({ folder, truncated, file, line, inCode, panes }) => {
   const { split } = panes;
   const { box, size, divider, onResize, onResizeEnd } = useSplitSize(folder, panes);

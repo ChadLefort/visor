@@ -11,10 +11,8 @@ type LineRange = { first: number; last: number };
 
 const setDragged = StateEffect.define<LineRange | null>();
 
-// The line a finger is on, which shows the plus a pointer's hover would.
 const setTouched = StateEffect.define<number | null>();
 
-/** Lights up the lines a comment box is open on, as a diff keeps them lit while it's written. */
 export const markCommentLines = (lines: LineRange | null) => setDragged.of(lines);
 
 const line = Decoration.line({ class: 'cm-comment-drag' });
@@ -30,7 +28,6 @@ const dragged = StateField.define<DecorationSet>({
 
     const builder = new RangeSetBuilder<Decoration>();
 
-    // Clamped, since a box's lines can outlast a file getting shorter on disk.
     const last = Math.min(set.value.last, transaction.newDoc.lines);
 
     for (let number = set.value.first; number <= last; number += 1) {
@@ -93,7 +90,6 @@ const lineUnder = (view: EditorView, clientY: number) => {
   return view.state.doc.lineAt(view.lineBlockAtHeight(y - view.documentTop).from).number;
 };
 
-/** The mouse, or the finger that started the drag, by its touch's identifier. */
 export type DragInput = { mouse: true } | { touch: number };
 
 type DragEvent = MouseEvent | TouchEvent;
@@ -119,10 +115,6 @@ const dragEvents = (input: DragInput) =>
         yOf: (event: DragEvent) => ('clientY' in event ? event.clientY : undefined),
       } as const);
 
-/**
- * Selecting lines to comment on by dragging over their numbers, as a diff's gutter does. It ends
- * with the lines, or without them on Esc or when the browser takes a finger's touch back.
- */
 export const dragCommentLines = (
   view: EditorView,
   anchor: number,

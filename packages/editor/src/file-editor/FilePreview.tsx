@@ -19,7 +19,6 @@ import type { FileSession } from './session';
 import { watchSession } from './session';
 import type { FilePreviewState, PreviewKind } from './useFilePreview';
 
-// A link to another file opens it in the Code view rather than going to that address in the app.
 const followLink = (event: MouseEvent, session: FileSession) => {
   const { target } = event;
   const href = target instanceof Element ? target.closest('a')?.getAttribute('href') : undefined;
@@ -45,12 +44,10 @@ export const PreviewToggle: FC<PreviewToggleProps> = ({ preview }) =>
 type PreviewBodyProps = {
   session: FileSession;
   kind: PreviewKind;
-  /** Whether it takes the keys as it opens, and hands them back to the editor as it closes. */
   takeFocus: boolean;
   onClose: () => void;
 };
 
-// Esc goes back to the text rather than leaving Code, and Vim's motions scroll.
 const usePreviewKeys = (session: FileSession, onClose: () => void) => {
   const [readMotion] = useState(createMotionReader);
 
@@ -78,7 +75,6 @@ const PreviewBody: FC<PreviewBodyProps> = ({ session, kind, takeFocus, onClose }
   const { MarkdownPreview } = useEditorHost();
   const box = useRef<HTMLDivElement>(null);
   const onKeyDown = usePreviewKeys(session, onClose);
-  // Live, so a save, a reload or an agent's change shows here too.
   const text = useLiveText(session, kind);
 
   useEffect(() => {
@@ -107,11 +103,9 @@ const PreviewBody: FC<PreviewBodyProps> = ({ session, kind, takeFocus, onClose }
 type FilePreviewProps = {
   session: FileSession;
   preview: FilePreviewState;
-  /** Whether an svg, whose picture shows from the start, takes the keys. Markdown always does. */
   takeFocus?: boolean;
 };
 
-/** A rendered view over the editor, which stays underneath it with its cursor, scroll and undo. */
 export const FilePreview: FC<FilePreviewProps> = ({ session, preview, takeFocus }) =>
   preview.covered && preview.kind ? (
     <PreviewBody

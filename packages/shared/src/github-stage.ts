@@ -47,7 +47,6 @@ export const withStage = <T extends PullLike>(pull: T) => ({
   statusLabel: pullStatusLabel(pull),
 });
 
-/** Open with conflicts, which block the merge whatever the review says. Unknown isn't a conflict. */
 export const pullConflicts = (pull: PullLike) =>
   pullState(pull) === 'open' && pull.mergeable === 'conflicting';
 

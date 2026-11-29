@@ -43,11 +43,6 @@ const importsOf = (file: string) => {
   });
 };
 
-/**
- * Every file that reaches Playwright through any chain of the checkout's own imports, from
- * `starts`. Each file is read once: the graph is walked forward from the starts, then back from
- * Playwright.
- */
 const reachingPlaywright = (starts: readonly string[]) => {
   const importers = new Map<string, string[]>();
   const seen = new Set<string>();

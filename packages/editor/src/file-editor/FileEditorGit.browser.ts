@@ -1,4 +1,3 @@
-// In a real browser: Git marks are CodeMirror decorations that follow typing, in computed colors.
 import type { Page } from '@playwright/test';
 
 import {
@@ -14,7 +13,6 @@ import {
 
 const HEAD = 'const first = 1;\nconst old = "<b>2</b>";\nconst third = 3;\nconst gone = 4;\n';
 
-// Each mark by the number of the line it sits beside.
 const gitMarks = (page: Page) =>
   page.evaluate(() => {
     const numbers = [
@@ -150,12 +148,10 @@ test('a right click offers what Git knows about the line, and acts on the line c
   await pickFromMenu(page, 'Revert this change');
   await expect(line(page, 1)).toHaveText('const old = "<b>2</b>";');
 
-  // Once the closing menu has handed focus back.
   await expect(page.locator('.cm-content')).toBeFocused();
   await page.keyboard.type('u');
   await expect(line(page, 1)).toHaveText('const second = 2;');
 
-  // With no change there, and read-only, what would do nothing isn't offered.
   await page.evaluate('makeReadOnly()');
   await openMenu(page, 0);
 

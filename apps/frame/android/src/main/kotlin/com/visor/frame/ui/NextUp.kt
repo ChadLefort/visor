@@ -15,7 +15,6 @@ import android.view.View
 import com.visor.frame.logic.Agenda
 import com.visor.frame.logic.Formats
 
-/** A card with nothing to list, as the desktop's home says it: the mark in the accent, a word and a line. */
 fun Ui.emptyState(icon: String, title: String, detail: String): View {
   val column = column(4f).apply { gravity = Gravity.CENTER_HORIZONTAL }
   val mark = layer()
@@ -33,12 +32,6 @@ fun Ui.emptyState(icon: String, title: String, detail: String): View {
   return column
 }
 
-/**
- * Today's events big enough to read across the room, as the web frame's `NextUp`: the one on now
- * or next with how soon it starts, the one after it, and the rest of the day as a line under them.
- * With nothing left today it says so the way the desktop's home does, over the line. Over the
- * photos it sits on the owner's panel with nothing to tap, and steps aside with nothing left.
- */
 class NextUpCard(private val deps: CardDeps, private val idle: Boolean = false) : CardView {
   private val ui = deps.ui
   private val frame = Card(ui, "Next up", "calendar")
@@ -80,7 +73,6 @@ class NextUpCard(private val deps: CardDeps, private val idle: Boolean = false) 
       shown.setOnClickListener { next?.let { deps.onScreen(Screen(detail = Detail(DetailKind.EVENT, it))) } }
     }
     event.addView(shown, ui.linear(ui.match(), ui.wrap()))
-    // The one after it opens too, a full tap's height.
     then.gravity = Gravity.CENTER_VERTICAL
     then.minHeight = ui.touch(48f)
     if (!idle) {
@@ -97,11 +89,6 @@ class NextUpCard(private val deps: CardDeps, private val idle: Boolean = false) 
     eventView = shown
   }
 
-  /**
-   * The event as big as the card allows: the title up to 44 px with its time and the one after it;
-   * in a shorter card the title shrinks to 32 px before the one after it steps aside, then to 20 px,
-   * then the time goes.
-   */
   override fun fit(width: Int, height: Int) {
     val inner = width - frame.view.paddingLeft - frame.view.paddingRight
     // Under the title row, less the day's line and the card's 4 px gaps around the event.
@@ -151,7 +138,6 @@ class NextUpCard(private val deps: CardDeps, private val idle: Boolean = false) 
     line.set(Agenda.dayLine(events, now, weather?.sunrise, weather?.sunset, deps.formats))
   }
 
-  /** "Then" and "at 1:00 PM" muted around the title between them. */
   private fun words(muted: Int, before: String, middle: String, after: String): CharSequence {
     val text = SpannableStringBuilder(before).append(middle).append(after)
     text.setSpan(ForegroundColorSpan(muted), 0, before.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -160,19 +146,12 @@ class NextUpCard(private val deps: CardDeps, private val idle: Boolean = false) 
   }
 }
 
-/**
- * The rest of the day as one line, as the web frame's `DayLineBar` draws it: the track with the
- * night darker and a moon where it starts, each event as a block over it, now in the accent, and
- * every second hour's label under it, the now dot ringed in its card's ground (`ring`). It changes
- * with the minute, and nothing in it moves.
- */
 class DayLineView(context: Context, private val ui: Ui, private val ring: String = "panel") : View(context) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
   private val label = TextPaint(Paint.ANTI_ALIAS_FLAG)
   private val rect = RectF()
   private val track = Path()
   private var line: Agenda.DayLine? = null
-  // The moon in the color it was made in, and the blocks' titles cut for the line and width they fit.
   private var moon: android.graphics.drawable.Drawable? = null
   private var moonColor = 0
   private var titles: Array<CharSequence?> = emptyArray()
@@ -200,7 +179,6 @@ class DayLineView(context: Context, private val ui: Ui, private val ring: String
       icon.setBounds((at * w - size / 2).toInt(), ui.px(8), (at * w + size / 2).toInt(), ui.px(8) + size.toInt())
       icon.draw(canvas)
     }
-    // Now: a 2 px line through the track and a dot on it, ringed in the panel.
     val x = line.now * w
     paint.style = Paint.Style.FILL
     paint.color = t["accent"]
@@ -216,7 +194,6 @@ class DayLineView(context: Context, private val ui: Ui, private val ring: String
     for ((at, text) in line.hours) canvas.drawText(text, at * w, ui.pxf(56f) - label.ascent(), label)
   }
 
-  /** The track, its night in the darker panel. */
   private fun drawTrack(canvas: Canvas, line: Agenda.DayLine, w: Float) {
     val t = ui.tokens
     rect.set(0f, ui.pxf(38f), w, ui.pxf(46f))
@@ -232,7 +209,6 @@ class DayLineView(context: Context, private val ui: Ui, private val ring: String
     canvas.restore()
   }
 
-  /** Each event a block over the track, its title in it when it's wide enough. */
   private fun drawBlocks(canvas: Canvas, line: Agenda.DayLine, w: Float) {
     val t = ui.tokens
     val radius = ui.pxf(8f)

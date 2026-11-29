@@ -25,7 +25,6 @@ const labelOf = ({ source, code }: ServerDiagnostic) => {
   return source ? `${source} ${code}` : `${code}`;
 };
 
-/** What's reported, as the editor marks it. Its positions may be behind the document. */
 export const toDiagnostics = (doc: Text, items: readonly ServerDiagnostic[]): Diagnostic[] =>
   items.map((item) => {
     const label = labelOf(item);
@@ -120,7 +119,6 @@ const markPublished = (client: LSPClient, { uri, version, diagnostics }: Publish
   );
 };
 
-/** For a server that reports problems when it finds them, as most do, rather than when asked. */
 export const pushDiagnostics = {
   clientCapabilities: { textDocument: { publishDiagnostics: { versionSupport: true } } },
   notificationHandlers: {

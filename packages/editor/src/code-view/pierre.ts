@@ -2,8 +2,6 @@ import { DEFAULT_CODE_VIEW_FILE_METRICS } from '@pierre/diffs';
 import type { WorkerInitializationRenderOptions, WorkerPoolOptions } from '@pierre/diffs/worker';
 import DiffWorker from '@pierre/diffs/worker/worker.js?worker';
 
-// Diffs and code previews use one-worker pools with the same line height and initial Dark Plus theme.
-// WorkerSyntaxTheme keeps each pool on the current theme.
 export const WORKER_OPTIONS = {
   workerFactory: () => new DiffWorker(),
   poolSize: 1,

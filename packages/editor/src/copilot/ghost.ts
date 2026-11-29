@@ -10,7 +10,6 @@ import type { CopilotSuggestion } from '@visor/shared/code/copilot';
 
 import { offsetOf } from '../lsp/position';
 
-/** A suggestion showing at the cursor, as dim text the owner can take or type over. */
 export type Ghost = {
   item: CopilotSuggestion;
   /** Where the suggestion's own text starts, which can be before the cursor. */
@@ -19,14 +18,9 @@ export type Ghost = {
   at: number;
   /** The end of what taking it replaces, past the cursor when it rewrites a closing bracket. */
   to: number;
-  /** What's still to come of it. */
   rest: string;
 };
 
-/**
- * The suggestion as it'd show with the cursor at `head`, or nothing if the file already has it all
- * or has gone another way. What it ends with that's already after the cursor isn't shown twice.
- */
 export const ghostFor = (doc: Text, item: CopilotSuggestion, head: number): Ghost | undefined => {
   const from = offsetOf(doc, item.range.start);
   const end = offsetOf(doc, item.range.end);
@@ -46,14 +40,11 @@ export const ghostFor = (doc: Text, item: CopilotSuggestion, head: number): Ghos
   return rest ? { item, from, at: head, to: kept ? head : end, rest } : undefined;
 };
 
-/** Whether the selection is one plain cursor at `at`, the only place a suggestion can show. */
 export const cursorAt = (selection: EditorSelection, at: number) =>
   selection.ranges.length === 1 && selection.main.empty && selection.main.head === at;
 
-/** Shows a suggestion, or with `null` takes it away. */
 export const showGhost = StateEffect.define<Ghost | null>();
 
-// Typing what it says keeps the rest of it, as VS Code does. Anything else takes it away.
 const typedAlong = (ghost: Ghost, transaction: Transaction): Ghost | null => {
   const inserted: string[] = [];
   let elsewhere = false;
@@ -122,6 +113,5 @@ export const ghostField = StateField.define<Ghost | null>({
     ),
 });
 
-/** The suggestion's next word, with the space before it, as `Alt+→` takes in VS Code. */
 export const nextWord = (rest: string) =>
   /^\s*[\p{L}\p{N}_$]+|^\s*[^\s\p{L}\p{N}_$]+|^\s+/u.exec(rest)?.[0] ?? rest;

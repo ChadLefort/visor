@@ -18,7 +18,6 @@ test('g, [ and ] offer what can finish them, one key at a time', () => {
 
   for (const key of ['d', 'c', 'g', 'u']) expect(afterG).toContain(key);
 
-  // Only the next key, never the rest of a longer command.
   expect(afterG.filter((keys) => keys.length !== 1)).toEqual([]);
   expect(after(']')).toContain('d');
   expect(after('[')).toEqual(after(']'));
@@ -31,7 +30,6 @@ test('z offers the fold keys', () => {
 test('visual mode only offers what works there', () => {
   const visual = after('g', 'visual');
 
-  // Commenting works on a selection; going to a definition doesn't.
   expect(visual).toContain('c');
   expect(visual).not.toContain('d');
   expect(visual.filter((keys) => !after('g').includes(keys))).toEqual([]);

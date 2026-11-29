@@ -31,7 +31,6 @@ export type AiUsageProviderDefinition = {
 };
 
 type UsageReader = {
-  /** How the TUI loads it. */
   load: (options: UsageRequestOptions) => Promise<ProviderResult>;
   /**
    * How JSON mode reads it. Pi refreshes and saves its own sign-ins, and Claude Code's file login
@@ -44,7 +43,6 @@ type UsageReader = {
 type OwnFamily = keyof AiUsageConfig;
 
 type OwnReader = UsageReader & {
-  /** Whether the TUI lists it at all on this machine. */
   available?: () => boolean;
 };
 
@@ -112,15 +110,12 @@ export const USAGE_READERS: Record<CliUsageFamily, UsageReader> = {
   >),
 };
 
-/** Whether config.json switches off one of the accounts visor reads itself. */
 export const switchedOff = (family: CliUsageFamily, toggles?: AiUsageConfig) =>
   isOwnUsageFamily(family) && toggles?.[family] === false;
 
-/** The pi-usage providers with a credential in Pi, which the TUI lists beside visor's own. */
 export const signedInPiUsageFamilies = async (host: () => Promise<UsageHost> = usageHost) =>
   (await host()).signedIn();
 
-/** The accounts the TUI shows: visor's own unless switched off, then Pi's signed-in providers. */
 export const getAiUsageProviders = (
   toggles: AiUsageConfig,
   piFamilies: readonly PiUsageFamily[],

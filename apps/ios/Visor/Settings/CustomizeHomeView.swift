@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Drag a row to move its card, which repacks the desktop's wide grid to read the same way.
 struct CustomizeHomeView: View {
   @Environment(AppModel.self) private var app
   // Cards turned off here, kept as rows until the page closes so a switch turns one back on.
@@ -100,7 +99,6 @@ struct CustomizeHomeView: View {
     }
   }
 
-  // What a kind's card reads that isn't set up, which the list says rather than add it.
   private func missing(_ kind: HomeCard.Kind) -> String? {
     switch kind {
     case .weather: app.dashboard?.homeAssistant?.connected == true ? nil : "Home Assistant"

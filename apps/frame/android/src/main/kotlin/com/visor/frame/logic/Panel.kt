@@ -3,23 +3,15 @@ package com.visor.frame.logic
 import com.visor.frame.generated.FrameLayoutContract
 import kotlin.math.roundToInt
 
-/**
- * The owner's panels under the cards over the photos, the layout's `panelOpacity` and `panelBlur`:
- * the theme's background at [opacity] percent in each, a step more in the small Needs pill, and
- * the photo behind them blurred [blur] px on the 1280 by 800 frame.
- */
+/** Idle card panel look: [opacity] percent and [blur] px at 1280×800. */
 data class Panel(
   val opacity: Int = FrameLayoutContract.PANEL_OPACITY_DEFAULT,
   val blur: Int = FrameLayoutContract.PANEL_BLUR_DEFAULT,
 ) {
-  /** The panel's alpha, 0 to 1. */
   val alpha: Double get() = opacity / 100.0
-
-  /** The Needs pill's, 16 points more, as today's look has it. */
   val strong: Double get() = minOf(100, opacity + 16) / 100.0
 
   companion object {
-    /** The layout's two numbers, each its default when it isn't a whole number Settings offers. */
     fun parse(opacity: Any?, blur: Any?) = Panel(
       whole(opacity, FrameLayoutContract.PANEL_OPACITY_MIN, FrameLayoutContract.PANEL_OPACITY_MAX) ?: FrameLayoutContract.PANEL_OPACITY_DEFAULT,
       whole(blur, FrameLayoutContract.PANEL_BLUR_MIN, FrameLayoutContract.PANEL_BLUR_MAX) ?: FrameLayoutContract.PANEL_BLUR_DEFAULT,
@@ -30,23 +22,14 @@ data class Panel(
   }
 }
 
-/**
- * The photo behind the panels blurred as CSS's `blur()` does it, cheaply enough for the frame: on a
- * copy [DOWNSCALE] times smaller, three box blurs one after another, which come to a Gaussian.
- * The copy is drawn back at the screen's size under each panel, filtered, so its pixels never show.
- */
+/** Approximates CSS `blur()` via 3 box-blur passes on a 1/[DOWNSCALE] copy, drawn back filtered. */
 object PhotoBlur {
-  /** How much smaller the blurred copy is than the screen, each way. */
   const val DOWNSCALE = 4
 
-  /**
-   * The box radius, in the copy's pixels, for a blur of `px` on the 1280 px wide frame drawn
-   * `width` pixels across: three boxes of radius r spread as far as a Gaussian of sigma r.
-   */
+  /** Box radius in downscaled pixels: three box blurs of radius r approximate a Gaussian of sigma r. */
   fun radius(px: Int, width: Int): Int =
     if (px <= 0) 0 else maxOf(1, (px * width / 1280f / DOWNSCALE).roundToInt())
 
-  /** Blurs `pixels`, ARGB rows `width` across, in place: three box blurs each way. */
   fun blur(pixels: IntArray, width: Int, height: Int, radius: Int) {
     if (radius <= 0 || width <= 0 || height <= 0) return
     val other = IntArray(pixels.size)
@@ -58,10 +41,6 @@ object PhotoBlur {
 
   private const val PASSES = 3
 
-  /**
-   * One box blur along rows (or columns) from `from` into `to`: each pixel the mean of the
-   * `2 * radius + 1` around it, the edge pixels standing in past the edges, as a running sum.
-   */
   private fun box(from: IntArray, to: IntArray, width: Int, height: Int, radius: Int, horizontal: Boolean) {
     val lines = if (horizontal) height else width
     val length = if (horizontal) width else height

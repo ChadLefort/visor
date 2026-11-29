@@ -21,7 +21,6 @@ import { markThreads } from './thread-markers';
 
 type CommentsProps = { session: FileSession; editing: FileEditorStatus['commenting'] };
 
-// A comment on this file with something to say, and not on the old side of a change.
 type Written = Pick<SentComment, 'id' | 'path' | 'note' | 'oldSide'>;
 
 const isShownHere = (session: FileSession, { path, note, oldSide }: Written) =>
@@ -136,7 +135,6 @@ type NativeThreadsProps = {
   agent: AgentCard[];
 };
 
-// Only a marker on the lines each thread starts on; the hosting app draws the threads.
 const NativeThreads: FC<NativeThreadsProps> = ({ session, native, sent, agent }) => {
   useEffect(() => {
     const here = {
@@ -164,7 +162,6 @@ const NativeThreads: FC<NativeThreadsProps> = ({ session, native, sent, agent })
   return null;
 };
 
-/** The comments on this file and the box for writing one, drawn among its lines as in a diff. */
 export const FileEditorComments: FC<CommentsProps> = ({ session, editing }) => {
   const { FolderComments } = useEditorHost();
   const { native } = session;

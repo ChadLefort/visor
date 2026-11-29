@@ -124,7 +124,6 @@ const awaitRoutes = async (
   return waitForDesiredRoutes(desired, run);
 };
 
-// A provider's fixed names, as it declares them.
 const bookshop = {
   hosts: {
     domain: 'example',

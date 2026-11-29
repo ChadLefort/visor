@@ -1,7 +1,3 @@
-/**
- * The colors weather icons are drawn in, on the frame and in Settings' previews, by tone: `alert`
- * is severe weather's.
- */
 export const FRAME_WEATHER_COLORS = {
   sun: '#e5c07b',
   cloud: '#c9ced6',

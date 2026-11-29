@@ -40,5 +40,4 @@ const markdownSyntaxStyleFor = (renderer: CliRenderer, hex: CliColors) => {
   return style;
 };
 
-/** Shared markdown syntax styling for opentui's `<markdown>` component. */
 export const useMarkdownSyntaxStyle = () => markdownSyntaxStyleFor(useRenderer(), useHex());

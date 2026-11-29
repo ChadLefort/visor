@@ -2,13 +2,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-/** Where the run's Astro build is, for the site's browser tests. */
 export const SITE_BUILD_ENV = 'VISOR_SITE_BUILD';
 
-/**
- * Playwright's global setup for the site: the real Astro build, made once before any test runs,
- * into a folder every worker reads from the environment it inherits, deleted when the run ends.
- */
 export default async () => {
   const folder = await mkdtemp(join(tmpdir(), 'visor-site-'));
 

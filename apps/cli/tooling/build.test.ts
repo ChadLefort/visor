@@ -228,7 +228,6 @@ it('minifies the bundle without a sourcemap, keeping the names code reads at run
   }
 });
 
-// An outside entry with its own install of React would bundle a second copy beside this checkout's.
 it('finds a shared package the bundle carries from two folders', () => {
   expect(
     duplicatePackages([
@@ -252,7 +251,6 @@ it('finds a shared package the bundle carries from two folders', () => {
   expect(duplicatePackages(['node_modules/react/index.js', 'src/index.ts'])).toEqual([]);
 });
 
-// An entry outside this repository whose own install brought a second React.
 const outsideEntry = async (root: string, ownReact: boolean) => {
   const entry = join(root, 'my-visor/src/index.ts');
   const shared = JSON.stringify(resolve(import.meta.dir, 'shared-react.fixture.ts'));
@@ -318,7 +316,6 @@ it('replaces the visor that was there once a build passes, leaving nothing besid
   }
 });
 
-// Without a metafile the duplicate check would pass everything.
 it('fails a build Bun returned no metafile for', () => {
   expect(() => bundledInputs({ metafile: undefined })).toThrow('no metafile');
   expect(
@@ -373,7 +370,6 @@ it('builds a visor from an entry outside this repository, where VISOR_CLI_OUT sa
   );
 });
 
-// The modules the bundle pulls in from visor's own source.
 const pidModules = async (entrypoint: string) => {
   const result = await Bun.build({
     entrypoints: [resolve(root, entrypoint)],

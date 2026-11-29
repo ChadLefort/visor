@@ -29,7 +29,6 @@ const zigVersion = () => {
   return found ? Bun.spawnSync([found, 'version']).stdout.toString().trim() : undefined;
 };
 
-/** The pinned commit in .tools/ghostty, fetched alone the first time or when the pin moves. */
 const checkout = async () => {
   await mkdir(SOURCE, { recursive: true });
 

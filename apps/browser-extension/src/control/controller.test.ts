@@ -191,7 +191,6 @@ test('a command that expires on its way to the extension is refused before any i
   const f = await fixture();
 
   await f.queue({ type: 'snapshot' });
-  // The poll's answer arrives once the command's nine seconds are up, as over a slow network.
   f.control.afterPoll = async () => {
     f.control.afterPoll = async () => {};
     setSystemTime(Date.now() + CONTROL_COMMAND_MS);
@@ -307,7 +306,6 @@ test('mutation UUIDs are never replayed after an unknown Chrome response', async
   await advance(CONTROL_POLL_MS);
   await f.arrived('control-result', 2);
   expect(await click.outcome).toEqual({ type: 'error', code: 'uncertain' });
-  // The broker hands the click out again at the next poll, with nothing new to send.
   await advance(CONTROL_POLL_MS);
   await f.arrived('control-result', 3);
   expect(f.injections.filter((request) => request.action.type === 'click')).toHaveLength(1);
@@ -356,7 +354,6 @@ test('a stalled command keeps control, and a command queued meanwhile still runs
   expect(renewals(f)).toBe(3);
   await advance(2000);
 
-  // The stalled command's nine seconds ran out at the broker, so another may go out.
   const queued = await f.queue({ type: 'snapshot' });
 
   await advance(3000);
@@ -365,7 +362,6 @@ test('a stalled command keeps control, and a command queued meanwhile still runs
   expect(await f.status()).toMatchObject({ state: { control: { enabled: true } } });
   f.control.beforeScript = async () => {};
   stall.release();
-  // The stalled command's late result is refused, and the queued one goes at the next poll.
   await f.arrived('control-result');
   await advance(CONTROL_POLL_MS);
   await f.arrived('control-result', 2);
@@ -402,7 +398,6 @@ test('one renewal runs at a time, and renewals stop with control', async () => {
   await f.arrived('control-poll', 2);
   await advance(CONTROL_POLL_MS);
   await f.arrived('control-poll', 3);
-  // The next renewal waited for the held one's answer: none went out while it was held.
   expect(f.polls.map(({ renew }) => renew)).toEqual([false, true, true]);
   expect(f.polls[2]?.at).toBeGreaterThanOrEqual(released + CONTROL_POLL_MS);
 

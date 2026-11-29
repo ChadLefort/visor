@@ -22,7 +22,6 @@ const page = (title: string, body: string) =>
     { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
   );
 
-// The chamber board after TEST-436: a row of cards that stacks below 720px, chambers in test first.
 const CHAMBERS = `<style>
 .board{width:min(1120px,100%)}
 .chamber-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
@@ -41,7 +40,6 @@ const CHAMBERS = `<style>
 <article class="chamber chamber-missing"><h2>Chamber 09</h2><p class="state">Cake missing</p><p>Decommissioned, pending the cake inquiry</p></article>
 </div></section>`;
 
-// The "dev server" the demo's browser ticket checks.
 export const startDemoSite = () =>
   Bun.serve({
     hostname: '127.0.0.1',

@@ -1,6 +1,5 @@
 import Foundation
 
-/// Any JSON value, for what the server sends whole and patches by key.
 public enum JSONValue: Sendable, Hashable {
   case null
   case bool(Bool)
@@ -41,12 +40,10 @@ public enum JSONValue: Sendable, Hashable {
 
   public subscript(key: String) -> JSONValue? { object?[key] }
 
-  /// Parses JSON text, as `JSON.parse` would, or nil when it isn't JSON.
   public static func parse(_ text: String) -> JSONValue? {
     try? JSONDecoder().decode(JSONValue.self, from: Data(text.utf8))
   }
 
-  /// Decodes a typed value from this one, as if it had arrived on its own.
   public func decode<T: Decodable>(_ type: T.Type) throws -> T {
     try JSONDecoder().decode(type, from: JSONEncoder().encode(self))
   }

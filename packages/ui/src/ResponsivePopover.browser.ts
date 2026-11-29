@@ -26,7 +26,6 @@ const checkDialogClose = async (page: Page, width: number) => {
   await expect(page.getByRole('dialog').getByRole('textbox')).toBeVisible();
   await expect(page.locator('[role=dialog]:focus-within')).toBeAttached();
 
-  // A sheet's contents can't be used until it has finished entering.
   await expect(page.locator('.bottom-sheet-content [inert]')).toHaveCount(0);
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await expect(page.locator('.bottom-sheet')).toHaveCount(width < 768 ? 1 : 0);

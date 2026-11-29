@@ -94,7 +94,6 @@ const CodeSurface: FC<CodeSurfaceProps> = ({
 
 type CodeFileViewProps = { path: string; text: string; line?: number };
 
-/** The finder's preview: the matched line stays marked until the owner picks another. */
 export const CodePreview: FC<CodeFileViewProps> = ({ path, text, line }) => {
   const view = useRef<Handle>(null);
   const [picked, setPicked] = useState<{ line?: number; selection: Selection | null }>();

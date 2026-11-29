@@ -182,8 +182,6 @@ struct CommandPalette: View {
         ? [Entry(id: "new-page", label: "New page", detail: "Browser", symbol: "plus") { app.openNewPage() }] : [])
   }
 
-  // Every place, then the ones the app keeps elsewhere. A place turned off on the web or not set up
-  // isn't there to go to.
   private var places: [Entry] {
     var entries = Place.allCases.filter(app.reachable).map { place in
       Entry(

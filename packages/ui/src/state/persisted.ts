@@ -7,16 +7,12 @@ export type PersistedOptions<T extends object> = {
   /** `visor:<feature>:<name>`. */
   key: string;
   defaults: T;
-  /** Whether what was stored can be used. Anything else, like an older shape, gives the defaults. */
   accept: (value: unknown) => value is T;
-  /** localStorage, read before the first paint, or IndexedDB for what's large or keeps growing. */
   storage?: 'local' | 'indexeddb';
 };
 
 export type PersistedStore<T extends object> = StoreApi<T> & {
-  /** Reads what's stored again, as another window's write does. */
   rehydrate: () => Promise<void>;
-  /** Back to the defaults, with nothing kept on the device, for what's done with, like a sent draft. */
   clear: () => void;
 };
 
@@ -37,7 +33,6 @@ const removeLocal = (name: string) => {
   }
 };
 
-// Whether the value is stored, since setItem keeps quiet about storage that's full or refused.
 const saved = (name: string, value: string) => {
   try {
     localStorage.setItem(name, value);
@@ -83,8 +78,7 @@ const broadcasting = (base: StateStorage): StateStorage => ({
   },
 });
 
-// What's read again keeps the parts that didn't change, so a selector for one setting gives the same
-// value, and its component stays put, when another window changes a different one.
+// Structural sharing keeps unchanged branches referentially equal so Zustand selectors don't re-render.
 const keepEqual = (before: unknown, after: unknown): unknown => {
   if (Object.is(before, after)) return before;
 
@@ -108,18 +102,12 @@ const keepEqual = (before: unknown, after: unknown): unknown => {
     : Object.fromEntries(entries);
 };
 
-/**
- * A Zustand store kept on this device: read when it's made, written on every change, and read
- * again when another window changes it. What's stored is checked, so a bad or older value gives
- * the defaults rather than breaking the page.
- */
 export const persistedStore = <T extends object>({
   key,
   defaults,
   accept,
   storage = 'local',
 }: PersistedOptions<T>): PersistedStore<T> => {
-  // What this copy last read or wrote, so a change can tell when another window wrote since.
   let seen: string | null = null;
 
   const local: StateStorage = {
@@ -139,8 +127,7 @@ export const persistedStore = <T extends object>({
 
   const kept = storage === 'indexeddb' ? broadcasting(indexedDbStorage) : local;
 
-  // IndexedDB answers later, so a read started before a change made here would undo it. A count of
-  // changes made here tells a read whether it's still the latest.
+  // Guard against stale async IndexedDB rehydrations overwriting newer local edits.
   let edits = 0;
   let readFrom = 0;
   const stale = () => storage === 'indexeddb' && edits !== readFrom;
@@ -150,7 +137,6 @@ export const persistedStore = <T extends object>({
       name: key,
       version: 1,
       storage: createJSONStorage(() => kept),
-      // What's stored over the defaults, so a value another window dropped or cleared goes too.
       merge: (stored, current) => {
         if (stale()) return current;
 
@@ -159,14 +145,13 @@ export const persistedStore = <T extends object>({
     }),
   );
 
-  // localStorage reads at once, so a read here has another window's write in by the time it returns.
+  // localStorage rehydration is synchronous, so another window's write is merged before the next setState.
   const catchUp = () => {
     if (storage === 'local' && localValue(key) !== seen) void store.persist.rehydrate();
   };
 
   const persisted: PersistedStore<T> = {
     ...store,
-    // A change starts from what's stored, so it can't undo another window's change to another setting.
     setState: ((partial: T, replace?: boolean) => {
       edits += 1;
       catchUp();
@@ -188,10 +173,6 @@ export const persistedStore = <T extends object>({
   return persisted;
 };
 
-/**
- * The named stores back to their defaults, with nothing kept on the device. A store this page never
- * loaded, since its part of the app never ran here, is removed from wherever it's kept.
- */
 export const clearPersistedStores = (keys: readonly string[]) => {
   for (const key of keys) {
     const store = stores.get(key);
@@ -204,21 +185,17 @@ export const clearPersistedStores = (keys: readonly string[]) => {
   }
 };
 
-/** Every persisted store back to its defaults, with nothing kept, so the next test starts clean. */
 export const resetPersistedStores = () => {
   for (const store of stores.values()) store.clear();
 };
 
-/**
- * A script expression for what a local store holds, or null, for a head script that runs before
- * any module loads. Only this module knows how a store is kept.
- */
+/** Inline expression for pre-hydration <head> scripts to read a local store before modules load. */
 export const storedStateScript = (key: string) =>
   `(() => { try { const raw = localStorage.getItem(${JSON.stringify(key)}); return raw && raw.length < 262144 ? JSON.parse(raw)?.state ?? null : null; } catch { return null; } })()`;
 
 /**
- * What's stored now, read again first if another window wrote since: for a change built on the
- * current value, since the copy here can be behind until that window's storage event arrives.
+ * Rehydrates from localStorage before reading so callers see writes from other windows even before
+ * the browser's `storage` event arrives.
  */
 export const latest = <T extends object>(store: PersistedStore<T>) => {
   catchUps.get(store)?.();
@@ -226,7 +203,6 @@ export const latest = <T extends object>(store: PersistedStore<T>) => {
   return store.getState();
 };
 
-/** Calls `listener` when one part of a store changes, rather than on every change to it. */
 export const subscribeTo = <T extends object, V>(
   store: StoreApi<T>,
   select: (state: T) => V,
@@ -238,10 +214,6 @@ export const subscribeTo = <T extends object, V>(
     if (!Object.is(value, select(previous))) listener(value);
   });
 
-/**
- * Whether each field that's there passes its check, for a store that groups a feature's settings.
- * One that's missing takes its default, so a field added later doesn't lose the rest.
- */
 export const hasFields = <T extends object>(
   value: unknown,
   checks: { [K in keyof T]?: (field: unknown) => boolean },

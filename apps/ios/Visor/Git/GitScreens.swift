@@ -2,7 +2,6 @@ import SwiftUI
 import VisorKit
 
 extension GitTarget {
-  /// A hosted Git page of the web app for this checkout, which leaves out what the app's bar replaces.
   func page(_ path: String, on client: VisorClient, _ query: [URLQueryItem]) -> URL? {
     var parts = URLComponents(url: client.server.origin, resolvingAgainstBaseURL: false)
 
@@ -133,7 +132,6 @@ struct GitCommitScreen: View {
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Menu("Commit options", systemImage: "ellipsis") {
-          // In a chat, Visor answers there; from a Code folder, in a chat it starts in the folder.
           Button("Ask Visor about this commit", systemImage: "sparkles") {
             Task { await git.askVisor(.explain, commit: commit.id, client) }
           }

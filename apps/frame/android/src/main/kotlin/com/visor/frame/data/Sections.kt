@@ -21,7 +21,6 @@ data class Weather(
   val low: Double?,
 )
 
-/** An event; its calendar, place and notes are for its details screen. */
 data class Event(
   val id: String,
   val title: String,
@@ -33,7 +32,6 @@ data class Event(
   val notes: String? = null,
 )
 
-/** A to-do; its notes and whether it repeats are for its details screen. */
 data class Todo(
   val id: String,
   val title: String,
@@ -45,7 +43,6 @@ data class Todo(
   val links: List<TodoLink> = emptyList(),
 )
 
-/** One of a to-do's links: a web page by its site, or a chat or ticket by its title, with the chat's key when the frame can show it. */
 data class TodoLink(val kind: String, val label: String, val chat: String?)
 
 data class NeedAction(val id: String, val label: String, val primary: Boolean)
@@ -58,9 +55,7 @@ data class Need(
   val detail: String?,
   val at: Long?,
   val actions: List<NeedAction>,
-  /** The chat a tap opens, as Working's; none for what the frame can't show. */
   val chat: String? = null,
-  /** The linked instance it waits on, whose badge its row shows. */
   val instance: LinkedInstance? = null,
 )
 
@@ -72,20 +67,15 @@ data class Work(
   val detail: String?,
   val running: Boolean,
   val next: Long?,
-  /** A chat outside every project's key, when the frame may open its conversation. */
   val chat: String? = null,
-  /** The linked instance it runs on, whose badge its row shows. */
   val instance: LinkedInstance? = null,
 )
 
-/** A chat's latest messages, read-only: what the owner said, Visor's answers and linked instances' reports. */
-/** A chat read only; [on] names the linked instance it's on, whose chats voice can't answer, and [instance] is its badge. */
+/** [on] names the linked instance, whose chats voice can't answer. */
 data class Chat(val title: String, val running: Boolean, val messages: List<ChatMessage>, val on: String? = null, val instance: LinkedInstance? = null)
 
-/** A message; [instance] is the linked instance whose report it is, drawn under its own badge. */
 data class ChatMessage(val id: String, val fromOwner: Boolean, val text: String, val instance: LinkedInstance? = null)
 
-/** A linked instance's badge: its [color] with [ink] on it, and its [icon] when the frame has it, else its name's first letter. */
 data class LinkedInstance(val name: String, val color: Int, val ink: Int, val icon: String?)
 
 data class Today(
@@ -143,90 +133,66 @@ data class Entity(
   val presets: List<String>? = null,
   val mediaTitle: String? = null,
   val mediaArtist: String? = null,
-  /** A speaker's album, its track's length and where it was, in seconds, and when it was there (epoch ms). */
   val mediaAlbum: String? = null,
+  /** Track duration and position in seconds; [mediaPositionAt] in epoch ms. */
   val mediaDuration: Double? = null,
   val mediaPosition: Double? = null,
   val mediaPositionAt: Long? = null,
-  /** What it plays from, like "Spotify". */
   val mediaSource: String? = null,
-  /** Its artwork's version, for `/home/media-art/:id/:version`. */
+  /** Artwork cache version for `/home/media-art/:id/:version`. */
   val mediaArt: String? = null,
-  /** Its volume as a percent, and whether it's muted. */
+  /** Volume percent. */
   val volume: Double? = null,
   val muted: Boolean? = null,
   val shuffle: Boolean? = null,
   /** `off`, `all` or `one`. */
   val repeat: String? = null,
-  /** The speakers playing with it, from Home Assistant's group. */
   val groupMembers: List<String> = emptyList(),
-  /** What its view may change: `seek`, `volume`, `shuffle`, `repeat` and `group`. */
+  /** Allowed controls: `seek`, `volume`, `shuffle`, `repeat`, `group`. */
   val mediaControls: List<String> = emptyList(),
   val deviceClass: String? = null,
-  /** A cover's position and tilt, 0 closed to 100 open, only when it reports and can set them. */
+  /** Cover position and tilt: 0 closed to 100 open. */
   val position: Double? = null,
   val tilt: Double? = null,
-  /** A fan's speed in percent and how many speeds it has, when it sets its speed. */
   val percentage: Double? = null,
   val speeds: Int? = null,
-  /** A fan's swing and direction (`forward` or `reverse`), only when it reports them. */
   val oscillating: Boolean? = null,
   val direction: String? = null,
-  /** A lock's door, from a door sensor on its device: whether it's open. */
   val doorOpen: Boolean? = null,
-  /** Whether a light dims, from Home Assistant's color modes; unsent by an older Visor. */
+  /** Unsent by an older Visor. */
   val dimmable: Boolean? = null,
-  /** Whether a cover can stop where it is; unsent by an older Visor, which reads as no. */
+  /** Unsent by an older Visor, which reads as false. */
   val canStop: Boolean? = null,
-  /** A shorter name Visor offers for a card's header, like "Temperature" for "Office Multisensor Temperature". */
   val shortName: String? = null,
-  /** A vacuum's or a lock's battery percent. */
   val battery: Double? = null,
-  /** A vacuum's suction and the levels it offers. */
   val fanSpeed: String? = null,
   val fanSpeeds: List<String>? = null,
-  /** The areas a vacuum cleans by name, once Home Assistant maps its rooms. */
   val rooms: List<Room> = emptyList(),
-  /** Its device's everyday buttons, like a vacuum's saved routines. */
   val routines: List<Routine> = emptyList(),
-  /** Its device's selects with a real choice, like a vacuum's mop mode. */
   val choices: List<Choice> = emptyList(),
-  /** A vacuum's map version, when Home Assistant draws one; a new one means a new map. */
   val mapVersion: String? = null,
-  /** When its state last changed, for "On for 12 m" on its sheet; unsent by an older Visor. */
+  /** Epoch ms when state last changed; unsent by an older Visor. */
   val since: Long? = null,
-  /** A switch's draw now, from its device's power sensor. */
   val power: Power? = null,
-  /** A scene's entities as they are now. */
   val members: List<SceneMember> = emptyList(),
-  /** An alarm's ways to arm: home, away, night, vacation. */
+  /** Ways to arm: `home`, `away`, `night`, `vacation`. */
   val armModes: List<String> = emptyList(),
-  /** An alarm's code: "number", which the keypad types, or "text", which it can't. */
+  /** `"number"` (keypad supported) or `"text"` (keypad cannot enter). */
   val code: String? = null,
-  /** Whether an alarm wants its code to arm as well as to disarm. */
   val codeToArm: Boolean = false,
 )
 
-/** A reading and its unit, like a switch's 1200 W. */
 data class Power(val value: Double, val unit: String)
 
-/** One of a scene's entities, by name, and its state now. */
 data class SceneMember(val name: String, val state: String)
 
-/** An area a vacuum cleans by name. */
 data class Room(val id: String, val name: String)
 
-/** A button on an entity's device, like a vacuum's saved routine; its icon from the shared set, if any. */
 data class Routine(val id: String, val name: String, val icon: String?)
 
-/** A select on an entity's device, like a vacuum's mop mode, and the options it offers. */
 data class Choice(val id: String, val name: String, val option: String, val options: List<String>)
 
-/** A Home Assistant area, with the icon Visor resolved for it: a name from the shared list, or none. */
-/**
- * A camera a card names: Home Assistant's name, its area when it has one, and in epoch ms when its
- * doorbell last rang, when it last saw motion, and until when its doorbell stays quiet.
- */
+/** [ring], [motion], and [quiet] (doorbell muted until) are epoch ms. */
 data class Camera(val name: String, val area: String?, val ring: Long? = null, val motion: Long? = null, val quiet: Long? = null)
 
 data class Area(val id: String, val name: String, val icon: String? = null)
@@ -247,10 +213,6 @@ data class Voice(
 /** Where in a photo to keep in view when it's cropped, 0 to 1 across and down: the faces Immich found. */
 data class Focus(val x: Float, val y: Float)
 
-/**
- * An album: `order` is `album`, `shuffle` or `random`; anything else reads as `album`. `focus` holds
- * the photos that have a focus point, by id.
- */
 data class Photos(
   val album: String?,
   val seconds: Double,
@@ -262,13 +224,9 @@ data class Photos(
 /** Local 24-hour `HH:MM`; equal times mean no night. */
 data class Night(val start: String, val end: String)
 
-/**
- * The screen's backlight in whole percent: `day` while awake or on the photos, null to keep the
- * frame's own brightness, and `night` on the night clock.
- */
+/** Whole percent (1..100); null [day] keeps the frame's own brightness. */
 data class Brightness(val day: Int?, val night: Int) {
   companion object {
-    /** `FRAME_BRIGHTNESS_DEFAULT`: the frame's own by day, and low at night. */
     val DEFAULT = Brightness(null, com.visor.frame.generated.FrameLayoutContract.BRIGHTNESS_NIGHT_DEFAULT)
   }
 }
@@ -288,7 +246,6 @@ data class WeatherNow(
   val windBearing: Double?,
   val windUnit: String?,
   val uv: Double?,
-  /** For the full weather screen, when Home Assistant gives them. */
   val dewPoint: Double? = null,
   val pressure: Double? = null,
   val pressureUnit: String? = null,
@@ -322,7 +279,6 @@ data class Forecast(
   val sunset: Long?,
 )
 
-/** The stream's event names, each with its parser. `ping` is the stream's own and carries nothing. */
 enum class Section(val wire: String) {
   TODAY(FrameWire.SECTION_TODAY),
   HOME(FrameWire.SECTION_HOME),
@@ -344,7 +300,6 @@ enum class Section(val wire: String) {
 }
 
 object Sections {
-  /** A chat from `GET /api/frame/chats/:key`, or null when it isn't one. */
   fun chat(data: String): Chat? = try {
     val j = JsonFields.parse(data)
     Chat(
@@ -367,9 +322,7 @@ object Sections {
     return LinkedInstance(name, color, ink, j.stringOrNull("icon")?.takeIf { it in FrameGlyphs.SHAPES })
   }
 
-  /** A section's data from its event, or null when it isn't valid. */
   fun parse(section: Section, data: String): Any? = try {
-    // The layout and the history read their own JSON, once.
     when (section) {
       Section.CAMERAS -> cameras(data)
       Section.LAYOUT -> Layout.parse(data)
@@ -380,7 +333,6 @@ object Sections {
     null
   }
 
-  /** The `cameras` section: each camera a card names, by id, with Home Assistant's name as it comes and its area. */
   private fun cameras(data: String): Map<String, Camera> {
     val array = try {
       org.json.JSONTokener(data).nextValue() as? org.json.JSONArray
@@ -575,7 +527,6 @@ object Sections {
     )
   }
 
-  /** A photo's `[x, y]` focus, each 0 to 1; anything else reads as none. */
   private fun focus(j: JsonFields): Focus? {
     val (x, y) = j.numbersOrNull("focus")?.takeIf { it.size == 2 && it.all { n -> n in 0.0..1.0 } } ?: return null
     return Focus(x.toFloat(), y.toFloat())
@@ -590,7 +541,6 @@ object Sections {
     return Night(start, end)
   }
 
-  /** Whole percents of the backlight, 1 to 100; `day` left out keeps the frame's own. */
   fun brightness(j: JsonFields): Brightness {
     val level = { value: Double? -> value?.takeIf { it % 1.0 == 0.0 && it in 1.0..100.0 }?.toInt() }
     val night = level(j.number("night")) ?: throw BadSection("night isn't 1 to 100")

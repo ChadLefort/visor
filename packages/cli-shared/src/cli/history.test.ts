@@ -142,7 +142,6 @@ describe('appendHistory', () => {
 
     expect(result).toHaveLength(200);
 
-    // Add one more to trigger cap
     appendHistory('outside', {
       command: 'visor cmd-200',
       type: 'run',

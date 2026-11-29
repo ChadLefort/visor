@@ -223,7 +223,6 @@ struct StopButton: View {
   }
 }
 
-/// A side with more past it fades out rather than cutting a chip off.
 struct ComposerChips<Content: View>: View {
   @ViewBuilder let content: () -> Content
   @State private var more = (before: false, after: false)
@@ -289,7 +288,6 @@ extension View {
   }
 }
 
-/// Dismissed, they stay gone for this offer only.
 struct ReplyChips: View {
   let offer: SuggestedReplies
   let pick: (String) -> Void

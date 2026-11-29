@@ -90,7 +90,6 @@ describe('container managed lifecycle', () => {
       services: [],
       container: { project: files.project },
     });
-    // Every call is about this stack: by name, or the label filter that checks nobody else owns it.
     expect(
       run.mock.calls.every(
         ([, args]) =>
@@ -221,8 +220,6 @@ it('reuses initialized volumes on start after stop and only passes credentials t
   const installs = run.mock.calls.filter(([, , options]) => options?.input);
 
   expect(installs).toHaveLength(1);
-  // Only the login lines for its registries go, through stdin: gh's token, then ~/.npmrc's, then
-  // GitHub Packages from gh.
   expect(installs[0]?.[2]?.input).toBe(
     'private-test-token\n//npm.fontawesome.com/:_authToken=fa-test-token\n//npm.pkg.github.com/:_authToken=private-test-token\n',
   );

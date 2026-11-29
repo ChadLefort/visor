@@ -14,12 +14,10 @@ const refreshDiagnostics = (folder: string) =>
     refreshFolderDiagnostics(folder),
   );
 
-/** Hears what changes on disk in the folder of the file showing, and has its queries catch up. */
 export const useFileChanges = (session: FileSession, folder: string, path: string) => {
   const client = useQueryClient();
   const { watchFolderChanges } = useEditorHost();
 
-  // Other files' queries just go stale, so an open tab has them fresh when it's next looked at.
   const heard = useEffectEvent(({ changed, removed, rescan }: CodeChanges) => {
     refreshDiagnostics(folder);
 

@@ -23,10 +23,8 @@ import com.visor.frame.logic.Formats
 import com.visor.frame.theme.Tokens
 import kotlin.math.roundToInt
 
-/** A detail screen's header: the way back to Home, the entity's name and room, and room for a switch. */
 class DetailHeader(ui: Ui, onBack: () -> Unit, backLabel: String = "Back to Home") {
   val view: LinearLayout = ui.row(20f)
-  /** The way back, whose label a screen that goes back to its tab changes. */
   val back: LinearLayout = ui.iconButton("back", backLabel)
   val title: TextView = ui.text(28f, "text", 600)
   val subtitle: TextView = ui.text(16f, "muted")
@@ -44,7 +42,6 @@ class DetailHeader(ui: Ui, onBack: () -> Unit, backLabel: String = "Back to Home
   }
 }
 
-/** Sends a value as it moves at most every 250 ms, the latest last, and at once on [flush]. */
 class Throttle<T>(private val ms: Long = 250, private val send: (T) -> Unit) {
   private val main = Handler(Looper.getMainLooper())
   private var last = 0L
@@ -105,10 +102,6 @@ class LightLevel(private val actions: com.visor.frame.Actions) {
   }
 }
 
-/**
- * The tall brightness bar: a finger anywhere on it sets the level it points at, and the fill
- * follows in the light's own color, with the level written on it in a dark shade of that color.
- */
 class LevelBar(context: Context, private val ui: Ui, private val onMove: (Int) -> Unit, private val onRelease: () -> Unit) : View(context) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
   private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -122,7 +115,6 @@ class LevelBar(context: Context, private val ui: Ui, private val onMove: (Int) -
   var color = 0
   private val touch = StepTouch(this, ui, { level }, onMove, onRelease)
 
-  /** The light's five quick steps, marked on the bar. */
   var steps: List<Int>
     get() = touch.steps
     set(value) {
@@ -137,7 +129,6 @@ class LevelBar(context: Context, private val ui: Ui, private val onMove: (Int) -
   }
 
   override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-    // The percent fits the bar: 48 px where there's room, smaller on a narrow or short bar.
     text.textSize = minOf(ui.pxf(48f), w * 0.34f, h * 0.22f)
   }
 
@@ -163,7 +154,6 @@ class LevelBar(context: Context, private val ui: Ui, private val onMove: (Int) -
     paint.color = color
     canvas.drawRoundRect(rect, radius, radius, paint)
     canvas.restore()
-    // No mark through the percent near the bar's foot.
     val baseline = height - ui.pxf(24f)
     drawStepMarks(canvas, paint, steps, level, false, 0f, 0f, width.toFloat(), height.toFloat(), t["border-strong"], Tokens.scaled(color, 0.4), ui, (baseline - text.textSize - ui.pxf(6f))..(baseline + ui.pxf(6f)))
     paint.style = Paint.Style.STROKE
@@ -171,7 +161,6 @@ class LevelBar(context: Context, private val ui: Ui, private val onMove: (Int) -
     paint.color = t["border-subtle"]
     rect.inset(ui.pxf(0.5f), ui.pxf(0.5f))
     canvas.drawRoundRect(rect, radius, radius, paint)
-    // The label reads in the text color over the empty bar and dark over the fill, wherever the line crosses it.
     val fill = height * (1 - level / 100f)
     val label = "$level%"
     for ((top, bottom, tone) in listOf(Triple(0f, fill, t["text"]), Triple(fill, height.toFloat(), Tokens.scaled(color, 0.25)))) {
@@ -188,14 +177,12 @@ internal fun Ui.section(title: String): LinearLayout = column(12f).apply {
   addView(text(18f, "muted", 600).apply { text = title })
 }
 
-/** One light: on and off, brightness on a tall bar and its card's five steps, its whites, and its room's other lights. */
 class LightDetail(private val ui: Ui, private val store: Store, private val actions: Actions, onBack: () -> Unit) : TabView {
   override val view: LinearLayout = ui.column()
   private val header = DetailHeader(ui, onBack)
   private val power = SwitchView(ui.context, ui)
   private val powerLabel = ui.text(18f, "text", 500)
   private var dragging: Int? = null
-  // A drag moves only the bar and the steps; the rest waits for Home Assistant's answer.
   private val bar = LevelBar(ui.context, ui, { level ->
     dragging = level
     throttle.push(level)
@@ -240,7 +227,6 @@ class LightDetail(private val ui: Ui, private val store: Store, private val acti
     view.addView(body, ui.linear(ui.match(), 0, 1f))
   }
 
-  /** Shows a light, with the steps of the card it was opened from. */
   fun open(id: String, steps: List<Int>?) {
     if (this.id != id) dragging = null
     this.id = id
@@ -276,7 +262,6 @@ class LightDetail(private val ui: Ui, private val store: Store, private val acti
     power.set(on)
     power.contentDescription = "${entity.name} power"
     val color = Entities.bulbColor(entity)
-    // The whites and the room's lights are rebuilt only when what they show changed.
     val whitesKey = listOf(entity.id, color, entity.minColorTemp, entity.maxColorTemp, ui.tokens)
     if (whitesKey != whitesShown) {
       whitesShown = whitesKey
@@ -290,7 +275,6 @@ class LightDetail(private val ui: Ui, private val store: Store, private val acti
     }
   }
 
-  /** The bar and the steps, which a drag moves; answers whether the light shows as on. */
   private fun renderLevel(entity: Entity, now: Long): Boolean {
     val on = Entities.isOn(actions.pending.state(entity.id, entity.state, now))
     val held = actions.pending.number("${entity.id}#brightness", entity.brightness, now, untilMatch = true)
@@ -369,7 +353,6 @@ class LightDetail(private val ui: Ui, private val store: Store, private val acti
   }
 }
 
-/** The thermostat: its target, modes, fan, presets and readings. */
 class ClimateDetail(private val ui: Ui, private val store: Store, private val actions: Actions, onBack: () -> Unit) : TabView {
   override val view: LinearLayout = ui.column()
   private val header = DetailHeader(ui, onBack)
@@ -481,11 +464,6 @@ class ClimateDetail(private val ui: Ui, private val store: Store, private val ac
   }
 }
 
-/**
- * A set of choices, like a thermostat's modes or a vacuum's suction: the segmented control when
- * every option fits at full width in a side panel `panelWidth` px wide, else a wrapping grid of
- * chips, two or three to a row, marked as the segmented control marks its choice. Never cut short.
- */
 class ChoiceSection(
   private val ui: Ui,
   title: String,
@@ -508,7 +486,6 @@ class ChoiceSection(
       segments = null
       chips = null
       val labels = next.map { it to label(it) }
-      // The side panel, less its 28 px padding and the control's own 4 px.
       val width = ui.px(panelWidth) - ui.px(28) * 2
       if (Choices.segmentsFit(labels.map { it.second }, width.toFloat(), ui)) {
         segments = Segments(ui, labels, true, onPick = onPick).also { view.addView(it.view, ui.linear(ui.match(), ui.wrap())) }
@@ -522,7 +499,6 @@ class ChoiceSection(
   }
 }
 
-/** How choices fit: measured with the font they're drawn in. */
 object Choices {
   private const val SEGMENT_PADDING = 22f
   private const val CHIP_PADDING = 16f
@@ -536,21 +512,18 @@ object Choices {
     return labels.maxOfOrNull { paint.measureText(it) } ?: 0f
   }
 
-  /** Whether every label fits its share of the segmented control, with its padding, uncut. */
   fun segmentsFit(labels: List<String>, width: Float, ui: Ui): Boolean {
     if (labels.isEmpty()) return true
     val share = (width - ui.pxf(8f) - ui.pxf(2f) * (labels.size - 1)) / labels.size
     return widest(labels, ui) + ui.pxf(SEGMENT_PADDING) * 2 <= share
   }
 
-  /** Three chips to a row when the widest label fits a third, else two. */
   fun chipColumns(labels: List<String>, width: Float, ui: Ui): Int {
     val third = (width - ui.pxf(GAP) * 2) / 3
     return if (widest(labels, ui) + ui.pxf(CHIP_PADDING) * 2 <= third) 3 else 2
   }
 }
 
-/** Choices as a wrapping grid of chips, `columns` to a row; a long name wraps, never ends in "…". */
 class ChoiceChips(private val ui: Ui, labels: List<Pair<String, String>>, columns: Int, onPick: (String) -> Unit) {
   val view: LinearLayout = ui.column(8f)
   private val items = LinkedHashMap<String, TextView>()
@@ -572,7 +545,6 @@ class ChoiceChips(private val ui: Ui, labels: List<Pair<String, String>>, column
         items[id] = chip
         line.addView(chip, ui.linear(0, ui.wrap(), 1f))
       }
-      // A short last row keeps its chips the same width as the rows above.
       repeat(columns - row.size) { line.addView(View(ui.context), ui.linear(0, 1, 1f)) }
       view.addView(line, ui.linear(ui.match(), ui.wrap()))
     }

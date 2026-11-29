@@ -8,7 +8,6 @@ import { AttemptSchema, TODO_ID } from './todo-list';
 
 const TodoIdSchema = z.string().check(z.regex(TODO_ID));
 
-/** As many todos as one look asks about; a longer list goes in several. */
 export const LOOK_MAX = 1000;
 
 /**

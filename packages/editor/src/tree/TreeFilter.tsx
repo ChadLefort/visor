@@ -10,12 +10,10 @@ import { focusRow } from './rows';
 type TreeFilterProps = {
   model: FileTree;
   query: string;
-  /** What holds the tree, which gets the keys back. */
   holder: RefObject<HTMLElement | null>;
   onOpen: (path: string) => void;
 };
 
-/** The tree's search, as a field of the app's own. `/` opens it, and it only ever filters the tree. */
 export const TreeFilter: FC<TreeFilterProps> = ({ model, query, holder, onOpen }) => {
   const close = () => {
     model.closeSearch();

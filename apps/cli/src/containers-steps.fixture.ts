@@ -16,9 +16,7 @@ export const scriptSchema = z.object({
   height: z.number().int().positive(),
   docker: z.boolean(),
   catalog: z.array(z.string()),
-  /** Worktrees whose containers run when the view opens. */
   running: z.array(z.string()),
-  /** A failure the first start gives, before later ones succeed. */
   failStart: z.string().optional(),
   steps: z.array(stepSchema),
 });
@@ -26,7 +24,6 @@ export const scriptSchema = z.object({
 export const resultSchema = z.object({
   error: z.string().optional(),
   frames: z.record(z.string(), z.string()),
-  /** Each managed command the view ran, with its request. */
   calls: z.array(z.tuple([z.string(), z.record(z.string(), z.unknown())])),
 });
 

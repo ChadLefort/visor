@@ -25,7 +25,6 @@ export const EXTENSION_RECEIVER_POLICY = {
 
 export const EXTENSION_PICKER_MS = 20_000;
 
-/** What a pick may carry: the page's picker trims to these, and the schema below checks them. */
 export const EXTENSION_PICK_LIMITS = {
   url: 8192,
   dimension: 16_384,
@@ -36,13 +35,10 @@ export const EXTENSION_PICK_LIMITS = {
   styleValue: 256,
 } as const;
 
-/** The most a Visor answer to the extension may hold. */
 export const EXTENSION_RESPONSE_BYTES = 1_048_576;
 
-/** How long the extension waits for Visor to answer a request. */
 export const EXTENSION_REQUEST_MS = 15_000;
 
-/** Where in Visor the owner pairs and revokes the extension. */
 export const EXTENSION_SETTINGS = 'Visor Settings › Browser extension';
 
 const label = z.string().check(z.maxLength(EXTENSION_LIMITS.title));
@@ -90,7 +86,6 @@ export const capturePageUrl = (value: string) => {
   return url.href;
 };
 
-/** The origin of the page `value` names, once `capturePageUrl` accepts it. */
 export const captureOrigin = (value: string) => new URL(capturePageUrl(value)).origin;
 
 export const ExtensionPickSchema = z

@@ -9,10 +9,8 @@ export const isPaneFocused = () => useFocusStore.getState().pane;
 
 export const focusPane = (pane: boolean) => useFocusStore.setState({ pane });
 
-/** Whether keys go to the pane, so its selection takes the accent rather than a quiet marker. */
 export const usePaneFocused = () => useFocusStore((state) => state.pane);
 
-/** A selection's mark: the accent where keys go, a quiet gray where they wait, like an inactive window. */
 export const selectionColor = (hex: CliColors, active: boolean) =>
   active ? hex.primary : hex.muted;
 
@@ -22,6 +20,5 @@ export const isRailKey = (event: KeyEvent) =>
 
 export const isPaneKey = (event: KeyEvent) => event.ctrl && event.name === 'l';
 
-/** Keys the shell keeps for moving between the rail and the pane. */
 export const isShellKey = (event: KeyEvent) =>
   isRailKey(event) || isPaneKey(event) || event.name === 'tab';

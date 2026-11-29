@@ -79,7 +79,6 @@ const withNewMeasure = (places: DecorationSet) => {
   return Decoration.set(ranges, true);
 };
 
-/** Holds comments under the last line each is about, following that line as the file changes. */
 export const commentPlaces = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update: (places, transaction) => {
@@ -98,7 +97,6 @@ export const commentPlaces = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field),
 });
 
-/** The lines a selection covers, not counting a line it only ends at the start of. */
 export const selectedLines = ({ state }: EditorView) => {
   const { from, to } = state.selection.main;
   const end = to > from && state.doc.lineAt(to).from === to ? to - 1 : to;

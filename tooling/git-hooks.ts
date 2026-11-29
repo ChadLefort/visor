@@ -26,11 +26,7 @@ fi
 grep -E '${SKIPPED}|${NEAR_FLOOR}' "$log" || true
 `;
 
-/** The hooks Visor installs, by name. */
 export const HOOKS = {
-  // Bun formats and restages the staged files before the check. Spacing first, then Bun's
-  // formatter, the order docs/internal/testing.md gives, then swift-format for the iPhone app;
-  // each restages what it fixes.
   'pre-commit': gate(`"$bun" tooling/statement-spacing.ts --staged
 "$bun" fmt --staged
 # Other worktrees share these hooks, and a branch from before the iPhone app has no Swift checks.
@@ -48,7 +44,6 @@ fi
 
 type HookName = keyof typeof HOOKS;
 
-/** Writes Visor's hooks for the checkout at `cwd`; a hook someone wrote by hand stays. */
 export const installGitHooks = async (cwd: string) => {
   const found = git(cwd, ['rev-parse', '--git-path', 'hooks']);
 

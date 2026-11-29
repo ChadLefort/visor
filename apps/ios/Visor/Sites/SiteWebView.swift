@@ -41,7 +41,6 @@ enum SiteLog {
 
 }
 
-/// The desktop layout measures a laptop's width, scaled to fit, so the page lays out as on a laptop.
 final class SiteFrame: UIView {
   static let desktopWidth: CGFloat = 1440
 
@@ -87,7 +86,6 @@ struct SiteWebView: UIViewRepresentable {
   final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
     let browser: SiteBrowser
     let authority: Data?
-    /// The navigation under way. A cancelled one counts as a failure unless a newer one replaced it.
     private var current: WKNavigation?
     private var waiting: Task<Void, Never>?
 

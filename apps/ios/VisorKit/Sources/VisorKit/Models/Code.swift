@@ -1,6 +1,5 @@
 import Foundation
 
-/// A folder Visor can show the files of: a project, repository or worktree, from `/api/code/folders`.
 public struct CodeFolder: Decodable, Sendable, Hashable, Identifiable {
   public let path: String
   public let name: String
@@ -15,7 +14,6 @@ public struct CodeFolder: Decodable, Sendable, Hashable, Identifiable {
   }
 }
 
-/// A folder's files and their git state, from `/api/code/tree`.
 public struct CodeTree: Decodable, Sendable, Hashable {
   public struct Entry: Decodable, Sendable, Hashable, Identifiable {
     public let path: String
@@ -32,7 +30,6 @@ public struct CodeTree: Decodable, Sendable, Hashable {
   public let truncated: Bool?
 }
 
-/// A file's text as it is now, from `/api/code/file`.
 public struct CodeFile: Decodable, Sendable, Hashable {
   public let path: String
   public let size: Int?
@@ -41,20 +38,17 @@ public struct CodeFile: Decodable, Sendable, Hashable {
   public let revision: String?
 }
 
-/// A file as it was at HEAD, or why there isn't one, from `/api/code/head`.
 public struct CodeHead: Decodable, Sendable, Hashable {
   public let text: String?
   public let unavailable: String?
 }
 
-/// One line of a diff: kept, added or removed, with its number in the new file when it has one.
 public struct DiffLine: Sendable, Hashable, Identifiable {
   public let id: Int
   public let kind: PatchFile.Line.Kind
   public let text: String
   public let number: Int?
 
-  /// The lines of `now` against `before`, removals before the additions that replace them.
   public static func diff(from before: String, to now: String) -> [DiffLine] {
     let old = before.components(separatedBy: "\n")
     let new = now.components(separatedBy: "\n")
@@ -96,7 +90,6 @@ public struct DiffLine: Sendable, Hashable, Identifiable {
   }
 }
 
-/// What saving a file sends: the text, the revision it was read at, and whether to format it first.
 public struct CodeFileSave: Encodable, Sendable {
   public let folder: String
   public let path: String

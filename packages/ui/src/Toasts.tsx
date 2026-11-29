@@ -97,7 +97,6 @@ const useRegionKeys = () => {
       before = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : undefined;
     };
 
-    // Back where focus was, or the page's main content when it came from nowhere, like the body.
     const goBack = (event: Event) => {
       const back = before?.isConnected ? before : document.getElementById('main-content');
 
@@ -141,10 +140,6 @@ const useRegionKeys = () => {
   }, []);
 };
 
-/**
- * Where every toast shows, mounted once in the app's root so a toast outlives what raised it. It's
- * a landmark F6 reaches, and Vim leaves it out of its panes as it does other overlays.
- */
 export const Toasts: FC = () => {
   useRegionKeys();
 

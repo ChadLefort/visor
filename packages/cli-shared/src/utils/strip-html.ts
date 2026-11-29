@@ -1,4 +1,3 @@
-/** Matches HTML comments like `<!-- Sticky Pull Request Comment -->`, including multi-line. */
 const HTML_COMMENT_PATTERN = /<!--[\s\S]*?-->/g;
 
 /**

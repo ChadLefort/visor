@@ -12,7 +12,6 @@ export const materializeReleaseArchive = async (
   archive: string,
   destination: string,
   env: Record<string, string>,
-  // The app's folder in the archive: Visor.app on macOS, Visor on Linux.
   bundle = MAC_APP,
 ) => {
   const app = join(destination, bundle);

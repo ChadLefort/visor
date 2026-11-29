@@ -4,8 +4,6 @@ import {
   type JiraStatusCategory,
 } from '@visor/shared/jira-panel';
 
-// Aperture's Jira boards and their columns, for the board picker and the workflow mapping.
-
 const STATUSES = {
   '10000': ['To Do', 'new'],
   '3': ['In Progress', 'indeterminate'],
@@ -124,11 +122,6 @@ const columns = (board: DemoBoard) =>
     statuses: ids.map((id) => ({ id, name: STATUSES[id][0] })),
   }));
 
-/**
- * The TEST Sprint board, whose Code Review column also holds Ready for QA and whose QA column holds
- * In QA and QA Passed, as Aperture mapped it. Its first column is a Backlog of tickets still being
- * worked out, which the Jira page hides until shown.
- */
 export const DEMO_JIRA_BOARD: JiraBoard = {
   id: SPRINT.id,
   name: SPRINT.name,
@@ -148,7 +141,6 @@ export const DEMO_JIRA_BOARD: JiraBoard = {
   },
 };
 
-// Jira's board list, a page at a time, or those matching a name or project key.
 const boardPage = (path: string) => {
   const params = new URL(path, 'https://demo').searchParams;
   const startAt = Number(params.get('startAt') ?? 0);
@@ -172,7 +164,6 @@ const boardPage = (path: string) => {
   };
 };
 
-/** Jira's agile API for Aperture's boards, or undefined for a path it doesn't serve. */
 export const demoBoardRequest = (path: string) => {
   if (path.startsWith('/board?')) return boardPage(path);
 
@@ -202,33 +193,26 @@ export const demoBoardRequest = (path: string) => {
   };
 };
 
-/** Jira's `/status`: every status with its category. */
 export const demoStatuses = () =>
   Object.entries(STATUSES).map(([id, [name, key]]) => ({ id, name, statusCategory: { key } }));
 
-/** A demo status by its name, as Jira's issues carry it. */
 export const demoStatus = (name: string) => {
   const id = Object.entries(STATUSES).find(([, [status]]) => status === name)?.[0];
 
   return id ? { id, name } : { name };
 };
 
-/** A demo status with Jira's category for it, as an issue's sub-tasks carry it. */
 export const demoStatusWithCategory = (name: string) => {
   const found = Object.entries(STATUSES).find(([, [status]]) => status === name);
 
   return found ? { id: found[0], name, statusCategory: { key: found[1][1] } } : demoStatus(name);
 };
 
-/**
- * The Sprint board's statuses the demo's workflow has transitions to, by transition id from 11.
- * Ready for QA has none, like a status only Jira's automation sets, so no move reaches it.
- */
+/** Excludes Ready for QA to simulate a status only Jira automation can set. */
 export const demoTransitions = (from: string) =>
   boardStatusNames(DEMO_JIRA_BOARD).flatMap((status, index) =>
     status === from || status === 'Ready for QA' ? [] : [{ id: String(11 + index), status }],
   );
 
-/** The status a demo transition moves an issue to, by its id. */
 export const demoTransitionStatus = (id: string) =>
   demoTransitions('').find((transition) => transition.id === id)?.status;

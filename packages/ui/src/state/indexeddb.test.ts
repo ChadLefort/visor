@@ -40,7 +40,6 @@ test('reads what was kept before under the names it has always had', async () =>
   expect(await indexedDbStorage.getItem('visor:missing')).toBeNull();
 });
 
-// The stores kept here save and clear through it, so each has to land under its own name.
 test('keeps a value under its name and forgets it again', async () => {
   await indexedDbStorage.setItem('visor:code:workspace', 'saved');
   expect(await indexedDbStorage.getItem('visor:code:workspace')).toBe('saved');
@@ -50,7 +49,6 @@ test('keeps a value under its name and forgets it again', async () => {
   expect(await indexedDbStorage.getItem('visor:code:workspace')).toBeNull();
 });
 
-// As in some private windows: the store keeps nothing, and nothing throws.
 test('without IndexedDB it keeps nothing and stays quiet', async () => {
   const fake = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB');
 

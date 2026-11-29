@@ -62,7 +62,6 @@ it("drops a linked instance's reply that reached the owner where they asked, kee
   expect(
     priorityItems({ tickets: [{ ...item, origin: 'cron', repliedThere: true }] }).waiting,
   ).toHaveLength(1);
-  // An older instance says neither, and the title alone isn't proof.
   expect(priorityItems({ tickets: [item] }).waiting).toEqual([item]);
 });
 

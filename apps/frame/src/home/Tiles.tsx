@@ -33,24 +33,17 @@ import './home.css';
 
 type TileProps = {
   entity: FrameEntity;
-  /** The owner's icon for the card, over its kind's. */
   icon?: FrameIconName;
-  /** The card's size in cells, which picks what it shows. */
   size: CardSize;
-  /** The tab it's on, which a detail screen goes back to. */
   tab: string;
   onView: (view: View) => void;
-  /** A vacuum card's: its standard buttons instead of its routines. */
   controls?: boolean;
-  /** A light card's quick brightness steps. */
   steps: readonly number[];
 };
 
-/** The tile's classes: in a row when it's wide enough, and its state's. */
 const tileClass = (row: boolean, ...states: (string | false | undefined)[]) =>
   ['tile', row && 'is-row', ...states.filter(Boolean)].join(' ');
 
-/** A wide thermostat: what it's doing in its colors, the room's reading, and the target's steps. */
 const ClimateRow = ({ entity, icon, tab, onView }: TileProps) => {
   const { send } = useHomeCall(entity);
   const { target, nudge } = useClimateTarget(entity, send);
@@ -99,7 +92,6 @@ const ClimateRow = ({ entity, icon, tab, onView }: TileProps) => {
   );
 };
 
-/** A speaker six wide or more: what's playing and previous, play or pause, and next. */
 const MediaTile = ({
   entity,
   icon,
@@ -154,7 +146,6 @@ const MediaTile = ({
   );
 };
 
-/** A thermostat by its size: the number, a row with its steps, or the dial. */
 const ClimateCard = (props: TileProps) => {
   const variant = climateVariant(props.size);
 
@@ -163,18 +154,12 @@ const ClimateCard = (props: TileProps) => {
   return variant === 'row' ? <ClimateRow {...props} /> : <ClimateSmall {...props} />;
 };
 
-/** A light: the tall bar from four rows high; small, the track when it dims, else a toggle. */
 const LightCard = (props: TileProps) => {
   if (lightVariant(props.size) === 'bar') return <LightBarCard {...props} />;
 
   return dimmable(props.entity) ? <LightSliderCard {...props} /> : <ToggleCard {...props} />;
 };
 
-/**
- * The card for one pinned entity, by its kind, drawing what its size allows: a thermostat is a
- * number, a row with its steps or the dial; a light grows its brightness bar; a sensor its graph.
- * The small ones share the light card's header, with their one control under it.
- */
 export const Tile = (props: TileProps) => {
   const { entity, size } = props;
 

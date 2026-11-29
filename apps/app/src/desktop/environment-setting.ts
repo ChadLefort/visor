@@ -24,6 +24,5 @@ export const readKeepEnvironment = async (root: string) => {
   return saved.success && saved.data.keep;
 };
 
-/** Saves the switch, through a temporary file so a crash never leaves half of one. */
 export const writeKeepEnvironment = (root: string, keep: boolean) =>
   writeFileAtomic(join(root, FILE), `${JSON.stringify({ keep })}\n`);

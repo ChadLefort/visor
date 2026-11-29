@@ -18,7 +18,6 @@ export const DMG_WINDOW = { width: 640, height: 400, icons: [170, 470], iconY: 2
 const TILE = 164;
 const LABEL = 132;
 
-// The arrow from Visor.app to Applications, in square blocks like the mark's own pixels.
 const ARROW = [
   [272, 195],
   [286, 195],
@@ -33,7 +32,6 @@ const ARROW = [
   [328, 223],
 ];
 
-// The site header's pixel grid: a 2 pixel dot every 24, in the faint border colour.
 const GRID = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Crect x='11' y='11' width='2' height='2'/%3E%3C/svg%3E")`;
 
 const STYLE = `${FONT_FACE}
@@ -87,8 +85,7 @@ body::before {
   color: ${ONE_DARK.text};
 }`;
 
-// Two panel tiles that Visor.app and Applications sit on, a dim strip under each label that Finder's black (light mode) and white (dark mode)
-// label text both read on, and the teal arrow, with the wordmark above them all.
+// Dim strips under each icon label stay readable for Finder's black (light mode) and white (dark mode) text.
 export const dmgBackgroundHtml = () => `<!doctype html>
 <html lang="en">
 <head>

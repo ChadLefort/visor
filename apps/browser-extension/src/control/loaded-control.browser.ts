@@ -1,4 +1,3 @@
-// In Playwright's Chromium: the real extension, built as it ships, controls a page for an agent.
 import type { ExtensionControlOutput } from '@visor/shared/browser-extension-control';
 
 import { expect, test } from './loaded-control.fixture';
@@ -42,7 +41,6 @@ test('restarting the real extension worker never restores control', async ({
 
   const before = f.broker.grantId;
 
-  // The old grant is still live at the broker, and a command for it waits for a poll.
   await f.broker.queue({ type: 'snapshot' });
   expect(await f.send({ action: 'set-control', tabId: f.tabId, enabled: true })).toMatchObject({
     ok: true,

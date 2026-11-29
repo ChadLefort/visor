@@ -33,8 +33,6 @@ const BUN = await readFile(process.execPath);
 // launching the real Bun's tens of megabytes costs seconds an install.
 const BYTES = new TextEncoder().encode('fixture runtime');
 
-// The candidate's backend as the smoke run starts it: it answers 500 unless started as the
-// installer promises, with the owner-environment flag, a throwaway home and profile and a port.
 const backendScript = (answer = 'contract ? 200 : 500') => `
 const args = process.argv.slice(2);
 const at = (flag) => args[args.indexOf(flag) + 1];
@@ -56,10 +54,6 @@ afterEach(async () => {
     await rm(directory, { recursive: true, force: true });
 });
 
-/**
- * A staged Visor to install. Its runtime is only bytes, and the install's smoke run is skipped,
- * unless `launches` asks for the real Bun, which the smoke run and a running bundle start.
- */
 const fixture = async ({ launches = false } = {}) => {
   const runtime = launches ? BUN : BYTES;
   const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-install-test-')));
@@ -179,8 +173,6 @@ test('installs into an isolated test destination without creating a profile', as
   expect(opens).toBe(1);
 });
 
-// The one install that succeeds through the real smoke run, whose fixture backend answers only when
-// started as the installer promises.
 test('replaces a stopped verified Visor bundle with the staged copy', async () => {
   const options = await fixture({ launches: true });
 
@@ -405,7 +397,6 @@ test('an install keeps its lock past the first refresh', async () => {
       if (checks++ === 0) {
         const taken = (await stat(lock)).mtimeMs;
 
-        // Held until the lock has been refreshed once, however long the machine takes to.
         await eventually(async () => (await stat(lock)).mtimeMs !== taken, {
           message: 'The install lock was never refreshed.',
         });
@@ -429,7 +420,6 @@ test('an install that loses its lock replaces nothing', async () => {
   await expect(
     installDesktop({
       ...options,
-      // Another process takes the lock away; the next refresh notices.
       smokeTest: async () => {
         await rm(join(options.applications, '.visor-install.lock'), { recursive: true });
         await Bun.sleep(2500);
@@ -568,7 +558,6 @@ test('installation consumes the artifact runtime independently of the installing
     join(options.artifact, 'manifest.json'),
     JSON.stringify({ ...options.manifest, files: await inspectResources(options.app) }),
   );
-  // The fixture's runtime is only bytes, which the smoke run couldn't start.
   await installDesktop({ ...options, smokeTest: async () => {} });
   expect(await Bun.file(join(options.destination, binaries, 'bun')).bytes()).toEqual(other);
 });

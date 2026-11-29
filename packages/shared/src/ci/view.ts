@@ -198,7 +198,6 @@ const jobPaths = (runId: number, jobId: number) => [
   `/runs/${runId}/jobs/${jobId}`,
 ];
 
-/** A ticket's CI view, bound to the ticket and to its own pull request's repository. */
 export const ciViewSchema = (ticketKey: string) =>
   CiViewSchema.check(
     z.refine(
@@ -210,7 +209,6 @@ export const ciViewSchema = (ticketKey: string) =>
     ),
   );
 
-/** A run's jobs, bound to the identity, run and attempt they were asked for. */
 export const ciJobsViewSchema = (expected: CiIdentity, runId: number, attempt?: number | null) =>
   CiJobsViewSchema.check(
     z.refine(
@@ -223,7 +221,6 @@ export const ciJobsViewSchema = (expected: CiIdentity, runId: number, attempt?: 
     ),
   );
 
-/** A job's log, bound to the identity, run, job and attempt it was asked for. */
 export const ciLogViewSchema = (
   expected: CiIdentity,
   runId: number,
@@ -262,8 +259,6 @@ const ciRunLink = (link: ExternalLink, repo: string) => {
   );
 };
 
-// Before a pull request is bound, the links stand on their own: the repository, and the pull
-// request and its CI runs once there is one.
 const linksWithoutIdentity = ({ github, repository, ci }: TicketExternalLinks) => {
   if (github.state === 'unavailable') {
     if (ci !== undefined) return false;
@@ -315,6 +310,5 @@ const linksMatch = (links: TicketExternalLinks, ticketKey?: string) => {
   );
 };
 
-/** A ticket's links out, bound to the ticket when `ticketKey` is given. */
 export const ticketExternalLinksSchema = (ticketKey?: string) =>
   TicketExternalLinksSchema.check(z.refine((links) => linksMatch(links, ticketKey)));

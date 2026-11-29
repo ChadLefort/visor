@@ -11,14 +11,12 @@ export const TREE_ROWS = {
   fileTreeSearchMode: 'hide-non-matches',
 } as const;
 
-/** What an action on this row acts on: all that's selected if it's one of several, or just it. */
 export const entriesAt = (model: FileTree, path: string) => {
   const selected = model.getSelectedPaths().map(plainPath);
 
   return selected.length > 1 && selected.includes(path) ? topMost(selected) : [path];
 };
 
-/** Gives the keys back to the tree's own row, inside its shadow root. */
 export const focusRow = (holder: HTMLElement | null) =>
   requestAnimationFrame(() =>
     holder
@@ -29,7 +27,6 @@ export const focusRow = (holder: HTMLElement | null) =>
 
 const held = (event: KeyboardEvent) => event.ctrlKey || event.metaKey || event.altKey;
 
-// Marking rows has no use for what would leave them behind.
 const NOT_WHILE_MARKING = new Set(['a', 'A', 'r', 'u', 'l', 'o', 'Enter', '/']);
 
 const extendBy = (key: 'ArrowDown' | 'ArrowUp', times: number) => {
@@ -91,10 +88,6 @@ const useMarkingSelection = (
   };
 };
 
-/**
- * `v` in the tree, as in Vim: it marks the row, `j` and `k` take in more, `d` acts on them all, and
- * `v` or Esc lets go, going back to the file showing. Esc does that for rows picked with the mouse too.
- */
 export const useRowMarking = (
   model: FileTree,
   quietly: (change: () => void) => void,
@@ -102,7 +95,6 @@ export const useRowMarking = (
 ) => {
   const { isMarking, stop, letGo, toggle } = useMarkingSelection(model, quietly, showing);
 
-  // Esc only has something to let go of when there's more than the file showing.
   const answers = (key: string) => {
     if (key === 'v') return toggle;
 
@@ -113,7 +105,6 @@ export const useRowMarking = (
 
   return {
     stop,
-    /** Whether the keys were its to answer. `d` goes on to act on what's marked, which ends it. */
     key: (event: KeyboardEvent, claim: () => void) => {
       const answer = held(event) ? undefined : answers(event.key);
 
@@ -126,7 +117,6 @@ export const useRowMarking = (
 
       return true;
     },
-    /** A motion while marking, which takes in rows rather than only moving between them. */
     extend: ({ motion, count }: MotionKey) => {
       if (!isMarking()) return false;
 

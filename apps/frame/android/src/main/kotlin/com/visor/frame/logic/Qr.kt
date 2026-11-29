@@ -1,21 +1,16 @@
 package com.visor.frame.logic
 
-/** Dark modules, row by row, without the quiet zone: `size` by `size`. */
+/** Row-major dark modules without the quiet zone (`size` × `size`). */
 class QrCode(val version: Int, val mask: Int, val size: Int, val dark: BooleanArray) {
   fun at(x: Int, y: Int) = dark[y * size + x]
 }
 
 /**
- * A QR code of a link's address, for a phone to read off the frame: byte mode (UTF-8), error
- * correction level M, which survives a photo taken at an angle or in glare without making the code
- * much denser, the smallest version from 1 to 40 that holds it, and the mask with the lowest
- * penalty, as ISO/IEC 18004 sets them out. An address past version 40's 2,331 bytes has no code.
- *
- * The web frame's `today/qr.ts` is the same encoder, line for line; both are tested against
- * `today/qr-cases.ts`, which `tools/generate.ts` writes as [com.visor.frame.generated.FrameQrCases].
+ * ISO/IEC 18004 byte-mode (UTF-8) QR encoder at error correction level M (versions 1–40, max
+ * 2,331 bytes). Mirrors web `today/qr.ts`; both run against `today/qr-cases.ts` generated as
+ * [com.visor.frame.generated.FrameQrCases].
  */
 object Qr {
-  /** The four modules of light ground a reader needs around the code. */
   const val QUIET_ZONE = 4
 
   // Level M, by version from 1: error correction codewords per block, and blocks.
@@ -34,7 +29,7 @@ object Qr {
 
   private const val MAX_VERSION = 40
 
-  // The penalty rules' weights.
+  // ISO/IEC 18004 penalty rule weights.
   private const val N1 = 3
   private const val N2 = 3
   private const val N3 = 40
@@ -87,15 +82,12 @@ object Qr {
     return modules
   }
 
-  /** The data codewords a version holds at level M. */
   fun dataCodewords(version: Int) = rawModules(version) / 8 - ECC_PER_BLOCK[version - 1] * BLOCKS[version - 1]
 
   private fun countBits(version: Int) = if (version < 10) 8 else 16
 
-  /** The most bytes a version holds in byte mode at level M. */
   fun byteCapacity(version: Int) = (dataCodewords(version) * 8 - 4 - countBits(version)) / 8
 
-  /** Where a version's alignment patterns' centers sit along each side. */
   fun alignmentPositions(version: Int): List<Int> {
     if (version == 1) return emptyList()
     val count = version / 7 + 2
@@ -135,7 +127,6 @@ object Qr {
     return result
   }
 
-  /** A block's error correction codewords. */
   fun errorCodewords(data: IntArray, degree: Int): IntArray {
     val by = divisor(degree)
     val result = IntArray(degree)
@@ -148,7 +139,6 @@ object Qr {
     return result
   }
 
-  /** The data codewords: mode, count, the bytes, the terminator and padding. */
   private fun dataOf(bytes: IntArray, version: Int): IntArray {
     val capacity = dataCodewords(version) * 8
     val bits = ArrayList<Int>(capacity)
@@ -168,7 +158,6 @@ object Qr {
     return IntArray(bits.size / 8) { codeword -> (0 until 8).fold(0) { byte, bit -> (byte shl 1) or bits[codeword * 8 + bit] } }
   }
 
-  /** The data split into blocks, each with its error correction, interleaved as they're placed. */
   private fun interleave(data: IntArray, version: Int): IntArray {
     val count = BLOCKS[version - 1]
     val ecc = ECC_PER_BLOCK[version - 1]
@@ -209,7 +198,6 @@ object Qr {
     return (version shl 12) or remainder
   }
 
-  /** A code being drawn: its modules and which of them belong to function patterns. */
   private class Grid(val size: Int) {
     val dark = BooleanArray(size * size)
     val fixed = BooleanArray(size * size)
@@ -237,13 +225,11 @@ object Qr {
     val bits = formatBits(mask)
     fun bit(at: Int) = ((bits ushr at) and 1) == 1
     val size = grid.size
-    // Around the top left finder.
     for (at in 0..5) grid.set(8, at, bit(at))
     grid.set(8, 7, bit(6))
     grid.set(8, 8, bit(7))
     grid.set(7, 8, bit(8))
     for (at in 9 until 15) grid.set(14 - at, 8, bit(at))
-    // Again by the other two.
     for (at in 0 until 8) grid.set(size - 1 - at, 8, bit(at))
     for (at in 8 until 15) grid.set(8, size - 15 + at, bit(at))
     grid.set(8, size - 8, true)
@@ -284,7 +270,6 @@ object Qr {
     drawVersion(grid, version)
   }
 
-  /** The codewords up and down the columns in pairs, right to left, round the function patterns. */
   private fun drawCodewords(grid: Grid, codewords: IntArray) {
     val size = grid.size
     var bit = 0
@@ -332,7 +317,6 @@ object Qr {
     return (if (core && runs[0] >= a * 4 && runs[6] >= a) 1 else 0) + (if (core && runs[6] >= a * 4 && runs[0] >= a) 1 else 0)
   }
 
-  /** One row or column's penalty: runs of five or more, and finder-like patterns. */
   private fun linePenalty(size: Int, darkAt: (Int) -> Boolean): Int {
     // The newest run first; the light margin counts as part of the runs at either end.
     val runs = IntArray(7)
@@ -381,10 +365,8 @@ object Qr {
     return penalty + ((Math.abs(dark * 20 - total * 10) + total - 1) / total - 1) * N4
   }
 
-  /** The smallest version that holds `count` bytes, or null past version 40. */
   fun versionFor(count: Int): Int? = (1..MAX_VERSION).firstOrNull { byteCapacity(it) >= count }
 
-  /** `text` as a QR code, or null when it's too long for one. */
   fun encode(text: String): QrCode? {
     val bytes = utf8(text)
     val version = versionFor(bytes.size) ?: return null
@@ -408,7 +390,6 @@ object Qr {
     return QrCode(version, best, grid.size, grid.dark)
   }
 
-  /** The modules as rows of 1s and 0s, which the shared cases compare. */
   fun describe(code: QrCode): String =
     (0 until code.size).joinToString("\n") { y -> (0 until code.size).joinToString("") { x -> if (code.at(x, y)) "1" else "0" } }
 }

@@ -44,7 +44,6 @@ private func tree(_ paths: [String], changed: [String: String] = [:], folders: [
 
   #expect(rows([]).map(\.path) == ["docs", "src", "README.md"])
   #expect(rows(["src"]).map(\.path) == ["docs", "src", "src/lib", "src/a.ts", "README.md"])
-  // A folder inside a closed one stays hidden, however it was left.
   #expect(rows(["src/lib"]).map(\.path) == ["docs", "src", "README.md"])
   #expect(rows(["src"]).first { $0.path == "src" }?.isOpen == true)
 }
@@ -69,8 +68,6 @@ private func tree(_ paths: [String], changed: [String: String] = [:], folders: [
   let built = tree(["src/lib/x.ts", "src/a.ts", "docs/b.md"])
   var browsing = FileTree.Browsing(open: ["docs"])
 
-  // What's open outside the search doesn't matter to it, and a folder closed during it stays closed
-  // until the search changes.
   browsing.query = "x.ts"
   #expect(built.rows(browsing).map(\.path) == ["src", "src/lib", "src/lib/x.ts"])
   browsing.toggle("src/lib")

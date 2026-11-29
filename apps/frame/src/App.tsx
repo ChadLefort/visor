@@ -32,7 +32,6 @@ const PairScreen = ({ failed }: { failed: boolean }) => (
   </main>
 );
 
-/** The page in someone's browser, without Visor's session: signing in shows the frame. */
 const SignInScreen = () => (
   <main className="pair" aria-label="Sign in">
     <Mascot size={128} />
@@ -43,16 +42,9 @@ const SignInScreen = () => (
   </main>
 );
 
-/**
- * While active, any touch restarts the wait; untouched for the owner's `idleAfter` (a minute by
- * default, or until the night hours on Never) the frame goes back to the photos. A change to it or
- * to the night hours restarts the wait at once. Only Stay awake, from the quick controls, holds the
- * dashboard awake, and the wait starts again once it ends.
- */
 const useIdleReturn = (active: boolean, onIdle: () => void) => {
   const layout = useLayout();
 
-  // Read as Visor sends it; a layout from before the setting has none and waits the default.
   const idleAfter =
     'idleAfter' in layout && typeof layout.idleAfter === 'number' ? layout.idleAfter : undefined;
 
@@ -63,7 +55,6 @@ const useIdleReturn = (active: boolean, onIdle: () => void) => {
     const wait = () => idleWait(idleAfter, night, new Date());
     const first = wait();
 
-    // Never, with no night hours to end it: it stays until the photos button.
     if (!active || awake || first === undefined) return undefined;
 
     let timer = setTimeout(onIdle, first);
@@ -82,7 +73,6 @@ const useIdleReturn = (active: boolean, onIdle: () => void) => {
   }, [active, awake, onIdle, idleAfter, night]);
 };
 
-/** Stay awake ends on its own after its hour, unless it was ended or started again since. */
 const useAwakeEnd = () => {
   const awake = useFrame('awake');
 
@@ -103,10 +93,8 @@ const useAwakeEnd = () => {
 export const App = () => {
   const connection = useFrame('connection');
   const pairing = useFrame('pairing');
-  // A wake opens the owner's first tab; the hidden dashboard waits on it.
   const first = tabView(useLayout().tabs[0]?.id ?? 'today');
 
-  // Stay awake kept through a reload opens on its tabs, unless the night clock was asked for.
   const [view, setView] = useState<View | undefined>(() =>
     store.get('awake') === undefined || store.get('nightNow') ? undefined : first,
   );
@@ -125,7 +113,6 @@ export const App = () => {
 
   if (pairing === 'failed') return <PairScreen failed />;
 
-  // A frame's kiosk asks to be paired; a browser asks its owner to sign in.
   if (connection.state === 'unpaired')
     return isKiosk() ? <PairScreen failed={false} /> : <SignInScreen />;
 
@@ -145,7 +132,6 @@ export const App = () => {
       {!visible && (
         <Idle
           onWake={() => {
-            // The night clock asked for from the quick controls lasts until this touch.
             store.set('nightNow', undefined);
             setView(first);
           }}

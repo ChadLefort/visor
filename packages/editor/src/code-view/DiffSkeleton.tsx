@@ -23,7 +23,6 @@ type DiffSkeletonProps = {
   lead?: ReactNode;
 };
 
-/** A diff on its way: the changed-file tree beside each file's header and lines. */
 export const DiffSkeleton: FC<DiffSkeletonProps> = ({ label, tree = true, lead }) => (
   <div className="diff-content diff-skeleton" data-tree={tree || undefined} {...skeleton(label)}>
     {tree && (

@@ -16,8 +16,6 @@ struct VoiceNoteView: View {
   }
 }
 
-/// Audio's playback, a voice note's or an attached file's, which another stops as it starts, so two
-/// never talk over each other.
 @MainActor
 @Observable
 final class ClipPlayback: NSObject, AVAudioPlayerDelegate {

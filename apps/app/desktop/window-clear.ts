@@ -88,7 +88,6 @@ export const fillWindowBackground = (window: Pointer | null, hex: string) => {
   }
 };
 
-/** Lets the window show what's behind it wherever the page draws see-through. */
 export const clearWindowBackground = (window: Pointer | null) => {
   if (!window || process.platform !== 'darwin') return;
 

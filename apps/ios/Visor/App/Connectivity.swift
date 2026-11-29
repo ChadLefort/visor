@@ -2,8 +2,6 @@ import Network
 import Observation
 import VisorKit
 
-/// The phone's network from `NWPathMonitor`: whether it's online, and the changes that should wake
-/// streams waiting to retry, like coming back online or a VPN connecting.
 @Observable
 final class Connectivity {
   private(set) var path: NetworkPath?

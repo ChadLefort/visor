@@ -19,12 +19,10 @@ const Missing = ({ text }: { text: string }) => (
   </div>
 );
 
-// CPU, memory and disk, with their sizes where the card has room.
 const ServerMeters = ({ system, look }: { system: FrameServer; look: ServerLook }) => (
   <span
     className="sv-meters"
     data-row={look.row || undefined}
-    // A system that's down or paused shows its last readings faded.
     style={{
       gap: look.gap,
       marginTop: look.top,
@@ -53,7 +51,6 @@ const ServerMeters = ({ system, look }: { system: FrameServer; look: ServerLook 
   </span>
 );
 
-// Up in the accent's teal, down in red, paused or waiting dim.
 const DOTS = {
   up: 'var(--teal)',
   down: 'var(--danger)',
@@ -66,7 +63,6 @@ const missingText = (servers: { systems: readonly unknown[] } | undefined) =>
     ? 'Beszel no longer reports this server.'
     : 'Connect Beszel in Visor, Bot, Connectors.';
 
-/** One of Beszel's systems, big enough to read across the room; a tap opens its charts. */
 export const ServerCard = ({
   card,
   size,
@@ -118,7 +114,6 @@ export const ServerCard = ({
   );
 };
 
-/** The busiest containers across every system, with the system each runs on. */
 export const BusyContainers = ({ size, ...label }: CardLabel & { size: CardSize }) => {
   const servers = useServers();
   const id = useId();

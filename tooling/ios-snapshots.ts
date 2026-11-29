@@ -1,7 +1,3 @@
-// The iPhone app's snapshot tests, `bun run ios:snapshots [--update]`: key screens drawn from VisorKit's
-// fixtures and compared with the reference images in apps/ios/VisorSnapshotTests/__Snapshots__. They
-// draw on one simulator, pinned here, which each run makes, sets to dark, and deletes after.
-// `--update` draws the references again; check each changed image before committing.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

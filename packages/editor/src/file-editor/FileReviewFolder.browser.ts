@@ -1,4 +1,3 @@
-// In a real browser: it reviews in CodeMirror with Vim keys, across reloads of Chrome's IndexedDB.
 import { status } from './file-editor-page.fixture';
 import {
   AGENT,
@@ -29,7 +28,6 @@ test('a change while the file’s tab is in the background shows on coming back'
   await expect.poll(() => doc(page)).toBe('other\n');
 
   disk.agentWrites(AGENT);
-  // The news reaches the page while the file's in the background.
   await expect.poll(() => page.evaluate('window.changesHeard()')).toBe(1);
   await page.evaluate(`window.showFile(${JSON.stringify(PATH)})`);
   await expect(bar(page)).toContainText('2 changes');
@@ -40,13 +38,11 @@ test('what you last looked at outlasts a reload, until you accept it', async ({
   page,
   openReview,
 }) => {
-  // The page's clock, to run out the wait before a file looks back at what you last saw.
   await page.clock.install();
 
   const disk = await openReview();
   const url = page.url();
 
-  // Changed with the page gone: nothing's there to hear it.
   await page.goto('about:blank');
   disk.agentWritesUnheard(AGENT);
   await page.goto(url);
@@ -57,15 +53,12 @@ test('what you last looked at outlasts a reload, until you accept it', async ({
 
   await button(page, 'Accept all').click();
   await expect(bar(page)).toHaveCount(0);
-  // Accepting forgets the old text in IndexedDB a moment after the bar goes, so the reload waits
-  // until it's gone.
   await expect
     .poll(async () => (await storedBaselines(page)).every((text) => text === AGENT))
     .toBe(true);
 
   await page.goto(url);
   await expect.poll(() => page.evaluate('window.documentText?.()')).toBe(AGENT);
-  // The file looks back once the wait is out, at what IndexedDB holds, which this read follows.
   await page.clock.runFor(600);
   expect(await storedBaselines(page)).toEqual([AGENT]);
   await expect(bar(page)).toHaveCount(0);

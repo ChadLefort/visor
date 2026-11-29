@@ -168,7 +168,6 @@ export const lspExtension = (
   }),
 ];
 
-/** Takes a stopped server's marks and keys off the file, which would go stale or wait forever. */
 export const removeLanguageFeatures = (view: EditorView, removed: StateEffect<unknown>) =>
   view.dispatch(setDiagnostics(view.state, []), { effects: removed });
 
@@ -223,7 +222,6 @@ type Location = {
   targetSelectionRange?: Range;
 };
 
-/** A place in the project, counting lines and columns from one. */
 export type CodeLocation = { path: string; line: number; column: number; endColumn: number };
 
 export type LocationKind = 'definition' | 'typeDefinition' | 'implementation';

@@ -1,6 +1,5 @@
 import type { SyntaxNode, Tree } from '@lezer/common';
 
-/** LazyVim's mini.ai text objects, which all act on the nearest match or else the next one. */
 export const TEXT_OBJECTS = ['q', '"', "'", '`', 'b', 'a', 'u', 'U', 'd', 'e', 'g', 'f', 'c', 'o'];
 
 export type TextRange = { from: number; to: number };
@@ -9,7 +8,6 @@ type Span = TextRange & { inner: TextRange };
 
 type Source = { text: string; at: number; tree?: Tree };
 
-// The smallest one around the cursor, or else the next after it, or else the last before it.
 const nearest = (spans: Span[], at: number) => {
   const around = spans
     .filter(({ from, to }) => from <= at && at < to)
@@ -82,7 +80,6 @@ const bracketSpans = (text: string) => {
   return spans;
 };
 
-// Where the commas that separate this bracket's arguments are, skipping nested ones and strings.
 const argumentCommas = (text: string, { from, to }: TextRange) => {
   const commas: number[] = [];
   let depth = 0;
@@ -109,7 +106,6 @@ const trimmed = (text: string, { from, to }: TextRange): TextRange => {
   return { from: start, to: Math.max(start, to - (slice.length - slice.trimEnd().length)) };
 };
 
-// An argument takes its own comma with it, or the one before it when it's the last.
 const argumentObject = (text: string, at: number, inner: boolean): TextRange | undefined => {
   const bracket = nearest(bracketSpans(text), at);
 
@@ -220,7 +216,6 @@ const spansFor = (object: string, { text, tree }: Source): Span[] => {
   }
 };
 
-/** The text a mini.ai object covers from the cursor: all of it, or `inner` for just what's inside. */
 export const findTextObject = (
   object: string,
   inner: boolean,
@@ -233,13 +228,11 @@ export const findTextObject = (
   return span && (inner ? span.inner : { from: span.from, to: span.to });
 };
 
-/** The nearest pair of one kind of bracket, for surround's keys. */
 export const findBracket = (text: string, at: number, open: string): TextRange | undefined =>
   nearest(
     bracketSpans(text).filter(({ bracket }) => bracket === open),
     at,
   );
 
-/** The nearest pair of one character, on one line unless it's a backtick. */
 export const findQuoted = (text: string, at: number, quote: string): TextRange | undefined =>
   nearest(quoteSpans(text, quote), at);

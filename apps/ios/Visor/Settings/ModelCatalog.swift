@@ -11,7 +11,6 @@ final class ModelCatalog {
   private(set) var usage = Resource<[ProviderUsage]>()
   @ObservationIgnored private var client: VisorClient?
 
-  /// Reads from another Visor, or none, forgetting what the last one offered.
   func attach(_ client: VisorClient?) {
     self.client = client
     models = []

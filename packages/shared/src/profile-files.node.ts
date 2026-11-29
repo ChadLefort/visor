@@ -24,7 +24,6 @@ export const exists = async (path: string) => Boolean(await lstat(path).catch(()
 export const isFolder = async (path: string) =>
   Boolean((await lstat(path).catch(() => undefined))?.isDirectory());
 
-/** A rename that refuses to land on anything and checks that it happened. */
 export const moveEntry = async (from: string, to: string) => {
   if (!(await exists(from))) throw new Error(`Nothing at ${from} to move.`);
 

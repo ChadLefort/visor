@@ -15,7 +15,6 @@ export type DevContainerAction =
   | { kind: 'stop' }
   | { kind: 'remove' };
 
-/** One worktree and what to do with it; a new worktree also names the ref its branch starts from. */
 export type DevContainerRun = {
   repo: string;
   worktree: DevWorktree;
@@ -23,7 +22,6 @@ export type DevContainerRun = {
   baseRef: string;
 };
 
-/** The steps an action shows while it runs, in order. */
 export const stagesFor = ({ worktree, action, baseRef }: DevContainerRun): Stage[] => {
   switch (action.kind) {
     case 'start':
@@ -40,7 +38,6 @@ export const stagesFor = ({ worktree, action, baseRef }: DevContainerRun): Stage
   }
 };
 
-// The create flow's own branch step: checks the name and branches from the base unless it exists.
 const ensureBranch = (repo: string, branchName: string, baseRef: string) =>
   new Promise<void>((resolve, reject) => {
     void runCreateBranchStep({
@@ -52,7 +49,6 @@ const ensureBranch = (repo: string, branchName: string, baseRef: string) =>
     });
   });
 
-/** Runs an action through the managed commands, reporting each step as it begins. */
 export const performAction = async (
   managed: ManagedClient,
   { repo, worktree, action, baseRef }: DevContainerRun,

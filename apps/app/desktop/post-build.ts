@@ -54,7 +54,6 @@ verifyRuntimeBytes(readFileSync(runtime), record);
 if ((await readBuild(resources)).mainProcess !== 'bun')
   throw new Error('Native build does not select Bun.');
 
-// The release's version and the commit staging read, which the About window and the backend's log show.
 const { version } = JSON.parse(readFileSync(join(project, 'package.json'), 'utf8'));
 
 if (typeof version !== 'string' || !RELEASE_VERSION.test(version))

@@ -31,7 +31,6 @@ const useSectionViews = (
   const { currentView, viewStack, restoredSelection, push, pop, reset } = useNavigation(start);
   const section = sections.find((item) => item.id === sectionId) ?? homeSection;
 
-  // Keeps a section's views when it's the one already open.
   const select = (next: Section) => {
     if (next.id === section.id) return;
 
@@ -85,11 +84,9 @@ type ShellKeysOptions = {
   railless: boolean;
   select: (next: Section) => void;
   exit: () => void;
-  /** The leader keys, which hear every key the rail doesn't take. */
   leader: (key: string) => void;
 };
 
-// The keys the rail takes while it has focus, and the ones that move focus between it and the pane.
 const useShellKeys = ({ sections, section, railless, select, exit, leader }: ShellKeysOptions) => {
   const railKey = (event: KeyEvent) => {
     const index = sections.indexOf(section);
@@ -111,7 +108,6 @@ const useShellKeys = ({ sections, section, railless, select, exit, leader }: She
     }
   };
 
-  // The rail looks first, so a key that continues a leader sequence never moves it.
   const takenByRail = (event: KeyEvent) => {
     if (
       railless ||
@@ -148,10 +144,6 @@ const useShellKeys = ({ sections, section, railless, select, exit, leader }: She
   });
 };
 
-/**
- * Which section is open, the views opened inside it, and whether keys go to the rail or the pane.
- * A view a command opens stands alone, without the rail, and backing out of it leaves.
- */
 export const useShell = ({ definition, initialView, exit }: UseShellOptions) => {
   const sections = [homeSection, ...definition.sections];
   const railless = Boolean(initialView);

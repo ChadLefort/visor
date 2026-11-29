@@ -25,7 +25,6 @@ type TimeZoneFieldProps = {
   isDisabled?: boolean;
 };
 
-/** An IANA time zone, found by typing any part of its name, like "Chicago". */
 export const TimeZoneField: FC<TimeZoneFieldProps> = ({ value, onChange, isDisabled }) => {
   const { contains } = useFilter({ sensitivity: 'base' });
 

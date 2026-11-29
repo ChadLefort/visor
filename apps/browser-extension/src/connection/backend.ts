@@ -326,10 +326,6 @@ export const createBackend = (
     }
   };
 
-  /**
-   * A request as the current pairing, or `pairingId`'s. `assertAuthority` rechecks that the tab
-   * may still act, and `controller` lets the caller cancel it.
-   */
   const authenticated = async <O extends ExtensionClientOperation>(
     operation: O,
     body: ExtensionClientRequest<O>,

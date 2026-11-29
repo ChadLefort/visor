@@ -7,7 +7,6 @@ import type { SigningIdentity } from './codesign';
 import { SYSTEM_PATH } from './identity';
 import { stagedBundle } from './staged-bundle';
 
-/** Builds the app; with `identity`, signed with it rather than ad hoc. */
 export const stageDesktop = async (identity?: SigningIdentity) => {
   const artifact = await realpath(await mkdtemp(join(tmpdir(), 'visor-desktop-stage-')));
 

@@ -7,7 +7,6 @@ test('draws the stop tone as the danger button and primary as the primary one', 
   await openFixture(new URL('./ConfirmDialog.fixture.tsx', import.meta.url));
   await expect(page.getByRole('alertdialog')).toHaveCount(2);
 
-  // Each confirm button looks like the shared button its tone stands for.
   expect(
     await page.evaluate(() => {
       const look = (element: Element | null | undefined) => {

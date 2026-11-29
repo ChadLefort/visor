@@ -59,7 +59,6 @@ struct SitesView: View {
     }
   }
 
-  // Without an answer only the sites opened lately show, never one known as an API or another Visor.
   private var unreachable: some View {
     let problem = app.sites.read.problem ?? "Couldn't reach Visor."
 

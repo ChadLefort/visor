@@ -5,11 +5,8 @@ import { isWebOrigin } from '../wire';
 type EditorInfo = {
   id: string;
   name: string;
-  /** How it opens things, when that isn't plain from its name. */
   description?: string;
-  /** Opens a remote project over SSH, so Settings asks for each origin's host. */
   remote: boolean;
-  /** What it needs before a remote project opens. */
   remoteNeeds?: string;
   /** Settings asks for each remote origin's Herdr machine too. */
   machine?: boolean;
@@ -86,7 +83,6 @@ const AbsolutePathSchema = z.string().check(
   z.refine((value) => !value.split('/').some((part) => part === '..' || part === '.')),
 );
 
-// A file is inside the project, and a line is in a file.
 const fileInProject = ({
   project,
   file,

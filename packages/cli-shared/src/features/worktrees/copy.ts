@@ -136,8 +136,6 @@ const symlinkFromRepo = async (
   try {
     await stat(srcPath);
   } catch {
-    // An optional setup file may be absent from this repository.
-
     return { ok: true, data: undefined };
   }
 
@@ -187,9 +185,6 @@ const symlinkAgents = async (srcRepo: string, dstDir: string): Promise<Result> =
   return { ok: true, data: undefined };
 };
 
-/**
- * Link shared setup from the main repo and copy worktree-local env files.
- */
 export const copySetupFiles = async (srcRepo: string, dstDir: string): Promise<Result> => {
   const agentsResult = await symlinkAgents(srcRepo, dstDir);
 

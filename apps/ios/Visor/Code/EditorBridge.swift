@@ -8,7 +8,6 @@ final class EditorBridge {
   let menu: [EditorCommand]
   var ready = false
   var selected = false
-  /// Why the page didn't load, which otherwise leaves the screen blank.
   var problem: String?
   var threads: [CodeThread] = []
   var composing: CodeCommentRequest?
@@ -20,7 +19,6 @@ final class EditorBridge {
   var commit: GitCommitReport?
   var gitFile: GitFileReport?
   var drafts = 0
-  /// A comparison to make once the page has loaded and says what it shows.
   @ObservationIgnored private var comparing: String?
   #if DEBUG
     var logs: [String] = []

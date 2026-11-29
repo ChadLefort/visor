@@ -39,12 +39,10 @@ const words = async (context: CompletionContext) => {
   return { ...found, options: found.options.map((word) => ({ ...word, apply: insertWord })) };
 };
 
-// With the menu shut, Vim's own key for this. Ctrl-Space is the menu's, for every file.
 const openWithCtrlN = Prec.highest(
   keymap.of([{ key: 'Ctrl-n', run: (view) => vimInserting(view) && startCompletion(view) }]),
 );
 
-/** Words from the file, on request, for a file with no language server to ask. */
 export const wordCompletion = [
   completionMenu({ override: [words], activateOnTyping: false }),
   openWithCtrlN,

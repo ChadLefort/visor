@@ -17,7 +17,6 @@ const text = z.string().check(z.maxLength(200));
 const amount = z.number().check(z.minimum(0));
 const instant = z.string().check(z.maxLength(40));
 
-/** Whether Beszel took the saved token, and how many systems it can see with it. */
 export const BeszelStatusSchema = z.object({
   connected: z.boolean(),
   systems: z.optional(z.number()),
@@ -55,7 +54,6 @@ export const BeszelUpdateSchema = z.union([
 
 export type BeszelUpdate = z.infer<typeof BeszelUpdateSchema>;
 
-/** How often Visor reads Beszel's systems, stats and containers. */
 export const BESZEL_POLL_MS = 60_000;
 
 /**
@@ -74,7 +72,6 @@ export const ServersQuerySchema = z.strictObject({ range: z.optional(ServerRange
 /** A system's id in Beszel, which PocketBase makes of lowercase letters and digits. */
 export const ServerParamSchema = z.object({ id: z.string().check(z.regex(/^[a-z0-9]{1,32}$/)) });
 
-/** The overview's spans; a server's own page offers them all. */
 export const OVERVIEW_RANGES = ['1h', '24h', '1w'] as const satisfies readonly ServerRange[];
 
 /** A card on the overview: the system with its CPU over the range, as `[epochMs, percent]`. */
@@ -85,12 +82,9 @@ export const ServerCardSchema = z.object({
 
 export type ServerCard = z.infer<typeof ServerCardSchema>;
 
-/** Every system Beszel reports, or why there are none. */
 export const ServersOverviewSchema = z.object({
   connected: z.boolean(),
-  /** The hub, for Open Beszel. */
   url: z.optional(z.string()),
-  /** When Visor last read Beszel. */
   readAt: z.optional(instant),
   error: z.optional(z.string()),
   range: ServerRangeSchema,
@@ -101,7 +95,6 @@ export const ServersOverviewSchema = z.object({
 
 export type ServersOverview = z.infer<typeof ServersOverviewSchema>;
 
-/** One system's page: its readings now, its charts over the range and its containers. */
 export const ServerDetailSchema = z.object({
   url: z.string(),
   readAt: instant,
@@ -130,7 +123,6 @@ export const ServerAlertSchema = z.object({
 
 export type ServerAlert = z.infer<typeof ServerAlertSchema>;
 
-/** The systems that are down and the disks that are full. */
 export const serverAlerts = (
   systems: readonly ServerSystem[],
   since: (key: string) => string,
@@ -156,7 +148,6 @@ export const serverAlerts = (
 const diskName = (alert: ServerAlert) =>
   alert.disk ? `${alert.name}'s ${alert.disk} disk` : `${alert.name}'s disk`;
 
-/** Needs you's rows for the alerts. */
 export const serverNeeds = (alerts: readonly ServerAlert[] | undefined): NeedsYouItem[] =>
   (alerts ?? []).map((alert) => ({
     id: `server:${alert.system}:${alert.kind}${alert.disk ? `:${alert.disk}` : ''}`,

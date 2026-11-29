@@ -10,16 +10,11 @@ import { Decoration, type DecorationSet, EditorView } from '@codemirror/view';
 import { type GitChange, revertChange } from '../git/changes';
 import type { ReviewChange } from './changes';
 
-/**
- * A difference being looked at, where it is in the document now. Reviewing, `old` is what you last
- * looked at. Comparing, it's what's on disk, and the document is your own text.
- */
 export type ReviewRegion = {
   id: string;
   kind: GitChange['kind'];
   from: number;
   to: number;
-  /** A removal after the file's last line, which has no line of its own to sit at. */
   pastEnd: boolean;
   old: readonly string[];
 };
@@ -28,7 +23,6 @@ export type ReviewMode = 'review' | 'compare';
 
 type Review = {
   mode: ReviewMode;
-  /** What you last looked at, while that's not simply what's saved. */
   baseline?: Text;
   by?: string;
   regions: readonly ReviewRegion[];
@@ -54,7 +48,6 @@ const regionOf = (doc: Text, { id, kind, first, last, old }: ReviewChange): Revi
   };
 };
 
-// Built once for each comparison, and moved along with the text after that.
 const marksFor = (doc: Text, regions: readonly ReviewRegion[]) =>
   Decoration.set(
     regions.flatMap(({ kind, from, to }) => {
@@ -78,11 +71,8 @@ type ShownReview = {
   changes: readonly ReviewChange[];
 };
 
-/** Shows these differences, which are about the document as it will be. */
 export const setReview = StateEffect.define<ShownReview>();
-/** Stops showing these, which have been dealt with. */
 export const dropRegions = StateEffect.define<readonly string[]>();
-/** Takes this as what you last looked at, leaving what's showing alone. */
 export const setBaseline = StateEffect.define<Text | undefined>();
 
 // Your typing beside a change isn't part of it, so its edges stay put rather than growing.
@@ -116,7 +106,6 @@ const applyEffect = (value: Review, effect: StateEffect<unknown>, doc: Text): Re
   return value;
 };
 
-/** The differences showing in a file. It costs nothing until there are some. */
 export const reviewField = StateField.define<Review>({
   create: () => NO_REVIEW,
   update: (value, { changes, docChanged, effects, newDoc }) => {
@@ -135,7 +124,6 @@ export const reviewField = StateField.define<Review>({
 
 export const reviewOf = (state: EditorState) => state.field(reviewField);
 
-/** A region as lines, the way Git's changes are. One whose lines were all deleted is a removal. */
 export const regionChange = (doc: Text, { kind, from, to, pastEnd, old }: ReviewRegion) => {
   if (pastEnd) return { kind, first: doc.lines + 1, last: doc.lines, old };
 
@@ -151,14 +139,12 @@ export const regionChange = (doc: Text, { kind, from, to, pastEnd, old }: Review
 export const revertedChanges = (doc: Text, regions: readonly ReviewRegion[]) =>
   regions.map((region) => revertChange(doc, regionChange(doc, region)));
 
-/** Where each change's old text and buttons go: on the line above it, or zero for the top. */
 export const reviewLines = (state: EditorState) =>
   reviewOf(state).regions.map(({ id, from, pastEnd }) => ({
     id,
     line: pastEnd ? state.doc.lines : state.doc.lineAt(from).number - 1,
   }));
 
-/** Your own save isn't news: what you looked at takes your edits, around what's still showing. */
 export const ownSaveEffect = (state: EditorState) => {
   const { regions, mode } = reviewOf(state);
 
@@ -169,10 +155,8 @@ export const ownSaveEffect = (state: EditorState) => {
 
 export const baselineOf = (state: EditorState, saved: Text) => reviewOf(state).baseline ?? saved;
 
-/** A document's lines, which it joins with plain newlines whatever the file ends them with. */
 export const linesOf = (doc: Text) => doc.toString().split('\n');
 
-/** What the page needs to draw: it changes only when a change comes or goes. */
 export type ReviewStatus = {
   mode: ReviewMode;
   by?: string;

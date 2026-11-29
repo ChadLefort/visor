@@ -5,7 +5,6 @@ import { type CodeSplit, type PaneName, type SplitDirection, workspace } from '.
 export const codeSplit = (folder: string): CodeSplit | undefined =>
   workspace.getState().splits[folder];
 
-/** The split as it's remembered, per project and device. */
 export const useCodeSplit = (folder: string | undefined) =>
   useStore(workspace, ({ splits }) => (folder ? splits[folder] : undefined));
 
@@ -33,11 +32,6 @@ export const paneToward = (
   return from === 'second' && move === back ? 'first' : undefined;
 };
 
-/**
- * What a pane shows once the tabs change around it: the same file if its tab's still there, the same
- * place if the list stayed as long, since then it was renamed, or else the tab beside it, as closing
- * the one showing does.
- */
 export const paneFileAfter = (
   before: readonly string[],
   after: readonly string[],
@@ -52,7 +46,6 @@ export const paneFileAfter = (
   return after[at] ?? after[at - 1];
 };
 
-/** Puts the keys in a pane, or the one that has them. An empty one holds them itself. */
 export const focusCodePane = (root: HTMLElement | null, which?: PaneName) => {
   const pane = root?.querySelector<HTMLElement>(
     which ? `[data-pane="${which}"]` : '[data-pane][data-active]',

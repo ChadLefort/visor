@@ -1,28 +1,21 @@
 import Foundation
 
-/// Something of Visor's that Spotlight finds and Siri names, read from the dashboard the app already
-/// has: a conversation, a pull request one links, or an open todo.
 public struct SearchItem: Sendable, Hashable, Identifiable {
   public enum Kind: String, Sendable {
     case conversation, pullRequest, todo
   }
 
   public let kind: Kind
-  /// The conversation's key, `<owner>/<repo>#<number>` for a pull request, or the todo's id.
   public let id: String
   public let title: String
   public let subtitle: String
-  /// More words to match on: a description, notes, a branch.
   public let text: String
-  /// Other names it goes by, like a ticket's key said as "TEST 428".
   public let synonyms: [String]
   public let link: DeepLink
-  /// When it's due, for a todo.
   public let due: Date?
 }
 
 public enum SearchItems {
-  /// Everything worth finding, conversations first.
   public static func all(_ dashboard: Dashboard) -> [SearchItem] {
     conversations(dashboard) + pullRequests(dashboard) + todos(dashboard)
   }
@@ -58,7 +51,6 @@ public enum SearchItems {
       link: .chat(key), due: nil)
   }
 
-  /// The pull requests conversations link, each once, under the conversation's title.
   public static func pullRequests(_ dashboard: Dashboard) -> [SearchItem] {
     var seen = Set<String>()
 
@@ -90,8 +82,6 @@ public enum SearchItems {
     }
   }
 
-  /// The items a spoken or typed name could mean, the best match first: a key ("test 428", "428"),
-  /// then a title holding the words in order, then one holding all of them.
   public static func matching(_ text: String, in items: [SearchItem]) -> [SearchItem] {
     let words = Self.words(text)
 
@@ -125,8 +115,6 @@ public enum SearchItems {
       .sorted { ($0.1, $0.2) < ($1.1, $1.2) }.map(\.0)
   }
 
-  /// Lowercased words without punctuation, with a ticket key's letters and digits apart: "TEST-428"
-  /// reads as "test 428".
   static func words(_ text: String) -> [String] {
     text.lowercased().split { !$0.isLetter && !$0.isNumber }.flatMap { word -> [String] in
       var parts: [String] = []
@@ -146,7 +134,6 @@ public enum SearchItems {
   }
 }
 
-/// What Spotlight needs told since it was last told: what's new or changed, and what's gone.
 public struct SearchIndexChanges: Sendable, Equatable {
   public let changed: [SearchItem]
   public let removed: [SearchItem]
@@ -167,14 +154,10 @@ extension SearchItem {
 }
 
 extension Needs {
-  /// The approve action Needs you offers for a conversation, which says the stage it starts; nil when
-  /// the server doesn't offer one.
   public func approval(for key: String) -> NeedRow.Action? {
     rows.lazy.filter { $0.conversation == key }.compactMap(\.approval).first
   }
 
-  /// Needs you said out loud, as Siri answers "What needs me?": how many, and the first few by
-  /// name, in the server's order. `short` is the line shown above the snippet.
   public var spoken: (full: String, short: String) {
     guard !rows.isEmpty else { return ("Nothing needs you right now.", "Nothing needs you.") }
 
@@ -190,7 +173,6 @@ extension Needs {
 }
 
 extension NeedRow {
-  /// The row in a few words: what it is and what it asks.
   public var spoken: String {
     // A chat's title is often its whole first message, so a chat goes by "a chat".
     let name = ref.flatMap { JiraKey.matches($0) ? $0 : nil } ?? (conversation == nil ? Spoken.clip(title) : "a chat")
@@ -211,8 +193,6 @@ extension NeedRow {
 }
 
 extension Ticket {
-  /// How it's doing, as Siri answers "How's TEST-428 doing?": its stage, what it's doing, and what
-  /// it waits on.
   public var spokenStatus: String {
     let name = shownKey ?? "The chat"
     let step = stageIndex.map { " (stage \($0 + 1) of \(stages.count))" } ?? ""
@@ -242,9 +222,7 @@ extension Ticket {
   }
 }
 
-/// Wording for things said out loud.
 enum Spoken {
-  /// "Three things", spelled out to ten.
   static func count(_ number: Int, _ noun: String) -> String {
     let words = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"]
     let plural = number == 1 ? noun : noun + "s"
@@ -252,7 +230,6 @@ enum Spoken {
     return "\(number < words.count ? words[number] : String(number)) \(plural)"
   }
 
-  /// "A", "A and B", or "A, B, and C".
   static func list(_ items: [String]) -> String {
     switch items.count {
     case 0: ""
@@ -262,7 +239,6 @@ enum Spoken {
     }
   }
 
-  /// A title cut to its first few words.
   static func clip(_ title: String, words limit: Int = 7) -> String {
     title.split(separator: " ").prefix(limit).joined(separator: " ").trimmingCharacters(in: .punctuationCharacters)
   }

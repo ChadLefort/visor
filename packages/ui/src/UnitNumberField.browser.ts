@@ -11,7 +11,6 @@ const step = (page: Page, label: string, name: 'Increase' | 'Decrease') =>
 
 const saved = (page: Page) => page.locator('#saved');
 
-// Replaces the value as typing over a selection does, then leaves the field.
 const typeOver = async (page: Page, target: Locator, text: string) => {
   await target.selectText();
   await page.keyboard.insertText(text);
@@ -36,7 +35,6 @@ test('reads its unit after the value and sits in a compact box', async ({ page }
 
   await expect(limit).toHaveAccessibleName('Time limit');
   await expect(limit).toHaveAccessibleDescription('minutes Scripts stop after this long.');
-  // Sized to "60", not stretched across the page.
   expect(
     (await field(page, 'Time limit').locator('.unit-number-group').boundingBox())?.width,
   ).toBeLessThan(240);
@@ -53,7 +51,6 @@ test('types, steps and clamps to its range', async ({ page }) => {
   await step(page, 'Time limit', 'Decrease');
   await expect(saved(page)).toHaveText('12');
 
-  // Above the maximum and below the minimum, the value settles at the bound on blur.
   await typeOver(page, limit, '90');
   await expect(saved(page)).toHaveText('60');
   await expect(limit).toHaveValue('60');
@@ -61,7 +58,6 @@ test('types, steps and clamps to its range', async ({ page }) => {
 
   await typeOver(page, limit, '0');
   await expect(saved(page)).toHaveText('1');
-  // One minute, not one minutes.
   await expect(limit).toHaveAccessibleDescription('minute Scripts stop after this long.');
 });
 
@@ -98,7 +94,6 @@ test('keeps the + stepper still as the unit turns singular and plural', async ({
     return [box?.x, box?.width];
   };
 
-  // The value and the unit form showing with it, so each position is taken once its step rendered.
   const settled = async (value: string, unit: string) => {
     await expect(chats.getByRole('textbox')).toHaveValue(value);
     await expect(chats.locator('.unit-number-unit [data-shown="true"]')).toHaveText(unit);
@@ -136,7 +131,6 @@ test('a press on the unit or the box around the value puts the caret in it', asy
   await value.blur();
   await expect(value).not.toBeFocused();
 
-  // The strip under the value, in the box's bottom padding.
   const [inputBox, groupBox] = await Promise.all([
     value.boundingBox(),
     limit.locator('.unit-number-group').boundingBox(),
@@ -147,7 +141,6 @@ test('a press on the unit or the box around the value puts the caret in it', asy
   await page.mouse.click(inputBox.x + 2, groupBox.y + groupBox.height - 2);
   await expect(value).toBeFocused();
 
-  // The steppers still step, and stay out of the tab order.
   const increase = await center(limit.getByRole('button', { name: 'Increase' }));
 
   await page.mouse.click(increase.x, increase.y);

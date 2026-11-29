@@ -44,7 +44,6 @@ const gitAt = (path: string, ...args: string[]) => {
   return result.stdout.toString().trim();
 };
 
-// What changes from run to run: where it ran, and the ids and tokens Visor makes up.
 const steady = (root: string, value: unknown) =>
   JSON.parse(
     JSON.stringify(value)
@@ -55,7 +54,6 @@ const steady = (root: string, value: unknown) =>
       .replace(/"capturedAt":"[^"]+"/g, '"capturedAt":"2026-11-22T16:00:00.000Z"'),
   );
 
-// Someone else pushes to TEST-431's branch, so it and its upstream have both moved on.
 const pushElsewhere = (repository: string) => {
   const upstream = `origin/${BRANCH}`;
 
@@ -72,7 +70,6 @@ const pushElsewhere = (repository: string) => {
   gitAt(repository, 'push', '-q', 'origin', `${commit}:refs/heads/${BRANCH}`);
 };
 
-// A branch that changes the greeting TEST-431 changes too, so rebasing onto it conflicts.
 const conflictingBranch = async (repository: string, worktree: string) => {
   gitAt(repository, 'branch', 'TEST-433-sign-in-copy', 'main');
   gitAt(worktree, 'switch', '-q', 'TEST-433-sign-in-copy');
@@ -190,7 +187,6 @@ const panelAt = (root: string, worktree: string, agents: string[], prompts: stri
       folder: join(root, 'avatars'),
       ...demoGitAvatars(),
     }),
-    // A throwaway repository's discards needn't be kept.
     trash: async (paths) => {
       await Promise.all(paths.map((path) => rm(path, { force: true })));
     },

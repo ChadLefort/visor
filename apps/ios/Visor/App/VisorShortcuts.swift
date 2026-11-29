@@ -1,6 +1,5 @@
 import AppIntents
 
-/// What Siri does by voice with no setup, and Spotlight offers.
 struct VisorShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
     AppShortcut(

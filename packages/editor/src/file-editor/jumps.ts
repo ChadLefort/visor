@@ -1,4 +1,3 @@
-/** A place the cursor jumped from or to, counting lines and columns from one. */
 export type Jump = { path: string; line: number; column: number };
 
 type JumpList = { entries: Jump[]; index: number; walking: boolean; left?: Jump };
@@ -14,10 +13,8 @@ const listOf = (folder: string) => {
   return list;
 };
 
-/** The same place, as far as jumping goes: Vim only keeps one jump for each line. */
 export const sameJump = (a: Jump, b: Jump) => a.path === b.path && a.line === b.line;
 
-/** Remembers where a jump left from. A new one drops what was ahead, as a browser's history does. */
 export const recordJump = (folder: string, from: Jump) => {
   const list = listOf(folder);
   const kept = list.entries.slice(0, list.index);
@@ -30,7 +27,6 @@ export const recordJump = (folder: string, from: Jump) => {
   list.index = list.entries.length;
 };
 
-/** The place before this one. The first step back keeps `here`, so forward can return to it. */
 export const jumpBack = (folder: string, here: Jump): Jump | undefined => {
   const list = listOf(folder);
 
@@ -59,17 +55,14 @@ export const jumpForward = (folder: string): Jump | undefined => {
   return list.entries[list.index];
 };
 
-/** A step along the list is on its way to another file, so arriving isn't a new jump. */
 export const setWalking = (folder: string, walking: boolean) => {
   listOf(folder).walking = walking;
 };
 
-/** Where the cursor was as a file closed, in case the next one to open makes that a jump. */
 export const leftFile = (folder: string, from: Jump) => {
   listOf(folder).left = from;
 };
 
-/** Another file opening is a jump, but the same one opening again, as it can, isn't. */
 export const enteredFile = (folder: string, path: string) => {
   const list = listOf(folder);
 

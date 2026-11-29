@@ -35,7 +35,6 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 
-/** An icon and a color for telling keys apart at a glance, as LazyVim's which-key has. */
 export type KeyLook = { icon: LucideIcon; color: string };
 
 const look = (icon: LucideIcon, name: string): KeyLook => ({ icon, color: `var(--${name})` });
@@ -56,7 +55,6 @@ const CHAINS: Partial<Record<LeaderChain, KeyLook>> = {
   Windows: look(Columns2, 'blue'),
 };
 
-/** What a chain of keys, like Space c, looks like. */
 export const chainLook = (chain: LeaderChain | undefined) => (chain ? CHAINS[chain] : undefined);
 
 const GROUPS: Record<KeyGroup, KeyLook> = {
@@ -83,7 +81,6 @@ const EDITOR_LOOKS: readonly (readonly [RegExp, KeyLook])[] = [
   [/fold|lowercase|uppercase|show/i, look(ListChecks, 'cyan')],
 ];
 
-/** Vim's own keys have no command behind them, so what they do decides how they look. */
 export const editorKeyLook = (label: string) =>
   EDITOR_LOOKS.find(([words]) => words.test(label))?.[1];
 
@@ -101,6 +98,5 @@ const SHORTCUTS: Record<string, KeyLook> = {
   'app.filter': look(Funnel, 'yellow'),
 };
 
-/** What a leader key that runs one of the app's own shortcuts looks like. */
 export const shortcutLook = (shortcut: string | undefined) =>
   shortcut ? SHORTCUTS[shortcut] : undefined;

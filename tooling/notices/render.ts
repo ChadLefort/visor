@@ -1,5 +1,3 @@
-// Writes the notices as Markdown: one file per download with every licence text it needs, and the
-// repository's own file, which sums them up and lists what needs a decision.
 import type { Entry, Fetched } from './components';
 import type { Download } from './downloads';
 import type { Flag } from './licenses';
@@ -19,7 +17,6 @@ const label = (entry: Entry) =>
 const byName = (a: Entry, b: Entry) =>
   a.name.localeCompare(b.name) || a.version.localeCompare(b.version);
 
-/** How many components each licence covers, most first. */
 const counts = (entries: Entry[]) => {
   const tally = new Map<string, number>();
 
@@ -37,7 +34,6 @@ const table = (headings: string[], rows: string[][]) =>
 
 const fence = (text: string) => `~~~~text\n${text}\n~~~~`;
 
-/** The licence texts, each written once with every component it covers. */
 const texts = (entries: Entry[]) => {
   const groups = new Map<string, { names: string[]; entry: Entry }>();
 
@@ -63,7 +59,6 @@ const texts = (entries: Entry[]) => {
 const withoutText = (entries: Entry[]) =>
   entries.filter((entry) => !entry.texts.length && entry.license !== 'UNKNOWN');
 
-/** The notices file a download carries. */
 export const renderDownload = (download: Download) => {
   const entries = [...download.entries].sort(byName);
   const missing = withoutText(entries);
@@ -103,7 +98,6 @@ export const renderDownload = (download: Download) => {
 
 type Seen = { entry: Entry; downloads: Set<string> };
 
-/** Every component across the downloads, once per name and version. */
 const everything = (all: Download[]) => {
   const seen = new Map<string, Seen>();
 
@@ -142,7 +136,6 @@ const flagged = (seen: Seen[]) =>
     return rows.length ? [`### ${FLAG_HEADINGS[kind]} (${rows.length})`, rows.join('\n')] : [];
   });
 
-/** The repository's own notices: the downloads, the licence counts, what needs a decision. */
 export const renderRoot = (all: Download[], fetched: Fetched[]) => {
   const seen = everything(all);
 

@@ -13,7 +13,6 @@ export const KeyHint: FC<{ action: KeyAction }> = ({ action }) => {
 
 type KeyCaptionProps = { action: KeyAction; text: string; className?: string };
 
-/** A hint like "⌘↵ to save", or nothing when the action has no key. */
 export const KeyCaption: FC<KeyCaptionProps> = ({ action, text, className }) => {
   useKeybindings();
 

@@ -29,7 +29,6 @@ const route = (file: string, imports: string[] = []) =>
     imports,
   });
 
-// A build every page fits: the shared react chunk at its budgeted size and a small entry.
 const build = (entryImports: string[], extra: BudgetChunk[] = []) => [
   chunk('main', 10_000, { isEntry: true, imports: entryImports }),
   chunk('react', BUDGETED_CHUNKS.react),

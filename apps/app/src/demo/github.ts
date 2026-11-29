@@ -8,7 +8,6 @@ export type DemoJob = { name: string; steps: DemoStep[] };
 const at = (step: number, second: number) =>
   new Date(Date.UTC(2026, 9, 20, 10, 0, step * 10 + second)).toISOString();
 
-/** GitHub's job and job-log REST answers for fixture jobs; the demo never reaches GitHub. */
 export const createDemoGithub =
   (jobs: Record<number, DemoJob>): GithubFetch =>
   async (path) => {

@@ -16,6 +16,5 @@ export const workspaceFilesIn = (directory: string) => ({
 
 export type WorkspaceFiles = ReturnType<typeof workspaceFilesIn>;
 
-/** The worktree's managed files, from one look at its Git folder. Refuses a folder that isn't a worktree. */
 export const workspaceFiles = async (workspace: string) =>
   workspaceFilesIn(await gitDir(workspace));

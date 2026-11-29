@@ -1,6 +1,5 @@
 import Foundation
 
-/// The persona and the bot's two memory files, from `GET /api/memory`.
 public struct MemoryFiles: Decodable, Sendable, Hashable {
   public let soul: String
   public let memory: String
@@ -55,8 +54,6 @@ public struct Heartbeat: Decodable, Sendable, Hashable {
   }
 }
 
-/// Home Assistant as Connectors shows it, from `GET /api/home-assistant`: whether a token or voice
-/// key is saved, never either.
 public struct HomeAssistant: Decodable, Sendable, Hashable {
   public let url: String?
   public let tokenSet: Bool
@@ -73,7 +70,6 @@ public struct HomeAssistant: Decodable, Sendable, Hashable {
   }
 }
 
-/// What `POST /api/home-assistant/voice-key` gives once: everything Home Assistant needs to reach Visor.
 public struct VoiceSetup: Decodable, Sendable, Hashable {
   public let setupCode: String
 }

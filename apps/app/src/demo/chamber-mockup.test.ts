@@ -36,7 +36,6 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-// The demo's scripted model, its repository and its TEST-436 scenario, on a fixture application.
 const openDemo = async (): Promise<{ app: Application; repository: string }> => {
   const root = await mkdtemp(join(tmpdir(), 'demo-chamber-mockup-'));
   const repository = join(root, 'test-chambers');

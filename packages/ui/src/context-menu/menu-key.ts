@@ -4,7 +4,6 @@ const isMenuKey = (event: KeyboardEvent) =>
   event.key === 'ContextMenu' ||
   (event.key === 'F10' && event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey);
 
-/** Opens the menu of the focused item marked `data-context-menu` from the keyboard. */
 export const listenForMenuKey = (document: Document) => {
   const down = (event: KeyboardEvent) => {
     if (event.defaultPrevented || !isMenuKey(event)) return;

@@ -9,10 +9,8 @@ import { dlopen, FFIType, type Pointer, ptr } from 'bun:ffi';
 // and macOS ships that fix. Anything missing leaves WebKit as it is.
 const HIDE_AFFORDANCE = true;
 
-// How bun:ffi hands back an Objective-C class or method.
 type Handle = Pointer | bigint;
 
-/** The Objective-C runtime calls the override needs, null where the runtime finds nothing. */
 export type ObjcRuntime = {
   findClass: (name: string) => Handle | null;
   findMethod: (owner: Handle, selector: string) => Handle | null;
@@ -53,7 +51,6 @@ const loadRuntime = (): ObjcRuntime => {
 
 let attempted = false;
 
-/** Makes Visor's web views turn down the Writing Tools button, once, where macOS and WebKit allow. */
 export const hideWritingToolsAffordance = (
   runtime: () => ObjcRuntime = loadRuntime,
   platform: NodeJS.Platform = process.platform,
@@ -79,7 +76,6 @@ export const hideWritingToolsAffordance = (
   }
 };
 
-/** Lets a test run the override again. */
 export const resetWritingToolsAffordance = () => {
   attempted = false;
 };

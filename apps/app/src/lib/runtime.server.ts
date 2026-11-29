@@ -73,18 +73,15 @@ type RuntimeState = {
   // A startup whose cleanup failed, so it still owns the profile.
   startupRetained?: unknown;
   restart: RestartState;
-  /** Settles once the listener and control socket are up. */
   listening?: ReturnType<typeof Promise.withResolvers<void>>;
 };
 
 type RestartState = {
-  /** Only production launchers opt in; Vite and demo processes must not replace themselves. */
   enabled: boolean;
   /** Set once a restart starts closing, so the runtime's end doesn't end the process. */
   replacing: boolean;
   /** LAN sharing to turn back on in the replacement process, as `SharingOptions` JSON. */
   sharing?: string;
-  /** Settles once the runtime has ended for good. */
   ended: { promise: Promise<void>; resolve: () => void };
 };
 
@@ -112,7 +109,6 @@ const state = (globalThis.__visorRuntime ??= {
 // A state kept across Vite's reloads may predate it.
 const listening = () => (state.listening ??= Promise.withResolvers<void>());
 
-/** How a restart hands LAN sharing to the process that replaces this one. */
 const RESTART_SHARING = 'VISOR_RESTART_SHARING';
 
 export const getRuntimeConfig = () => {
@@ -177,7 +173,6 @@ const drainRuntime = (): Promise<void> => {
   return state.draining;
 };
 
-// The runtime is drained and its control closed for good, so nothing of Visor's is left running.
 const endIfNotRestarting = () => {
   if (!state.restart.replacing) state.restart.ended.resolve();
 };
@@ -247,7 +242,6 @@ type RuntimeOptions = {
   database?: string;
   profile?: PreparedLocalProfile;
   backendRoot?: string;
-  /** The demo swaps in a scripted model, git-only worktrees and fixture CI, Jira and connectors. */
   overrides?: Partial<ApplicationOptions>;
 };
 
@@ -460,7 +454,6 @@ export const getRuntime = (options?: RuntimeOptions): Promise<Runtime> => {
   closeOnSignals();
   state.opening = openRuntime(options, signal).catch((cause: unknown) => {
     state.config = undefined;
-    // A missing profile isn't the only way to fail here, so say what actually went wrong.
     logger.error('Visor could not start: {reason}', {
       reason: cause instanceof Error ? cause.message : String(cause),
     });
@@ -473,7 +466,6 @@ export const getRuntime = (options?: RuntimeOptions): Promise<Runtime> => {
   return state.opening;
 };
 
-// Only the private launcher calls this, after its configured listener has started.
 export const openRuntimeBrowserAfterListen = (options?: {
   directory: string;
   uid: number;
@@ -585,7 +577,6 @@ const startControl = async (runtime: Runtime, root: string) => {
 
   delete process.env[RESTART_SHARING];
 
-  // Sharing that can't come back, like an expired certificate, leaves the app running here.
   if (state.restart.enabled && sharing)
     await state.sharing.share(parseSharingOptions(JSON.parse(sharing))).catch((error: unknown) => {
       sharingLogger.error('Visor could not turn LAN sharing back on: {reason}', {
@@ -593,7 +584,6 @@ const startControl = async (runtime: Runtime, root: string) => {
       });
     });
 
-  // Sharing the owner turned on in Settings comes back with the backend.
   void runtime.app.sharing.resume();
 };
 

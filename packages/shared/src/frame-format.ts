@@ -1,8 +1,3 @@
-/**
- * A numeric reading with its unit, to one decimal at most: "71.4°" for a temperature, "50.9%",
- * and a space before any other unit, "1013.3 hPa". Anything that isn't a number stays as it is.
- * Both frames and Settings' previews show readings this way.
- */
 export const readingText = (state: string, unit: string | undefined) => {
   const value = Number(state);
 
@@ -36,7 +31,6 @@ const dayOf = (key: string) => {
   return new Date(year, month - 1, day);
 };
 
-/** How many days from `now`'s to a local `YYYY-MM-DD` due date: 0 today, negative once past. */
 export const dueDays = (due: string, now: number) => {
   const today = new Date(now);
   const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
@@ -44,10 +38,6 @@ export const dueDays = (due: string, now: number) => {
   return Math.round((dayOf(due).getTime() - midnight.getTime()) / 86_400_000);
 };
 
-/**
- * When a todo is due, said the short way, as both frames and Settings show it: Overdue, Today,
- * Tomorrow, the weekday within a week, else the date, like Nov 27. None when it has no date.
- */
 export const dueLabel = (due: string | undefined, overdue: boolean, now: number) => {
   if (overdue) return 'Overdue';
 

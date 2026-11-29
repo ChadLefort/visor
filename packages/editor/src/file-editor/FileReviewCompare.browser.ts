@@ -1,4 +1,3 @@
-// In a real browser: Compare's differences are CodeMirror decorations, settled while Vim types.
 import type { Page } from '@playwright/test';
 import { backendCaughtUp, typeSequence } from '@visor/testing/browser.fixture';
 
@@ -17,8 +16,6 @@ import {
   PATH,
   test,
 } from './file-review-page.fixture';
-
-// Typing while a change lands, which Compare settles, and a file deleted while it's reviewed.
 
 const showFile = async (page: Page, path: string, starts: string) => {
   await page.evaluate(`window.showFile(${JSON.stringify(path)})`);
@@ -55,11 +52,9 @@ test('typing while a change lands keeps both, and Compare ends merged and unsave
     'const fourth = 44;',
     'const sixth = 6;',
   ]);
-  // Nothing's been touched by just looking.
   expect(await doc(page)).toBe(mine);
   expect(disk.text()).toBe(AGENT);
 
-  // Mine for the first of them, the disk's for the second, and mine again for the last.
   await button(page, 'Keep mine').first().click();
   await expect(bar(page)).toContainText('2 differences');
   await expect(actions(page)).toHaveCount(2);
@@ -75,7 +70,6 @@ test('typing while a change lands keeps both, and Compare ends merged and unsave
   await expect(status(page)).toContainText('Unsaved');
   await expect(status(page)).not.toContainText('Changed on disk');
 
-  // Saving's left to you, and goes in on top of what you've now seen.
   await page.locator('.cm-content').focus();
   await command(page, ':w');
   await expect(status(page)).toContainText('Saved');
@@ -150,7 +144,6 @@ test('a file changing again during Compare compares against the newest, losing n
   expect(await doc(page)).toContain('mine');
 });
 
-// The tabs look at the list once a file's deleted, which could close it: this waits for that look.
 const tabsLookedAgain = async (page: Page, disk: { counts: { trees: number } }, since: number) => {
   await expect.poll(() => disk.counts.trees).toBeGreaterThan(since);
   await backendCaughtUp(page);
@@ -171,7 +164,6 @@ test('a file deleted while showing changes stays, says so and can be restored', 
   await expect(bar(page)).toContainText('Deleted on disk');
   await expect(actions(page)).toHaveCount(0);
 
-  // Not closed by the tabs' look at the list, which the deletion prompts.
   await tabsLookedAgain(page, disk, trees);
   await expect(page.locator('.cm-content')).toBeAttached();
   expect(await doc(page)).toBe(AGENT);
@@ -202,7 +194,6 @@ test('a deleted file is still deleted after going to another tab and back', asyn
   await showFile(page, OTHER, 'other\n');
   await page.evaluate(`window.showFile(${JSON.stringify(PATH)})`);
   await expect(bar(page)).toContainText('Deleted on disk');
-  // Whatever coming back asked of the disk has been answered.
   await backendCaughtUp(page);
   expect(await doc(page)).toBe(AGENT);
   await expect(status(page)).toContainText('Unsaved');

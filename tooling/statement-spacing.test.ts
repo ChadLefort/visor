@@ -377,7 +377,6 @@ it('spaces staged files and stages them again, but leaves one with unstaged chan
     await writeFile(join(root, 'apps/app/src/whole.ts'), unspaced);
     await writeFile(join(root, 'apps/app/src/partial.ts'), unspaced);
     git('add', '.');
-    // The partial file has more edits that aren't staged.
     await writeFile(join(root, 'apps/app/src/partial.ts'), `${unspaced}export {};\n`);
 
     const result = await runStagedSpacing(root);

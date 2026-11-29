@@ -24,7 +24,6 @@ export const snippetLocation = (
   return last === line ? `${path}:${line}` : `${path}:${line}-${last}`;
 };
 
-// A fence longer than any run of backticks in the code, so the code can't close it.
 const fenceFor = (text: string) => {
   const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map(([run]) => run.length));
 
@@ -46,14 +45,12 @@ const fenced = (code: string, file: string) => {
   return `${fence}${getFiletypeFromFileName(file)}\n${code.trimEnd()}\n${fence}`;
 };
 
-/** One thing a review says, from a diff or from a file. */
 export type ReviewItem = {
   label: string;
   file: string;
   where?: string;
   excerpt: string;
   text: string;
-  /** What the agent resolves it by. */
   id?: string;
 };
 
@@ -86,7 +83,6 @@ export const formatReviewItems = (note: string, items: ReviewItem[]) =>
 export const formatReview = (note: string, comments: CodeComment[]) =>
   formatReviewItems(note, comments.map(commentItem));
 
-/** Where a comment points, as a chip names it. */
 export const commentChipLabel = (comment: CodeComment) => {
   const end = commentEndLine(comment);
 

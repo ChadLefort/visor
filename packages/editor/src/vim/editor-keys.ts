@@ -1,6 +1,5 @@
 import { EDITOR_BINDINGS } from './bindings';
 
-/** One of Vim's keys in the file editor, as which-key and the key guide show it. */
 export type EditorKey = { keys: string; label: string; visual?: boolean };
 
 /** The keys added to Vim's own in the file editor. They aren't in the keymap, since Vim reads them. */
@@ -18,7 +17,6 @@ export const EDITOR_KEYS: readonly EditorKey[] = EDITOR_BINDINGS.map(
   }),
 );
 
-// The usual ones of Vim's own, so which-key doesn't look like the whole list without them.
 const VIM_KEYS: readonly EditorKey[] = [
   { keys: 'gg', label: 'Top of the file', visual: true },
   { keys: 'gv', label: 'Last selection', visual: true },
@@ -26,7 +24,6 @@ const VIM_KEYS: readonly EditorKey[] = [
   { keys: 'gU', label: 'Uppercase', visual: true },
 ];
 
-/** The menu of suggestions while typing, in insert mode or without Vim. */
 export const COMPLETION_KEYS: readonly EditorKey[] = [
   { keys: 'Ctrl-N', label: 'Next suggestion' },
   { keys: 'Ctrl-P', label: 'Previous suggestion' },
@@ -60,7 +57,6 @@ export const EDITOR_COMMANDS: readonly EditorKey[] = [
   { keys: ':set number', label: 'Plain line numbers' },
 ];
 
-/** Text objects, from LazyVim's mini.ai and Vim's own, for after an operator or in visual mode. */
 export const TEXT_OBJECT_KEYS: readonly EditorKey[] = [
   { keys: 'w', label: 'Word' },
   { keys: 'q', label: 'Quotes' },
@@ -110,12 +106,10 @@ const SURROUND_CHARACTERS: readonly EditorKey[] = [
   { keys: '<', label: 'A tag, as it’s written' },
 ];
 
-/** What Vim's waiting for the rest of, and the key that makes an operator mean this line. */
 export type PendingKeys = {
   typed: string;
   state: 'normal' | 'visual' | 'operator';
   line?: string;
-  /** The operator, which for `d`, `c` and `y` can go on to surround's `s`. */
   operator?: string;
 };
 
@@ -127,7 +121,6 @@ const afterOperator = (line: string | undefined, operator: string | undefined) =
   ...AROUND_OR_INSIDE,
 ];
 
-/** What can come next in Vim's half-typed command, for which-key. */
 export const nextEditorKeys = ({
   typed,
   state,

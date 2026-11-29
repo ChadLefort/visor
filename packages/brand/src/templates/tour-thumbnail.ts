@@ -10,10 +10,6 @@ export const THUMBNAIL = { width: 1280, height: 720 };
  */
 export const THUMBNAIL_FILES = { 'tour-frame.jpg': 'packages/brand/src/templates/tour-frame.jpg' };
 
-/**
- * The tour video's thumbnail, as the video opens: its title typed over the app, dimmed to the
- * banner's ink so the words read.
- */
 export const tourThumbnailHtml = () => `<!doctype html>
 <html lang="en">
 <head>

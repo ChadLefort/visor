@@ -4,7 +4,6 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import type { View, ViewName } from '../types/view';
 import type { Section, ViewTable } from './definition';
 
-/** Home: what needs you, running worktrees and usage. Every rail starts with it. */
 export const homeSection: Section = {
   id: 'home',
   label: 'Home',
@@ -15,7 +14,6 @@ export const homeSection: Section = {
   view: { name: 'main-menu' },
 };
 
-/** Sections every visor has, for each to place among its own. */
 export const sharedSections = {
   github: {
     id: 'github',
@@ -57,7 +55,6 @@ export const sharedSections = {
 export const rootView = (section: Section): View =>
   section.view ?? { name: 'section-menu', section: section.id };
 
-/** The section a view opens in, or the first, Home, when none holds it. */
 export const sectionFor = (sections: Section[], views: ViewTable, view: View): Section => {
   const id = view.name === 'section-menu' ? view.section : views[view.name]?.section;
 
@@ -74,7 +71,6 @@ export const viewNames = (views: ViewTable) =>
 // Menus and leader keys only offer views without required parameters, so a name opens one.
 export const plainView = (name: ViewName) => ({ name }) as View;
 
-/** A menu section's entries: those of the views that open in it, in the table's order. */
 export const sectionEntries = (views: ViewTable, section: string) =>
   viewNames(views).flatMap((name) => {
     const spec = views[name];

@@ -57,7 +57,6 @@ Categories=Development;
 Terminal=false
 `;
 
-/** nFPM's configuration: the app in /opt, with its app menu entry and icon. */
 const packageConfig = ({ app, icon, entry, version }: PackageFiles) => {
   const name = LINUX_PACKAGE;
 
@@ -85,7 +84,6 @@ const packageConfig = ({ app, icon, entry, version }: PackageFiles) => {
 };
 
 type PackageFiles = {
-  /** The staged Linux app folder, with bin and Resources. */
   app: string;
   icon: string;
   entry: string;
@@ -98,7 +96,6 @@ type PackageOptions = Omit<PackageFiles, 'entry'> & {
   run: (command: string[]) => Promise<void>;
 };
 
-/** Packs the Linux app as a .deb, an .rpm and an Arch package with nFPM, returning their paths. */
 export const buildLinuxPackages = async ({ title, destination, run, ...files }: PackageOptions) => {
   const nfpm = Bun.which('nfpm');
 

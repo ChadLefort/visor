@@ -33,11 +33,6 @@ const MOTIONS = {
 
 const ACTIONS = Object.keys(MOTIONS) as (keyof typeof MOTIONS)[];
 
-/**
- * Reads Vim motions from keydowns, as the keymap binds them (j, k, h, l, gg, G, zz and Ctrl+D/U/F/B
- * by default), with a count like 5j or 42G. `pending` means the key starts a motion, so the caller
- * keeps it from doing anything else.
- */
 export const createMotionReader = () => {
   let count = '';
   const read = createKeyReader(ACTIONS);

@@ -14,10 +14,8 @@ import { BACKEND_PORT } from '../src/lib/ports.server';
 import { type BackendClient, connectBackend } from '../src/server/local-backend/control';
 import { readMachineSettings } from '../src/server/settings/machine-settings';
 
-// Where this machine's settings say the backend listens, read leniently: anything else is no answer.
 const OriginSchema = z.object({ origin: z.string() });
 
-/** A loopback address with its own port, as the backend requires of the desktop's origin. */
 const loopbackOrigin = (origin: string) => {
   try {
     const exact = ownedOrigin(`${origin}/`);
@@ -45,12 +43,6 @@ const runningBackend = async (root: string) => {
     : undefined;
 };
 
-/**
- * Where the window's app page will be, and how the window looks, from the profile's own files, so
- * the window opens before the backend answers. A backend already running gives its own address;
- * otherwise it's the one the profile's settings name, which a new profile's backend takes too. The
- * window only loads the app once the backend answers for this same address.
- */
 export const prepareDesktopWindow = async (
   root: string,
   running: (root: string) => Promise<BackendClient | undefined> = runningBackend,

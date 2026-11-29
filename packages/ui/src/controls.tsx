@@ -41,12 +41,8 @@ const NOT_A_LOGIN = {
 
 type ControlInputProps = InputProps & {
   ref?: Ref<HTMLInputElement>;
-  /** A search or code field, which password managers keep their badges off. */
   noPasswordManager?: boolean;
-  /**
-   * With Vim on, the field's own one-line Vim, by default. A field that shows its mode passes its
-   * `useTextFieldVim`, and one whose keys mean something else, like Vim mapping keys, passes false.
-   */
+  /** Defaults to one-line Vim when enabled; pass useTextFieldVim to display mode or false to disable. */
   vim?: TextFieldVim | false;
 };
 
@@ -95,10 +91,7 @@ export const Tooltip: FC<TooltipProps> = (props) => (
   <AriaTooltip className="button-tooltip" containerPadding={use(TooltipInset)} {...props} />
 );
 
-/**
- * React Aria's modal, marked `data-popup` like every floating layer, which keeps its surfaces solid
- * in the Mac app's see-through window.
- */
+// data-popup keeps modal surfaces opaque over the macOS app's translucent window.
 export const Modal: FC<ModalOverlayProps & { ref?: Ref<HTMLDivElement> }> = (props) => (
   <AriaModal data-popup {...props} />
 );
@@ -110,7 +103,6 @@ type IconButtonProps = Omit<ButtonProps, 'aria-label' | 'children' | 'className'
   placement?: TooltipProps['placement'];
 };
 
-// An icon-only button whose label is both its accessible name and its tooltip.
 export const IconButton: FC<IconButtonProps> = ({
   label,
   children,
@@ -189,15 +181,11 @@ type SegmentIndicatorProps = {
   isSelected?: boolean;
 };
 
-/**
- * The selected segment's raised background, which slides from the segment picked before to the
- * one picked now, as React Aria moves it. It goes first, where the CSS's `:has(> …)` looks for it.
- */
+// Must be the first child so CSS :has(> ...) selectors match it.
 const SegmentIndicator: FC<SegmentIndicatorProps> = ({ isSelected }) => (
   <SelectionIndicator className="segment-indicator" isSelected={isSelected} />
 );
 
-/** One choice in a `.segmented` group, whose highlight slides to it when picked. */
 export const Segment: FC<RadioProps> = ({ children, className, ...props }) => (
   <Radio {...props} className={className ?? 'segment'}>
     {(values) => (
@@ -209,7 +197,6 @@ export const Segment: FC<RadioProps> = ({ children, className, ...props }) => (
   </Radio>
 );
 
-/** A tab whose highlight slides to it when picked. */
 export const SegmentTab: FC<TabProps> = ({ children, ...props }) => (
   <Tab {...props}>
     {(values) => (
@@ -221,7 +208,6 @@ export const SegmentTab: FC<TabProps> = ({ children, ...props }) => (
   </Tab>
 );
 
-/** A toggle in a single-choice group, whose highlight slides to it when picked. */
 export const SegmentToggle: FC<ToggleButtonProps> = ({ children, ...props }) => (
   <ToggleButton {...props}>
     {(values) => (

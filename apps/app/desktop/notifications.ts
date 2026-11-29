@@ -7,7 +7,6 @@ import * as z from 'zod';
 import type { DesktopNotificationPermission } from '../src/desktop/interactions';
 import { openSettingsPane } from './mac-permissions';
 
-// What notifier.m prints, a line of JSON at a time.
 const HelperLineSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('click'), id: z.string() }),
   z.object({
@@ -26,8 +25,6 @@ const receiveLine = (line: string, onClick: (id: string) => void, answers: Answe
   try {
     message = JSON.parse(line);
   } catch {
-    // Malformed notification-helper output cannot dispatch a desktop action.
-
     return;
   }
 
@@ -54,7 +51,6 @@ const readHelper = async (
     lines.forEach(receive);
   }
 
-  // Anyone still waiting gets an answer when the helper goes away.
   for (const list of Object.values(answers)) {
     for (const answer of list.splice(0)) answer('unavailable');
   }
@@ -87,7 +83,6 @@ const askPermission = (
 /** Clickable macOS notifications through the notifier helper, which carries the app's signature. */
 export const loadDesktopNotifications = (
   onClick: (id: string) => void,
-  // Beside the app's Bun, which runs this host.
   helperPath = join(dirname(process.execPath), DESKTOP_RUNTIME.helpers.notifier),
   openSettings = () => openSettingsPane('notifications'),
 ) => {
@@ -115,7 +110,6 @@ export const loadDesktopNotifications = (
   return {
     notify: (notification: { id: string; title: string; body: string }) =>
       send({ type: 'notify', ...notification }),
-    // Once the helper is gone nobody can answer, so asking doesn't wait out the timeout.
     requestPermission: async () => {
       if (ended) return 'unavailable' as const;
 

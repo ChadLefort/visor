@@ -2,14 +2,12 @@ import type { Plugin } from 'vite';
 
 import { PAGES } from '../src/build/bench/build';
 
-/** One emitted JavaScript chunk, as the client build hands it over. */
 export type BudgetChunk = {
   fileName: string;
   name: string;
   isEntry: boolean;
   facadeModuleId: string | null;
   imports: string[];
-  /** The modules bundled into the chunk, from Rolldown's output. */
   moduleIds: string[];
   bytes: number;
 };
@@ -72,7 +70,6 @@ const isRoute = (chunk: BudgetChunk, routes: string[]) =>
     return id.endsWith(`/src/routes/${file}`);
   });
 
-// Every chunk the page's entry and route chunks import statically, themselves included.
 const firstLoad = (chunks: BudgetChunk[], routes: string[]) => {
   const byFile = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
   const seen = new Set<BudgetChunk>();
@@ -95,7 +92,6 @@ const firstLoad = (chunks: BudgetChunk[], routes: string[]) => {
 
 const kilobytes = (bytes: number) => `${Math.round(bytes / 1024)} kB`;
 
-// The largest chunk the page didn't load when its budget was set, or else the one that grew most.
 const culprit = (loaded: BudgetChunk[]) => {
   const fresh = loaded
     .filter((chunk) => chunk.bytes >= LARGE && BUDGETED_CHUNKS[chunk.name] === undefined)
@@ -117,13 +113,11 @@ const culprit = (loaded: BudgetChunk[]) => {
 
 const ICON_MODULE = /\/node_modules\/lucide-react\/dist\/esm\/icons\//;
 
-/** A chunk of lucide-react icons and nothing else; a chunk with any other module is code. */
 export const isIconChunk = (chunk: BudgetChunk) =>
   chunk.moduleIds.length > 0 && chunk.moduleIds.every((id) => ICON_MODULE.test(id));
 
 const sum = (chunks: BudgetChunk[]) => chunks.reduce((total, chunk) => total + chunk.bytes, 0);
 
-/** Each main page's first-load code and icon bytes, against their budgets. */
 const firstLoadSizes = (chunks: BudgetChunk[]) =>
   Object.entries(PAGES).map(([page, { routes }]) => {
     const loaded = firstLoad(chunks, routes);
@@ -138,7 +132,6 @@ const firstLoadSizes = (chunks: BudgetChunk[]) =>
     };
   });
 
-/** One line a page: its code and icon bytes against their budgets, and the build's icons. */
 export const firstLoadSummary = (chunks: BudgetChunk[]) => [
   ...firstLoadSizes(chunks).map(
     ({ page, codeBytes, iconBytes, budget }) =>
@@ -147,7 +140,6 @@ export const firstLoadSummary = (chunks: BudgetChunk[]) => [
   `all icon chunks: ${sum(chunks.filter(isIconChunk))} of ${ICON_CHUNKS_BUDGET} bytes`,
 ];
 
-/** A message for each budget a build passes: a page's code, a page's icons or all icons. */
 export const firstLoadOverages = (chunks: BudgetChunk[]) => {
   const pages = firstLoadSizes(chunks).flatMap(({ page, code, codeBytes, iconBytes, budget }) => [
     ...(codeBytes > budget.code

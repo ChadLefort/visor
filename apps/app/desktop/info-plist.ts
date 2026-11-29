@@ -9,7 +9,6 @@ const isDictionary = (value: PlistValue): value is InfoPlist =>
   !(value instanceof Date) &&
   !(value instanceof Uint8Array);
 
-/** A bundle's Info.plist as its top-level dictionary, or nothing when it isn't one. */
 export const readInfoPlist = async (path: string) => {
   const text = await Bun.file(path).text();
 
@@ -18,8 +17,6 @@ export const readInfoPlist = async (path: string) => {
 
     return isDictionary(value) ? value : undefined;
   } catch {
-    // Malformed plist data cannot supply bundle metadata.
-
     return undefined;
   }
 };

@@ -29,10 +29,6 @@ const git = (cwd: string, ...args: string[]) =>
     { cwd },
   );
 
-/**
- * A repository with three worktrees: `box` already a dev container, `hosted` with packages installed
- * on the host and `fresh` not set up. Renders the Dev containers view against it in a Bun subprocess.
- */
 export const createDevContainerSandbox = async () => {
   const directory = await realpath(await mkdtemp(join(tmpdir(), 'visor-dev-containers-')));
   const home = join(directory, 'home');

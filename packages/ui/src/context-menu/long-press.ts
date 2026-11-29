@@ -6,7 +6,6 @@ const HOLD_MS = 500;
 /** How long after letting go a held touch's click still arrives. */
 const CLICK_AFTER_MS = 400;
 
-/** How far a finger may drift before it counts as a scroll instead of a hold. */
 const SLOP_PX = 10;
 
 type Touch = { id: number; x: number; y: number };
@@ -44,7 +43,6 @@ export const createHold = (
     end: (id: number) => {
       if (held?.touch.id === id) cancel();
     },
-    /** Whether a touch is still being held, so a browser's own menu can take over. */
     holding: () => held !== undefined,
     cancel,
   };
@@ -56,11 +54,9 @@ const touchOf = (event: PointerEvent) => ({
   y: event.clientY,
 });
 
-/** Opens the menu of anything marked `data-context-menu` on a long press. */
 export const listenForLongPress = (document: Document) => {
   let target: Element | undefined;
   let openedAt = 0;
-  // The held finger, until it lifts; then how long its click is still swallowed.
   let heldId: number | undefined;
   let swallowUntil = 0;
 

@@ -19,7 +19,6 @@ const IDS = [
   'person.resident',
 ];
 
-/** Home with the smaller kinds' cards, four by two, two to a row, and nothing else. */
 const showHome = async (page: Page, frame: FrameServer, openFrame: () => Promise<void>) => {
   const cards: FrameCard[] = IDS.map((entity, index) => ({
     id: entity,
@@ -69,7 +68,6 @@ test('a switch opens as a sheet over Home with its power, and toggles there', as
   await expect(sheet.getByText('Kitchen, on for 12 m', { exact: true })).toBeVisible();
   await expect(sheet.getByText('1.2 kW')).toBeVisible();
 
-  // The sheet sits inside the frame, with Home's cards behind it.
   const box = await sheet.locator('.modal-card').boundingBox();
 
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(800);
@@ -128,13 +126,11 @@ test('an alarm arms at once, and disarms with its code only after asking', async
 }) => {
   await showHome(page, frame, openFrame);
 
-  // Its card arms without a code, as this alarm wants none to arm.
   await card(page, 'Home Alarm').getByRole('button', { name: 'Arm away' }).tap();
   await expect(card(page, 'Home Alarm')).toContainText('Armed away');
 
   await card(page, 'Home Alarm').getByRole('button', { name: 'Disarm' }).tap();
 
-  // Disarming wants the code, so the card opens the sheet and its keypad instead.
   const sheet = page.getByRole('dialog', { name: 'Home Alarm' });
   const disarm = sheet.getByRole('button', { name: 'Disarm' });
 

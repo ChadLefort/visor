@@ -1,7 +1,6 @@
 import Foundation
 
 extension VisorEvent {
-  /// A timed event lasts at least this long, so it never ends where it starts.
   static let shortest: TimeInterval = 300
 
   /// The body of `/api/calendar` for a new event, or of `/api/calendar/<id>/edit` for `event`, which
@@ -37,8 +36,6 @@ extension VisorEvent {
     return body
   }
 
-  /// An event as `/api/calendar/<id>` reads it, as the body of its `/edit` with one chat or todo linked
-  /// to it or taken off, as the web's `linkEvent` writes it back whole.
   public static func relinked(_ stored: JSONValue, field: String, value: String, set: Bool) -> JSONValue? {
     guard var event = stored.object else { return nil }
 
@@ -78,7 +75,6 @@ extension VisorEvent {
 extension VisorClient {
   private static func eventPath(_ id: String, _ rest: String = "") -> String { "/api/calendar/\(escape(id))\(rest)" }
 
-  /// Saves a body from `VisorEvent.edit`: a new event, or a change to `event`.
   public func save(_ event: VisorEvent?, _ body: [String: JSONValue]) async throws {
     try await send(event.map { Self.eventPath($0.id, "/edit") } ?? "/api/calendar", body)
   }
@@ -89,7 +85,6 @@ extension VisorClient {
     try await send(Self.eventPath(event.id, "/delete"), ["revision": event.revision])
   }
 
-  /// Links a chat or todo to an event, or takes it off, writing the event back whole as the web does.
   public func relink(_ id: String, field: String, value: String, set: Bool) async throws {
     let stored = try await get(Self.eventPath(id), as: JSONValue.self)
 

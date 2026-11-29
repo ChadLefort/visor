@@ -5,10 +5,7 @@ import com.visor.frame.data.Usage
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-/**
- * How the frame says Beszel's readings, as `beszel-format.ts` does for the web: binary units named
- * GB and MB as Beszel names them, one decimal under 100, and meters yellow from 80% and red from 90%.
- */
+/** Mirrors web `beszel-format.ts`: binary (1024) units labeled KB/MB/GB/TB as Beszel does. */
 object ServerText {
   private val UNITS = listOf("B", "KB", "MB", "GB", "TB")
   private val STEPS = listOf(1, 2, 4, 5, 8, 10, 20, 40, 50, 80, 100, 200, 400, 500, 800, 1000)
@@ -16,7 +13,6 @@ object ServerText {
   const val WARN_PERCENT = 80.0
   const val FULL_PERCENT = 90.0
 
-  // The largest unit that keeps the number under 1000, so 1000 bytes read as 1 KB.
   private fun unitFor(bytes: Double): Int {
     var unit = 0
     while (unit < UNITS.size - 1 && bytes / Math.pow(1024.0, unit.toDouble()) >= 1000) unit++
@@ -36,7 +32,6 @@ object ServerText {
     return "${amount(bytes / Math.pow(1024.0, unit.toDouble()))} ${UNITS[unit]}"
   }
 
-  /** Used of total in the total's unit, like `11.5 of 16 GB`. */
   fun usage(usage: Usage): String {
     val unit = unitFor(usage.total)
     val size = Math.pow(1024.0, unit.toDouble())
@@ -47,14 +42,12 @@ object ServerText {
 
   fun percent(value: Double) = "${value.roundToInt()}%"
 
-  /** `normal`, `warning` or `danger`, as the meter's fill. */
   fun tone(percent: Double) = when {
     percent >= FULL_PERCENT -> "danger"
     percent >= WARN_PERCENT -> "warning"
     else -> "normal"
   }
 
-  /** A round top for an axis of bytes, so its labels read like `4 MB/s` and its middle `2 MB/s`. */
   fun niceBytes(largest: Double): Double {
     val unit = unitFor(largest)
     val size = Math.pow(1024.0, unit.toDouble())
@@ -71,7 +64,6 @@ object ServerText {
     return "Up $count $unit${if (count == 1) "" else "s"}"
   }
 
-  /** How the system stands, in words: its uptime, or that it's down, paused or waiting. */
   fun status(server: Server) = when (server.status) {
     "down" -> "Down"
     "paused" -> "Paused"
@@ -79,7 +71,6 @@ object ServerText {
     else -> server.uptime?.let(::uptime) ?: "Up"
   }
 
-  /** The card's foot: network both ways, then its temperature and containers, as many as fit. */
   fun foot(server: Server, room: Int = 3): String = listOfNotNull(
     if (server.recv != null && server.sent != null) "↓ ${rate(server.recv)}  ↑ ${rate(server.sent)}" else null,
     server.temperature?.let { "${it.roundToInt()} °C" },

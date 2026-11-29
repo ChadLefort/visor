@@ -40,7 +40,6 @@ export const buildExtension = async (outdir = resolve(import.meta.dir, 'dist')) 
       resolve(outdir, 'THIRD-PARTY-NOTICES.md'),
       Bun.file(resolve(import.meta.dir, 'THIRD-PARTY-NOTICES.md')),
     ),
-    // The package's version is the extension's, so Chrome's copy is written with it.
     Bun.write(
       resolve(outdir, 'manifest.json'),
       `${JSON.stringify({ ...manifest, version: extensionPackage.version }, null, 2)}\n`,

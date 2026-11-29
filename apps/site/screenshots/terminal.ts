@@ -16,7 +16,6 @@ const FONTS = join(CHECKOUT, 'packages/ui/src/assets/fonts');
 const COLUMNS = 84;
 const ROWS = 28;
 
-/** The picture's size in CSS pixels, taken at twice that, like the site's other screenshots. */
 const WIDTH = 800;
 const HEIGHT = 500;
 
@@ -43,7 +42,6 @@ const isRun = (value: unknown): value is Run =>
 const isRows = (value: unknown): value is Run[][] =>
   Array.isArray(value) && value.every((row) => Array.isArray(row) && row.every(isRun));
 
-/** The last frame the driver printed, as rows of runs. */
 const lastFrame = (output: string) => {
   const printed: unknown = JSON.parse(output.trim().split('\n').at(-1) ?? '{}');
 
@@ -57,7 +55,6 @@ const lastFrame = (output: string) => {
   return rows;
 };
 
-/** Home's rows from the driver, in a home and a PATH that hold nothing of the owner's. */
 const renderHome = async () => {
   const directory = await mkdtemp(join(tmpdir(), 'visor-site-terminal-'));
   const home = join(directory, 'home');
@@ -107,7 +104,6 @@ const fontFace = async (family: string, file: string) => {
   return `@font-face { font-family: '${family}'; src: url(data:font/woff2;base64,${font}) format('woff2'); font-weight: 100 800; }`;
 };
 
-/** The frame as a page: one row per line, each cell a `ch` wide, filling the picture edge to edge. */
 const page = async (rows: Run[][]) => {
   const background = rows[0]?.[0]?.bg ?? '#000000';
 
@@ -130,7 +126,6 @@ const page = async (rows: Run[][]) => {
 ${rows.map((row) => `<div>${row.map(cell).join('')}</div>`).join('\n')}`;
 };
 
-/** The terminal UI's Home, as a PNG the size of the site's other screenshots. */
 export const takeTerminal = async (browser: Browser) => {
   const context = await browser.newContext({
     viewport: { width: WIDTH, height: HEIGHT },

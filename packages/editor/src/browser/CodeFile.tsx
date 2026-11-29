@@ -14,7 +14,6 @@ import { editorSettings } from '../settings/store';
 import { CodeImage } from './CodeImage';
 import { CodeFileSkeleton, PreviewLinesSkeleton } from './CodeSkeleton';
 
-// Pierre loads with the first preview, keeping it out of the main bundle.
 const CodePreview = lazy(() =>
   import('./CodeFileView').then((module) => ({ default: module.CodePreview })),
 );
@@ -23,7 +22,6 @@ type CodeFileProps = {
   folder: string;
   path: string;
   line?: number;
-  /** The Code view's editor, rather than the finder's preview. */
   editor?: boolean;
   autoFocus?: boolean;
   onCursor?: (line: number) => void;
@@ -34,7 +32,6 @@ const isSvg = (path: string) => codeImageType(path) === 'image/svg+xml';
 export const CodeFile: FC<CodeFileProps> = (props) => {
   const { folder, path, editor, autoFocus } = props;
 
-  // An svg is also text to edit, so it goes on to the editor, which shows the picture first.
   if (codeImageType(path) && !isSvg(path))
     return <CodeImage folder={folder} path={path} editor={editor} takeFocus={autoFocus} />;
 
@@ -57,7 +54,6 @@ const CodeFileText: FC<CodeFileProps> = ({ folder, path, line, editor, autoFocus
       </ErrorNotice>
     );
 
-  // The previous file stays up while the next one loads; its line belongs to the new one.
   const current = file.data.path === path;
 
   if ('unavailable' in file.data)
@@ -106,7 +102,6 @@ const FileWithoutText: FC<FileWithoutTextProps> = ({
   onCursor,
   isPlaceholder,
 }) => {
-  // Too big to edit, which doesn't stop it showing.
   if (isSvg(file.path))
     return <CodeImage folder={folder} path={file.path} editor={editor} takeFocus={focusEditor} />;
 
@@ -115,10 +110,8 @@ const FileWithoutText: FC<FileWithoutTextProps> = ({
       <UnavailableCodeFile folder={folder} file={file} line={line} isPlaceholder={isPlaceholder} />
     );
 
-  // While the next file loads this is still the last one.
   if (isPlaceholder) return <CodeFileSkeleton label="Opening the file" editor />;
 
-  // The rest of a big file, which only the editor can hold, and it's a lot to send for a preview.
   return (
     <LargeCodeFile
       folder={folder}
@@ -218,7 +211,6 @@ const ReadableCodeFile: FC<ReadableCodeFileProps> = ({
   onCursor,
 }) => (
   <>
-    {/* The editors have a status line for it, and keep the row to the file. */}
     {!editor && (
       <div className="editor-file-actions">
         <OpenInEditor
@@ -230,7 +222,6 @@ const ReadableCodeFile: FC<ReadableCodeFileProps> = ({
         />
       </div>
     )}
-    {/* Under the actions row a preview already shows, so only its lines. */}
     <Suspense
       fallback={
         editor ? (
@@ -265,7 +256,6 @@ const FileSurface: FC<FileSurfaceProps> = ({ folder, file, isPlaceholder, editor
   // it mustn't open under this one's name.
   if (editor && isPlaceholder) return <CodeFileSkeleton label="Opening the file" editor />;
 
-  // Commenting doesn't depend on editing, so with editing off this is the same editor, read-only.
   if (editor)
     return (
       <FileEditor
@@ -273,14 +263,12 @@ const FileSurface: FC<FileSurfaceProps> = ({ folder, file, isPlaceholder, editor
         key={`${folder}\0${file.path}\0${file.refused ?? ''}\0${file.large ? file.revision : ''}`}
         folder={folder}
         file={file}
-        // Read before the theme last changed, they'd be the old theme's.
         colors={file.highlight?.theme === theme ? file.highlight : undefined}
         readOnly={!inApp}
         {...view}
       />
     );
 
-  // The finder has no editor to hold an svg's text, so there it's only a picture.
   if (isSvg(file.path)) return <CodeImage folder={folder} path={file.path} editor={editor} />;
 
   return <CodePreview path={file.path} text={file.text} line={view.line} />;

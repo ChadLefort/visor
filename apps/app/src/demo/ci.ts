@@ -158,7 +158,6 @@ const answerGh = (argv: readonly string[], head: string, branch: string, send: S
   const [, command, subcommand] = argv;
   const path = argv.find((arg) => arg.startsWith('repos/')) ?? '';
 
-  // The selector is a PR number or URL; answer for whichever pull request was asked about.
   const pr = Number(/(\d+)$/.exec(argv[3] ?? '')?.[1]) || 132;
 
   if (command === 'pr' && subcommand === 'view') send(pullRequestView(pr, head, branch));
@@ -187,7 +186,6 @@ const answerGh = (argv: readonly string[], head: string, branch: string, send: S
   else throw new Error(`The demo has no fixture for gh ${command} ${subcommand}.`);
 };
 
-// A fake GitHub for the demo: real git in the demo worktree, fixture answers for every gh call.
 export const demoCiRunner: CommandRunner = async (_env, argv, options, context) => {
   const send = (value: unknown) =>
     options.onOutput?.(typeof value === 'string' ? value : JSON.stringify(value), context, {
@@ -207,7 +205,6 @@ export const demoCiRunner: CommandRunner = async (_env, argv, options, context) 
   return { ok: true, value: { exitCode: 0 } };
 };
 
-// Each job's log belongs to its last step, the one that runs the command.
 export const DEMO_CI_JOBS: Record<number, DemoJob> = Object.fromEntries(
   Object.values(JOBS)
     .flat()

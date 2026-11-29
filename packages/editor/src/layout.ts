@@ -10,7 +10,6 @@ type EditorLayout = {
   saveSymbolMapWidth: (width: number) => void;
 };
 
-/** Resizing belongs to the host; the editor only knows its two pane widths. */
 export const EditorLayoutContext = createContext<EditorLayout | undefined>(undefined);
 
 export const useEditorLayout = () => {

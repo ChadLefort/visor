@@ -12,10 +12,8 @@ import { isTaskKey } from './tasks/local-tasks';
 import { AgentSettingsSchema } from './types';
 import { withError } from './wire';
 
-/** The most tickets or pull requests one request links, and the most tickets a chat holds. */
 export const MAX_CHAT_LINKS = 20;
 
-/** The longest summary a linked ticket keeps. */
 export const MAX_TICKET_SUMMARY = 300;
 
 const TicketLinkSchema = z.object({
@@ -50,7 +48,6 @@ type LinkedTicket = { key: string; summary?: string };
 
 type TicketLinks = { linkedTicket?: LinkedTicket; linkedTickets?: LinkedTicket[] };
 
-/** Every Jira ticket a chat links, its primary first and each once. */
 export const chatTickets = ({ linkedTicket, linkedTickets }: TicketLinks): LinkedTicket[] => {
   const all = [...(linkedTicket ? [linkedTicket] : []), ...(linkedTickets ?? [])];
 
@@ -62,10 +59,6 @@ const ticketFields = ([primary, ...others]: LinkedTicket[]): TicketLinks => ({
   ...(others.length ? { linkedTickets: others } : {}),
 });
 
-/**
- * Links a ticket beside the ones linked already. The first becomes the primary; one linked again
- * keeps its place and takes a new summary. Past the most a chat holds, it's left out.
- */
 export const withTicket = (item: TicketLinks, ticket: LinkedTicket): TicketLinks => {
   const tickets = chatTickets(item);
   const known = tickets.some(({ key }) => key === ticket.key);
@@ -81,7 +74,6 @@ export const withTicket = (item: TicketLinks, ticket: LinkedTicket): TicketLinks
   );
 };
 
-/** Takes a ticket off; taking off the primary makes the next one linked the primary. */
 export const withoutTicket = (item: TicketLinks, key: string): TicketLinks =>
   ticketFields(chatTickets(item).filter((ticket) => ticket.key !== key));
 
@@ -97,7 +89,6 @@ export const withPrimaryTicket = (item: TicketLinks, ticket: LinkedTicket | null
   );
 };
 
-/** A chat's tickets after a links change, with its fields applied in order. */
 export const relinkedTickets = (
   item: TicketLinks,
   {
@@ -134,7 +125,6 @@ export const saysSomething = (input: {
   Boolean(input.images?.length) ||
   Boolean(input.fileMentions?.length);
 
-/** A new chat's first message, where it works, and what it's linked to. */
 export const NewChatSchema = z
   .object({
     content: ContentSchema,
@@ -148,9 +138,7 @@ export const NewChatSchema = z
       withError(AgentSettingsSchema, 'Provide provider, modelId, and a supported thinkingLevel.'),
     ),
     links: z.optional(withError(ItemLinksSchema, ITEM_LINKS_ERROR)),
-    /** The linked instances the first message mentions, which Visor hands it to as the chat starts. */
     handOff: z.optional(HandOffInputSchema),
-    /** Models the first message names in passing, which the agent reads about. */
     mentions: z.optional(MessageMentionsSchema),
     planningSource: z.optional(PlanningSourceSchema),
     /** Background Visor reads with the first message and the page doesn't show. */
@@ -169,7 +157,6 @@ type StartedChat = {
   key: string;
   summary: string;
   instance?: { name: string; url: string };
-  /** It carried on a chat the conversation started there before. */
   continued?: true;
 };
 
@@ -182,7 +169,6 @@ export const startedChatText = ({ key, summary, instance, continued }: StartedCh
 const STARTED =
   /^(Started|Continued) the chat "(.*)" \(([\w-]+)\)(?: on (.+): (https?:\/\/[^/\s]+)\/chat\/[\w-]+)?\. /;
 
-/** The chat a `start_chat` answer names, and the linked instance it's on, if it's on another. */
 export const startedChat = (text: string): StartedChat | undefined => {
   const [, verb, summary, key, name, url] = STARTED.exec(text) ?? [];
 

@@ -43,7 +43,6 @@ export type ContextMenuItem = {
   items?: ContextMenuItem[];
 };
 
-// Each inner list is a group; groups are separated by a rule.
 export type ContextMenuSections = (ContextMenuItem | false | undefined)[][];
 
 type MenuEvent = {
@@ -207,7 +206,6 @@ const useDesktopFallbackMenu = (desktop: boolean, setMenu: (menu: MenuState) => 
 
       const sections = fallbackSections(event.target);
 
-      // The desktop app only has a mouse.
       if (sections.length) setMenu({ ...menuPosition(event), touch: false, sections });
     };
 
@@ -254,12 +252,10 @@ const DesktopContextMenu: FC<DesktopContextMenuProps> = ({ menu, anchor, onClose
 );
 
 type ContextMenuProviderProps = {
-  /** In the desktop app, which has no menu of its own for text and links. */
   desktop?: boolean;
   children: ReactNode;
 };
 
-// One menu for the whole app, opened at the pointer by any component's onContextMenu.
 export const ContextMenuProvider: FC<ContextMenuProviderProps> = ({
   desktop = false,
   children,

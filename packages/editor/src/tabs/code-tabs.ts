@@ -16,7 +16,6 @@ export const withTab = ({ paths, active, previous }: FolderTabs, path: string): 
   };
 };
 
-/** Closing the file that's showing moves to the tab beside it, as an editor does. */
 export const withoutTab = ({ paths, active, previous }: FolderTabs, path: string): FolderTabs => {
   const at = paths.indexOf(path);
   const left = paths.filter((item) => item !== path);
@@ -29,7 +28,6 @@ export const withoutTab = ({ paths, active, previous }: FolderTabs, path: string
   };
 };
 
-/** The tab to go back to: the last one showing, or else the one beside this. */
 export const otherTab = ({ paths, previous }: FolderTabs, path: string | undefined) => {
   if (previous && previous !== path && paths.includes(previous)) return previous;
 
@@ -38,7 +36,6 @@ export const otherTab = ({ paths, previous }: FolderTabs, path: string | undefin
   return paths[at + 1] ?? paths[at - 1];
 };
 
-/** The tab order with this one moved along, which stops at either end. */
 export const withTabMoved = (tabs: FolderTabs, path: string, by: number): FolderTabs => {
   const at = tabs.paths.indexOf(path);
   const to = at + by;
@@ -52,7 +49,6 @@ export const withTabMoved = (tabs: FolderTabs, path: string, by: number): Folder
   return { ...tabs, paths };
 };
 
-/** The same tabs in the same order, once the files in them have moved. */
 export const withTabsMoved = (
   { paths, active, previous, ...rest }: FolderTabs,
   moved: (path: string) => string,
@@ -63,7 +59,6 @@ export const withTabsMoved = (
   ...(previous ? { previous: moved(previous) } : {}),
 });
 
-/** Short names for tabs, with the folder as well where two files share a name. */
 export const tabLabels = (paths: string[]) => {
   const name = (path: string) => path.split('/').at(-1) ?? path;
 
@@ -109,10 +104,6 @@ export const closeTab = (folder: string, path: string) => {
   return next.active;
 };
 
-/**
- * The tabs whose files a list doesn't have, apart from ones with unsaved edits. The list can be
- * behind the folder, so these are only the ones to ask about.
- */
 export const missingTabs = (
   folder: string,
   files: { path: string }[],

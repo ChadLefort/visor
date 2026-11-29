@@ -13,11 +13,6 @@ const fixturePage = (leave: URL) => `<!doctype html>
 <div contenteditable>editable-secret</div><div style="height:1800px"></div><span>below-fold-secret</span>
 <script>window.count=0;window.inputs=0;window.changes=0;window.__visorControlObservation={forged:true}</script>`;
 
-/**
- * A Visor backend's extension routes, on a server of their own, whose control routes the app's own
- * broker answers (`controlBroker`): the test sends commands with `queue`, as from the agent. It also
- * serves the page the extension controls, at `/source` and `/next`. `now` is the broker's clock.
- */
 export const controlBackend = ({ now }: { now?: () => number } = {}) => {
   const broker = controlBroker({ now });
   const pairingId = crypto.randomUUID();

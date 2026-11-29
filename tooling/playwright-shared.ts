@@ -6,11 +6,6 @@ import { isolatePlaywright } from '@visor/testing/isolation';
 
 import { ROOT } from './repo';
 
-/**
- * What the browser and end-to-end configs share, each writing its results and report to a folder
- * named for it. Loading it gives the runner, its workers, Chrome and any web server a test home,
- * config and refusing tools, and the guard that fails a test touching the real ones.
- */
 export const sharedConfig = (name: 'browser' | 'e2e') => {
   isolatePlaywright();
 

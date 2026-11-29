@@ -2,7 +2,6 @@ import type { FramePhotos } from '@visor/shared/frame';
 
 export type PhotoOrder = FramePhotos['order'];
 
-/** Every index once in a random order, the Fisher-Yates way. */
 const shuffled = (count: number, random: () => number) => {
   const deck = Array.from({ length: count }, (_, index) => index);
 
@@ -17,11 +16,6 @@ const shuffled = (count: number, random: () => number) => {
   return deck;
 };
 
-/**
- * Which photo comes next, in the owner's order: the album's own, every photo once shuffled and
- * reshuffled after the last, or any photo each time but never the one just shown. `peek` looks at
- * the next without taking it, for a portrait that may share the screen with it.
- */
 export const createSequence = (
   count: number,
   order: PhotoOrder,
@@ -46,7 +40,6 @@ export const createSequence = (
       if (!deck.length) {
         deck = shuffled(count, random);
 
-        // A new round never opens with the photo that closed the last one.
         if (count > 1 && deck[0] === last) deck.push(deck.shift() ?? 0);
       }
 
@@ -55,7 +48,6 @@ export const createSequence = (
 
     if (count < 2) return 0;
 
-    // Any photo but the one before it: pick from the others.
     const pick = Math.floor(random() * (count - 1));
 
     return last !== undefined && pick >= last ? pick + 1 : pick;

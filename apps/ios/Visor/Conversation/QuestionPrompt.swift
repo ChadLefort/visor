@@ -20,7 +20,6 @@ struct QuestionPrompt: View {
   }
 
   let items: [Item]
-  /// Whether an answer is on its way, which holds the rest until it's sent or comes back.
   let sending: Bool
   let answer: ([Answer]) -> Void
 

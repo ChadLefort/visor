@@ -21,7 +21,6 @@ const { mkdtempSync, rmSync } = await import('node:fs');
 const { tmpdir } = await import('node:os');
 const { join } = await import('node:path');
 
-// Whether Claude Code's login can exist on this machine: macOS's Keychain, or its file.
 let claudeCodeLogin = true;
 
 await mock.module('@visor/cli-shared/features/ai-usage/auth/anthropic', () => ({
@@ -121,7 +120,6 @@ describe('getAiUsageProviders', () => {
   });
 
   it('returns not-configured when no auth found', async () => {
-    // Pi's usage session, with no sign-ins: pi-usage's providers and Pi's Anthropic one have nothing.
     const providers = getAiUsageProviders({ anthropic: true, 'claude-code': true }, ['xai'], {
       host: fakeUsageHost(),
     });

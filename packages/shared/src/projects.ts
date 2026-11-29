@@ -49,7 +49,6 @@ export const FolderSchema = z.string().check(z.minLength(1), z.maxLength(4096));
  */
 export const defaultWorktreeFolder = (project: string) => `${project}.worktrees`;
 
-/** A project's own worktree folder, in place of the default beside it. */
 export const WorktreeFolderSchema = FolderSchema.check(
   z.startsWith('/', 'Give the worktree folder as a full path.'),
   z.refine((value) => !Array.from(value).some(control), 'Give the worktree folder as a full path.'),
@@ -59,19 +58,16 @@ export const EditProjectSchema = z.strictObject({
   path: z.string(),
   ...ProjectMetadataSchema.shape,
   worktreeFolder: z.optional(WorktreeFolderSchema),
-  /** The workflow its chats and local tasks follow; unset is the default. */
   workflow: z.optional(WorkflowIdSchema),
 });
 
 export type EditProjectDto = z.infer<typeof EditProjectSchema>;
 
-/** Adding or removing a project names only its folder. */
 export const ProjectPathSchema = z.strictObject({ path: z.string() });
 
 /** How many repositories one add takes; a folder scan may offer more, to add in turns. */
 export const MAX_PROJECTS_AT_ONCE = 200;
 
-/** The repositories a folder scan offered, added together. */
 export const ProjectPathsSchema = z.strictObject({
   paths: z.array(FolderSchema).check(z.minLength(1), z.maxLength(MAX_PROJECTS_AT_ONCE)),
 });

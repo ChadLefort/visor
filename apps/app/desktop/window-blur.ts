@@ -30,7 +30,6 @@ const load = () => {
 let blur: ReturnType<typeof load> | undefined;
 let unavailable = false;
 
-/** Blurs the desktop behind the window by `radius` points; 0 turns it off. */
 export const setWindowBlur = (window: Pointer | null, radius: number) => {
   if (!window || unavailable || process.platform !== 'darwin') return false;
 

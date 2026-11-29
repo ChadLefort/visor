@@ -5,7 +5,6 @@ import { needsOwnerDecision, stageNameOf, type Ticket, type TicketState } from '
 
 export type NotificationTarget = { ticket: string };
 
-/** What a notification opens: a ticket or chat, or a reminder's page in Calendar or Todos. */
 export type NoticeTarget = NotificationTarget | { path: string };
 
 export type TaskNotice = {
@@ -27,14 +26,12 @@ const wording = (ticket: TicketState, state: string, detail = ticket.summary) =>
   };
 };
 
-// The id changes whenever the ticket needs the owner again, so each new need notifies once. `stage`
-// is the name of the stage it's in, which only the title shows.
+// The id changes whenever the ticket needs the owner again, so each new need notifies once.
 const notice = (ticket: TicketState, stage: string): TaskNotice | undefined => {
   const base = { target: { ticket: ticket.key }, status: ticket.status };
   const step = `${ticket.stage}:${ticket.results.length}`;
   const [run] = ticket.runsWaiting ?? [];
 
-  // Its runs wait on the owner through it; each new wait notifies once.
   if (run && !needsOwnerDecision(ticket))
     return {
       ...base,
@@ -75,10 +72,8 @@ const notice = (ticket: TicketState, stage: string): TaskNotice | undefined => {
 export const isSnoozed = (item: { snoozedUntil?: string }, now = Date.now()) =>
   Boolean(item.snoozedUntil && Date.parse(item.snoozedUntil) > now);
 
-/** What a ticket needs the owner for, snoozed or not. */
 export const ticketNoticeId = (ticket: TicketState) => notice(ticket, '')?.id;
 
-// The notices that are out now, snoozed and archived tickets left quiet until they come back.
 const pending = <Item extends TicketState>(
   tickets: readonly Item[],
   stageName: (ticket: Item) => string,
@@ -94,7 +89,6 @@ const pending = <Item extends TicketState>(
     return item ? [item] : [];
   });
 
-/** What needs the owner now, with each ticket's stage named as its workflow names it. */
 export const taskNotices = (
   dashboard: Pick<Dashboard, 'tickets' | 'clearedNotices'>,
   now = Date.now(),
@@ -106,7 +100,6 @@ export const taskNotices = (
   );
 };
 
-/** The ids of what needs the owner now, for checks that show no notice. */
 export const taskNoticeIds = (tickets: readonly TicketState[], now = Date.now()) =>
   pending(tickets, () => '', now).map((item) => item.id);
 

@@ -2,11 +2,6 @@ import type { FrameBackdrop } from './frame-weather';
 import type { FrameWeatherTone } from './frame-weather-colors';
 import type { FrameWeatherGlyphName } from './frame-weather-glyphs';
 
-/**
- * A Home Assistant weather condition as both frames and Settings show it: what it's called, its
- * icon and the tone it's drawn in (a two-tone icon's parts take their own), and the sky behind the
- * big temperature.
- */
 export type FrameCondition = {
   label: string;
   icon: FrameWeatherGlyphName;
@@ -21,7 +16,6 @@ const condition = (
   backdrop: FrameBackdrop,
 ): FrameCondition => ({ label, icon, tone, backdrop });
 
-/** Home Assistant's weather conditions, by its name for each. */
 export const FRAME_CONDITIONS: Readonly<Record<string, FrameCondition>> = {
   sunny: condition('Sunny', 'sun', 'sun', 'clear-day'),
   'clear-night': condition('Clear', 'moon', 'moon', 'clear-night'),
@@ -40,7 +34,6 @@ export const FRAME_CONDITIONS: Readonly<Record<string, FrameCondition>> = {
   exceptional: condition('Severe weather', 'triangle-alert', 'alert', 'cloudy'),
 };
 
-/** What a condition Visor doesn't know yet shows as. */
 export const FRAME_OTHER_CONDITION = condition('Weather', 'cloud', 'cloud', 'cloudy');
 
 export const frameCondition = (name: string) => FRAME_CONDITIONS[name] ?? FRAME_OTHER_CONDITION;

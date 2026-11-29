@@ -9,7 +9,6 @@ final class PlaceStore {
   static let tabLimit = 3
 
   private(set) var tabs: [Place]
-  /// The slide-out's order once the owner has moved a place in Settings, Navigation.
   private(set) var order: [Place]?
 
   init() {

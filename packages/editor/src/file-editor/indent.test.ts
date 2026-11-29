@@ -53,7 +53,6 @@ test('.editorconfig goes first, then the text, then the language, then the defau
   const tabbed = 'a\n\tb\n\tc\n';
   const spaced = 'a\n    b\n';
 
-  // A file that disagrees still gets what the project asks for.
   expect(chooseIndent(spaced, 'a.ts', { editorConfig: { tabs: false, width: 2 } })).toEqual({
     unit: '  ',
     tabSize: 2,
@@ -62,14 +61,12 @@ test('.editorconfig goes first, then the text, then the language, then the defau
     unit: '\t',
     tabSize: 8,
   });
-  // Only what it says: a size alone leaves the file's tabs, and a style alone the file's width.
   expect(chooseIndent(tabbed, 'a.ts', { editorConfig: { width: 3 } })).toEqual({
     unit: '\t',
     tabSize: 3,
   });
   expect(chooseIndent(spaced, 'a.ts', { editorConfig: { tabs: false } }).unit).toBe('    ');
 
-  // The file's text beats the language's setting, which only speaks where the file doesn't.
   expect(chooseIndent(spaced, 'a.ts', { language: { tabs: true, width: 8 } })).toEqual({
     unit: '    ',
     tabSize: 4,
@@ -81,7 +78,6 @@ test('.editorconfig goes first, then the text, then the language, then the defau
   expect(chooseIndent('flat\n', 'a.ts', { language: { width: 6 } }).unit).toBe('      ');
   expect(chooseIndent('flat\n', 'a.py', { language: { tabs: false } }).unit).toBe('    ');
 
-  // The defaults are last, and a language's setting beats them too.
   expect(chooseIndent('flat\n', 'main.go').unit).toBe('\t');
   expect(chooseIndent('flat\n', 'main.go', { language: { tabs: false, width: 3 } }).unit).toBe(
     '   ',

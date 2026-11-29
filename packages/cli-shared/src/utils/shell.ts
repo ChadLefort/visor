@@ -15,7 +15,6 @@ type ExecOptions = {
   env?: Record<string, string>;
 };
 
-// The child and everything it starts inherit this env, so normalizing it here is enough.
 const buildExecOptions = (options?: ExecOptions) => ({
   cwd: options?.cwd,
   env: normalizeSubprocessColorEnv(options?.env ? { ...process.env, ...options.env } : process.env),

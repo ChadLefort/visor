@@ -25,10 +25,6 @@ type SheetProps = { entity: FrameEntity; place: string | undefined; onClose: () 
 
 const ICON_SIZE = 26;
 
-/**
- * The card's header line: its room, then how long it's been as it is, its state's word in lower
- * case after the room ("Kitchen, on for 12 m"). A person's place is a name, so it keeps its case.
- */
 const whenOf = (place: string | undefined, lasted: string | undefined, named = false) => {
   const after =
     lasted && place && !named ? lasted.charAt(0).toLowerCase() + lasted.slice(1) : lasted;
@@ -55,7 +51,6 @@ const LIST = { margin: 0, padding: 0, listStyle: 'none' };
 
 const GROW = { flex: 1 };
 
-/** The state in large type, and what goes beside it. */
 const Big = ({
   text,
   warning = false,
@@ -71,7 +66,6 @@ const Big = ({
   </div>
 );
 
-/** The sheet's one main action, across it. */
 const MainAction = ({
   label,
   glyph,
@@ -96,7 +90,6 @@ const MainAction = ({
   </button>
 );
 
-/** A switch: on or off large with its toggle, and its draw when its device reports it. */
 const SwitchSheet = ({ entity, place, onClose }: SheetProps) => {
   const minute = useMinute();
   const { state, toggle } = useHomeCall(entity);
@@ -123,7 +116,6 @@ const SwitchSheet = ({ entity, place, onClose }: SheetProps) => {
   );
 };
 
-/** A door or window sensor: open or closed large, in the warning color while open. */
 const DoorSheet = ({ entity, place, onClose }: SheetProps) => {
   const minute = useMinute();
   const open = entity.state === 'on';
@@ -141,7 +133,6 @@ const DoorSheet = ({ entity, place, onClose }: SheetProps) => {
   );
 };
 
-/** A scene: Run, and the entities it sets as they are now. */
 const SceneSheet = ({ entity, place, onClose }: SheetProps) => {
   const members = entity.members ?? [];
   const count = members.length === 1 ? '1 device' : `${members.length} devices`;
@@ -182,7 +173,6 @@ const CODE_MAX = 12;
 
 const KEYS = { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' };
 
-/** The alarm's keypad: what's typed shows as dots, Clear and the last digit's erase beside 0. */
 const Keypad = ({ code, onCode }: { code: string; onCode: (code: string) => void }) => (
   <>
     <Fact label="Code">{code ? '•'.repeat(code.length) : 'None yet'}</Fact>
@@ -221,10 +211,6 @@ const Keypad = ({ code, onCode }: { code: string; onCode: (code: string) => void
   </>
 );
 
-/**
- * An alarm: its ways to arm while disarmed, else Disarm, which Visor asks about first; with the
- * keypad when the call wants its code. A text code is one the frame can't type.
- */
 const AlarmSheet = ({ entity, place, onClose }: SheetProps) => {
   const [code, setCode] = useState('');
   const armed = isArmed(entity);
@@ -279,10 +265,6 @@ const AlarmSheet = ({ entity, place, onClose }: SheetProps) => {
   );
 };
 
-/**
- * A garage door, a gate or a door: the one move its state calls for, large, which Visor asks
- * about first; Stop while it moves, when it can stop; both ways when its state is unknown.
- */
 const GarageSheet = ({ entity, place, onClose }: SheetProps) => {
   const minute = useMinute();
   const open = isOpen(entity);
@@ -316,7 +298,6 @@ const GarageSheet = ({ entity, place, onClose }: SheetProps) => {
   );
 };
 
-/** A person: where they are and since when, and their phone's battery when it reports one. */
 const PersonSheet = ({ entity, place, onClose }: SheetProps) => {
   const minute = useMinute();
   const home = entity.state === 'home';
@@ -360,7 +341,6 @@ const Sheet = (props: SheetProps) => {
   }
 };
 
-/** A smaller kind's sheet over the tab it was opened from; it closes once the entity is unpinned. */
 export const HomeSheet = ({ id, onClose }: { id: string; onClose: () => void }) => {
   const home = useFrame('home');
   const entity = home?.entities.find((item) => item.id === id);

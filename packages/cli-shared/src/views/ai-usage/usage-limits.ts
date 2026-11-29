@@ -46,8 +46,6 @@ export const usageNotes = (result: ProviderResult, now = Date.now()): UsageNote[
 
   return note ? [...stale, note] : stale;
 };
-
-/** A provider's highest reading among the windows shown, which runs out first; -1 without one. */
 export const usagePeak = (result: ProviderResult) =>
   Math.max(
     -1,

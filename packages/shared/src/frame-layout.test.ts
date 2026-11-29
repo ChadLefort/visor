@@ -72,7 +72,6 @@ describe('frame layout rules', () => {
   });
 
   test('keeps only idle kinds over the photos, and caps pinned entities', () => {
-    // Each entity a one-cell card, row by row under the header, so every one fits.
     const cells = (ids: string[]): FrameCard[] =>
       ids.map((entity, index) => ({
         id: entity,
@@ -235,7 +234,6 @@ describe('frame layout rules', () => {
             areaChips: true,
             pages: [
               { cards: [light, card('c', 4, 1, 2, 2)] },
-              // The light again, and card c's id again, go; d keeps its spot.
               { cards: [{ ...light, id: 'l2' }, card('c', 8, 1, 2, 2), card('d', 0, 1, 2, 2)] },
             ],
           },
@@ -262,7 +260,6 @@ describe('frame layout rules', () => {
     expect(
       parses([{ cards: Array.from({ length: 33 }, (_, i) => card(`c${i}`, 0, 1, 1, 1)) }]),
     ).toBe(false);
-    // The old single grid is no longer a tab.
     expect(
       z.safeParse(FrameLayoutSchema, {
         ...DEFAULT_FRAME_LAYOUT,
@@ -287,7 +284,6 @@ describe('frame layout rules', () => {
     const offset = centerOffset(cards, 1);
     const shifted = cards.map((item) => ({ x: item.x + offset.x, y: item.y + offset.y }));
 
-    // Packed into 10 by 2 from the top left, they sit 3 columns in and 3.5 rows down.
     expect(offset).toEqual({ x: 3, y: 3.5 });
     expect(shifted).toEqual([
       { x: 3, y: 4.5 },

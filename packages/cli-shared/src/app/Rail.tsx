@@ -17,8 +17,6 @@ type RailProps = {
   iconsOnly: boolean;
 };
 
-// Where keys go, the selected section is lit in the accent; while the pane has them it keeps only
-// a faint marker, like an inactive window's cursor line.
 const RailRow = ({
   section,
   selected,
@@ -61,7 +59,6 @@ const RailRow = ({
   );
 };
 
-/** The sections down the left of the pane, with a faint line beside them. */
 export const Rail = ({ sections, selected, focused, iconsOnly }: RailProps) => {
   const hex = useHex();
 
@@ -93,7 +90,6 @@ type SectionMenuProps = {
   selected: string;
 };
 
-/** The rail as a plain menu for a small terminal, with what each section holds and its key. */
 export const SectionMenu = ({ sections, selected }: SectionMenuProps) => {
   const hex = useHex();
 
@@ -148,7 +144,6 @@ type SectionEntriesProps = {
   initialRestore?: NavigationRestore;
 };
 
-/** A section that's a menu, such as Worktrees: its entries in the pane. */
 export const SectionEntries = ({
   entries,
   onNavigate,

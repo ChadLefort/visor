@@ -54,7 +54,6 @@ const useAccess = (folder: string): ReplaceAccess => {
 
 type Shown = { text: string; undo?: ReplaceOutcome['undo'] };
 
-// Applying, and undoing what it did. What happened shows until the search or replacement changes.
 const useReplaceRun = (folder: string) => {
   const client = useQueryClient();
   const access = useAccess(folder);
@@ -96,7 +95,6 @@ const useReplaceRun = (folder: string) => {
 
 type PlanOptions = Omit<ReplaceOptions, 'searching'> & { replacement: string };
 
-// What each match becomes and which are going. Rows stay the same while only the choices change.
 const useReplacePlan = ({ folder, query, mode, filters, search, replacement }: PlanOptions) => {
   const [excluded, setExcluded] = useState(NONE);
   const dirty = useDirtyDrafts();
@@ -123,7 +121,6 @@ const useReplacePlan = ({ folder, query, mode, filters, search, replacement }: P
   };
 };
 
-/** The Replace field's state: what each match becomes, which are going, and applying them. */
 export const useReplace = (options: ReplaceOptions) => {
   const { folder, query, mode, filters, search, searching } = options;
   const [replacement, setReplacement] = useState('');
@@ -133,7 +130,6 @@ export const useReplace = (options: ReplaceOptions) => {
   const scope = JSON.stringify([folder, query, mode, filters, replacement]);
   const [seen, setSeen] = useState(scope);
 
-  // A new search is new matches, and an undo from before no longer goes with what's showing.
   if (seen !== scope) {
     setSeen(scope);
     plan.clearExcluded();
@@ -161,7 +157,6 @@ export const useReplace = (options: ReplaceOptions) => {
     confirming,
     setConfirming,
     go,
-    // It asks when more than one file is changing, and a single file can just go.
     request: () => {
       if (!ready) return;
 

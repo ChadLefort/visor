@@ -7,7 +7,6 @@ import {
   ServerSystemSchema,
 } from './integrations/beszel-system';
 
-/** How many systems the frame's section holds; the server sends no more. */
 export const FRAME_SYSTEMS_MAX = 32;
 
 /**

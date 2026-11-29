@@ -13,14 +13,12 @@ export const ModelMarkSchema = z.object({
   provider: z.string(),
   modelId: z.string(),
   kind: z.enum(['missing', 'refused']),
-  /** Why, as the owner reads it, like "OpenAI refused it (subscription)". */
   reason: z.string(),
   since: z.string(),
 });
 
 export type ModelMark = z.infer<typeof ModelMarkSchema>;
 
-/** Where the owner picks another model for something that runs on its own. */
 export const FALLBACK_VIEWS = ['cron', 'heartbeat', 'voice', 'memory', 'models'] as const;
 
 const ModelNameSchema = z.object({ provider: z.string(), modelId: z.string(), name: z.string() });
@@ -32,7 +30,6 @@ const ModelNameSchema = z.object({ provider: z.string(), modelId: z.string(), na
 export const ModelFallbackSchema = z.object({
   /** What fell back, like `cron:<id>`, `heartbeat` or `discord`. */
   source: z.string(),
-  /** Its name, like the cron's. */
   label: z.string(),
   view: z.enum(FALLBACK_VIEWS),
   model: ModelNameSchema,
@@ -51,17 +48,14 @@ export const ModelAvailabilitySchema = z.object({
 
 export type ModelAvailability = z.infer<typeof ModelAvailabilitySchema>;
 
-/** A refused model the owner wants tried again. */
 export const ModelRetrySchema = z.strictObject({
   provider: AgentSettingsSchema.shape.provider,
   modelId: AgentSettingsSchema.shape.modelId,
 });
 
-/** Why a model that isn't in the catalog can't run. */
 export const missingReason = (provider: string) =>
   `${usageAccountLabel(provider)} isn't signed in here, or no longer offers it`;
 
-/** Why a provider turned a model down, by what it said: the plan, access, and so on. */
 export const refusedReason = (provider: string, why: string) =>
   `${usageAccountLabel(provider)} refused it (${why})`;
 
@@ -70,13 +64,11 @@ export const markFor = (
   model: { provider: string; modelId: string },
 ) => marks?.find((mark) => mark.provider === model.provider && mark.modelId === model.modelId);
 
-/** What the transcript says when a run went to the default model instead. */
 export const fallbackNote = (
   fallback: Pick<ModelFallback, 'model' | 'reason'>,
   ranOn: { name: string },
 ) => `Ran on ${ranOn.name} because ${fallback.model.name} is unavailable: ${fallback.reason}.`;
 
-/** The page where the owner picks another model for it. */
 export const fallbackPath = ({ view, label }: Pick<ModelFallback, 'view' | 'label'>) => {
   if (view === 'cron') return `/bot?q=${encodeURIComponent(label)}`;
 
@@ -92,7 +84,6 @@ export const fallbackPath = ({ view, label }: Pick<ModelFallback, 'view' | 'labe
 const fallbackId = (fallback: ModelFallback) =>
   `model:${fallback.source}:${modelReference(fallback.model.provider, fallback.model.modelId)}:${fallback.ranOn ? 'ran' : 'stopped'}:${fallback.reason}`;
 
-/** A fallback as a notification: what ran on what, or what stopped, and why. */
 export const fallbackNotice = (fallback: ModelFallback) => ({
   id: fallbackId(fallback),
   title: fallback.ranOn
@@ -104,7 +95,6 @@ export const fallbackNotice = (fallback: ModelFallback) => ({
   path: fallbackPath(fallback),
 });
 
-/** One Needs you row for each thing running on the default model, or stopped, until it's fixed. */
 export const modelNeeds = (fallbacks: readonly ModelFallback[] | undefined): NeedsYouItem[] =>
   (fallbacks ?? []).map((fallback) => ({
     id: fallbackId(fallback),

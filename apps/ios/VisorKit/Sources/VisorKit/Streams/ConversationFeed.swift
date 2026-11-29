@@ -8,9 +8,7 @@ public struct ConversationFeed: Sendable {
   public enum Outcome: Sendable, Equatable {
     case updated
     case ignored
-    /// Start again: drop the state and reconnect.
     case restart
-    /// What the server sent doesn't match this build's models, at this point, like "messages.3.role: …".
     case unreadable(String)
   }
 
@@ -22,7 +20,6 @@ public struct ConversationFeed: Sendable {
 
   public init() {}
 
-  /// A new connection starts over, waiting for its snapshot.
   public mutating func reset() {
     raw = nil
     revision = -1

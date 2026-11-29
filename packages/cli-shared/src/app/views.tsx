@@ -25,7 +25,6 @@ import type { ViewTable } from './definition';
 const github = { icon: icons.github, iconColor: 'secondary' } as const;
 const worktree = { icon: icons.worktree, iconColor: 'purple' } as const;
 
-/** Views every visor has. A visor of your own adds its own in its definition. */
 export const sharedViews: ViewTable = {
   'main-menu': {
     render: (_view, context) => (

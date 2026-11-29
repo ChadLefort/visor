@@ -1,4 +1,3 @@
-// In a real browser: folds, Alt-drag rectangles and selections are CodeMirror's own view-level input.
 import type { Page } from '@playwright/test';
 import { typeSequence } from '@visor/testing/browser.fixture';
 
@@ -14,7 +13,6 @@ const showFoldable = async (page: Page) => {
   await expect(
     page.locator(`.cm-foldGutter .cm-gutterElement:not([style*='hidden']) .cm-fold-marker`),
   ).toHaveCount(2);
-  // It's only here to bring the text, so there's nothing about it to review.
   await page
     .locator('.file-review-bar')
     .getByRole('button', { name: 'Accept all', exact: true })
@@ -89,7 +87,6 @@ test('j and k take a fold as one line, with counts, and keep the column', async 
   await reach('3j', 'Ln 9,');
   await reach('2k', 'Ln 5,');
   await reach('gg', 'Ln 1,');
-  // Through the blank line, back to the column it left.
   await reach('lll', 'Col 4');
   await reach('j', 'Ln 5, Col 1');
   await reach('j', 'Ln 6, Col 4');

@@ -11,7 +11,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.visor.frame.theme.Tokens
 
-/** A panel card with a muted title, like the web page's `.card`. */
 class Card(private val ui: Ui, title: String?, icon: String? = null) {
   val view: LinearLayout = ui.column(4f)
   val title: TextView? = title?.let { ui.text(18f, "muted", 600).name() }
@@ -36,14 +35,12 @@ class Card(private val ui: Ui, title: String?, icon: String? = null) {
     heading?.addView(view, 0, ui.linear(ui.px(18), ui.px(18)))
   }
 
-  /** The owner's title and icon for the card, over the kind's. */
   fun retitle(title: String?, icon: String?) {
     title?.let { this.title?.text = it }
     if (icon != null) this.icon?.let { it.name = icon } ?: addIcon(icon)
   }
 }
 
-/** A 48 px button: bordered on the panel, or filled with the accent for the primary one. */
 fun Ui.button(label: String, primary: Boolean = false, height: Float = 48f, size: Float = 16f): TextView =
   text(size, if (primary) "on-accent" else "text", if (primary) 600 else 500, lines = 0).apply {
     text = label
@@ -56,7 +53,6 @@ fun Ui.button(label: String, primary: Boolean = false, height: Float = 48f, size
     if (primary) surface(this, "accent", 8f, "accent", "accent-hover") else surface(this, "panel-light", 8f, "border", "surface-active")
   }
 
-/** A 56 px square icon button, for the header's way back and the voice screen's close. */
 fun Ui.iconButton(icon: String, label: String, size: Float = 56f): LinearLayout = row().apply {
   gravity = Gravity.CENTER
   isClickable = true
@@ -66,16 +62,11 @@ fun Ui.iconButton(icon: String, label: String, size: Float = 56f): LinearLayout 
   layoutParams = linear(touch(size), touch(size))
 }
 
-/** A small round marker: a need's warning dot, a running job's accent dot. */
 fun Ui.dot(color: String, size: Float = 10f): View = View(context).also { dot ->
   bind(dot) { dot.background = shape(it[color], size / 2) }
   dot.layoutParams = linear(px(size), px(size))
 }
 
-/**
- * The segmented control: Today, Home and Weather in the header, a thermostat's modes in its panel.
- * The chosen one sits on `panel-light` with an accent ring and accent text.
- */
 class Segments(private val ui: Ui, private val labels: List<Pair<String, String>>, stretch: Boolean, private val icons: Map<String, String> = emptyMap(), onPick: (String) -> Unit) {
   val view: LinearLayout = ui.row(2f)
   private val items = LinkedHashMap<String, TextView>()
@@ -100,7 +91,6 @@ class Segments(private val ui: Ui, private val labels: List<Pair<String, String>
     ui.bind(view) { paint(it) }
   }
 
-  /** Chooses one: only it and the one chosen before are painted again. */
   fun choose(id: String?) {
     if (chosen == id) return
     val before = chosen
@@ -116,17 +106,12 @@ class Segments(private val ui: Ui, private val labels: List<Pair<String, String>
     val on = id == chosen
     item.isSelected = on
     item.setTextColor(if (on) t["accent"] else t["muted"])
-    // A tab's icon beside its name, in the name's color.
     icons[id]?.let { item.setCompoundDrawablesWithIntrinsicBounds(IconView.drawable(it, ui.pxf(20f), if (on) t["accent"] else t["muted"]), null, null, null) }
     item.compoundDrawablePadding = ui.px(8)
     item.background = if (on) ui.shape(t["panel-light"], 8f, t["accent-border"]) else null
   }
 }
 
-/**
- * An on and off switch, 64 by 48: a pill track, accent when on, and a thumb that slides there in
- * 120 ms (at once with reduced motion, through the system's animator scale).
- */
 class SwitchView(context: Context, private val ui: Ui) : View(context) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
   private val rect = RectF()
@@ -136,7 +121,6 @@ class SwitchView(context: Context, private val ui: Ui) : View(context) {
   var on = false
     private set
 
-  /** Draws the track this far from the top, as a small card's control row starts, else centred. */
   var top: Float? = null
 
   init {

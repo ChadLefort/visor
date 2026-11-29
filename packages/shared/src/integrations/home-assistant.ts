@@ -15,7 +15,6 @@ export const HomeAssistantStatusSchema = z.object({
 
 export type HomeAssistantStatus = z.infer<typeof HomeAssistantStatusSchema>;
 
-/** Home's weather line: the first `weather.*` entity's temperature and condition, like `partlycloudy`. */
 export const HomeWeatherSchema = z.object({
   temperature: z.number(),
   unit: z.string(),
@@ -50,7 +49,6 @@ export const isWeatherCondition = (condition: string): condition is WeatherCondi
 export const weatherWords = (condition: string) =>
   isWeatherCondition(condition) ? WEATHER_WORDS[condition] : condition.replaceAll('-', ' ');
 
-/** How long a weather reading holds: the server reads Home Assistant at most this often, so Home asks no more. */
 export const HOME_WEATHER_TTL_MS = 10 * 60_000;
 
 /**
@@ -73,7 +71,6 @@ export const HomeAssistantSettingsViewSchema = z.object({
   url: z.optional(z.string()),
   /** What its chats start on; unset means Pi's default model. */
   model: z.optional(AgentSettingsSchema),
-  /** Whether its chats answer in fast mode, on models that have one. */
   fast: z.boolean(),
   tokenSet: z.boolean(),
   voiceKeySet: z.boolean(),
@@ -85,7 +82,6 @@ export const HomeAssistantSettingsViewSchema = z.object({
 
 export type HomeAssistantSettingsView = z.infer<typeof HomeAssistantSettingsViewSchema>;
 
-/** Everything Home Assistant needs to reach Visor, pasted once into its Visor integration. */
 export const VoiceSetupSchema = z.object({ setupCode: z.string() });
 
 export type VoiceSetup = z.infer<typeof VoiceSetupSchema>;
@@ -106,7 +102,6 @@ export const HomeAssistantUpdateSchema = z.strictObject({
   model: z.optional(
     z.nullable(withError(AgentSettingsSchema, 'Choose a model and a thinking level.')),
   ),
-  /** Leaving it out keeps the saved choices. */
   voicePe: z.optional(VoicePeRingSchema),
 });
 

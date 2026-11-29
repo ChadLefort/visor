@@ -9,7 +9,6 @@ import { useCreateFile } from './useTreeActions';
 
 type NewFileProps = { folder: string; file?: string; onOpen: (path: string) => void };
 
-/** New file from the palette or Space, which works with the tree hidden, beside the file showing. */
 export const NewFile: FC<NewFileProps> = ({ folder, file, onOpen }) => {
   const [start, setStart] = useState<string>();
   const create = useCreateFile(folder, onOpen, () => setStart(undefined));

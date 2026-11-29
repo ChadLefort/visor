@@ -18,7 +18,6 @@ const CARDS = [
   'switch.fan',
 ];
 
-// Each 5 by 2, three to a row under the header.
 const showHome = async (page: Page, frame: FrameServer, openFrame: () => Promise<void>) => {
   frame.push('layout', {
     ...DEFAULT_FRAME_LAYOUT,
@@ -51,7 +50,6 @@ const showHome = async (page: Page, frame: FrameServer, openFrame: () => Promise
 const card = (page: Page, name: string) =>
   page.locator('.tile').filter({ has: page.getByText(name, { exact: true }) });
 
-/** Attaches the screen as it is, and saves it beside the contact sheets when `FRAME_SHEETS` names a folder. */
 const shoot = async (page: Page, name: string) => {
   const png = await page.screenshot();
   const folder = process.env.FRAME_SHEETS;
@@ -79,16 +77,13 @@ test('only the covers, locks and fans that do more than their card have an arrow
   for (const [name, arrow] of [
     ['Living room blinds', 1],
     ['Study Desk', 0],
-    // A garage door's arrow opens its sheet, which asks before it moves.
     ['Garage door', 1],
     ['Front door', 1],
     ['Bedroom fan', 1],
-    // A switch's arrow opens its sheet.
     ['Ceiling fan', 1],
   ] as const)
     await expect(card(page, name).locator('.card-more')).toHaveCount(arrow);
 
-  // Four speeds fit a five-wide card by its switch.
   const fan = card(page, 'Bedroom fan');
 
   await expect(fan).toContainText('Speed 2 of 4');
@@ -129,7 +124,6 @@ test("a cover's window is its slider, with its steps and tilt", async ({
     'Open',
   ]);
 
-  // A drag to near the window's top leaves it nearly open, sent once on release.
   const window = page.locator('.cover-window');
   const box = await window.boundingBox();
 

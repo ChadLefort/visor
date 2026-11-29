@@ -22,7 +22,6 @@ const useClock = () => {
   return time;
 };
 
-// The checkout this runs in: its branch and its worktree's folder.
 const useGitPlace = () => {
   const [place, setPlace] = useState({ branch: '', worktree: '' });
 
@@ -42,11 +41,9 @@ const useGitPlace = () => {
 };
 
 type TitleBarProps = {
-  /** Too few columns to name the worktree as well. */
   narrow: boolean;
 };
 
-/** The app's end-card wordmark, spaced out, with the branch, worktree and time across from it. */
 export const TitleBar = ({ narrow }: TitleBarProps) => {
   const hex = useHex();
 

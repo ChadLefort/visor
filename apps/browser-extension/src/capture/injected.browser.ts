@@ -64,7 +64,6 @@ const openInjected = async (page: Page, html: string) => {
 const installPicker = (policy = pickerPolicy) =>
   `injected.installPicker(${JSON.stringify(crypto.randomUUID())}, ${policy});`;
 
-// Every reply the picker sends, answered at once.
 const RECORD_RESULTS =
   'window.results = []; chrome.runtime = { sendMessage: async message => { results.push(message); return { ok: true }; } };';
 

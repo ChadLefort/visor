@@ -31,7 +31,6 @@ export const FRAME_CAMERA_LIMITS = {
 export const FRAME_CAMERA_ENTITY_MAX = 200;
 export const FRAME_CAMERA_ENTITY_PATTERN = /^camera\.[a-z0-9_]+$/;
 
-/** A Home Assistant camera entity id, such as `camera.front_gate_doorbell`. */
 export const FrameCameraEntitySchema = z
   .string()
   .check(z.maxLength(FRAME_CAMERA_ENTITY_MAX), z.regex(FRAME_CAMERA_ENTITY_PATTERN));
@@ -46,7 +45,6 @@ export const FrameIceServerSchema = z.object({
   credential: z.optional(short),
 });
 
-/** What a frame needs before its offer: the ICE servers, and a data channel some cameras want. */
 export const FrameCameraConfigSchema = z.object({
   iceServers: z.array(FrameIceServerSchema).check(z.maxLength(FRAME_CAMERA_LIMITS.iceServers)),
   /** Nest cameras answer only an offer that opens a data channel by this name. */
@@ -72,12 +70,10 @@ export const FrameCameraErrorSchema = z.object({
   message: z.string().check(z.maxLength(500)),
 });
 
-/** Why a session ended. */
 export const FrameCameraClosedSchema = z.object({
   reason: z.enum(['closed', 'expired', 'replaced', 'unfollowed', 'home-assistant']),
 });
 
-/** The session's events, by event name. */
 export const FrameCameraEvents = {
   answer: z.object({ answer: z.string().check(z.maxLength(FRAME_CAMERA_LIMITS.sdp)) }),
   candidate: FrameCameraCandidateSchema,
@@ -101,14 +97,12 @@ export type FrameCameraClosed = z.infer<typeof FrameCameraClosedSchema>;
 
 export type FrameCameraEventName = keyof typeof FrameCameraEvents;
 
-/** One session event, named. */
 export type FrameCameraEvent = {
   [K in FrameCameraEventName]: { event: K; data: z.infer<(typeof FrameCameraEvents)[K]> };
 }[FrameCameraEventName];
 
 const instant = z.string().check(z.maxLength(40));
 
-/** A camera the layout's camera cards name, and when its doorbell last rang and it last saw motion. */
 export const FrameCameraInfoSchema = z.object({
   id: FrameCameraEntitySchema,
   /** Home Assistant's name; a card's own title comes first. */
@@ -121,10 +115,8 @@ export const FrameCameraInfoSchema = z.object({
   quiet: z.optional(instant),
 });
 
-/** The `cameras` stream section: every camera a camera card names. */
 export const FrameCamerasSchema = z.array(FrameCameraInfoSchema).check(z.maxLength(16));
 
-/** Visor's stream sends this as a `ring` event when a camera card's doorbell rings, never again. */
 export const FRAME_RING_EVENT = 'ring';
 
 /**
@@ -139,7 +131,6 @@ export type FrameCameras = z.infer<typeof FrameCamerasSchema>;
 
 export type FrameRing = z.infer<typeof FrameRingSchema>;
 
-/** How long Quiet rings keeps a doorbell from ringing the frames. */
 export const FRAME_QUIET_MS = 60 * 60_000;
 
 /** Today's rings and motion of a camera, newest first, from Home Assistant's history. */

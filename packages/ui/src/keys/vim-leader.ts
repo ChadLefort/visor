@@ -8,10 +8,6 @@ const LEADER = keyActions().filter((action) => definition(action).group === 'lea
 
 const asChord = (key: string) => (key === '<Space>' ? 'Space' : key);
 
-/**
- * The leader keys a mapping would take over, which Settings warns about. Only Space's, and only
- * outside insert mode, where a space is just a space.
- */
 export const leaderKeysTaken = ({ mode, from }: VimMapping): KeyAction[] => {
   const keys = mappingKeys(from).map(asChord);
 
@@ -31,7 +27,7 @@ type MappedLeaderRun = (mapping: VimMapping, target: Element) => void;
 
 let runInVim: MappedLeaderRun | undefined;
 
-/** How keys reach Vim, which only the file editor and the composer load. */
+// Registered lazily by editors so CodeMirror Vim stays out of the initial bundle.
 export const handMappedLeaderTo = (run: MappedLeaderRun) => {
   runInVim = run;
 };
@@ -49,7 +45,6 @@ const editorMode = (target: Element) => {
   return mode?.startsWith('visual') ? 'visual' : undefined;
 };
 
-/** Whether the keys so far start one of the owner's mappings for the mode Vim is in at `target`. */
 export const startsMappedLeader = (pressed: readonly KeyPress[], target: Element) => {
   const mode = editorMode(target);
   const typed = pressed.map(vimKey).join('');

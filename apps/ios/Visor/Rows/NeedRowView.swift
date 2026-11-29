@@ -21,7 +21,6 @@ struct NeedRowView: View {
 
           Spacer(minLength: 0)
 
-          // A linked instance's row ends with its badge, as the web's does.
           if let instance = row.instance { InstanceBadge(instance: instance, size: 20) }
         }
         .contentShape(.rect)

@@ -1,6 +1,5 @@
 import * as z from 'zod/mini';
 
-/** What an action answers when there's nothing more to say. */
 export const OkSchema = z.object({ ok: z.literal(true) });
 
 export const ERROR_STATUS = {
@@ -35,7 +34,6 @@ export class RequestError extends Error {
   }
 }
 
-/** What a failed request answers with. */
 export const ErrorSchema = z.object({
   error: z.string(),
   code: z.optional(z.enum(Object.keys(ERROR_STATUS) as [ErrorCode, ...ErrorCode[]])),
@@ -50,10 +48,6 @@ export class WorkflowControlError extends RequestError {
   }
 }
 
-/**
- * Input checked against its schema, or a 400 with the first problem's message. `message` reads for
- * any problem whose schema has no message of its own.
- */
 export const parseRequest = <S extends z.core.$ZodType>(
   schema: S,
   value: unknown,

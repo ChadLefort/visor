@@ -26,7 +26,6 @@ type Target = {
   capabilities: Capability[];
   frameworks: string[];
   presets: Record<string, string | undefined>;
-  /** Rules that don't fit this code even when its capabilities say they would. */
   skip?: (rule: Rule) => boolean;
 };
 
@@ -58,7 +57,6 @@ const rulesFor = ({ capabilities, frameworks, presets, skip }: Target) => {
 
 const REACT: Capability[] = ['react', 'react:19', 'react:19.2', 'typescript', 'react-compiler'];
 
-/** The app's Doctor rules: React on TanStack Start with Vite and SSR. */
 export const doctorRules = rulesFor({
   capabilities: [...REACT, 'tanstack-start', 'tanstack-query', 'vite', 'ssr', 'server-actions'],
   frameworks: ['global', 'tanstack-start', 'tanstack-query'],

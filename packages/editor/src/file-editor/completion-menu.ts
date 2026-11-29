@@ -114,7 +114,6 @@ const closesWithInsertMode = ViewPlugin.define((view) => {
   return { destroy: () => cm?.off('vim-mode-change', onMode) };
 });
 
-/** The menu of suggestions, with the same keys and look wherever they come from. */
 export const completionMenu = (config: NonNullable<Parameters<typeof autocompletion>[0]>) => [
   autocompletion({
     defaultKeymap: false,

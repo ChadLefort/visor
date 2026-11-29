@@ -15,16 +15,13 @@ const keymap = createStore<{ bindings: Keybindings; desktop: boolean }>()(() => 
   desktop: false,
 }));
 
-/** Takes the owner's saved keys; every handler reads them as keys are pressed. */
 export const setKeybindings = (next: Keybindings | undefined) =>
   keymap.setState({ bindings: next ?? {} });
 
-/** Says the page is in the desktop app, whose menus take every ⌘ key the browser would keep. */
 export const setDesktopKeys = (desktop: boolean) => keymap.setState({ desktop });
 
 export const subscribeKeybindings = (listener: () => void) => keymap.subscribe(() => listener());
 
-/** The saved keys, so labels re-render when they change. */
 export const useKeybindings = () => useStore(keymap);
 
 const bindings = () => keymap.getState().bindings;
@@ -36,7 +33,6 @@ export const vimMappings = () => bindings().vimMappings ?? [];
 export const isMac = () =>
   typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
 
-/** What a keydown reports, from the DOM or React. */
 export type KeyPress = Pick<
   KeyboardEvent,
   'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' | 'timeStamp'
@@ -85,19 +81,13 @@ const pressedKey = (press: KeyPress) => {
   return letter?.toLowerCase() ?? digit ?? PUNCTUATION[press.code] ?? press.key;
 };
 
-/** Holding Shift on its way to G, say, isn't a key of its own. */
 export const isModifierOnly = (press: KeyPress) => {
   const key = pressedKey(typed(press));
 
   return MODIFIER_KEYS.has(press.key) || key === 'Dead' || key === 'Unidentified';
 };
 
-/**
- * The chord a key press makes, for recording a new key. On macOS ⌘ is Mod and Ctrl is Ctrl. Off
- * macOS Ctrl is both, so `ctrlAsMod` says which the action means: Mod for app and editing keys,
- * which stay out of the terminal's shell, and Ctrl for Vim and picker keys. Nothing for a key the
- * keymap can't hold.
- */
+/** Off macOS, Ctrl serves as both Mod and Ctrl; ctrlAsMod records it as Mod (app keys) vs Ctrl (Vim/picker). */
 export const pressedChord = (
   pressed: KeyPress,
   mac = isMac(),
@@ -152,11 +142,6 @@ export const matchesAction = (press: KeyPress, action: KeyAction) =>
 
 const SEQUENCE_MS = 800;
 
-/**
- * Reads actions bound to one key or several in a row, like `g g`. `pending` means the key starts a
- * binding, so the caller keeps it from doing anything else. The next key counts within `wait`
- * milliseconds, `presses` is what's started so far, and `reset` drops it.
- */
 export const createKeyReader = <A extends KeyAction>(
   actions: readonly A[] | (() => readonly A[]),
   wait = SEQUENCE_MS,
@@ -206,10 +191,7 @@ export const createKeyReader = <A extends KeyAction>(
   });
 };
 
-/**
- * How an action's key reads, or nothing when it has none. Browsers keep some ⌘ keys (⌘T opens a
- * tab), so outside the desktop app a key without ⌘ shows first when there is one.
- */
+// Browsers reserve some Mod chords (e.g. Cmd+T), so prefer a non-Mod binding outside desktop.
 export const keyLabel = (action: KeyAction) => {
   const keys = keysFor(action);
   const mac = isMac();

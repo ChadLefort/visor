@@ -12,12 +12,10 @@ import { workspaceHost } from '@visor/shared/managed-workspace';
 
 import { listWorktrees } from '../worktrees/git';
 
-/** A worktree's runtime, fixed when it's first prepared: a container, the host, or not set up yet. */
 export type WorktreeMode = 'container' | 'host' | 'new';
 
 export type DevWorktree = Worktree & {
   mode: WorktreeMode;
-  /** A container worktree's service status, when it could be read. */
   status?: ManagedResult<'status'>;
   error?: string;
 };

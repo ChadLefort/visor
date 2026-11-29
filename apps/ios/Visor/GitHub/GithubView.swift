@@ -186,7 +186,6 @@ private struct RepositoryHeading: View {
   }
 }
 
-/// Draft grey, merged purple, closed or conflicting red, as GitHub draws them.
 struct PullIcon: View {
   let state: PullState
   let stage: String
@@ -238,7 +237,6 @@ private struct PullLink: View {
   }
 }
 
-/// Folded unless a part needs work, as the web's `StackGroup`.
 private struct StackRows: View {
   let stack: PullStackGroup
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses

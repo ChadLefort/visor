@@ -24,7 +24,6 @@ const keysInVim = (mapping: VimMapping, index: number) => {
 
 let applied: { from: string; mode: string }[] = [];
 
-// Vim's maps are global, so one change reaches every open editor and every file after it.
 const applyMappings = () => {
   for (const { from, mode } of applied) Vim.unmap(from, mode);
 
@@ -56,7 +55,6 @@ const pressInVim = (mapping: VimMapping, target: Element) => {
 
 let following = false;
 
-/** Keeps Vim on the owner's own mappings from now on. Again after more keys, so theirs go first. */
 export const followVimMappings = () => {
   applyMappings();
 

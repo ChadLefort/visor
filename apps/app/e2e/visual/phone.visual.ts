@@ -18,14 +18,12 @@ test.skip(!VISUAL, OUTSIDE_CONTAINER);
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  // Home is also the new chat composer.
   test('Home', async ({ page }) => {
     await visit(page, '/');
     await homeSettled(page);
     await capture(page, 'phone-home.png');
   });
 
-  // A narrow phone, where the top bar still names the page.
   test('Home at 360 wide', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 844 });
     await visit(page, '/');
@@ -68,7 +66,6 @@ test.describe('on a phone', () => {
     await capture(page, 'phone-chat.png');
   });
 
-  // The composer's + holds attaching, linking and shell mode.
   test("a chat's + menu", async ({ page }) => {
     await visit(page, await chatPath(page.request, LOGIN_CHAT));
     await page.getByRole('button', { name: 'Message options' }).tap();
@@ -76,7 +73,6 @@ test.describe('on a phone', () => {
     await captureDialog(page, 'phone-chat-menu.png');
   });
 
-  // Typing grows the field and shows one thin row of chips over it.
   test('a chat while typing', async ({ page }) => {
     await visit(page, await chatPath(page.request, LOGIN_CHAT));
     await page.getByRole('textbox', { name: 'Message Visor' }).tap();
@@ -87,7 +83,6 @@ test.describe('on a phone', () => {
     await capture(page, 'phone-chat-typing.png');
   });
 
-  // The header's "+ Link" picks in a sheet, its rows at a finger's size.
   test("a chat's link picker", async ({ page }) => {
     await visit(page, await chatPath(page.request, LOGIN_CHAT));
     await page.getByRole('button', { name: 'Open run details' }).tap();
@@ -222,7 +217,6 @@ test.describe('on a phone', () => {
     await capture(page, 'phone-settings.png');
   });
 
-  // Each with the choice it opens on.
   for (const [section, choice] of [
     ['appearance', 'One Dark'],
     ['models', '1 hour'],

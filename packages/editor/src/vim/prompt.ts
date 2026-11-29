@@ -4,7 +4,6 @@ import { completeEdit } from './ex-paths';
 
 export type VimPrompt = 'search' | 'command';
 
-// The prompt's first character says what it is, and each gets its icon and hint, as Noice's do.
 const PROMPTS: Record<string, { kind: VimPrompt; hint: string; icons: string[] }> = {
   '/': {
     kind: 'search',
@@ -36,7 +35,6 @@ const icon = (path: string) => {
   return svg;
 };
 
-// Typing `:ask`, with or without a range, shows where it's going before it goes.
 const ASK = /^[^a-z]*ask(?:\s|$)/i;
 
 const askTargetLabel = (input: HTMLInputElement, askTarget: () => string | undefined) => {
@@ -58,7 +56,6 @@ const askTargetLabel = (input: HTMLInputElement, askTarget: () => string | undef
   return label;
 };
 
-// Tab finishes a path after `:e`, and otherwise moves on as it does anywhere.
 const completeOnTab = (input: HTMLInputElement, listedFiles: () => readonly string[]) =>
   input.addEventListener('keydown', (event) => {
     const next = event.key === 'Tab' ? completeEdit(input.value, listedFiles()) : undefined;
@@ -69,7 +66,6 @@ const completeOnTab = (input: HTMLInputElement, listedFiles: () => readonly stri
     input.value = next;
   });
 
-/** Turns Vim's bare prompt line into the palette's search row. Returns which prompt it is. */
 export const decoratePrompt = (
   dialog: HTMLElement,
   askTarget: () => string | undefined,

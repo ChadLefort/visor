@@ -7,13 +7,11 @@ import { type Demo, type Shot, visible } from './shot';
 
 const media = (name: string) => `media/${name}.webp`;
 
-/** The demo keeps its worktrees in its home, beside its development folder. */
 const worktree = (repository: string, branch: string) =>
   repository.replace(/\/development\/test-chambers$/, `/worktrees/${branch}`);
 
 const THEMES = ['tokyo-night', 'github-light', 'dracula', 'catppuccin-latte', 'one-dark'];
 
-/** Saves the theme as Appearance would, then shows the page in it. */
 const applyTheme = async (page: Page, theme: string) => {
   await page.evaluate(async (id) => {
     const response = await fetch('/api/appearance', {
@@ -29,7 +27,6 @@ const applyTheme = async (page: Page, theme: string) => {
   await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
 };
 
-/** Types into the conversation's composer and sends, then waits for the reply to show `until`. */
 const send = async (page: Page, text: string, until: string) => {
   await page.locator('.cm-content').last().click();
   await page.keyboard.type(text);
@@ -37,13 +34,11 @@ const send = async (page: Page, text: string, until: string) => {
   await visible(page, until);
 };
 
-/** The page's event stream is back, so nothing on it is still loading. */
 const connected = (page: Page) =>
   page.getByText('Connected', { exact: true }).waitFor({ state: 'visible' });
 
 const hideDetails = (page: Page) => page.getByRole('button', { name: 'Hide run details' }).click();
 
-/** Opens the chat this capture started whose summary begins with `summary`. */
 const openChat = async (page: Page, { origin }: Demo, summary: string) => {
   const response = await fetch(`${origin}/api/dashboard`);
 
@@ -60,7 +55,6 @@ const openChat = async (page: Page, { origin }: Demo, summary: string) => {
 
 const TAKES = 'Chamber cards: three takes';
 
-/** Opens the demo's iPhone beside a ticket's conversation and waits for its screen. */
 const openPhone = async (page: Page) => {
   await page.getByRole('button', { name: 'Open device' }).click();
 
@@ -101,7 +95,6 @@ const markUpPick = async (page: Page, demo: Demo) => {
 
   await page.evaluate(
     async ({ picks, ticketKey, pick }) => {
-      // The module the app itself loaded, from the demo's development server.
       // oxlint-disable-next-line react-doctor/no-dynamic-import-path -- Runs in the demo's page, not a bundle.
       const { addPick } = (await import(picks)) as {
         addPick: (key: string, added: typeof pick) => void;
@@ -173,7 +166,6 @@ const addStartableTodos = async (page: Page, { repository }: Demo) => {
         return (await response.json()) as { id: string; revision: number };
       };
 
-      // The project in a colour and icon, as its chips show them.
       await post('/api/projects/edit', {
         path: folder,
         name: 'test-chambers',
@@ -184,7 +176,6 @@ const addStartableTodos = async (page: Page, { repository }: Demo) => {
       for (const { started, ...todo } of added) {
         const { id, revision } = await post('/api/todos', { notes: '', ...todo });
 
-        // Start, as its button would.
         if (started) await post(`/api/todos/${id}/start`, { revision, action: 'run' });
       }
     },
@@ -202,8 +193,6 @@ export const SITE_SHOTS: Shot[] = [
     demo: 'site',
     file: media('editor'),
     path: () => '/code',
-    // Each file opens in a tab of its own, the one the shot ends on last, and a question about
-    // line 3 waits in its comment box, which sends to TEST-431's conversation.
     prepare: async (page, { repository }) => {
       const folder = worktree(repository, 'TEST-431-add-greeting-banner');
 
@@ -259,7 +248,6 @@ export const SITE_SHOTS: Shot[] = [
     file: media('linked-side'),
     path: ({ repository }) =>
       `/code?${new URLSearchParams({ folder: worktree(repository, 'TEST-431-add-greeting-banner'), file: 'src/chambers.ts' })}`,
-    // A comment on `return undefined;`, sent to a new side chat rather than TEST-431's conversation.
     prepare: async (page) => {
       await visible(page, 'chamberStatus');
       await page.locator('.cm-lineNumbers .cm-gutterElement', { hasText: /^3$/ }).click();
@@ -277,7 +265,6 @@ export const SITE_SHOTS: Shot[] = [
     demo: 'site',
     file: media('linked-conversation'),
     path: () => '/jira/TEST-412',
-    // Started from the ticket, in the project, where the agent links the ticket's pull request.
     prepare: async (page) => {
       await page.getByRole('button', { name: 'Start a chat' }).click();
       await page.getByRole('menuitem', { name: /^test-chambers/ }).click();
@@ -319,7 +306,6 @@ export const SITE_SHOTS: Shot[] = [
     demo: 'site',
     file: media('iphone'),
     path: () => '/projects',
-    // Three takes as an artifact, the owner's pick, and the result on the iPhone beside it.
     prepare: async (page) => {
       await page.getByRole('button', { name: 'New chat' }).first().click();
       await visible(page, 'In the folder');

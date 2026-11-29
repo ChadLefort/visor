@@ -12,12 +12,9 @@ import {
   vimHistory,
 } from './setup';
 
-/** What a box that isn't a file, like the composer, hears from its Vim. */
 export type FieldVimHost = {
   mode: (mode: VimEditorMode) => void;
-  /** The keys of a command that waits for more, or nothing once none does. */
   pending: (typed: string) => void;
-  /** Normal mode's keys, by Vim's names like <CR>, that the box takes for its own actions. */
   keys: Readonly<Record<string, () => void>>;
 };
 
@@ -75,7 +72,6 @@ const ownKeysFirst = Prec.high(
   }),
 );
 
-// What's typed of a command, as Vim shows it. Insert mode's, like the first j of jj, is typing.
 const typedOf = (cm: CodeMirror) => {
   const vim = cm.state.vim;
 
@@ -96,18 +92,12 @@ const enterInsert = (view: EditorView) => {
   Vim.handleKey(cm, 'i', 'user');
 };
 
-// Arriving from another pane with Ctrl+J and the like starts in normal mode, as a Neovim window
-// does; i types.
 const enterNormal = (view: EditorView) => {
   const cm = getCM(view);
 
   if (cm?.state.vim?.insertMode) Vim.handleKey(cm, '<Esc>', 'user');
 };
 
-/**
- * Vim for a box that isn't a file, with the file editor's objects, undo, keys out of insert mode
- * and the owner's mappings. It starts in insert mode, ready to type.
- */
 export const fieldVim = (host: FieldVimHost) => {
   let current: EditorView | undefined;
 
@@ -144,13 +134,11 @@ export const fieldVim = (host: FieldVimHost) => {
     vimEditing(),
     connection,
     ownKeysFirst,
-    // Where focus lands moving into a marked pane with the box in it, like the composer's.
     EditorView.contentAttributes.of({ [VIM_ATTRIBUTE.paneFocus]: '' }),
   ];
 
   return {
     extension,
-    /** Back to typing where the cursor is. */
     insert: () => {
       if (current) enterInsert(current);
     },

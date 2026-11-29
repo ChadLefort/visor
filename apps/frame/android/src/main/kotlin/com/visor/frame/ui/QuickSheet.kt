@@ -21,32 +21,18 @@ import com.visor.frame.generated.FrameLayoutContract
 import com.visor.frame.logic.Formats
 import com.visor.frame.logic.Quick
 
-/** What the quick controls ask of the frame around them. */
 interface QuickHost {
-  /** Visor's address, as "cake.lan:8443". */
   val visorHost: String
-
-  /** The app's version, as Android has it, or null. */
   val appVersion: String?
-
-  /** Shows the night clock now, until a touch. */
   fun nightNow()
-
-  /** Connects again and builds the screens anew. */
   fun reload()
 }
 
-/**
- * A large brightness slider across its column: a 60 px track filled to its level, following the
- * finger from where it lands as [StepTouch] has a light's, with no steps to snap to. While a
- * finger holds it nothing scrolls or swipes. [onMove] hears each level and [onRelease] the end.
- */
 @SuppressLint("ClickableViewAccessibility")
 class QuickSlider(private val ui: Ui, private val range: IntRange, label: String, private val onMove: (Int) -> Unit, private val onRelease: () -> Unit) : View(ui.context) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
   private val rect = RectF()
 
-  /** The level shown, in the slider's range. */
   var value = range.first
     private set
 
@@ -103,11 +89,6 @@ class QuickSlider(private val ui: Ui, private val range: IntRange, label: String
   }
 }
 
-/**
- * The quick controls over the tab, under the header, with the tab tinted behind them: the screen's
- * brightness by day and at night, Stay awake and the night clock now on the left; where the photos
- * come from, their order, the pause and this frame on the right. As the web frame's, `quick/`.
- */
 class QuickSheet(private val ui: Ui, private val store: Store, private val formats: Formats, private val actions: Actions, private val host: QuickHost) {
   val view: FrameLayout = ui.layer()
   private val panel = ui.column(18f)
@@ -135,13 +116,11 @@ class QuickSheet(private val ui: Ui, private val store: Store, private val forma
   private var failed = false
   private var asked = 0
 
-  // Choices on their way to Visor, and whether one of them was refused.
   private var posting = 0
   private var refused = false
 
   val shown: Boolean get() = view.isShown
 
-  /** Hears the sheet close, for the header's button. */
   var onClose: () -> Unit = {}
 
   init {
@@ -180,7 +159,6 @@ class QuickSheet(private val ui: Ui, private val store: Store, private val forma
     addView(value)
   }
 
-  /** A switch with its words beside it, the whole row a target. */
   private fun switchRow(switch: SwitchView, words: String, onToggle: () -> Unit) = ui.row(16f).apply {
     switch.contentDescription = words
     switch.setOnClickListener { onToggle() }
@@ -218,7 +196,6 @@ class QuickSheet(private val ui: Ui, private val store: Store, private val forma
     list.addView(scroll, ui.frame(ui.match(), ui.match()))
     list.addView(message, ui.frame(ui.match(), ui.wrap()))
     addView(list, ui.linear(ui.match(), 0, 1f))
-    // At a large scale the pause goes under the order, as the web's row wraps.
     if (ui.scale > 1f) photoRow.orientation = LinearLayout.VERTICAL
     photoRow.addView(order.view)
     photoRow.addView(View(ui.context), ui.linear(0, 1, 1f))
@@ -263,7 +240,6 @@ class QuickSheet(private val ui: Ui, private val store: Store, private val forma
     onClose()
   }
 
-  /** Draws the sheet from the store: brightness, Stay awake, the pause and this frame. */
   fun render(now: Long) {
     if (!view.isShown) return
     val brightness = store.brightness
@@ -297,7 +273,7 @@ class QuickSheet(private val ui: Ui, private val store: Store, private val forma
         else -> "Not connected to Visor on ${host.visorHost}"
       },
     )
-    // A live stream hears Visor at least every 25 s; a lost one says when it last did.
+    // A live stream receives a ping from Visor every 30 s; an offline one reports when it last heard.
     val since = (connection as? Connection.Offline)?.since
     val heard = if (live) "Updated just now" else since?.let { "Updated ${Formats.ago(now - it)}" }
     infoNote.say(listOfNotNull(host.appVersion?.let { "App $it" }, heard).joinToString(" · "))
@@ -325,7 +301,6 @@ class QuickSheet(private val ui: Ui, private val store: Store, private val forma
     actions.brightness(Brightness(if (brightness.day == null) FrameLayoutContract.BRIGHTNESS_DAY_START else null, brightness.night))
   }
 
-  /** The list of sources and the order, from Visor's choices, or why there are none. */
   private fun renderSources() {
     val current = choices
     sources.removeAllViews()
@@ -365,7 +340,6 @@ class QuickSheet(private val ui: Ui, private val store: Store, private val forma
     val index = photoRow.indexOfChild(order.view)
     photoRow.removeView(order.view)
     order = Segments(ui, FrameLayoutContract.PHOTO_ORDERS, false) { id -> if (id != choices?.order) choose(null, id) }
-    // Narrower than the header's tabs, so the order and the pause share a row.
     for (i in 0 until order.view.childCount) order.view.getChildAt(i).pad(ui, 14f, 0f)
     order.view.contentDescription = "Order"
     order.choose(chosen)
@@ -388,7 +362,6 @@ class QuickSheet(private val ui: Ui, private val store: Store, private val forma
       refused = false
       val ticket = asked
       actions.photoChoices { loaded ->
-        // A choice made since, or the sheet closed, wins; a refused one reads again itself.
         if (ticket != asked || posting > 0) return@photoChoices
         choices = loaded
         failed = loaded == null
@@ -398,12 +371,10 @@ class QuickSheet(private val ui: Ui, private val store: Store, private val forma
   }
 
   companion object {
-    /** The header's row, which the sheet sits under. */
     private const val HEADER = 80f
   }
 }
 
-/** A large button with its icon, its name and a line under it, lit while `on`. */
 class BigButton(private val ui: Ui, icon: String) {
   val view: LinearLayout = ui.row(14f)
   private val glyph = IconView(ui.context, icon, ui.pxf(28f))
@@ -443,5 +414,4 @@ class BigButton(private val ui: Ui, icon: String) {
   }
 }
 
-/** Where the sheet's frame info says Visor is: its host and port, from the paired origin. */
 fun visorHostOf(origin: String?): String = origin?.substringAfter("://")?.trimEnd('/') ?: "no Visor yet"

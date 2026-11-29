@@ -2,7 +2,6 @@ import * as z from 'zod/mini';
 
 import { WebUrlSchema } from '../wire';
 
-/** Whether Visor reached the agent's Vaultwarden account, and how many logins it can use. */
 export const VaultStatusSchema = z.object({
   connected: z.boolean(),
   account: z.optional(z.string()),
@@ -12,7 +11,6 @@ export const VaultStatusSchema = z.object({
 
 export type VaultStatus = z.infer<typeof VaultStatusSchema>;
 
-/** Vaultwarden as Connectors shows it: whether its secrets are saved, never the secrets. */
 export const VaultSettingsViewSchema = z.object({
   url: z.optional(z.string()),
   clientId: z.optional(z.string()),

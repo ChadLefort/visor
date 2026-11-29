@@ -37,10 +37,8 @@ const PADDED = new Set(['(', '[', '{']);
 
 const PUNCTUATION = /^[^\w\s]$/;
 
-/** Keys that go on to ask for a tag's name, rather than being delimiters themselves. */
 export const asksForTag = (key: string) => key === 't' || key === '<';
 
-/** What a key puts around text. Any other punctuation goes on both sides, as it is. */
 export const delimitersOf = (key: string): Delimiters | undefined => {
   const added = Object.hasOwn(ADDED, key) ? ADDED[key] : undefined;
 
@@ -49,14 +47,12 @@ export const delimitersOf = (key: string): Delimiters | undefined => {
   return PUNCTUATION.test(key) ? { open: key, close: key } : undefined;
 };
 
-/** An opening and closing tag from what was typed, which can include attributes. */
 export const tagDelimiters = (typed: string): Delimiters | undefined => {
   const name = /^[A-Za-z][\w.:-]*/.exec(typed.trim())?.[0];
 
   return name ? { open: `<${typed.trim()}>`, close: `</${name}>` } : undefined;
 };
 
-/** Whatever's around a place, and in a tag, where its name is. */
 export type Surrounding = { open: TextRange; close: TextRange; name?: TextRange };
 
 const TAG = /<(\/?)([A-Za-z][\w.:-]*)(?:"[^"]*"|'[^']*'|\{[^{}]*\}|[^<>"'{}])*?(\/?)>/g;
@@ -137,7 +133,6 @@ const spanFor = (key: string, text: string, at: number) => {
   return PUNCTUATION.test(key) ? findQuoted(text, at, key) : undefined;
 };
 
-// The padding an opening bracket's key also takes, as far as the line goes.
 const padded = (text: string, { from, to }: TextRange): Surrounding => {
   const inside = text.slice(from + 1, to - 1);
   const start = /^[^\S\n]*/.exec(inside)?.[0].length ?? 0;
@@ -146,10 +141,6 @@ const padded = (text: string, { from, to }: TextRange): Surrounding => {
   return { open: { from, to: from + 1 + start }, close: { from: to - 1 - end, to } };
 };
 
-/**
- * The delimiters a key means around a place: the nearest around it, or else the next on its line.
- * Further away could change text that isn't on the screen, so that counts as nothing found.
- */
 export const findSurrounding = (key: string, text: string, at: number): Surrounding | undefined => {
   if (key === 't') return nearestTag(text, at);
 
@@ -186,7 +177,6 @@ export const changeSurrounding = (
   cursor: open.from,
 });
 
-/** A tag renamed, keeping its attributes, as vim-surround does for a name ended with Enter. */
 export const renameSurroundingTag = (
   { open, close, name }: Surrounding,
   typed: string,
@@ -198,7 +188,6 @@ export const renameSurroundingTag = (
   cursor: open.from,
 });
 
-/** Adds delimiters around a range. A whole line's don't take in its indent or its line break. */
 export const addSurrounding = (
   text: string,
   range: TextRange,

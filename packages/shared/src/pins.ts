@@ -2,7 +2,6 @@ import * as z from 'zod/mini';
 
 const TextSchema = z.string().check(z.minLength(1), z.maxLength(4096));
 
-/** Something kept at the top of the sidebar: a chat or ticket by its key, or a project by its folder. */
 export const PinSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('item'), key: TextSchema }),
   z.object({ kind: z.literal('project'), path: TextSchema }),

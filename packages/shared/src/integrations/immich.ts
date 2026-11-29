@@ -2,7 +2,6 @@ import * as z from 'zod/mini';
 
 import { WebUrlSchema } from '../wire';
 
-/** Whether Visor reached Immich with the saved key, and how many albums it can see. */
 export const ImmichStatusSchema = z.object({
   connected: z.boolean(),
   albums: z.optional(z.number()),

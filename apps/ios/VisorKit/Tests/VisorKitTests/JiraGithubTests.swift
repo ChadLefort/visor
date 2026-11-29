@@ -37,7 +37,6 @@ private struct BacklogCase: Decodable {
   #expect(saved.boards.map(saved.choice(of:)) == [0, 7])
   #expect(saved.board(chosen: 7)?.name == "Ops")
   #expect(saved.board(chosen: 0)?.name == "Sprint")
-  // A board removed from Settings since it was chosen.
   #expect(saved.board(chosen: 3)?.name == "Sprint")
 }
 
@@ -140,7 +139,6 @@ private struct BacklogCase: Decodable {
   // The emoji is two UTF-16 units, as the server counted it, so the runs still land on the text.
   #expect(commented.map(\.text).joined() == comment)
   #expect(commented.last { $0.text.contains("Expired") }?.italic == true)
-  // Text the answer doesn't cover stays plain, and a line it doesn't have is nil.
   #expect(highlight.tokens(line: 1, text: "added later") == [.init(text: "added later", color: "#abb2bf", style: 0)])
   #expect(highlight.tokens(line: 9, text: "x") == nil)
 }

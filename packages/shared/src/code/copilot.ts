@@ -1,6 +1,5 @@
 import * as z from 'zod/mini';
 
-/** What Copilot is told when a suggestion is taken, which only counts it as taken. */
 export const COPILOT_ACCEPT_COMMAND = 'github.copilot.didAcceptCompletionItem';
 
 const PlaceSchema = z.object({
@@ -8,7 +7,6 @@ const PlaceSchema = z.object({
   character: z.int().check(z.nonnegative()),
 });
 
-/** One suggestion as Copilot sends it: text to put in place of a range, and how to report it. */
 export const CopilotSuggestionSchema = z.object({
   insertText: z.string(),
   range: z.object({ start: PlaceSchema, end: PlaceSchema }),
@@ -19,7 +17,6 @@ export type CopilotSuggestion = z.infer<typeof CopilotSuggestionSchema>;
 
 export const CopilotSuggestionsSchema = z.object({ items: z.array(CopilotSuggestionSchema) });
 
-/** The report that a suggestion was taken, naming it by the id Copilot gave it and nothing else. */
 export const CopilotTakenSchema = z.strictObject({
   command: z.literal(COPILOT_ACCEPT_COMMAND),
   arguments: z.tuple([z.string().check(z.minLength(1))]),

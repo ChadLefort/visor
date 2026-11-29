@@ -4,7 +4,6 @@ import { splitLines } from '../git/lines';
 
 const DATABASE = 'visor-file-baselines';
 const STORE = 'baselines';
-// Plenty of files to come back to, and a whole file each, so not without end.
 const MAX_FILES = 200;
 
 type Baseline = { key: string; text: string; at: number };
@@ -51,12 +50,10 @@ const pruned = (store: IDBObjectStore) => {
   };
 };
 
-/** The text you last looked at in a file, on this device, kept outside the page's memory. */
 export const readBaseline = async (key: string) => {
   try {
     return inMemory.get(key) ?? (await get<Baseline>(key, baselines))?.text;
   } catch {
-    // Without storage, like a private window, there's no baseline, so the file opens as it is.
     return undefined;
   }
 };
@@ -71,7 +68,6 @@ export const writeBaseline = async (key: string, text: string) => {
     });
     inMemory.delete(key);
   } catch {
-    // Without storage it's kept until the page goes.
     inMemory.set(key, text);
   }
 };
@@ -90,13 +86,11 @@ export const forgetBaseline = async (key: string) => {
 // split asks twice), until a different revision shows up, so a later revert to it is still news.
 const ownWrites = new Map<string, string>();
 
-/** A file Visor itself just wrote from elsewhere, like a rename or a replace, which isn't news. */
 export const noteOwnWrite = (
   key: string,
   { revision, text }: { revision: string; text: string },
 ) => {
   ownWrites.set(key, revision);
-  // With plain newlines, as an open file's text has them.
   void writeBaseline(key, splitLines(text).join('\n'));
 };
 

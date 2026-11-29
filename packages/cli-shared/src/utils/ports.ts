@@ -17,7 +17,6 @@ export const isPortFree = async (port: number) => {
   return true;
 };
 
-/** Whether something accepts connections on the port at 127.0.0.1. */
 export const isListening = (port: number) =>
   new Promise<boolean>((resolve) => {
     const socket = createConnection({ host: '127.0.0.1', port });
@@ -33,7 +32,6 @@ export const isListening = (port: number) =>
     socket.once('timeout', () => done(false));
   });
 
-/** Whether the port starts listening within `timeoutMs`, asking twice a second. */
 export const waitUntilListening = async (port: number, timeoutMs: number) => {
   for (const deadline = Date.now() + timeoutMs; !(await isListening(port)); await Bun.sleep(500))
     if (Date.now() > deadline) return false;
@@ -41,7 +39,6 @@ export const waitUntilListening = async (port: number, timeoutMs: number) => {
   return true;
 };
 
-/** How long a managed start waits for its servers to listen. */
 export const READY_TIMEOUT_MS = 180_000;
 
 /**

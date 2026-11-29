@@ -3,21 +3,13 @@ import type { CodeFile } from '@visor/shared/code/code';
 import { saveCodeFile } from '../queries';
 import { applyTextEdits, type FileEdits } from './text-edits';
 
-/** Reaching files that aren't the one open, for what changes more than that. */
 export type OtherFiles = {
   read: (path: string) => Promise<CodeFile>;
-  /** A file saved from here, which what's showing it needs to know about. */
   saved: (file: Extract<CodeFile, { text: string }>) => void;
 };
 
-/** A file as it was when a language server answered, which its edits' positions are about. */
 type EditableFile = { path: string; text: string; revision: string; edits: FileEdits['edits'] };
 
-/**
- * Reads what a language server's edits are about, at once. Saving from this with its revision means
- * that if anything changes it later, like an agent, that save stops rather than landing in the wrong
- * place.
- */
 export const readForEdits = async (files: OtherFiles, all: readonly FileEdits[]) => {
   const read = await Promise.all(
     all.map(async ({ path, edits }): Promise<EditableFile | string> => {
@@ -37,7 +29,6 @@ export const readForEdits = async (files: OtherFiles, all: readonly FileEdits[])
   };
 };
 
-/** Writes the edits to those files, which may have moved since. Returns the ones that couldn't be. */
 export const saveFileEdits = async (
   folder: string,
   files: OtherFiles,

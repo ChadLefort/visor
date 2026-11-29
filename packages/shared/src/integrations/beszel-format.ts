@@ -1,7 +1,6 @@
 import { amount, BYTE_UNITS, formatBytes, unitFor } from '../bytes';
 import { DISK_FULL_PERCENT, DISK_WARN_PERCENT, type ServerSystem } from './beszel-system';
 
-/** Used of total in the total's unit, like `11.5 of 16 GB`. */
 export const formatUsage = ({ used, total }: { used: number; total: number }) => {
   const unit = unitFor(total);
   const size = 1024 ** unit;
@@ -9,10 +8,8 @@ export const formatUsage = ({ used, total }: { used: number; total: number }) =>
   return `${amount(used / size)} of ${amount(total / size)} ${BYTE_UNITS[unit]}`;
 };
 
-/** Bytes a second, like `1.4 MB/s` or `380 KB/s`. */
 export const formatRate = (bytes: number) => `${formatBytes(bytes)}/s`;
 
-/** How long since it booted, like `Up 12 days`. */
 export const formatUptime = (seconds: number) => {
   const [count, unit] =
     seconds >= 86_400
@@ -26,7 +23,6 @@ export const formatUptime = (seconds: number) => {
 
 export const formatPercent = (value: number) => `${Math.round(value)}%`;
 
-/** How full a meter reads: yellow from 80%, red from 90%, as Needs you counts a full disk. */
 export const meterTone = (percent: number) => {
   if (percent >= DISK_FULL_PERCENT) return 'danger';
 
@@ -46,7 +42,6 @@ export const niceBytes = (largest: number) => {
 
 const SHORT_RANGES = new Set(['1h', '12h', '24h']);
 
-/** Times along a chart: the time of day over a day or less, the date over longer. */
 export const timeLabel = (range: string) => {
   const format = SHORT_RANGES.has(range)
     ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
@@ -55,7 +50,6 @@ export const timeLabel = (range: string) => {
   return (at: number) => format.format(at);
 };
 
-/** How the system stands, in words: its uptime, or that it's down, paused or waiting. */
 export const statusText = (system: ServerSystem) => {
   if (system.status === 'down') return 'Down';
 

@@ -90,7 +90,6 @@ test('a snoozed ticket stays quiet until its snooze ends', () => {
 
   expect(taskNotices(dashboard({ ...blocked, snoozedUntil: later }))).toEqual([]);
   expect(taskNotices(dashboard({ ...blocked, snoozedUntil: earlier }))).toHaveLength(1);
-  // Quiet, but still the same notice, so clearing it while snoozed holds after.
   expect(ticketNoticeId({ ...blocked, snoozedUntil: later })).toBe(ticketNoticeId(blocked));
   expect(ticketNoticeId(blocked)).toStartWith('PROJ-1:blocked:');
 });

@@ -1,6 +1,5 @@
 import Foundation
 
-/// One file in a unified diff: where it was and is, how it changed, and its hunks.
 public struct PatchFile: Sendable, Hashable, ChangedFile {
   public struct Line: Sendable, Hashable {
     public enum Kind: Sendable { case context, added, removed, note }
@@ -26,7 +25,6 @@ public struct PatchFile: Sendable, Hashable, ChangedFile {
   public var removed: Int { hunks.reduce(0) { $0 + $1.lines.filter { $0.kind == .removed }.count } }
   public var counts: (added: Int, removed: Int)? { (added, removed) }
 
-  /// The files of a `git diff` patch, in its order.
   public static func parse(_ patch: String) -> [PatchFile] {
     var files: [PatchFile] = []
     var old = 0

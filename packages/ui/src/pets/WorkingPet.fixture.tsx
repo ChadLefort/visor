@@ -17,7 +17,6 @@ const ROWS = [
   { key: 'chat-5', provider: 'google', summary: 'Gemini keeps the spinner' },
 ];
 
-/** A Working row for each provider, the first five with a pet and Gemini with the spinner. */
 export const WorkingRows = () => (
   <main style={{ padding: 24, width: 320 }}>
     {ROWS.map((row) => (

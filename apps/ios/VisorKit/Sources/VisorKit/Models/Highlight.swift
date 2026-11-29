@@ -1,15 +1,10 @@
 import Foundation
 
-/// Code colored by Visor's Shiki themes, from `/api/code/highlight`: each line as runs of a length
-/// and a color from `colors`, laid over the text the client already has, so a code view, a diff or
-/// the editor draws it without a highlighter of its own.
 public struct CodeHighlight: Decodable, Sendable, Hashable {
-  /// A run of a line's text in one color.
   public struct Token: Sendable, Hashable {
     public let text: String
     /// `#rrggbb`, or `#rrggbbaa` from some themes.
     public let color: String
-    /// Shiki's bits: 1 italic, 2 bold, 4 underline.
     public let style: Int
 
     public var italic: Bool { style & 1 != 0 }
@@ -17,8 +12,6 @@ public struct CodeHighlight: Decodable, Sendable, Hashable {
     public var underline: Bool { style & 4 != 0 }
   }
 
-  /// What to color: the text and the file it's from, whose name picks the language, or a language by
-  /// Shiki's name. The theme is the owner's unless one is named.
   public struct Request: Encodable, Sendable, Hashable {
     public let text: String
     public let path: String?
@@ -31,7 +24,6 @@ public struct CodeHighlight: Decodable, Sendable, Hashable {
     }
   }
 
-  /// The most characters the server colors at once; longer text stays plain.
   public static var maxLength: Int { Contract.shared.limits.highlight }
 
   public let language: String
@@ -44,8 +36,6 @@ public struct CodeHighlight: Decodable, Sendable, Hashable {
 
   public var foreground: String { colors.first ?? "" }
 
-  /// Line `index`'s text as its runs; whatever the runs don't reach stays in the foreground. Nil for
-  /// a line the answer doesn't have, as when the text changed since.
   public func tokens(line index: Int, text: String) -> [Token]? {
     guard lines.indices.contains(index) else { return nil }
 

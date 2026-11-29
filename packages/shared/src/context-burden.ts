@@ -2,7 +2,6 @@ import * as z from 'zod/mini';
 
 import type { PaletteKey } from './appearance/themes';
 
-/** One thing in a conversation's context, in estimated tokens. */
 export const BurdenItemSchema = z.object({ label: z.string(), tokens: z.number() });
 
 export type BurdenItem = z.infer<typeof BurdenItemSchema>;
@@ -16,7 +15,6 @@ export const BurdenPartSchema = z.object({
 
 export type BurdenPart = z.infer<typeof BurdenPartSchema>;
 
-/** What a conversation's context holds, by part, adding up to `tokens`. */
 export const ContextBurdenSchema = z.object({
   tokens: z.number(),
   parts: z.array(BurdenPartSchema),

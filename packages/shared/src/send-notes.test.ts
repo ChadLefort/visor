@@ -45,7 +45,6 @@ test('the note of what Visor did goes after the message, and comes back off for 
     switched: { provider: 'anthropic', modelId: 'claude-opus-5-5', thinkingLevel: 'high' },
   });
   expect(withSendNote('Run it', {})).toBe('Run it');
-  // Someone typing the heading themselves keeps their text.
   expect(messageSendNote('Pi did this as the message was sent:\nnot a note').ids).toEqual([]);
 });
 
@@ -197,7 +196,6 @@ test('a workflow the message named reads as a line of the note, and the page kee
   });
 });
 
-// What the note tells the agent to call delegate with.
 const delegateCall = (sent: string): unknown => {
   const [, call] = /Call delegate with (\{.*?\}), choosing the role/.exec(sent) ?? [];
 
@@ -229,7 +227,6 @@ test('a model leading a subagent reaches delegate on the server, which knows onl
     assignment: 'inspect this',
     model: 'anthropic/claude-opus-5-5:high',
   });
-  // As the `@` menu writes it: the subagent, then its model.
   expect(
     agentMentionNote('@Reviewer @anthropic/claude-opus-5-5:high inspect this', definitions, {
       models,
@@ -250,7 +247,6 @@ test('a subagent named beside a model mid-message tells the agent to delegate to
 
   const opus = { provider: 'anthropic', modelId: 'claude-opus-5-5', name: 'Opus' };
 
-  // The page sends each model it found; the same model at two levels still pairs at each.
   const models = [
     { ...opus, thinkingLevel: 'high' as const },
     { ...opus, thinkingLevel: 'low' as const },
@@ -298,7 +294,6 @@ test("a model paired with another subagent isn't the leading subagent's", () => 
     background: true,
   });
 
-  // The same model, once loose and once paired, still reaches the leading subagent.
   const both =
     '@Reviewer check auth with @anthropic/claude-sonnet-5, then ask @Explorer @anthropic/claude-sonnet-5';
 
@@ -312,7 +307,6 @@ test("a model paired with another subagent isn't the leading subagent's", () => 
     },
   );
 
-  // A model beside no subagent is still the leading subagent's.
   const alone = '@Reviewer check auth with @anthropic/claude-sonnet-5';
 
   expect(

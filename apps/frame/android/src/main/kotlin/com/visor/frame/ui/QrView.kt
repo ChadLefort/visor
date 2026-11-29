@@ -7,13 +7,7 @@ import android.view.View
 import com.visor.frame.logic.Qr
 import com.visor.frame.logic.QrCode
 
-/**
- * A QR code, dark on white whatever the theme (a code inverted or tinted for a dark theme reads
- * badly), with its quiet zone of four modules. Every module is the same whole number of pixels,
- * as many as fit [SIDE] at the owner's scale, and no more than the screen's height leaves beside the
- * card's other rows, so it stays crisp: rectangles, a run of dark modules each, with no filtering.
- * It draws only when it changes.
- */
+/** Dark-on-white regardless of theme (inverted or tinted QR codes scan poorly), sized to whole-pixel modules so edges stay crisp. */
 class QrView(private val ui: Ui) : View(ui.context) {
   private val dark = Paint().apply {
     color = Color.BLACK
@@ -28,7 +22,6 @@ class QrView(private val ui: Ui) : View(ui.context) {
       invalidate()
     }
 
-  /** Each module's side in pixels, or 0 with no code. */
   val module: Int
     get() {
       val code = code ?: return 0

@@ -17,8 +17,7 @@ if (
   const child = Bun.spawn(
     checkPrepared
       ? [process.execPath, '--check', '--tsconfig-override', 'desktop/tsconfig.json']
-      : // Packages install at the top of the workspace, two folders above the app.
-        [join(project, '../../node_modules/.bin/electrobun'), 'prepare'],
+      : [join(project, '../../node_modules/.bin/electrobun'), 'prepare'],
     {
       cwd: project,
       env: { ...process.env, HUTCH_HOME: hutchHome },

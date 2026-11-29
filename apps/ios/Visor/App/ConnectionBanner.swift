@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Why a screen's stream can't reach Visor, when it tries again, and how old what's shown is, with
-/// Try now. It shows only while the stream is failing, so it clears itself once it connects.
 struct ConnectionBanner: View {
   @Environment(AppModel.self) private var app
   let trouble: StreamTrouble?
@@ -46,7 +44,6 @@ struct ConnectionBanner: View {
     }
   }
 
-  /// "Trying again in 8 s", and how long since Visor was last heard from once that's a minute or more.
   static func detail(_ trouble: StreamTrouble, at now: Date) -> String {
     let wait = trouble.retry.map { Int($0.timeIntervalSince(now).rounded(.up)) } ?? 0
     let trying = wait > 0 ? "Trying again in \(wait) s" : "Trying again now"

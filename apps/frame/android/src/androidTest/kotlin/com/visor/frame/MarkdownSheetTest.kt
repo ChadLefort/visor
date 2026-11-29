@@ -23,13 +23,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
-/**
- * Every shared markdown case drawn as a reply at the owner's three scales, as a chat lays it out,
- * and checked: nothing outside the reply but what scrolls sideways in its box, no text cut off,
- * nothing to tap but links. One contact sheet per scale goes to /sdcard/Download/visor-contact-sheets,
- * as `markdown-<scale>.png`. Then the link card at each scale, and the heaviest reply Visor can send,
- * timed from its words to laid out.
- */
 class MarkdownSheetTest {
   private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -48,12 +41,6 @@ class MarkdownSheetTest {
     if (problems.isNotEmpty()) fail("${problems.size} problems:\n" + problems.take(60).joinToString("\n"))
   }
 
-  /**
-   * The link card at each scale, for a short address, a reply's link, a long one and one too long
-   * for any code: in the middle of the 1280 by 800 screen and all on it, its code in whole pixels
-   * per module with its quiet zone, as large as the scale asks, and the same modules as the
-   * encoder makes. One sheet per scale goes beside the others, as `link-card-<scale>.png`.
-   */
   @Test
   fun theLinkCardFitsTheScreenAtEveryScale() {
     val out = File(context.getExternalFilesDir(null), "link-sheets").apply {
@@ -123,10 +110,7 @@ class MarkdownSheetTest {
     bitmap.recycle()
   }
 
-  /**
-   * Visor clips each reply to 2,000 characters: the most views one can make is a reply of tables,
-   * whose cells are views. Parsing, building and laying it out stays well under a second.
-   */
+  /** Visor clips each reply to 2,000 characters; tables create the most views per character. */
   @Test
   fun theHeaviestReplyLaysOutQuickly() {
     val reply = "| a | b |\n|---|---|\n".repeat(100).take(2000)
@@ -147,7 +131,6 @@ class MarkdownSheetTest {
     view.layout(0, 0, view.measuredWidth, view.measuredHeight)
   }
 
-  /** Every case at one scale, checked, onto a sheet at half size, each case at most [TALLEST] high. */
   private fun sheet(scale: Float, out: File): List<String> {
     val ui = Ui(context).scaled(scale)
     val problems = mutableListOf<String>()
@@ -183,7 +166,6 @@ class MarkdownSheetTest {
     return problems
   }
 
-  /** What's wrong with a laid-out reply: anything past its edge outside a sideways scroll, text cut off, a tap target. */
   private fun check(reply: View): List<String> {
     val problems = mutableListOf<String>()
     fun walk(view: View, left: Int, scrolls: Boolean) {

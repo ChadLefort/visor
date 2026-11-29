@@ -8,14 +8,12 @@ import { PRACTICE_VISOR, type Profile, type Stopped } from './files';
 
 const HOST: Platform = process.platform === 'darwin' ? 'darwin' : 'linux';
 
-/** A folder under the system's temporary folder, removed by `using`'s end. */
 export const temporaryFolder = async () => {
   const path = await realpath(await mkdtemp(join(tmpdir(), 'visor-profile-')));
 
   return { path, [Symbol.asyncDispose]: () => rm(path, { recursive: true, force: true }) };
 };
 
-/** A practice profile on `home` whose clock moves a second every time it's read. */
 export const pretendProfile = (home: string, overrides: Partial<Profile> = {}) => {
   let seconds = 0;
   const lines: string[] = [];
@@ -34,7 +32,6 @@ export const pretendProfile = (home: string, overrides: Partial<Profile> = {}) =
   return { profile, lines };
 };
 
-/** A Visor that only records being stopped and started. */
 export const recordingVisor = (build?: string) => {
   const calls: string[] = [];
   const stopped: Stopped = { app: true, service: false, backend: true };

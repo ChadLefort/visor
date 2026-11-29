@@ -35,7 +35,6 @@ const devcontainerCli = () => {
   }
 };
 
-/** A container command that failed, with its output once credentials are taken out. */
 export class ContainerFailure extends ManagedError {
   constructor(
     message: string,
@@ -54,7 +53,6 @@ const CREDENTIALS =
 
 const SECRET_NAME = /token|secret|password|passwd|api_?key|auth/i;
 
-/** `text` without the given secrets, this process's secret environment or anything credential-shaped. */
 export const redact = (text: string, secrets: readonly string[] = []) =>
   [
     ...secrets,
@@ -187,10 +185,7 @@ const REGISTRY_LOGIN = /^\/\/[^\s=]+:(?:_authToken|_auth|_password|username)=/;
 
 const GITHUB_PACKAGES = 'npm.pkg.github.com';
 
-const optional = (path: string) =>
-  readFile(path, 'utf8').catch(
-    () => /* An optional config names no registries and holds no logins when unreadable. */ '',
-  );
+const optional = (path: string) => readFile(path, 'utf8').catch(() => '');
 
 // A repository's own file, never a link: a committed link to the owner's ~/.npmrc would name every
 // registry the owner has a login for.
@@ -202,7 +197,6 @@ const ownFile = async (path: string) =>
     ? optional(path)
     : '';
 
-// The registries the repository's own npm and Yarn configuration names, by host.
 const repositoryRegistries = async (workspace: string) => {
   const config = `${await ownFile(join(workspace, '.npmrc'))}\n${await ownFile(join(workspace, '.yarnrc.yml'))}`;
 

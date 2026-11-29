@@ -88,11 +88,8 @@ const patchFetch = () => {
 
 type Session = { events: EventBus; context: ExtensionContext };
 
-/** What pi-usage can tell visor, through one Pi session that only reads usage. */
 export type UsageHost = {
-  /** One provider's account, freshly read, or null when it has none pi-usage can read. */
   query: (family: PiUsageFamily, signal: AbortSignal) => Promise<ProviderResult | null>;
-  /** The providers with a credential in Pi, which may have usage to read. */
   signedIn: () => PiUsageFamily[];
   /**
    * Pi's Anthropic sign-in, refreshed by Pi when it's about to expire, or what's wrong with it.
@@ -191,12 +188,10 @@ const prepare = async () => {
   return folder;
 };
 
-/** How Pi's sign-ins stand when a provider's usage can't be read with them. */
 const createSignIns = (
   modelRegistry: ExtensionContext['modelRegistry'],
   stored: (id: string) => { type?: string } | undefined,
 ) => ({
-  /** Whether a provider's sign-in has to be renewed, or only couldn't be read just now. */
   problem: async (family: string): Promise<AuthProblem | undefined> => {
     try {
       await reading.run(true, () => modelRegistry.getProviderAuth(family));
@@ -280,7 +275,6 @@ export const closeUsageHost = async () => {
   await started?.then((current) => current.close()).catch(() => undefined);
 };
 
-/** The process's one usage session, started on first use. */
 export const usageHost = () => {
   host ??= createHost().catch((error: unknown) => {
     host = undefined;

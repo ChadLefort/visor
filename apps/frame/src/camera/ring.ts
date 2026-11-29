@@ -2,10 +2,8 @@ import type { FrameLayout } from '@visor/shared/frame';
 import { type FrameCameras, type FrameRing, FrameRingSchema } from '@visor/shared/frame-camera';
 import type { FrameIconName } from '@visor/shared/frame-icons';
 
-/** A ring as the frame heard it: Visor's, plus when this frame got it. */
 export type HeardRing = FrameRing & { heard: number };
 
-/** How long the doorbell's view fills the frame unless someone taps it away. */
 export const RING_MS = 60_000;
 
 export const parseRing = (data: string): FrameRing | undefined => {
@@ -18,10 +16,6 @@ export const parseRing = (data: string): FrameRing | undefined => {
   }
 };
 
-/**
- * A camera's name and icon on the frame: its card's own, else Home Assistant's name and the video
- * icon.
- */
 export const cameraLabel = (
   camera: string,
   layout: FrameLayout,
@@ -37,7 +31,6 @@ export const cameraLabel = (
   };
 };
 
-/** The last ring or motion a camera saw, newest first, for a small card's line. */
 export const lastEvent = (info: FrameCameras[number] | undefined) => {
   const ring = info?.ring ? Date.parse(info.ring) : Number.NaN;
   const motion = info?.motion ? Date.parse(info.motion) : Number.NaN;

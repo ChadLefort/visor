@@ -6,7 +6,6 @@ type Offer = { respond: (result: unknown) => boolean; signal: AbortSignal; provi
 
 const scope = { session: {}, sessionId: 'session', providerId: 'openai-codex', refresh: true };
 
-// A bus whose one listener answers each request the way `answer` says, if there is one.
 const bus = (answer?: (offer: Offer) => void) => ({
   emit: (_channel: UsageChannel, data: unknown) => answer?.(data as Offer),
 });

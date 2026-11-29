@@ -19,7 +19,6 @@ import com.visor.frame.logic.SensorText
 import com.visor.frame.theme.Tokens
 import kotlin.math.roundToInt
 
-/** A 56 px round button: steps and media controls. The primary one is filled with the accent. */
 fun Ui.round(icon: String, label: String, primary: Boolean = false, size: Float = 56f, iconSize: Float = 22f): LinearLayout =
   row().apply {
     gravity = Gravity.CENTER
@@ -30,11 +29,6 @@ fun Ui.round(icon: String, label: String, primary: Boolean = false, size: Float 
     layoutParams = linear(touch(size), touch(size))
   }
 
-/**
- * A thermostat's target as the owner steps it: each tap moves the shown target on from the last,
- * one call goes once the taps pause, and the target goes back to Home Assistant's if it fails or
- * Home Assistant reports another. Three quick taps up from 70 send 73, once.
- */
 class ClimateTarget(private val actions: Actions, private val redraw: () -> Unit) {
   private val main = Handler(Looper.getMainLooper())
   private var send: Runnable? = null
@@ -59,19 +53,12 @@ class ClimateTarget(private val actions: Actions, private val redraw: () -> Unit
   }
 
   companion object {
-    /** How long the steps wait for another tap before the target goes to Home Assistant. */
     const val PAUSE_MS = 600L
 
     fun key(entity: Entity) = "${entity.id}#target"
   }
 }
 
-/**
- * A tile's icon, name and state, and a light's brightness line under them. Tall enough, the icon
- * sits on top and the words at the bottom; shorter, the icon sits beside the words. The icon grows
- * with the tile, 44 to 64 px. `end` keeps room at the top right for a button laid over the tile
- * (a light's settings, a speaker's play), `endHeight` tall.
- */
 class TileFace(private val ui: Ui, private val box: View, private val icon: IconView, private val name: TextView, private val state: TextView, private val track: View? = null) : ViewGroup(ui.context) {
   var end = 0
   var endHeight = 0
@@ -99,14 +86,12 @@ class TileFace(private val ui: Ui, private val box: View, private val icon: Icon
     this.box.measure(exactly(box), exactly(box))
     icon.size = box * 0.55f
     val textWidth = if (stacked) inner else inner - box - gap - end
-    // The state says what it can on one line or steps aside; only the name may be cut short.
     state.visibility = if (state.text.isNotEmpty() && state.widthOf(state.text) <= textWidth) VISIBLE else GONE
     for (text in listOf(name, state)) text.measure(exactly(maxOf(0, textWidth)), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
     shownTrack()?.measure(exactly(maxOf(0, textWidth)), exactly(ui.px(4)))
     setMeasuredDimension(width, height)
   }
 
-  /** The words' height: the name, the state if it has any, and the line. */
   private fun words(): Int {
     var total = name.lineHeight()
     if (state.visibility != GONE) total += state.lineHeight()
@@ -141,10 +126,6 @@ class TileFace(private val ui: Ui, private val box: View, private val icon: Icon
   private fun exactly(size: Int) = MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY)
 }
 
-/**
- * A light, switch or fan: a tap flips it at once and puts it back if Home Assistant refuses.
- * `inBar` is a tall bar card's: it sits on that card's panel, and the bar is its only brightness.
- */
 class ToggleTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit, private val inBar: Boolean = false) : Tile(ui, actions) {
   override val view = FrameLayout(ui.context)
   private val icon = tileIcon("bulb")
@@ -173,7 +154,6 @@ class ToggleTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
     ui.bind(view) { entity?.let { bind(it, System.currentTimeMillis()) } }
   }
 
-  /** The tile's height with its icon beside its words: what a light's bar card keeps for it. */
   fun compactHeight(): Int = face.paddingTop + face.paddingBottom + maxOf(ui.px(44), name.lineHeight() + state.lineHeight() + ui.px(12))
 
   private fun toggle(entity: Entity) {
@@ -210,7 +190,6 @@ class ToggleTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
     track.invalidate()
     more.shown(light)
     more.contentDescription = "${entity.name} settings"
-    // The words keep clear of the settings button laid over the tile's top right.
     face.end = if (light) ui.touch(48f) else 0
     face.endHeight = if (light) ui.touch(48f) else 0
     view.isEnabled = !Entities.unavailable(entity)
@@ -220,11 +199,6 @@ class ToggleTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
   }
 }
 
-/**
- * A light's brightness as a slider across its small card: a 22 px track filled to the level in the
- * light's color, in a 48 px touch area. A tap jumps to where it lands and a drag follows the finger;
- * [onMove] hears each level and [onRelease] the end. While a finger holds it the tabs don't swipe.
- */
 @android.annotation.SuppressLint("ClickableViewAccessibility")
 class LightSlider(private val ui: Ui, private val onMove: (Int) -> Unit, private val onRelease: () -> Unit) : View(ui.context) {
   private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
@@ -238,7 +212,6 @@ class LightSlider(private val ui: Ui, private val onMove: (Int) -> Unit, private
     onMove(next)
   }, onRelease)
 
-  /** The light's five quick steps, marked on the track. */
   var steps: List<Int>
     get() = touch.steps
     set(value) {
@@ -263,12 +236,10 @@ class LightSlider(private val ui: Ui, private val onMove: (Int) -> Unit, private
 
   override fun onTouchEvent(event: android.view.MotionEvent): Boolean = touch.touch(event, event.x, width.toFloat())
 
-  /** Where the track is drawn from the view's top, for the tests that line it up. */
   val trackTop: Float get() = ui.dp(ControlRow.INSET).toFloat().coerceAtMost(height - ui.pxf(22f).coerceAtMost(height.toFloat()))
 
   override fun onDraw(canvas: android.graphics.Canvas) {
     val t = ui.tokens
-    // Drawn [ControlRow.INSET] into its touch row, where every small card's control starts.
     val thick = ui.pxf(22f).coerceAtMost(height.toFloat())
     val top = ui.dp(ControlRow.INSET).toFloat().coerceAtMost(height - thick)
     val radius = thick / 2
@@ -286,14 +257,6 @@ class LightSlider(private val ui: Ui, private val onMove: (Int) -> Unit, private
   }
 }
 
-/**
- * The header every card shares (the small cards, the camera's, the thermostat's): the icon box,
- * the name with the status under it, and a chevron where there's a screen. It's the same on every
- * card at a scale, whatever the card's size: [TOP] from the card's top and [LEFT] from its left, a
- * 48 px box with a 24 px glyph, and 12 px after the box the name, its line starting level with the
- * box's top, and the status under it, both inside the box's height. A card without a status
- * shows the name alone, centred on the box. The chevron sits on the name's line at the right.
- */
 class CardHeader(private val ui: Ui) {
   val icon = IconView(ui.context, "gauge", ui.pxf(GLYPH)).apply { color = ui.tokens["dim"] }
   val box: LinearLayout = ui.row().apply {
@@ -303,17 +266,14 @@ class CardHeader(private val ui: Ui) {
   }
   val name = ui.text(18f, "text", 500).name()
   val state = ui.text(15f, "muted")
-  /** The name and the status, a column from the box's top. */
   val label: LinearLayout = ui.column()
   val more: LinearLayout = ui.row().apply {
-    // Its glyph on the name's line, at the card's right padding; its 48 px target down from the box's top.
     gravity = Gravity.END or Gravity.TOP
     isClickable = true
     addView(ui.icon("forward", 20f, "dim"))
   }
   val view: LinearLayout = ui.row(12f, center = false)
 
-  /** The box's side: 48 px at the owner's scale, never under 48. */
   val side get() = ui.touch(BOX)
 
   init {
@@ -326,7 +286,6 @@ class CardHeader(private val ui: Ui) {
     status(null)
   }
 
-  /** The status under the name, or none, when the name sits centred on the box, the chevron with it. */
   fun status(text: CharSequence?) {
     state.say(text)
     val shown = !text.isNullOrEmpty()
@@ -336,18 +295,15 @@ class CardHeader(private val ui: Ui) {
     more.gravity = Gravity.END or if (shown) Gravity.TOP else Gravity.CENTER_VERTICAL
   }
 
-  /** Shows the chevron only with a screen and when the name keeps its room beside it. */
   fun chevron(shown: Boolean, inner: Int) {
     more.shown(shown && inner - side - ui.touch(48f) - ui.px(12) * 2 >= ui.px(96))
   }
 
-  /** Keeps the words clear of the card's right `width` px, where something else is drawn. */
   fun reserveRight(width: Int) {
     if (view.paddingRight != width) view.setPadding(view.paddingLeft, view.paddingTop, width, view.paddingBottom)
   }
 
   companion object {
-    /** The header's place on every card, and its box and glyph, in dp at the owner's scale. */
     const val TOP = 14f
     const val LEFT = 18f
     const val BOX = 48f
@@ -355,30 +311,15 @@ class CardHeader(private val ui: Ui) {
   }
 }
 
-/**
- * A control's look in a small card's control row: what's drawn starts [INSET] px into its touch
- * row, the header box's height, so every card's control starts [GAP] px (at the owner's scale)
- * under the header: a cover's squares, the light's track, a lock's button.
- */
+/** Shared control-row inset and gap so drawn controls inside 48 dp touch rows align across adjacent cards. */
 object ControlRow {
-  /** The drawn control's place under the header, at the owner's scale. */
   const val GAP = 12f
-
-  /** How far into its touch row a control is drawn, and how much smaller than the header's box a square is. */
   const val INSET = 4f
 }
 
 /** Pixels for `dp` at the frame's density, whatever the owner's scale. */
 fun Ui.dp(dp: Float): Int = (dp * context.resources.displayMetrics.density + 0.5f).toInt()
 
-/**
- * A rounded square 8 px smaller than the header's box (40 px at the standard scale) with the same
- * glyph and corners, drawn at the top left of its touch target, which is the box's size.
- */
-/**
- * A row of [squareButton]s, their drawn squares 10 px apart as the web frame's are: left at their
- * own size, or with `fill` stretched to share the row, as a cover's and a vacuum's are.
- */
 fun Ui.squareRow(fill: Boolean = false): LinearLayout = row().apply {
   gravity = Gravity.START or Gravity.CENTER_VERTICAL
   val gap = if (fill) px(10f) else (px(10f) - dp(ControlRow.INSET * 2)).coerceAtLeast(0)
@@ -393,7 +334,6 @@ fun Ui.squareButton(icon: String, label: String, fill: Boolean = false): FrameLa
     gravity = Gravity.CENTER
     addView(IconView(context, icon, pxf(CardHeader.GLYPH)).also { view -> bind(view) { view.color = it["text"] } })
   }
-  // The touch target's press shows on the square, as a button's does.
   bind(face) { t ->
     face.background = android.graphics.drawable.StateListDrawable().apply {
       addState(intArrayOf(android.R.attr.state_pressed), shape(t["surface-active"], 12f))
@@ -401,14 +341,11 @@ fun Ui.squareButton(icon: String, label: String, fill: Boolean = false): FrameLa
     }
   }
   face.isDuplicateParentStateEnabled = true
-  // At the target's left, so a row of them lines up with the header's box; the touch reaches past its
-  // right. With `fill`, as wide as its share of the row.
   val side = touch(CardHeader.BOX) - dp(ControlRow.INSET * 2)
   addView(face, frame(if (fill) ViewGroup.LayoutParams.MATCH_PARENT else side, side, Gravity.START or Gravity.TOP).apply { topMargin = dp(ControlRow.INSET) })
   layoutParams = if (fill) LinearLayout.LayoutParams(0, touch(48f), 1f) else LinearLayout.LayoutParams(touch(48f), touch(48f))
 }
 
-/** A button across the control row, drawn 8 px shorter than its touch row, from [ControlRow.INSET] px into it. */
 fun Ui.rowButton(label: String, primary: Boolean = false): TextView = button(label, primary).apply {
   val inset = dp(ControlRow.INSET)
   bind(this) { t ->
@@ -425,12 +362,6 @@ fun Ui.rowButton(label: String, primary: Boolean = false): TextView = button(lab
   }
 }
 
-/**
- * A small entity card: [CardHeader] at its fixed place and, [ControlRow.GAP] px under it, the
- * card's main control (the light's slider, a cover's squares), which steps aside when the card is
- * too short for it, as [extra] (a light's step buttons) does first. Every small card lays out alike,
- * so cards side by side line up, header and control.
- */
 abstract class HeaderTile(ui: Ui, actions: Actions) : Tile(ui, actions) {
   override val view = ui.column()
   private val header = CardHeader(ui)
@@ -439,23 +370,18 @@ abstract class HeaderTile(ui: Ui, actions: Actions) : Tile(ui, actions) {
   protected val name = header.name
   protected val state = header.state
 
-  /** The status under the name, or none. */
   protected fun status(text: CharSequence?) = header.status(text)
   protected val label = header.label
   protected val more = header.more
-  /** The room under the control, which a card may give to something else. */
   protected val gap = View(ui.context)
   private var control: View? = null
   private var extra: View? = null
 
-  /** Whether the entity has a screen the name and the chevron open. */
   protected open val hasScreen = false
 
-  /** The width [extra] needs, and whether this card wants it at all. */
   protected open val extraLeast = 0
   protected open val extraWanted = false
 
-  /** The header box's side, which every card's is. */
   protected val side get() = header.side
 
   init {
@@ -464,14 +390,11 @@ abstract class HeaderTile(ui: Ui, actions: Actions) : Tile(ui, actions) {
     ui.bind(view) { current?.let { bind(it, System.currentTimeMillis()) } }
   }
 
-  /** The entity last bound, for a theme change. */
   protected abstract val current: Entity?
 
-  /** Puts the card's main control under the header, and its extra row (if any) under that. */
   protected fun place(control: View, extra: View? = null) {
     this.control = control
     control.setTag(com.visor.frame.R.id.card_control, true)
-    // The touch row starts [ControlRow.INSET] above where its control is drawn.
     view.addView(control, LinearLayout.LayoutParams(ui.match(), ui.touch(48f)).apply { topMargin = ui.px(ControlRow.GAP) - ui.dp(ControlRow.INSET) })
     extra?.let {
       this.extra = it
@@ -480,10 +403,6 @@ abstract class HeaderTile(ui: Ui, actions: Actions) : Tile(ui, actions) {
     view.addView(gap, ui.linear(1, 0, 1f))
   }
 
-  /**
-   * The header stays as it is at every size. The control shows when its row fits under it with
-   * at least [ControlRow.GAP] px under what's drawn; the extra row when it fits under that.
-   */
   override fun fit(width: Int, height: Int) {
     val inner = width - view.paddingLeft - view.paddingRight
     val touch = ui.touch(48f)
@@ -494,20 +413,16 @@ abstract class HeaderTile(ui: Ui, actions: Actions) : Tile(ui, actions) {
     header.chevron(hasScreen, inner)
   }
 
-  /** Keeps the header's words clear of the card's right `width` px, where something else is drawn. */
   fun reserveRight(width: Int) = header.reserveRight(width)
 
-  /** The name and the chevron open the entity's sheet over the tab, when it has one. */
   protected fun opensSheet(onScreen: (Screen) -> Unit, entity: () -> Entity?) {
     val open = View.OnClickListener { entity()?.takeIf(Entities::hasSheet)?.let { onScreen(Screen(detail = Detail(DetailKind.SHEET, it.id))) } }
     label.setOnClickListener(open)
     more.setOnClickListener(open)
   }
 
-  /** Shows the chevron when the card has a screen and room for it at `width`. */
   protected fun chevron(width: Int) = header.chevron(hasScreen, width - view.paddingLeft - view.paddingRight)
 
-  /** The card's ground and its icon in the kind's colors: `on` lights it. */
   protected fun paint(on: Boolean, alert: Boolean = false, tint: Int? = null) {
     val t = ui.tokens
     val (fill, border) = frame(on, alert)
@@ -521,12 +436,6 @@ abstract class HeaderTile(ui: Ui, actions: Actions) : Tile(ui, actions) {
   }
 }
 
-/**
- * A dimmable light below 4 cells high: its icon (a tap turns it on or off), its name with the
- * brightness beside it and a chevron (either opens its screen), and a slider across the card with
- * the light's five steps marked on it; from 3 cells high, where they fit, the steps as buttons too.
- * Brightness goes at most every 250 ms while dragging and once on release, one call at a time.
- */
 class LightSliderTile(ui: Ui, actions: Actions, private val steps: List<Int>, private val buttons: Boolean, private val onScreen: (Screen) -> Unit) : HeaderTile(ui, actions) {
   private var entity: Entity? = null
   override val current get() = entity
@@ -596,11 +505,6 @@ class LightSliderTile(ui: Ui, actions: Actions, private val steps: List<Int>, pr
   }
 }
 
-/**
- * A switch, a fan or a light that doesn't dim: the header, with its state on the right, and a
- * toggle under it. A tap on the icon or the toggle flips it at once and puts it back if Home
- * Assistant refuses; a plain light's name and chevron open its screen.
- */
 class SwitchTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit) : HeaderTile(ui, actions) {
   private var entity: Entity? = null
   override val current get() = entity
@@ -616,7 +520,6 @@ class SwitchTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
     box.isClickable = true
     box.setOnClickListener { entity?.let(::flip) }
     toggle.setOnClickListener { entity?.let(::flip) }
-    // A light's chevron opens its screen; a switch's its sheet over the tab.
     val open = View.OnClickListener {
       entity?.let {
         when {
@@ -656,24 +559,14 @@ class SwitchTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
   }
 }
 
-/**
- * A cover, like a garage door, a desk or blinds, as Home Assistant's cover card: the header, with
- * its state on the right as information only (in the warning color when open), and under it up
- * (open), stop where the cover can (`canStop`) and down (close) as rounded squares like the
- * header's icon box, 10 px apart. A template cover's state may be only a guess, so the buttons are
- * always there and each press is one call, with nothing shown ahead of Home Assistant; Visor asks
- * first before opening the sensitive ones.
- */
+/** Keeps open/close always enabled without optimistic state because Home Assistant template covers may report guessed state and sensitive covers confirm first. */
 class CoverTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit) : HeaderTile(ui, actions) {
   private var entity: Entity? = null
   override val current get() = entity
-  // One way in: a garage door's sheet, with the one move its state calls for, else the screen of a
-  // cover that reports where it is or its tilt.
   override val hasScreen get() = entity?.let { Entities.hasSheet(it) || Devices.coverHasView(it) } == true
   private val open = ui.squareButton("arrowUp", "Open", fill = true)
   private val stop = ui.squareButton("stop", "Stop", fill = true)
   private val close = ui.squareButton("arrowDown", "Close", fill = true)
-  // 10 px between the drawn squares at the owner's scale: each touch target reaches 8 px past its square.
   private val controls = ui.squareRow(fill = true)
 
   init {
@@ -724,12 +617,10 @@ class CoverTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit
     label.isClickable = hasScreen
     more.contentDescription = "${entity.name} settings"
     placeStop()
-    // Whether it has a screen can change with what it reports.
     if (width > 0) chevron(width)
   }
 }
 
-/** A lock: the header, with its state and the chevron to its screen, and Lock or Unlock under it. Visor asks first. */
 class LockTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit) : HeaderTile(ui, actions) {
   private var entity: Entity? = null
   override val current get() = entity
@@ -763,11 +654,6 @@ class LockTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit)
   }
 }
 
-/**
- * A thermostat, one row wide: the icon, its name and status (which open its screen), and the
- * steps either side of the target. The target grows with the card's height; the icon steps aside
- * when the row is narrow, and the status says less before it's left out.
- */
 class ClimateTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit) : Tile(ui, actions) {
   override val view = FitRow(ui.context, ui, 16f)
   private val icon = tileIcon("thermometer")
@@ -802,7 +688,6 @@ class ClimateTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Un
 
   override fun fit(width: Int, height: Int) {
     this.width = width
-    // The target fills about half the row's height, 28 to 48 px text at the owner's scale.
     target.sizePx(((height - view.paddingTop - view.paddingBottom) * 0.42f).coerceIn(ui.textPx(28f), ui.textPx(48f)))
     entity?.let { bind(it, System.currentTimeMillis()) }
   }
@@ -818,7 +703,6 @@ class ClimateTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Un
     name.say(entity.name)
     val shown = climate.shown(entity, now)
     target.say(shown?.let(Formats::halfDegrees) ?: "")
-    // The status's room: the row less the steps, the target and the gaps (and the icon, if it fits).
     val steps = ui.touch(56f) * 2 + ui.px(16) * 3 + target.widthOf(target.text).toInt()
     val room = width - view.paddingLeft - view.paddingRight - steps
     val withIcon = room - ui.px(44) - ui.px(16)
@@ -834,10 +718,6 @@ class ClimateTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Un
   }
 }
 
-/**
- * A speaker: the header, with what's playing on the right, and play or pause under it, with back
- * and next beside it where they fit. The frame's services have no volume.
- */
 class MediaTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit) : HeaderTile(ui, actions) {
   private var entity: Entity? = null
   override val current get() = entity
@@ -845,11 +725,9 @@ class MediaTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit
   private val play = ui.squareButton("play", "Play")
   private val previous = ui.squareButton("previous", "Previous").optional()
   private val next = ui.squareButton("next", "Next").optional()
-  // At the row's end, as the light's percent sits on its header.
   private val controls = FitRow(ui.context, ui, 12f, nameMin = 0f).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
 
   init {
-    // Play first, so back and next step aside together from the end.
     controls.addView(previous)
     controls.addView(play)
     controls.addView(next)
@@ -880,7 +758,6 @@ class MediaTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit
   }
 }
 
-/** A scene: the header, and Run under it, which sets the scene; its chevron shows what it sets. */
 class SceneTile(ui: Ui, actions: Actions, onScreen: (Screen) -> Unit) : HeaderTile(ui, actions) {
   private var entity: Entity? = null
   override val current get() = entity
@@ -908,16 +785,11 @@ class SceneTile(ui: Ui, actions: Actions, onScreen: (Screen) -> Unit) : HeaderTi
   }
 }
 
-/**
- * A sensor without a number, a door or a person: the header, its state under the name (a person's
- * with since when); nothing to press. A door's and a person's chevron opens its sheet.
- */
 class SensorTile(ui: Ui, actions: Actions, onScreen: (Screen) -> Unit, private val formats: Formats) : HeaderTile(ui, actions) {
   private var entity: Entity? = null
   override val current get() = entity
   override val hasScreen get() = entity?.let(Entities::hasSheet) == true
 
-  // The words' room beside the box and the chevron, once the card has a size.
   private var room = 0
 
   init {
@@ -935,7 +807,6 @@ class SensorTile(ui: Ui, actions: Actions, onScreen: (Screen) -> Unit, private v
     icon.name = iconFor(Tile.ICONS[entity.kind] ?: "gauge")
     paint(false)
     name.say(entity.name)
-    // A person's since when, where it fits.
     val lasted = if (entity.kind == EntityKind.PERSON) Entities.lastedSince(entity, entity.state, now, formats) else null
     val text = lasted?.takeIf { room > 0 && state.widthOf(it) <= room } ?: Entities.stateText(entity)
     status(text)
@@ -945,11 +816,6 @@ class SensorTile(ui: Ui, actions: Actions, onScreen: (Screen) -> Unit, private v
   }
 }
 
-/**
- * An alarm: the header, and under it its first two ways to arm while disarmed (one when two don't
- * fit), else Disarm, which Visor asks about first. When the call wants a code, the button opens
- * the sheet and its keypad.
- */
 class AlarmTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit) : HeaderTile(ui, actions) {
   private var entity: Entity? = null
   override val current get() = entity
@@ -994,7 +860,6 @@ class AlarmTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit
     status(Entities.stateText(entity))
     state.setTextColor(ui.tokens[if (triggered) "warning" else "muted"])
     more.contentDescription = "${entity.name} settings"
-    // Two ways to arm when both labels fit on one line each, else the first.
     val two = entity.armModes.take(2).map { "Arm $it" }
     val fits = room == 0 || two.sumOf { first.widthOf(it).toDouble() } + ui.px(8) <= room
     val modes = entity.armModes.take(if (fits) 2 else 1)
@@ -1012,22 +877,18 @@ class AlarmTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit
   }
 }
 
-/** The tile for one pinned entity, by its kind. */
 abstract class Tile(protected val ui: Ui, protected val actions: Actions) {
   abstract val view: View
   abstract fun bind(entity: Entity, now: Long)
 
-  /** The card's size in pixels, before it's measured: see [CardView.fit]. */
   open fun fit(width: Int, height: Int) = Unit
 
-  /** The owner's icon for the card, over the kind's. */
   var iconName: String? = null
 
   protected fun iconFor(default: String) = iconName ?: default
 
   protected fun tileIcon(name: String) = IconView(ui.context, name, ui.pxf(24f)).apply { color = ui.tokens["dim"] }
 
-  /** A tile's 44 px icon square: dim on the panel, or tinted by the accent, the warning, or a bulb's color. */
   protected fun paintIcon(holder: View, icon: IconView, fg: Int, bg: Int) {
     icon.color = fg
     ui.ground(holder, bg) { ui.shape(bg, 12f) }

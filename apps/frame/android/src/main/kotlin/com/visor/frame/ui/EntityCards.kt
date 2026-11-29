@@ -17,17 +17,11 @@ import com.visor.frame.logic.LightSteps
 import com.visor.frame.logic.SensorText
 import com.visor.frame.theme.Tokens
 
-/**
- * One pinned Home Assistant entity on the grid. It picks what to show from the entity's kind and
- * the card's size (the brief's table), and makes that again only when either changes. With area
- * chips on, a card outside the chosen area keeps its place but isn't shown.
- */
 class EntityCard(private val deps: CardDeps, private val card: LayoutCard) : CardView {
   private val ui = deps.ui
   override val view: FrameLayout = ui.layer()
   private var inner: Tile? = null
   private var key: String? = null
-  // Made only for an entity Home Assistant stopped sending.
   private val missing by lazy(LazyThreadSafetyMode.NONE) {
     ui.text(16f, "muted", lines = 3).name().apply {
       pad(ui, 18f, 16f)
@@ -59,7 +53,6 @@ class EntityCard(private val deps: CardDeps, private val card: LayoutCard) : Car
         if (width > 0) it.fit(width, height)
       }
     }
-    // The owner's name for the card stands in for Home Assistant's everywhere the card says it.
     inner?.bind(card.title?.let { entity.copy(name = it, shortName = null) } ?: entity, now)
   }
 
@@ -112,7 +105,6 @@ class EntityCard(private val deps: CardDeps, private val card: LayoutCard) : Car
   }
 }
 
-/** A thermostat, small: its name, the target large with the mode's icon, and the status. Opens its screen. */
 class ClimateNumberCard(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit) : Tile(ui, actions) {
   override val view = ui.column(2f)
   private val name = ui.text(16f, "muted").name()
@@ -151,8 +143,6 @@ class ClimateNumberCard(ui: Ui, actions: Actions, private val onScreen: (Screen)
   override fun fit(width: Int, height: Int) {
     val inner = width - view.paddingLeft - view.paddingRight
     val room = height - view.paddingTop - view.paddingBottom - name.lineHeight() - ui.px(6)
-    // The target as big as the card allows, 28 to 72 px, beside its 24 px icon; the status goes
-    // first when the card is too short for both.
     state.shown(room - state.lineHeight() >= ui.textPx(28f) * LINE)
     val tall = (room - if (state.visibility == View.VISIBLE) state.lineHeight() else 0) / LINE
     val wide = (inner - ui.px(34)) / (target.widthOf("88.5°") / target.textSize / FILL)
@@ -161,15 +151,8 @@ class ClimateNumberCard(ui: Ui, actions: Actions, private val onScreen: (Screen)
   }
 }
 
-/**
- * A thermostat, large: the three-quarter dial from `CardSizes.dc.html`, its thumb dragged to set
- * the target (sent at most every 250 ms, and once more on release), the status, target and
- * reading in its middle, steps in the ring's open bottom (or beside it, or under it, as they fit),
- * the modes as icon buttons, and fan, preset and humidity while they leave the dial room.
- */
 class DialCard(ui: Ui, actions: Actions, private val deps: CardDeps) : Tile(ui, actions) {
   override val view = ui.column()
-  /** The shared header, as Office Lights': the mode's icon (or the owner's) in a tinted box, and the name. */
   private val cardHeader = CardHeader(ui)
   private val header = cardHeader.view
   private val dial = DialView(ui.context, ui)
@@ -186,7 +169,6 @@ class DialCard(ui: Ui, actions: Actions, private val deps: CardDeps) : Tile(ui, 
   private val footer = ui.row()
   private var width = 0
   private var height = 0
-  /** The modes' buttons' height, as the web's. */
   private val modeHeight = ui.touch(48f)
   private var entity: Entity? = null
   private val climate = ClimateTarget(actions) { entity?.let { bind(it, System.currentTimeMillis()) } }
@@ -203,7 +185,6 @@ class DialCard(ui: Ui, actions: Actions, private val deps: CardDeps) : Tile(ui, 
     middle.addView(status, ui.linear(ui.wrap(), ui.wrap()))
     middle.addView(number, ui.linear(ui.wrap(), ui.wrap()))
     middle.addView(now, ui.linear(ui.wrap(), ui.wrap()))
-    // As `cards.css`: the dial's area straight under the header, the modes 12 under it, the footer 12 under them.
     view.addView(area, LinearLayout.LayoutParams(ui.match(), 0, 1f))
     modes.pad(ui, 4f)
     view.addView(modes, LinearLayout.LayoutParams(ui.match(), ui.wrap()).apply { topMargin = ui.px(12) })
@@ -219,7 +200,6 @@ class DialCard(ui: Ui, actions: Actions, private val deps: CardDeps) : Tile(ui, 
     ui.bind(view) { entity?.let { bind(it, System.currentTimeMillis()) } }
   }
 
-  /** A target still on its way to Visor, and the newest one waiting for it to land. */
   private var sending = false
   private var queued: Double? = null
 
@@ -255,7 +235,6 @@ class DialCard(ui: Ui, actions: Actions, private val deps: CardDeps) : Tile(ui, 
     ui.ground(modes, t["panel-dark"]) { ui.shape(t["panel-dark"], 16f) }
     cardHeader.name.say(entity.name)
     cardHeader.more.contentDescription = "${entity.name} settings"
-    // The header's box and its glyph by the mode, as the web's: tinted as a sensor's box is.
     cardHeader.icon.name = iconFor(Entities.modeIcon(entity.state))
     val tone = Entities.modeTone(entity.state)
     if (tone != null) paintIcon(cardHeader.box, cardHeader.icon, t[tone], Tokens.withAlpha(t[tone], 0.14))
@@ -269,12 +248,10 @@ class DialCard(ui: Ui, actions: Actions, private val deps: CardDeps) : Tile(ui, 
   override fun fit(width: Int, height: Int) {
     this.width = width
     this.height = height
-    // The chevron opens the thermostat's screen, as on the web.
     cardHeader.chevron(true, width - view.paddingLeft - view.paddingRight)
     entity?.let(::bindFooter)
   }
 
-  /** The web's `dialPlan` for this card's size and whether it has a footer to show. */
   private fun plan(hasFooter: Boolean) = Dial.plan(width.toFloat(), height.toFloat(), ui.pxf(1f), hasFooter)
 
   private fun bindNumbers(entity: Entity, at: Long) {
@@ -282,7 +259,6 @@ class DialCard(ui: Ui, actions: Actions, private val deps: CardDeps) : Tile(ui, 
     val shown = actions.pending.number(ClimateTarget.key(entity), entity.target, at)
     val tone = t[Entities.modeColor(entity)]
     val statusInfo = Entities.climateStatus(entity)
-    // As the web's dial: what it's doing in a word, in the mode's color.
     status.say(Entities.climateAction(entity))
     status.setTextColor(t[when (entity.state) { "cool" -> "blue"; "heat" -> "orange"; else -> "muted" }])
     target.say(shown?.let { Formats.halfDegrees(it).removeSuffix("°") } ?: "Off")
@@ -312,7 +288,6 @@ class DialCard(ui: Ui, actions: Actions, private val deps: CardDeps) : Tile(ui, 
     }
   }
 
-  /** The chosen mode is filled with its color, the others plain; as `CardSizes.dc.html` marks it. */
   private fun paintModes(entity: Entity, t: Tokens) {
     for (i in 0 until modes.childCount) {
       val button = modes.getChildAt(i) as LinearLayout
@@ -331,7 +306,6 @@ class DialCard(ui: Ui, actions: Actions, private val deps: CardDeps) : Tile(ui, 
       entity.preset?.let(Entities::humanize),
       entity.humidity?.let { "${it.toInt()}% humidity" },
     )
-    // The dial's size and the footer as the web plans them; the footer's parts spread across it.
     val plan = plan(parts.isNotEmpty())
     footer.shown(plan.footer)
     parts.forEachIndexed { index, text ->
@@ -346,27 +320,17 @@ class DialCard(ui: Ui, actions: Actions, private val deps: CardDeps) : Tile(ui, 
   }
 }
 
-/**
- * A numeric sensor, as Home Assistant's sensor card: the shared header (its icon in the light's
- * rounded box, tinted in the sensor's color, its name level with the box's top) with its value as
- * the status under the name, the size of every card's status; today's
- * range under the box from 3 cells high; and from 5 cells wide its day's graph over the card's
- * right part, bleeding to the card's right and bottom edges inside its rounded corners, never
- * under the words.
- */
 class SensorCard(ui: Ui, actions: Actions, private val deps: CardDeps, private val graph: Boolean) : Tile(ui, actions) {
   private var entity: Entity? = null
   override val view = FrameLayout(ui.context).apply { clipToOutline = true }
   private val range = ui.text(13f, "dim")
   private val plot = GraphView(ui.context, ui)
   private var height = 0
-  /** The words' column's width, right of the icon box: the name, value and range keep to it. */
   private var wordsWidth = 0
   private val face = object : HeaderTile(ui, actions) {
     override val current get() = entity
 
     init {
-      // Today's range in the control's row, under the box.
       place(range)
     }
 
@@ -379,13 +343,11 @@ class SensorCard(ui: Ui, actions: Actions, private val deps: CardDeps, private v
       status(value)
     }
 
-    /** How wide the name and the value are on one line. */
     fun wordsWidth() = maxOf(name.widthOf(name.text), state.widthOf(state.text))
 
     val boxSide get() = side
   }
 
-  // Its arrow at the card's top right, over the graph rather than in the words' narrow column.
   private val more = ui.row().apply {
     gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
     isClickable = true
@@ -402,10 +364,6 @@ class SensorCard(ui: Ui, actions: Actions, private val deps: CardDeps, private v
 
   private var width = 0
 
-  /**
-   * The header as every small card's. The words take about 38% of a card with a graph, wider for
-   * the name or the value up to half of it; the graph the rest, from near the top to the bottom.
-   */
   override fun fit(width: Int, height: Int) {
     this.width = width
     this.height = height
@@ -415,12 +373,10 @@ class SensorCard(ui: Ui, actions: Actions, private val deps: CardDeps, private v
     val gap = ui.px(12)
     val needed = left + side + gap + maxOf(ui.px(72), face.wordsWidth().toInt() + ui.px(4))
     val textEnd = if (graph) needed.coerceIn((width * 0.38f).toInt(), width / 2) else width - face.view.paddingRight
-    // Without a graph, the arrow takes the right of the header when the words still fit beside it.
     val arrow = ui.touch(48f) + ui.px(10) - face.view.paddingRight
     val arrowShown = graph || needed + arrow <= width - face.view.paddingRight
     more.shown(arrowShown)
     wordsWidth = maxOf(0, textEnd - left - if (graph || !arrowShown) 0 else arrow)
-    // The words keep to their column, clear of the graph and the arrow.
     face.reserveRight(if (graph) width - textEnd - face.view.paddingRight else if (arrowShown) arrow else 0)
     showRange()
     if (graph) {
@@ -431,7 +387,6 @@ class SensorCard(ui: Ui, actions: Actions, private val deps: CardDeps, private v
     }
   }
 
-  /** Today's range, from 3 cells high, when it fits the words' column whole. */
   private fun showRange() {
     range.shown(height >= ui.px(200) && range.text.isNotEmpty() && range.widthOf(range.text) <= wordsWidth)
   }
@@ -461,7 +416,6 @@ class SensorCard(ui: Ui, actions: Actions, private val deps: CardDeps, private v
       face.view.background = null
     }
     range.say(series?.let { SensorText.range(it.copy(unit = unit), now, deps.formats) })
-    // The words' column follows the name and value it now has.
     if (width > 0) fit(width, height) else showRange()
     plot.color = color
     plot.set(series)
@@ -470,11 +424,9 @@ class SensorCard(ui: Ui, actions: Actions, private val deps: CardDeps, private v
   }
 }
 
-/** A light from 4 cells high: its tile beside the tall brightness bar, which a finger sets. */
 class LightBarCard(ui: Ui, actions: Actions, private val beside: Boolean, private val steps: List<Int>, onScreen: (Screen) -> Unit) : Tile(ui, actions) {
   override val view = ui.column(12f)
   private val content = if (beside) ui.row(16f, center = false) else ui.column(16f)
-  // The light's screen opens with this card's steps.
   private val tile = ToggleTile(ui, actions, { screen -> onScreen(screen.copy(detail = screen.detail?.copy(steps = steps))) }, inBar = true)
   private var dragging: Int? = null
   private var entity: Entity? = null
@@ -497,14 +449,12 @@ class LightBarCard(ui: Ui, actions: Actions, private val beside: Boolean, privat
   }
 
   init {
-    // One panel holds the light, its bar and its steps.
     view.pad(ui, 8f)
     bar.steps = steps
     if (beside) {
       content.addView(tile.view, ui.linear(0, ui.match(), 1f))
       content.addView(bar, ui.linear(ui.px(120), ui.match()))
     } else {
-      // The light's name and state over the bar, which takes what's left.
       content.addView(tile.view, ui.linear(ui.match(), tile.compactHeight()))
       content.addView(bar, ui.linear(ui.match(), 0, 1f))
     }
@@ -513,9 +463,7 @@ class LightBarCard(ui: Ui, actions: Actions, private val beside: Boolean, privat
   }
 
   override fun fit(width: Int, height: Int) {
-    // Beside the light, the bar is about a quarter of the card, 96 to 160 px wide.
     if (beside) bar.layoutParams = (bar.layoutParams as LinearLayout.LayoutParams).apply { this.width = (width * 0.26f).toInt().coerceIn(ui.px(96), ui.px(160)) }
-    // The steps' buttons under it all, inside the panel, when five fit across and the bar keeps 120 px.
     val inner = width - view.paddingLeft - view.paddingRight
     val room = height - view.paddingTop - view.paddingBottom
     val above = if (beside) ui.px(120) else tile.compactHeight() + ui.px(16) + ui.px(120)

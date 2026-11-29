@@ -160,14 +160,12 @@ private struct PageCase: Decodable {
   for item in cases {
     let expected = item.link.flatMap { URL(string: $0) }.flatMap(DeepLink.init)
 
-    // Every link the server names is one the app opens.
     #expect((item.link == nil) == (expected == nil), "\(item.name)")
     #expect(item.row.link == expected, "\(item.name)")
   }
 
   let linked = try #require(cases.first { $0.row.instance != nil }?.row)
 
-  // The badge reads whole: its colour and icon as well as where it is.
   #expect(linked.instance?.color != nil && linked.instance?.icon != nil)
   #expect(linked.linkedKey == nil)
   #expect(linked.localLink == nil)

@@ -1,10 +1,8 @@
 import Foundation
 
-/// A tool call as the transcript shows it, with its output so far while it runs.
 public struct ToolCall: Sendable, Hashable, Identifiable {
   public let message: Message
   public let live: LiveTool?
-  /// Its result, once it came back.
   public let result: Message?
 
   public init(message: Message, live: LiveTool?, result: Message?) {
@@ -19,12 +17,9 @@ public struct ToolCall: Sendable, Hashable, Identifiable {
   public var failed: Bool { result?.failed == true || message.failed }
 }
 
-/// One entry of the transcript: a message, or an unbroken run of tool calls folded together.
 public enum TimelineItem: Sendable, Hashable, Identifiable {
   case message(Message)
   case batch(id: String, calls: [ToolCall])
-  /// A call that stands apart for what came back: pictures, or something finished to open, like a
-  /// voice note.
   case tool(ToolCall)
 
   public var id: String {
@@ -37,7 +32,6 @@ public enum TimelineItem: Sendable, Hashable, Identifiable {
 }
 
 public enum Timeline {
-  /// What's meant to be seen stays in the conversation rather than folding away with the rest.
   public static func standsAlone(_ message: Message) -> Bool {
     let info = ToolCatalog.info(message.toolName ?? "")
 
@@ -45,8 +39,6 @@ public enum Timeline {
       || (info?.attachment == true && message.toolPhase == "result" && !message.failed)
   }
 
-  /// The transcript's messages, each run of tool calls gathered into a batch with its results,
-  /// and live tools that haven't reached it yet, as `timelineItems` in the web app.
   public static func items(_ messages: [Message], tools: [LiveTool]) -> [TimelineItem] {
     let live = Dictionary(tools.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     let results = Dictionary(
@@ -71,8 +63,6 @@ public enum Timeline {
         continue
       }
 
-      // A call meant to be seen, like a question, shows on its own with what came back, as the web
-      // folds its result into it. A stage's report has its own card.
       if message.role == .tool, message.isToolCall, message.stageReport == nil, standsAlone(message) {
         items.append(
           .tool(
@@ -147,7 +137,6 @@ public enum Timeline {
     "tool": { $0 == 1 ? "used a tool" : "used \($0) tools" },
   ]
 
-  /// A finished batch in a line, like "Searched the web · read 2 files".
   public static func summary(_ calls: [ToolCall]) -> String {
     var order: [String] = []
     var totals: [String: Int] = [:]
@@ -168,7 +157,6 @@ public enum Timeline {
     return text.prefix(1).uppercased() + text.dropFirst()
   }
 
-  /// What a batch shows while Visor is in it, like "Working · 3 done".
   public static func workingSummary(_ calls: [ToolCall]) -> String {
     let done = calls.filter { !$0.running }.count
 

@@ -11,14 +11,12 @@ import {
   TODO_PAGE,
 } from './todo-list';
 
-/** An edit sends the whole todo, with the revision it was made from. */
 export const TodoEditSchema = z
   .strictObject({ ...TODO_FIELDS, revision: RevisionSchema })
   .check(z.refine(repeatHasDate));
 
 export type TodoEdit = z.infer<typeof TodoEditSchema>;
 
-/** Deleting, completing or reopening a todo names its current revision. */
 export const TodoRevisionSchema = z.strictObject({ revision: RevisionSchema });
 
 export type TodoRevision = z.infer<typeof TodoRevisionSchema>;

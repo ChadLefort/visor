@@ -43,7 +43,6 @@ type State = {
   refs: string[];
   ref: string;
   name: string;
-  /** Set when the worktree is for a branch created in this flow. */
   newBranch: string;
   profile: string;
   error: string;
@@ -99,7 +98,6 @@ const ProfileSelect = ({
 
 type WorktreeCreateProps = {
   onBack: () => void;
-  /** Skips the profile question and starts this one, as `wt create --auto-start` does. */
   autoStartProfile?: string;
   /**
    * Takes the name and base ref instead of creating the worktree here, for a dev container, which the

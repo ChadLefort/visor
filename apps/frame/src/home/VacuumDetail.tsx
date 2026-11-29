@@ -14,7 +14,6 @@ import { RoutineButton } from './VacuumCard';
 import { VacuumMap, type Zone } from './VacuumMap';
 import { VacuumUpkeep } from './VacuumUpkeep';
 
-// The side panel's width inside its padding, for laying out its choices.
 const CHOICE_WIDTH = 456;
 
 type Send = (
@@ -23,7 +22,6 @@ type Send = (
   optimistic?: string,
 ) => void;
 
-/** What the map picks: rooms, or a drawn area when the vacuum can clean one. */
 type Target = { kind: 'rooms'; picked: readonly string[] } | { kind: 'zone'; zone?: Zone };
 
 type RoomsProps = {
@@ -36,7 +34,6 @@ type RoomsProps = {
   onDrawing: (drawing: { zone?: Zone } | undefined) => void;
 };
 
-// Under the map: how many rooms are picked with Pick all and Clear, or how to draw an area.
 const RoomActions = ({ rooms, picked, onPick, drawing, onDrawing }: RoomsProps) =>
   drawing ? (
     <div className="vacuum-room-actions">
@@ -71,11 +68,6 @@ const RoomActions = ({ rooms, picked, onPick, drawing, onDrawing }: RoomsProps) 
     </div>
   );
 
-/**
- * The rooms Home Assistant maps for it: on its map, when Home Assistant draws one, where each
- * room's name picks it, else as buttons; and how many are picked, with Pick all and Clear. A map
- * the vacuum can clean a drawn area of offers Draw an area, where a drag marks one instead.
- */
 const Rooms = (props: RoomsProps) => {
   const { phase, rooms, map, picked, onPick, drawing, onDrawing } = props;
 
@@ -143,8 +135,6 @@ const RoomButtons = ({
   </div>
 );
 
-// What the main button does when it isn't pausing or resuming: the picked rooms, the drawn area,
-// or everywhere.
 const cleanPress = (target: Target, send: Send) => {
   if (target.kind === 'zone' && target.zone) {
     const zone = target.zone;
@@ -163,7 +153,6 @@ const cleanPress = (target: Target, send: Send) => {
   };
 };
 
-/** Clean, pause or resume, and dock, by what it's doing and what's picked or drawn. */
 const Actions = ({
   phase,
   target,
@@ -206,7 +195,6 @@ const Actions = ({
   );
 };
 
-/** Its saved routines, as Home Assistant's buttons for them. */
 const Routines = ({ entity }: { entity: FrameEntity }) =>
   entity.routines ? (
     <section aria-labelledby="vacuum-routines" className="detail-section">
@@ -224,7 +212,6 @@ const Routines = ({ entity }: { entity: FrameEntity }) =>
     </section>
   ) : null;
 
-/** A vacuum's screen, or its upkeep and history once Upkeep is tapped, which comes back to it. */
 export const VacuumDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: () => void }) => {
   const [upkeep, setUpkeep] = useState(false);
   const area = useAreaName(entity.area);
@@ -246,11 +233,6 @@ export const VacuumDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: 
   );
 };
 
-/**
- * A vacuum's screen: the rooms to pick on the left, when Home Assistant maps them, else the robot,
- * with its routines under them; beside them the robot at work, its suction and choices, which
- * scroll when there are many, and Clean, Pause and Dock under them, under its header.
- */
 const VacuumScreen = ({ entity, children }: { entity: FrameEntity; children: ReactNode }) => {
   const { state: shown, send: sendCall } = useHomeCall(entity);
   const [picked, setPicked] = useState<readonly string[]>([]);
@@ -258,9 +240,7 @@ const VacuumScreen = ({ entity, children }: { entity: FrameEntity; children: Rea
   const map = useVacuumMap(entity);
   const phase = vacuumPhase(shown);
   const rooms = entity.rooms ?? [];
-  // Rooms Home Assistant stopped mapping drop out of what's picked.
   const chosen = picked.filter((id) => rooms.some((room) => room.id === id));
-  // Drawing only counts while the map can take an area.
   const drawn = map?.zones ? drawing : undefined;
   const target: Target = drawn ? { kind: 'zone', ...drawn } : { kind: 'rooms', picked: chosen };
 

@@ -23,7 +23,6 @@ const LANGUAGES: Record<string, string> = {
 // JSON with comments in it, which the JSON server would otherwise mark as errors.
 const COMMENTED_JSON = /(?:^|\/)(?:[jt]sconfig[^/]*|\.oxlintrc)\.json$/;
 
-/** The language a language server knows a file by, if one could be here for it. */
 export const lspLanguage = (path: string) => {
   if (COMMENTED_JSON.test(path)) return 'jsonc';
 
@@ -41,7 +40,6 @@ const SERVERS: Record<string, string> = {
   less: 'css',
 };
 
-/** What to ask the backend for. It decides what that runs, if it's here at all. */
 export const lspServerOf = (path: string) => {
   const language = lspLanguage(path);
 

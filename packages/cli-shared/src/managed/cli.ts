@@ -33,9 +33,7 @@ const prepareWorkspace = async (provider: ManagedProvider, input: unknown) => {
   const parsed = COMMANDS.prepare.parse(input);
   const target = join(parsed.root, parsed.name);
 
-  const container = await isContainer(target).catch(
-    () => /* A new target may not have container metadata yet. */ false,
-  );
+  const container = await isContainer(target).catch(() => false);
 
   if (container && parsed.mode === 'host')
     throw new ManagedError(
@@ -53,10 +51,7 @@ const prepareWorkspace = async (provider: ManagedProvider, input: unknown) => {
     parsed.mode === 'container' &&
     provider.hosts &&
     !parsed.host &&
-    !(await readRouting(target).catch(
-      () =>
-        /* Without readable routing metadata a container host must be supplied explicitly. */ undefined,
-    ))
+    !(await readRouting(target).catch(() => undefined))
   )
     throw hostRequired(provider);
 
@@ -114,7 +109,6 @@ const restartWorkspace = async (provider: ManagedProvider, input: unknown) => {
   return restart(provider, parsed);
 };
 
-// What stop, remove and status answer where visor can't have started anything.
 const IDLE = {
   stop: { stopped: 0 },
   remove: { removed: true },
@@ -194,7 +188,6 @@ export const runManagedCommand = async (
   }
 };
 
-// Every request names its repository: prepare, doctor and services by source, the rest by worktree.
 const repositoryOf = (command: Command, input: unknown) => {
   const parsed = COMMANDS[command].parse(input);
 
@@ -216,10 +209,8 @@ const message = (error: unknown) => {
   return errorMessage(error);
 };
 
-/** Picks the provider for the repository a request names. */
 export type ProviderSelect = (repository: string) => Promise<ManagedProvider>;
 
-/** One command's reply, as `visor managed` writes it and the TUI reads it in-process. */
 export const managedReply = async (select: ProviderSelect, command: Command, input: unknown) => {
   try {
     const provider = await select(repositoryOf(command, input));

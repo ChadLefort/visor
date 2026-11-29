@@ -9,21 +9,13 @@ import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
 
-/** The only package the frame installs: itself. */
 const val FRAME_PACKAGE = FrameWire.APP_PACKAGE
-
-/** Visor's update event, `FRAME_UPDATE_EVENT`, never a section. */
 const val UPDATE_EVENT = FrameWire.UPDATE_EVENT
-
-/** Like Visor's `FRAME_APK_MAX_BYTES`: no frame app comes near it. */
 const val APK_MAX_BYTES = FrameWire.APK_MAX_BYTES
 
 private val SHA256 = Regex("^[0-9a-f]{64}$")
 
-/**
- * What Visor's update event says the APK is, `FrameUpdatePushSchema`: the file the frame downloads
- * must be exactly this size and hash, and this version. [reinstall] allows the version it runs.
- */
+/** Matches `FrameUpdatePushSchema`. [reinstall] permits installing the currently running `versionCode`. */
 data class UpdatePush(
   val versionCode: Int,
   val versionName: String,
@@ -32,7 +24,6 @@ data class UpdatePush(
   val reinstall: Boolean,
 ) {
   companion object {
-    /** The event's data, or null for anything that doesn't fit the contract. */
     fun parse(data: String): UpdatePush? = try {
       val j = JsonFields.parse(data)
       val code = j.number("versionCode")
@@ -49,7 +40,6 @@ data class UpdatePush(
   }
 }
 
-/** An app as Android reads it: its package, version code and the SHA-256 of each signing certificate. */
 data class AppFacts(val packageName: String, val versionCode: Int, val signers: Set<String>) {
   companion object {
     fun of(packageName: String, versionCode: Int, certificates: List<ByteArray>) =
@@ -58,10 +48,8 @@ data class AppFacts(val packageName: String, val versionCode: Int, val signers: 
 }
 
 /**
- * Why the downloaded APK mustn't go to Android, or null when it may: it has to be this app, signed
- * by exactly the certificates the running app is, and the version Visor announced, newer than the
- * running one unless it's a reinstall of the same. Android checks the signature again itself; this
- * makes sure nothing else is ever handed over, and says why in words the owner can act on.
+ * Pre-validates the APK before handing it to Android so the owner gets an actionable message;
+ * Android re-verifies signatures on install.
  */
 fun refusal(push: UpdatePush, archive: AppFacts?, running: AppFacts): String? = when {
   archive == null -> "Android couldn't read the downloaded file as an app"
@@ -75,15 +63,8 @@ fun refusal(push: UpdatePush, archive: AppFacts?, running: AppFacts): String? = 
   else -> null
 }
 
-/** A download that doesn't match what Visor announced. Its partial file is gone. */
 class DownloadRefused(message: String) : IOException(message)
 
-/**
- * Streams the APK from [source] to [target], through a `.part` file beside it that's renamed only
- * once the whole file is the announced size and hash, and synced to disk. A cut connection, a power
- * cut or a mismatch never leaves a file at [target]; the `.part` left by a power cut is deleted the
- * next time. [cancelled] is checked between reads, so a frame that stops can stop the download.
- */
 fun saveDownload(source: InputStream, push: UpdatePush, target: File, cancelled: () -> Boolean = { false }) {
   val part = File(target.parentFile, "${target.name}.part")
   part.delete()
@@ -113,7 +94,6 @@ fun saveDownload(source: InputStream, push: UpdatePush, target: File, cancelled:
   }
 }
 
-/** Where an update stands on the frame, for its card. */
 sealed class UpdateStep(val versionName: String) {
   class Downloading(versionName: String) : UpdateStep(versionName)
   class Waiting(versionName: String) : UpdateStep(versionName)
@@ -121,7 +101,6 @@ sealed class UpdateStep(val versionName: String) {
   class Blocked(versionName: String) : UpdateStep(versionName)
   class Failed(versionName: String, val reason: String) : UpdateStep(versionName)
 
-  /** The card's title and what it says, in plain words. */
   val title: String
     get() = when (this) {
       is Failed -> "The update didn't install"
@@ -138,7 +117,7 @@ sealed class UpdateStep(val versionName: String) {
       is Failed -> "$reason. The frame keeps the version it has. Visor's Settings, Frame says so too."
     }
 
-  /** Visor's name for it, `FrameUpdateReportSchema`'s state. */
+  /** Matches `FrameUpdateReportSchema`'s state. */
   val state: String
     get() = when (this) {
       is Downloading -> "downloading"

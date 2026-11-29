@@ -118,7 +118,6 @@ export const commentCommands = (session: FileSession): Command[] => [
   },
 ];
 
-// What can be done with the name under the cursor, which is also what a right click offers.
 const symbolCommands = (session: FileSession): Command[] => [
   {
     id: GO_TO_DEFINITION,
@@ -203,13 +202,11 @@ const inspectCommands = (session: FileSession): Command[] => [
 
 export const mayHaveServer = ({ path, large }: FileSession) => Boolean(lspLanguage(path)) && !large;
 
-// What changes a file, which isn't on offer with editing off. The rest is for finding your way.
 const CHANGES_THE_FILE = new Set<string>([RENAME_SYMBOL, CODE_ACTIONS, ORGANIZE_IMPORTS]);
 
 const onOffer = (session: FileSession, commands: Command[]) =>
   session.readOnly ? commands.filter(({ id }) => !CHANGES_THE_FILE.has(id)) : commands;
 
-// About the file or project rather than the name under the cursor, so not on a right click.
 const listCommands = (session: FileSession): Command[] => [
   {
     id: FILE_SYMBOLS,
@@ -271,7 +268,6 @@ const fileCommands = (session: FileSession): Command[] => [
   },
 ];
 
-/** What a language server can do for this file, from Space or the palette. */
 export const languageCommands = (session: FileSession): Command[] =>
   onOffer(session, [
     ...symbolCommands(session),
@@ -282,10 +278,8 @@ export const languageCommands = (session: FileSession): Command[] =>
 
 type MenuEvent = { clientX: number; clientY: number; target: EventTarget | null };
 
-// A comment's box, a hover or Vim's prompt: those have text of their own, and the usual menu.
 const NOT_THE_FILE = '[data-file-editor-comment], .cm-tooltip, .cm-panels';
 
-// Outside what's selected the cursor goes there first, so the menu is about what was clicked.
 const moveToClick = (view: EditorView, { clientX: x, clientY: y }: MenuEvent) => {
   const at = view.posAtCoords({ x, y }, false);
   const { from, to, empty } = view.state.selection.main;
@@ -295,7 +289,6 @@ const moveToClick = (view: EditorView, { clientX: x, clientY: y }: MenuEvent) =>
   view.dispatch({ selection: { anchor: at }, userEvent: 'select.pointer' });
 };
 
-// The key is only Vim's when it's on, since neither `gd` nor Space mean anything without it.
 const menuItem =
   (vim: boolean) =>
   ({ id, label, icon, run, leader }: Command): ContextMenuItem => ({
@@ -311,7 +304,6 @@ const agentItems = (session: FileSession, view: EditorView, vim: boolean): Conte
   const comments = commentCommands(session);
   const pick = (id: string) => comments.filter((command) => command.id === id).map(item);
 
-  // The app the editor is in writes comments in its own sheets, from its own bar and menus.
   if (session.native) return [...pick(EXPLAIN_THIS), ...pick(FIX_THIS)];
 
   const { first, last } = selectedLines(view);
@@ -329,8 +321,6 @@ const agentItems = (session: FileSession, view: EditorView, vim: boolean): Conte
       onAction: () => addSelectionToMessage(session),
     },
     ...(hasErrorHere(session) ? [item(sendErrorCommand(session))] : []),
-    // The old hand-written menu showed no key for commenting on the file; kept so the menu doesn't
-    // change.
     ...pick(COMMENT_FILE).map((file) => ({ ...file, shortcut: undefined })),
     ...pick(EXPLAIN_THIS),
     ...pick(FIX_THIS),
@@ -347,7 +337,6 @@ const writeClipboard = async (session: FileSession, text: string) => {
   return false;
 };
 
-// With Vim on whole lines that takes in their ending, as `yy` and `dd` would.
 const selectedRange = (view: EditorView) => {
   const { from, to } = view.state.selection.main;
 
@@ -359,7 +348,6 @@ const cut = async (session: FileSession, view: EditorView) => {
   const { doc } = view.state;
   const copied = await writeClipboard(session, doc.sliceString(range.from, range.to));
 
-  // Unless it changed while the clipboard answered, when what's selected has moved.
   if (!copied || view.state.doc !== doc) return;
 
   leaveVisual(view);
@@ -443,7 +431,6 @@ const focusingFirst = (view: EditorView, section: ContextMenuItem[]) =>
     },
   }));
 
-/** What a right click offers, or nothing if it wasn't on the file's own text or line numbers. */
 export const fileEditorMenu = (
   session: FileSession,
   event: MenuEvent,

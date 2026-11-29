@@ -1,14 +1,5 @@
 import * as z from 'zod/mini';
 
-/**
- * Updating the frame's Android app from Visor. The owner gives Visor an APK in Settings, Frame;
- * Visor reads its package, version and signing certificate, and sends a paired frame the
- * `FRAME_UPDATE_EVENT` on its stream. The frame downloads the APK from `FRAME_ROUTES.updateApk`,
- * checks it against what the event said and hands it to Android, reporting each step at
- * `FRAME_ROUTES.update`. Only the native app takes part: the web version can't install anything.
- */
-
-/** The only package Visor holds or a frame installs. */
 export const FRAME_APP_PACKAGE = 'com.visor.frame';
 
 /** The largest APK Visor takes. The frame's is about 2 MB. */
@@ -28,7 +19,6 @@ const versionCode = z.int().check(z.minimum(1), z.maximum(2_100_000_000));
 const versionName = z.string().check(z.minLength(1), z.maxLength(40));
 const instant = z.string().check(z.maxLength(40));
 
-/** The APK Visor holds, as read from the file itself. */
 export const FrameAppSchema = z.object({
   versionCode,
   versionName,
@@ -46,7 +36,6 @@ export const FrameUpdateSendSchema = z.strictObject({
   reinstall: z.optional(z.boolean()),
 });
 
-/** The update event's data: what the frame must find in the file it downloads. */
 export const FrameUpdatePushSchema = z.object({
   versionCode,
   versionName,
@@ -76,7 +65,6 @@ export const FrameUpdateStateSchema = z.enum([
 
 export type FrameUpdateState = z.infer<typeof FrameUpdateStateSchema>;
 
-/** What a frame reports at `POST /api/frame/update`. */
 export const FrameUpdateReportSchema = z.strictObject({
   versionCode,
   state: z.enum(['downloading', 'downloaded', 'waiting', 'installing', 'blocked', 'failed']),
@@ -85,7 +73,6 @@ export const FrameUpdateReportSchema = z.strictObject({
 
 export type FrameUpdateReport = z.infer<typeof FrameUpdateReportSchema>;
 
-/** A frame's last update, for Settings, Frame. */
 export const FrameUpdateStatusSchema = z.object({
   versionCode,
   versionName,
@@ -96,14 +83,8 @@ export const FrameUpdateStatusSchema = z.object({
 
 export type FrameUpdateStatus = z.infer<typeof FrameUpdateStatusSchema>;
 
-/** What a frame says of its own build: its version code and its signing certificate. */
 export type FrameBuild = { build?: number | undefined; signer?: string | undefined };
 
-/**
- * Why Visor's APK can't go to a frame, or nothing when it can. Android installs an update only when
- * it's signed by the same certificate and its version code isn't lower; Visor asks for a higher one
- * unless the owner chose to reinstall the same.
- */
 export const frameUpdateRefusal = (
   frame: FrameBuild & { online: boolean },
   app: FrameApp | undefined,

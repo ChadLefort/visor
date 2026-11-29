@@ -35,8 +35,6 @@ const readClaudeKeychainJson = async (): Promise<Record<string, unknown> | null>
   try {
     return JSON.parse(result.stdout.trim()) as Record<string, unknown>;
   } catch {
-    // Malformed keychain output cannot supply a credential.
-
     return null;
   }
 };
@@ -69,7 +67,6 @@ export const getClaudeKeychainToken = async (): Promise<KeychainCredentials | nu
 export const readClaudeCodeFileToken = (): KeychainCredentials | null =>
   parseClaudeCredentials(readJsonFile(claudeCodeCredentialsPath()));
 
-/** Whether Claude Code may be signed in here: its credentials file, or the macOS Keychain. */
 export const claudeCodeLoginAvailable = () =>
   process.platform === 'darwin' || existsSync(claudeCodeCredentialsPath());
 
@@ -124,8 +121,6 @@ export const refreshClaudeKeychainToken = async (): Promise<KeychainCredentials 
       expiresAt,
     };
   } catch {
-    // A failed OAuth refresh leaves the account unavailable for this read.
-
     return null;
   }
 };

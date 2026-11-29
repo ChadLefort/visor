@@ -1,4 +1,3 @@
-// Jira's REST issues in the shapes the Jira view reads, for the server and visor alike.
 import { jiraImages } from './jira-attachments';
 import {
   JIRA_KEY,
@@ -13,7 +12,6 @@ import { adfMarkdown, type AdfMarkdownOptions } from './ticket-description';
 
 export const jiraName = (value: unknown) => text(record(value).name);
 
-/** Markdown from an Atlassian document, or the text Jira sent as is. */
 export const jiraText = (value: unknown, options?: AdfMarkdownOptions) =>
   adfMarkdown(value, options) ?? text(value).trim();
 
@@ -31,7 +29,6 @@ export const jiraPerson = (value: unknown): JiraPerson | undefined => {
   };
 };
 
-/** Jira's category for the status, which colors statuses that aren't on the board. */
 export const jiraStatusCategory = (status: unknown) => {
   const category = JiraStatusCategorySchema.safeParse(record(record(status).statusCategory).key);
 
@@ -65,7 +62,6 @@ const parentOf = (fields: Raw) => {
   };
 };
 
-// How many sub-tasks an issue has and how many are done, when Jira was asked for them.
 const subtaskCount = (fields: Raw) => {
   const subtasks = list(fields.subtasks);
 
@@ -78,7 +74,6 @@ const subtaskCount = (fields: Raw) => {
   return { subtaskCount: { done, total: subtasks.length } };
 };
 
-/** One issue from Jira's REST JSON, or nothing without a valid key; `site` adds its page. */
 export const parseJiraIssue = (value: unknown, site?: string): JiraIssue | undefined => {
   const raw = record(value);
   const key = text(raw.key);
@@ -116,11 +111,6 @@ export const parseJiraComment = (value: unknown): JiraComment => {
   };
 };
 
-/**
- * An issue's page from Jira's REST JSON, or nothing without a valid key; `site` adds its page. The
- * viewer is whoever asks, and whether they can edit the description takes the server, so the
- * caller adds those.
- */
 export const parseJiraIssueDetail = (
   value: unknown,
   site?: string,
@@ -135,7 +125,6 @@ export const parseJiraIssueDetail = (
 
   return {
     ...issue,
-    // Mentions keep who they name and images their attachment, so it can be edited and saved back.
     description: jiraText(fields.description, {
       mentions: true,
       media: jiraImages(fields.attachment),

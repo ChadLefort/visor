@@ -5,21 +5,13 @@ import { errorText } from './api';
 
 export type ToastKind = 'neutral' | 'success' | 'working' | 'info' | 'warning' | 'error';
 
-/** The one thing a toast offers, like Undo or Try again. Pressing it closes the toast. */
 export type ToastAction = { label: string; onPress: () => void };
 
 export type ToastOptions = {
-  /** A second line: the reason, or what still holds. Plain text. */
   detail?: string;
-  /** A failure whose message becomes the detail, as `errorText` reads it. */
   error?: unknown;
   action?: ToastAction;
-  /** Offered as Try again, in place of an action. */
   retry?: () => void;
-  /**
-   * Names the news, like a dismissal's key, so raising it again while it shows refreshes that toast
-   * in place, action and all.
-   */
   id?: string;
 };
 
@@ -31,17 +23,13 @@ export type ToastView = {
   id?: string;
 };
 
-// How long each kind stays; the rest stay until they're closed, or a working one finishes. React
-// Aria asks for at least 5 seconds, and the timer waits while the pointer or focus is on a toast.
+// React Aria requires at least 5000 ms for auto-dismissing toasts; other kinds stay until closed.
 const TIMEOUTS: Partial<Record<ToastKind, number>> = { neutral: 5000, success: 5000, info: 8000 };
 
-// In another window or tab, nobody is reading the toasts, so their time waits too.
 const pageHidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
 
-/** Errors and warnings interrupt a screen reader; the rest wait their turn. */
 export const isAssertive = (kind: ToastKind) => kind === 'error' || kind === 'warning';
 
-// A toast's countdown, which runs only while it shows, the page is in view and nothing holds it.
 class Countdown {
   private handle: ReturnType<typeof setTimeout> | undefined;
   private started = 0;
@@ -67,14 +55,8 @@ class Countdown {
   }
 }
 
-/** What each open toast says, by key, so a toast can change in place. */
 export const toastViews = createStore<Record<string, ToastView>>(() => ({}));
 
-/**
- * React Aria's queue with Visor's timing: each kind's countdown runs while its toast shows, can
- * restart when it changes in place, and holds while the region asks it to, while the page is hidden
- * and while newer toasts push it into the queue.
- */
 class AppToastQueue extends ToastQueue<ToastView> {
   private readonly countdowns = new Map<string, Countdown>();
   private held = false;
@@ -120,7 +102,6 @@ class AppToastQueue extends ToastQueue<ToastView> {
     this.runShown();
   }
 
-  /** Changes what an open toast says and restarts its countdown for its new kind. */
   change(key: string, view: ToastView) {
     if (!toastViews.getState()[key]) return false;
 
@@ -144,7 +125,6 @@ class AppToastQueue extends ToastQueue<ToastView> {
     }, true);
   }
 
-  // Runs the countdown of each toast that shows and holds the rest, or all of them while waiting.
   private runShown() {
     // With nothing showing the region can't hear the pointer leave, so it holds nothing.
     if (this.visibleToasts.length === 0) this.held = false;
@@ -173,7 +153,6 @@ class AppToastQueue extends ToastQueue<ToastView> {
   }
 }
 
-/** The app's one queue, which `Toasts` shows. Raise toasts through `toast`. */
 export const toastQueue = new AppToastQueue();
 
 const viewOf = (
@@ -188,9 +167,6 @@ const viewOf = (
   id,
 });
 
-// Plain news that says nothing more than another, like the same failure twice, merges with it. A
-// toast with an action never does, since each action belongs to its own row or try, and nor does
-// a working one, whose own work turns it into a result.
 const merges = (open: ToastView, view: ToastView) =>
   !open.action &&
   !view.action &&
@@ -200,7 +176,6 @@ const merges = (open: ToastView, view: ToastView) =>
   open.title === view.title &&
   open.detail === view.detail;
 
-// The same news again, while it shows, refreshes the toast rather than stacking a copy.
 const sameAs = (view: ToastView) =>
   Object.entries(toastViews.getState()).find(([, open]) =>
     view.id === undefined ? merges(open, view) : open.id === view.id,
@@ -223,16 +198,11 @@ type PromiseLabels<T> = {
   working: string;
   success: string | ((value: T) => string);
   error: string;
-  /** Offered as Try again when the work fails. */
   retry?: () => void;
 };
 
-/**
- * Shows `working` until `work` settles, then turns that toast into a success or an error in place.
- * An error closed early still shows, as a new toast.
- */
 const promise = <T>(work: Promise<T>, labels: PromiseLabels<T>): string => {
-  // Its own toast, never another's: two runs with the same label each end in their own result.
+  // Bypass show() deduplication so concurrent runs with the same label keep separate toasts.
   const key = toastQueue.add(viewOf('working', labels.working));
 
   work.then(
@@ -251,19 +221,13 @@ const promise = <T>(work: Promise<T>, labels: PromiseLabels<T>): string => {
   return key;
 };
 
-/**
- * Raises a toast in the app's region and returns its key. The kind sets the icon, how long it stays
- * and how a screen reader hears it.
- */
 export const toast = {
-  /** Neutral news with no icon, like "Dismissed". */
   show: raise('neutral'),
   success: raise('success'),
   info: raise('info'),
   warning: raise('warning'),
   error: raise('error'),
   promise,
-  /** Changes an open toast in place, as `promise` does. */
   update: (key: string, kind: ToastKind, title: string, options?: ToastOptions) =>
     toastQueue.change(key, viewOf(kind, title, options)),
   close: (key: string) => toastQueue.close(key),

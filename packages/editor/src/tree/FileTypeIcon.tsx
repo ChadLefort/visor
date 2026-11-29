@@ -20,7 +20,6 @@ const useIconSheet = () => {
   }, []);
 };
 
-/** The same icon the file tree shows for this file. */
 export const FileTypeIcon: FC<{ path: string }> = ({ path }) => {
   useIconSheet();
 

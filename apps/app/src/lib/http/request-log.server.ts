@@ -17,7 +17,6 @@ const routeTemplate = (c: Context) => {
   );
 };
 
-/** Logs each API request at debug level, by route template: paths, queries, headers and bodies can hold tokens. */
 export const logRequest = async (c: Context, next: Next) => {
   const started = performance.now();
 

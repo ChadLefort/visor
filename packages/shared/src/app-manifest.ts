@@ -13,7 +13,6 @@ export const AppManifestSchema = z.object({
 
 export type AppManifest = z.infer<typeof AppManifestSchema>;
 
-/** An `app.json`'s manifest, or undefined when it isn't one. */
 export const parseAppManifest = (value: unknown): AppManifest | undefined => {
   const parsed = AppManifestSchema.safeParse(value);
 

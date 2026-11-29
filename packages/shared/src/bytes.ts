@@ -12,7 +12,6 @@ export const unitFor = (bytes: number) => {
 export const amount = (value: number) =>
   value < 100 ? String(Math.round(value * 10) / 10) : String(Math.round(value));
 
-/** Bytes, like `640 MB` or `1.9 TB`. */
 export const formatBytes = (bytes: number) => {
   const unit = unitFor(bytes);
 

@@ -15,7 +15,6 @@ enum ConversationTab: String, CaseIterable {
   }
 }
 
-/// Without a checkout it has Details alone.
 struct ConversationPanelScreen: View {
   @Environment(ConversationModel.self) private var model
   @Environment(\.dismiss) private var dismiss
@@ -77,7 +76,6 @@ struct ConversationPanelScreen: View {
         }
       }
     }
-    // Asking Visor messages this chat, so the chat shows what it does.
     .onChange(of: git.asked) {
       guard git.asked != nil else { return }
 

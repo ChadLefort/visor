@@ -22,17 +22,14 @@ import type { Replace } from './useReplace';
 export type GrepChoices = Pick<CodeGrepOptions, 'matchCase' | 'wholeWord' | 'paths'>;
 
 type GrepKeys = {
-  /** How it's searching, if it's a grep. */
   grep?: GrepMode;
   choices: GrepChoices;
   onChoices: (choices: GrepChoices) => void;
-  /** Only while the Replace field is showing. */
   replace?: Replace;
   active?: Row;
   results: () => HTMLInputElement | null;
 };
 
-/** The keys a grep has beyond any picker's, wherever in the finder focus is. */
 export const grepKeys = ({ grep, choices, onChoices, replace, active, results }: GrepKeys) => {
   const extras: PickerExtras = {};
 
@@ -44,7 +41,6 @@ export const grepKeys = ({ grep, choices, onChoices, replace, active, results }:
   if (replace) {
     extras['picker.replace'] = replace.request;
     extras['picker.undo-replace'] = replace.undoLast;
-    // On to the next one, as Telescope's multi-select does, for going down a list.
     extras['picker.toggle-match'] = () => {
       if (active) replace.toggle(active.id);
 
@@ -150,11 +146,9 @@ type GrepFiltersProps = FinderFieldShared & {
   choices: GrepChoices;
   onChoices: (choices: GrepChoices) => void;
   replacing: boolean;
-  /** Missing with editing off, when find is all there is. */
   onReplacing?: (replacing: boolean) => void;
 };
 
-/** How a grep compares and which files it looks in, and the way into replacing. */
 export const GrepFilters: FC<GrepFiltersProps> = ({
   grep,
   choices,

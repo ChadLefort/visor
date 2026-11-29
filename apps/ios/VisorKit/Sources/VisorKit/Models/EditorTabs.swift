@@ -1,7 +1,5 @@
 import Foundation
 
-/// The files open in the editor, as its page reports them (`code/phone-tabs.ts`), for the menu in the
-/// app's title that stands in for the page's tab row.
 public struct EditorTabsReport: Decodable, Sendable, Hashable {
   public struct Tab: Decodable, Sendable, Hashable, Identifiable {
     public let path: String

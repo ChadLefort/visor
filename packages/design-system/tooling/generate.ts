@@ -29,7 +29,6 @@ import {
   TYPE_GROUPS,
 } from './notes';
 
-// Repository paths: the sources are ui's and shared's, and the output is this package.
 const ROOT = resolve(import.meta.dir, '../../..');
 const OUTPUT = 'packages/design-system';
 
@@ -45,7 +44,6 @@ const THEMES = [
   'nord',
 ];
 
-// Files the artifact publishes straight from the repo, by their path in the artifact.
 const REPO_FILES = {
   'licenses/Roboto-OFL.txt': 'packages/ui/src/assets/fonts/Roboto-OFL.txt',
   'licenses/JetBrainsMono-OFL.txt': 'packages/ui/src/assets/fonts/JetBrainsMono-OFL.txt',
@@ -64,7 +62,6 @@ type Palette = ThemeVariables;
 const list = (items: string[]) =>
   items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 
-// The themes where a text and ground pair misses AA, with the ratio each reaches.
 const misses = (
   palettes: Palette[],
   pair: (palette: Palette) => [string, string],
@@ -120,7 +117,6 @@ const measuredNotes = (palettes: Palette[]): Record<string, string> => {
   };
 };
 
-// The colors readablePalette moved so they read at AA.
 const nudgedNote = (palettes: Palette[], name: string) => {
   const key = PALETTE_KEYS.find((item) => item === name);
 
@@ -136,7 +132,6 @@ const nudgedNote = (palettes: Palette[], name: string) => {
   return nudged.length ? ` Nudged to read at 4.5:1 by readablePalette: ${nudged.join('; ')}.` : '';
 };
 
-// One alias for every theme stays a plain string; anything else is listed per theme.
 const perTheme = (palettes: Palette[], value: (palette: Palette) => string) => {
   const values = palettes.map((palette) => [palette.theme.id, value(palette)] as const);
   const [first = ''] = values.map(([, item]) => item);
@@ -257,7 +252,6 @@ const tokens = (themes: Palette[]) => {
   };
 };
 
-/** design-system/'s generated files, by their path in it. */
 export const designSystem = () => {
   const themes = palettes();
   const json = tokens(themes);

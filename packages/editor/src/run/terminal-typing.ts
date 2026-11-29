@@ -3,9 +3,7 @@ import { errorText, post } from '@visor/ui/api';
 
 type CodeTerminal = {
   id: string;
-  /** Whether the shell is there now, as it is under the docked panel. */
   open: () => boolean;
-  /** Puts the terminal where it can be seen, which opens the shell if it wasn't. */
   reveal: () => void;
 };
 
@@ -24,7 +22,6 @@ const send = ({ command, say }: Waiting) => {
   }).catch((failure: unknown) => say(errorText(failure)));
 };
 
-/** The Code view says which terminal is its own, since the editor's session is outside React. */
 export const connectCodeTerminal = (next: CodeTerminal) => {
   terminal = next;
 
@@ -35,7 +32,6 @@ export const connectCodeTerminal = (next: CodeTerminal) => {
   };
 };
 
-/** The shell's been opened by the view showing it, so what was asked for meanwhile can go. */
 export const terminalOpened = () => {
   opened = true;
 
@@ -48,10 +44,6 @@ export const terminalClosed = () => {
   opened = false;
 };
 
-/**
- * Types a command for the owner to see, as though they'd typed it, so it's plain what ran and how to
- * run it again. Only ever from a key they pressed or a task they picked. False if there's no terminal.
- */
 export const typeInTerminal = (command: string, say: (text: string) => void) => {
   if (!terminal) return false;
 

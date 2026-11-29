@@ -88,7 +88,6 @@ const FEATURES = [
   },
 ];
 
-/** The rest of the app, each in a real screenshot. */
 export const Features = () => {
   const ref = useRef<HTMLElement>(null);
   const seen = useInView(ref, 0.05);

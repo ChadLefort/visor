@@ -25,7 +25,6 @@ const sha256 = (...parts: (string | Uint8Array)[]) => {
   return hash.digest('hex');
 };
 
-/** A hash of what a shot draws from: its page, its size and the bytes of every file it loads. */
 export const sourceHash = (shot: Shot) =>
   sha256(
     shot.html,
@@ -35,7 +34,6 @@ export const sourceHash = (shot: Shot) =>
       .flatMap(([url, path]) => [url, readFileSync(join(ROOT, path))]),
   );
 
-/** A hash of the committed file at `path`, or undefined when there isn't one. */
 export const fileHash = (path: string) => {
   const file = join(ROOT, path);
 

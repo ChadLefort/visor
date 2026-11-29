@@ -17,7 +17,6 @@ afterEach(async () => {
   await rm(home, { recursive: true, force: true });
 });
 
-// The entry, and the development launcher that runs it.
 const entries = ['src/index.ts', 'bin/visor.ts'].map((path) => ({
   entry: resolve(import.meta.dir, '..', path),
 }));

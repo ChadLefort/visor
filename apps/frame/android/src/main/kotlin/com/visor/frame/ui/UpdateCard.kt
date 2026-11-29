@@ -7,11 +7,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.visor.frame.update.UpdateStep
 
-/**
- * A plain card over the frame while Visor updates its app: what's about to happen, and when it
- * didn't, why. Blocked by Unknown sources, it offers Android's settings; a finished or failed one
- * is closed with a tap. Made the first time an update comes, never at startup.
- */
 class UpdateCard(ui: Ui, private val openSettings: () -> Unit) {
   val view: FrameLayout = ui.layer()
   private val title: TextView = ui.text(26f, "text", 600, lines = 0)
@@ -20,7 +15,6 @@ class UpdateCard(ui: Ui, private val openSettings: () -> Unit) {
   private val close: TextView = ui.button("Close", height = 56f, size = 18f)
 
   init {
-    // Over the photos and the screens, dimmed behind, and nothing beneath it takes a touch.
     view.setBackgroundColor(0x99000000.toInt())
     view.isClickable = true
     val panel = ui.column(16f)
@@ -41,13 +35,11 @@ class UpdateCard(ui: Ui, private val openSettings: () -> Unit) {
 
   val showing get() = view.visibility == View.VISIBLE
 
-  /** Shows the step, or hides the card for none. */
   fun show(step: UpdateStep?) {
     if (step == null) return view.shown(false)
     title.say(step.title)
     body.say(step.body)
     settings.shown(step is UpdateStep.Blocked)
-    // While it's working, there's nothing to close: Android's screen or the restart comes next.
     close.shown(step is UpdateStep.Blocked || step is UpdateStep.Failed)
     view.shown(true)
   }

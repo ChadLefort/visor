@@ -6,7 +6,6 @@ import {
   type Platform,
 } from '@visor/shared/profile-files.node';
 
-/** What was running before the tool stopped Visor, so it starts only that again. */
 export type Stopped = { app: boolean; service: boolean; backend: boolean };
 
 export type VisorControl = {
@@ -19,7 +18,6 @@ export type VisorControl = {
 export type Profile = {
   home: string;
   platform: Platform;
-  /** The PATH searched for `pi` when it's set aside. */
   path: string;
   /** A pretend home: nothing outside it is touched, and Visor isn't stopped. */
   practice: boolean;
@@ -37,7 +35,6 @@ export const PRACTICE_VISOR: VisorControl = {
 const guard = (profile: Profile, path: string) =>
   profile.practice ? checkInside(profile.home, path) : checkPlainPath(path);
 
-/** A rename that refuses to land on anything and checks that it happened. */
 export const move = async (profile: Profile, from: string, to: string) => {
   guard(profile, from);
   guard(profile, to);

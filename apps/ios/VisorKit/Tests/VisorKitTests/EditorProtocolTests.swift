@@ -13,7 +13,6 @@ private func protocolCases() throws -> ProtocolCases {
   try sharedFixture("apps/app/src/web/code/phone-protocol.fixtures.json")
 }
 
-/// What a field of the raw message holds in each of its items.
 private func each(_ raw: JSONValue, _ list: String, _ field: String) -> [String] {
   raw[list]?.array?.compactMap { $0[field]?.string } ?? []
 }
@@ -55,7 +54,6 @@ func readsEveryMessageThePagePosts(_ raw: JSONValue) throws {
   }
 }
 
-/// The page's report of a comparison against a commit, for the answer the server gave for `scope`.
 private func changes(for scope: String) throws -> DiffChangesReport {
   let raw = try protocolCases().messages.first { $0["type"]?.string == "changes" && $0["scope"]?.string == scope }
   let report = try JSONDecoder().decode(EditorMessage.self, from: JSONEncoder().encode(raw))

@@ -4,8 +4,7 @@ import { join } from 'node:path';
 import { createDevContainerSandbox } from './containers-harness.fixture';
 import type { Step } from './containers-steps.fixture';
 
-// These drive the real OpenTUI renderer in a Bun subprocess against a throwaway repository. Fixture
-// runners answer the managed commands and Docker, so nothing starts a container.
+// Drives the real OpenTUI renderer in a Bun subprocess (managed commands and Docker are fixtures).
 const TEST_TIMEOUT_MS = 30_000;
 
 const press = (key: string): Step => ({ type: 'press', key });
@@ -35,7 +34,6 @@ afterEach(async () => {
   await sandbox.cleanup();
 });
 
-// Prose wraps with the pane, so it's matched with its line breaks taken out.
 const prose = (frame = '') => frame.replace(/\s+/g, ' ');
 
 const requests = (calls: [string, Record<string, unknown>][], command: string) =>

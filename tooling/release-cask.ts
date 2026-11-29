@@ -14,7 +14,6 @@ import { APP_NAME, BUNDLE_ID, MAC_APP } from '../packages/shared/src/desktop-run
 import { SITE_ORIGIN } from '../packages/shared/src/site';
 import { ROOT } from './repo';
 
-// The DMG the Release workflow publishes for `version`.
 const dmg = (version: string) => `${APP_NAME}-${version}.dmg`;
 
 export const visorCask = ({ version, sha256 }: { version: string; sha256: string }) => {
@@ -49,7 +48,6 @@ end
 `;
 };
 
-// The first field of a `shasum -a 256` line.
 const releaseSha256 = (version: string) => {
   const name = `${dmg(version)}.sha256`;
   const repository = new URL(GITHUB).pathname.slice(1);

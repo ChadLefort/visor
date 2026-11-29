@@ -42,7 +42,6 @@ export const renameBox = [box, renameTheme];
 
 type RenameBoxOptions = { name: string; pos: number; onRename: (name: string) => void };
 
-/** A box for the new name right above the word, as VS Code has. Esc or clicking away cancels. */
 export const openRenameBox = (view: EditorView, { name, pos, onRename }: RenameBoxOptions) => {
   const dom = document.createElement('div');
   const input = dom.appendChild(document.createElement('input'));

@@ -5,7 +5,6 @@ import type { Ticket } from './types';
 
 const IdSchema = z.string().check(z.minLength(1), z.maxLength(300));
 
-/** A finished response the owner opened, by its conversation's key. */
 export const CompletionViewSchema = z.object({ key: IdSchema, completion: IdSchema });
 
 export type CompletionView = z.infer<typeof CompletionViewSchema>;

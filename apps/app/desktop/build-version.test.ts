@@ -13,7 +13,6 @@ import {
 
 type Answers = Record<string, { ok: boolean; stdout: string } | Error>;
 
-// Git's answers by subcommand; the tests never run git.
 const git = (answers: Answers) => {
   const asked: string[][] = [];
 

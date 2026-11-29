@@ -1,7 +1,5 @@
 import Foundation
 
-/// How a tool's calls show, from `contract.json`, which `tooling/ios-contract.ts` writes from
-/// the catalog the web app uses.
 public struct ToolInfo: Decodable, Sendable, Hashable {
   public let label: String?
   public let kind: String?
@@ -16,12 +14,10 @@ public struct ToolInfo: Decodable, Sendable, Hashable {
 public enum ToolCatalog {
   private static var file: Contract { Contract.shared }
 
-  /// Details for showing a call, including one saved under a tool name since retired.
   public static func info(_ name: String) -> ToolInfo? {
     file.tools[file.renamed[name] ?? name]
   }
 
-  /// An MCP tool's server and its own name, from `mcp__server__tool`.
   public static func mcpParts(_ name: String) -> (server: String, tool: String)? {
     guard name.hasPrefix("mcp__") else { return nil }
 

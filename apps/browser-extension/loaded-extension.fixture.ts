@@ -33,14 +33,12 @@ export const buildLoadedExtension = async (folder: string, grantFixtureHost: boo
   );
 };
 
-/** The loaded extension's ID, as Chromium gave it, from its service worker's address. */
 export const extensionId = async (context: BrowserContext) => {
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
 
   return new URL(worker.url()).host;
 };
 
-// The tab Chromium shows `page` in, which the toolbar's action is pressed on.
 const tabOf = async (session: CDPSession, page: Page) => {
   const { targetInfos } = await session.send('Target.getTargets', { filter: [{ type: 'tab' }] });
   const tab = targetInfos.find((target) => target.url === page.url());

@@ -42,7 +42,6 @@ struct HeartbeatWindow: Hashable {
   var start: String
   var end: String
 
-  /// Whether it ends after it starts, which the server requires.
   var ordered: Bool { start < end }
 }
 

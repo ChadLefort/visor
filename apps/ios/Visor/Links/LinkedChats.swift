@@ -52,7 +52,6 @@ struct LinkedChats: View {
 
   private var linked: [Ticket] { (app.dashboard?.conversations ?? []).filter { through($0) != nil } }
 
-  // A chat holds several tickets and pull requests, so any chat is offered.
   private var offer: LinkOffer {
     LinkOffer(chats: (app.dashboard?.chats ?? []).newestFirst.map(LinkChat.init))
   }

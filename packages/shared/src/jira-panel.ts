@@ -1,7 +1,5 @@
-// What the Jira view shows: the configured board, search results and an issue's page.
 import * as z from 'zod/mini';
 
-/** What a board lane means to Visor, the same steps a pull request goes through. */
 export const JIRA_STAGES = [
   'new',
   'building',
@@ -28,7 +26,6 @@ export const JiraStatusIdSchema = z.string().check(z.regex(/^\d{1,20}$/));
 
 export const JiraBoardIdSchema = z.int().check(z.positive(), z.lte(2 ** 53 - 1));
 
-/** Where Visor puts a status: one of its stages, or off its board with `ignore`. */
 export const JIRA_MAPPINGS = [...JIRA_STAGES, 'ignore'] as const;
 
 export type JiraMapping = (typeof JIRA_MAPPINGS)[number];
@@ -38,7 +35,6 @@ export const JiraBoardStatusSchema = z.object({
   name: JiraStatusNameSchema,
 });
 
-/** A column of the board and the statuses it holds, as Jira's board configuration lists them. */
 export const JiraColumnSchema = z.object({
   name: JiraNameSchema,
   statuses: z.array(JiraBoardStatusSchema).check(z.maxLength(30)),
@@ -46,11 +42,6 @@ export const JiraColumnSchema = z.object({
 
 export type JiraColumn = z.infer<typeof JiraColumnSchema>;
 
-/**
- * A board Visor works from: its projects, whose keys name tickets and branches, its columns in
- * order, and each status's place, keyed by Jira status id so renaming one keeps it. A status with
- * no entry is new to Visor: its tickets show, but nothing starts or waits on them.
- */
 export const JiraBoardSchema = z
   .object({
     /** Jira's id for the board; the built-in board isn't read from Jira and has none. */
@@ -59,7 +50,6 @@ export const JiraBoardSchema = z
     projectKeys: z.array(JiraProjectKeySchema).check(z.minLength(1), z.maxLength(20)),
     columns: z.array(JiraColumnSchema).check(z.minLength(1), z.maxLength(30)),
     stages: z.record(JiraStatusIdSchema, z.enum(JIRA_MAPPINGS)),
-    /** The column Jira keeps as the board's backlog, when Jira says it has one. */
     backlog: z.optional(JiraNameSchema),
   })
   .check(
@@ -91,10 +81,8 @@ export const DEFAULT_JIRA_BOARD: JiraBoard = {
   stages: { 1: 'new', 2: 'building', 3: 'review', 4: 'done' },
 };
 
-/** A status Visor shows, in board order, with its column and the stage it stands for, if any. */
 export type JiraLane = { id: string; name: string; column: string; stage?: JiraStage };
 
-/** The board's statuses Visor shows, in board order; ignored ones are left out. */
 export const boardLanes = ({ columns, stages }: JiraBoard): JiraLane[] =>
   columns.flatMap((column) =>
     column.statuses.flatMap((item) => {
@@ -106,7 +94,6 @@ export const boardLanes = ({ columns, stages }: JiraBoard): JiraLane[] =>
     }),
   );
 
-/** The columns Visor shows, each with its lanes; a column whose statuses are all ignored is left out. */
 export const boardColumns = (board: JiraBoard) => {
   const lanes = boardLanes(board);
 
@@ -117,43 +104,35 @@ export const boardColumns = (board: JiraBoard) => {
   });
 };
 
-/** The names of the statuses Visor shows, in board order. */
 export const boardStatusNames = (board: JiraBoard) => boardLanes(board).map(({ name }) => name);
 
 // A board read from Jira matches a status by its id, so one renamed in Jira still matches. The
 // built-in board's ids are placeholders, so it matches by name.
 const byId = (board: JiraBoard) => board.id !== undefined;
 
-/** Whether an issue is in the lane: by status id on a board from Jira, else by name. */
 export const onLane = (
   board: JiraBoard,
   lane: Pick<JiraLane, 'id' | 'name'>,
   { status, statusId }: { status: string; statusId?: string },
 ) => (byId(board) && statusId ? statusId === lane.id : status === lane.name);
 
-/** The stage an issue's status stands for on the board; none for one new to Visor or off it. */
 export const boardStage = (board: JiraBoard, issue: { status: string; statusId?: string }) =>
   boardLanes(board).find((lane) => onLane(board, lane, issue))?.stage;
 
 const OR = new Intl.ListFormat('en', { type: 'disjunction' });
 
-/** Names in a list ending with "or", like `In QA or QA Passed`. */
 export const orList = (names: string[]) => OR.format(names);
 
-/** The board's projects, like `PROJ` or `TEST, GEL or CORE`. */
 export const boardProjects = ({ projectKeys }: JiraBoard) => orList(projectKeys);
 
-/** The board's lanes that stand for `stage`, in board order. */
 export const boardStatuses = (board: JiraBoard, stage: JiraStage) =>
   boardLanes(board).flatMap((lane) => (lane.stage === stage ? [lane.name] : []));
 
 const quoted = (names: string[]) => names.map((name) => `"${name}"`).join(', ');
 
-// The statuses for JQL: ids on a board from Jira, which a rename leaves alone, else quoted names.
 const statusTerms = (board: JiraBoard, lanes: JiraLane[]) =>
   byId(board) ? lanes.map(({ id }) => id).join(', ') : quoted(lanes.map(({ name }) => name));
 
-/** JQL for the board's projects. */
 export const jiraProjectJql = ({ projectKeys }: JiraBoard) =>
   projectKeys.length === 1
     ? `project = ${projectKeys[0]}`
@@ -166,21 +145,14 @@ const boardStatusJql = (board: JiraBoard) =>
 export const jiraBoardJql = (board: JiraBoard) =>
   `${boardStatusJql(board)} AND issuetype != Epic AND issuetype NOT IN subTaskIssueTypes() ORDER BY rank`;
 
-/** The board's sub-tasks, in their own rank order, which show as cards once they leave their parent. */
 export const jiraBoardSubtasksJql = (board: JiraBoard) =>
   `${boardStatusJql(board)} AND issuetype IN subTaskIssueTypes() ORDER BY rank`;
 
 type BoardPlace = { status: string; statusId?: string };
 
-// The column an issue's status puts it in, if the board shows it.
 const columnOf = (board: JiraBoard, lanes: JiraLane[], issue: BoardPlace) =>
   lanes.find((lane) => onLane(board, lane, issue))?.column;
 
-/**
- * The sub-tasks that are cards of their own: one in another column from its parent, or whose parent
- * isn't on the board, like an epic or one in a status the board leaves out. One in its parent's
- * column, in any of that column's statuses, counts on the parent's card instead.
- */
 export const subtaskCards = <Subtask extends BoardPlace & { parent?: { key: string } }>(
   board: JiraBoard,
   issues: (BoardPlace & { key: string })[],
@@ -196,7 +168,6 @@ export const subtaskCards = <Subtask extends BoardPlace & { parent?: { key: stri
   });
 };
 
-/** The owner's tickets that are ready to build, which Jira intake starts; none without a building lane. */
 export const jiraInProgressJql = (board: JiraBoard) => {
   const building = boardLanes(board).filter((lane) => lane.stage === 'building');
 
@@ -208,16 +179,10 @@ export const jiraInProgressJql = (board: JiraBoard) => {
   return `${jiraProjectJql(board)} AND assignee = currentUser() AND ${status}`;
 };
 
-/** Every project key Visor links tickets from: the default board's and those of boards opened. */
 export const linkedProjectKeys = (boards: JiraBoard[]) => [
   ...new Set(boards.flatMap(({ projectKeys }) => projectKeys)),
 ];
 
-/**
- * The ticket keys a branch or title holds from the projects, in order. Keys are uppercase, except a
- * branch may start with one in any case, after an optional `prefix/`, like `gel-77-offline-cart`.
- * So `fix-flaky-test-3` names no ticket.
- */
 export const ticketKeys = (
   projectKeys: readonly string[],
   text: string,
@@ -253,7 +218,6 @@ const ISSUE_FIELDS = {
   key: z.string(),
   summary: z.string(),
   status: z.string(),
-  /** Jira's id for the status, which a rename leaves alone. */
   statusId: z.optional(z.string()),
   statusCategory: z.optional(JiraStatusCategorySchema),
   type: z.string(),
@@ -261,9 +225,7 @@ const ISSUE_FIELDS = {
   assignee: z.optional(JiraPersonSchema),
   updated: z.string(),
   url: z.optional(z.string()),
-  /** Assigned to the owner. */
   mine: z.optional(z.boolean()),
-  /** The issue a sub-task belongs to; other issues have none. */
   parent: z.optional(
     z.object({
       key: z.string(),
@@ -272,7 +234,6 @@ const ISSUE_FIELDS = {
       type: z.optional(z.string()),
     }),
   ),
-  /** How many sub-tasks the issue has, and how many of them Jira counts as done. */
   subtaskCount: z.optional(z.object({ done: z.number(), total: z.number() })),
 };
 
@@ -296,12 +257,10 @@ export const JiraIssueDetailSchema = z.object({
   viewer: z.string(),
   /** Markdown converted from the issue's Atlassian document, with mentions as `mentionMarkdown`. */
   description: z.string(),
-  /** Whether Jira lets the owner edit the description. */
   descriptionEditable: z.boolean(),
   /** Why Visor can't edit it as Markdown without losing something, like its images. */
   descriptionLocked: z.optional(z.string()),
   reporter: z.optional(JiraPersonSchema),
-  /** When it was filed, when Jira was asked for it. */
   created: z.optional(z.string()),
   labels: z.array(z.string()),
   subtasks: z.array(
@@ -318,12 +277,10 @@ export const JiraIssueDetailSchema = z.object({
 
 export type JiraIssueDetail = z.infer<typeof JiraIssueDetailSchema>;
 
-/** A status the issue can move to, through its workflow transition. */
 export const JiraTransitionSchema = z.object({
   id: z.string(),
   name: z.string(),
   status: z.string(),
-  /** Jira's category for the status it moves to, so one off the board still gets its color. */
   statusCategory: z.optional(JiraStatusCategorySchema),
 });
 
@@ -361,7 +318,6 @@ export const JiraTransitionInputSchema = z.object({
     .check(z.regex(/^\d{1,20}$/, { error: 'Pick a status.' })),
 });
 
-/** Assigns an issue to someone, or to no one with `null`. */
 export const JiraAssigneeInputSchema = z.object({
   accountId: z.nullable(
     z
@@ -372,7 +328,6 @@ export const JiraAssigneeInputSchema = z.object({
 
 export const JIRA_KEY = /^[A-Z][A-Z0-9]*-\d+$/;
 
-/** The Jira project a ticket's key is in: `TEST` for `TEST-1234`. A project key holds no hyphen. */
 export const ticketProjectKey = (key: string) => key.split('-', 1)[0] ?? key;
 
 /** How the comment editor writes a mention; the server turns it into a Jira mention. */

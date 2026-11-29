@@ -4,7 +4,6 @@ import { createContextEnv, findContext } from './context';
 
 type Engine = { current?: boolean; proxy?: string; down?: boolean };
 
-// A docker CLI that knows these contexts, each answering `ps` for the proxy as its engine would.
 const docker = (engines: Record<string, Engine>) => {
   const asked: string[][] = [];
 

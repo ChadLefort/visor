@@ -2,7 +2,6 @@ import { CodeLspUnavailableSchema } from '@visor/shared/code/code';
 
 import { lspServerOf, NO_SERVER } from './language';
 
-// Why each language has no server right now, as the backend said it. Only ever said when asked.
 const reasons = new Map<string, string>();
 
 export const noteServerReason = (server: string, reason?: string) => {
@@ -10,7 +9,6 @@ export const noteServerReason = (server: string, reason?: string) => {
   else reasons.delete(server);
 };
 
-/** The reason in what the backend sent, which only a language it knows of has. */
 export const reasonIn = (data: string) => {
   try {
     const parsed = CodeLspUnavailableSchema.safeParse(JSON.parse(data));
@@ -21,7 +19,6 @@ export const reasonIn = (data: string) => {
   }
 };
 
-/** What to tell the owner in place of the general answer, once the backend has said why. */
 export const explainNoServer = (path: string, message: string) => {
   if (message !== NO_SERVER) return message;
 

@@ -1,11 +1,8 @@
-// What each shipped package's own files say about its licence: package.json's `license`, the
-// licence and NOTICE files beside it, and the copyright lines in them.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Shipped } from './packages';
 
-/** Licences that ask for no more than their text and notices to travel with copies. */
 const PERMISSIVE = new Set([
   '0BSD',
   'Apache-2.0',
@@ -20,7 +17,6 @@ const PERMISSIVE = new Set([
   'Zlib',
 ]);
 
-/** Licences whose terms reach past attribution: share-alike, source offers or relinking. */
 const COPYLEFT = /(?:^|[^A-Z])(?:A?GPL|LGPL|MPL|EPL|CDDL|EUPL|OSL|CC-BY-SA)/i;
 
 const LICENSE_FILE = /^(?:licen[cs]e|copying|unlicense)(?:[-._].*)?$/i;
@@ -36,7 +32,6 @@ export type Text = { file: string; text: string };
 export type Licensed = {
   name: string;
   version: string;
-  /** The SPDX expression as the package states it, or `UNKNOWN`. */
   license: string;
   /** What Visor takes it under: the expression, or the permissive side of a choice. */
   chosen: string;
@@ -69,7 +64,6 @@ const CANONICAL = new Map(
   ),
 );
 
-/** The expression in SPDX's spelling: `apache-2.0` and `MPL 2.0` as `Apache-2.0` and `MPL-2.0`. */
 const normalize = (expression: string) =>
   expression
     .replace(/\b(Apache|MPL)\s+(\d)/gi, '$1-$2')
@@ -81,7 +75,6 @@ const terms = (expression: string) =>
     .split(/\s+(?:OR|AND|WITH)\s+|\s+/)
     .filter(Boolean);
 
-/** The side of an OR that Visor takes: its first permissive option. */
 const choose = (expression: string) => {
   const bare = expression.replace(/^\((.*)\)$/, '$1');
 
@@ -98,7 +91,6 @@ const authorName = (author: unknown) => {
   return undefined;
 };
 
-// A holder's line, like `Copyright (c) 2024 Someone`, rather than the licence's own words.
 const COPYRIGHT_LINE =
   /^(?:[Cc]opyright|COPYRIGHT)\s+(?:\([cC]\)|©|\d|[A-Z])|^©\s*\d|^\([cC]\)\s*\d/;
 
@@ -106,7 +98,6 @@ const COPYRIGHT_LINE =
 const TEMPLATE =
   /COPYRIGHT AND PERMISSION|<(?:year|name|owner|copyright)[^>]*>|\[yyyy\]|\{yyyy\}|\[name of|Free Software Foundation/i;
 
-/** The copyright lines in licence texts, in order, each once. */
 export const copyrightLines = (texts: Text[]) => [
   ...new Set(
     texts.flatMap(({ text }) =>
@@ -118,7 +109,6 @@ export const copyrightLines = (texts: Text[]) => [
   ),
 ];
 
-/** The copyright lines in the licence texts, or the package's author when they hold none. */
 const copyrightOf = (texts: Text[], data: Record<string, unknown>) => {
   const lines = copyrightLines(texts).slice(0, 6);
   const author = authorName(data.author);
@@ -126,7 +116,6 @@ const copyrightOf = (texts: Text[], data: Record<string, unknown>) => {
   return lines.length ? lines : author ? [`Copyright (c) ${author}`] : [];
 };
 
-/** What a copyleft licence asks of a download beyond carrying its text. */
 const copyleftTerms = (expression: string) => {
   if (/LGPL/.test(expression))
     return `${expression}: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download`;
@@ -166,7 +155,6 @@ const filesIn = (folder: string, pattern: RegExp, prefix = '') =>
       text: readFileSync(join(folder, file), 'utf8').replace(/\r\n?/g, '\n').trim(),
     }));
 
-/** A package's own licence files, then those of the projects it vendors under `vendor/`. */
 const filesMatching = (folder: string, pattern: RegExp) => {
   const vendor = join(folder, 'vendor');
 
@@ -181,10 +169,6 @@ const filesMatching = (folder: string, pattern: RegExp) => {
   return [...filesIn(folder, pattern), ...vendored];
 };
 
-/**
- * Reads a shipped package's licence from its folder under `root`. `fallback` gives the text for a
- * package that ships none, when the repository keeps a copy from its source.
- */
 export const readLicense = (
   root: string,
   item: Shipped,

@@ -5,17 +5,11 @@ import { createRoot } from 'react-dom/client';
 
 import './assets/bars.css';
 
-/** One open file's editor state, for a bar to follow as it changes. */
 export type EditorStateSource = {
   subscribe: (listener: () => void) => () => void;
   current: () => EditorState;
 };
 
-/**
- * A bar over the code, as React, drawn with the code finder's field rows. It follows the editor
- * it's in through `source`, which a bar reads with `useSyncExternalStore` so its fields keep step
- * with typing.
- */
 export const reactBar =
   (render: (view: EditorView, source: EditorStateSource) => ReactNode) =>
   (view: EditorView): Panel => {
@@ -51,7 +45,6 @@ export const reactBar =
     };
   };
 
-/** Focuses a bar's first field as it opens, ready to type over. Stable, so it runs only then. */
 export const focusOnOpen = (input: HTMLInputElement | null) => {
   input?.focus();
   input?.select();

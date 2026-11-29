@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Fetched through Visor from GitHub; the monogram shows until it loads or when there is none.
 struct GitAuthorAvatar: View {
   let author: GitPerson
   var size: CGFloat = 16

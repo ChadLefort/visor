@@ -25,7 +25,6 @@ const seedTodos = async (
     urls: ['https://example.invalid/release-checklist'],
   });
 
-  // Done with an agent: the chat links back to the todo as it starts.
   await app.chats.createChat({
     content: 'Draft release notes from this week’s merged work.',
     folder: repository,
@@ -33,7 +32,6 @@ const seedTodos = async (
     planningSource: { kind: 'todo', id: release.id },
   });
 
-  // A weekly todo with an agent schedule behind it.
   const dependencies = await app.todos.createTodo({
     title: 'Weekly dependency review',
     notes: 'Check the updates, note anything risky, and leave publication to the owner.',
@@ -73,8 +71,6 @@ const seedTodos = async (
   return release;
 };
 
-// An incident review that reminds an hour ahead, so it's in Needs you, and a call that never
-// reminds.
 const seedReminders = async (app: Application, { timeZone, at: soon }: DemoClock) => {
   await app.calendar.createCalendarEvent({
     title: 'Incident review: delayed payment webhooks',

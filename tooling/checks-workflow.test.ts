@@ -18,7 +18,6 @@ const workflow = WorkflowSchema.parse(
   Bun.YAML.parse(await Bun.file(join(import.meta.dir, '../.github/workflows/checks.yml')).text()),
 );
 
-// CI's check job is the local gate: each part of `bun run check`, a step of its own, in order.
 test("the workflow's check job runs every part of bun run check, in its order", () => {
   const parts = STAGES.map(({ script }) => `bun run ${script}`);
   const runs = workflow.jobs.check.steps.flatMap(({ run }) => (run ? [run.trim()] : []));

@@ -1,5 +1,3 @@
-// The frame's layout v2 as rules both Visor and Settings, Frame follow: where a card may sit, what
-// size a new card starts at, and how a saved layout is tidied before any frame draws it.
 import {
   FRAME_GRID,
   FRAME_IDLE_AFTER_DEFAULT,
@@ -17,7 +15,6 @@ type Size = { w: number; h: number };
 
 type Box = Pick<FrameCard, 'x' | 'y' | 'w' | 'h'>;
 
-/** A Home Assistant entity id's domain, like `light` for `light.kitchen`. */
 export const entityDomain = (entity: string) => entity.slice(0, Math.max(0, entity.indexOf('.')));
 
 const ENTITY_SIZES: Record<string, Size> = {
@@ -41,7 +38,6 @@ const KIND_SIZES: Record<Exclude<FrameCardKind, 'entity'>, Size> = {
   containers: { w: 5, h: 4 },
 };
 
-/** The size a new card starts at, by what it shows: a thermostat wide, a switch small. */
 export const defaultCardSize = (kind: FrameCardKind, entity?: string): Size =>
   kind === 'entity'
     ? (ENTITY_SIZES[entityDomain(entity ?? '')] ?? { w: 4, h: 2 })
@@ -53,7 +49,6 @@ export const firstRow = (idle: boolean) => (idle ? 0 : 1);
 export const overlaps = (a: Box, b: Box) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-/** A card moved and shrunk to lie inside the grid, below the header on a tab. */
 export const clampCard = <T extends Box>(card: T, top: number): T => {
   const w = Math.min(Math.max(1, card.w), FRAME_GRID.columns);
   const h = Math.min(Math.max(1, card.h), FRAME_GRID.rows - top);
@@ -63,7 +58,6 @@ export const clampCard = <T extends Box>(card: T, top: number): T => {
   return { ...card, x, y, w, h };
 };
 
-/** The first free spot, row by row, where a card of this size fits beside the others. */
 export const findSpot = (cards: readonly Box[], { w, h }: Size, top: number) => {
   for (let y = top; y + h <= FRAME_GRID.rows; y++)
     for (let x = 0; x + w <= FRAME_GRID.columns; x++)
@@ -72,7 +66,6 @@ export const findSpot = (cards: readonly Box[], { w, h }: Size, top: number) => 
   return undefined;
 };
 
-/** Which cards overlap another, by id, so an editor can mark them. */
 export const overlapping = (cards: readonly FrameCard[]) =>
   new Set(
     cards.flatMap((card) =>
@@ -85,12 +78,6 @@ const sameContent = (a: FrameCard, b: FrameCard) =>
   (((a.kind === 'entity' || a.kind === 'camera') && a.entity === b.entity) ||
     (a.kind === 'server' && a.system === b.system));
 
-/**
- * A screen's cards as a frame can draw them: inside the grid, below the header, with ids unique,
- * each entity once, every entity and camera card naming its entity and every server card its system,
- * `ring` on cameras, `steps` on lights and `system` on server cards only, and no card over another;
- * the later of two that clash goes.
- */
 export const tidyCards = (
   cards: readonly FrameCard[],
   { idle }: { idle: boolean },
@@ -99,7 +86,6 @@ export const tidyCards = (
   const kinds: readonly string[] = FRAME_IDLE_KINDS;
 
   for (const card of cards) {
-    // Only a camera rings, only a light has brightness steps, and only a server card a system.
     const { ring, steps, system, ...rest } = clampCard(card, firstRow(idle));
     const light = card.kind === 'entity' && entityDomain(card.entity ?? '') === 'light';
 
@@ -129,14 +115,11 @@ export const tidyCards = (
 const isEntityCard = (card: FrameCard): card is FrameCard & { entity: string } =>
   card.kind === 'entity' && Boolean(card.entity);
 
-/** Reading order on a page: top to bottom, then left to right. */
 const byPlace = (a: FrameCard, b: FrameCard) => a.y - b.y || a.x - b.x;
 
-/** Every card of a tab, page by page, each page in reading order. */
 export const tabCards = (tab: Pick<FrameScreen, 'pages'>) =>
   tab.pages.flatMap((page) => [...page.cards].sort(byPlace));
 
-/** The pinned entities: the entity cards across all tabs and pages, in order, each once. */
 export const pinnedEntities = (layout: Pick<FrameLayout, 'tabs'>) => [
   ...new Set(
     layout.tabs.flatMap((tab) =>
@@ -147,7 +130,6 @@ export const pinnedEntities = (layout: Pick<FrameLayout, 'tabs'>) => [
   ),
 ];
 
-// Entity cards past the pinned limit, across tabs and pages in order, go.
 const capEntities = (tabs: FrameScreen[]) => {
   const seen = new Set<string>();
 
@@ -167,7 +149,6 @@ const capEntities = (tabs: FrameScreen[]) => {
   }));
 };
 
-// A tab's pages tidied one by one: a card whose id or entity an earlier page already has goes.
 const tidyPages = (pages: readonly FramePage[]) => {
   const ids = new Set<string>();
   const entities = new Set<string>();
@@ -188,10 +169,6 @@ const tidyPages = (pages: readonly FramePage[]) => {
   });
 };
 
-/**
- * A layout every frame can draw: each tab once and its pages tidied, the idle cards too, and the
- * idle timeout and the panels' look filled in.
- */
 export const tidyLayout = (layout: FrameLayout): FrameLayout => {
   const tabs = layout.tabs
     .filter((tab, index, all) => all.findIndex((other) => other.id === tab.id) === index)
@@ -207,7 +184,6 @@ export const tidyLayout = (layout: FrameLayout): FrameLayout => {
   };
 };
 
-/** Cards for entities, each at its kind's size in the first spot that fits, in order. */
 export const packEntityCards = (
   entities: readonly string[],
   size: (entity: string) => Size = (entity) => defaultCardSize('entity', entity),
@@ -218,7 +194,6 @@ export const packEntityCards = (
   for (const entity of entities) {
     const wanted = size(entity);
 
-    // A card that doesn't fit at its size tries its kind's default, then the smallest.
     const fits = [wanted, defaultCardSize('entity', entity), { w: 2, h: 1 }].find((option) =>
       findSpot(cards, option, firstRow(false)),
     );
@@ -232,11 +207,6 @@ export const packEntityCards = (
   return cards.slice(existing.length);
 };
 
-/**
- * Cards placed again in reading order at their own sizes, as the frame packs a room's cards when
- * its chip is picked: each at the first free spot, row by row from the top left, a new page when
- * one doesn't fit. Give them in reading order, as `tabCards` does.
- */
 export const packCards = <T extends Box>(
   cards: readonly T[],
   columns: number = FRAME_GRID.columns,
@@ -265,10 +235,6 @@ export const packCards = <T extends Box>(
   return pages.map((placed) => ({ cards: placed }));
 };
 
-/**
- * How far a centered page's cards shift as one block, in cells: their bounds to the middle of the
- * grid below row `top`. Half a cell when the space left is odd; nothing for an empty page.
- */
 export const centerOffset = (cards: readonly Box[], top: number) => {
   if (!cards.length) return { x: 0, y: 0 };
 
@@ -283,7 +249,6 @@ export const centerOffset = (cards: readonly Box[], top: number) => {
   };
 };
 
-/** What packing reads of a card: its id, place and size. */
 export type PackBox = { id: string; x: number; y: number; w: number; h: number };
 
 const at = (id: string, x: number, y: number, w: number, h: number): PackBox => ({

@@ -1,6 +1,5 @@
 import { beforeEach } from 'bun:test';
 
-/** A localStorage that keeps what's in this map, and lists its keys as the browser's does. */
 export const storageOver = (saved: Map<string, string>) => ({
   getItem: (key: string) => saved.get(key) ?? null,
   setItem: (key: string, value: string) => {
@@ -15,7 +14,6 @@ export const storageOver = (saved: Map<string, string>) => ({
   },
 });
 
-/** What `localStorage` was before a test replaced it, until `restoreStorage` puts it back. */
 let replaced: { original: PropertyDescriptor | undefined } | undefined;
 
 const installStorage = (saved: Map<string, string>) => {
@@ -28,7 +26,6 @@ const installStorage = (saved: Map<string, string>) => {
   });
 };
 
-/** Puts back the `localStorage` a test replaced. The test preload runs it after every test. */
 export const restoreStorage = () => {
   if (!replaced) return;
 
@@ -38,7 +35,6 @@ export const restoreStorage = () => {
   replaced = undefined;
 };
 
-/** A fresh localStorage for each test in the file, with what's kept in it. */
 export const memoryStorage = () => {
   const saved = new Map<string, string>();
 
@@ -52,10 +48,7 @@ export const memoryStorage = () => {
 
 let reloads = 0;
 
-/**
- * localStorage holding these values, and a new copy of a module whose stores read it, as a reload
- * would. `load` imports the module with the query it's given.
- */
+/** Re-imports a module with a cache-busting query against fresh localStorage entries. */
 export const reloadWith = async <T>(
   entries: Record<string, string>,
   load: (query: string) => Promise<T>,

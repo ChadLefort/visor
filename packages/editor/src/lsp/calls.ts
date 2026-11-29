@@ -11,7 +11,6 @@ type Place = { line: number; character: number };
 
 type Range = { start: Place; end: Place };
 
-/** A function as the server names it, which is handed back to it to ask about its calls. */
 export type CallItem = {
   name: string;
   kind: number;
@@ -62,11 +61,6 @@ export const callRows = (found: unknown[], folder: string, direction: CallDirect
       : outgoingRows(found as OutgoingCall[], folder),
   );
 
-/**
- * The function under the cursor, or what to tell the owner instead. Nothing if the cursor's since
- * moved on. One the project doesn't have, like `console.log`, is as far as this goes: what's outside
- * the Code view can't be asked about.
- */
 export const callItemHere = async (view: EditorView, folder: string) => {
   const plugin = LSPPlugin.get(view);
 
@@ -97,7 +91,6 @@ export const callItemHere = async (view: EditorView, folder: string) => {
   return relativePath(folder, item.uri) ? item : `${item.name} isn’t in this project`;
 };
 
-/** What calls it or what it calls. Throws what to tell the owner, for the picker to show. */
 export const findCalls = async (
   view: EditorView,
   folder: string,

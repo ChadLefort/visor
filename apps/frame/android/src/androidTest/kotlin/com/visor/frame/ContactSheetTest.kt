@@ -34,14 +34,7 @@ import okhttp3.OkHttpClient
 import org.junit.Assert.fail
 import org.junit.Test
 
-/**
- * Every card kind, with the fake Visor's data, at sizes from 3 by 2 to 16 by 9 (every threshold's
- * edge and a step either side), at the owner's three scales and with area chips taking room. Each
- * is laid out as a screen's grid lays it out and checked: every view inside its parent, text and
- * controls inside the padding of the panel they sit on, no two overlapping, nothing cut short but
- * names, and every tap target at least 48 px. One contact sheet per kind goes to
- * /sdcard/Download/visor-contact-sheets, which tools/device-test.sh pulls into build/contact-sheets.
- */
+/** Contact sheets go to `/sdcard/Download/visor-contact-sheets`, which `tools/device-test.sh` pulls into `build/contact-sheets`. */
 class ContactSheetTest {
   private val context = InstrumentationRegistry.getInstrumentation().targetContext
   private val widths = listOf(3, 4, 5, 6, 7, 8, 10, 12, 16)
@@ -57,7 +50,6 @@ class ContactSheetTest {
   fun everyCardFitsEverySize() {
     val store = Store()
     for (section in listOf(Section.TODAY, Section.HOME, Section.WEATHER, Section.HISTORY, Section.THEME, Section.SERVERS)) {
-      // A section the fake Visor doesn't send stays empty, as on a frame.
       val data = runCatching { Fake.section(section.wire).toString() }.getOrNull() ?: continue
       store.set(Store.keyOf(section), Sections.parse(section, data))
     }
@@ -87,8 +79,7 @@ class ContactSheetTest {
       val data = runCatching { Fake.section(section.wire).toString() }.getOrNull() ?: continue
       store.set(Store.keyOf(section), Sections.parse(section, data))
     }
-    // Each kind at a size that shows its icon today: entities in a row and large (a narrow speaker
-    // drops its icon to keep its controls, the owner's as its own), the rest at their defaults.
+    // Use 7x2 rather than narrower because a narrow speaker drops its icon to keep its controls.
     val sizes = mapOf("entity" to listOf(7 to 2, 7 to 6), "camera" to listOf(6 to 4), "weather-hourly" to listOf(10 to 4), "weather-daily" to listOf(10 to 5))
     val missing = mutableListOf<String>()
     for (kind in kinds(store.home?.entities ?: emptyList()).filter { !it.idle && it.name !in setOf("clock", "weather-now") }) {
@@ -126,7 +117,6 @@ class ContactSheetTest {
         val ui = Ui(context)
         ui.applyTheme(View(context), Tokens.of(store.theme))
         val deps = CardDeps(ui, store, Formats(), Actions(VisorApi(Fake.ORIGIN, OkHttpClient()), store, Executors.newSingleThreadExecutor())) {}
-        // The header row's top and its name's baseline in the card, or null for a card without the row.
         fun header(kind: Kind): Pair<Int, Int>? {
           val card = kind.card(w, h)
           val grid = CardGrid(context, ui, firstRow = 1, rows = Grid.ROWS - 1)
@@ -149,13 +139,9 @@ class ContactSheetTest {
           return row.rect.top to name.rect.top + (name.view as TextView).baseline
         }
         val expected = checkNotNull(header(light)) { "the light's header" }
-        // The small cards with no status: their titles centre on the box.
         val alone = setOf("entity-scene")
         for (kind in kinds) {
-          // Sensors with a graph (from 5 wide) have their own look.
-          // Sensors share the header row at every size.
           val got = header(kind)
-          // Null: a lone title, centred on its box as it should be.
           if (got == null && kind.name in alone) continue
           if (got != expected) off += "${kind.name} ${w}x$h: ${got ?: "no header row"}, the light's $expected"
         }
@@ -177,7 +163,6 @@ class ContactSheetTest {
       val ui = Ui(context)
       ui.applyTheme(View(context), Tokens.of(store.theme))
       val deps = CardDeps(ui, store, Formats(), Actions(VisorApi(Fake.ORIGIN, OkHttpClient()), store, Executors.newSingleThreadExecutor())) {}
-      /** A card's parts at a size, laid out as a tab lays it out. */
       fun parts(kind: Kind, w: Int, h: Int): List<Part> {
         val card = kind.card(w, h)
         val grid = CardGrid(context, ui, firstRow = 1, rows = Grid.ROWS - 1)
@@ -192,7 +177,6 @@ class ContactSheetTest {
         return parts.first { it.ancestors.lastOrNull() === row.view }.rect
       }
       val cover = kinds.getValue("entity-cover")
-      // The cover's buttons where the light's slider is, and a vacuum's: the same row, top for top.
       for ((w, h) in listOf(3 to 2, 4 to 2, 5 to 2, 6 to 2, 4 to 3)) {
         val slider = tagged(parts(kinds.getValue("entity-light-dimmable"), w, h), com.visor.frame.R.id.card_control)?.top
         for (name in listOf("entity-cover", "entity-vacuum-buttons")) {
@@ -200,7 +184,6 @@ class ContactSheetTest {
           if (slider == null || slider != buttons) off += "$name ${w}x$h: control row at $buttons, the light's slider at $slider"
         }
       }
-      // The camera's and the thermostat's header boxes as a small card's at the same size.
       for ((name, sizes) in listOf("camera" to listOf(4 to 2, 6 to 4), "entity-climate" to listOf(5 to 4, 7 to 6))) {
         for ((w, h) in sizes) {
           val expected = box(parts(cover, w, h))
@@ -212,13 +195,11 @@ class ContactSheetTest {
     if (off.isNotEmpty()) fail("Off the light's lines:\n" + off.joinToString("\n"))
   }
 
-  /** The kinds: every list and weather card, a camera, one card per kind of entity, and the cards over the photos. */
   private fun kinds(entities: List<Entity>): List<Kind> {
     val fixed = listOf("needs", "events", "working", "todos", "clock", "weather-now", "weather-hourly", "weather-daily").map { kind ->
       Kind(kind, { w, h -> Card(kind, kind, null, 0, 1, w, h) })
     }
     val camera = Kind("camera", { w, h -> Card("camera", "camera", "camera.front_door", 0, 1, w, h) })
-    // One entity of each look: a dimmable light and a plain one, a numeric sensor and a door, and so on.
     val looks = entities.groupBy {
       when (it.kind) {
         EntityKind.LIGHT -> "light-${if (Entities.dimmable(it)) "dimmable" else "plain"}"
@@ -235,15 +216,12 @@ class ContactSheetTest {
     val entity = looks.toSortedMap().map { (look, list) ->
       Kind("entity-$look", { w, h -> Card(look, "entity", list.first().id, 0, 1, w, h) })
     }
-    // The owner's cases: a thermostat with the icon they picked, and a vacuum showing its buttons
-    // instead of its routines, at every size.
     val climate = entities.firstOrNull { it.kind == EntityKind.CLIMATE }
     val vacuum = entities.firstOrNull { it.kind == EntityKind.VACUUM }
     val owned = listOfNotNull(
       climate?.let { Kind("entity-climate-icon", { w, h -> Card("climate-icon", "entity", it.id, 0, 1, w, h, icon = "flame") }) },
       vacuum?.let { Kind("entity-vacuum-buttons", { w, h -> Card("vacuum-buttons", "entity", it.id, 0, 1, w, h, controls = true) }) },
     )
-    // Beszel's: a system that's up with a disk filling, one that's down, and the busiest containers.
     val servers = listOf(
       Kind("server", { w, h -> Card("atlas", "server", null, 0, 1, w, h, system = "atlas") }),
       Kind("server-down", { w, h -> Card("corezero", "server", null, 0, 1, w, h, system = "corezero") }),
@@ -255,7 +233,6 @@ class ContactSheetTest {
     return fixed + camera + entity + owned + servers + idle
   }
 
-  /** Lays one kind out at every size in a look and checks it; draws the contact sheet when `out` is given. */
   private fun sheet(kind: Kind, look: Look, store: Store, out: File?): List<String> {
     val ui = Ui(context).scaled(look.scale)
     ui.applyTheme(View(context), Tokens.of(store.theme))
@@ -263,7 +240,6 @@ class ContactSheetTest {
     val deps = CardDeps(ui, store, Formats(), Actions(api, store, Executors.newSingleThreadExecutor())) {}
     val rows = if (kind.idle) Grid.ROWS else Grid.ROWS - 1
     val firstRow = if (kind.idle) 0 else 1
-    // The tab's grid: the screen less the header and, with chips, their row.
     val gridHeight = if (kind.idle) 800 else 800 - ui.px(80) - if (look.chips) ui.touch(48f) + ui.px(8) else 0
     val problems = mutableListOf<String>()
     val scale = 0.3f
@@ -327,16 +303,14 @@ class ContactSheetTest {
 
   private class Part(val view: View, val rect: Rect, val ancestors: List<View>)
 
-  /** What's wrong with a laid-out card: each problem said once. */
   private fun check(root: View): List<String> {
     val parts = mutableListOf<Part>()
     walk(root, 0, 0, emptyList(), parts)
     val problems = LinkedHashSet<String>()
     val touch = 47.5f * context.resources.displayMetrics.density
     fun mark(part: Part) = (part.view.isClickable && part.view.isEnabled) || ((part.view as? TextView)?.text?.isNotEmpty() == true)
-    // The card's ground: its outermost panels, the views with a background and none behind them.
-    // A button or a text with its own background counts only when it is most of the card, as a
-    // tile is; buttons floating outside every panel then show up.
+    // Outermost panel backgrounds; interactive/text views only count if they cover >= 40% of the
+    // card (e.g. a tile), so buttons floating outside panels are caught.
     val area = root.width.toFloat() * root.height
     val ground = parts.filter { part ->
       part.view.background != null && part.ancestors.none { it.background != null } &&
@@ -371,7 +345,6 @@ class ContactSheetTest {
         }
       }
     }
-    // A sensor's graph never sits under text: its left edge is right of every text.
     for (graph in parts.filter { it.view is com.visor.frame.ui.GraphView }) {
       for (text in parts.filter { (it.view as? TextView)?.text?.isNotEmpty() == true }) {
         if (drawn(text).right > graph.rect.left + 1) problems += "${say(text.view)} reaches into the graph"
@@ -390,7 +363,6 @@ class ContactSheetTest {
     return problems.toList()
   }
 
-  /** A view's rectangle, or a text's lines' rectangle, in the card's coordinates. */
   private fun drawn(part: Part): Rect {
     val text = part.view as? TextView ?: return part.rect
     val layout = text.layout ?: return part.rect

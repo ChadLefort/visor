@@ -11,7 +11,6 @@ import org.junit.Test
 class SectionsTest {
   private fun parse(section: Section, json: String) = Sections.parse(section, json)
 
-  /** A section as the web frame's fixtures send it, written by `tools/sections.ts`. */
   private fun fixture(name: String) =
     javaClass.getResource("/sections/$name.json")?.readText() ?: error("No fixture section $name; run tools/sections.ts")
 
@@ -106,12 +105,9 @@ class SectionsTest {
 
   @Test
   fun readsALinkedInstancesReportWithItsBadge() {
-    // The web frame's fixture: GLaDOS's report, last, under its server icon.
     val report = Sections.chat(fixture("chat"))?.messages?.last()
     assertEquals(LinkedInstance("GLaDOS", 0xff4ec9b0.toInt(), 0xff1b1f24.toInt(), "server"), report?.instance)
     assertEquals(false, report?.fromOwner)
-    // An icon this app doesn't draw shows the letter; a badge that doesn't read leaves one of
-    // Visor's answers rather than losing the report.
     val chat = Sections.chat(
       """{"title":"Porch","running":false,"messages":[
         {"id":"r1","from":"visor","text":"Done.","instance":{"name":"Wheatley","color":"#c586c0","ink":"#1b1f24","icon":"core"}},
@@ -125,7 +121,6 @@ class SectionsTest {
   fun readsTheBadgeOfTheLinkedInstanceARowOrAChatIsOn() {
     val mac = LinkedInstance("Mac M3", 0xff569cd6.toInt(), 0xff1b1f24.toInt(), "laptop")
     val badge = """{"name":"Mac M3","color":"#569cd6","ink":"#1b1f24","icon":"laptop"}"""
-    // The web frame's fixture: what runs on Mac M3, among this Visor's own.
     val today = parse(Section.TODAY, fixture("today")) as Today
     assertEquals(listOf(null, null, mac, null), today.working.map { it.instance })
     val waiting = parse(
@@ -170,7 +165,6 @@ class SectionsTest {
     assertEquals(Phase.THINKING, voice.phase)
     val photos = parse(Section.PHOTOS, """{"album":"Family","seconds":8,"photos":[{"id":"one"},{"id":"two"}]}""") as Photos
     assertEquals(listOf("one", "two"), photos.ids)
-    // A focus is optional and read only when it's two numbers from 0 to 1.
     val focused = parse(
       Section.PHOTOS,
       """{"seconds":8,"photos":[{"id":"a","focus":[0.25,0.1]},{"id":"b","focus":[1.5,0]},{"id":"c","focus":"middle"},{"id":"d","focus":[0.5]},{"id":"e"}]}""",
@@ -180,7 +174,6 @@ class SectionsTest {
     assertEquals(Night("22:00", "07:00"), parse(Section.NIGHT, """{"start":"22:00","end":"07:00"}"""))
     assertEquals(Brightness.DEFAULT, parse(Section.BRIGHTNESS, fixture("brightness")))
     assertEquals(Brightness(80, 5), parse(Section.BRIGHTNESS, """{"day":80,"night":5}"""))
-    // A level outside 1 to 100, or not whole, is no brightness at all, and the last one stays.
     assertNull(parse(Section.BRIGHTNESS, """{"day":0,"night":5}"""))
     assertNull(parse(Section.BRIGHTNESS, """{"day":50,"night":5.5}"""))
     assertNull(parse(Section.BRIGHTNESS, """{"day":50}"""))
@@ -235,7 +228,6 @@ class SectionsTest {
         {"id":"cover.garage","kind":"cover","name":"Garage","state":"closed","sensitive":true,"canStop":true},
         {"id":"cover.blinds","kind":"cover","name":"Blinds","state":"open","sensitive":false}]}""",
     ) as Home
-    // Unsent, as from an older Visor, reads as no Stop.
     assertEquals(listOf(true, null), home.entities.map { it.canStop })
   }
 

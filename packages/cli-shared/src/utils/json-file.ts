@@ -17,8 +17,6 @@ export const writeJsonFile = (
 
     return true;
   } catch {
-    // The caller gets false if the atomic JSON write fails.
-
     try {
       if (existsSync(temporaryPath)) unlinkSync(temporaryPath);
     } catch {
@@ -65,7 +63,6 @@ export const withJsonFileLock = async <T>(
       },
     });
   } catch {
-    // Another process holds the lock; the caller treats the update as unavailable.
     return null;
   }
 
@@ -78,7 +75,6 @@ export const withJsonFileLock = async <T>(
 
     return result;
   } catch (error) {
-    // A lost lock leaves the update unavailable too; the callback's own failures are the caller's.
     if (compromisedError && error === compromisedError) return null;
 
     throw error;

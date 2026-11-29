@@ -10,7 +10,6 @@ import { createPairingDraft } from './draft';
 
 const DRAFT_KEY = 'visor-pairing-draft';
 
-// A first run: nothing paired yet and no host access granted.
 const firstRun = () => {
   const f = chromeFixture();
 
@@ -37,7 +36,6 @@ test('a typed code outlives the popup and clears once paired', async () => {
   });
   await worker.handle({ action: 'save-draft', code: f.code }, f.popup);
 
-  // A reopened popup reads it back from the worker.
   expect(await worker.handle({ action: 'pair-draft' }, f.popup)).toEqual({
     ok: true,
     draft: { code: f.code, error: null },
@@ -92,7 +90,6 @@ test('granting host access pairs the saved code after the prompt closed the popu
   f.granted.emit();
   await redeeming;
 
-  // The popup, alive or reopened, asks for the same code and joins the worker's pairing.
   expect(await worker.handle({ action: 'pair', code: f.code }, f.popup)).toMatchObject({
     ok: true,
     pairing: { origin: 'http://localhost:3141' },
@@ -103,7 +100,6 @@ test('granting host access pairs the saved code after the prompt closed the popu
   });
   expect(f.stored).toEqual({});
 
-  // A later popup press with the redeemed code keeps the pairing rather than redeeming it again.
   expect((await worker.handle({ action: 'pair', code: f.code }, f.popup)).ok).toBe(true);
   expect(redeems(f)).toHaveLength(1);
 });
@@ -154,7 +150,6 @@ test.each([
   await draft.resume();
   expect(redeems(f)).toHaveLength(1);
 
-  // Typing again clears the reason.
   expect((await draft.save(f.code)).draft).toEqual({ code: f.code, error: null });
 });
 

@@ -9,10 +9,8 @@ export const LOCAL_TASK_ID =
 
 export const CHAT_ID = /^chat-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-/** A new chat's key, which `CHAT_ID` matches. */
 export const newChatKey = () => `chat-${crypto.randomUUID()}`;
 
-/** A key people recognize, like PROJ-123, unlike a local task's or chat's generated id. */
 export const isTicketKey = (key: string) => JIRA_KEY.test(key);
 
 export const isTaskKey = (key: string) =>
@@ -31,7 +29,6 @@ const TASK_FIELDS = {
 
 export type StartLocalTaskInput = { revision: number; workspaceRuntime?: WorkspaceRuntime };
 
-/** Deleting a task names the revision it was made from. */
 export const LocalTaskRevisionSchema = z.strictObject({ revision: RevisionSchema });
 
 export type DeleteLocalTaskInput = z.infer<typeof LocalTaskRevisionSchema>;
@@ -49,5 +46,4 @@ export const LocalTaskSchema = z
 
 export type LocalTask = z.infer<typeof LocalTaskSchema>;
 
-/** What a new task is made of: what Start in a project gives it. */
 export type LocalTaskInput = Pick<LocalTask, 'title' | 'body' | 'images' | 'repository'>;

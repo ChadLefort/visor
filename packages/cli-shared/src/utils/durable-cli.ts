@@ -11,7 +11,6 @@ import {
 } from '@visor/shared/desktop-runtime';
 import { execa } from 'execa';
 
-// The backend CLI bundled in the installed Visor.app, and the Bun that runs it; undefined without them.
 const bundledBackend = async (applications: string) => {
   const layout = bundleLayout('macos-arm64');
   const app = join(applications, layout.bundle);
@@ -28,7 +27,6 @@ const bundledBackend = async (applications: string) => {
   return { executable, args: ['--no-env-file', backend] };
 };
 
-// The backend gets only a minimal environment.
 const backendEnvironment = () => ({
   extendEnv: false,
   env: { HOME: homedir(), TMPDIR: tmpdir(), PATH: '/usr/bin:/bin:/usr/sbin:/sbin' },
@@ -67,7 +65,6 @@ export const runDurableCli = async (args: string[], applications = DEFAULT_APPLI
 // The backend answers its control socket in a few seconds or not at all.
 const READ_TIMEOUT_MS = 10_000;
 
-/** Runs the bundled backend CLI quietly and resolves with what it printed; throws when it fails. */
 export const readDurableCli = async (args: string[], applications = DEFAULT_APPLICATIONS) => {
   const bundled = await bundledBackend(applications);
 

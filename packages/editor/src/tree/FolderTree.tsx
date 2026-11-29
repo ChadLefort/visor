@@ -78,7 +78,6 @@ const revealPath = (model: TreeModel, selected?: string) => {
   if (selected && !model.getSelectedPaths().includes(selected)) showRow(model, selected);
 };
 
-// What can be done from the tree, however it's asked for.
 type TreeCommands = {
   newFile: (path?: string) => void;
   newFolder: (path?: string) => void;
@@ -89,7 +88,6 @@ type TreeCommands = {
   trash: (path: string) => void;
 };
 
-// A new thing goes in the folder of what's focused, or that folder itself.
 const startingPath = (model: TreeModel, path?: string) => {
   const folder = path && model.getItem(path)?.isDirectory() ? path : parentOf(path ?? '');
 
@@ -118,7 +116,6 @@ const TREE_KEYS: Record<string, keyof TreeCommands> = {
 
 const isHeld = (event: KeyboardEvent) => event.ctrlKey || event.metaKey || event.altKey;
 
-// l, o or Enter on a row. Whether it was the keys' to answer.
 const openKey = (
   event: KeyboardEvent,
   model: TreeModel,
@@ -174,15 +171,12 @@ type TreeKeyOptions = {
   openFilter: () => void;
 };
 
-// nvim-tree's keys, played as the tree's own arrows: j, k, h closes or goes up, l or o opens. a, A, r
-// and d add, rename and remove, and u takes it back, when the view can edit. v marks rows, and / filters.
 const useTreeKeys = ({ model, onOpen, commands, marking, openFilter }: TreeKeyOptions) => {
   const [readMotion] = useState(createMotionReader);
 
   return (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.nativeEvent.isComposing) return;
 
-    // Typing a new name in the row, which owns its own keys.
     if (deepActiveElement()?.hasAttribute('data-item-rename-input')) return;
 
     const claim = () => {
@@ -229,11 +223,9 @@ const rowAt = (event: MouseEvent) => {
   return undefined;
 };
 
-// What only looks at the tree, which works whether or not files can change here.
 type TreeView = {
   collapseAll: () => void;
   isFile: (path: string) => boolean;
-  /** The installed editor, in the desktop app. */
   openInEditor?: { label: string; open: (path: string) => void };
 };
 
@@ -288,7 +280,6 @@ const viewItems = (path: string | undefined, { collapseAll, openInEditor }: Tree
 
 type MenuPlace = { path?: string; count: number };
 
-// With several selected the row's own changes don't apply, and the Trash takes them all.
 const treeMenu = (
   { path, count }: MenuPlace,
   commands: TreeCommands | undefined,
@@ -346,8 +337,6 @@ const collapseFolders = (model: TreeModel, paths: readonly string[]) => {
   }
 };
 
-// What looking at the tree offers, with opening a file in the installed editor if this is the
-// desktop app, the only thing that can.
 const useTreeView = (folder: string, model: TreeModel, paths: readonly string[]) => {
   const launch = useEditorLaunch();
   const [opened, setOpened] = useState<string>();
@@ -401,7 +390,6 @@ const TreeNotice: FC<TreeNoticeProps> = ({ actions: { notice, undo, moving, clea
 
 type FolderTreeProps = {
   folder: string;
-  /** Whether files can be added, moved and removed here, as with the in-app editor on. */
   editable: boolean;
   files: CodeTreeFile[];
   /** Real folders with nothing in them, which show as folders like any other. */
@@ -410,9 +398,7 @@ type FolderTreeProps = {
   onSelect: (path: string) => void;
   /** A file opened from the keyboard, so the code takes focus like nvim-tree. */
   onOpen: (path: string) => void;
-  /** After removing the file showing: the tab to show next, if there's one. */
   onClosed: (next: string | undefined) => void;
-  /** A row asked for from elsewhere, like a tab's menu, which shows however the tree was left. */
   reveal?: { path: string };
 };
 
@@ -428,7 +414,6 @@ type Latest = {
   selected?: string;
 };
 
-// The rows dropped, and where each goes. What's already there isn't going anywhere.
 const dropMoves = ({ draggedPaths, target }: FileTreeDropResult) => {
   const into = target.directoryPath ? plainPath(target.directoryPath) : '';
 
@@ -552,7 +537,6 @@ const listAgain = (model: TreeModel, next: readonly string[]) => {
 const samePaths = (a: readonly string[], b: readonly string[]) =>
   a === b || (a.length === b.length && a.every((path, index) => path === b[index]));
 
-// Agents add and remove files all the time, which mustn't close the folders that are open.
 const useTreeListing = (
   model: TreeModel,
   paths: readonly string[],
@@ -561,10 +545,8 @@ const useTreeListing = (
 ) => {
   const shown = useRef(paths);
 
-  // Puts the tree back to what's listed, with its folders as they were.
   const reset = (next: readonly string[]) => quietly(() => listAgain(model, next));
 
-  // Only a different list of paths resets it, compared path by path rather than as one string.
   useEffect(() => {
     const was = shown.current;
 
@@ -575,7 +557,6 @@ const useTreeListing = (
     shown.current = paths;
     reset(paths);
 
-    // Only one that's just arrived: whatever else is selected, like a folder, stays where it is.
     if (file && !was.includes(file)) quietly(() => revealPath(model, file));
   });
 
@@ -588,7 +569,6 @@ type TreeOptions = Pick<FolderTreeProps, 'editable' | 'files' | 'selected' | 'on
   latest: () => Latest;
 };
 
-// The tree's model starts with its options, so what changes later reaches it through `latest`.
 const useTreeModel = ({ editable, files, listing, selected, latest }: TreeOptions) => {
   const { isQuiet, quietly, holdForNow, note } = useQuietSelection();
 
@@ -602,7 +582,6 @@ const useTreeModel = ({ editable, files, listing, selected, latest }: TreeOption
     unsafeCSS: TREE_CSS,
     onSearchChange: (value) => latest().followFilter(value),
     onSelectionChange: (selection) => {
-      // Picking out several isn't choosing one to open.
       const path = selection.length === 1 ? selection[0] : undefined;
 
       // Showing the open file selects it, which isn't the owner choosing it: that would open it
@@ -638,7 +617,6 @@ const useFocusAfterDialog = (dialog: unknown, holder: RefObject<HTMLDivElement |
 type ShownRows = { selected?: string; reveal?: { path: string } };
 
 const useShownRows = (model: TreeModel, { selected, reveal }: ShownRows, quietly: Quietly) => {
-  // A file opened from search or a link shows in the tree too.
   useEffect(() => {
     quietly(() => revealPath(model, selected));
   }, [model, selected, quietly]);
@@ -668,7 +646,6 @@ const useFolderTree = (props: FolderTreeProps) => {
   const actions = useTreeActions({
     folder,
     paths,
-    // A move that finishes after leaving this folder has nothing here to follow.
     showing: () => (isHere() ? latest().selected : undefined),
     onOpen,
     onClosed,

@@ -12,7 +12,6 @@ import { restoreValue } from '@visor/cli-shared/utils/navigation-restore';
 import { BUILT_IN_THEMES, type Theme } from '@visor/shared/appearance/themes';
 import { useState } from 'react';
 
-// A row's swatches: the colours a theme is known by, in its own readable shades.
 const SWATCHES = ['primary', 'blue', 'success', 'warn', 'error', 'purple'] as const;
 
 // The pane's rows besides the list: the title, the note, the keys, their gaps and the scroll marks.
@@ -41,10 +40,6 @@ const ThemeLabel = ({ theme, chosen, lit }: { theme: Theme; chosen: boolean; lit
   );
 };
 
-/**
- * Tools, Theme: the built-in and custom themes Visor has, saved to Visor like Settings, Appearance,
- * so the app and the CLI both change.
- */
 export const ThemePicker = ({ onBack }: { onBack: () => void }) => {
   const hex = useHex();
 

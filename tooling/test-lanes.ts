@@ -36,7 +36,6 @@ export const BUNFIG_IGNORED = BunfigSchema.parse(
   Bun.TOML.parse(readFileSync(new URL('../bunfig.toml', import.meta.url), 'utf8')),
 ).test.pathIgnorePatterns;
 
-// Never more than the main lane, so `--parallel=1` runs everything one file at a time.
 const HEAVY_PARALLEL = 2;
 const TEST_FOLDERS = ['apps', 'packages', 'tooling'];
 
@@ -65,13 +64,8 @@ const TIMINGS = '--timings=tooling/test-timings.json';
 // still fails, just later.
 const TEST_TIMEOUT = '--timeout=15000';
 
-/** A run of `bun test` with `args`, or of the package script `script` in place of it. */
 type Lane = { name: string; args: string[]; script?: string };
 
-/**
- * The main lane at `parallel` without the heavy or component tests, then the component tests
- * compiled, then the heavy lane with `heavy`, every heavy test unless told, each with `flags`.
- */
 export const testLanes = (
   parallel: number,
   flags: readonly string[],
@@ -131,10 +125,6 @@ const RUNS_EVERYTHING = [
   /^packages\/testing\/src\/isolation(-preload)?\.ts$/,
 ];
 
-/**
- * The frame app's Kotlin unit tests, which Gradle runs rather than Bun. They read only the Android
- * project, so a change that leaves it alone doesn't run them.
- */
 const KOTLIN = /^apps\/frame\/(android\/|build\/kotlin-tests\.ts$)/;
 
 export const kotlinLane = (files: readonly string[]): Lane[] =>
@@ -142,16 +132,11 @@ export const kotlinLane = (files: readonly string[]): Lane[] =>
     ? [{ name: 'kotlin', args: [], script: 'frame:test:kotlin' }]
     : [];
 
-/** The list of fixtures the Swift tests share with the TypeScript tests. Swift's `sharedFixture` reads only these. */
 const SHARED_FIXTURES = 'packages/shared/shared-fixtures.json';
 
 export const sharedFixtures = (root = ROOT) =>
   z.array(z.string()).parse(JSON.parse(readFileSync(join(root, SHARED_FIXTURES), 'utf8')));
 
-/**
- * The iPhone app's Swift tests, which Swift runs rather than Bun. They read the app, its tooling and
- * the fixtures it shares with the TypeScript tests, so other changes don't run them.
- */
 const SWIFT_SOURCES = new Set([
   'tooling/swift.ts',
   'tooling/swiftlint.ts',
@@ -166,7 +151,6 @@ export const swiftLane = (files: readonly string[]): Lane[] =>
     ? [{ name: 'swift', args: [], script: 'test:swift' }]
     : [];
 
-/** The changed files that every test depends on, which no import says. */
 export const runsEverything = (files: readonly string[]) =>
   files.filter((file) => RUNS_EVERYTHING.some((pattern) => pattern.test(file)));
 
@@ -176,21 +160,13 @@ export const runsEverything = (files: readonly string[]) =>
  */
 const WHOLE_APPS = [
   { test: 'apps/app/src/build/auth-startup.test.ts', app: /^apps\/app\// },
-  // The client build and its first-load budgets, which no server, desktop or end-to-end file reaches.
   {
     test: 'apps/app/desktop/first-load-budget.build.test.ts',
     app: /^apps\/app\/(?!src\/server\/|desktop\/|e2e\/)/,
   },
-  // The frame's page; its Android project has the Kotlin lane.
   { test: 'apps/frame/build/bundle.test.ts', app: /^apps\/frame\/(?!android\/)/ },
 ];
 
-/**
- * The tests a change reaches in a way `--changed` can't follow, all paths relative to `root`. Of
- * `naming`, the tests that name a file by path to start it in a process of their own: the ones
- * that reach a changed file through what they import or name. And the tests of a whole app, when
- * the app or a package changed.
- */
 export const startedTests = (
   root: string,
   naming: readonly string[],
@@ -264,7 +240,6 @@ const usage =
 
 const SHARD = /^--shard=([1-9]\d*)\/([1-9]\d*)$/;
 
-// One of N, counted from one.
 const validShard = (shard: string) => {
   const [, index, count] = SHARD.exec(shard) ?? [];
 
@@ -273,11 +248,6 @@ const validShard = (shard: string) => {
 
 type LaneOptions = { parallel: number; flags: string[]; changed?: string; shard?: string };
 
-/**
- * `--parallel=N`, then either the flags every lane takes or `--changed` with the branch or commit
- * to compare against, `main` unless named, and `--shard=I/N` for one job's share of the files.
- * Nothing when they're anything else.
- */
 export const laneOptions = (argv: readonly string[]): LaneOptions | undefined => {
   const parallel = Number(/^--parallel=(\d+)$/.exec(argv[0] ?? '')?.[1]);
   const shard = argv.slice(1).find((given) => SHARD.test(given));
@@ -309,10 +279,6 @@ export const shardLanes = (lanes: readonly Lane[], shard: string): Lane[] =>
 const repositoryTests = async (cwd: string) =>
   (await Array.fromAsync(new Bun.Glob('tooling/*.test.ts').scan({ cwd }))).sort();
 
-/**
- * Test files outside `tooling/` and `components` that name a file by its path from their folder,
- * as `new URL('./x.ts', import.meta.url)`: what a test does to start code in a process of its own.
- */
 export const testsNamingPaths = async (root: string, components: readonly string[]) => {
   const files: string[] = [];
   const glob = new Bun.Glob('{apps,packages}/**/*.test.{ts,tsx}');
@@ -327,7 +293,6 @@ export const testsNamingPaths = async (root: string, components: readonly string
   return files.sort();
 };
 
-/** Every lane, or only what a change since `base` reaches, unless it touched what every test reads. */
 const chooseLanes = async (cwd: string, { parallel, flags, changed }: LaneOptions) => {
   const components = await componentTests(cwd);
 

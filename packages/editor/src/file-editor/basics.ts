@@ -12,7 +12,6 @@ import { wordCompletion } from './word-completion';
 // Sideways it stays at CodeMirror's own.
 const SCROLL_MARGIN = { x: 5, y: 4 * 23 + 3 };
 
-/** Indents, brackets and the rest of what any editor's expected to do with this file's text. */
 export const editorBasics = (path: string, text: string) => [
   filePath.of(path),
   indentCompartment.of(indentFor(text, path)),

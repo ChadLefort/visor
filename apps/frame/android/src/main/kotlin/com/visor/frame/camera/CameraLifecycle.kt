@@ -2,15 +2,10 @@ package com.visor.frame.camera
 
 import com.visor.frame.net.Scheduler
 
-/** Where the one camera view goes: a card's slot, or the doorbell's full-screen view when [slot] is null. */
+/** Null [slot] means the doorbell's full-screen view. */
 data class Placement<T>(val slot: T?, val entity: String)
 
-/**
- * The frame's one camera view, wherever a camera shows. The doorbell's view comes first, then the
- * card shown last. With nowhere to go, the view waits [lingerMs] before it's destroyed, so a quick
- * swipe away and back finds the camera still connected; showing anything in that time keeps it.
- * [place] puts the view at a placement, or takes it off screen with null; [destroy] ends it.
- */
+/** Manages the single camera view, lingering [lingerMs] after hiding so quick tab swipes keep the stream alive. */
 class CameraLifecycle<T : Any>(
   private val scheduler: Scheduler,
   private val place: (Placement<T>?) -> Unit,
@@ -25,11 +20,9 @@ class CameraLifecycle<T : Any>(
     destroy()
   }
 
-  /** Where the view is now, or null when it's off screen. */
   val placement: Placement<T>?
     get() = ring?.let { Placement(null, it) } ?: cards.entries.lastOrNull()?.let { Placement(it.key, it.value) }
 
-  /** Whether a camera is on screen, streaming. */
   val streaming: Boolean get() = placement != null
 
   fun show(slot: T, entity: String) {
@@ -42,14 +35,12 @@ class CameraLifecycle<T : Any>(
     if (cards.remove(slot) != null) apply()
   }
 
-  /** The doorbell's camera fills the frame, or with null, gives the frame back. */
   fun ring(entity: String?) {
     if (ring == entity) return
     ring = entity
     apply()
   }
 
-  /** Ends the view at once, as when the frame leaves the screen; showing anything again starts a new one. */
   fun stop() {
     cards.clear()
     ring = null
@@ -71,7 +62,6 @@ class CameraLifecycle<T : Any>(
   }
 
   companion object {
-    /** How long the view stays connected after the last camera goes from the screen. */
     const val LINGER_MS = 10_000L
   }
 }

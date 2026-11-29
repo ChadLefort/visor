@@ -2,7 +2,6 @@ import { typingTime } from '../motion/typed';
 
 export const REQUEST = 'Split this: the API on mac-mini, the front-end on devbox, the docs here';
 export const TYPE_AT = 0.3;
-/** The split card comes up once the request is sent, and stays long enough to read its lines. */
 export const CARD_AT = TYPE_AT + typingTime(REQUEST) + 0.3;
 export const START_AT = CARD_AT + 2;
 export const TRAVEL = 0.6;
@@ -10,9 +9,7 @@ export const TRAVEL = 0.6;
 export interface Line {
   title: string;
   model: string;
-  /** The instance it runs on, as the card names it. */
   instance: string;
-  /** The machine card it goes to down a wire; none for a line that stays on this Mac. */
   wire?: 'left' | 'right';
   /** Seconds of work once it arrives. */
   work: number;
@@ -24,30 +21,24 @@ export const LINES: readonly Line[] = [
   { title: 'Docs', model: 'Claude Opus 5.5', instance: 'This instance', work: 2.4 },
 ];
 
-/** When a line's work starts: at Start here, or once the message has gone down the wire. */
 const startOf = (line: Line) => START_AT + (line.wire ? TRAVEL : 0);
 
-/** When a line's work is done on its machine. */
 export const doneAt = (line: Line) => startOf(line) + line.work;
 
-/** When a line's report is back in the conversation. */
 export const backAt = (line: Line) => doneAt(line) + (line.wire ? TRAVEL : 0);
 
 export const COMBINE_AT = Math.max(...LINES.map(backAt)) + 0.4;
 export const COMBINED_AT = COMBINE_AT + 1;
 const VALIDATE_AT = COMBINED_AT + 0.8;
-/** The Review stage names a council, which Auto starts by itself. */
 export const REVIEW_AT = VALIDATE_AT + 0.8;
 
 export interface Member {
   name: string;
   model: string;
-  /** Workers start together, reviewers once every worker is done. */
   role: 'worker' | 'reviewer';
   work: number;
 }
 
-/** The council's lineup, workers first, as its panel lists it. */
 export const COUNCIL: readonly Member[] = [
   { name: 'Worker 1', model: 'GPT-6.0 Astra', role: 'worker', work: 1.8 },
   { name: 'Worker 2', model: 'Claude Fable 5.2', role: 'worker', work: 2.3 },
@@ -63,16 +54,13 @@ const REVIEWERS_AT = WORKERS_AT + Math.max(...WORKERS.map((member) => member.wor
 export const REPORT_AT = REVIEWERS_AT + Math.max(...REVIEWERS.map((member) => member.work)) + 0.3;
 /** The finished moment, held with reduced motion. */
 export const REST = REPORT_AT + 1;
-/** Held at least two seconds before the loop starts again, on a whole second. */
 export const LOOP = Math.ceil(REST + 2);
 
-/** How much of a line's work is done at second `t`, from 0 to 1. */
 export const progressAt = (line: Line, t: number) =>
   Math.min(1, Math.max(0, (t - startOf(line)) / line.work));
 
 export type LineState = 'proposed' | 'working' | 'done' | 'back';
 
-/** Where a line is: on the card, working, done on its machine, or reported back here. */
 export const lineStateAt = (line: Line, t: number): LineState => {
   if (t < START_AT) return 'proposed';
   if (t >= backAt(line)) return 'back';
@@ -99,7 +87,6 @@ export const STAGES = ['Split', 'Run', 'Combine', 'Validate', 'Review'] as const
 
 export type Stage = (typeof STAGES)[number];
 
-/** The orchestrator's stage at second `t`: its split lane, then the rest of its workflow. */
 export const stageAt = (t: number): Stage => {
   if (t >= REVIEW_AT) return 'Review';
   if (t >= VALIDATE_AT) return 'Validate';

@@ -2,10 +2,8 @@ import type { Application } from '~/server/runtime/application';
 
 import { type DemoClock, demoClock, type DemoTime, eventsBetween, MINUTE } from './calendar';
 
-/** Where the demo says its Home Assistant is; nothing answers there but the fixture below. */
 const DEMO_HOME = 'http://home.invalid:8123';
 
-// The office's shared calendars: the team's meetings, releases, on-call and office days.
 const CALENDARS = [
   { entity_id: 'calendar.releases', name: 'Releases' },
   { entity_id: 'calendar.work', name: 'Work' },
@@ -24,9 +22,7 @@ type DemoEvent = {
 
 const STANDUP_MINUTES = 25;
 
-// A release check soon, the release window tomorrow evening and a code freeze.
 const releaseEvents = ({ at, date, timeZone }: DemoClock): DemoEvent[] => {
-  // Tomorrow evening, whenever the demo starts.
   const evening = (minutes: number) =>
     new Date(date.add({ days: 1 }).toDate(timeZone).getTime() + minutes * MINUTE).toISOString();
 
@@ -114,10 +110,6 @@ const homeFetch = (events: Record<string, DemoEvent[]>) =>
     return Response.json({ message: 'Not in the demo office' }, { status: 404 });
   }) as typeof fetch;
 
-/**
- * The office's Home Assistant with its work calendars, answering only the calls Visor makes, and how
- * to connect the demo to it as Connectors would, with the standup's reminder kept in Visor.
- */
 export const createDemoHome = (startedAt = Date.now()) => ({
   fetch: homeFetch(demoEvents(startedAt)),
   seed: async (app: Application) => {

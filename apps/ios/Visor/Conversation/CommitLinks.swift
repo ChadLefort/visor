@@ -5,8 +5,6 @@ extension EnvironmentValues {
   @Entry var commitLinks: [String: String] = [:]
 }
 
-/// Which of a conversation's commit ids name a commit in its checkout, asked once per id and up to
-/// 50 at a time, and the commit a tapped id opens.
 @Observable
 final class CommitLinks {
   static let scheme = "visor-commit"

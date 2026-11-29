@@ -75,11 +75,6 @@ export const throttledReads = <Timer>(
   return { request, stop };
 };
 
-/**
- * Wears the owner's theme: reads it from Visor at start and whenever the terminal regains focus, as
- * it does after a change in the app, and fills the background with its panel. Views read the colours
- * as they render, so a new theme redraws them in place.
- */
 export const useThemeSync = (client?: AppearanceClient) => {
   const { panel } = useHex();
   const renderer = useRenderer();

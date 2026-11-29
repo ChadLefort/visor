@@ -12,13 +12,6 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executors
 
-/**
- * Takes an update Visor sends on the stream through to Android: downloads the APK over the pinned
- * connection into the app's cache, checks it's exactly what Visor announced and the same app signed
- * with the same key, then installs it the one way Android allows ([Installer]). Each step shows on
- * the frame's card ([show], on the main thread) and goes to Visor for Settings, Frame. One update
- * at a time; another offer while one runs is ignored, and Visor can send it again.
- */
 class Updater(context: Context, private val api: VisorApi, private val show: (UpdateStep?) -> Unit) {
   private val context = context.applicationContext
   private val main = Handler(Looper.getMainLooper())
@@ -26,7 +19,7 @@ class Updater(context: Context, private val api: VisorApi, private val show: (Up
   // Its own thread, so a download never holds up the frame's requests.
   private val io = Executors.newSingleThreadExecutor()
 
-  /** The update under way, or null. Read and written on the main thread. */
+  /** Main thread only. */
   private var push: UpdatePush? = null
 
   @Volatile
@@ -86,17 +79,13 @@ class Updater(context: Context, private val api: VisorApi, private val show: (Up
     }
   }
 
-  /** Android's install screen is up, waiting for the owner's tap. */
   fun waiting() {
     val update = push ?: return
     main.post { step(UpdateStep.Waiting(update.versionName)) }
     if (!stopped) io.execute { report(update, "waiting") }
   }
 
-  /**
-   * Android didn't install it, or the owner cancelled it. Android's screen may leave the launcher
-   * behind it, so the frame comes back to the front to say so.
-   */
+  /** Brings the frame back to the front because Android's install dialog may leave the launcher behind it. */
   fun failed(reason: String) {
     val update = push ?: return
     if (!stopped) io.execute { fail(update, reason) }
@@ -125,13 +114,11 @@ class Updater(context: Context, private val api: VisorApi, private val show: (Up
 
   private fun step(next: UpdateStep) = show(next)
 
-  /** The update ended without installing: the card stays until it's closed, and another may come. */
   private fun finish(last: UpdateStep) {
     push = null
     show(last)
   }
 
-  /** The frame's screen is going away: any download stops, and the receiver forgets it. */
   fun stop() {
     stopped = true
     io.shutdown()
@@ -139,7 +126,6 @@ class Updater(context: Context, private val api: VisorApi, private val show: (Up
   }
 
   companion object {
-    /** The updater the install's outcome goes to, while its frame is open. */
     @Volatile
     var current: Updater? = null
   }

@@ -4,10 +4,6 @@ import { GitBranch, History } from 'lucide-react';
 
 import { SHOW_GIT, SHOW_GIT_HISTORY } from './tab-commands';
 
-/**
- * `Space w g` and `Space g l` where Git isn't showing: `show` shows it, on the tab, and Git's own
- * jump lands once it has.
- */
 export const gitJumpCommands = (show: (tab: 'changes' | 'history') => void): Command[] => [
   {
     id: SHOW_GIT,

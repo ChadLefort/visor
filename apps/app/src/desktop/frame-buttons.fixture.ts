@@ -7,7 +7,6 @@ const SIZE = 12;
 const PITCH = 20;
 const COLORS = ['#ff5f57', '#febc2e', '#28c840'];
 
-/** The box the Mac window's three buttons fill at `spot`. */
 const frameButtonsBox = (spot: DesktopFrameButtons) => ({
   ...FRAME_BUTTONS[spot],
   width: PITCH * 2 + SIZE,
@@ -53,7 +52,6 @@ export const crowdingFrameButtons = (root: Locator, spot: DesktopFrameButtons) =
       .map((node) => `${node.localName}.${node.getAttribute('class') ?? ''}`);
   }, frameButtonsBox(spot));
 
-/** Draws the window's buttons over the page at `spot`, as the Mac app shows them, for screenshots. */
 export const drawFrameButtons = (page: Page, spot: DesktopFrameButtons) =>
   page.evaluate(
     ({ x, y, size, pitch, colors }) => {

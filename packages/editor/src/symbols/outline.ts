@@ -12,7 +12,6 @@ import {
   setOutline,
 } from './outline-feed';
 
-// A server that couldn't start leaves nothing connected, however long it was waited for.
 const startServer = async (session: FileSession) => {
   await languageServerReady(session);
 

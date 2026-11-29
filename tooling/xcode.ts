@@ -1,4 +1,3 @@
-// What the iPhone app's tooling shares: where its Swift lives, and Xcode's own toolchain.
 import { existsSync } from 'node:fs';
 
 import { z } from 'zod';
@@ -28,7 +27,6 @@ export const IOS_SWIFT_FOLDERS = [
 // xcode-select often points at the Command Line Tools, which have no swift-format or iOS SDKs.
 const XCODE = '/Applications/Xcode.app/Contents/Developer';
 
-/** This process's environment, with DEVELOPER_DIR at Xcode unless the caller chose one. */
 export const xcodeEnv = () => ({
   ...process.env,
   ...(!process.env.DEVELOPER_DIR && existsSync(XCODE) ? { DEVELOPER_DIR: XCODE } : {}),

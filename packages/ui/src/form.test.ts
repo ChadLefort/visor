@@ -73,7 +73,6 @@ it("leaves a dialog's form to itself when its submit reaches the form that opene
   const submit = onDraftSubmit(form);
   let prevented = false;
 
-  // The nested form's submit, bubbling through React's tree to the outer form's handler.
   submit({
     target: {},
     currentTarget: outer,

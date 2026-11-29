@@ -1,5 +1,5 @@
-// Usage: bun driver.tsx '<json script>' — prints one JSON line with the frames it captured and the
-// managed commands the view ran, which fixture runners answer so no Docker is involved.
+// Usage: bun containers-driver.fixture.tsx '<json script>' — prints one JSON line with captured
+// frames and managed commands answered by fixture runners (no Docker).
 
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
@@ -53,7 +53,6 @@ const workspaceOf = (input: object) => z.object({ workspace: z.string() }).parse
 
 const ok = (result: unknown) => ({ ok: true, result });
 
-// Like the CLI's container prepare: the worktree on its branch, then the mark that it's a container.
 const prepare = async (input: object) => {
   const { root, name, branch } = z
     .object({ root: z.string(), name: z.string(), branch: z.string() })

@@ -1,4 +1,3 @@
-/** Format an ISO date string as a relative time (e.g. "2h ago", "3d ago"). */
 export const relativeTime = (iso: string): string => {
   if (!iso) return '';
 

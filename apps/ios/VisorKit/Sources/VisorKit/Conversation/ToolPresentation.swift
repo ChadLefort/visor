@@ -1,6 +1,5 @@
 import Foundation
 
-/// How one tool call reads: its label, what it was about and what came back.
 public struct ToolPresentation: Sendable, Hashable {
   public let label: String
   public let subject: String
@@ -78,7 +77,6 @@ public struct ToolPresentation: Sendable, Hashable {
     value >= 1000 ? "\((value / 1000).formatted(.number.precision(.fractionLength(0...1))))k" : "\(Int(value))"
   }
 
-  /// The text a result carries, from the content parts tools answer with.
   public static func readable(_ text: String) -> String {
     guard text.hasPrefix("["), let parts = JSONValue.parse(text)?.array else { return strip(text) }
 
@@ -115,22 +113,18 @@ public struct ToolPresentation: Sendable, Hashable {
   }
 }
 
-/// What the agent asked with `ask_question`, while the owner hasn't answered.
 public struct Question: Codable, Sendable, Hashable {
   public struct Option: Codable, Sendable, Hashable {
     public let label: String
     public let description: String?
   }
 
-  /// The call's message, which a new question replaces.
   public let id: String
   public let question: String
   public let options: [Option]
 }
 
-/// The replies the agent offered with `suggest_replies`, and the question they answer when it gave one.
 public struct SuggestedReplies: Codable, Sendable, Hashable {
-  /// The call's message, which a new offer replaces.
   public let id: String
   public let question: String?
   public let replies: [String]
@@ -153,8 +147,6 @@ extension Message {
       })
   }
 
-  /// The replies the agent offered at the end of its turn, until anyone sends another message, as
-  /// `readSuggestedReplies` reads them.
   public static func suggestedReplies(_ messages: [Message]) -> SuggestedReplies? {
     guard
       let (id, input) = lastCall("suggest_replies", in: messages, until: { $0.role == .user }),
@@ -192,7 +184,7 @@ extension Message {
 
       guard let key = pair(message) else { return true }
 
-      // A result stands for its call, unless its call is gone from what's loaded.
+      // Skip results when their call is loaded; a result only stands in when its call is missing.
       return message.toolPhase == "result" ? !called.contains(key) : !refused.contains(key)
     }
 

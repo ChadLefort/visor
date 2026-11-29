@@ -44,8 +44,6 @@ const savingCommands = (
     : []),
 ];
 
-// What the keys do, for the leader keys and for anyone without Vim's or a keyboard at all. They act
-// on one editor, so with a split only on the focused pane's.
 export const editorCommands = (
   session: FileSession,
   status: FileEditorStatus,
@@ -63,7 +61,6 @@ export const editorCommands = (
   },
   ...viewToggleCommands(session),
   ...selectionCommands(session),
-  // Only what can act here, since Space lists these.
   ...(mayHaveServer(session) ? languageCommands(session) : []),
   ...gitCommands(session),
   ...(terminal ? runCommands(session) : []),

@@ -10,7 +10,6 @@ export const PlanningSourceSchema = z.discriminatedUnion('kind', [
 
 export type PlanningSource = z.infer<typeof PlanningSourceSchema>;
 
-/** A todo as a conversation's linked context lists it. */
 export const PlanningTodoSchema = z.object({
   id: z.string().check(z.regex(TODO_ID)),
   title: z.string().check(z.maxLength(300)),
@@ -32,7 +31,6 @@ export const PlanningEventSchema = z.object({
 
 export type PlanningEvent = z.infer<typeof PlanningEventSchema>;
 
-/** An event as linked context lists it, with an all-day one in UTC dates. */
 export const planningEvent = ({ id, title, time }: CalendarEvent): PlanningEvent => ({
   id,
   title,

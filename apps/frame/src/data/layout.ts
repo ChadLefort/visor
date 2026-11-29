@@ -11,10 +11,8 @@ import type { CSSProperties } from 'react';
 
 import { useFrame } from './store';
 
-/** The owner's layout from Settings, Frame, or the default until the stream sends one. */
 export const useLayout = (): FrameLayout => useFrame('layout') ?? DEFAULT_FRAME_LAYOUT;
 
-/** A card kept inside the 16 by 10 grid, and on a tab below the header row. */
 export const fitted = (card: FrameCard, header: boolean) => {
   const top = header ? 1 : 0;
   const x = Math.min(Math.max(card.x, 0), FRAME_GRID.columns - 1);
@@ -33,10 +31,6 @@ export const gridArea = ({ x, y, w, h }: ReturnType<typeof fitted>): CSSProperti
   gridRow: `${y + 1} / span ${h}`,
 });
 
-/**
- * A card's room: an entity card's entity's area, a camera card's camera's from the `cameras`
- * section; nothing for the rest, such as weather, lists and the clock.
- */
 export const cardArea = (
   card: FrameCard,
   entities: readonly FrameEntity[],
@@ -47,7 +41,6 @@ export const cardArea = (
   return card.kind === 'camera' ? cameras?.find(({ id }) => id === card.entity)?.area : undefined;
 };
 
-/** The areas of a screen's entity and camera cards, in Home Assistant's order, for its chips. */
 export const cardAreas = (
   cards: readonly FrameCard[],
   entities: readonly FrameEntity[],

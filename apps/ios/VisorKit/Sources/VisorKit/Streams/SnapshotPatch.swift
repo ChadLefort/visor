@@ -1,6 +1,5 @@
 import Foundation
 
-/// A whole value from a stream that patches it after, with the revision it starts at.
 public struct StreamSnapshot: Decodable, Sendable {
   public let revision: Int
   public let value: [String: JSONValue]
@@ -51,8 +50,6 @@ public struct SnapshotPatch: Decodable, Sendable {
   }
 }
 
-/// A patch laid over the value rebuilt so far, or nil when it doesn't fit it, which means
-/// starting again from a whole snapshot. The same rules as the TypeScript `applyPatch`.
 public func applyPatch(
   _ base: [String: JSONValue], _ patch: SnapshotPatch, split: String
 ) -> [String: JSONValue]? {

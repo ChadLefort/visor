@@ -1,6 +1,5 @@
 import { expect, test } from '@visor/testing/browser.fixture';
 
-// Which rows show a pet is in WorkingPet.test.tsx; this is the pet's frames loading and its size.
 test('a working pet loads its frames and overhangs its row rather than making it taller', async ({
   page,
   openFixture,
@@ -25,7 +24,6 @@ test('a working pet loads its frames and overhangs its row rather than making it
       .locator('[data-row="chat-1"] .working-pet img')
       .evaluate((image) => image.getBoundingClientRect().width),
   ).toBe(22);
-  // The pet overhangs its row rather than making Claude rows taller than the rest.
   expect(
     await page
       .locator('[data-row]')

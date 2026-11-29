@@ -11,7 +11,6 @@ export const getUsageColor = (hex: CliColors, pct: number | null): string => {
   return hex.error;
 };
 
-/** A rolling window's name from its length in minutes, as the app labels limits. */
 export const usageWindowLabel = (minutes: number) => {
   if (minutes < 60) return `${Math.max(1, Math.round(minutes))}-minute limit`;
 

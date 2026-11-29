@@ -1,6 +1,5 @@
 import Foundation
 
-/// One Visor in the owner's linked group, as `/api/link` and `/api/link/now` name it.
 public struct LinkMember: Decodable, Sendable, Hashable, Identifiable {
   public let url: String
   public let name: String
@@ -17,7 +16,6 @@ public struct LinkMember: Decodable, Sendable, Hashable, Identifiable {
   }
 }
 
-/// This instance's place in its linked group, from `GET /api/link`.
 public struct LinkView: Decodable, Sendable, Hashable {
   public let linked: Bool
   public let selfURL: String?
@@ -39,7 +37,6 @@ public struct LinkView: Decodable, Sendable, Hashable {
   public var others: [LinkMember] { members.filter { $0.url != selfURL } }
 }
 
-/// A ticket or chat a linked instance has that needs the owner or is working.
 public struct LinkedItem: Decodable, Sendable, Hashable, Identifiable {
   public let key: String
   public let summary: String
@@ -55,7 +52,6 @@ public struct LinkedItem: Decodable, Sendable, Hashable, Identifiable {
   public var isChat: Bool { kind == "chat" }
 }
 
-/// What one linked instance has on now, or why it couldn't say, from `GET /api/link/now`.
 public struct LinkedNow: Decodable, Sendable, Hashable, Identifiable {
   public let instance: LinkMember
   public let items: [LinkedItem]

@@ -28,7 +28,6 @@ test('Settings saves the default mode for new tasks the moment it is picked', as
     await reload(page);
     await expect(mode.getByRole('radio', { name: 'Manual' })).toBeChecked();
   } finally {
-    // Through the API, whatever state the page was left in.
     await updateSettings(request, { workflowDefaultMode: 'auto' });
   }
 

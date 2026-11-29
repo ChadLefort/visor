@@ -15,7 +15,6 @@ test('what Vim would take is written the way a key press spells it', () => {
   expect(checkVimMapping(insert('<enter>', '<Return>'))).toEqual({
     mapping: insert('<CR>', '<CR>'),
   });
-  // A < on its own is just the key.
   expect(checkVimMapping(insert('<<', '>>'))).toEqual({ mapping: insert('<<', '>>') });
 });
 

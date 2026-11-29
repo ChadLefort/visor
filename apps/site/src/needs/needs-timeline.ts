@@ -5,9 +5,7 @@ export type NeedsItem = {
   meta: string;
   source: 'Calendar' | 'GitHub' | 'Jira' | 'Agent';
   action: string;
-  /** Where it lands once the list sorts by what can't wait: 0 first. */
   rank: number;
-  /** When you act on it, and the action's past tense. Left alone, it stays. */
   done?: { at: number; label: string };
 };
 
@@ -15,10 +13,9 @@ export const NEEDS_LOOP = 10;
 const ARRIVE_AT = 0.4;
 const ARRIVE_GAP = 0.35;
 export const SORT_AT = 2.6;
-/** The line over the panel once it has sorted, and a finished moment to hold on with reduced motion. */
 export const ACT_LINE = 'Act on it right there, and it clears';
+/** Held with reduced motion. */
 export const NEEDS_REST = SORT_AT + typingTime(ACT_LINE) + 0.3;
-/** How long an acted-on row shows its new label before it leaves. */
 const CLEAR_AFTER = 0.9;
 
 export const NEEDS_ITEMS: NeedsItem[] = [
@@ -62,7 +59,6 @@ export const NEEDS_ITEMS: NeedsItem[] = [
   },
 ];
 
-/** The rows showing at second `t`, in display order, each with its label and whether it's done. */
 export const needsRows = (t: number) => {
   const sorted = t >= SORT_AT;
 

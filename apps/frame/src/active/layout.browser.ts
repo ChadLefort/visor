@@ -30,8 +30,6 @@ test("draws the default layout as today's screens, on the 16 by 10 grid", async 
   await openFrame();
   await wake(page);
 
-  // Cells are 80 px, each card 8 px in from its cells: the next event 10 wide beside the weather
-  // now across the top, then needs, todos and working under them.
   const [header, events, weather, needs, todos, working] = await Promise.all([
     box(page.locator('.header')),
     box(page.locator('.card.events')),
@@ -49,8 +47,6 @@ test("draws the default layout as today's screens, on the 16 by 10 grid", async 
   expect(working).toMatchObject({ x: 888, y: 408, width: 384 });
   await expect(page.locator('.card.events')).toContainText('Next up');
 
-  // Home holds the pinned entities as Visor placed them, the thermostat first and twice as wide,
-  // under its area chips in 79 by 72 cells.
   await page.getByRole('button', { name: 'Home' }).tap();
 
   const thermostat = page.locator('.tile').filter({ has: page.getByText(/^Thermostat$/) });
@@ -79,7 +75,6 @@ test("follows the owner's tabs, cards and idle cards, live", async ({ page, fram
   await openFrame();
   await photoShown(page);
 
-  // The clock alone over the photos, at the top right.
   await expect(page.locator('.agenda-card')).toHaveCount(0);
   expect(await box(page.locator('.clock-card'))).toMatchObject({ x: 888, y: 8, width: 384 });
 
@@ -97,7 +92,6 @@ test("follows the owner's tabs, cards and idle cards, live", async ({ page, fram
   await expect(page.locator('.card.needs')).toHaveCount(0);
   expect((await box(page.locator('.card.todos'))).width).toBe(784);
 
-  // Back to the default, the Climate tab gives way to Today, the first.
   layout(frame, {});
   await expect(nav.getByRole('button')).toHaveText(['Today', 'Home', 'Weather']);
   await expect(page.locator('.card.needs')).toBeVisible();
@@ -117,10 +111,8 @@ test('draws the thermostat as a dial at large size, a row when wide and a number
   await expect(dial.locator('.dial-ring')).toBeVisible();
   await expect(dial.locator('.dial-action')).toHaveText('Idle');
   await expect(dial.locator('.dial-target')).toHaveText('71°F');
-  // The name alone in its header, no room under it, as frame-native draws it.
   await expect(dial.locator('.card-head .tile-name')).toHaveText('Thermostat');
   await expect(dial.locator('.dial-now')).toHaveText('72° now');
-  // Cool mode lights the dial above the target in cool's blue, idle or not.
   await expect(dial.locator('.dial-lit')).toHaveCount(1);
 
   const [stroke, blue] = await dial.locator('.dial-lit').evaluate((path) => {
@@ -149,10 +141,8 @@ test('draws the thermostat as a dial at large size, a row when wide and a number
 
   const dialBox = await box(dial);
 
-  // Six by nine under the area chips: 79 by 72 cells less the margins.
   expect(dialBox).toMatchObject({ x: 16, y: 152, width: 458, height: 632 });
 
-  // The same thermostat, wide: a row with its steps; small: the number and what it does.
   await expect(page.locator('.tile.is-row').filter({ hasText: 'Idle, cool at' })).toBeVisible();
   await expect(page.locator('.climate-small')).toContainText('Idle, cool at 71°');
 });
@@ -170,7 +160,6 @@ test('draws wide sensors with their last day, and a tall light with its bar', as
 
   await expect(temperature).toHaveCount(2);
   await expect(temperature.first().locator('.card-status')).toHaveText('71.7°');
-  // Two rows high: no room for today's range.
   await expect(temperature.locator('.sensor-range')).toHaveCount(0);
 
   const area = await temperature
@@ -183,7 +172,6 @@ test('draws wide sensors with their last day, and a tall light with its bar', as
 
   expect(area).toEqual({ opacity: '0.25', gradient: false });
 
-  // The value under the name, the size of every card's status.
   const value = await temperature
     .first()
     .locator('.card-status')
@@ -191,7 +179,6 @@ test('draws wide sensors with their last day, and a tall light with its bar', as
 
   expect(value).toBe(15);
 
-  // A sensor three cells wide shows its value alone.
   const small = page.locator('.sensor-card').filter({ hasNot: page.locator('.sensor-graph') });
 
   await expect(small).toContainText('71.7°');
@@ -201,8 +188,6 @@ test('draws wide sensors with their last day, and a tall light with its bar', as
   await expect(lamp.getByRole('slider', { name: 'Brightness' })).toHaveCount(1);
   await expect(lamp).toContainText('80%');
 
-  // The graph sits right of all the text, from near the top out to the card's right and bottom
-  // edges, at 2 and 3 cells high; at 3, today's range sits under the header.
   for (const h of [2, 3]) {
     layout(frame, {
       tabs: [
@@ -244,11 +229,9 @@ test('draws wide sensors with their last day, and a tall light with its bar', as
       ]);
 
       expect(outer.height).toBe(h * 80 - 16);
-      // Beside the text, never under it: past its end and from 38% across.
       expect(graph.x).toBeGreaterThan(Math.max(...texts));
       expect(graph.x).toBeGreaterThanOrEqual(outer.x + outer.width * 0.38 - 1);
       expect(graph.y - outer.y).toBeLessThanOrEqual(outer.height * 0.3);
-      // Out to the edges inside the 1 px border, where the card's corner clips it.
       expect(Math.round(graph.x + graph.width)).toBe(outer.x + outer.width - 1);
       expect(Math.round(graph.y + graph.height)).toBe(outer.y + outer.height - 1);
     }
@@ -264,8 +247,6 @@ test('filters entity cards by the area chips', async ({ page, frame, openFrame }
 
   await expect(rooms.getByRole('button')).toHaveText(['All', 'Kitchen', 'Living room']);
 
-  // Their own 48 px row under the 80 px header, as frame-native draws it, and the cards 8 px below
-  // in rows 1 to 9 of 72 px, each 8 px in from its cells.
   expect(await box(rooms)).toMatchObject({ y: 80, height: 48 });
   expect(await box(page.locator('.climate-dial'))).toMatchObject({ x: 16, y: 152, height: 632 });
   expect(await box(page.locator('.light-card'))).toMatchObject({
@@ -275,9 +256,7 @@ test('filters entity cards by the area chips', async ({ page, frame, openFrame }
     height: 5 * 72 - 16,
   });
 
-  // Each chip's icon before its name, "All" a grid, in the chip's color: accent once picked.
   const utensils = `path[d="${FRAME_ICONS.utensils.node.find(([tag]) => tag === 'path')?.[1].d ?? ''}"]`;
-  // The grid's four squares.
   const grid = 'rect[x="14"][y="14"]';
 
   const kitchen = rooms.getByRole('button', { name: 'Kitchen' });
@@ -301,7 +280,6 @@ test('filters entity cards by the area chips', async ({ page, frame, openFrame }
   expect(text).not.toBe(before);
   await expect(page.locator('.climate-dial')).toHaveCount(0);
   await expect(page.locator('.light-card')).toBeVisible();
-  // The room's own cards alone, packed; the weather isn't the kitchen's. All brings it back.
   await expect(page.getByRole('region', { name: 'Now' })).toHaveCount(0);
   await page.getByRole('group', { name: 'Rooms' }).getByRole('button', { name: 'All' }).tap();
   await expect(page.getByRole('region', { name: 'Now' })).toBeVisible();
@@ -326,7 +304,6 @@ test('scales sizes by the owner choice, keeping body text at 16 px or more', asy
   layout(frame, { scale: 'compact' });
   await expect.poll(() => fontSize(title)).toBe(17);
   expect(await fontSize(todo)).toBe(16);
-  // The grid stays the frame's: the header row is 80 px at every scale.
   expect((await box(page.locator('.header'))).height).toBe(80);
 });
 
@@ -387,7 +364,6 @@ test("centers a tab's cards in the space they leave, by half a cell when it's od
   frame,
   openFrame,
 }) => {
-  // Six 5 by 4 cards, 15 columns by 8 rows: half a column and half a row to spare on each side.
   const cards = [0, 5, 10].flatMap((x) =>
     [1, 5].map((y): FrameCard => ({ id: `clock-${x}-${y}`, kind: 'clock', x, y, w: 5, h: 4 })),
   );
@@ -409,7 +385,6 @@ test("centers a tab's cards in the space they leave, by half a cell when it's od
   expect(await box(first)).toMatchObject({ x: 40, y: 120, width: 400, height: 320 });
   expect(await box(last)).toMatchObject({ x: 840, y: 440, width: 400, height: 320 });
 
-  // Under the area chips, in their 79 by 72 cells: an 8 by 3 thermostat moves 4 columns and 3 rows.
   layout(frame, {
     tabs: [
       {
@@ -475,7 +450,6 @@ test('under the room chips, the page dots sit in the middle of the gap above the
   const above = dot.y - (chips.y + chips.height);
   const below = card.y - (dot.y + dot.height);
 
-  // Clear of both, and as far from each.
   expect(above).toBeGreaterThanOrEqual(8);
   expect(Math.abs(above - below)).toBeLessThanOrEqual(1);
 });
@@ -511,7 +485,6 @@ test("swipes through a tab's pages, then on to the next tab, with dots for its p
       .locator('.page-dot')
       .evaluateAll((all) => all.findIndex((dot) => dot.classList.contains('is-on')));
 
-  // Over the empty part of the page, right to left: the next page.
   const swipe = (from: number, to: number) =>
     moveTouches(page, [{ from: { x: from, y: 600 }, to: { x: to, y: 610 } }]);
 
@@ -523,7 +496,6 @@ test("swipes through a tab's pages, then on to the next tab, with dots for its p
   await expect(page.locator('.card.todos')).toBeVisible();
   expect(await on()).toBe(1);
 
-  // Past the last page, the next tab's first, which has one page and so no dots.
   await swipe(1000, 600);
   await expect(nav.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
   await expect(dots).toHaveCount(0);
@@ -545,7 +517,6 @@ test("swipes through a tab's pages, then on to the next tab, with dots for its p
   await expect(page.locator('.card.todos')).toBeVisible();
   expect(await on()).toBe(1);
 
-  // A tab tapped opens on its first page.
   await nav.getByRole('button', { name: 'Today' }).tap();
   await nav.getByRole('button', { name: 'Paged' }).tap();
   expect(await on()).toBe(0);

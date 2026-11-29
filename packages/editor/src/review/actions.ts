@@ -37,7 +37,6 @@ import {
 const remember = (session: FileSession, view: EditorView) =>
   void writeBaseline(session.key, baselineOf(view.state, session.saved).toString());
 
-// What's saved against what you last looked at, which is what the regions showing were made from.
 const diskChanges = (session: FileSession, view: EditorView) => {
   const saved = linesOf(session.saved);
   const looked = linesOf(baselineOf(view.state, session.saved));
@@ -81,7 +80,6 @@ const showCompare = (session: FileSession, view: EditorView, disk: TextFile) => 
   });
 };
 
-/** Shows your text against what's on disk now, to take either for each difference. */
 export const startCompare = async (session: FileSession) => {
   const { view } = session;
 
@@ -97,7 +95,6 @@ export const startCompare = async (session: FileSession) => {
   }
 };
 
-/** Leaves comparing with the document as it's got to. The conflict is still there to settle. */
 export const stopCompare = (session: FileSession) => {
   const { view } = session;
 
@@ -107,13 +104,11 @@ export const stopCompare = (session: FileSession) => {
   });
 };
 
-// Once there's nothing left to decide, your document is the merged one, and the save is yours.
 const settleCompare = (session: FileSession, view: EditorView) => {
   if (session.comparing && !reviewOf(view.state).regions.length)
     finishCompare(session, view, session.comparing);
 };
 
-// An edit like any other, so `u` brings back what you had.
 const takeFromDisk = (session: FileSession, view: EditorView, regions: readonly ReviewRegion[]) => {
   view.dispatch({
     changes: revertedChanges(view.state.doc, regions),
@@ -146,7 +141,6 @@ const acceptOne = (session: FileSession, view: EditorView, id: string) => {
   remember(session, view);
 };
 
-/** Keeps this change: it stays as it is and stops being a difference. */
 export const acceptChange = (session: FileSession, id: string) => {
   const { view } = session;
 
@@ -158,7 +152,6 @@ export const acceptChange = (session: FileSession, id: string) => {
   } else acceptOne(session, view, id);
 };
 
-// Nothing left of it on disk and you're fine with that: the tab goes, asking if there's unsaved text.
 const acceptDeletion = (session: FileSession, view: EditorView) => {
   if (view.state.doc.eq(session.saved)) {
     session.status = { ...session.status, gone: false };
@@ -241,7 +234,6 @@ const landRejected = (session: FileSession, rejecting: Rejecting, written: TextF
   session.onSaved?.(written);
 };
 
-/** Reads what's on disk and goes by it, for when what's showing may be behind. */
 export const refreshFromDisk = async (session: FileSession) => {
   try {
     const latest = await session.files.read(session.path);
@@ -322,7 +314,6 @@ const rejectOnDisk = (session: FileSession, view: EditorView, ids: readonly stri
   });
 };
 
-/** Puts this change back as it was: on disk when reviewing, in your document when comparing. */
 export const rejectChange = (session: FileSession, id: string) => {
   const { view, comparing } = session;
 
@@ -353,7 +344,6 @@ export const rejectAll = (session: FileSession) => {
     );
 };
 
-/** A file's new contents arriving: comparing goes on against them, otherwise the usual rules. */
 export const followFile = (session: FileSession, file: TextFile) => {
   const { view, comparing } = session;
 
@@ -361,7 +351,6 @@ export const followFile = (session: FileSession, file: TextFile) => {
   else if (view && file.revision !== comparing.revision) showCompare(session, view, file);
 };
 
-// A file passed through quickly never asks.
 const LOOK_BACK_DELAY_MS = 300;
 
 const lookBack = async (session: FileSession, view: EditorView) => {
@@ -393,10 +382,6 @@ const lookBack = async (session: FileSession, view: EditorView) => {
   });
 };
 
-/**
- * Opening a file that isn't in memory: what's changed since you last had it open, which comes after
- * the file shows. Returns what stops it, if the file's left first.
- */
 export const lookBackOnOpen = (session: FileSession) => {
   const { view } = session;
 

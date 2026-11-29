@@ -87,6 +87,5 @@ export const EDITOR_BINDINGS: readonly EditorBinding[] = [
 const nameOf = (action?: BindingAction) =>
   typeof action === 'object' ? ('operator' in action ? action.operator : action[0]) : action;
 
-/** The first of Vim's keys that runs a command or operator. */
 export const vimKeyOf = (name: string) =>
   EDITOR_BINDINGS.find(([, , action]) => nameOf(action) === name)?.[0];

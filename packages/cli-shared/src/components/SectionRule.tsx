@@ -1,7 +1,6 @@
 import { usePane } from '@visor/cli-shared/app/pane';
 import { useHex } from '@visor/cli-shared/theme/colors';
 
-/** A faint line between a view's sections, like the one under the title, as wide as the pane allows. */
 export const SectionRule = () => {
   const hex = useHex();
 

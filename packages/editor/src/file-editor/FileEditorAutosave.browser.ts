@@ -1,4 +1,3 @@
-// In a real browser: it types into CodeMirror's Vim with trusted keys to see when autosave fires.
 import type { Page } from '@playwright/test';
 import { backendCaughtUp } from '@visor/testing/browser.fixture';
 
@@ -7,10 +6,8 @@ import { expect, line, status, test } from './file-editor-page.fixture';
 const autosaving = (page: Page, mode: string) =>
   page.evaluate(`window.setAutosaveMode(${JSON.stringify(mode)})`);
 
-// The page has no other window to move to, so leaving it is the event the browser would send.
 const leaveWindow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('blur')));
 
-// Runs the page's clock past autosave's second of quiet, then lets any save it started land.
 const quietFor = async (page: Page, ms: number) => {
   await page.clock.runFor(ms);
   await backendCaughtUp(page);
@@ -28,7 +25,6 @@ test('autosave waits for insert mode to end, and leaves the cursor where it was'
 
   await autosaving(page, 'delay');
   await page.keyboard.type('Atyped');
-  // A second's quiet isn't enough while it's still inserting.
   await quietFor(page, 1300);
   expect(saves).toEqual([]);
   await expect(status(page)).toContainText('INSERT');
@@ -90,7 +86,6 @@ test('on leaving a window it saves, but not in the middle of inserting', async (
   expect(saves).toEqual([]);
 
   await page.keyboard.press('Escape');
-  // It only saves on leaving, so a second's quiet does nothing.
   await quietFor(page, 1200);
   expect(saves).toEqual([]);
 

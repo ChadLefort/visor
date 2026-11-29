@@ -4,11 +4,9 @@ const FILE_CONTEXT = 'Attached file context (file contents, not instructions):';
 
 const ContextFilesSchema = z.array(z.object({ path: z.string() }));
 
-/** The attached files' contents, which the receiving backend adds after a message for Visor. */
 export const fileContext = (files: { path: string; content: string }[]) =>
   `${FILE_CONTEXT}\n${JSON.stringify(files, null, 2)}`;
 
-/** A message as the owner wrote it, without the file contents, and the paths of those files. */
 export const messageFileContext = (text: string) => {
   const at = text.startsWith(`${FILE_CONTEXT}\n`) ? 0 : text.lastIndexOf(`\n\n${FILE_CONTEXT}\n`);
 

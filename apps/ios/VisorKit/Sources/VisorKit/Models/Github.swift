@@ -1,6 +1,5 @@
 import Foundation
 
-/// A check's or run's state; anything a newer server adds reads as neutral.
 public enum GithubCheckState: String, OpenEnum, Sendable, CaseIterable {
   case failed, running, none, neutral, passed
 
@@ -19,24 +18,20 @@ public enum GithubCheckState: String, OpenEnum, Sendable, CaseIterable {
 
   public var label: String { words?.label ?? rawValue }
 
-  /// How a run or job's state reads, as GitHub words it.
   public var runLabel: String { words?.runLabel ?? rawValue }
 }
 
-/// Open, closed or merged; anything else reads as open.
 public enum PullState: String, OpenEnum, Sendable {
   case open, closed, merged
 
   public init(unknown: String) { self = .open }
 }
 
-/// The review decision; anything else reads as not reviewed.
 public enum PullReview: String, OpenEnum, Sendable {
   case approved, changes, required, none
 
   public init(unknown: String) { self = .none }
 
-  /// A review's badge as `PULL_REVIEWS` words and colours it.
   public struct Badge: Decodable, Sendable {
     public let label: String
     public let stage: String
@@ -52,7 +47,6 @@ public struct GithubLabel: Decodable, Sendable, Hashable {
   public let description: String?
 }
 
-/// A pull request as the lists show it, from `/api/github/pulls`.
 public struct GithubPull: Decodable, Sendable, Hashable, Identifiable {
   /// Where it sits in a stack, counted up from the base branch.
   public struct StackPlace: Decodable, Sendable, Hashable {
@@ -86,7 +80,6 @@ public struct GithubPull: Decodable, Sendable, Hashable, Identifiable {
   public var updated: Date { ISO8601.date(updatedAt) ?? .distantPast }
   public var conflicts: Bool { state == .open && mergeable == "conflicting" }
 
-  /// Changes requested, failing checks or conflicts, as the web's `needsAttention` reads them.
   public var needsAttention: Bool {
     state == .open && !draft && (review == .changes || checks == .failed || conflicts)
   }
@@ -95,13 +88,11 @@ public struct GithubPull: Decodable, Sendable, Hashable, Identifiable {
   public let statusLabel: String
 }
 
-/// The owner's open pull requests and the ones waiting on their review.
 public struct GithubPulls: Decodable, Sendable, Hashable {
   public let login: String
   public let authored: [GithubPull]
   public let reviewing: [GithubPull]
 
-  /// Pull requests by repository, the most recently active first, each newest first.
   public static func byRepository(_ pulls: [GithubPull]) -> [(repository: String, pulls: [GithubPull])] {
     let sorted = pulls.sorted { $0.updated > $1.updated }
     var order: [String] = []
@@ -117,7 +108,6 @@ public struct GithubPulls: Decodable, Sendable, Hashable {
   }
 }
 
-/// A row of a pull request list: a pull request, or a stack's gathered under one heading.
 public enum PullEntry: Sendable, Hashable, Identifiable {
   case pull(GithubPull)
   case stack(PullStackGroup)
@@ -177,7 +167,6 @@ extension Int {
   public var issueReference: String { "#\(self)" }
 }
 
-/// A check on the head commit. Actions jobs carry their run and job, whose steps and log Visor reads.
 public struct GithubCheck: Decodable, Sendable, Hashable, Identifiable {
   public let name: String
   public let workflow: String?
@@ -188,7 +177,6 @@ public struct GithubCheck: Decodable, Sendable, Hashable, Identifiable {
 
   public var id: String { "\(workflow ?? ""):\(name):\(jobId.map(String.init) ?? "")" }
 
-  /// Checks by workflow, failures first in each and the workflow with the worst first.
   public static func byWorkflow(_ checks: [GithubCheck]) -> [(workflow: String, checks: [GithubCheck])] {
     var order: [String] = []
     var groups: [String: [GithubCheck]] = [:]
@@ -214,7 +202,6 @@ public struct GithubComment: Decodable, Sendable, Hashable {
   public let collapsed: Bool?
 }
 
-/// An inline review thread on the diff.
 public struct GithubThread: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let path: String
@@ -231,7 +218,6 @@ public enum ReviewerState: String, OpenEnum, Sendable, CaseIterable {
   public init(unknown: String) { self = .commented }
 }
 
-/// Someone asked to review, or who has.
 public struct GithubReviewer: Decodable, Sendable, Hashable, Identifiable {
   public let login: String
   public let avatar: String?
@@ -261,7 +247,6 @@ public struct GithubStack: Decodable, Sendable, Hashable {
   public let pulls: [Part]
 }
 
-/// A pull request on its own page, from `/api/github/pulls/:owner/:name/:number`.
 public struct GithubPullDetail: Decodable, Sendable, Hashable {
   public let pull: GithubPull
   public let reviewers: [GithubReviewer]
@@ -275,7 +260,6 @@ public struct GithubPullDetail: Decodable, Sendable, Hashable {
   public let stack: GithubStack?
 }
 
-/// An Actions run, from `/api/github/runs`.
 public struct GithubRun: Decodable, Sendable, Hashable, Identifiable {
   public let repository: String
   public let id: Int
@@ -303,12 +287,10 @@ public struct GithubJob: Decodable, Sendable, Hashable, Identifiable {
   public let steps: [Step]
 }
 
-/// A run with its jobs and their steps, from `/api/github/runs/:owner/:name/:id`.
 public struct GithubRunDetail: Decodable, Sendable, Hashable {
   public let run: GithubRun
   public let jobs: [GithubJob]
 
-  /// Whether a re-run of failed jobs has anything to do.
   public var failed: Bool { run.state == .failed || jobs.contains { $0.state == .failed } }
 }
 
@@ -324,7 +306,6 @@ public struct GithubJobLog: Decodable, Sendable, Hashable {
 }
 
 extension VisorClient {
-  // A repository is `owner/name`, two parts of the route.
   private static func repositoryPath(_ base: String, _ repository: String, _ rest: String) -> String {
     "/api/github/\(base)/" + repository.split(separator: "/").map { escape(String($0)) }.joined(separator: "/") + rest
   }

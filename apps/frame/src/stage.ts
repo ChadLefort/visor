@@ -1,12 +1,7 @@
-/** The frame's screen: every layout is drawn for 1280 by 800. */
 const STAGE = { width: 1280, height: 800 } as const;
 
 const KIOSK_KEY = 'visor-frame-kiosk';
 
-/**
- * Whether the page runs in a frame's kiosk rather than someone's browser: an Android WebView, as
- * the kiosk and the native app's web version are, or a page that has paired as a frame.
- */
 export const isKiosk = (userAgent = navigator.userAgent) => {
   if (/; wv\)/.test(userAgent)) return true;
 
@@ -17,7 +12,6 @@ export const isKiosk = (userAgent = navigator.userAgent) => {
   }
 };
 
-/** Marks this page as a frame's, once it has paired through its setup code. */
 export const markKiosk = () => {
   try {
     localStorage.setItem(KIOSK_KEY, '1');
@@ -26,7 +20,6 @@ export const markKiosk = () => {
   }
 };
 
-/** How the 1280 by 800 stage fits a window: scaled whole and centered, letterboxed. */
 export const stageFit = (width: number, height: number) => {
   const scale = Math.min(width / STAGE.width, height / STAGE.height);
 
@@ -53,7 +46,6 @@ export const fitStage = (element: HTMLElement) => {
   window.addEventListener('resize', fit);
 };
 
-/** In a browser, the first tap asks for full screen where the browser allows it; a no is fine. */
 export const fullScreenOnTap = () => {
   if (isKiosk() || !document.fullscreenEnabled) return;
 

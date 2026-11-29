@@ -11,7 +11,6 @@ import type { ManagedEndpoint, ManagedPhone } from '@visor/shared/managed-servic
 // Home reads again only after a minute, so moving along the rail doesn't call gh and Jira each time.
 const STALE_MS = 60_000;
 
-/** The owner's PRs and review requests in the definition's repository, or the checkout's; null outside one. */
 export const pullsQuery = (repository?: string) =>
   queryOptions({
     queryKey: ['home', 'pulls', repository ?? 'checkout'],
@@ -34,11 +33,9 @@ export type RunningWorktree = {
   workspace: string;
   services: ManagedEndpoint[];
   phone?: ManagedPhone[];
-  /** Set for a dev container's stack. */
   container?: { project: string };
 };
 
-// Docker knows which worktrees have containers up; each one's own status says what it serves.
 const runningContainers = async (managed: ManagedClient) =>
   (
     await Promise.all(
@@ -51,7 +48,6 @@ const runningContainers = async (managed: ManagedClient) =>
     )
   ).flat();
 
-/** Every managed worktree with services running: on the host, then in dev containers. */
 export const worktreesQuery = (managed: ManagedClient) =>
   queryOptions({
     queryKey: ['home', 'worktrees'],
@@ -66,7 +62,6 @@ export const worktreesQuery = (managed: ManagedClient) =>
     staleTime: 10_000,
   });
 
-/** Starts Home's reads while the splash plays. */
 export const prefetchHome = (definition: AppDefinition, managed: ManagedClient) => {
   void queryClient.prefetchQuery(pullsQuery(definition.githubRepo));
   void queryClient.prefetchQuery(worktreesQuery(managed));

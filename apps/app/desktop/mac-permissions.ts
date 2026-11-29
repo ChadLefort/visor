@@ -22,7 +22,6 @@ const runOpen = async (args: string[]) => {
   if ((await child.exited) !== 0) throw new Error('macOS could not open this item. Try again.');
 };
 
-/** Opens the System Settings pane where the owner grants `permission`. */
 export const openSettingsPane = (permission: MacPermission, open = runOpen) =>
   open([PANES[permission]]);
 

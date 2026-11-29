@@ -28,11 +28,8 @@ export type AppShellProps = {
   config: CliConfig;
   initialView?: View;
   onExit: ExitFn;
-  /** Plays the startup splash before the menu. */
   splash?: boolean;
-  /** This visor's own managed commands, or a test's fixtures. */
   managed: ManagedClient;
-  /** The owner's theme in Visor; without one the CLI wears One Dark. */
   appearance?: AppearanceClient;
 };
 
@@ -62,7 +59,6 @@ const renderView = (views: ViewTable, view: View, context: AppViewContext) => {
   return renderWith(views, view, context) ?? <UnknownView />;
 };
 
-// The faint line under the title, joining the rail's divider where it starts.
 const TitleRule = ({ width, joinAt }: { width: number; joinAt?: number }) => {
   const hex = useHex();
 
@@ -83,7 +79,6 @@ const Shell = ({ definition, initialView, onExit }: ShellProps) => {
   const compact = layoutFor(width, height) === 'statusline';
   const showRail = !shell.railless && !compact;
   const menuOpen = !shell.railless && compact && !shell.paneFocused;
-  // Labels while choosing a section; once a section has the keys, only its icons.
   const iconsOnly = shell.paneFocused;
   const railWidth = showRail ? (iconsOnly ? RAIL_ICON_WIDTH : RAIL_WIDTH) : 0;
   const paneGap = showRail ? MARGIN.paneGap : 0;

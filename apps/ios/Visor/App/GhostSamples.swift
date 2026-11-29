@@ -1,8 +1,6 @@
 import Foundation
 import VisorKit
 
-/// Sample content for the loading ghosts, shaped like real rows. It's only ever drawn redacted, so
-/// only its lengths show.
 enum GhostSamples {
   private static let at = "2026-01-01T09:00:00.000Z"
 

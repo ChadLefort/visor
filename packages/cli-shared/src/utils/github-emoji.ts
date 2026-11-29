@@ -1,6 +1,5 @@
 import { icons } from '@visor/cli-shared/theme/icons';
 
-/** Maps common GitHub status, alert and subject shortcodes to nerd font icons; unknown codes pass through. */
 const GITHUB_EMOJI_MAP: Record<string, string> = {
   white_check_mark: icons.success,
   heavy_check_mark: icons.checkmark,
@@ -73,10 +72,6 @@ const GITHUB_EMOJI_MAP: Record<string, string> = {
  */
 const SHORTCODE_PATTERN = /:([a-z][a-z0-9_+-]*):/g;
 
-/**
- * Replaces known GitHub emoji shortcodes in `text` with their mapped icons.
- * Unknown shortcodes are left alone so nothing useful is silently destroyed.
- */
 export const replaceGithubEmojis = (text: string): string => {
   if (!text) return text;
 

@@ -59,7 +59,6 @@ const Directions: FC<DirectionsProps> = ({ direction, onChange }) => (
   </div>
 );
 
-/** What calls the function under the cursor and what it calls, with Tab going between the two. */
 export const CallPicker: FC<CallPickerProps> = (props) => {
   const { folder, name, onOpen, onClose } = props;
   const [direction, setDirection] = useState<CallDirection>('incoming');

@@ -19,7 +19,6 @@ struct CommitPickerSheet: View {
     _git = State(initialValue: GitModel(target: target, filters: filters))
   }
 
-  /// A search shows the commits the server matched, which a page may not hold yet.
   private var rows: [GitGraphRow] {
     guard let found = git.found else { return git.history }
 

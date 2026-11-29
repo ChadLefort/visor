@@ -26,7 +26,6 @@ public struct HomeCard: Sendable, Hashable, Identifiable {
     case needs, today, todos, working, weather, clock, server, containers
   }
 
-  /// What a weather card shows.
   public enum Shows: String, CaseIterable, Sendable {
     case now, hourly, daily
   }
@@ -36,7 +35,6 @@ public struct HomeCard: Sendable, Hashable, Identifiable {
   public var id: String { fields["id"]?.string ?? "" }
   public var kind: Kind { fields["kind"]?.string.flatMap(Kind.init) ?? .needs }
 
-  /// A card as saved, or nil when it isn't one this build can show.
   public init?(_ value: JSONValue) {
     guard let object = value.object, let id = object["id"]?.string, Self.validID(id),
       object["kind"]?.string.flatMap(Kind.init) != nil
@@ -62,7 +60,6 @@ public struct HomeCard: Sendable, Hashable, Identifiable {
     set { fields["system"] = newValue.map { .string($0) } }
   }
 
-  /// Its box when it has all four of x, y, w and h as numbers.
   public var box: HomeBox? {
     guard let x = fields["x"]?.number, let y = fields["y"]?.number, let w = fields["w"]?.number,
       let h = fields["h"]?.number, [x, y, w, h].allSatisfy(\.isFinite)
@@ -92,12 +89,10 @@ public struct HomeCard: Sendable, Hashable, Identifiable {
       }
   }
 
-  /// Home before the owner customizes it: what needs them, the rest of today and todos.
   public static let defaults = [
     HomeCard(id: "needs", kind: .needs), HomeCard(id: "today", kind: .today), HomeCard(id: "todos", kind: .todos),
   ]
 
-  /// Home's cards as saved, each id once; the defaults while the owner hasn't arranged them.
   public static func cards(_ saved: [JSONValue]?) -> [HomeCard] {
     guard let saved else { return defaults }
 
@@ -131,7 +126,6 @@ public enum HomeGrid {
     ]
   }
 
-  /// The sizes a card snaps to, in cells.
   public static func presets(_ kind: HomeCard.Kind, shows: HomeCard.Shows = .now) -> [Preset: Size] {
     switch kind {
     case .needs, .today, .todos, .working: sizes((4, 3), (5, 6), (6, 9))
@@ -173,15 +167,12 @@ public enum HomeGrid {
     return nil
   }
 
-  /// The first free spot, row by row from `from`, where a card of this size fits beside the others.
   static func findSpot(_ taken: [HomeBox], _ size: Size, from: (x: Int, y: Int) = (0, 0)) -> (x: Int, y: Int) {
     let fits = Size(w: min(max(size.w, 1), columns), h: min(max(size.h, 1), cardRows))
 
     return scan(taken, fits, from: from) ?? scan(taken, fits, from: (0, 0)) ?? (0, rows - fits.h)
   }
 
-  /// Every card with a box: its own, inside the grid, or packed in list order as Home showed them
-  /// before the grid.
   static func place(_ cards: [HomeCard]) -> [HomeCard] {
     let boxes = cards.map { $0.box.map(clamp) }
     var taken = boxes.compactMap { $0 }
@@ -218,10 +209,8 @@ public enum HomeGrid {
     .map(\.element)
   }
 
-  /// Home's cards as a phone stacks them: one column, in reading order, each with its box.
   public static func phoneOrder(_ cards: [HomeCard]) -> [HomeCard] { readingOrder(place(cards)) }
 
-  /// Moves a card to `index` in reading order and repacks the grid so the wide layout reads the same way.
   public static func move(_ cards: [HomeCard], id: String, to index: Int) -> [HomeCard] {
     let order = phoneOrder(cards)
 
@@ -266,7 +255,6 @@ public enum HomeGrid {
     return "\(kind.rawValue)-\(number)"
   }
 
-  /// A new card at its medium size in the first free spot, or nil when Home is full.
   public static func add(_ cards: [HomeCard], kind: HomeCard.Kind, system: String? = nil) -> [HomeCard]? {
     guard cards.count < most else { return nil }
 
@@ -280,7 +268,6 @@ public enum HomeGrid {
     return readingOrder(placed + [card.placed(HomeBox(x: spot.x, y: spot.y, w: size.w, h: size.h))])
   }
 
-  /// A card turned back on: in its old box when that's free, else the first free spot after it.
   public static func restore(_ cards: [HomeCard], _ card: HomeCard) -> [HomeCard]? {
     guard cards.count < most, !cards.contains(where: { $0.id == card.id }), let box = card.box else { return nil }
 
@@ -290,7 +277,6 @@ public enum HomeGrid {
     return readingOrder(placed + [card.placed(HomeBox(x: spot.x, y: spot.y, w: box.w, h: box.h))])
   }
 
-  /// What a weather card shows; one at a preset size takes the same size of the new one.
   public static func show(_ cards: [HomeCard], id: String, _ shows: HomeCard.Shows) -> [HomeCard] {
     let placed = phoneOrder(cards)
 
@@ -306,7 +292,6 @@ public enum HomeGrid {
     return settle(placed, next.placed(clamp(HomeBox(x: box.x, y: box.y, w: size.w, h: size.h))))
   }
 
-  /// Which Beszel system a server card shows; nil is the first Beszel lists.
   public static func showSystem(_ cards: [HomeCard], id: String, _ system: String?) -> [HomeCard] {
     phoneOrder(cards).map { card in
       guard card.id == id else { return card }

@@ -12,13 +12,10 @@ import { useHomeCall } from './useHomeCall';
 
 import './devices.css';
 
-// The side's width beside the window, for laying out the tilt's choices.
 const SIDE_WIDTH = 748;
 
-// The blind's slats, drawn down the whole window and hidden below the blind.
 const SLATS = Array.from({ length: 26 }, (_, index) => index * 22);
 
-/** How open a finger at `y` sets the window: the blind's foot follows it, in steps of 5. */
 const openAt = (window: HTMLElement, y: number) => {
   const { top, height } = window.getBoundingClientRect();
   const share = Math.min(Math.max((y - top) / height, 0), 1);
@@ -26,11 +23,7 @@ const openAt = (window: HTMLElement, y: number) => {
   return Math.round((100 - share * 100) / 5) * 5;
 };
 
-/**
- * The window is the slider: the blind comes down from the top to where the cover is, and a finger
- * drags its foot, sent once on release since a motor can't follow every step. The range input over
- * it is the same control for a keyboard or a screen reader.
- */
+// Sends position once on release since cover motors cannot follow live drag steps.
 const CoverWindow = ({
   position,
   onMove,
@@ -157,12 +150,6 @@ const CoverTilt = ({ tilt, onTilt }: { tilt: number; onTilt: (position: number) 
   />
 );
 
-/**
- * A cover: up, stop when it can stop partway, and down; and when it reports them, the window as its
- * slider with the position's steps, and its tilt. A desk lift, which reports neither, is just its
- * three buttons. A garage door asks before it opens or moves, so it never moves ahead of Home
- * Assistant.
- */
 export const CoverDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: () => void }) => {
   const { send } = useHomeCall(entity);
   const position = useHeld(entity.position);

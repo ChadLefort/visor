@@ -8,10 +8,6 @@ const commonStart = (first: string, second: string) => {
   return first.slice(0, at);
 };
 
-/**
- * What Tab makes of `:e partial`, or `:vs` and `:sp`'s, as a shell does: as much of the path as the
- * listed files agree on. Nothing if it isn't one of them, so Tab does what it does anywhere else.
- */
 export const completeEdit = (typed: string, files: readonly string[]) => {
   const [, command, partial = ''] = EDIT.exec(typed) ?? [];
 

@@ -18,7 +18,7 @@ const visit = (node: ts.Node): ts.Node =>
     visit,
   );
 
-// TanStack Start 1.171.55 serializes build-only route file paths into its runtime asset manifest.
+// TanStack Start serializes build-only route file paths into its runtime asset manifest.
 export const stripRouteSourcePaths = async (code: string) => {
   await using api = new API();
   await using retained = await api.createSourceFile('manifest.js', code);

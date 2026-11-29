@@ -27,10 +27,8 @@ import { useFilePreview } from './useFilePreview';
 type FileEditorProps = {
   folder: string;
   file: TextFile;
-  /** The file's colors from the server, so it opens in them; only read as it opens. */
   colors?: CodeHighlight;
   line?: number;
-  /** With editing off, which leaves everything but changing the file. */
   readOnly?: boolean;
   autoFocus?: boolean;
   onCursor?: (line: number) => void;
@@ -72,7 +70,6 @@ const FileEditorBody: FC<FileEditorBodyProps> = ({ host, session, preview, vim, 
   );
 };
 
-/** Visor's own editor for the Code view: edits, Vim keys and the theme's syntax colors. */
 const FileEditor: FC<FileEditorProps> = ({ readOnly = false, ...props }) => {
   const vim = useVimPreference();
   const { theme } = useSyntaxTheme();
@@ -87,7 +84,6 @@ const FileEditor: FC<FileEditorProps> = ({ readOnly = false, ...props }) => {
   const { path } = props.file;
   const mode = status.prompt ?? status.mode;
   const pane = useEditorPane();
-  // Rendering all of a big file would take far longer than opening it did.
   const preview = useFilePreview(session.large ? '' : path, status.commenting, pane.active);
   const [savingAs, setSavingAs] = useState(false);
 

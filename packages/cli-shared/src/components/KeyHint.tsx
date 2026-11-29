@@ -10,7 +10,6 @@ type KeyHintProps = {
   hints: Hint[];
 };
 
-/** Shortcut hints at the bottom of views, with highlighted keys and muted labels. */
 export const KeyHint = ({ hints }: KeyHintProps) => {
   const hex = useHex();
 

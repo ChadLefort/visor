@@ -12,7 +12,6 @@ import type { SelectMenuItem } from './SelectMenu';
 type FuzzySelectProps = {
   items: SelectMenuItem[];
   onSelect: (value: string, restore?: NavigationRestore) => void;
-  /** h, q or escape with an empty filter. */
   onBack?: () => void;
   placeholder?: string;
   hideArrow?: boolean;

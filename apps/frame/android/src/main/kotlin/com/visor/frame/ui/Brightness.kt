@@ -13,19 +13,12 @@ import com.visor.frame.logic.LightSteps
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/**
- * How a brightness slider follows a finger: a tap within 24 px of a step's mark sets exactly that
- * step, elsewhere where it lands; a drag follows the finger and snaps to a step within 3%, with a
- * haptic tick where the frame has one. While a finger holds the slider the tabs don't swipe.
- * [onMove] hears each new level and [onRelease] the end; `level` is what the slider shows now.
- */
 class StepTouch(private val view: View, private val ui: Ui, private val level: () -> Int, private val onMove: (Int) -> Unit, private val onRelease: () -> Unit) {
   var steps: List<Int> = LightSteps.DEFAULT
   private val slop = ViewConfiguration.get(view.context).scaledTouchSlop
   private var start = 0f
   private var dragging = false
 
-  /** A touch `at` px along the track from its 0 end, the track `length` px long. */
   fun touch(event: MotionEvent, at: Float, length: Float): Boolean {
     val raw = (at / length.coerceAtLeast(1f) * 100).roundToInt().coerceIn(0, 100)
     when (event.actionMasked) {
@@ -58,11 +51,6 @@ class StepTouch(private val view: View, private val ui: Ui, private val level: (
   }
 }
 
-/**
- * The steps' marks on a slider's track: short lines across it at each step, `horizontal` along x,
- * else up from the bottom. Over the fill they're drawn in `onFill`, elsewhere in `color`; none
- * where `skip` (a label's band along the track) is.
- */
 fun drawStepMarks(
   canvas: Canvas,
   paint: Paint,
@@ -82,7 +70,6 @@ fun drawStepMarks(
   paint.strokeWidth = ui.pxf(2f)
   paint.strokeCap = Paint.Cap.ROUND
   for (step in steps) {
-    // The last step sits at the track's end, where a mark would only touch its edge.
     if (step >= 100) continue
     paint.color = if (step <= level) onFill else color
     if (horizontal) {
@@ -99,16 +86,11 @@ fun drawStepMarks(
   paint.style = Paint.Style.FILL
 }
 
-/**
- * A light's five steps as buttons in a row, labeled with their numbers: a tap sets that
- * brightness, and the one within 2% of the light's lights up.
- */
 class StepButtons(private val ui: Ui, private val onPick: (Int) -> Unit) {
   val view: LinearLayout = ui.row(8f)
   private var steps: List<Int> = emptyList()
   private var lit: Int? = null
 
-  /** The width five buttons need: 48 px each and the gaps. */
   val least: Int get() = ui.touch(48f) * 5 + ui.px(8) * 4
 
   fun set(steps: List<Int>, level: Int?) {

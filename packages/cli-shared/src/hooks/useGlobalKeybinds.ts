@@ -77,7 +77,6 @@ const handleGlobalKeyPress = ({
   session.syncBuffer(result.buffer);
 };
 
-/** The leader keys. The shell hands them each key its rail doesn't take, as `onKey`. */
 export const useGlobalKeybinds = ({ tree, goHome, navigate }: GlobalKeybindActions) => {
   const inputLocked = useInputLockStore((state) => state.locked);
   const whichKeyPrefix = useWhichKeyStore((state) => state.prefix);

@@ -4,10 +4,6 @@ import { join } from 'node:path';
 
 import { buildFixturePages, BUILDS_ENV } from './browser-builds.fixture';
 
-/**
- * Playwright's global setup: every fixture page built before any test runs, into a folder that
- * every worker reads from the environment it inherits, deleted when the run ends.
- */
 export default async () => {
   const folder = await mkdtemp(join(tmpdir(), 'visor-browser-builds-'));
 

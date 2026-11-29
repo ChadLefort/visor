@@ -10,7 +10,6 @@ const openToday = async (page: Page) => {
   await page.getByRole('button', { name: 'Show today' }).tap();
 };
 
-/** Every button in `scope` at least 48 px each way, as the frame's touch targets are. */
 const targetsFit = (page: Page, scope: string) =>
   page.evaluate(
     (selector) =>
@@ -46,7 +45,6 @@ test('an event opens as a card over Today, closed by its button or a tap outside
     card.getByText(/Bring the insurance card\.\s+Ask about the night guard\./),
   ).toBeVisible();
 
-  // The card sits inside the frame, and Today stays behind it.
   const box = await card.locator('.modal-card').boundingBox();
 
   expect(box?.width).toBe(640);
@@ -57,7 +55,6 @@ test('an event opens as a card over Today, closed by its button or a tap outside
   await expect(card).toHaveCount(0);
   await expect(row).toBeFocused();
 
-  // An event without a place or notes leaves those rows out.
   await page
     .locator('.card.events')
     .getByRole('button', { name: /Standup/ })
@@ -93,7 +90,6 @@ test('a todo opens as a card and is marked done there; its box still ticks it', 
   await expect(
     card.getByText('The kitchen sink drains slowly. Ask for Thursday morning.'),
   ).toBeVisible();
-  // Its links: a chat the frame can show opens; a ticket and a web page are named only.
   await expect(card.getByText('TEST-1187 Fix the export')).toBeVisible();
   await expect(card.getByText('plumbing.example.com')).toBeVisible();
   await expect(card.getByRole('button', { name: /TEST-1187|plumbing/ })).toHaveCount(0);
@@ -122,7 +118,6 @@ test('a chat on Working opens read-only, and Talk about it starts a satellite fo
 
   const working = page.locator('.card.working');
 
-  // A ticket's row doesn't open: only a chat outside every project does, here or on Mac M3.
   await expect(working.getByRole('button')).toHaveCount(2);
   await working.getByRole('button', { name: /Porch lights at sunset/ }).tap();
 
@@ -131,11 +126,9 @@ test('a chat on Working opens read-only, and Talk about it starts a satellite fo
   ).toBeVisible();
   await expect(page.getByText('Working', { exact: true })).toBeVisible();
 
-  // The conversation's own items, not those of a reply's lists.
   const messages = page.getByRole('log', { name: 'Conversation' }).locator(':scope > li');
 
   await expect(messages).toHaveCount(6);
-  // The owner's messages show their markdown too, code blocks included.
   await expect(messages.nth(2).locator('code')).toHaveText('condition: time');
   await expect(messages.nth(2).locator('pre')).toHaveText('weekday: [mon, tue, wed, thu, fri]');
   await expect(messages.nth(3)).toContainText('Setting it up for Monday to Friday now.');
@@ -172,7 +165,6 @@ test("a linked instance's report shows in its place, under its name and badge", 
   );
   await expect(report.locator('.chat-from')).toHaveText('GLaDOS');
   await expect(report.locator('strong', { hasText: '11 PM' })).toBeVisible();
-  // Its badge where Visor's mark goes: the server's icon on GLaDOS's color, left of its words.
   await expect(report.locator('.chat-mark')).toHaveCount(0);
 
   const badge = report.locator('.chat-badge');
@@ -212,7 +204,6 @@ test('a reply shows its markdown, and a tapped link its address on a card, going
   expect(await reply.locator('code').evaluate((code) => getComputedStyle(code).fontFamily)).toMatch(
     /JetBrains Mono/,
   );
-  // Inline code in the theme's string color, as the app shows it, and code blocks as Visor sent them.
   expect(await reply.locator('code').evaluate((code) => getComputedStyle(code).color)).toBe(
     'rgb(206, 145, 120)',
   );
@@ -225,10 +216,8 @@ test('a reply shows its markdown, and a tapped link its address on a card, going
       .evaluate((cell) => getComputedStyle(cell).textAlign),
   ).toBe('right');
   await expect(reply.locator('blockquote')).toContainText('Sunset moves through the year');
-  // No markdown left showing as its characters.
   expect(await reply.innerText()).not.toMatch(/\*\*|\| :--|^>|\]\(/m);
 
-  // Everything inside the reply's column; the table scrolls in place when it can't fit.
   const [column, table] = await Promise.all([
     reply.locator(':scope > div').boundingBox(),
     reply.locator('table').boundingBox(),
@@ -249,8 +238,6 @@ test('a reply shows its markdown, and a tapped link its address on a card, going
   expect(await targetsFit(page, '.modal-card')).toBe(true);
   expect(page.url()).toBe(address);
 
-  // A QR code of the address: version 4's 33 modules, inside a quiet zone of four, dark on white,
-  // big enough to scan across a room, on a card in the middle of the screen.
   const code = card.getByRole('img', { name: 'QR code of the address' });
 
   await expect(code).toHaveAttribute('data-modules', '33');
@@ -273,7 +260,6 @@ test('a reply shows its markdown, and a tapped link its address on a card, going
 
   expect(image?.width).toBeGreaterThanOrEqual(320);
   expect(image?.height).toBeCloseTo(image?.width ?? 0, 1);
-  // Once it has risen into place.
   await expect
     .poll(async () => {
       const box = await card.locator('.modal-card').boundingBox();
@@ -295,13 +281,11 @@ test("a question in Needs you opens its chat; a linked instance's opens without 
   await openFrame();
   await openToday(page);
 
-  // What runs on Mac M3 has that instance's badge beside its name, small.
   const where = page.locator('.card.working .row-end', { hasText: 'Mac M3' });
 
   await expect(where.locator('.chat-badge.is-small svg')).toHaveCount(1);
   expect((await where.locator('.chat-badge').boundingBox())?.width).toBe(22);
 
-  // The question's words open its chat; its answers stay buttons of their own.
   await page
     .locator('.card.needs')
     .getByRole('button', { name: /Turn them on at sunset on weekdays only/ })
@@ -319,7 +303,6 @@ test("a question in Needs you opens its chat; a linked instance's opens without 
     page.getByRole('heading', { name: 'Sync the photo albums', level: 1 }),
   ).toBeVisible();
   await expect(page.getByText('On Mac M3', { exact: true })).toBeVisible();
-  // Under Mac M3's badge, its laptop on its color, before the title.
   expect(
     await page
       .locator('.detail-header .chat-badge')
@@ -381,13 +364,11 @@ test('a weather card opens the full weather: now, its readings, 12 hours and the
   ])
     await expect(details.locator('.wd-tile', { hasText: label })).toContainText(value);
 
-  // Six tiles at most: cloud cover is the one past them.
   await expect(details.locator('.wd-tile')).toHaveCount(6);
 
   await expect(page.locator('.wd-hour')).toHaveCount(12);
   await expect(page.getByText(/^Sunrise /)).toBeVisible();
   await expect(page.locator('.wd-day')).toHaveCount(7);
-  // Everything fits the frame, nothing to scroll.
   expect(
     await page.evaluate(() =>
       [...document.querySelectorAll('.wd-body .weather-card, .wd-tiles')]

@@ -53,7 +53,6 @@ const WorktreeTitle = ({ worktree }: { worktree: DevWorktree }) => {
 
 type StepProps = { controller: DevContainersController };
 
-/** A step that couldn't load, which r loads again. */
 const LoadFailed = ({
   controller,
   title,
@@ -344,7 +343,6 @@ type DevContainersProps = {
   onNavigate: (view: View) => void;
 };
 
-/** Worktrees › Dev containers: start a worktree in a dev container, then stop, restart or remove it. */
 export const DevContainers = ({ onBack, onNavigate }: DevContainersProps) => {
   const controller = useDevContainers({ onBack, onNavigate });
   const { state } = controller;

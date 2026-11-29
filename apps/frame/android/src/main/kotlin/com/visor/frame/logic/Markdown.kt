@@ -1,6 +1,5 @@
 package com.visor.frame.logic
 
-/** Inline markdown: words, their styles, code, links and line breaks. */
 sealed interface MdInline {
   data class Text(val text: String) : MdInline
 
@@ -17,7 +16,6 @@ enum class MdStyle { STRONG, EM, STRIKE }
 
 enum class MdAlign { LEFT, CENTER, RIGHT }
 
-/** A reply's blocks. */
 sealed interface MdBlock {
   data class Paragraph(val children: List<MdInline>) : MdBlock
 
@@ -35,43 +33,25 @@ sealed interface MdBlock {
 }
 
 /**
- * A reply's markdown, as the frame shows it: paragraphs and line breaks, headings, bold, italic,
- * strikethrough, inline code, fenced code, lists nested in each other, quotes, rules, links (inline,
- * bare and images by their words) and tables. Anything else stays as its text. A reply is untrusted
- * text, so it never throws and each step only looks so far ahead: the work grows with the reply's
- * length times the nesting limits, never with its square.
- *
- * The web frame's `today/markdown.ts` is the same parser, line for line; both are tested against
- * `today/markdown-cases.ts`, which `tools/generate.ts` writes as [com.visor.frame.generated.FrameMarkdownCases].
+ * Linear-time markdown parser for untrusted replies (never throws, bounded lookahead and nesting).
+ * Mirrors web `apps/frame/src/today/markdown.ts`; both run against `today/markdown-cases.ts`
+ * generated as [com.visor.frame.generated.FrameMarkdownCases].
  */
 object Markdown {
-  /** How deep quotes and lists nest; deeper, their markers are text. */
   private const val MAX_DEPTH = 6
-
-  /** How deep emphasis and links nest; deeper, their markers are text. */
   private const val MAX_INLINE = 6
-
-  /** How far a link's words, address and title may run. */
   private const val MAX_LABEL = 500
   private const val MAX_URL = 1000
 
-  /**
-   * A table wider than this shows as text; one with more cells, the header's included, ends there and
-   * goes on as text. Each cell is a view here.
-   */
+  /** Each table cell becomes an Android View, so cap columns and total cells. */
   private const val MAX_COLUMNS = 12
   private const val MAX_CELLS = 200
 
   private const val PUNCTUATION = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
-
-  // What a bare address doesn't end on.
   private const val TRAILING = ".,:;!?'\"*_~"
 
-  /** A reply's blocks. */
   fun parse(source: String): List<MdBlock> =
     blocks(source.replace("\r\n", "\n").replace('\r', '\n').replace("\t", "    ").split('\n'), 0)
-
-  // Characters and lines.
 
   private fun isSpace(char: Char?) = char == ' ' || char == '\n' || char == ' '
 
@@ -79,7 +59,6 @@ object Markdown {
 
   private fun isDigit(char: Char?) = char != null && char in '0'..'9'
 
-  /** Without spaces either side; tabs are spaces by now. */
   private fun strip(line: String): String {
     var start = 0
     var end = line.length
@@ -114,7 +93,7 @@ object Markdown {
     return count
   }
 
-  /** Whether `value` starts with `prefix`, a lowercase ASCII one, in any case. */
+  /** Requires [prefix] to be lowercase ASCII. */
   private fun startsWithAscii(value: String, prefix: String): Boolean {
     if (value.length < prefix.length) return false
     for (i in prefix.indices) {
@@ -124,15 +103,12 @@ object Markdown {
     return true
   }
 
-  // Inline: tokens first (text, code, links, breaks and runs of `*`, `_` or `~`), then the runs paired.
-
   private sealed interface Token {
     class Node(val inline: MdInline) : Token
 
     class Delim(val char: Char, val size: Int, val open: Boolean, val close: Boolean) : Token
   }
 
-  /** Where the run of `size` backticks closing a code span starts, from `from`, or -1. */
   private fun closingTicks(source: String, from: Int, size: Int): Int {
     var at = source.indexOf('`', from)
     while (at >= 0) {
@@ -151,7 +127,6 @@ object Markdown {
 
   private class Found(val href: String, val end: Int, val label: String = "")
 
-  /** `<https://…>` or `<mailto:…>`, its address and where it ends. */
   private fun autolinkAt(source: String, at: Int): Found? {
     val limit = minOf(source.length, at + MAX_URL)
     var end = at + 1
@@ -162,7 +137,6 @@ object Markdown {
     return if (scheme != null && href.length > scheme.length) Found(href, end + 1) else null
   }
 
-  /** A link's destination after its `](`, with an optional title, up to its `)`. */
   private fun destinationAt(source: String, from: Int): Found? {
     var at = from
     while (source.getOrNull(at) == ' ') at++
@@ -204,7 +178,6 @@ object Markdown {
     return if (source.getOrNull(at) == ')') Found(href, at + 1) else null
   }
 
-  /** `[words](address)` from its `[`: the words, the address and where it ends. */
   private fun linkAt(source: String, at: Int): Found? {
     val limit = minOf(source.length, at + MAX_LABEL)
     var level = 0
@@ -226,7 +199,6 @@ object Markdown {
     return Found(destination.href, destination.end, source.substring(at + 1, end))
   }
 
-  /** Where a bare `http://` or `https://` address at `at` ends, without the punctuation that ends a sentence. */
   private fun bareUrlAt(source: String, at: Int): Int? {
     if (isWordChar(source.getOrNull(at - 1))) return null
     val scheme = if (source.startsWith("https://", at)) 8 else if (source.startsWith("http://", at)) 7 else 0
@@ -253,7 +225,6 @@ object Markdown {
     return if (end > at + scheme) end else null
   }
 
-  /** A run of `*`, `_` or `~` as a delimiter, or null when it's only text. */
   private fun delimiterAt(source: String, at: Int, char: Char, size: Int): Token.Delim? {
     if (if (char == '~') size != 2 else size > 3) return null
     val before = source.getOrNull(at - 1)
@@ -280,15 +251,12 @@ object Markdown {
     }
   }
 
-  /** A link, an image as a link or a bare address at `at`, and where it ends. */
   private fun linkTokenAt(source: String, at: Int, depth: Int): Pair<MdInline, Int>? {
     val char = source[at]
     if (char == '<') return autolinkAt(source, at)?.let { MdInline.Link(it.href, listOf(MdInline.Text(it.href))) to it.end }
-    // An image shows its words as a link to it.
     val image = char == '!' && source.getOrNull(at + 1) == '['
     if (char == '[' || image) {
       val link = linkAt(source, if (image) at + 1 else at) ?: return null
-      // Its words hold no links of their own; without words, the address stands in.
       val children = if (strip(link.label) != "") inline(link.label, depth + 1, false) else listOf(MdInline.Text(link.href))
       return MdInline.Link(link.href, children) to link.end
     }
@@ -351,7 +319,6 @@ object Markdown {
     return tokens.done()
   }
 
-  /** The inlines built so far, words next to words joined. */
   private class Out {
     private val list = ArrayList<MdInline>()
     private val words = StringBuilder()
@@ -384,13 +351,9 @@ object Markdown {
     else -> MdInline.Styled(MdStyle.STRONG, listOf(MdInline.Styled(MdStyle.EM, children)))
   }
 
-  /**
-   * Pairs each run that opens with the first after it of the same character and length that closes,
-   * the runs between them inside. A run with no such partner is text, and so is every later run of
-   * its kind, which would look through the same tokens for nothing.
-   */
   private fun build(tokens: List<Token>, from: Int, to: Int, depth: Int): List<MdInline> {
     val out = Out()
+    // Once a delimiter fails to close, no later identical run can close either (keeps parsing linear).
     val unmatched = HashSet<Int>()
     var at = from
     while (at < to) {
@@ -422,14 +385,11 @@ object Markdown {
     return out.done()
   }
 
-  /** A line's or a cell's inline markdown; a link's words, `links` false, hold no links. */
   private fun inline(source: String, depth: Int = 0, links: Boolean = true): List<MdInline> {
     if (depth > MAX_INLINE) return if (source.isEmpty()) emptyList() else listOf(MdInline.Text(source))
     val tokens = tokenize(source, depth, links)
     return build(tokens, 0, tokens.size, depth)
   }
-
-  // Blocks: each line is looked at once at each nesting level.
 
   private class Fence(val indent: Int, val char: Char, val size: Int, val lang: String?)
 
@@ -458,7 +418,6 @@ object Markdown {
     if (level < 1 || level > 6 || (after != null && after != ' ')) return null
     var content = strip(line.substring(indent + level))
     val hashes = runOfEnd(content, '#')
-    // A closing run of #s goes, when a space or nothing comes before it.
     if (hashes > 0 && (hashes == content.length || content[content.length - hashes - 1] == ' ')) {
       content = strip(content.substring(0, content.length - hashes))
     }
@@ -481,7 +440,6 @@ object Markdown {
 
   private class Item(val indent: Int, val ordered: Boolean, val number: Int, val column: Int, val content: String)
 
-  /** A list item's marker, `-`, `*`, `+`, `1.` or `1)`, then a space or the line's end. */
   private fun itemOf(line: String): Item? {
     val indent = indentOf(line)
     val first = line.getOrNull(indent)
@@ -510,7 +468,6 @@ object Markdown {
   private fun startsBlock(line: String, depth: Int) =
     fenceOf(line) != null || headingOf(line) != null || isRule(line) || (depth < MAX_DEPTH && (isQuote(line) || itemOf(line) != null))
 
-  /** A table's row, split on its pipes; `\|` is a pipe in a cell. */
   private fun cellsOf(line: String): List<String> {
     var row = strip(line)
     if (row.startsWith("|")) row = row.substring(1)
@@ -535,7 +492,6 @@ object Markdown {
     return cells
   }
 
-  /** `---`, `:--`, `--:` or `:-:`. */
   private fun isDelimiterCell(cell: String): Boolean {
     val start = if (cell.startsWith(":")) 1 else 0
     val end = if (cell.length > start && cell.endsWith(":")) cell.length - 1 else cell.length
@@ -548,7 +504,6 @@ object Markdown {
     return if (left && right) MdAlign.CENTER else if (right) MdAlign.RIGHT else if (left) MdAlign.LEFT else null
   }
 
-  /** A table's header and its delimiter row at `at`, as its columns' alignments. */
   private fun tableAt(lines: List<String>, at: Int): List<MdAlign?>? {
     val head = lines.getOrNull(at) ?: ""
     val delimiter = lines.getOrNull(at + 1)
@@ -578,7 +533,6 @@ object Markdown {
   private fun fence(lines: List<String>, at: Int, fence: Fence): Parsed {
     val body = ArrayList<String>()
     var next = at + 1
-    // An unclosed fence runs to the end.
     while (next < lines.size && !closesFence(lines[next], fence)) {
       val line = lines[next]
       body.add(line.substring(minOf(fence.indent, indentOf(line))))
@@ -606,11 +560,9 @@ object Markdown {
     return Parsed(MdBlock.Quote(blocks(body, depth + 1)), next)
   }
 
-  /** Whether `line` belongs to `item`: indented to its content, or an item nested deeper. */
   private fun continues(line: String, item: Item) =
     indentOf(line) >= item.column || (indentOf(line) > item.indent && itemOf(line) != null)
 
-  /** One item's lines from `at`, without its marker and indent, and where it ends. */
   private fun itemLines(lines: List<String>, at: Int, item: Item, depth: Int): Pair<List<String>, Int> {
     val body = arrayListOf(item.content)
     var next = at + 1
@@ -647,7 +599,6 @@ object Markdown {
       val (body, end) = itemLines(lines, next, item, depth)
       items.add(blocks(body, depth + 1))
       next = end
-      // Blank lines between two items of the list.
       val filled = nextFilled(lines, next)
       val sibling = itemOf(lines.getOrNull(filled) ?: "")
       if (filled > next && (sibling?.ordered != first.ordered || isRule(lines.getOrNull(filled) ?: ""))) break
@@ -666,7 +617,6 @@ object Markdown {
     return Parsed(MdBlock.Paragraph(inline(body.joinToString("\n"))), next)
   }
 
-  /** The block at `at`, which always takes at least that line, and where the next one starts. */
   private fun blockAt(lines: List<String>, at: Int, depth: Int): Parsed {
     val line = lines[at]
     fenceOf(line)?.let { return fence(lines, at, it) }
@@ -693,8 +643,6 @@ object Markdown {
     }
     return blocks
   }
-
-  // The blocks as compact HTML-like text, which the shared cases compare on both frames.
 
   private fun escape(value: String) = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
 

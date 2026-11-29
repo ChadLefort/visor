@@ -34,7 +34,6 @@ const VARIABLES: Record<PaletteKey, string> = {
   string: 'string',
 };
 
-// A light page wants softer shadows than a dark one.
 const SHADOWS: Record<Scheme, string> = {
   dark: '--shadow-raised:0 1px 2px #0005;--shadow-popover:0 8px 24px #0006',
   light: '--shadow-raised:0 1px 2px #0000001a;--shadow-popover:0 8px 24px #00000024',

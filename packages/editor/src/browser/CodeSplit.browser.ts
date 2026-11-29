@@ -1,4 +1,3 @@
-// In a real browser: each pane is a CodeMirror editor with Vim, typed into as a person does.
 import type { Page } from '@playwright/test';
 import {
   backendCaughtUp,
@@ -20,7 +19,6 @@ const TEXTS: Record<string, string> = {
   'src/calls.ts': 'run(first);\n',
 };
 
-// The code API, with what the page saved.
 const codeBackend = () => {
   const saves: { path: string; text: string; revision?: string }[] = [];
   const written = new Map<string, unknown>();
@@ -168,7 +166,6 @@ const pane = (page: Page, name: string) => page.locator(`[data-pane="${name}"]`)
 
 const content = (page: Page, name: string) => pane(page, name).locator('.cm-content');
 
-// What a pane's editor shows, as its lines read.
 const shows = (page: Page, name: string, text: RegExp | string) =>
   expect(content(page, name)).toHaveText(text, { useInnerText: true });
 
@@ -206,7 +203,6 @@ test(':vs opens the file beside itself, and edits in either pane show in both', 
   await shows(page, 'first', startsWith('xconst one'));
   await shows(page, 'second', startsWith('xconst one'));
 
-  // Back the other way, with each cursor its own.
   await page.keyboard.press('Control+h');
   await inPane(page, 'first');
   await typeSequence(page, 'jA');
@@ -215,11 +211,9 @@ test(':vs opens the file beside itself, and edits in either pane show in both', 
   await holds(page, 'second', 'const two = 2;!');
   await holds(page, 'first', 'const two = 2;!');
 
-  // The second pane's cursor stayed on the first line while the first pane moved down.
   await expect(statusOf(page, 'first')).toContainText('Ln 2');
   await expect(statusOf(page, 'second')).toContainText('Ln 1');
 
-  // `u` takes back what was done in this pane, in both, and nothing of the other's.
   await page.keyboard.type('u');
   await expect(content(page, 'second')).not.toContainText('!', { useInnerText: true });
   await shows(page, 'first', startsWith('xconst one'));
@@ -273,14 +267,12 @@ test('tabs belong to the focused pane, and each pane opens its own file', async 
   await expect(fileIn(page, 'first')).toHaveText('src/b.ts');
   await expect(page.locator('.code-tab[aria-current]')).toContainText('a.ts');
 
-  // The other pane's tab is marked, and moving focus moves which is current.
   await expect(page.locator('.code-tabs li[data-beside]')).toContainText('b.ts');
 
   await page.keyboard.press('Control+h');
   await inPane(page, 'first');
   await expect(page.locator('.code-tab[aria-current]')).toContainText('b.ts');
 
-  // Moving along the tabs changes this pane and leaves the other.
   await page.keyboard.press('Control+l');
   await inPane(page, 'second');
   await command(page, 'e README.md');
@@ -327,13 +319,11 @@ test('Vim’s mode is each pane’s own, and typing only goes to the one with fo
   await expect(modeOf(page, 'first')).toHaveAttribute('data-vim', 'insert');
   await expect(modeOf(page, 'second')).toHaveAttribute('data-vim', 'normal');
 
-  // Normal mode here, whatever the other pane's doing: x deletes, and Tab doesn't indent.
   await page.keyboard.type('x');
   await shows(page, 'second', startsWith('onst b'));
   await page.keyboard.press('Tab');
   await shows(page, 'second', startsWith('onst b'));
 
-  // Back in the first it carries on inserting, and one `u` takes it all back.
   await content(page, 'first').focus();
   await inPane(page, 'first');
   await page.keyboard.type('hi');
@@ -342,7 +332,6 @@ test('Vim’s mode is each pane’s own, and typing only goes to the one with fo
   await page.keyboard.type('u');
   await shows(page, 'first', startsWith('const one'));
 
-  // Closing the other pane leaves this one's mode alone.
   await page.keyboard.type('i');
   await page.keyboard.press('Control+w');
   await expect(modeOf(page, 'first')).toHaveAttribute('data-vim', 'insert');
@@ -396,7 +385,6 @@ test('saving from either pane saves one file, and both know it did', async ({
   expect(saves[0]?.revision).toBe('r-src/a.ts');
   await expect(statusOf(page, 'first')).not.toContainText('Changed on disk');
 
-  // The other pane saves on top of that one, rather than looking like a conflict.
   await page.keyboard.press('Control+h');
   await inPane(page, 'first');
   await page.keyboard.type('iy');
@@ -412,7 +400,6 @@ test('autosave saves a shared file once, rather than conflict with itself', asyn
   page,
   openFixture,
 }) => {
-  // The page's clock, to run out autosave's wait again once the first save is in.
   await page.clock.install();
 
   const { saves } = await openSplitFocused(page, openFixture);
@@ -468,14 +455,12 @@ test('a second pane on a file keeps its own place through a change on disk', asy
   await page.keyboard.press('Control+h');
   await inPane(page, 'first');
 
-  // The first pane saves, and neither pane sees that as the file changing under it.
   await page.keyboard.type('ix');
   await page.keyboard.press('Escape');
   await command(page, 'w');
   await expect.poll(() => saves.length).toBe(1);
   await shows(page, 'second', startsWith('xconst one'));
   await expect(statusOf(page, 'second')).not.toContainText('Changed on disk');
-  // Still on the last line, which is the empty one after the newline.
   await expect(pane(page, 'second').locator('.cm-activeLine')).toHaveText('');
 });
 

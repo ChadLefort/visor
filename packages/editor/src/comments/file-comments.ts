@@ -26,7 +26,6 @@ export const addSelection = (session: FileSession, view: EditorView, text: strin
   addSnippet(session.folder, { path: session.path, line, text });
 };
 
-/** Where a change's old text and buttons are drawn among the lines. */
 export const reviewHost = (session: FileSession, id: string) => {
   const host = session.commentHosts.get(id) ?? document.createElement('div');
 
@@ -40,7 +39,6 @@ export const reviewHost = (session: FileSession, id: string) => {
 export const commentHost = (session: FileSession, id: string) => {
   const host = session.commentHosts.get(id) ?? document.createElement('div');
 
-  // The same look as a comment in a diff.
   host.className = 'review-line-thread file-editor-comment';
   host.dataset.fileEditorComment = '';
   session.commentHosts.set(id, host);
@@ -48,14 +46,11 @@ export const commentHost = (session: FileSession, id: string) => {
   return host;
 };
 
-// The comments drawn in this file, waiting or sent. The one being edited is the box instead. A
-// sent reply shows in its thread and a diff's old side has no line here.
 const commentsInFile = ({ folder, path, status }: FileSession) =>
   [...pendingSnippets(folder), ...sentComments(folder).filter(({ replyTo }) => !replyTo)].filter(
     (item) => item.path === path && item.note && !item.oldSide && item.id !== status.commenting?.id,
   );
 
-/** The agent's comments on this file. Only the page holds them, so the page says when they change. */
 export const placeAgentComments = (
   session: FileSession,
   comments: Pick<AgentComment, 'id' | 'endLine'>[],
@@ -69,14 +64,12 @@ export const placeAgentComments = (
   placeComments(session);
 };
 
-// Comments on this file, and the box if one's open, each under its last line.
 export const placeComments = (session: FileSession) => {
   const { view, status } = session;
 
   if (!view) return;
 
   const editing = status.commenting;
-  // An app that draws comments itself has only markers beside the lines.
   const drawn = session.native ? [] : commentsInFile(session);
 
   const places = drawn
@@ -103,16 +96,13 @@ export const placeComments = (session: FileSession) => {
     ],
   });
 
-  // Comments sit just past the gutter, however far the lines beside them scroll.
   const gutter = view.dom.querySelector<HTMLElement>('.cm-gutters')?.offsetWidth ?? 0;
 
   view.dom.style.setProperty('--comment-gutter', `${gutter}px`);
 };
 
-// Edits above a comment keep the line it names in step, followed from the start of its first line
-// so a new line after it doesn't count. A widget can drift or be deleted with its line, so comments
-// go back where they belong whenever the line count changes. An edit from the other pane has moved
-// the comments there already, which leaves only this pane's own box.
+// Re-place widgets when line count changes because CodeMirror widgets can drift or drop with a
+// deleted line. Twin-pane edits already moved shared snippets, leaving per-session agentLines and box.
 export const followEdits = (session: FileSession, update: ViewUpdate) => {
   const { startState, state, changes } = update;
   const before = startState.doc;
@@ -154,7 +144,6 @@ const openComment = (session: FileSession, commenting: FileEditorStatus['comment
   placeComments(session);
 };
 
-// An app that writes comments itself gets the lines instead of the box.
 const composeNatively = (
   { native, view, folder, path }: FileSession,
   { first, last, note, whole }: NonNullable<FileEditorStatus['commenting']>,
@@ -175,7 +164,6 @@ const composeNatively = (
   return true;
 };
 
-// Opening another would drop what's being written, so that one gets finished first.
 const openNewComment = (
   session: FileSession,
   commenting: NonNullable<FileEditorStatus['commenting']>,
@@ -188,7 +176,6 @@ const openNewComment = (
   } else openComment(session, commenting);
 };
 
-// A file's last newline makes a blank last line, which `ag` and the like don't count.
 const lastLineWithText = (doc: Text) => {
   let line = doc.lines;
 
@@ -197,7 +184,6 @@ const lastLineWithText = (doc: Text) => {
   return line;
 };
 
-/** Opens the box under these lines, which then takes focus as it draws. All of them is the file. */
 export const startComment = (session: FileSession, first: number, last: number) => {
   const whole = first === 1 && session.view && last >= lastLineWithText(session.view.state.doc);
 
@@ -210,7 +196,6 @@ export const startComment = (session: FileSession, first: number, last: number) 
   });
 };
 
-/** A comment on the selected lines, or the cursor's, for what isn't using Vim's keys. */
 export const commentOnSelection = (session: FileSession) => {
   if (!session.view) return;
 
@@ -232,7 +217,6 @@ export const editComment = (session: FileSession, snippet: CodeComment) =>
     ...(snippet.whole ? { whole: true as const } : {}),
   });
 
-/** Keeps what's typed in the box, without a redraw for each key. */
 export const noteWriting = (session: FileSession, text: string) => {
   session.writing = text;
 };
@@ -271,7 +255,6 @@ export const addLines = (session: FileSession, lines: AddedLines) => {
   if (snippet) addSnippet(session.folder, snippet);
 };
 
-// With the box open, the comment it's writing as the lines to add.
 const fromBox = (session: FileSession, note?: string) => {
   const editing = session.status.commenting;
 
@@ -308,7 +291,6 @@ const announceAsk = async (
   }
 };
 
-/** Sends the comment now, with what's waiting, rather than leaving it for the next message. */
 export const sendComment = (session: FileSession, note: string, key?: string) => {
   const lines = fromBox(session, note);
 
@@ -335,7 +317,6 @@ export const startChatFromComment = (session: FileSession, note: string) => {
   session.agent.startChat(note.trim()).then(
     (summary) => session.announce(`Started a chat: ${summary}`),
     (failure: unknown) => {
-      // Back to the comment as written, on the same lines, with nothing lost.
       if (written) addSnippet(session.folder, written);
 
       session.announce(`${errorText(failure)}. It's waiting as a chip.`);
@@ -343,7 +324,6 @@ export const startChatFromComment = (session: FileSession, note: string) => {
   );
 };
 
-// With nowhere to send a question yet, it opens in the box, which offers to start a chat.
 export const askOrOpenBox = (
   session: FileSession,
   question: string,
@@ -354,7 +334,6 @@ export const askOrOpenBox = (
     const written = snippetOf(session, { first, last, note: question });
 
     addLines(session, { first, last });
-    // A question that didn't go stays with its lines, as written.
     void announceAsk(
       session,
       () => session.agent.ask(question),
@@ -365,7 +344,6 @@ export const askOrOpenBox = (
   } else openNewComment(session, { id: crypto.randomUUID(), first, last, note: question });
 };
 
-/** What's selected, or the cursor's line, as a chip for the next message. */
 export const addSelectionToMessage = (session: FileSession) => {
   const { view } = session;
 

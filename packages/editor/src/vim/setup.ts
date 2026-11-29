@@ -12,8 +12,6 @@ import { lineAfterMove } from '../file-editor/folds';
 import { followVimMappings } from './mappings';
 import { findTextObject, TEXT_OBJECTS } from './vim-text-objects';
 
-// Vim's setup that every CodeMirror editor with Vim shares, the file editor and the composer alike.
-
 type VimRegisters = {
   pushText: (
     name: string,
@@ -84,7 +82,6 @@ const yankListeners = new WeakMap<EditorView, (text: string) => void>();
 const asLine = (text: string, linewise?: boolean) =>
   linewise && text.startsWith('\n') && !text.endsWith('\n') ? `${text.slice(1)}\n` : text;
 
-// Yanks reach the system clipboard, as Zed's do, so they paste anywhere, and the agent.
 const followRegisters = () => {
   const registers = Vim.getRegisterController() as unknown as VimRegisters;
   const pushText = registers.pushText.bind(registers);
@@ -240,11 +237,9 @@ const insertsJoin = EditorState.transactionFilter.of((transaction) => {
 
 export const isInserting = () => session.inserting;
 
-/** Undo as Vim has it, on its own so that it can start over. */
 export const vimHistory = () =>
   history({ newGroupDelay: Number.MAX_SAFE_INTEGER, joinToEvent: joinsUndoGroup });
 
-/** Vim itself, and how its changes go into the history. */
 export const vimEditing = () => [
   vim(),
   heldLeaveKeysFirst,
@@ -266,7 +261,6 @@ type VimState = {
   };
 };
 
-/** Vim's own state for this editor, which the package's types only partly describe. */
 export const vimStateOf = (cm: CodeMirror) => (cm.state as unknown as VimState).vim;
 
 // Vim moves by screen lines and takes a longer jump to mean a fold. A comment among the lines looks
@@ -293,7 +287,6 @@ const keepLineMovesExact = (cm: CodeMirror) => {
   };
 };
 
-// Vim's names for the keys whose names in the keymap differ.
 const VIM_KEY_NAMES: Record<string, string> = {
   ' ': 'Space',
   Enter: 'CR',
@@ -306,10 +299,8 @@ const VIM_KEY_NAMES: Record<string, string> = {
   ArrowRight: 'Right',
 };
 
-// A plain character is typed until the rest of its keys follow, as Vim types the first j of jj.
 const isTyped = (chord: Chord) => chord.key.length === 1 && !held(chord);
 
-// A key in Vim's notation, like <C-j> or <S-F2>.
 const vimKeyOf = (chord: Chord) => {
   if (isTyped(chord)) return chord.key === ' ' ? '<Space>' : chord.key;
 
@@ -367,7 +358,6 @@ const heldLeaveKeysFirst = Prec.high(
   }),
 );
 
-/** The modes an editor's Vim reports. Search and command lines are the file editor's own. */
 export type VimEditorMode = Exclude<VimModeName, 'search' | 'command'>;
 
 const MODES: Record<string, VimEditorMode> = {
@@ -379,13 +369,10 @@ const MODES: Record<string, VimEditorMode> = {
 
 type VimEditorHost = {
   mode: (mode: VimEditorMode) => void;
-  /** After each key Vim takes, and once a command's done. */
   key: (cm: CodeMirror) => void;
-  /** Yanked, so also on the clipboard. */
   yank?: (text: string) => void;
 };
 
-/** Follows one editor's Vim: its mode, keys and yanks. Returns what to call when it closes. */
 export const connectVimEditor = (view: EditorView, host: VimEditorHost) => {
   const cm = getCM(view);
 
@@ -396,7 +383,6 @@ export const connectVimEditor = (view: EditorView, host: VimEditorHost) => {
   if (host.yank) yankListeners.set(view, host.yank);
 
   const onMode = ({ mode, subMode }: { mode: string; subMode?: string }) => {
-    // Replace mode's typing is one change too.
     if (mode === 'insert' || mode === 'replace') startInsert(view);
     else if (session.view === view) session.inserting = false;
 
@@ -411,7 +397,6 @@ export const connectVimEditor = (view: EditorView, host: VimEditorHost) => {
     host.key(cm);
   };
 
-  // Each pane keeps its own mode, and the keys and typing that come next are for this one's.
   const onFocus = () => {
     session.view = view;
     session.inserting = Boolean(cm.state.vim?.insertMode);
@@ -419,7 +404,6 @@ export const connectVimEditor = (view: EditorView, host: VimEditorHost) => {
     typeInto(cm);
   };
 
-  // Each key starts clean, so only its own edit joins the insert it starts.
   const onKeyStart = () => {
     session.keyEdited = false;
   };

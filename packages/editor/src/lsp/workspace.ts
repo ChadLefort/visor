@@ -4,7 +4,6 @@ import type { EditorView } from '@codemirror/view';
 
 type SharedFile = WorkspaceFile & { views: EditorView[] };
 
-/** What keeps one view's edits until the server hears of them, as the client's own plugin does. */
 type SyncedView = { view: EditorView; unsyncedChanges: ChangeSet; clear: () => void };
 
 type SyncedOf = (view: EditorView) => SyncedView | null;
@@ -94,6 +93,5 @@ class SharedFileWorkspace extends Workspace {
 export const sharedFileWorkspace = (client: LSPClient) =>
   new SharedFileWorkspace(client, (view) => LSPPlugin.get(view));
 
-/** The same, for a client whose files follow a plugin of their own, like Copilot's. */
 export const fileWorkspaceOf = (syncedOf: SyncedOf) => (client: LSPClient) =>
   new SharedFileWorkspace(client, syncedOf);

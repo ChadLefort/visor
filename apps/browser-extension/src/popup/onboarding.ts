@@ -15,13 +15,10 @@ const connectionOrigin = (code: string) => {
   try {
     return decodeExtensionCode(code.trim()).origin;
   } catch {
-    // An invalid code has no trusted origin to preview before pairing.
-
     return undefined;
   }
 };
 
-/** First-run pairing: paste a code, let Chrome reach the backend it names, then pair. */
 export const pairingStep = ({
   origin,
   access,

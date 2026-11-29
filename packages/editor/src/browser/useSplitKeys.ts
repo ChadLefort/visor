@@ -35,7 +35,6 @@ type SplitAction = keyof typeof MOVES | keyof typeof COMMANDS;
 
 const ACTIONS = [...Object.keys(MOVES), ...Object.keys(COMMANDS)] as SplitAction[];
 
-// Vim waits for what follows Ctrl-W, and this allows for looking for the key.
 const WAIT_MS = 2000;
 
 const isMove = (action: SplitAction): action is keyof typeof MOVES => action in MOVES;
@@ -97,7 +96,6 @@ const claim = (event: KeyboardEvent<HTMLElement>) => {
   event.stopPropagation();
 };
 
-// Whether the key's been used. Ctrl-H with nowhere to go here is left for further up.
 const runAction = (keys: SplitKeys, action: SplitAction, target: Element, sequence: boolean) => {
   if (!isMove(action)) {
     runCommand(COMMANDS[action]);

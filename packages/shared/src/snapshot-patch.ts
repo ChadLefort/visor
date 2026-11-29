@@ -42,7 +42,6 @@ const itemId = (item: unknown) => {
 /** Whether an item never changes once listed with an `id`, for all items or each one. */
 export type Stable = boolean | ((item: unknown) => boolean);
 
-// Items already serialized are taken from `known` by id rather than serialized again.
 const stableItems = (
   items: unknown[],
   known: Map<string, string>,
@@ -62,7 +61,6 @@ const stableItems = (
   return { items: held, ids };
 };
 
-// Leaves out the keys JSON leaves out, like those set to undefined, as the whole value would.
 const heldValue = (
   value: Record<string, unknown>,
   split: string,
@@ -87,8 +85,6 @@ const heldValue = (
   return { items: items.map((item) => JSON.stringify(item) ?? 'null'), keys, revision };
 };
 
-// Where the list stops matching the one sent, when it only grew or changed its last item, like a
-// transcript taking its next entry. A shifted window, an edit or a removal goes out whole.
 const appendFrom = (previous: string[], next: string[]) => {
   if (next.length < previous.length) return undefined;
 
@@ -128,7 +124,6 @@ const textTail = (before: string | undefined, data: string) => {
   return data.startsWith(open) ? `"${data.slice(open.length)}` : undefined;
 };
 
-// Built from the JSON already made, so nothing is serialized twice.
 const patchData = (previous: HeldValue, next: HeldValue, from: number) => {
   const parts: [string, string][] = [];
   const changed = [...next.keys].filter(([key, data]) => previous.keys.get(key) !== data);
@@ -164,7 +159,6 @@ const patchData = (previous: HeldValue, next: HeldValue, from: number) => {
   return jsonObject(parts);
 };
 
-// The whole value as JSON.stringify gives it, in its key order, from the JSON already made.
 const wholeData = (value: Record<string, unknown>, split: string, held: HeldValue) => {
   const data = jsonObject(
     Object.keys(value).flatMap((key): [string, string][] => {
@@ -179,11 +173,6 @@ const wholeData = (value: Record<string, unknown>, split: string, held: HeldValu
   return `{"revision":${held.revision},"value":${data}}`;
 };
 
-/**
- * What to send for a value whose `split` key holds a list, given what the client holds: the whole
- * value, a patch or nothing. The client holds `held` once it's sent. With `stable`, an item with an
- * `id`, like a settled transcript message, never changes, so it's serialized only once.
- */
 export const splitChanges = (
   previous: HeldValue | undefined,
   value: Record<string, unknown>,
@@ -217,7 +206,6 @@ const appended = (list: unknown, append: z.infer<typeof SnapshotPatchSchema>['ap
   return [...list.slice(0, append.from), ...append.items];
 };
 
-/** A patch laid over the value rebuilt so far, or nothing when it doesn't fit it. */
 export const applyPatch = (base: Record<string, unknown>, patch: unknown, split: string) => {
   const parsed = SnapshotPatchSchema.safeParse(patch);
 

@@ -10,7 +10,6 @@ import { prefetchHome } from '../views/home/home-data';
 import { AppShell } from './AppShell';
 import type { AppDefinition } from './definition';
 
-/** Runs the TUI until a view exits it. Resolves once the terminal is restored. */
 export const renderApp = async (
   definition: AppDefinition,
   config: CliConfig,
@@ -19,7 +18,6 @@ export const renderApp = async (
 ) => {
   const renderer = await createCliRenderer({ exitOnCtrlC: false, useMouse: true });
   const root = createRoot(renderer);
-  // The splash greets the menu, not a view a command opens; Home starts reading behind it.
   const splash = !initialView && Boolean(process.stdout.isTTY);
   let exited = false;
 

@@ -9,8 +9,4 @@ export const exists = (path: string) =>
 
 // Docker leaves an empty node_modules as its volume's mount point; only one with packages is the host's.
 export const hasPackages = async (workspace: string) =>
-  (
-    await readdir(join(workspace, 'node_modules')).catch(
-      () => /* A missing node_modules folder has no installed host packages. */ [],
-    )
-  ).length > 0;
+  (await readdir(join(workspace, 'node_modules')).catch(() => [])).length > 0;

@@ -5,7 +5,6 @@ const dateTime = new Intl.DateTimeFormat(undefined, {
   minute: '2-digit',
 });
 
-/** A moment, as an ISO string or epoch milliseconds, like "Nov 21, 4:32 PM". */
 export const displayTime = (value: string | number) => {
   const date = new Date(value);
 
@@ -14,7 +13,6 @@ export const displayTime = (value: string | number) => {
 
 const day = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
-/** A calendar date, like an all-day event's `2026-11-15`, in `displayTime`'s style: "Nov 15". */
 export const displayDay = (value: string) => {
   const date = new Date(`${value}T00:00:00Z`);
 
@@ -32,7 +30,6 @@ const UNITS = [
   ['minute', 60],
 ] as const;
 
-// "3 hr. ago" for lists, where the exact time matters less than how fresh it is.
 export const relativeTime = (value: string, now = Date.now()) => {
   const time = new Date(value).getTime();
 

@@ -20,7 +20,6 @@ const toggle = (session: FileSession, preference: ViewPreference, name: string) 
   session.announce(`${name} ${on ? 'on' : 'off'}`);
 };
 
-/** How the file's shown, which LazyVim's Space u keys and the palette change. */
 export const viewToggleCommands = (session: FileSession): Command[] => [
   {
     id: TOGGLE_WORD_WRAP,

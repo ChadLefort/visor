@@ -56,7 +56,6 @@ test('the command palette', async ({ page }) => {
   await captureDialog(page, 'one-dark-command-palette.png');
 });
 
-// Picking a theme the server won't save says so, and offers to try again.
 test('a toast', async ({ page }) => {
   await page.route('**/api/appearance', (route) =>
     route.fulfill({ status: 500, json: { error: 'The disk is full.' } }),
@@ -71,7 +70,6 @@ test('a toast', async ({ page }) => {
   await capturePart(toast, 'one-dark-toast.png');
 });
 
-// Jira's search before anything is typed.
 test('an empty state', async ({ page }) => {
   await visit(page, '/jira?tab=search');
 
@@ -79,7 +77,6 @@ test('an empty state', async ({ page }) => {
   await capture(page, 'one-dark-empty.png');
 });
 
-// A pull request the demo's GitHub doesn't have.
 test('an error state', async ({ page }) => {
   await visit(page, '/github/aperture/test-chambers/pull/999');
 
@@ -89,7 +86,6 @@ test('an error state', async ({ page }) => {
   await capture(page, 'one-dark-error.png');
 });
 
-// Another instance, on a host that only exists here.
 const WHEATLEY = 'https://wheatley.aperture.example';
 
 /**
@@ -138,7 +134,6 @@ test.describe('in the Mac app', () => {
   });
 
   test('the instance switcher', async ({ page }) => {
-    // This Mac's server checks that the other instance answers.
     await page.route('**/api/instances/status*', (route) =>
       route.fulfill({ json: { [WHEATLEY]: true } }),
     );

@@ -13,11 +13,8 @@ export class ApiError extends Error {
   }
 }
 
-// The last value of each read a route tags with an ETag. Its responses aren't stored, so the
-// request asks with the tag itself and a 304 answers with the value it already has.
 const tagged = new Map<string, { etag: string; schema: unknown; value: unknown }>();
 
-/** Only the latest reads are kept, since nothing else ever drops them. */
 const TAGGED_MAX = 20;
 
 const cachedValue = <T>(path: string, schema: z.core.$ZodType<T>, options?: RequestInit) => {
@@ -27,7 +24,6 @@ const cachedValue = <T>(path: string, schema: z.core.$ZodType<T>, options?: Requ
   if (cached?.schema === schema) return { etag: cached.etag, value: cached.value as T };
 };
 
-/** The server's own message and code from a failed response's body, or a general one. */
 const apiErrorFrom = (status: number, data: unknown) => {
   const failure = ErrorSchema.safeParse(data);
 
@@ -94,14 +90,10 @@ export const post = <T>(path: string, schema: z.core.$ZodType<T>, body?: unknown
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 
-/**
- * A call to this backend through a feature's Hono client, its answer typed by the route rather than
- * checked, so only for routes this same build serves. A failure carries the server's own message.
- */
+/** Unchecked Hono RPC response; only for routes served by this same build. */
 export const call = async <T extends ClientResponse<unknown>>(pending: Promise<T>) => {
   const response = await pending;
 
-  // Every route answers JSON, so anything else, like a page served in its place, isn't the answer.
   if (response.ok && !response.headers.get('Content-Type')?.includes('json')) throw unexpected();
 
   return parseResponse(response).catch((error: unknown) => {

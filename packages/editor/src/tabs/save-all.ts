@@ -78,15 +78,11 @@ const saveInTurn = async (
 
 type SaveAll = {
   folder: string;
-  /** The open files with unsaved edits. */
   paths: readonly string[];
-  /** The file showing, whose status line says how it went. */
   file: string | undefined;
-  /** A file saved while it wasn't showing, with no editor there to take it. */
   onSaved: (saved: TextFile) => void;
 };
 
-/** Saves each file through the normal checks. What went wrong, if anything, comes back as text. */
 export const saveAllFiles = async ({ folder, paths, file, onSaved }: SaveAll) => {
   // A second go now would send the same edits from a revision about to go out of date, and that
   // reads as a change on disk.

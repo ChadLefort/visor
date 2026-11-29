@@ -9,17 +9,12 @@ type WhichKeyEntry = {
   key: string;
   label: string;
   look?: KeyLook;
-  /** Leads to more keys, as `+Code` does. */
   leads?: boolean;
 };
 
 type WhichKeyProps = { entries: readonly WhichKeyEntry[] };
 
-/**
- * The keys that can come next, in the bottom right corner. It fades in after a moment, so a quick
- * command never flashes it. The live region stays on the page, since one that arrives with its
- * content often goes unannounced.
- */
+// Keep the role="status" live region mounted so screen readers announce entries when they appear.
 export const WhichKey: FC<WhichKeyProps> = ({ entries }) => (
   <div role="status">
     {entries.length > 0 && (

@@ -14,12 +14,10 @@ const TIMEOUT_MS = 30_000;
 
 const MENU_HINT = 'Needs you, worktrees, usage';
 
-// A rail row with its label and key, then the divider beside the pane.
 const railRow = (label: string, key: string) => new RegExp(`${label}\\s+${key}\\s+│`);
 
 type Runs = { text: string; fg: string }[][];
 
-// The color of the first run holding `text`, on the row that also holds `row`.
 const colorOf = (runs: Runs | undefined, row: string, text: string) =>
   runs
     ?.find((line) =>
@@ -99,7 +97,6 @@ describe('visor shell', () => {
 
       const railLines = rail.split('\n');
 
-      // The wordmark's line is the whole header, right over the rule.
       expect(
         railLines[railLines.findIndex((line) => line.includes(TERMINAL_WORDMARK)) + 1],
       ).toContain('┬');
@@ -180,7 +177,6 @@ describe('visor shell', () => {
 
       expect(focusedRow(paneMove)).toContain('Review Requests');
       expect(railMove).toContain('Create worktree');
-      // Back on GitHub its menu starts over, and Enter on the rail only moved into the pane.
       expect(focusedRow(back)).toContain('My PRs');
       expect(focusedRow(opened)).toContain('Review Requests');
     },

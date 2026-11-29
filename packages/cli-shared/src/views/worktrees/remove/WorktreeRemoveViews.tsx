@@ -22,7 +22,6 @@ import { branchPullsQuery } from './branch-pulls';
 /** What the branch's pull request came to, or that it has none; nothing until GitHub has answered. */
 type PullStatus = BranchPull | 'none' | undefined;
 
-/** An open pull request says whether it can merge, as its card does; a finished one, how it ended. */
 const mergeWord = (pull: BranchPull) => (pull.state === 'open' ? pull.mergeable : pull.state);
 
 // Merged is the one that says the worktree is done with, so it doesn't share mergeable's green.
@@ -125,7 +124,6 @@ export const WorktreeListStep = ({
     );
   }
 
-  // Outside a GitHub checkout there's nothing to say about any of them.
   const pullOf = (branch: string): PullStatus =>
     pulls.data ? (pulls.data[branch] ?? 'none') : undefined;
 

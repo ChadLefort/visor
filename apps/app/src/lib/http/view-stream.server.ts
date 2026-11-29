@@ -15,7 +15,6 @@ type StreamSource = {
   intervalMs: number;
   streams: Set<() => void>;
   reads: Set<Promise<void>>;
-  /** The commit count that moves whenever the view may have changed. */
   commits: () => number;
   /**
    * A large list in the value, like a conversation's messages. After the first whole value, `patch`
@@ -24,7 +23,6 @@ type StreamSource = {
   split?: string;
   /** The split list's items never change once listed with an `id`, so each is serialized once. */
   stable?: Stable;
-  /** Small events sent as they happen, beside the view, until the returned function runs. */
   notices?: (notify: (event: string, data: unknown) => void) => () => void;
   onClose?: () => void;
 };
@@ -36,13 +34,10 @@ type StreamPump = {
   closed: boolean;
   pending: boolean;
   previous: string;
-  /** What the client holds of a split value, from what's been sent. */
   held?: HeldValue;
-  /** The commit count the last value was read at, and when. */
   readAt: { commits: number; time: number };
   checkedAt: number;
   wroteAt: number;
-  /** Since when the consumer has had something left to read. */
   behindSince?: number;
   timer?: ReturnType<typeof setInterval>;
   unsubscribe?: () => void;
@@ -54,7 +49,6 @@ const REFRESH_MS = 5_000;
 /** Sign-out closes streams at once; this catches a session that expires on its own. */
 const SESSION_CHECK_MS = 2_000;
 
-/** How long a consumer, like a phone on a slow link, may stay behind before its stream ends. */
 const STALL_MS = 30_000;
 
 const cleanupStream = (pump: StreamPump) => {
@@ -86,7 +80,6 @@ const enqueue = (pump: StreamPump, data: string) => {
   pump.wroteAt = Date.now();
 };
 
-// Checked before anything new is sent, and now and then while a stream is quiet.
 const sessionValid = async (pump: StreamPump, sending: boolean) => {
   if (!sending && Date.now() - pump.checkedAt < SESSION_CHECK_MS) return true;
 
@@ -97,7 +90,6 @@ const sessionValid = async (pump: StreamPump, sending: boolean) => {
   return true;
 };
 
-// Nothing committed and nothing due: no need to read the whole view again.
 const unchanged = (pump: StreamPump) =>
   pump.readAt.commits === pump.source.commits() && Date.now() - pump.readAt.time < REFRESH_MS;
 
@@ -118,7 +110,6 @@ const serialize = (value: unknown) => {
   return data;
 };
 
-// What to send for a value: all of it, a patch to what was sent, or nothing.
 const changes = (pump: StreamPump, value: unknown) => {
   const { split, stable } = pump.source;
 
@@ -147,7 +138,6 @@ const changes = (pump: StreamPump, value: unknown) => {
   return data === undefined ? undefined : { event, data };
 };
 
-// Still reading what was sent, so the next update waits and goes out whole once it catches up.
 const behind = (pump: StreamPump) => {
   if ((pump.controller.desiredSize ?? MAX_STREAM_BYTES) >= MAX_STREAM_BYTES) {
     pump.behindSince = undefined;
@@ -168,7 +158,6 @@ const heartbeat = (pump: StreamPump) => {
     enqueue(pump, `event: ${SSE_EVENTS.ping}\ndata:\n\n`);
 };
 
-// Reads the view and sends what changed, or a heartbeat when nothing did.
 const sendUpdate = async (pump: StreamPump) => {
   const { value, event, commits } = pump.source;
   const quiet = unchanged(pump);
@@ -199,7 +188,6 @@ const failRead = async (pump: StreamPump, error: unknown) => {
 
   if (pump.closed) return;
 
-  // A conversation removed while open, like by chat cleanup, has nothing more to send.
   if (publicFailure(error).status === 404 || !(await pump.source.authorized())) pump.close();
   else
     enqueue(
@@ -274,10 +262,6 @@ const createPump = (
 /** The open streams, which close together, and the reads still running, which shutdown waits for. */
 export type ViewStreams = Pick<StreamSource, 'streams' | 'reads'>;
 
-/**
- * A view as server-sent events: rereads `value` every `intervalMs` once `commits` has moved or a
- * refresh is due, sends what changed, and ends when the session does or the consumer falls behind.
- */
 export const viewStream = (
   { streams, reads }: ViewStreams,
   request: Request,

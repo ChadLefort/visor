@@ -25,7 +25,6 @@ test('shell quoting gives back exactly what went in, whatever it holds', async (
     'plain/path.ts',
     'with space',
     "it's",
-    // Harmless if the quoting ever fails: what gets through only prints, and the output shows it.
     '$(printf INJECTED)',
     '`whoami`',
     '; printf INJECTED',
@@ -124,7 +123,6 @@ test('a config or a dependency picks the runner, through the lockfile’s manage
     ),
   ).toBe('npx vitest run a.test.ts');
 
-  // The Bun lockfile doesn't stop a project using another runner.
   expect(
     await command(
       { 'bun.lock': '', 'package.json': '{}', 'jest.config.js': '', 'a.test.ts': '' },

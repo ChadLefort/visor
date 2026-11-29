@@ -1,4 +1,3 @@
-// In a real browser: the Save button only shows once CodeMirror's Vim has been typed into.
 import { expect, status, test } from './file-editor-page.fixture';
 
 test('the status line has a Save button once there’s something to save', async ({

@@ -11,7 +11,6 @@ const TAB_TYPE = 'application/x-visor-code-tab';
 // Touch has long press for the menu, which a drag would get in the way of.
 const touchOnly = () => window.matchMedia('(pointer: coarse)').matches;
 
-// Mouse only: `]B` and `[B` move tabs from the keyboard.
 const useTabDrag = (path: string, onDrop: (dragged: string) => void) => {
   const row = useRef<HTMLLIElement>(null);
 
@@ -45,7 +44,6 @@ type EditorTabProps = {
   onOpen: () => void;
   onClose: () => void;
   onMenu: (event: MouseEvent) => void;
-  /** Another tab dropped here, which takes this one's place. */
   onDrop: (dragged: string) => void;
 };
 

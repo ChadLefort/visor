@@ -11,7 +11,6 @@ import okhttp3.Response
 import okhttp3.sse.EventSource
 import okhttp3.sse.EventSourceListener
 
-/** The main thread's timers, or a test's. */
 interface Scheduler {
   fun post(run: Runnable)
   fun postDelayed(run: Runnable, ms: Long)
@@ -21,7 +20,6 @@ interface Scheduler {
 private const val FIRST_RETRY_MS = 1000.0
 private const val LAST_RETRY_MS = 60_000.0
 
-/** How long to wait before the `attempt`th retry: doubling from a second to a minute, jittered. */
 fun retryDelay(attempt: Int, random: () -> Double = Math::random): Long {
   val base = min(LAST_RETRY_MS, FIRST_RETRY_MS * 2.0.pow(min(attempt, 10)))
   return (base * (0.75 + random() * 0.5)).roundToLong()
@@ -36,15 +34,6 @@ const val SILENCE_MS = 70_000L
  */
 const val OPEN_MS = 20_000L
 
-/**
- * The frame's one connection to Visor, `GET /api/frame/stream`. Each event carries a whole section:
- * one whose data is the same as last time, as after a reconnect, is skipped before it's parsed.
- * The rest are read with [parse] on the stream's own thread, in the order they came, and handed
- * over read. When the stream fails it waits, doubling up to a minute, and opens it again. A 401
- * means the frame isn't paired (it keeps trying, so a re-pair from Visor's side brings it back); a
- * refused pin stops until [restart], since retrying won't change Visor's certificate. Every
- * callback lands on [scheduler]'s thread.
- */
 class FrameStream<T>(
   private val open: (EventSourceListener) -> EventSource,
   private val scheduler: Scheduler,
@@ -55,7 +44,6 @@ class FrameStream<T>(
   private val random: () -> Double = Math::random,
   /** A doorbell press, `ring`: an event rather than a section, so it's never skipped as a repeat. */
   private val onRing: (String) -> Unit = {},
-  /** An update Visor sends this frame, `update`: an event too, heard only while it's connected. */
   private val onUpdate: (String) -> Unit = {},
 ) {
   // Written on the scheduler's thread; the stream's thread reads it to skip parsing a repeat.
@@ -76,14 +64,12 @@ class FrameStream<T>(
     connect()
   }
 
-  /** Closes the stream and stops retrying; [start] opens it again. */
   fun stop() {
     stopped = true
     scheduler.cancel(retry)
     close()
   }
 
-  /** Drops the connection and opens a new one now, with the retry delay starting over. */
   fun restart() {
     stop()
     attempt = 0
@@ -150,7 +136,6 @@ class FrameStream<T>(
   /** A section read on the stream's thread: its value may be null, for data that didn't parse. */
   private class Read<V>(val value: V)
 
-  /** Forgets a section's last data, so the next copy is read again even if it's the same. */
   fun forget(section: Section) {
     last.remove(section)
   }
@@ -160,11 +145,13 @@ class FrameStream<T>(
     close()
     when {
       error?.isPinMismatch() == true -> {
+        // Retrying won't change Visor's certificate; wait for restart().
         stopped = true
         onConnection(Connection.CertificateChanged)
         return
       }
       status == 401 -> {
+        // Keep retrying so a re-pair from Visor's side brings the frame back.
         unpaired = true
         onConnection(Connection.Unpaired)
       }

@@ -64,13 +64,11 @@ const tokenServer = Bun.serve({
 
 const claudeCodeTokenUrl = new URL('/v1/oauth/token', tokenServer.url).href;
 
-// The usage API answers only the given token.
 const usageFetch =
   (acceptedToken: string, onUnauthorized?: () => void): UsageFetch =>
   async (input, init) => {
     const url = String(input);
 
-    // Claude Code's own token endpoint, answered by the local fixture.
     if (url === 'https://platform.claude.com/v1/oauth/token')
       return fetch(claudeCodeTokenUrl, init);
 

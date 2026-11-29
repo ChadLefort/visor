@@ -11,16 +11,13 @@ import type { ProviderSelect } from './cli';
 import { contextEnv } from './containers/context';
 import { ManagedError, type ManagedProvider, WORKSPACE_LABEL } from './provider';
 
-/** Runs one managed command and resolves with its JSON reply, still unchecked. */
 export type ManagedRunner = (command: ManagedCommand, input: object) => Promise<unknown>;
 
-/** What the TUI asks Docker itself: whether it's up, and which worktrees have containers running. */
 export type ManagedDocker = {
   ready: () => Promise<boolean>;
   workspaces: () => Promise<string[]>;
 };
 
-/** A managed command that refused or failed, with the CLI's own message. */
 export class ManagedFailure extends Error {
   override name = 'ManagedFailure';
 }
@@ -28,19 +25,16 @@ export class ManagedFailure extends Error {
 // Docker answers at once when it's up, so a Docker Desktop that's still starting doesn't hold Home.
 const DOCKER_TIMEOUT_MS = 10_000;
 
-/** A provider for the repositories it claims, like a monorepo that names itself in package.json. */
 type ProviderRegistration = {
   claims: (repository: string) => Promise<boolean> | boolean;
   load: () => Promise<ManagedProvider>;
 };
 
-/** A CLI's managed providers: ones that claim repositories, in order, and the generic one for the rest. */
 export type CliProviders = {
   claimed?: ProviderRegistration[];
   generic: () => Promise<ManagedProvider>;
 };
 
-/** Picks the CLI's provider for a repository, as `visor managed` and the TUI both do. */
 export const selectProvider =
   ({ claimed = [], generic }: CliProviders): ProviderSelect =>
   async (repository) => {
@@ -50,7 +44,6 @@ export const selectProvider =
     return { ...(await generic()), generic: true };
   };
 
-/** What the CLI's provider for a workspace maintains; nothing where it can't manage it. */
 export const providerMaintenance = (providers: CliProviders) => {
   const select = selectProvider(providers);
 
@@ -65,7 +58,6 @@ export const providerMaintenance = (providers: CliProviders) => {
   };
 };
 
-/** This visor's own managed commands, run in-process; the implementation loads on first use. */
 const inProcess =
   (select: ProviderSelect): ManagedRunner =>
   async (command, input) =>
@@ -76,7 +68,6 @@ const docker = async (args: string[]) =>
 
 const localDocker: ManagedDocker = {
   ready: async () => (await docker(['info', '--format', '{{.ServerVersion}}'])).exitCode === 0,
-  // Every container of a managed stack carries its worktree's path, so one look finds them all.
   workspaces: async () => {
     const { stdout, exitCode } = await docker([
       'ps',
@@ -115,7 +106,6 @@ const call = async <C extends ManagedCommand, S extends z.ZodMiniType>(
 
 type Request<C extends ManagedCommand> = z.input<(typeof ManagedRequests)[C]>;
 
-/** The managed commands the TUI uses, each request and answer checked against the shared protocol. */
 export const managedClient = ({
   select,
   run = inProcess(select),

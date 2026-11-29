@@ -9,7 +9,6 @@ import {
 import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 
-/** The lines one row on screen holds, counting from one: just this line, unless it's in a fold. */
 export const rowOf = (state: EditorState, line: number) => {
   const { doc } = state;
   const folds = foldedRanges(state);
@@ -41,7 +40,6 @@ const rowStep = (state: EditorState, line: number, forward: boolean) => {
   return first > 1 ? rowOf(state, first - 1).first : line;
 };
 
-/** The line this many rows away, as far as the file goes, where a fold is one row as it is in Vim. */
 export const lineAfterMove = (state: EditorState, line: number, amount: number) => {
   if (!foldedRanges(state).size) return Math.min(Math.max(line + amount, 1), state.doc.lines);
 
@@ -53,7 +51,6 @@ export const lineAfterMove = (state: EditorState, line: number, amount: number) 
   return reached;
 };
 
-/** How many rows apart two lines are, which is the count that moves from one to the other. */
 export const rowsBetween = (state: EditorState, one: number, other: number) => {
   const { doc } = state;
   const first = Math.min(one, other);
@@ -84,7 +81,6 @@ const foldedHere = ({ state }: EditorView, at: { from: number; to: number }) => 
   return found;
 };
 
-/** `zc`: closes the fold the cursor's in, unless the cursor's line already is one. */
 export const closeFold = (view: EditorView) =>
   foldedHere(view, view.lineBlockAt(view.state.selection.main.head)) || toggleFold(view);
 
@@ -129,7 +125,6 @@ const foldTheme = EditorView.theme({
   '.cm-foldGutter span.cm-fold-marker': { padding: '0', opacity: '0' },
   '.cm-foldGutter span.cm-fold-marker:not(.cm-fold-closed)': { transform: 'rotate(90deg)' },
   '.cm-gutters:hover .cm-fold-marker, .cm-foldGutter span.cm-fold-closed': { opacity: '1' },
-  // Nothing hovers on a phone, so it's always there.
   '@media (hover: none)': { '.cm-foldGutter span.cm-fold-marker': { opacity: '1' } },
   '.cm-foldPlaceholder': {
     margin: '0 var(--space-1)',

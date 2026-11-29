@@ -1,4 +1,3 @@
-// Why another linked instance can't take a run, in the words the split card and Start both use.
 import type { RunInstances } from './orchestration';
 
 type InstanceAnswer = Pick<
@@ -6,14 +5,9 @@ type InstanceAnswer = Pick<
   'name' | 'online' | 'repository' | 'canClone'
 >;
 
-/** That an instance has no checkout of a repository and no clone folder to make one in. */
 export const cantCloneWords = (name: string, repository: string) =>
   `${name} hasn't got ${repository} and can't clone it`;
 
-/**
- * Why another instance can't take a run in `repository` now, in the words Start refuses it with;
- * nothing when it can, or can't tell.
- */
 export const instanceRefusal = (answer: InstanceAnswer, repository = 'the repository') => {
   const { name } = answer;
 

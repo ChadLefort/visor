@@ -7,7 +7,6 @@ import { CEF_FRAMEWORK } from './framework-signing';
 import { MAC_HELPER_BUNDLES } from './helper-bundles';
 import { LOCAL_SIGNING_FIX, LOCAL_SIGNING_NAME } from './local-signing';
 
-// How the checkout install hands its identity to the stage, which runs in a process of its own.
 const IDENTITY_VARIABLE = 'VISOR_LOCAL_SIGNING_IDENTITY';
 const KEYCHAIN_VARIABLE = 'VISOR_LOCAL_SIGNING_KEYCHAIN';
 
@@ -30,7 +29,6 @@ export const signingFromEnvironment = (
   return { hash, keychain };
 };
 
-// Each keeps the identifier, entitlements and flags the build gave it when it was signed ad hoc.
 const PRESERVED = '--preserve-metadata=identifier,entitlements,flags,runtime';
 
 // The code the build signed ad hoc or the linker signed, inside out. Bun keeps its own signature:

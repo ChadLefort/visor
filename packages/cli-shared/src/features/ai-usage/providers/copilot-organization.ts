@@ -39,7 +39,6 @@ export const copilotOrganization = (path = sharedStatePath(USAGE_ACCOUNTS_FILE))
       ? null
       : (parseUsageAccounts(text)['github-copilot']?.organization ?? null);
   } catch {
-    // No choice saved, or one this build can't read, is the owner's own seat.
     return null;
   }
 };
@@ -155,7 +154,6 @@ const readSeats = async (response: Response) => {
   return parsed.success ? parsed.data : null;
 };
 
-/** Copilot usage from an organization's pool, read with the GitHub CLI's login. */
 export const readCopilotOrganizationUsage = async (
   organization: string,
   { signal, fetch: fetcher = fetch, githubToken = readGhToken }: CopilotOrganizationOptions,

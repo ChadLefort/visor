@@ -1,5 +1,3 @@
-// How a conversation splits its work: the lines of a split the owner edits and starts, and the
-// runs it becomes, each a conversation of its own that the one that started it keeps track of.
 import * as z from 'zod/mini';
 
 import {
@@ -21,13 +19,10 @@ import {
   type WorkflowSettings,
 } from './workflow-config';
 
-/** The most lines one split has, and so the most runs a conversation keeps at once. */
 export const SPLIT_LINE_LIMIT = 12;
 
-/** The most a line's title says. */
 export const SPLIT_TITLE_LIMIT = 120;
 
-/** The most a line's brief says. */
 export const SPLIT_BRIEF_LIMIT = 8000;
 
 const LineIdSchema = z.string().check(z.regex(/^[a-z0-9-]{1,40}$/));
@@ -40,12 +35,9 @@ const oneLine = (max: number, empty: string) =>
     z.refine((value) => !/\p{Cc}/u.test(value), 'Write it on one line.'),
   );
 
-/** One part of a split: the conversation it becomes once the owner starts the split. */
 export const SplitLineSchema = z.strictObject({
   id: LineIdSchema,
-  /** What the run is called everywhere it shows. */
   title: oneLine(SPLIT_TITLE_LIMIT, 'Name this part.'),
-  /** Everything the run is told: the goal, this part and where it fits beside the others. */
   brief: z
     .string()
     .check(
@@ -75,7 +67,6 @@ export type SplitLine = z.infer<typeof SplitLineSchema>;
 const uniqueIds = (lines: readonly SplitLine[]) =>
   new Set(lines.map((line) => line.id)).size === lines.length;
 
-/** The lines of a split as the owner may change them before pressing Start. */
 export const SplitLinesSchema = z
   .array(SplitLineSchema)
   .check(
@@ -84,33 +75,25 @@ export const SplitLinesSchema = z
     z.refine(uniqueIds, 'Give each part its own id.'),
   );
 
-/** The owner's change to a split that hasn't started. */
 export const EditSplitSchema = z.strictObject({ lines: SplitLinesSchema });
 
 export type EditSplit = z.infer<typeof EditSplitSchema>;
 
-/** A run as the conversation that started it shows it. */
 export const RunSchema = z.object({
-  /** The run's own conversation, by its key. */
   key: z.string(),
-  /** The line of the split it came from. */
   line: LineIdSchema,
   title: z.string(),
   state: z.enum(RUN_STATES),
-  /** What it waits on the owner for, while it waits. */
   waiting: z.optional(LinkedWaitingSchema),
   /** The stage it is in, by name, when it follows a workflow. */
   stage: z.optional(z.string()),
   project: z.optional(z.string()),
   workflow: z.optional(z.string()),
   model: z.optional(ModelChoiceSchema),
-  /** The branch its work is on, once it has one. */
   branch: z.optional(z.string()),
-  /** The linked instance it runs on, when it isn't this one. */
   instance: z.optional(RunPeerSchema),
   /** What stands in its way, in plain words, like an instance that didn't answer. */
   note: z.optional(z.string()),
-  /** The instance it moved to, once a new run there carries its work on. */
   movedTo: z.optional(z.object({ url: z.string(), name: z.string() })),
   /** For a run a chat started: the stage it hands back after, by id. */
   stopsAfter: z.optional(z.string()),
@@ -120,7 +103,6 @@ export const RunSchema = z.object({
 
 export type Run = z.infer<typeof RunSchema>;
 
-/** A conversation's split: the lines waiting for Start, and the runs it has started. */
 export const SplitSchema = z.object({
   /**
    * `chat`: a chat starts runs and stays a chat, each run stopping where its line says.
@@ -150,7 +132,6 @@ export const RUN_STATE_LABELS = {
   moved: 'Moved',
 } as const satisfies Record<(typeof RUN_STATES)[number], string>;
 
-/** Why a run waits on the owner, after its title, like "asks a question". */
 export const runWaitingWords = (kind: keyof typeof RUN_WAITING_WORDS) => RUN_WAITING_WORDS[kind];
 
 export const onInstance = (instance?: { name: string }) => (instance ? ` on ${instance.name}` : '');
@@ -165,7 +146,6 @@ export const runsWaitingReason = ({ runsWaiting }: Pick<Ticket, 'runsWaiting'>) 
   return rest.length ? `${reason} and ${rest.length} more` : reason;
 };
 
-/** Which of the other linked instances could take a run in a project's repository. */
 export const RunInstancesSchema = z.object({
   /** The repository by its origin remote, like github.com/acme/site; none for a project without one. */
   repository: z.optional(z.string()),
@@ -185,10 +165,8 @@ export type RunInstances = z.infer<typeof RunInstancesSchema>;
 /** The owner's move of a run to another instance, or back to this one by its own address. */
 export const MoveRunSchema = z.strictObject({ instance: z.string().check(z.minLength(1)) });
 
-/** The owner's Carry on for a run that handed back: the later stage it goes on to. */
 export const CarryOnRunSchema = z.strictObject({ stage: StageIdSchema });
 
-/** The owner's Combine: the handed-back runs whose branches stack, and where the combined run stops. */
 export const CombineRunsSchema = z.strictObject({
   runs: z
     .array(z.string().check(z.minLength(1), z.maxLength(200)))
@@ -214,22 +192,14 @@ type RunStop = { state: Run['state']; stopsAfter?: string; instance?: unknown };
 export const canCarryOn = (run: RunStop) =>
   run.state === 'handed-back' && Boolean(run.stopsAfter) && !run.instance;
 
-/** Whether a run's branch can stack with others' in Combine. */
 export const canCombine = (run: RunStop & { branch?: string }) =>
   canCarryOn(run) && Boolean(run.branch);
 
-/** The stage a chat's run stopped after, or stops after while it hasn't yet. */
 export const stoppedAfter = (run: { stopsAfter?: string; stoppedAt?: string }) =>
   run.stoppedAt ?? run.stopsAfter;
 
-/** The stages a chat's run can stop after: its workflow's own, without the split lane. */
 export const stopStages = (workflow: WorkflowConfig) => enabledStages(workflow);
 
-/**
- * Where a chat's run stops unless its line says: where the workflow's runs hand back, like
- * Validate in Default and Research in Research only, but never at or past the first stage that
- * needs a pull request; then the stage before it, else the last.
- */
 export const defaultStopsAfter = (workflow: WorkflowConfig) => {
   const stages = stopStages(workflow);
   const publish = stages.findIndex((stage) => stage.requiresPullRequest);
@@ -244,17 +214,14 @@ export const defaultStopsAfter = (workflow: WorkflowConfig) => {
 const stopIndex = (workflow: WorkflowConfig, id: string) =>
   stopStages(workflow).findIndex((stage) => stage.id === id);
 
-/** Whether a run that stops after `stage` gets as far as a stage that needs a pull request. */
 export const opensPullRequest = (workflow: WorkflowConfig, stage: string) => {
   const first = stopStages(workflow).findIndex((each) => each.requiresPullRequest);
 
   return first !== -1 && stopIndex(workflow, stage) >= first;
 };
 
-/** The stages a run that stopped after `stage` can carry on to. */
 export const laterStages = (workflow: WorkflowConfig, stage: string) =>
   stopStages(workflow).slice(stopIndex(workflow, stage) + 1);
 
-/** A stage's name in the workflow, or its id when the workflow no longer has it. */
 export const stopName = (workflow: WorkflowConfig, id: string) =>
   findStage(workflow, id)?.name ?? id;

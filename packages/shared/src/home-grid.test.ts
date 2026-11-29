@@ -158,7 +158,6 @@ describe('sizes', () => {
 });
 
 describe('moving in reading order', () => {
-  // A hand-arranged layout: a gap at the top right, and a card pushed to the far right.
   const layout: StoredHomeCard[] = [
     { id: 'clock', kind: 'clock', x: 0, y: 0, w: 4, h: 3 },
     { id: 'weather', kind: 'weather', x: 4, y: 0, w: 4, h: 3 },
@@ -237,7 +236,6 @@ describe('moving in reading order', () => {
   });
 
   test('every card to every place keeps every invariant', () => {
-    // Boxed and unboxed, with an overlap at the top and a card with part of a box.
     const mixed: StoredHomeCard[] = [
       { id: 'clock', kind: 'clock', x: 0, y: 0, w: 5, h: 3 },
       { id: 'weather', kind: 'weather', x: 3, y: 1, w: 4, h: 3 },

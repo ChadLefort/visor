@@ -8,7 +8,6 @@ import { SPLIT_BRIEF_LIMIT } from './orchestration';
 import { LinkedWaitingSchema, ModelChoiceSchema, RUN_STATES } from './types';
 
 const RunRefSchema = z.object({
-  /** The conversation on the calling instance that started the run. */
   origin: KeySchema,
   /** The run's key there, which names it here too. */
   run: KeySchema,
@@ -99,7 +98,6 @@ export const LinkedRunReplySchema = z.union([
   z.object({ refused: z.string().check(z.maxLength(2000)) }),
   z.object({
     key: KeySchema,
-    /** The run's page on the instance it runs on. */
     path: z.optional(z.string().check(z.refine(isSafeNext))),
     look: z.optional(LinkedRunLookSchema),
     /** It removed the run as it was asked to; older instances leave it out, having only released it. */
@@ -112,7 +110,6 @@ export const PENDING_MARK = 'pending:';
 
 export type LinkedRunReply = z.infer<typeof LinkedRunReplySchema>;
 
-/** What one instance asks for a run's branch: the run, the repository, and whether in full. */
 export const LinkedRunBundleRequestSchema = z.extend(RunRefSchema, {
   repository: z.string().check(z.maxLength(300)),
   full: z.optional(z.literal(true)),
@@ -120,7 +117,6 @@ export const LinkedRunBundleRequestSchema = z.extend(RunRefSchema, {
 
 export type LinkedRunBundleRequest = z.infer<typeof LinkedRunBundleRequestSchema>;
 
-/** What one instance asks another about a repository: whether it has it, or could clone it. */
 export const LinkedRepositoryRequestSchema = z.object({
   repository: z.string().check(z.minLength(1), z.maxLength(300)),
 });

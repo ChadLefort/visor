@@ -29,7 +29,6 @@ import {
 import { changesIn, hasHead, settledChanges } from './markers';
 import { showBlame, showOldLines } from './popup';
 
-/** Moves to the next or previous of `changes`, going round the file; false when there are none. */
 export const walkChanges = (
   session: FileSession,
   view: EditorView,
@@ -54,7 +53,6 @@ const goToChange = async (session: FileSession, direction: 'next' | 'previous') 
     session.announce('No changes from HEAD');
 };
 
-// What the cursor's on, once HEAD's known, or undefined having said there's nothing there.
 const changeHere = async (session: FileSession, view: EditorView) => {
   const change = changeAt(await settledChanges(view), cursorPlace(view.state).line);
 
@@ -74,7 +72,6 @@ const showChange = async (session: FileSession) => {
 };
 
 const revertHere = (session: FileSession, view: EditorView, change: GitChange) => {
-  // Its own step, however the editing before it went, so one `u` brings it all back.
   view.dispatch({
     changes: revertChange(view.state.doc, change),
     annotations: isolateHistory.of('full'),
@@ -125,7 +122,6 @@ const blameAtCursor = async (session: FileSession) => {
   }
 };
 
-// Only a conversation's checkout has a diff view, so a plain folder is told that.
 const openFileDiff = (session: FileSession) => {
   const ticketKey = session.agent.diffKey();
 
@@ -139,7 +135,6 @@ const openFileDiff = (session: FileSession) => {
     session.announce(`The diff for this file is on ${ticketKey}`);
 };
 
-/** What Git knows about this file, from `]h`, Space or the palette. */
 export const gitCommands = (session: FileSession): Command[] => [
   {
     id: NEXT_CHANGE,
@@ -187,7 +182,6 @@ const lineCommands = (session: FileSession): Command[] => [
   },
 ];
 
-/** What a right click offers about the line, leaving out what can't do anything there. */
 export const gitMenuCommands = (session: FileSession, view: EditorView) => {
   const changes = changesIn(view.state);
   const change = changeAt(changes, cursorPlace(view.state).line);

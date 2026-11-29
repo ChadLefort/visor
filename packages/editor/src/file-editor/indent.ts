@@ -3,12 +3,10 @@ import { Compartment, EditorState } from '@codemirror/state';
 
 type FileIndent = { unit: string; tabSize: number };
 
-/** One source's say in how a file indents. Whatever's left out, it has no opinion on. */
 export type IndentRule = { tabs?: boolean; width?: number; tabWidth?: number };
 
 export const indentCompartment = new Compartment();
 
-// Enough of a long file to tell, without reading all of it on every open.
 export const SAMPLE_LINES = 2000;
 // Past this a step is lining something up, not indenting it.
 const WIDEST_STEP = 8;
@@ -20,8 +18,6 @@ const spaces = (width: number): FileIndent => ({ unit: ' '.repeat(width), tabSiz
 const TABS_FIRST = /(^|\/)(GNUm|m|M)akefile$|\.(go|mk)$/;
 const FOUR_FIRST = /\.(py|pyi|rs)$/;
 
-// For a file with nothing to go on. Make needs its tabs, and these languages' own tools expect them;
-// everything else gets LazyVim's two spaces.
 const newFileIndent = (path: string) => {
   if (TABS_FIRST.test(path)) return TABS;
 
@@ -58,7 +54,6 @@ const tally = (text: string) => {
   return { steps, tabbed, spaced };
 };
 
-// How this file indents, going by the step most of its lines take in from the one before.
 const shownByText = (text: string): IndentRule => {
   const { steps, tabbed, spaced } = tally(text);
 
@@ -71,14 +66,8 @@ const shownByText = (text: string): IndentRule => {
   return width ? { tabs: false, width } : {};
 };
 
-/** What's chosen for a file, apart from what its text shows. */
 type IndentChoices = { editorConfig?: IndentRule; language?: IndentRule };
 
-/**
- * `.editorconfig` first, then what the text shows, then the language's setting, then the defaults,
- * each deciding only what the ones before it left open. `.editorconfig` beats a file that disagrees,
- * as in most editors: it's what the project asked for, and new lines should head that way.
- */
 export const chooseIndent = (
   text: string,
   path: string,

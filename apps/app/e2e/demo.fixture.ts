@@ -5,7 +5,6 @@ import { failIfTouched } from '@visor/testing/isolation';
 
 import { freezeClock } from './visual/capture.fixture';
 
-/** The demo Playwright started for this run, at the origin it printed as it started serving. */
 export const demoOrigin = () => {
   const origin = process.env.VISOR_E2E_ORIGIN;
 
@@ -28,7 +27,6 @@ export const readDashboard = async (request: APIRequestContext) =>
 export const readSettings = async (request: APIRequestContext) =>
   SettingsSnapshotSchema.parse(await readJson(request, '/api/settings'));
 
-/** Changes settings through the API, as the app's own page would. */
 export const updateSettings = async (
   request: APIRequestContext,
   patch: Partial<Awaited<ReturnType<typeof readSettings>>['settings']>,
@@ -45,32 +43,23 @@ export const updateSettings = async (
 };
 
 type Demo = {
-  /** The demo's Git repository on disk, the project its tickets and chats work in. */
   repository: string;
 };
 
-/** Resolves once React has hydrated the page, so a click lands on a live control. */
 const hydrated = (page: Page) =>
   expect(page.locator('html'), 'React hydrated the page').toHaveAttribute('data-hydrated', '');
 
-/** Opens `path` in the app and waits for React to hydrate it. */
 export const visit = async (page: Page, path: string) => {
   await page.goto(path);
   await hydrated(page);
 };
 
-/** Reloads the page and waits for React to hydrate it again. */
 export const reload = async (page: Page) => {
   await page.reload();
   await hydrated(page);
 };
 
-/**
- * Playwright's test on the demo, which the config waited on until its scripted work was done: `demo`
- * describes it, and `page`'s clock is frozen at the demo's instant. Open pages with `visit`.
- */
 export const test = base.extend<{ isolation: void }, { demo: Demo }>({
-  // The config's guard refused a real CLI, home or host: the test that did it fails.
   isolation: [
     async ({}, use) => {
       await use();

@@ -45,7 +45,6 @@ const acquireLock = async (lock: string) => {
     });
 
     return {
-      // A lost lock is already let go.
       release: async () => {
         if (!lost) await release();
       },
@@ -108,12 +107,10 @@ const registerWithLaunchServices = async (installed: string, stale: string[]) =>
 
 type InstallOptions = {
   applications?: string;
-  /** The staged build, or what builds it once the install knows it can go ahead. */
   artifact: string | (() => Promise<string>);
   isRunning?: (app: string) => Promise<boolean>;
   move?: typeof rename;
   register?: (installed: string, stale: string[]) => Promise<unknown>;
-  /** Runs the candidate's backend once and throws unless it serves a page. */
   smokeTest?: (app: string) => Promise<unknown>;
   log?: (message: string) => void;
 };
@@ -140,7 +137,6 @@ const prepareApplications = async (directory: string) => {
 
 const assertNotRunning = async (isRunning: (app: string) => Promise<boolean>, app: string) => {
   if (await isRunning(app)) {
-    // Quitting the app leaves its backend running on purpose, and the backend runs from the app.
     throw new Error(
       'Quit Visor and stop its backend (bun run backend:stop) before installing; nothing was stopped.',
     );
@@ -275,7 +271,6 @@ export const installDesktop = async ({
 
     await copyCandidate(staged, candidate);
     log('Checking that the new Visor serves its first page');
-    // The exact bytes about to be installed, run once; the old app stays on any failure.
     await smokeTest(candidate);
     await assertCandidateIntact(staged, candidate);
     await assertNotRunning(isRunning, app);

@@ -1,5 +1,4 @@
-// What each token is for, as the design system artifact shows it. Values come from the code;
-// `{alias}` names the token an alias points at.
+// `{alias}` placeholders are resolved by the design-system generator.
 
 const STAGES = {
   'stage-new': 'New work, not started.',

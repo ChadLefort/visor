@@ -33,15 +33,6 @@ import com.visor.frame.logic.MdBlock
 import com.visor.frame.logic.MdInline
 import com.visor.frame.logic.MdStyle
 
-/**
- * A message drawn from its parsed markdown with the platform's text, one of Visor's replies or the
- * owner's in its bubble: each run of paragraphs, headings, lists, quotes and rules is one
- * [MarkdownText] with spans, and a code block or a table is a box of its own that scrolls sideways
- * when too wide. Its code sits on `ground`: the panel in a reply, the background in the owner's
- * bubble. Made once per message: the spans read the theme's colors as they draw, so nothing is made
- * again when the theme changes. The web frame's `today/Reply.tsx` draws the same sizes, in `em` of
- * the message's text.
- */
 class ReplyView(
   private val ui: Ui,
   parsed: List<MdBlock>,
@@ -50,19 +41,14 @@ class ReplyView(
   private val onLink: (href: String, words: String) -> Unit,
 ) : LinearLayout(ui.context) {
   private val em = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, ui.textSize(SIZE), ui.context.resources.displayMetrics)
-  // Code a step smaller than the words, never under the frame's 16 px.
   private val codeSize = maxOf(16f, ui.textSize(SIZE) * 0.9f)
-  // The words' font at one em: where a line's baseline sits in its height.
   private val face = Paint().apply {
     typeface = ui.font(400)
     textSize = em
   }.fontMetrics
   private var text = SpannableStringBuilder()
-  // The levels the next paragraph sits in, outermost first.
   private val levels = ArrayList<ReplyLevel>()
-  // Whether nothing is drawn yet, so no gap goes above.
   private var first = true
-  // A gap, in em, a quote or a list asked for above its next paragraph or box.
   private var pending = 0f
 
   init {
@@ -77,7 +63,6 @@ class ReplyView(
     super.onMeasure(capped, heightMeasureSpec)
   }
 
-  // A list right in an item sits under its words, as a tight list's does.
   private fun blocks(list: List<MdBlock>, item: Boolean) {
     for ((at, block) in list.withIndex()) block(block, at > 0 && !(item && block is MdBlock.Items))
   }
@@ -112,8 +97,6 @@ class ReplyView(
 
   private fun items(block: MdBlock.Items, gap: Boolean) {
     val bullet = minOf(levels.count { !it.bar }, 2)
-    // The first item takes the list's gap; each after it sits a little under the one before, so
-    // one that wraps reads apart from the next.
     if (gap) pending = maxOf(pending, GAP)
     for ((index, item) in block.items.withIndex()) {
       if (index > 0) pending = maxOf(pending, ITEM_GAP)
@@ -126,10 +109,6 @@ class ReplyView(
     }
   }
 
-  /**
-   * A paragraph in the current text: its words at `size` em, then its levels' edge, its lines'
-   * height and the gap above it.
-   */
   private inline fun paragraph(gap: Boolean, size: Float = 1f, line: Float = LINE, content: () -> Unit) {
     if (text.isNotEmpty()) text.append('\n')
     val start = text.length
@@ -143,7 +122,6 @@ class ReplyView(
     first = false
   }
 
-  /** The gap above the next block, in em: its own or the one a quote or a list asked for, and none above the first. */
   private fun gapAbove(gap: Boolean): Float {
     val above = if (first) 0f else maxOf(if (gap) GAP else 0f, pending)
     pending = 0f
@@ -206,7 +184,6 @@ class ReplyView(
     }
   }
 
-  /** A link's words as plain text, for its card. */
   private fun plain(list: List<MdInline>): String = list.joinToString("") {
     when (it) {
       is MdInline.Text -> it.text
@@ -217,7 +194,6 @@ class ReplyView(
     }
   }
 
-  /** The text so far as a view of its own, before a box or at the end. */
   private fun flush() {
     if (text.isEmpty()) return
     val view = MarkdownText(ui, SIZE)
@@ -226,7 +202,6 @@ class ReplyView(
     text = SpannableStringBuilder()
   }
 
-  /** A code block or a table, indented as its levels, under a gap. */
   private fun box(view: View, gap: Boolean) {
     flush()
     val above = (em * gapAbove(gap)).toInt()
@@ -238,7 +213,6 @@ class ReplyView(
     first = false
   }
 
-  // A code block as the app shows it: on its ground, inside a hairline.
   private fun code(code: String): View {
     val words = ui.text(SIZE, "text", mono = true, lines = 0).apply {
       text = code
@@ -254,7 +228,6 @@ class ReplyView(
     }
   }
 
-  /** A table as real columns: 1 px lines between its cells, its header on the lighter panel. */
   private fun table(table: MdBlock.Table): View {
     val grid = TableLayout(ui.context)
     ui.bind(grid) { grid.setBackgroundColor(it["border-subtle"]) }
@@ -295,7 +268,6 @@ class ReplyView(
   }
 
   internal companion object {
-    /** The reply's text size, as the web frame's `.chat-visor`. */
     private const val SIZE = 19f
     private const val MAX_WIDTH = 850
     private const val LINE = 1.55f
@@ -303,9 +275,7 @@ class ReplyView(
     private const val CODE_LINE = 1.45f
     private const val CELL_LINE = 1.3f
     private const val CELL_MAX = 360
-    /** Between two blocks, in em, as the web frame's. */
     private const val GAP = 0.8f
-    /** Between two items of a list, in em. */
     private const val ITEM_GAP = 0.25f
     private const val LIST_INDENT = 1.5f
     const val MARKER_GAP = 0.4f
@@ -317,13 +287,10 @@ class ReplyView(
   }
 }
 
-/** A quote's bar or a list item's indent, with its marker until the item's first line takes it. */
 internal class ReplyLevel(val width: Int, val bar: Boolean, var marker: ReplyMarker? = null)
 
-/** A list item's marker: its number, or a bullet by how many lists it's in (disc, circle, square). */
 internal class ReplyMarker(val number: Int?, val bullet: Int)
 
-/** A paragraph's leading edge: a bar or an indent for each level, an item's marker on its first line. */
 internal class LeadSpan(private val ui: Ui, private val levels: List<ReplyLevel>, private val em: Float, private val gap: Int) : LeadingMarginSpan {
   override fun getLeadingMargin(first: Boolean) = levels.sumOf { it.width }
 
@@ -346,7 +313,6 @@ internal class LeadSpan(private val ui: Ui, private val levels: List<ReplyLevel>
     }
   }
 
-  // Ending `gap` before the item's words: a number set right, a bullet centered.
   private fun marker(c: Canvas, p: Paint, marker: ReplyMarker, end: Float, baseline: Float) {
     val style = p.style
     val align = p.textAlign
@@ -373,10 +339,6 @@ internal class LeadSpan(private val ui: Ui, private val levels: List<ReplyLevel>
   }
 }
 
-/**
- * A paragraph's lines, each `ascent` above its baseline and `descent` below whatever its words, so
- * every line is as tall as the last, with the gap between blocks above the first.
- */
 internal class LineSpan(private val ascent: Int, private val descent: Int, private val gap: Int) : LineHeightSpan {
   override fun chooseHeight(text: CharSequence, start: Int, end: Int, spanstartv: Int, lineHeight: Int, fm: Paint.FontMetricsInt) {
     val opening = (text as? Spanned)?.getSpanStart(this) == start
@@ -387,7 +349,6 @@ internal class LineSpan(private val ascent: Int, private val descent: Int, priva
   }
 }
 
-/** A rule: a hairline across the middle of its line's words. */
 internal class RuleSpan(private val ui: Ui) : LineBackgroundSpan {
   override fun drawBackground(canvas: Canvas, paint: Paint, left: Int, right: Int, top: Int, baseline: Int, bottom: Int, text: CharSequence, start: Int, end: Int, lineNumber: Int) {
     val color = paint.color
@@ -410,24 +371,18 @@ internal class FaceSpan(private val face: Typeface?, private val skew: Float = 0
   }
 }
 
-/** A token's color, read as it draws, so it follows the theme. */
 internal class ColorSpan(private val ui: Ui, private val token: String) : CharacterStyle(), UpdateAppearance {
   override fun updateDrawState(tp: TextPaint) {
     tp.color = ui.tokens[token]
   }
 }
 
-/**
- * Inline code, as the app shows it: the theme's string color, on a rounded `ground` that
- * [MarkdownText] draws behind each line of it.
- */
 internal class CodeSpan(private val ui: Ui, val ground: String) : CharacterStyle(), UpdateAppearance {
   override fun updateDrawState(tp: TextPaint) {
     tp.color = ui.tokens["string"]
   }
 }
 
-/** A link: the accent, underlined; a tap hands its address and words to the chat. */
 class LinkSpan(private val ui: Ui, val href: String, val words: String, private val onTap: (href: String, words: String) -> Unit) : ClickableSpan() {
   override fun onClick(widget: View) = onTap(href, words)
 
@@ -437,14 +392,9 @@ class LinkSpan(private val ui: Ui, val href: String, val words: String, private 
   }
 }
 
-/**
- * A reply's text, its inline code on rounded grounds. A finger down on a link, or within a few
- * pixels of one, takes the touch and a lift on the same link taps it; anywhere else the touch goes
- * on to the scroll behind, so the text is never a tap target itself.
- */
+/** Handles link taps directly instead of LinkMovementMethod so non-link touches pass through to parent scrolling. */
 class MarkdownText(private val ui: Ui, size: Float, weight: Int = 400) : TextView(ui.context) {
   private var pressed: LinkSpan? = null
-  // Inline code's grounds, worked out once for each layout of the text.
   private var grounds: List<CodeGround> = emptyList()
   private var groundsOf: Layout? = null
   private var groundsWidth = 0
@@ -479,10 +429,6 @@ class MarkdownText(private val ui: Ui, size: Float, weight: Int = 400) : TextVie
     super.onDraw(canvas)
   }
 
-  /**
-   * A rounded box behind each line a code span is on, as tall as its font's letters and a little
-   * more: round at the span's two ends, and square where it wraps onto the next line.
-   */
   private fun groundsIn(layout: Layout): List<CodeGround> {
     val spanned = text as? Spanned ?: return emptyList()
     val found = ArrayList<CodeGround>()
@@ -516,7 +462,6 @@ class MarkdownText(private val ui: Ui, size: Float, weight: Int = 400) : TextVie
     return found
   }
 
-  /** The link under `x`, `y` in this view, or one a little either side on the same line. */
   fun linkAt(x: Float, y: Float): LinkSpan? {
     val spanned = text as? Spanned ?: return null
     val layout = layout ?: return null
@@ -554,9 +499,7 @@ class MarkdownText(private val ui: Ui, size: Float, weight: Int = 400) : TextVie
   private class CodeGround(val shape: Path, val token: String)
 
   private companion object {
-    /** How far beside a link a finger may land, in px. */
     const val LINK_SLOP = 12f
-    /** Above and below inline code's letters, in em of the code, as the web frame's padding. */
     const val CODE_GROUND_PAD = 0.05f
     const val CODE_GROUND_RADIUS = 0.3f
   }

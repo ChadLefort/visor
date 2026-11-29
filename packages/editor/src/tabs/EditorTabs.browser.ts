@@ -1,4 +1,3 @@
-// In a real browser: each tab is a CodeMirror editor, driven through Vim's ex commands and keys.
 import type { Page } from '@playwright/test';
 import {
   backendCaughtUp,
@@ -22,11 +21,9 @@ const TEXTS: Record<string, string> = {
   'logo.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"></svg>\n',
 };
 
-// The code API's disk, with what the page saved to it.
 const codeBackend = () => {
   const saves: Save[] = [];
   const state = { conflict: new Set<string>() };
-  // What a save left on disk, which a later read gets, as it would from a real one.
   const disk = new Map<string, { text: string; revision: string }>();
 
   const save = async (request: Request) => {
@@ -47,7 +44,6 @@ const codeBackend = () => {
   const read = (url: URL) => {
     const path = url.searchParams.get('path') ?? '';
 
-    // A file that's changed on disk reads back as a later revision.
     if (state.conflict.has(path))
       return Response.json({ path, size: 1, text: TEXTS[path] ?? '', revision: 'r-disk' });
 
@@ -104,7 +100,6 @@ const tabNames = (page: Page) =>
 const expectTabs = (page: Page, expected: string[]) =>
   expect.poll(() => tabNames(page)).toEqual(expected);
 
-// The file's editor shows, with the keys in it.
 const showing = async (page: Page, path: string) => {
   await expect(page.locator(`[aria-label="Editing ${path}"]`)).toBeAttached();
   await page.locator('.cm-content').focus();
@@ -125,7 +120,6 @@ const status = (page: Page) => page.locator('.code-status');
 
 const dots = (page: Page) => page.locator('.code-tab-dirty');
 
-// A real right click on a tab, just inside its start.
 const rightClickTab = async (page: Page, index: number) => {
   const tab = tabs(page).nth(index);
   const box = await tab.boundingBox();
@@ -158,13 +152,11 @@ test(':wa saves the tabs that aren’t showing too, each from its own revision',
     ['src/b.ts', 'r-src/b.ts'],
     ['src/crlf.ts', 'r-src/crlf.ts'],
   ]);
-  // A kept file keeps the line endings it came with.
   expect(saves.find(({ path }) => path === 'src/crlf.ts')?.text).toBe(
     'x\r\nconst c = 3;\r\nconst d = 4;\r\n',
   );
   await expect(status(page)).toContainText('Saved 3 files');
 
-  // It's saved as far as the kept file knows too, so another edit starts from the new revision.
   await edit(page, 'src/b.ts', 'w');
   await ex(page, 'w');
   await expect.poll(() => saves.length).toBe(4);
@@ -189,7 +181,6 @@ test(':wa never overwrites a kept file that changed on disk, and says which', as
   expect(saves.find(({ path }) => path === 'src/b.ts')?.revision).toBe('r-src/b.ts');
   await expect(dots(page)).toHaveCount(1);
 
-  // Going back to it offers the choice at once, rather than waiting on what was cached.
   await showFile(page, 'src/b.ts');
   await expect(page.locator('.file-editor-conflict')).toBeAttached();
 });
@@ -272,7 +263,6 @@ test('right-clicking a tab acts on that tab, even if it isn’t showing', async 
   await rightClickTab(page, 1);
   await pick(page, 'Close others');
   await expectTabs(page, ['src/b.ts']);
-  // What was showing went with them, so the next one takes over without coming back.
   await showing(page, 'src/b.ts');
 });
 
@@ -327,7 +317,6 @@ test('an image shows as one, and an svg as its picture until asked for its text'
   await showFile(page, 'logo.svg');
   await expect.poll(loaded).toContain('path=logo.svg');
 
-  // The Preview toggle; the status line's other toggle is the symbol map's.
   await status(page).getByRole('button', { name: 'Preview', exact: true }).click();
   await expect.poll(loaded).toBe('');
   await showing(page, 'logo.svg');
@@ -350,7 +339,6 @@ test('autosave saves a file on leaving it, and its kept state agrees', async ({
   expect(saves[0]).toMatchObject({ path: 'src/b.ts', revision: 'r-src/b.ts' });
   await expect(dots(page)).toHaveCount(0);
 
-  // Coming back, it starts from what that save returned.
   await edit(page, 'src/b.ts', 'w');
   await showFile(page, 'src/a.ts');
   await expect.poll(() => saves.length).toBe(2);

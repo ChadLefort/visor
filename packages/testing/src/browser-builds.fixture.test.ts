@@ -14,7 +14,6 @@ const ROOT = join(import.meta.dir, '../../..');
 const HARNESS = 'packages/testing/src/browser-harness.fixture.ts';
 const SPLIT = 'apps/app/src/web/code/CodeSplit.fixture.tsx';
 
-// Two pages importing the same stylesheets, which Bun writes once for both.
 const SAME_STYLES = [
   'packages/ui/src/UnitNumberField.fixture.tsx',
   'packages/ui/src/Button.fixture.tsx',
@@ -46,7 +45,6 @@ test('built pages are served from the manifest, with their own stand-ins, and ot
   const split = builtPage(join(ROOT, SPLIT));
 
   expect(builtPage(join(ROOT, HARNESS)).script).toBe(HARNESS.replace(/\.ts$/, '.js'));
-  // The terminal stand-in beside the page, in place of the real one.
   expect(await Bun.file(join(folder, 'files', split.script)).text()).toContain(
     'data-terminal-host',
   );

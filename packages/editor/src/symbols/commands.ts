@@ -69,7 +69,6 @@ export const projectSymbolsHere = async (session: FileSession) => {
   if (!shown) session.announce('Can’t show project symbols here');
 };
 
-/** This file's errors and warnings, from what the editor's already marked, so asking costs nothing. */
 export const problemsHere = async (session: FileSession) => {
   const { view } = session;
 
@@ -82,7 +81,6 @@ export const problemsHere = async (session: FileSession) => {
     loadSymbols(),
   ]);
 
-  // Without a server nothing's looked, which isn't the same as there being nothing wrong.
   if (!serverAttached(view)) {
     session.announce(NO_SERVER);
 
@@ -100,7 +98,6 @@ export const problemsHere = async (session: FileSession) => {
     );
 };
 
-/** What calls the function under the cursor and what it calls, in a picker that goes between them. */
 export const callHierarchyHere = async (session: FileSession) => {
   const { view } = session;
 
@@ -134,7 +131,6 @@ export const callHierarchyHere = async (session: FileSession) => {
   if (!shown) session.announce('Can’t show calls here');
 };
 
-/** For when it gets confused: what it had is dropped, and the file connects to a new one. */
 export const restartServerHere = async (session: FileSession) => {
   const { view } = session;
 
@@ -163,7 +159,6 @@ export const restartServerHere = async (session: FileSession) => {
   session.announce(serverAttached(view) ? 'Language server restarted' : NO_SERVER);
 };
 
-/** Whether this file's server is up, and if it isn't, why, which asks for it first. */
 export const serverStatusHere = async (session: FileSession) => {
   const { view } = session;
 

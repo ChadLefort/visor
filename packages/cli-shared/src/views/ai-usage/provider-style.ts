@@ -10,6 +10,5 @@ const STYLES: Partial<Record<ProviderFamily, { icon: string; color: string }>> =
   antigravity: { icon: icons.google, color: providerColors.antigravity },
 };
 
-/** A provider's mark and colour, or a plain one for providers without their own. */
 export const providerStyle = (family: ProviderFamily) =>
   STYLES[family] ?? { icon: icons.gauge, color: providerColors.other };

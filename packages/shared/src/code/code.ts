@@ -3,7 +3,6 @@ import * as z from 'zod/mini';
 
 import { CodeHighlightSchema } from './highlight';
 
-/** A file's Git change in the file tree's terms. Clean files have none. */
 export const CodeStatusSchema = z.enum(['added', 'deleted', 'modified', 'renamed', 'untracked']);
 
 export type CodeStatus = z.infer<typeof CodeStatusSchema>;
@@ -23,7 +22,6 @@ export type CodeFolder = z.infer<typeof CodeFolderSchema>;
 
 export const CodeFoldersSchema = z.array(CodeFolderSchema);
 
-/** What `.editorconfig` files say about one file. Whatever they don't say is left out. */
 export const CodeEditorConfigSchema = z.object({
   indentStyle: z.optional(z.enum(['tab', 'space'])),
   indentSize: z.optional(z.number()),
@@ -83,7 +81,6 @@ export const CodeSearchSchema = z.discriminatedUnion('mode', [
 
 export type CodeSearch = z.infer<typeof CodeSearchSchema>;
 
-/** How a grep narrows what it finds, beyond the query. */
 export type CodeGrepOptions = {
   /** Exact case, rather than ignoring it for a lowercase search. */
   matchCase?: boolean;
@@ -94,14 +91,12 @@ export type CodeGrepOptions = {
   many?: boolean;
 };
 
-/** A change to a file's text, by offsets into it. */
 export const CodeEditSchema = z
   .object({ from: z.int().check(z.gte(0)), to: z.int(), text: z.string() })
   .check(z.refine(({ from, to }) => to >= from));
 
 export type CodeEdit = z.infer<typeof CodeEditSchema>;
 
-// In order and apart, which is what makes one offset mean the same to the next.
 const inOrder = (edits: readonly CodeEdit[]) =>
   edits.every((edit, index) => index === 0 || (edits[index - 1]?.to ?? 0) <= edit.from);
 
@@ -143,7 +138,6 @@ export const CodeTextFileSchema = z.object({
   refused: z.optional(z.string()),
   /** Too big to edit, so it shows without colors, Git marks or a language server. */
   large: z.optional(z.literal(true)),
-  /** Its colors in the theme the read named, when the server had them quickly. */
   highlight: z.optional(CodeHighlightSchema),
 });
 
@@ -169,7 +163,6 @@ export const CodeChangesSchema = z.object({
 
 export type CodeChanges = z.infer<typeof CodeChangesSchema>;
 
-/** A file as Git's HEAD has it, or why there's nothing to compare it with. */
 export const CodeHeadSchema = z.union([
   z.object({ text: z.string() }),
   z.object({ unavailable: z.string() }),
@@ -194,7 +187,6 @@ export const CodeLintReportSchema = z.object({
   problems: z.nullable(z.array(CodeLintProblemSchema)),
 });
 
-/** The commit that last changed a line, as Git reports it. It's all plain text from a repository. */
 export const CodeBlameSchema = z.object({
   commit: z.string(),
   author: z.string(),
@@ -207,10 +199,8 @@ export type CodeBlame = z.infer<typeof CodeBlameSchema>;
 /** A change to the tree that's done. `restore` comes back if this system's Trash can undo it. */
 export const CodeDoneSchema = z.object({ ok: z.literal(true), restore: z.optional(z.string()) });
 
-/** Where a copy went, under the name the server picked. */
 export const CodeCopySchema = z.object({ path: z.string() });
 
-/** A file in one of the Code view's folders, which most of its changes are about. */
 export const CodePathSchema = z.object({ folder: z.string(), path: z.string() });
 
 export const CodeSaveSchema = z.object({
@@ -219,13 +209,11 @@ export const CodeSaveSchema = z.object({
   text: z.string(),
   /** Left out, the save overwrites what's on disk. */
   revision: z.optional(z.string()),
-  /** Through the project's formatter first, if it has one. */
   format: z.optional(z.boolean()),
 });
 
 export type CodeFileSaveRequest = z.infer<typeof CodeSaveSchema>;
 
-/** Text the page holds, which is only ever looked at. */
 export const CodeLintSchema = z.object({ folder: z.string(), path: z.string(), text: z.string() });
 
 export const CodeReplaceSchema = z.object({
@@ -242,10 +230,8 @@ export const CodeRestoreSchema = z.object({
   restore: z.string(),
 });
 
-/** One JSON-RPC message for a language server, as text, passed on untouched. */
 export const CodeLspMessageSchema = z.object({ message: z.string() });
 
-/** Why a language server isn't there, when the backend knows. */
 export const CodeLspUnavailableSchema = z.object({ reason: z.optional(z.string()) });
 
 /** A file's text with these edits made, which are in order and don't overlap. */

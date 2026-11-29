@@ -6,15 +6,12 @@ import { type Align, type Block, type Inline, parseMarkdown } from './markdown';
 // frame's stylesheets are at their budget. The native frame draws the same sizes in
 // `ui/MarkdownView.kt`.
 
-/** Between two blocks, as the native frame's paragraph gap. */
 const GAP = '0.8em';
 
-/** Between two items of a list, so one that wraps reads apart from the next. */
 const ITEM: CSSProperties = { marginTop: '0.25em' };
 
 const MONO = 'var(--font-mono)';
 
-/** Code a step smaller than the words, never under the frame's 16 px. */
 const CODE_SIZE = 'max(16px, 0.9em)';
 
 const PLAIN: CSSProperties = { margin: 0 };
@@ -25,7 +22,6 @@ const HEADING_SIZES = ['1.3em', '1.15em', '1.05em'];
 
 const LIST: CSSProperties = { margin: 0, paddingLeft: '1.5em' };
 
-/** A bullet list's markers by how many lists it's in, as the native frame draws them. */
 const BULLETS = ['disc', 'circle', 'square'] as const;
 
 const QUOTE: CSSProperties = {
@@ -35,7 +31,6 @@ const QUOTE: CSSProperties = {
   color: 'var(--muted)',
 };
 
-// A line across the middle of a line's height, as the native frame draws it.
 const RULE: CSSProperties = {
   height: '1.55em',
   margin: 0,
@@ -44,11 +39,8 @@ const RULE: CSSProperties = {
     'linear-gradient(var(--border-subtle), var(--border-subtle)) center / 100% 1px no-repeat',
 };
 
-/** What code sits on: the panel in a reply, the background in the owner's bubble. */
 export type Ground = 'panel' | 'bg';
 
-// Inline code as the app shows it: the theme's string color on a rounded ground, a little room
-// either side. Where it wraps, each piece ends square.
 const codeLook = (ground: Ground): CSSProperties => ({
   padding: '0.05em 0.28em',
   borderRadius: '0.3em',
@@ -84,7 +76,6 @@ const CELL: CSSProperties = {
 
 const HEAD_CELL: CSSProperties = { ...CELL, background: 'var(--panel-light)', fontWeight: 600 };
 
-// A cell as wide as its words, wrapping past 19em.
 const CELL_WORDS: CSSProperties = {
   width: 'max-content',
   maxWidth: '19em',
@@ -102,10 +93,8 @@ const LINK: CSSProperties = {
 
 export type TappedLink = { href: string; words: string };
 
-/** What a tapped link does: `ChatDetail` decides. */
 export type OpenLink = (link: TappedLink) => void;
 
-/** A link's words as plain text, for its card. */
 const plain = (inlines: readonly Inline[]): string =>
   inlines
     .map((inline) =>
@@ -119,7 +108,6 @@ const plain = (inlines: readonly Inline[]): string =>
 
 const STYLED = { strong: 'strong', em: 'em', strike: 's' } as const;
 
-/** What a reply's words need: what a tapped link does, and the ground its code sits on. */
 type Words = { onLink: OpenLink; ground: Ground };
 
 const inlines = (list: readonly Inline[], words: Words): ReactNode =>
@@ -147,7 +135,6 @@ const inlines = (list: readonly Inline[], words: Words): ReactNode =>
         const open = () => words.onLink({ href: inline.href, words: plain(inline.children) });
 
         return (
-          // Not an anchor: the frame has no browser, and a tap must never leave the page.
           <span
             // oxlint-disable-next-line react-doctor/no-array-index-as-key -- A reply's parts never reorder: it's read once from its text.
             key={index}
@@ -202,7 +189,6 @@ const table = (
   </div>
 );
 
-/** Where blocks sit: inside how many lists, and right in a list's item. */
 type Around = Words & { lists: number; item: boolean };
 
 const block = (each: Block, around: Around, gap: boolean, key: number): ReactNode => {
@@ -266,15 +252,9 @@ const block = (each: Block, around: Around, gap: boolean, key: number): ReactNod
   }
 };
 
-// A list right in an item sits under its words, as a tight list's does.
 const blocks = (list: readonly Block[], around: Around): ReactNode =>
   list.map((each, at) => block(each, around, at > 0 && !(around.item && each.kind === 'list'), at));
 
-/**
- * A message from its markdown: one of Visor's replies, or the owner's in its bubble. The React
- * Compiler keeps the parse while `text` stays the same, so a poll that brings the same message
- * again doesn't read it again.
- */
 export const Reply = ({
   text,
   onLink,

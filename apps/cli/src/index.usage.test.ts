@@ -26,7 +26,6 @@ const jwt = (claims: object) => `h.${Buffer.from(JSON.stringify(claims)).toStrin
 
 const codexAccess = jwt({ 'https://api.openai.com/auth': { chatgpt_account_id: 'fake-account' } });
 
-// Pi's sign-ins: Anthropic's expired, so Pi refreshes it, and Codex's still good.
 const credentials = JSON.stringify({
   anthropic: {
     type: 'oauth',
@@ -205,7 +204,6 @@ it.each(['symlink', 'oversize', 'malformed'] as const)(
 
     const result = run(JSON.stringify({ protocolVersion: VERSION, family: 'anthropic' }));
 
-    // Pi can't read a sign-in from it, so there's no account, and nothing of the file shows.
     expect(result.status).toBe(0);
     expect(result.stdout).not.toMatch(/fake-|globalThis/);
     expect(JSON.parse(result.stdout)).toMatchObject({ ok: true, account: null });
@@ -241,7 +239,6 @@ it('rejects an already aborted query before accessing credentials', () => {
   expect(result.stdout.trim()).toBe('aborted');
 });
 
-// A family switched off answers before any login or network is touched, so this runs offline.
 it('reads its config.json in JSON mode and leaves out what it switches off', () => {
   writeFileSync(
     join(home, 'visor', 'default', 'config.json'),

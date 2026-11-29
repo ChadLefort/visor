@@ -45,8 +45,6 @@ final class LiveDashboard {
     needsStream?.reconnect()
   }
 
-  /// Reads the dashboard and Needs you now, for a pull to refresh. A failure keeps what's shown, and
-  /// the streams carry on retrying.
   func refresh() async {
     guard let client else { return }
 
@@ -128,7 +126,6 @@ final class LiveDashboard {
     if surfaces { Surfaces.update(needs: needs, dashboard: dashboard, client: client) }
   }
 
-  // Once Needs you has been read, a later failure keeps its rows.
   private func couldntRead(_ problem: String?) {
     guard !needsLoaded, let problem else { return }
 

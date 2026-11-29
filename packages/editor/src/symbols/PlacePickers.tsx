@@ -8,7 +8,6 @@ import { codeKeys } from '../queries';
 import { LocationPicker } from './LocationPicker';
 import { useListedPlaces } from './useListedPlaces';
 
-// What a row was built from, since the list only hands back the row it knows.
 const openingFrom =
   (places: readonly PlaceRow[], onOpen: (place: PlaceRow) => void) =>
   ({ id }: Row) => {
@@ -26,7 +25,6 @@ type PlacePickerProps = {
   onClose: () => void;
 };
 
-/** A list that's already known, like this file's symbols or problems, filtered as it's typed. */
 export const PlacePicker: FC<PlacePickerProps> = ({
   folder,
   label,
@@ -52,7 +50,6 @@ type ProjectSymbolPickerProps = {
   onClose: () => void;
 };
 
-// The server searches as it's typed, and each answer drops any before it.
 const useListedSymbols = (
   folder: string,
   query: string,

@@ -90,11 +90,6 @@ const STYLE = `    <style>
     </style>
 `;
 
-/**
- * `@visor/design-system`'s cover, for its artifact: the README banner's layout at 960 by 288 in the
- * artifact's own tokens, so it follows the theme the artifact shows, with the core colours where the
- * stages are.
- */
 export const coverHtml = () => `<!-- @dsCard height=288 -->
 <!doctype html>
 <html lang="en">

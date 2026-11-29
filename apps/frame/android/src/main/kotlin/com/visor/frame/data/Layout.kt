@@ -9,17 +9,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
 
-/** The grid every screen is laid out on, `FRAME_GRID`: 16 by 10 cells of 80 px on the 1280 by 800 frame. */
+/** 16 × 10 grid of 80 px cells on the 1280 × 800 frame (`FRAME_GRID`). */
 object Grid {
   const val COLUMNS = FrameLayoutContract.COLUMNS
   const val ROWS = FrameLayoutContract.ROWS
 }
 
-/**
- * One card on a screen's grid, in cells. `entity` names the Home Assistant entity or camera it
- * shows; `title` and `icon` are the owner's, over the entity's or kind's; `steps` a light's five
- * quick brightness steps.
- */
 data class Card(
   val id: String,
   val kind: String,
@@ -31,21 +26,16 @@ data class Card(
   val title: String? = null,
   val icon: String? = null,
   val steps: List<Int>? = null,
-  /** A vacuum's: its start or pause, stop, dock and locate buttons instead of its routines. */
+  /** Vacuum only: show start/pause, stop, dock, and locate buttons instead of routines. */
   val controls: Boolean = false,
-  /** A camera's: fill the frame while its doorbell rings. Unset means yes. */
+  /** Camera only: fill the frame while its doorbell rings. */
   val ring: Boolean = true,
-  /** A server card's Beszel system, by its id. */
+  /** Server card's Beszel system id. */
   val system: String? = null,
 ) {
   fun overlaps(other: Card) = x < other.x + other.w && other.x < x + w && y < other.y + other.h && other.y < y + h
 }
 
-/**
- * A tab: its title and icon, whether Home Assistant's areas show as chips over its cards, its
- * pages of cards, each its own grid, and whether each page's cards sit in the middle of the space
- * they leave; [cards] holds them all, in order.
- */
 data class TabLayout(
   val id: String,
   val title: String,
@@ -57,38 +47,25 @@ data class TabLayout(
 )
 
 /**
- * The owner's layout, version 2 (`FrameLayoutSchema`): the scale, the tabs in order with their
- * cards on the grid, the cards over the idle photos and their panels' look, and how photos fit.
- * Read tolerantly: a card of a kind this app doesn't know, or without the numbers it needs, is
- * left out; one that spills off the grid is pulled back inside; one that overlaps a card before it
- * is dropped. With no tabs left, the default stands, as it does until Visor sends a layout.
+ * Owner layout v2 (`FrameLayoutSchema`). Parsed tolerantly: unknown/invalid cards are skipped,
+ * out-of-bounds cards are clamped, and overlapping cards are dropped.
  */
 data class Layout(
   val scale: Float = FrameLayoutContract.DEFAULT_SCALE,
   val tabs: List<TabLayout> = emptyList(),
   val idle: List<Card> = DEFAULT_IDLE,
   val fill: Boolean = false,
-  /** Seconds from the last touch to the photos, 0 for never: `IdleAfter`. */
+  /** Seconds from last touch to idle photos; 0 means never. */
   val idleAfter: Int = IdleAfter.DEFAULT,
-  /** The idle cards' panels: how opaque, and how far the photo blurs behind them. */
   val panel: Panel = Panel(),
-  /** Whether Visor sent it, rather than the frame's own default standing in. */
   val sent: Boolean = false,
 ) {
   companion object {
-    /** The kinds of card this app draws: `FrameCardKindSchema`. */
     val KINDS = FrameLayoutContract.KINDS.toSet()
-
-    /** The kinds that may sit over the idle photos. */
     val IDLE_KINDS = FrameLayoutContract.IDLE_KINDS.toSet()
-
-    /** Visor's default cards over the photos: the clock with the weather, and the next events. */
     val DEFAULT_IDLE = FrameLayoutContract.DEFAULT_IDLE
-
-    /** Visor's default tabs, `DEFAULT_FRAME_LAYOUT`'s, which stand in until Visor sends a layout. */
     val DEFAULT_TABS = FrameLayoutContract.DEFAULT_TABS
 
-    /** The layout in a section's data, or null when it isn't a JSON object with tabs this app can use. */
     fun parse(data: String): Layout? {
       val o = try {
         JSONTokener(data).nextValue() as? JSONObject
@@ -120,10 +97,6 @@ data class Layout(
       }.take(FrameLayoutContract.TABS_MAX)
     }
 
-    /**
-     * A tab's pages, `pages: { cards }[]`, at most `FRAME_PAGES_MAX`; a page that isn't an object
-     * is left out. A tab without one reads as having an empty page.
-     */
     private fun pages(screen: JSONObject): List<List<Card>> {
       val array = screen.optJSONArray("pages")
       val pages = (0 until (array?.length() ?: 0)).mapNotNull { index ->
@@ -132,10 +105,6 @@ data class Layout(
       return pages.ifEmpty { listOf(emptyList()) }
     }
 
-    /**
-     * Cards a screen can draw, in order: known kinds with whole numbers, pulled inside the grid
-     * (below the header on a tab), each skipped if it overlaps one before it.
-     */
     fun cards(array: JSONArray?, minRow: Int): List<Card> {
       array ?: return emptyList()
       val out = mutableListOf<Card>()
@@ -167,16 +136,15 @@ data class Layout(
       return Card(id, kind, entity, x, y, w, h, title, icon(o), steps, controls = o.opt("controls") == true, ring = o.opt("ring") != false, system = system)
     }
 
-    /** An icon from the shared list; a name this app doesn't know reads as none. */
     private fun icon(o: JSONObject): String? = (o.opt("icon") as? String)?.takeIf { it in FrameIcons.SHAPES }
   }
 }
 
-/** A sensor's or a thermostat's last day: its unit and readings, oldest first, as epoch ms and value. */
+/** Epoch ms and reading values, oldest first. */
 data class Series(val unit: String?, val points: List<Pair<Long, Double>>)
 
 object History {
-  /** The `history` section, `{ [entityId]: { unit, points: [[epochSeconds, value], ...] } }`, read tolerantly. */
+  /** Parses `{ [entityId]: { unit, points: [[epochSeconds, value], ...] } }`. */
   fun parse(data: String): Map<String, Series>? {
     val o = try {
       JSONTokener(data).nextValue() as? JSONObject
@@ -188,7 +156,6 @@ object History {
     return out
   }
 
-  /** One sensor's 7 or 30 days, `{ unit, points }` as its view fetches them, or null when it isn't. */
   fun range(data: String): Series? = try {
     (JSONTokener(data).nextValue() as? JSONObject)?.let(::series)
   } catch (e: org.json.JSONException) {
@@ -207,11 +174,10 @@ object History {
   }
 }
 
-/** What a speaker plays next: a title, its artist and its length in seconds. */
+/** [duration] is in seconds. */
 data class QueueItem(val title: String, val artist: String?, val duration: Double?)
 
 object MediaQueues {
-  /** `{ items: [{ title, artist?, duration? }] }`, at most ten, or null when it isn't one. */
   fun parse(data: String): List<QueueItem>? = try {
     JsonFields.parse(data).list("items") { QueueItem(it.string("title"), it.stringOrNull("artist"), it.numberOrNull("duration")) }.take(10)
   } catch (e: BadSection) {

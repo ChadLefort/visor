@@ -5,13 +5,11 @@ import { EditorState } from '@codemirror/state';
 
 import { lineAfterMove, lineBelowFold, rowOf, rowsBetween } from './folds';
 
-// Ten lines called l1 to l10.
 const DOC = Array.from({ length: 10 }, (_, index) => `l${index + 1}`).join('\n');
 
 const startOf = (state: EditorState, line: number) => state.doc.line(line).from;
 const endOf = (state: EditorState, line: number) => state.doc.line(line).to;
 
-// Folds from the end of each first line to the start of each last, as a block's braces have them.
 const withFolds = (...folds: [first: number, last: number][]) => {
   const state = EditorState.create({ doc: DOC, extensions: codeFolding() });
 
@@ -82,7 +80,6 @@ test('the rows between two lines don’t count what’s folded', () => {
   expect(rowsBetween(state, 1, 6)).toBe(2);
   expect(rowsBetween(state, 6, 1)).toBe(2);
   expect(rowsBetween(state, 1, 10)).toBe(4);
-  // Each fold's own first line is where it's counted from, whichever way the count goes.
   expect(rowsBetween(state, 2, 6)).toBe(1);
   expect(rowsBetween(state, 6, 7)).toBe(1);
 });
@@ -94,7 +91,6 @@ test('a comment goes under the last line of its fold, and stays put otherwise', 
   expect(lineBelowFold(state, 2)).toBe(5);
   expect(lineBelowFold(state, 1)).toBe(1);
   expect(lineBelowFold(state, 6)).toBe(6);
-  // The whole file's comments are above its first line, and a line since removed is the last.
   expect(lineBelowFold(state, 0)).toBe(0);
   expect(lineBelowFold(state, 40)).toBe(10);
 });

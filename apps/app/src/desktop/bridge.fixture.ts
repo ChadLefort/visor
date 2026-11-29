@@ -1,6 +1,5 @@
 import type { DesktopBrowserBridge } from './interactions';
 
-/** A desktop window's bridge that does nothing, for a page fixture to fill in what it watches. */
 export const fakeDesktopBridge = (
   bridge: Partial<DesktopBrowserBridge> = {},
 ): DesktopBrowserBridge => ({

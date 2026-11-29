@@ -13,27 +13,20 @@ import { I18nProvider } from 'react-aria-components';
 import { destroyAnnouncer } from 'react-aria/private/live-announcer/LiveAnnouncer';
 
 export type RenderOptions = {
-  /** Providers the component needs beyond the query client, like the app's preferences. */
   wrapper?: ComponentType<{ children: ReactNode }>;
-  /** A client set up with the cache the component starts from; a fresh one by default. */
   queryClient?: QueryClient;
-  /** Answers the component's fetches, as the browser harness's `fakeBackend` does. Anything it leaves fails. */
   handleRequest?: (request: Request) => Response | undefined | Promise<Response | undefined>;
-  /** The IANA zone the test's dates read in, like `UTC`, until the test ends. */
   timeZone?: string;
 };
 
-// `waitFor` and `findBy` wait up to 5 seconds rather than Testing Library's 1, by a deadline as the
-// server tests' `eventually` does, since a busy run stretches what takes a moment alone.
+// Raise Testing Library's 1 s default for waitFor/findBy so busy parallel runs don't flake.
 configure({ asyncUtilTimeout: 5000 });
 
-/** A query client that fails at once, as a fixture's should, rather than retrying. */
 export const testQueryClient = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
 
 let fetches: Mock<typeof fetch> | undefined;
 
-// Nothing in a component test reaches the network: what the test doesn't answer fails.
 const answerFetches = (handleRequest: RenderOptions['handleRequest']) => {
   fetches?.mockRestore();
 
@@ -51,16 +44,11 @@ const answerFetches = (handleRequest: RenderOptions['handleRequest']) => {
   );
 };
 
-// What renders changed outside the DOM, put back newest first once the test ends.
 const restores: (() => void)[] = [];
 
-/** Puts back something a render changed outside the DOM, once the test ends. */
 export const restoreAfterTest = (restore: () => void) => restores.push(restore);
 
-/**
- * Reads dates in `timeZone` until the test ends, both `Date`'s and `@internationalized/date`'s, which
- * keeps the zone it first finds rather than reading `TZ` again.
- */
+// @internationalized/date caches the initial local timezone and ignores later TZ changes.
 export const setTestTimeZone = (timeZone: string) => {
   const zone = process.env.TZ;
 
@@ -139,19 +127,12 @@ const holdNotifications = (queryClient: QueryClient) => {
   });
 };
 
-/**
- * Delivers the test's pending query notifications, unmounts what it rendered, clears the toasts,
- * removes React Aria's live region, clears its query clients, resets every persisted store and the keymap, clears
- * storage, and puts back `fetch` and whatever its renders asked to restore. The test preload runs it
- * after each test in a file with a DOM, so it holds when one process runs several files.
- */
 export const resetComponentTest = () => {
   try {
-    // Delivering one can render and schedule another, and can throw what the render threw.
+    // Flushing notifications can schedule more notifications during render.
     while (notifications.length) act(deliverNotifications);
 
     cleanup();
-    // The app's one toast queue outlives a render, as it outlives a page in the app.
     toastQueue.clear();
     // React Aria's live region can announce from a timer; gone, it announces nothing after the DOM.
     destroyAnnouncer();
@@ -160,13 +141,12 @@ export const resetComponentTest = () => {
 
     clients.clear();
     deliverNotifications();
-    // Before `fetch` goes back, so a store that saves when it changes reaches no server.
+    // Reset before restoring fetch so store subscribers cannot hit the network.
     resetPersistedStores();
     setKeybindings(undefined);
     setDesktopKeys(false);
     localStorage.clear();
   } finally {
-    // Even when the test's render threw, so its stub `fetch` and zone never reach a later file.
     fetches?.mockRestore();
     fetches = undefined;
 
@@ -174,10 +154,6 @@ export const resetComponentTest = () => {
   }
 };
 
-/**
- * Renders `ui` in this process's DOM, in English, with a query client. Only for a test file that
- * starts with a `@vitest-environment happy-dom` comment, which gives it a DOM of its own.
- */
 export const renderComponent = (
   ui: ReactElement,
   {
@@ -207,9 +183,7 @@ export const renderComponent = (
   return {
     ...render(ui, { wrapper: Providers }),
     queryClient,
-    /** Types, clicks and presses keys as a person does. */
     user: userEvent.setup(),
-    /** React Aria's pattern testers, like `aria.createTester('Menu', { root: trigger })`. */
     aria: new User({ interactionType: 'keyboard' }),
   };
 };

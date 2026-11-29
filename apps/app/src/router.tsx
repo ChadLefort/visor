@@ -73,8 +73,7 @@ export const getRouter = () => {
           ? ['page']
           : false,
     },
-    // Hovering or touching a link loads its route's code and starts its data. Queries keep the
-    // data, so the router keeps none of its own.
+    // TanStack Query caches route data, so the router keeps none of its own.
     defaultPreload: 'intent',
     defaultPreloadStaleTime: 0,
     defaultPendingComponent: RoutePending,

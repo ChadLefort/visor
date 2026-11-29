@@ -14,12 +14,10 @@ import { Button } from './controls';
 type MonthCalendarProps = {
   value?: DateValue | null;
   onChange?: (date: DateValue) => void;
-  /** Focus the chosen day as the calendar opens, as in a popover. */
   focusOnOpen?: boolean;
   firstDayOfWeek?: CalendarProps<DateValue>['firstDayOfWeek'];
 };
 
-/** A month of days to pick from, as date pickers and the calendar's date jump show. */
 export const MonthCalendar: FC<MonthCalendarProps> = ({
   value,
   onChange,

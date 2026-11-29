@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Swipe a file to stage, unstage or discard it; discarding asks first.
 struct GitChangesList: View {
   let git: GitModel
   let client: VisorClient?
@@ -135,7 +134,6 @@ struct GitChangeCounts: View {
 
   var body: some View {
     HStack(spacing: 6) {
-      // As the web shows them: a side with no lines leaves its count out.
       if let counts {
         if counts.added > 0 { Text("+\(counts.added)").foregroundStyle(Palette.green) }
         if counts.removed > 0 { Text("−\(counts.removed)").foregroundStyle(Palette.red) }

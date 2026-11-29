@@ -126,8 +126,6 @@ enum Place: String, CaseIterable, Codable, Identifiable {
 
   func isOff(_ off: [String]) -> Bool { view.map(off.contains) ?? false }
 
-  /// Whether a place is on in Visor's settings and set up there: Jira with its API token, GitHub with
-  /// the GitHub CLI. The tab bar, the slide-out and the palette offer only these.
   func reachable(_ dashboard: Dashboard?, gh: Bool) -> Bool {
     guard let view else { return true }
 

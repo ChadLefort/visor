@@ -11,12 +11,8 @@ import { CLOSE_ALL_TABS, REOPEN_TAB, SAVE_ALL, SAVE_ALL_AND_CLOSE } from '../tab
 import { folderTabs } from './code-tabs';
 import { takeClosedTab } from './file-history';
 
-// The editor's code, which only something to save needs.
 const importSaveAll = () => import('./save-all');
 
-// The file may have gone since it closed, so this asks the server what's there now. A partial list
-// can't say, and neither can a list that didn't arrive, so then the tab just opens and the file
-// says itself what's wrong with it.
 const useReopenTab = (folder: string, onOpen: (path: string) => void) => {
   const client = useQueryClient();
 
@@ -56,7 +52,6 @@ const useSaveAll = (folder: string, file: string | undefined) => {
 
     setProblem(failed);
 
-    // What's cached is behind a file that changed on disk, so opening it offers the choice at once.
     if (failed) void client.invalidateQueries({ queryKey: codeKeys.files(folder) });
   };
 
@@ -79,14 +74,12 @@ const savingCommands = ({ saveAll, saveAndClose }: SavingCommands): Command[] =>
   { id: SAVE_ALL_AND_CLOSE, label: 'Save all and close tabs', icon: Save, run: saveAndClose },
 ];
 
-/** What goes across every tab, and bringing one back. Saving is only offered with editing on. */
 export const useTabFileCommands = (options: TabFileCommands) => {
   const { folder, file, hasTabs, onOpen, closeSaved, closeAll } = options;
   const editable = useStore(editorSettings, ({ inApp }) => inApp);
   const reopen = useReopenTab(folder, onOpen);
   const { saveAll, problem, clearProblem } = useSaveAll(folder, file);
 
-  // A file that didn't save keeps its tab and its dot.
   const saveAndClose = () => void saveAll().then(() => closeSaved(folderTabs(folder).paths));
 
   useCommands([

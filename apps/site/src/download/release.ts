@@ -1,7 +1,6 @@
 import { GITHUB, LATEST_RELEASE } from '../links';
 
 export type Downloads = {
-  /** The release's tag, or undefined when the build couldn't look it up. */
   tag?: string;
   mac: string;
   deb: string;
@@ -11,7 +10,6 @@ export type Downloads = {
 
 type Asset = { name: string; browser_download_url: string };
 
-/** Each package's file. */
 const PACKAGES = {
   mac: /\.dmg$/,
   deb: /_amd64\.deb$/,
@@ -19,7 +17,6 @@ const PACKAGES = {
   arch: /-x86_64\.pkg\.tar\.zst$/,
 } as const;
 
-/** Every link goes to the latest release's page until the build knows its files. */
 const FALLBACK: Downloads = {
   mac: LATEST_RELEASE,
   deb: LATEST_RELEASE,
@@ -27,7 +24,6 @@ const FALLBACK: Downloads = {
   arch: LATEST_RELEASE,
 };
 
-/** A release's files, one per package; any it lacks fall back to the release page. */
 export const pickDownloads = (tag: string, assets: readonly Asset[]): Downloads => {
   const find = (pattern: RegExp) =>
     assets.find((asset) => pattern.test(asset.name))?.browser_download_url ?? LATEST_RELEASE;

@@ -42,7 +42,6 @@ const PROVIDERS: Omit<ModelProvider, 'configured'>[] = [
   { id: 'codex-images', name: 'ChatGPT images', signIn: 'Image generation', apiKey: false },
 ];
 
-// What each provider offers once signed in; the scripted demo model answers whichever is picked.
 const DEMO_MODELS: ModelOption[] = [
   ['anthropic', DEMO_MODEL, 'Claude Opus 5.5'],
   ['anthropic', 'claude-sonnet-5-5', 'Claude Sonnet 5.5'],
@@ -76,7 +75,6 @@ const waiting = (provider: string, method: LoginMethod, siteOrigin: string): Mod
   };
 };
 
-/** Setup's model sign-in for the demo: no browser page, code or key ever leaves the machine. */
 const createDemoModelLogin = (siteOrigin: string): ModelLogin => {
   const configured = new Set<string>();
   let state: ModelLoginState | undefined;
@@ -121,7 +119,6 @@ const createDemoModelLogin = (siteOrigin: string): ModelLogin => {
   };
 };
 
-// Git and gh are ready, gh needs a sign-in, Jira is missing and visor is there: every state shows.
 const demoToolRunner: ToolRunner = async (command, args) => {
   if (command === 'jira') return { ok: false, output: '' };
 

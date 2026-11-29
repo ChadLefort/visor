@@ -1,7 +1,5 @@
 import { resolve, sep } from 'node:path';
 
-// Serves the built Storybook on loopback for the visual suite, on a port the system picks, and
-// prints where: `bun e2e/visual/storybook-server.ts`.
 const root = resolve('storybook-static');
 
 if (!(await Bun.file(resolve(root, 'index.json')).exists())) {

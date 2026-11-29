@@ -1,4 +1,3 @@
-// In a real browser: a field's Vim is a CodeMirror view, driven with trusted keys on a paused clock.
 import type { Page } from '@playwright/test';
 import { expect, test, typeSequence } from '@visor/testing/browser.fixture';
 
@@ -27,7 +26,6 @@ test('dot repeats what was typed in its own box, not in another', async ({ page,
   await page.keyboard.press('Escape');
   expect(await fieldVim(page, 'text', 'first')).toBe('ONE two');
 
-  // Typing in the other box, which starts out inserting.
   await fieldVim(page, 'focus', 'second');
   await page.keyboard.type('xyz');
   await page.keyboard.press('Escape');
@@ -37,7 +35,6 @@ test('dot repeats what was typed in its own box, not in another', async ({ page,
   await page.keyboard.type('w.');
   expect(await fieldVim(page, 'text', 'first')).toBe('ONE ONE');
 
-  // And the other box's `.` types what went into it.
   await fieldVim(page, 'focus', 'second');
   await page.keyboard.type('$.');
   expect(await fieldVim(page, 'text', 'second')).toBe('xyzone twxyzo');

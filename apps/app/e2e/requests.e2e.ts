@@ -9,7 +9,6 @@ test('the backend refuses other hosts and cross-origin writes', async ({ request
 
   const before = await readSettings(request);
 
-  // A setting no other test writes, so tests in parallel can't move it.
   const crossOrigin = await request.put('/api/settings', {
     headers: { origin: 'https://visor.example' },
     data: {

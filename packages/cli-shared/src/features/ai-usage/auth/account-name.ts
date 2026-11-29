@@ -8,7 +8,6 @@ import { readJsonFile } from './json';
 
 const nameOf = (value: unknown) => (typeof value === 'string' && usageText(value)) || undefined;
 
-/** An Anthropic account's email, or else its organization, from its OAuth profile. */
 export const accountNameOf = (profile: unknown) => {
   if (!isRecord(profile)) return undefined;
 
@@ -18,10 +17,6 @@ export const accountNameOf = (profile: unknown) => {
   return nameOf(account.email) ?? nameOf(account.email_address) ?? nameOf(organization.name);
 };
 
-/**
- * The account Claude Code is signed in to, by its email or else its organization, as Claude Code
- * keeps it in its own settings file, read without asking the network.
- */
 export const claudeCodeAccountName = () => {
   const folder = process.env.CLAUDE_CONFIG_DIR;
 
@@ -34,7 +29,6 @@ export const claudeCodeAccountName = () => {
 
     return nameOf(account.emailAddress) ?? nameOf(account.organizationName);
   } catch {
-    // An unreadable settings file leaves the account named by its provider alone.
     return undefined;
   }
 };

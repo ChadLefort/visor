@@ -71,7 +71,7 @@ test('a board keys its mapping by status id, with ignored statuses off the board
     'testing',
     'approved',
   ]);
-  // A status with no entry is new: on the board, with no stage.
+  // A status missing from stages stays on the board with no stage.
   expect(board({ stages: { 1: 'new' } })).toBe(true);
   expect(
     boardStage({ ...DELIVERY_BOARD, stages: { 1: 'new' } }, { status: 'In Progress' }),
@@ -125,14 +125,12 @@ test('a board read from Jira matches statuses by id, so a rename in Jira keeps w
   expect(jiraInProgressJql(board)).toBe(
     'project = TEST AND assignee = currentUser() AND status = 3',
   );
-  // Jira renamed In Progress to Building; the saved name is stale, the id isn't.
   expect(boardStage(board, { status: 'Building', statusId: '3' })).toBe('building');
   expect(boardStage(board, { status: 'In Progress', statusId: '99' })).toBeUndefined();
   // The built-in board's ids are placeholders, so it goes by name.
   expect(boardStage(DEFAULT_JIRA_BOARD, { status: 'In Progress', statusId: '3' })).toBe('building');
 });
 
-// PROJ-1 waits in In Review on the delivery board, whose QA column holds In QA and QA Passed.
 const subtask = (key: string, status: string, parent = 'PROJ-1') => ({
   key,
   status,
@@ -168,7 +166,6 @@ test('a sub-task is a card of its own once it leaves its parent’s column', () 
 });
 
 test('a sub-task whose parent isn’t on the board is always a card', () => {
-  // An epic, an issue in a status the board leaves out, or one in another project: none is read.
   expect(
     cardKeys([{ key: 'PROJ-1', status: 'In Review' }], [subtask('PROJ-2', 'In Review', 'PROJ-9')]),
   ).toEqual(['PROJ-2']);
@@ -182,10 +179,8 @@ test('a sub-task whose parent isn’t on the board is always a card', () => {
 test('a moved sub-task or parent is placed again', () => {
   const parent = { key: 'PROJ-1', status: 'In Review' };
 
-  // Dragged into its parent's column, a sub-task folds back into the parent's count.
   expect(cardKeys([parent], [subtask('PROJ-2', 'In Progress')])).toEqual(['PROJ-2']);
   expect(cardKeys([parent], [subtask('PROJ-2', 'In Review')])).toEqual([]);
-  // Its parent catching up with it folds it too, and leaving it shows it again.
   expect(
     cardKeys([{ ...parent, status: 'In Progress' }], [subtask('PROJ-2', 'In Progress')]),
   ).toEqual([]);

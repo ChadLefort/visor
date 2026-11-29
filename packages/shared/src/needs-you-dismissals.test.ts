@@ -69,7 +69,6 @@ const row = (...args: Parameters<typeof rows>) => {
   return first;
 };
 
-// An all-day Garbage Day from a Home Assistant calendar, one occurrence of a weekly series.
 const garbageDay = (day: string): NeedsYouItem => ({
   id: `event:home-assistant:calendar.home|garbage-uid|${day}:${day}`,
   kind: 'event',
@@ -99,7 +98,6 @@ const dueTodo = (dueAt: string, id = 'todo-1'): NeedsYouItem => ({
   target: { kind: 'todo', id },
 });
 
-// What the backend stores: the input, stamped when it arrived.
 const stored = (
   item: NeedsYouItem,
   mode: NeedDismissalMode,
@@ -133,7 +131,6 @@ describe('Dismiss', () => {
     expect(dismissal.until).toBe('2026-11-10T05:00:00.000Z');
     expect(hides([dismissal], todo, Date.parse('2026-11-10T04:59:00.000Z'))).toBe(true);
     expect(hides([dismissal], todo, Date.parse('2026-11-10T05:00:00.000Z'))).toBe(false);
-    // Moved to another time, it's a new need.
     expect(hides([dismissal], dueTodo('2026-11-09T16:00:00.000Z'))).toBe(false);
   });
 
@@ -251,7 +248,6 @@ describe('pruning', () => {
   const todo = (id: string) => ({ id });
   const pulls = (authored: GithubPull[]) => ({ login: 'chell', authored, reviewing: [] });
 
-  // What the web reads rows from: the board when Jira is on, else no tickets to wait for.
   const sources = (authored: GithubPull[] | undefined, issues?: JiraIssue[]) => ({
     needs: { pulls: authored && pulls(authored), issues: issues ?? [], board: DELIVERY_BOARD },
     pulls: authored && pulls(authored),
@@ -274,7 +270,6 @@ describe('pruning', () => {
 
     expect(staleDismissals([dismissal], { needs: { board: DELIVERY_BOARD } }, now)).toEqual([]);
     expect(staleDismissals([dismissal], sources([failing]), now)).toEqual([]);
-    // Monday's failure dismissed, Tuesday's checks pass: the row left, so the dismissal goes.
     expect(staleDismissals([dismissal], sources([fixed]), now)).toEqual([dismissal.key]);
   });
 
@@ -282,7 +277,6 @@ describe('pruning', () => {
     const handoff = row([issue({ status: 'QA Passed' })], [pull()]);
     const dismissal = stored(handoff, 'dismiss');
 
-    // The web leaves PROJ-5334 to its agent's row, but the row is still there underneath.
     expect(
       needsYouItems({
         issues: [issue({ status: 'QA Passed' })],

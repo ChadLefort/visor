@@ -20,14 +20,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * A full Home tab (`homeLayout` in the fake Visor: area chips on, the thermostat 6 by 9, Office
- * lights, Study Desk, the doorbell and the office sensor), laid out by the app itself and measured
- * on screen: every header the same, every small card's control the same distance under it, the
- * cover's squares and every glyph their size. At the standard scale with 2 and 3 high cards, and
- * at compact and large. Each look's screenshot and numbers go to
- * /sdcard/Download/visor-contact-sheets, which tools/device-test.sh pulls.
- */
+/** Screenshots and measurements go to `/sdcard/Download/visor-contact-sheets`, which `tools/device-test.sh` pulls. */
 @RunWith(AndroidJUnit4::class)
 class HomeLayoutTest {
   private val density get() = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
@@ -63,7 +56,6 @@ class HomeLayoutTest {
     val problems = mutableListOf<String>()
     onMain {
       val width = Device.rootView()?.width ?: 1280
-      // The cards on the page on screen, left to right and top to bottom.
       val cards = Device.views(Device.rootView()).filter { it.isShown && it.getTag(com.visor.frame.R.id.grid_card) is Card }
         .map { it.getTag(com.visor.frame.R.id.grid_card) as Card to it.screen() }
         .filter { (_, rect) -> rect.left >= 0 && rect.right <= width }
@@ -78,7 +70,6 @@ class HomeLayoutTest {
       )
       val got = cards.map { (card, _) -> card.entity to (card.x to card.y) }
       if (got != expected) problems += "packed $got, not $expected"
-      // No gaps: each card 16 px after the one before it in its row, the first rows at the grid's corner.
       cards.zipWithNext().filter { (a, b) -> a.second.top == b.second.top }.forEach { (a, b) ->
         if (b.second.left - a.second.right != 16) problems += "${b.first.entity} ${b.second.left - a.second.right} px after ${a.first.entity}"
       }
@@ -93,7 +84,6 @@ class HomeLayoutTest {
 
   private fun px(dp: Float, scale: Float) = Math.round(dp * density * scale)
 
-  /** A rectangle on screen. */
   private fun View.screen(): Rect {
     val at = IntArray(2).also(::getLocationOnScreen)
     return Rect(at[0], at[1], at[0] + width, at[1] + height)
@@ -128,13 +118,11 @@ class HomeLayoutTest {
         val words = views(header).filterIsInstance<TextView>().filter { it.isShown && it.text.isNotEmpty() }
         val name = words.first()
         val n = name.screen()
-        // The title's capitals' top: its baseline less the font's cap height.
         val capTop = n.top + name.totalPaddingTop + name.layout.getLineBaseline(0) - capHeight(name)
         val status = words.getOrNull(1)?.screen()
         lines += "${card.id} (${c.width()} by ${c.height()}): box ${b.width()}x${b.height()} at +${b.left - c.left},+${b.top - c.top}; glyph ${icon.width()}x${icon.height()}; " +
           "title at x +${n.left - c.left}, line top ${n.top - b.top} and capitals ${capTop - b.top} from the box's top" +
           (status?.let { "; status \"${words[1].text}\" at x +${it.left - c.left}, ${it.top - n.bottom} under the title, ending ${b.bottom - it.bottom} above the box's bottom" } ?: "; no status")
-        // With a status, the title's line starts at the box's top; without one, its ink is centred on the box.
         val glyphs = Rect().also { name.paint.getTextBounds(name.text.toString(), 0, name.text.length, it) }
         val inkCentre = n.top + name.totalPaddingTop + name.layout.getLineBaseline(0) + glyphs.exactCenterY()
         if (status == null) {
@@ -161,7 +149,6 @@ class HomeLayoutTest {
             val f = face.screen()
             val g = views(face).filterIsInstance<IconView>().first().screen()
             lines += "desk button: ${f.width()}x${f.height()} at +${f.left - c.left}, ${f.top - headerBottom} under the header, ${c.bottom - f.bottom} above the card's bottom; glyph ${g.width()}x${g.height()}"
-            // The buttons fill their row, so they're as tall as a square and at least as wide.
             val square = box - px(8f, 1f)
             if (f.width() < square || f.height() != square) problems += "desk button ${f.width()}x${f.height()}, not $square high and at least as wide"
             if (kotlin.math.abs(f.top - headerBottom - gap) > 1) problems += "desk button ${f.top - headerBottom} under the header, not $gap"
@@ -195,7 +182,6 @@ class HomeLayoutTest {
         }
       }
     }
-    // The thermostat (cool, idle) tinted by its mode, as the temperature sensor's box is.
     if (scale == "standard" && h == 2) {
       fun channels(color: Int) = listOf(android.graphics.Color.red(color), android.graphics.Color.green(color), android.graphics.Color.blue(color))
       fun fills(): Pair<List<Int>, List<Int>> {
@@ -222,10 +208,8 @@ class HomeLayoutTest {
     if (problems.isNotEmpty()) fail(problems.joinToString("\n") + "\n\n" + lines.joinToString("\n"))
   }
 
-  /** A text's capitals' height in its font and size. */
   private fun capHeight(text: TextView): Int = Rect().also { text.paint.getTextBounds("H", 0, 1, it) }.height()
 
-  /** What a glyph draws: its paths' bounds and the stroke's reach, rounded out. */
   private fun ink(icon: IconView): Rect {
     val bounds = android.graphics.RectF()
     val all = android.graphics.RectF()
@@ -238,16 +222,11 @@ class HomeLayoutTest {
     return Rect(Math.round(all.left), Math.round(all.top), Math.round(all.right), Math.round(all.bottom))
   }
 
-  /**
-   * The thermostat's dial against the web's on this layout, each measured from the header's
-   * bottom: the arc's top 62 px under it, the number's glyphs 206 to 289, the steps' centres 391.5,
-   * the footer's words 541 to 551. Within 3 px, as the two draw text with their own font engines.
-   */
+  /** Checks thermostat dial measurements against the web baseline (within 3 px for font-engine differences). */
   private fun dial(card: View, headerBottom: Int, factor: Float, lines: MutableList<String>, problems: MutableList<String>) {
     val dial = views(card).filterIsInstance<com.visor.frame.ui.DialView>().first { it.isShown }
     val d = dial.screen()
-    // The ring's topmost drawn edge: the arc's stroke, or the knob's ring where the knob sits near
-    // the top (the fake thermostat's 71 of 50 to 90 puts it there), 8 + 1.5 of the box's 200.
+    // Topmost drawn edge: arc stroke (0.03 = half of 0.06 stroke) or knob ring (9.5/200 = 0.0475).
     val angle = Math.toRadians((com.visor.frame.logic.Dial.START + com.visor.frame.logic.Dial.fraction(71.0, 50.0 to 90.0) * com.visor.frame.logic.Dial.SWEEP).toDouble())
     val knobTop = dial.width * (0.5f + 0.4f * Math.sin(angle).toFloat() - 0.0475f)
     val arcTop = d.top + Math.round(minOf(dial.width * (0.5f - 0.4f - 0.03f), knobTop))
@@ -275,7 +254,6 @@ class HomeLayoutTest {
     near("steps' centre", stepsCentre - headerBottom, 391.5)
   }
 
-  /** The screen and the numbers, beside the contact sheets. */
   private fun save(name: String, lines: List<String>) {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     val folder = File(instrumentation.targetContext.getExternalFilesDir(null), "home").apply { mkdirs() }

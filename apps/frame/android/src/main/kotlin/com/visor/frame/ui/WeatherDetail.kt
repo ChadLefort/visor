@@ -11,10 +11,6 @@ import com.visor.frame.data.WeatherNow
 import com.visor.frame.logic.Formats
 import com.visor.frame.logic.WeatherText
 
-/**
- * The full weather a weather card opens, as the web frame lays it out: now and the readings Home
- * Assistant gives in a 380 px column at the left, the next twelve hours and the week at the right.
- */
 class WeatherDetail(private val ui: Ui, private val store: Store, private val formats: Formats, onBack: () -> Unit) : TabView {
   override val view: LinearLayout = ui.column()
   private val header = DetailHeader(ui, onBack, "Back to Weather")
@@ -121,7 +117,6 @@ class WeatherDetail(private val ui: Ui, private val store: Store, private val fo
     range.say(WeatherText.range(current.high, current.low))
   }
 
-  /** Two to a row, three rows, each only when Home Assistant reports it. */
   private fun renderTiles(current: WeatherNow?) {
     tiles.removeAllViews()
     for (part in WeatherText.details(current).take(6).chunked(2)) {
@@ -167,7 +162,6 @@ class WeatherDetail(private val ui: Ui, private val store: Store, private val fo
     sun.shown(sun.childCount > 0)
   }
 
-  /** Each day: name, sky, rain chance, low, its range on one bar for the week (one neutral fill), high. */
   private fun renderDays(list: List<ForecastDay>, now: Long) {
     days.removeAllViews()
     val week = WeatherText.weekRange(list) ?: return
@@ -204,7 +198,6 @@ class WeatherDetail(private val ui: Ui, private val store: Store, private val fo
   private companion object {
     const val HOURS = 12
     const val HOUR = 3_600_000L
-    /** The top row's cards: now, and the next hours. */
     const val PANEL = 296
   }
 }

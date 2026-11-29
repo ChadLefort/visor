@@ -8,10 +8,8 @@ import {
   FrameCameraEvents,
 } from '@visor/shared/frame-camera';
 
-/** Where a camera's view lives: `/frame/camera/<entity>`. */
 const CAMERA_PAGE_PATH = `${FRAME_PAGE_PATH}camera/`;
 
-/** The camera a `/frame/camera/<entity>` path names, if it names one. */
 export const cameraFromPath = (path: string) => {
   if (!path.startsWith(CAMERA_PAGE_PATH)) return undefined;
 
@@ -30,11 +28,8 @@ export type CameraPhase = 'starting' | 'answering' | 'connecting' | 'playing' | 
 
 export type CameraState = {
   phase: CameraPhase;
-  /** Visor's name for the session, once it started one. */
   session?: string;
-  /** The page's own candidates, gathered before Visor named the session. */
   queued: FrameCameraCandidate[];
-  /** The peer connection's `connectionState`. */
   connection: string;
   error?: string;
 };
@@ -61,10 +56,6 @@ const CLOSED: Record<FrameCameraClosed['reason'], string> = {
 
 const over = (phase: CameraPhase) => phase === 'failed' || phase === 'closed';
 
-/**
- * The page's signalling: the next state, and the page's candidates to send Visor now. Candidates
- * wait until Visor names the session; the empty one that ends gathering is never sent.
- */
 export const signal = (
   state: CameraState,
   action: CameraAction,
@@ -115,7 +106,6 @@ export const signal = (
   }
 };
 
-/** One of the session's events, checked; undefined when it isn't one. */
 const isEventName = (name: string): name is FrameCameraEventName =>
   Object.hasOwn(FrameCameraEvents, name);
 
@@ -132,7 +122,6 @@ export const parseCameraEvent = (event: string, data: string): FrameCameraEvent 
 
   const parsed = FrameCameraEvents[event].safeParse(json);
 
-  // The schema is the one this event's name keys, so its data is that event's.
   return parsed.success ? ({ event, data: parsed.data } as FrameCameraEvent) : undefined;
 };
 
@@ -148,7 +137,6 @@ export const remoteCandidate = (candidate: FrameCameraCandidate): RTCIceCandidat
   ...(candidate.usernameFragment ? { usernameFragment: candidate.usernameFragment } : {}),
 });
 
-/** A description's video section, from its `m=video` line up to the next section. */
 const videoSection = (sdp: string) =>
   sdp.split(/^(?=m=)/m).find((section) => section.startsWith('m=video '));
 
@@ -191,10 +179,6 @@ export const keepVideoFeedback = (offer: string, answer: string) => {
   return answer.replace(video, () => `${named.join(eol)}${eol}`);
 };
 
-/**
- * Whether `play()` failed because the browser wants a touch first. A play interrupted by a new
- * source (`AbortError`) isn't that.
- */
 export const playBlocked = (error: unknown) =>
   typeof error === 'object' &&
   error !== null &&
@@ -206,7 +190,6 @@ export type CameraStats = {
   height?: number;
   framesDecoded?: number;
   fps?: number;
-  /** The video codec, like `video/H264`. */
   codec?: string;
   /**
    * What decodes it, like `ExternalDecoder` (the device's) or `libvpx`. Newer Chrome reports it
@@ -218,7 +201,6 @@ export type CameraStats = {
 const number = (value: unknown) => (typeof value === 'number' ? value : undefined);
 const string = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
 
-/** What the overlay shows from `getStats()`: the received video's size, frames, codec and decoder. */
 export const readStats = (stats: Iterable<Record<string, unknown>>): CameraStats => {
   const all = Array.from(stats);
   const video = all.find((stat) => stat.type === 'inbound-rtp' && stat.kind === 'video');
@@ -249,7 +231,6 @@ export const readStats = (stats: Iterable<Record<string, unknown>>): CameraStats
   return result;
 };
 
-/** What a view says failed, once its connection failed or ended; undefined while it's working. */
 export const cameraError = (state: CameraState | undefined) =>
   state?.phase === 'failed' || state?.phase === 'closed'
     ? (state.error ?? 'The camera stopped.')

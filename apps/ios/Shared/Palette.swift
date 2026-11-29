@@ -29,7 +29,6 @@ final class ThemeStore {
   func color(_ key: String) -> Color { Color(key, in: theme) }
 }
 
-/// Visor's colors in the current theme, from the design system's palette keys.
 enum Palette {
   private static var store: ThemeStore { .shared }
 
@@ -83,7 +82,6 @@ extension Color {
     self.init(.sRGB, red: Double(rgb.red) / 255, green: Double(rgb.green) / 255, blue: Double(rgb.blue) / 255)
   }
 
-  /// A palette key's colour in a theme, or One Dark's for a key a theme the owner made leaves out.
   init(_ key: String, in theme: VisorTheme) {
     self = theme.hex(key).flatMap(Color.init(hexString:)) ?? .clear
   }

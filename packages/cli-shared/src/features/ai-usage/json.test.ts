@@ -34,7 +34,6 @@ const auth = {
   }),
 };
 
-// What Pi's usage session answers in each test: no sign-ins unless a test gives some.
 let answers: Partial<UsageHost> = {};
 
 const host = () => fakeUsageHost(answers)();

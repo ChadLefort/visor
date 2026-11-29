@@ -2,7 +2,6 @@ import { expect, test } from 'bun:test';
 
 import { findTextObject } from './vim-text-objects';
 
-// `|` marks the cursor in the text, and the result is the text the object covers.
 const covered = (object: string, inner: boolean, marked: string) => {
   const at = marked.indexOf('|');
   const text = marked.replace('|', '');

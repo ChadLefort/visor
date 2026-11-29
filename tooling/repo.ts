@@ -1,12 +1,9 @@
 import { resolve } from 'node:path';
 
-/** The repository's root folder. */
 export const ROOT = resolve(import.meta.dir, '..');
 
-/** The branch a change is compared with unless another is named. */
 export const BASE = 'main';
 
-/** Git's output for `args` in `cwd`, or nothing when it fails. */
 export const git = (cwd: string, args: string[]) => {
   const { exitCode, stdout } = Bun.spawnSync(['git', ...args], { cwd, env: process.env });
 
@@ -23,10 +20,6 @@ export const changedFiles = (cwd: string, base: string) => {
   return tracked && added ? [...tracked, ...added] : undefined;
 };
 
-/**
- * Runs `command` from the root with the terminal, passing `forward` on to it while it runs so
- * Ctrl-C stops it rather than leaving it behind. Its exit code.
- */
 export const run = async (
   command: string[],
   {

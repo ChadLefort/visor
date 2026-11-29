@@ -14,7 +14,6 @@ import '../file-editor/assets/editor.css';
 type OpenInEditorProps = EditorSelection & {
   compact?: boolean;
   isDisabled?: boolean;
-  /** Always the installed editor, for where Visor's own editor is already open. */
   external?: boolean;
 };
 
@@ -76,11 +75,9 @@ export const EditorLaunchError: FC<EditorErrorProps> = ({ selection, launch }) =
 const OpenInInstalledEditor: FC<OpenInEditorProps> = ({ compact, isDisabled, ...selection }) => {
   const launch = useEditorLaunch();
   const { native, open, pending, editor } = launch;
-  // Beside a file, say that's what opens, rather than the project it's in.
   const label = selection.path ? launch.label.replace('Open in', 'Open file in') : launch.label;
   const action = { isDisabled: isDisabled || pending, onPress: () => open(selection) };
 
-  // Only the desktop app can open an editor on this computer.
   if (!native) return null;
 
   return (
@@ -109,7 +106,6 @@ const OpenInPi: FC<OpenInPiProps> = (props) => {
 export const OpenInEditor: FC<OpenInEditorProps> = ({ external, ...props }) => {
   const inApp = useStore(editorSettings, ({ inApp }) => inApp);
 
-  // A whole project has no one file for Visor's editor to open.
   return inApp && !external && props.path ? (
     <OpenInPi {...props} />
   ) : (

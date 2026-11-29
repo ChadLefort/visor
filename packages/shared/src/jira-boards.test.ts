@@ -16,7 +16,6 @@ import {
   type JiraMapping,
 } from './jira-panel';
 
-// Aperture's TEST Sprint board as Jira's board configuration reads it.
 const read: JiraBoardRead = {
   id: 1,
   name: 'TEST Sprint board',
@@ -56,7 +55,6 @@ test('a board Visor has not seen gets a guess for every status, flagging the uns
     3: 'building',
     10030: 'building',
     10002: 'review',
-    // Acceptance is only in progress to Jira, and it sits after Code Review.
     10040: 'review',
     10006: 'done',
   });
@@ -101,7 +99,6 @@ test('a guess from the category never comes before the stage of a status to its 
     3: 'review',
     4: 'testing',
     5: 'stopped',
-    // Done and Stopped both end a ticket, so a done status after Won't Do is still Done.
     6: 'done',
     7: 'stopped',
   });
@@ -185,7 +182,6 @@ test('a saved board is found by id among the default and opened boards', () => {
   expect(savedBoard(settings, null)).toBeUndefined();
 });
 
-// The owner's board: a Backlog column of statuses waiting to start, then To Do and the rest.
 const waiting: JiraBoardRead = {
   ...read,
   columns: [
@@ -202,7 +198,6 @@ const waiting: JiraBoardRead = {
 
 const opened = (board: JiraBoardRead) => reconcileBoard(board).board;
 
-// Sets every status in the column to one place, as the workflow mapping does.
 const mapColumn = (board: JiraBoard, column: string, place: JiraMapping): JiraBoard => {
   const ids = board.columns.find(({ name }) => name === column)?.statuses.map(({ id }) => id) ?? [];
 
@@ -217,9 +212,7 @@ test('a backlog Jira names is kept on the board and wins over the guesses', () =
 
   expect(board.backlog).toBe('To Do');
   expect(boardBacklog(board)).toBe('To Do');
-  // Read again without it, the board loses it, and the saved mapping doesn't bring it back.
   expect(reconcileBoard(waiting, board).board.backlog).toBeUndefined();
-  // A column Jira names that Visor doesn't show is no backlog.
   expect(boardBacklog(mapColumn(board, 'To Do', 'ignore'))).toBeUndefined();
 });
 
@@ -239,9 +232,7 @@ test('without Jira’s word, a first column of To do statuses before another To 
   const board = opened(waiting);
 
   expect(boardBacklog(board)).toBe('Ideas');
-  // With the second To do column mapped elsewhere, it's just where work starts.
   expect(boardBacklog(mapColumn(board, 'To Do', 'building'))).toBeUndefined();
-  // A first column that isn't all To do isn't one either.
   expect(boardBacklog(mapColumn(board, 'Ideas', 'building'))).toBeUndefined();
 });
 
@@ -255,7 +246,6 @@ test('a first column named Backlog, in any case, is the backlog', () => {
   });
 
   expect(boardBacklog(named)).toBe('BACKLOG');
-  // Ignored, it isn't on the board to hide.
   expect(boardBacklog(mapColumn(named, 'BACKLOG', 'ignore'))).toBeUndefined();
 });
 

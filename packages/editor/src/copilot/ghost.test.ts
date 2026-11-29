@@ -20,12 +20,10 @@ test('a suggestion shows only what’s still to come, and not what the line alre
     ghostFor(doc, suggestion('const total = sum(a, b)', at(0, 0), at(0, 19)), head),
   ).toMatchObject({ from: 0, at: head, to: head, rest: 'a, b' });
 
-  // One that rewrites what's after the cursor replaces it when taken.
   expect(
     ghostFor(doc, suggestion('const total = sum(a, b);', at(0, 0), at(0, 19)), head),
   ).toMatchObject({ at: head, to: 19, rest: 'a, b);' });
 
-  // Gone another way, or nothing left to add.
   expect(ghostFor(doc, suggestion('let x', at(0, 0), at(0, 19)), head)).toBeUndefined();
   expect(ghostFor(doc, suggestion('const total = sum(', at(0, 0)), head)).toBeUndefined();
   expect(ghostFor(doc, suggestion('x', at(0, 19)), head)).toBeUndefined();
@@ -65,7 +63,6 @@ test('typing what it suggests keeps the rest, and anything else takes it away', 
     selection: { anchor: 13 },
   });
 
-  // Selecting text, even ending at the suggestion, or adding a second cursor.
   const selected = state.update({ selection: { anchor: 0, head: 3 } });
 
   const cursors = state.update({

@@ -1,6 +1,5 @@
 import Foundation
 
-/// Home Assistant's forecast, `FrameForecastSchema`: the weather now, the next hours and days.
 public struct Forecast: Decodable, Sendable, Hashable {
   public struct Now: Decodable, Sendable, Hashable {
     public let temperature: Double
@@ -14,7 +13,6 @@ public struct Forecast: Decodable, Sendable, Hashable {
     public let windUnit: String?
     public let uv: Double?
 
-    /// The weather line's reading, when the forecast has none of its own.
     public init(reading: HomeWeather) {
       temperature = reading.temperature
       unit = reading.unit
@@ -58,14 +56,12 @@ public struct Forecast: Decodable, Sendable, Hashable {
   public let daily: [Day]
 }
 
-/// Where Beszel says a system stands; anything a newer server adds reads as pending.
 public enum ServerStatus: String, OpenEnum, Sendable, CaseIterable {
   case up, down, paused, pending
 
   public init(unknown: String) { self = .pending }
 }
 
-/// Beszel's systems and their busiest containers, `ServersOverviewSchema`.
 public struct ServersOverview: Decodable, Sendable, Hashable {
   public struct System: Decodable, Sendable, Hashable, Identifiable {
     public let id: String
@@ -97,7 +93,6 @@ public struct ServersOverview: Decodable, Sendable, Hashable {
   public let containers: [Container]?
 }
 
-/// One Beszel system's page, `ServerDetailSchema`: its readings over a range and its containers.
 public struct ServerDetail: Decodable, Sendable, Hashable {
   public struct Series: Decodable, Sendable, Hashable {
     /// Epoch milliseconds, oldest first; one entry per record in every list.

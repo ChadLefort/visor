@@ -40,19 +40,12 @@ const ICONS: Partial<Record<FrameEntity['kind'], IconName>> = {
 
 export type SmallProps = {
   entity: FrameEntity;
-  /** The owner's icon for the card, over its kind's. */
   icon?: FrameIconName;
   tab: string;
   onView: (view: View) => void;
-  /** A vacuum card's: its standard buttons instead of its routines. */
   controls?: boolean;
 };
 
-/**
- * The header every card shares: its icon in a 48 px box, the name level with the box's top and
- * its status just under it, left with it, both inside the box's height, or the name alone centred
- * on the box; and for a device with a screen of its own the chevron to it on the name's line.
- */
 export const CardHead = ({
   glyph,
   name,
@@ -62,12 +55,10 @@ export const CardHead = ({
 }: {
   glyph: ReactNode;
   name: string;
-  /** What it's at, like "Locked" or "30%", or a node such as a sensor's reading. */
   status?: ReactNode;
   warning?: boolean;
   onDetail?: () => void;
 }) => (
-  // A name with no status centres on the icon box; with one, it sits at the box's top.
   <div className={status === undefined ? 'card-head is-alone' : 'card-head'}>
     {glyph}
     <span className="card-title-block">
@@ -91,14 +82,12 @@ export const CardHead = ({
   </div>
 );
 
-/** Opens the entity's sheet over the tab, for the kinds that have one. */
 const sheetOpener = ({ entity, tab, onView }: Pick<SmallProps, 'entity' | 'tab' | 'onView'>) =>
   hasSheet(entity) ? () => onView({ tab, sheet: entity.id }) : undefined;
 
 const iconStyle = (color: string | undefined): CSSProperties | undefined =>
   color ? { color, background: tint(color, 0.14) } : undefined;
 
-/** A switch, fan or light that doesn't dim: a toggle flips it at once, put back if refused. */
 export const ToggleCard = ({ entity, icon, tab, onView }: SmallProps) => {
   const { state, toggle } = useHomeCall(entity);
   const on = state === 'on';
@@ -131,7 +120,6 @@ export const ToggleCard = ({ entity, icon, tab, onView }: SmallProps) => {
   );
 };
 
-/** A control button under a card's header. */
 export const Action = ({
   label,
   disabled,
@@ -153,10 +141,7 @@ export const Action = ({
   </button>
 );
 
-/**
- * A cover's buttons, as Home Assistant's cover card has them: up, stop when it can stop partway,
- * and down, each a box like the header's icon, always there whatever its state.
- */
+// All cover actions stay enabled regardless of state because Home Assistant template covers only estimate it.
 const CoverButtons = ({
   entity,
   send,
@@ -173,7 +158,6 @@ const CoverButtons = ({
   </>
 );
 
-/** A control as a box like the header's icon: a cover's up, stop and down, a vacuum's buttons. */
 export const SquareButton = ({
   label,
   glyph,
@@ -198,12 +182,6 @@ export const SquareButton = ({
   </button>
 );
 
-/**
- * A lock or a cover. A lock: Lock or Unlock, which Visor asks about first. A cover: up, stop when
- * it can stop partway, and down, every one there whatever its state, since a template cover only
- * guesses it; a sensitive one's opening is asked about first. Neither changes ahead of Home
- * Assistant. A lock's arrow opens its screen, and a cover's when it reports where it is or its tilt.
- */
 export const SecureCard = ({ entity, icon, tab, onView }: SmallProps) => {
   const { send } = useHomeCall(entity);
   const open = isOpen(entity);
@@ -223,8 +201,6 @@ export const SecureCard = ({ entity, icon, tab, onView }: SmallProps) => {
         status={stateText(entity)}
         warning={open}
         onDetail={
-          // One way in per cover: a garage door's sheet, else the screen of a cover that reports
-          // where it is.
           hasSheet(entity)
             ? sheetOpener({ entity, tab, onView })
             : lock || coverHasView(entity)
@@ -251,7 +227,6 @@ export const SecureCard = ({ entity, icon, tab, onView }: SmallProps) => {
   );
 };
 
-/** A speaker in a small card: what it's doing, and what's playing with play or pause at the right. */
 export const MediaCard = ({ entity, icon, tab, onView }: SmallProps) => {
   const { state, send } = useHomeCall(entity);
   const playing = state === 'playing';
@@ -276,7 +251,6 @@ export const MediaCard = ({ entity, icon, tab, onView }: SmallProps) => {
   );
 };
 
-/** A scene: Run sets it; its arrow shows what it sets. */
 export const SceneCard = ({ entity, icon, tab, onView }: SmallProps) => (
   <div className="tile small-card">
     <CardHead
@@ -298,7 +272,6 @@ export const SceneCard = ({ entity, icon, tab, onView }: SmallProps) => (
   </div>
 );
 
-/** A door's state, or a reading without a graph: its status under the name, and a door's arrow. */
 export const ReadingCard = ({
   entity,
   icon,
@@ -324,15 +297,10 @@ export const ReadingCard = ({
   </div>
 );
 
-/** A door sensor: open or closed under the name. */
 export const DoorCard = (props: SmallProps) => (
   <ReadingCard {...props} value={stateText(props.entity)} onDetail={sheetOpener(props)} />
 );
 
-/**
- * A person: where they are, and since when from four cells wide, where it fits beside the arrow: for
- * how long or since a time today, not since a time with its day, which the sheet says.
- */
 export const PersonCard = (props: SmallProps & { size: { w: number } }) => {
   const minute = useMinute();
   const { entity, size } = props;
@@ -350,11 +318,6 @@ export const PersonCard = (props: SmallProps & { size: { w: number } }) => {
   );
 };
 
-/**
- * An alarm: while disarmed, its first two ways to arm (one under four cells wide), else Disarm,
- * which Visor asks about first. When the call wants a code, the button opens the sheet and its
- * keypad instead.
- */
 export const AlarmCard = ({
   entity,
   icon,

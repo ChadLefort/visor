@@ -24,7 +24,6 @@ type Command = NonNullable<ReturnType<typeof ExtensionControlPollSchema.parse>['
 
 type Report = { grantId: string; id: string; output: ExtensionControlOutput };
 
-/** A broker as the extension and the agent reach it; a poll it refuses is `'refused'`. */
 type Broker = {
   grant: () => Promise<string>;
   send: (
@@ -83,7 +82,6 @@ const appBroker = (now: () => number): Broker => {
   };
 };
 
-/** A fake backend's routes, reached over `post`, with the agent's side its `queue`. */
 const routes = (
   post: (operation: ExtensionClientOperation, body: unknown) => Promise<Response>,
   queue: (action: ExtensionControlAction) => Promise<{ outcome: Promise<ExtensionControlOutput> }>,

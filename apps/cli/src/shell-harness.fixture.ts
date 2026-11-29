@@ -20,14 +20,9 @@ export type ShellScript = {
 
 const resultSchema = z.object({
   frames: z.array(z.string()),
-  /** Each frame's rows, as runs of text in one color. */
   runs: z.array(z.array(z.array(z.object({ text: z.string(), fg: z.string() })))),
 });
 
-/**
- * Renders visor's shell in a Bun subprocess with a temporary HOME and an empty PATH, so nothing it
- * reads is real; Home's data comes from fixtures. Returns a frame before and after each key.
- */
 export const renderShellRuns = async ({ keys = [], ...script }: ShellScript, cwd?: string) => {
   const directory = await mkdtemp(join(tmpdir(), 'visor-shell-render-'));
   const home = join(directory, 'home');

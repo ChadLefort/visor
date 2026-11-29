@@ -20,7 +20,6 @@ export type Highlight = { range: { start: Place; end: Place }; kind?: number };
 const READ = Decoration.mark({ class: 'cm-lsp-use' });
 const WRITE = Decoration.mark({ class: 'cm-lsp-use-write' });
 
-/** Marks for a symbol's uses. One alone is only the cursor's, with nothing else to show. */
 export const highlightMarks = (doc: Text, highlights: readonly Highlight[]) => {
   const marks = highlights.flatMap(({ range, kind }) => {
     const from = offsetOf(doc, range.start);

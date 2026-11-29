@@ -27,7 +27,6 @@ const PETS = {
   copilot: {
     name: 'Copilot',
     match: /copilot/,
-    // Only ever a head, so it has the one pet.
     variants: ['flying'],
   },
 } as const;
@@ -58,16 +57,12 @@ const PET_FAMILIES = Object.keys(PETS) as PetFamily[];
 const familyOf = (provider: string | undefined) =>
   PET_FAMILIES.find((name) => provider && PETS[name].match.test(provider));
 
-/**
- * The pet for a working conversation, the same one each time for the same key so a row doesn't
- * change pets as the list refreshes. A provider with no pet keeps the spinner.
- */
 export const petFor = (provider: string | undefined, key: string): Pet | undefined => {
   const family = familyOf(provider);
 
   if (!family) return undefined;
 
-  // FNV-1a, which spreads short keys like ticket numbers well enough for a handful of pets.
+  // FNV-1a 32-bit hash.
   let hash = 2166136261;
 
   for (const char of key) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);

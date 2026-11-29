@@ -1,7 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-// Each sample skill's description, so the owner's and the bundled copies match.
 const DESCRIPTIONS: Record<string, string> = {
   accessibility: 'Audit a page for keyboard, screen reader and contrast problems.',
   'bug-hunter': 'Investigate production bugs from logs and traces.',
@@ -19,11 +18,9 @@ const DESCRIPTIONS: Record<string, string> = {
   unslop: 'Rewrite a draft so it sounds natural.',
 };
 
-// Enough sample skills to fill the Settings list, one of them kept from agents by its frontmatter.
 const SKILLS = Object.keys(DESCRIPTIONS).filter((name) => name !== 'gh-stack');
 const MANUAL = new Set(['bug-hunter']);
 
-// What a release build carries for setup to install; a fresh demo owner already has one of them.
 const BUNDLED = [
   'gh-stack',
   'merge-conflict',
@@ -47,7 +44,6 @@ const write = async (root: string, skills: string[]) => {
   }
 };
 
-/** The owner's skills: the full sample, or for a fresh install, just a couple of their own. */
 export const createDemoSkills = (root: string, fresh = false) =>
   write(root, fresh ? SKILLS.filter((name) => FRESH.has(name)) : SKILLS);
 

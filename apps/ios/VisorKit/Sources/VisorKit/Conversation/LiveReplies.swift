@@ -1,6 +1,5 @@
 import Foundation
 
-/// A reply that types as it arrives, under a key it keeps from its first text to the end.
 public struct LiveReply: Hashable, Sendable {
   public let key: String
   /// Whether it types from nothing; one that was already streaming when the screen opened shows
@@ -15,11 +14,8 @@ public struct LiveReply: Hashable, Sendable {
 public struct LiveReplies: Equatable, Sendable {
   /// The first message there when the screen opened; older ones loaded later never type.
   private var first: String?
-  /// Replies already counted, whether they were there at the start or have come in since.
   private var known: Set<String>
-  /// Stored replies that came in while the screen was open, by id.
   public private(set) var stored: [String: LiveReply] = [:]
-  /// The reply streaming now.
   public private(set) var partial: LiveReply?
   private var count = 1
 

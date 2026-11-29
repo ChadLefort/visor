@@ -307,7 +307,6 @@ export const createControl = (
   const stopped = (grant: Grant, error: unknown) => {
     if (!grant.lease.current()) return;
 
-    // How much lease was left tells a stalled command from an abort when this shows up.
     logFailure(
       `agent control stopped (lease ${grant.expires - Date.now()} ms left, aborted ${grant.controller.signal.aborted})`,
     )(error);

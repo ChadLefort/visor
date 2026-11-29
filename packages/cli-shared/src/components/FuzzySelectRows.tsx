@@ -68,7 +68,6 @@ const FuzzySelectDefaultRow = ({
   );
 };
 
-// The arrow marks the selection in either region; only where keys go is the row lit.
 export const FuzzySelectRow = (props: FuzzySelectRowProps) => {
   const active = usePaneFocused();
   const lit = props.isFocused && active;

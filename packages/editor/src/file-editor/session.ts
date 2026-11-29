@@ -101,22 +101,15 @@ export type FileEditorStatus = {
   indent?: string;
   dirty: boolean;
   mode: VimModeName;
-  /** What a Vim prompt is open for, which the mode's color and name follow while it's open. */
   prompt?: VimPrompt;
-  /** What Vim's waiting for the rest of, for which-key. */
   pendingKeys?: PendingKeys;
-  /** The comment box that's open, and the lines it's about, counting from one. */
   commenting?: { id: string; first: number; last: number; note: string; whole?: true };
   changedOnDisk: boolean;
-  /** Changes on disk being reviewed or compared. */
   review?: ReviewStatus;
-  /** The file's been deleted on disk, and what's here is all that's left of it. */
   gone?: boolean;
   saving: boolean;
   message?: string;
-  /** Why the last save or reload failed, which stays until the next one. */
   error?: string;
-  /** The last change wrote other files too, and can still be undone across them. */
   fileUndo?: boolean;
 };
 
@@ -125,7 +118,6 @@ export type SessionEvents = {
   onSaved: (saved: TextFile) => void;
 };
 
-/** Lines to comment on, for an app that writes the comment itself. A whole file's lines start at 1. */
 export type CommentDraft = {
   folder: string;
   path: string;
@@ -133,47 +125,34 @@ export type CommentDraft = {
   last: number;
   /** The lines as they read now, empty for the whole file. */
   text: string;
-  /** What's already written, like a question with nowhere to go yet. */
   note: string;
   whole?: true;
 };
 
-/** How this editor reaches the conversations in its folder. */
 export type SessionAgent = {
-  /** What a question would go to, if there's anything to ask. */
   target: () => string | undefined;
-  /** Sends a question with what's waiting for this folder, and says where it went. */
   ask: (question: string, key?: string) => Promise<string>;
-  /** Sends what's waiting now, comments only, then shows the conversation it went to. */
   sendComments: (key?: string) => Promise<string>;
-  /** Starts a chat with the same, and says what it's called. */
   startChat: (question: string) => Promise<string>;
-  /** The conversation working in this folder, whose diff shows it. */
   diffKey: () => string | undefined;
-  /** The one conversation running in this folder, if it's only one. */
   running: () => string | undefined;
 };
 
 export type SessionOptions = {
   folder: string;
   file: TextFile;
-  /** The file's colors from the server, for the first time it shows. */
   seed?: SyntaxSeed;
   line?: number;
   theme: SyntaxTheme;
   vim: boolean;
-  /** With editing off: everything but changing the file. */
   readOnly: boolean;
   agent: SessionAgent;
-  /** Comments the hosting app draws and writes, in place of the cards and the box. */
   native?: NativeComments;
   navigation: EditorNavigation;
   files: OtherFiles;
-  /** Asks for the tree again, and says once it has it. */
   refreshTree: () => Promise<unknown>;
 };
 
-/** One open file's editing state. It lives outside React, which only attaches and watches it. */
 export type FileSession = {
   publish: (change: Partial<FileEditorStatus>) => void;
   announce: (message: string) => void;
@@ -188,51 +167,33 @@ export type FileSession = {
   line?: number;
   theme: SyntaxTheme;
   vim: boolean;
-  /** With editing off, or a file that can't be saved. */
   readOnly: boolean;
-  /** Why a file that's read-only for itself can't be saved. */
   refused?: string;
-  /** Too big to edit: no colors, Git marks, language server or kept state. */
   large: boolean;
-  /** Named when it isn't UTF-8. */
   encoding?: string;
   agent: SessionAgent;
   native?: NativeComments;
   navigation: EditorNavigation;
   files: OtherFiles;
   refreshTree: SessionOptions['refreshTree'];
-  /** Past the first look at the file since it opened, so a change now is one happening here. */
   watching?: boolean;
-  /** What's on disk while your text is being compared with it. */
   comparing?: TextFile;
-  /** Where each comment and change on this file is drawn among its lines. */
   commentHosts: Map<string, HTMLElement>;
-  /** Where the agent's comments on this file are now, past edits since they were left. */
   agentLines: Map<string, number>;
-  /** Has the language server running for this file, and says when it's ready. */
   startServer?: () => Promise<void>;
-  /** What's typed in the open comment box, which React holds and stays when the file's left. */
   writing?: string;
-  /** Taking the file from disk, which isn't an edit comments should follow. */
   replacing?: boolean;
-  /** More than one kind of line ending, which a save can't keep. */
   mixedEndings: boolean;
-  /** What `.editorconfig` says about this file, once that's been read. */
   editorConfig?: CodeEditorConfig;
-  /** How to undo the last change across files, for as long as that's still on offer. */
   fileUndo?: FileUndo;
-  /** Tells autosave there's been an edit. */
   noteEdit?: () => void;
   onSaved?: SessionEvents['onSaved'];
   view?: EditorView;
-  /** The other pane's session, while both show this file. */
   twin?: FileSession;
   status: FileEditorStatus;
   listeners: Set<() => void>;
 };
 
-// The session showing each file, so a save that finishes after leaving it can tell the new one. A
-// split can show one file twice: this holds one of the two, and it holds the other as its `twin`.
 const showing = new Map<string, FileSession>();
 
 export const documentOf = (text: string) => Text.of(splitLines(text));
@@ -364,7 +325,6 @@ const saveFailed = (session: FileSession, failure: unknown) => {
   else session.publish({ error: errorText(failure), saving: false });
 };
 
-// What's on disk now. Anything typed since stays unsaved, on top of it, rather than being overwritten.
 const landOnSession = (
   current: FileSession,
   doc: Text,
@@ -400,7 +360,6 @@ const landOnSession = (
   if (current.view) loadedLanguageServer()?.tellServerSaved(current.view);
 };
 
-/** What a save starts from: a file deleted on disk is made again first, since only that's listed. */
 export const revisionToSaveOver = async (session: FileSession) =>
   session.status.gone
     ? (await createCodeFile(session.folder, session.path)).revision
@@ -443,7 +402,6 @@ export const saveFile = async (
       format,
     });
 
-    // Its twin has its own copy of the text, which a formatter's lines would only reach through this.
     const current = session.view ? session : (showing.get(session.key) ?? session);
     const formatted = documentOf(saved.text);
 
@@ -462,8 +420,6 @@ export const saveFile = async (
 
 export const showingSession = (key: string) => showing.get(key);
 
-// The formatter's lines replace what was saved, unless it's been typed in since. Whatever differs
-// from disk now is what's still unsaved.
 const landOnDraft = (key: string, doc: Text, formatted: Text, revision: string) => {
   const draft = readDraft(key);
 
@@ -481,10 +437,6 @@ const landOnDraft = (key: string, doc: Text, formatted: Text, revision: string) 
   setDraftDirty(key, !state.doc.eq(formatted));
 };
 
-/**
- * Saves a file whose tab isn't showing, from the state it was left in, through the same route and
- * revision check as any save. If it was opened meanwhile, the open editor takes the result too.
- */
 export const saveKeptFile = async (folder: string, path: string) => {
   const key = draftKey(folder, path);
   const draft = readDraft(key);
@@ -511,7 +463,6 @@ export const saveKeptFile = async (folder: string, path: string) => {
   return saved;
 };
 
-// :wq and :x, which close what :q does, unless the save didn't land.
 const saveAndClose = async (session: FileSession, overwrite: boolean) => {
   await saveFile(session, overwrite);
 
@@ -537,10 +488,6 @@ const writeCopy = async (session: FileSession, view: EditorView, path: string) =
   return saved;
 };
 
-/**
- * `:saveas` and Save as: the edits go to the new file, whose tab takes this one's place, and this
- * file stays as it last was on disk, as Vim leaves it. Throws if it can't, leaving everything as it is.
- */
 export const moveOnToCopy = async (session: FileSession, path: string) => {
   const { view, folder, key } = session;
 
@@ -556,7 +503,6 @@ export const moveOnToCopy = async (session: FileSession, path: string) => {
 
 type SaveAsOptions = { stay: boolean; forced: boolean };
 
-/** `:w path` writes a copy and stays here, and `:saveas path` moves on to it. Never overwrites. */
 const saveFileAs = async (session: FileSession, path: string, { stay, forced }: SaveAsOptions) => {
   const { view } = session;
 
@@ -574,7 +520,6 @@ const saveFileAs = async (session: FileSession, path: string, { stay, forced }: 
       session.publish({ saving: false });
     }
   } catch (failure) {
-    // The ! only ever overwrites the file that's open, so it's worth saying that's why it didn't.
     const reason = errorText(failure);
 
     session.publish({
@@ -584,13 +529,9 @@ const saveFileAs = async (session: FileSession, path: string, { stay, forced }: 
   }
 };
 
-// Only with nothing to go on: a file that already ends its lines one way keeps doing it, since a
-// save can't mix them.
 const newLinesAreCrlf = (text: string, config: CodeEditorConfig | undefined) =>
   usesCrlf(text) || (!/[\r\n]/.test(text) && config?.endOfLine === 'crlf');
 
-// What you last looked at stays as it was, and whatever differs from it now is what's new. Your own
-// write just moves it along. Off to the side of switching files, since only a change gets here.
 const nextReview = (
   session: FileSession,
   view: EditorView,
@@ -614,12 +555,10 @@ const nextReview = (
   });
 };
 
-/** Takes what's on disk, dropping any edits. */
 export const reloadFile = (session: FileSession, file: TextFile, running?: string) => {
   const saved = documentOf(file.text);
   const panes = bothPanes(session);
 
-  // Each pane shows it, from what it had before the text changes.
   const reviews = new Map(
     panes.map((pane) => [
       pane,
@@ -663,20 +602,17 @@ export const reloadFile = (session: FileSession, file: TextFile, running?: strin
   }
 };
 
-// Back from being deleted. Whatever's there now goes through the usual checks from here.
 const fileIsBack = (session: FileSession, view: EditorView) => {
   session.status = { ...session.status, gone: false };
   session.publish({ dirty: !view.state.doc.eq(session.saved) });
 };
 
-/** Something else changed the file. Clean, the editor follows it; with edits, the owner decides. */
 export const followDisk = (session: FileSession, file: TextFile) => {
   const { view } = session;
   const arriving = session.watching;
 
   session.watching = true;
 
-  // A read that crosses a save, which is about to say what's on disk.
   if (!view || session.status.saving) return;
 
   // The first look is at what's cached, which says nothing about whether it's back.
@@ -692,7 +628,6 @@ export const followDisk = (session: FileSession, file: TextFile) => {
   }
 };
 
-/** Deleted on disk. What's being looked at or edited stays, and saving it makes the file again. */
 export const fileRemoved = (session: FileSession) => {
   const { view } = session;
 
@@ -710,7 +645,6 @@ export const setSessionTheme = (session: FileSession, theme: SyntaxTheme) => {
   session.view?.dispatch({ effects: showSyntax(session.path, theme) });
 };
 
-/** Ctrl-O and Ctrl-I. A step that can't be taken, like a file since deleted, is passed over. */
 export const walkJumps = (session: FileSession, direction: JumpDirection) => {
   const { view, folder } = session;
 
@@ -782,7 +716,6 @@ const dropFileUndo = (session: FileSession) => {
   session.publish({ fileUndo: false });
 };
 
-// Only when a change comes or goes, not as each one moves along with typing.
 const reportReview = (session: FileSession, { state, startState }: ViewUpdate) => {
   if (reviewOf(state) === reviewOf(startState)) return;
 
@@ -799,7 +732,6 @@ const reportUpdate = (session: FileSession, update: ViewUpdate, events: SessionE
 
   passToTwin(session, update);
 
-  // Comments on folded lines move to stay in sight.
   if (!update.docChanged && foldedRanges(update.startState) !== foldedRanges(update.state))
     queueMicrotask(() => placeComments(session));
 
@@ -857,10 +789,8 @@ const importLanguageServer = () => import('../lsp/file-editor-lsp');
 
 let languageServer: Awaited<ReturnType<typeof importLanguageServer>> | undefined;
 
-/** The language server's code if a file has loaded it, for what can't wait for it. */
 export const loadedLanguageServer = () => languageServer;
 
-// Only files a language server could know load this, and only when one opens.
 export const loadLanguageServer = async () => (languageServer ??= await importLanguageServer());
 
 const connectLanguageServer = (session: FileSession, view: EditorView) => {
@@ -911,7 +841,6 @@ const connectLanguageServer = (session: FileSession, view: EditorView) => {
   };
 };
 
-/** For anything that needs the server, which reading a file doesn't start until now. */
 export const languageServerReady = async ({ startServer }: FileSession) => {
   await startServer?.();
 };
@@ -945,7 +874,6 @@ const handlersOf = (session: FileSession, view: EditorView, events: SessionEvent
 const keepForLater = (session: FileSession, view: EditorView) => {
   const { commenting } = session.status;
 
-  // Coming back is only a read, and it's a lot to keep hold of.
   if (session.large) return;
 
   keepDraft(session.key, {
@@ -968,7 +896,6 @@ const keepForLater = (session: FileSession, view: EditorView) => {
   });
 };
 
-// Enough of the text to go by, without joining up a whole long file.
 const indentSample = (doc: Text) =>
   doc.sliceString(0, doc.line(Math.min(doc.lines, SAMPLE_LINES)).to);
 
@@ -979,9 +906,7 @@ const applyIndent = (session: FileSession, view: EditorView) =>
     ),
   });
 
-// Off to the side, so opening a file never waits for it. The indent may change just after it opens.
 const adoptEditorConfig = async (session: FileSession, view: EditorView) => {
-  // Without it the file keeps the indent its own lines suggest, which is what it opened with.
   const config = await readCodeEditorConfig(session.folder, session.path).catch(() => undefined);
 
   if (!config || session.view !== view) return;
@@ -1001,9 +926,6 @@ const autosaveFor = (session: FileSession, view: EditorView) => () =>
     typing: view.composing || completionStatus(view.state) !== null,
   });
 
-// From the state kept as it left, since the editor's gone before the answer's back, and a file being
-// left isn't being typed in any more, whatever mode it was in. Whatever goes wrong leaves its tab
-// showing unsaved edits, and a conflict comes up when it opens again.
 const saveOnLeaving = (session: FileSession, events: SessionEvents) => {
   if (
     autosaveMode() !== 'off' &&
@@ -1034,7 +956,6 @@ const startAutosaving = (session: FileSession, view: EditorView) => {
   };
 };
 
-// The pane staying on this file keeps it, and what it's keeping for later, including an open box.
 const handToTwin = (session: FileSession, twin: FileSession) => {
   const box = session.status.commenting;
 
@@ -1072,7 +993,6 @@ const watchWhileOpen = (session: FileSession, view: EditorView) => {
   };
 };
 
-// On what the other pane has if there is one, or else on what was kept.
 const openView = (session: FileSession, parent: HTMLElement, events: SessionEvents) => {
   const twin = showing.get(session.key);
   const twinView = twin?.view;
@@ -1091,16 +1011,13 @@ const openView = (session: FileSession, parent: HTMLElement, events: SessionEven
   session.view = view;
   viewHandlers.set(view, handlersOf(session, view, events));
 
-  // Its state was kept with the keys from then, and the preference may have changed since.
   if (draft && draft.vim !== session.vim) view.dispatch({ effects: editingMode(session.vim) });
 
-  // Kept state may be from before the setting changed.
   view.dispatch({ effects: applyReadOnly(session.readOnly) });
 
   return view;
 };
 
-/** Opens the editor in `parent`. Returns what closes it, keeping any unsaved edits as a draft. */
 export const attachSession = (session: FileSession, parent: HTMLElement, events: SessionEvents) => {
   const twinView = showing.get(session.key)?.view;
   const view = openView(session, parent, events);
@@ -1133,7 +1050,6 @@ export const attachSession = (session: FileSession, parent: HTMLElement, events:
 
   enteredFile(session.folder, session.path);
 
-  // As `:vs` does, it opens where the other pane is.
   if (twinView) goToCursorOf(view, twinView);
 
   if (session.line)

@@ -34,7 +34,6 @@ export type CompletionItem = {
   data?: { autoImport?: unknown };
 };
 
-// What the server's numbers are called, as the menu's icons know them.
 const KINDS: Record<number, string> = {
   1: 'text',
   2: 'method',

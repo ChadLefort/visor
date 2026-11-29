@@ -8,10 +8,6 @@ export const CHECK_STATE = {
   passed: { label: 'Passed', runLabel: 'Succeeded', order: 4 },
 } satisfies Record<GithubCheckState, { label: string; runLabel: string; order: number }>;
 
-/**
- * Checks by workflow, each workflow's worst first and the workflow with the worst first; checks
- * outside a workflow go under "Other checks".
- */
 export const checksByWorkflow = <Check extends { workflow?: string; state: GithubCheckState }>(
   checks: readonly Check[],
 ) => {
@@ -28,7 +24,6 @@ export const checksByWorkflow = <Check extends { workflow?: string; state: Githu
   return [...groups].map(([workflow, grouped]) => ({ workflow, checks: grouped }));
 };
 
-// Failing beats running, which beats passing, so the summary never hides a problem.
 export const overallCiState = (states: GithubCheckState[]): GithubCheckState => {
   if (!states.length) return 'none';
 
@@ -39,10 +34,6 @@ export const overallCiState = (states: GithubCheckState[]): GithubCheckState => 
   );
 };
 
-/**
- * Several pull requests at once: a failure or a run still going shows first, and one with no runs,
- * or none read, means the rest can't be called passed.
- */
 export const pullsCiState = (states: GithubCheckState[]): GithubCheckState => {
   const seen = overallCiState(states.filter((state) => state !== 'none'));
 

@@ -11,9 +11,6 @@ enum TerminalSource: Hashable {
   #endif
 }
 
-/// A terminal on screen and what goes with it: the session drawing it, the keyboard row, where it
-/// runs, its theme, and letting go of it. A Rex terminal moves between panes, each a new session,
-/// and keeps the row.
 @Observable
 final class TerminalHost {
   enum Place {

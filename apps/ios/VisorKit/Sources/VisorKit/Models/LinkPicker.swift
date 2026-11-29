@@ -1,10 +1,8 @@
 import Foundation
 
-/// What the link picker links, in the order it lists them, as the web's `LinkKind` names them.
 public enum LinkKind: String, CaseIterable, Sendable {
   case todo, event, chat, ticket, pull, project, url
 
-  /// The SF Symbol a row of this kind shows.
   public var symbol: String {
     switch self {
     case .todo: "checklist"
@@ -17,7 +15,6 @@ public enum LinkKind: String, CaseIterable, Sendable {
     }
   }
 
-  /// What one is called, as the web picker's title names it.
   public var one: String {
     switch self {
     case .pull: "pull request"
@@ -26,11 +23,9 @@ public enum LinkKind: String, CaseIterable, Sendable {
     }
   }
 
-  /// What its search prompt calls several.
   public var many: String { one + "s" }
 }
 
-/// An open todo the picker can offer.
 public struct LinkTodo: Decodable, Sendable, Hashable {
   public let id: String
   public let title: String
@@ -47,7 +42,6 @@ public struct LinkTodo: Decodable, Sendable, Hashable {
   public var due: Date? { dueAt.flatMap(ISO8601.date) }
 }
 
-/// A chat the picker can offer, with what its row and filter read.
 public struct LinkChat: Decodable, Sendable, Hashable {
   public let key: String
   public let summary: String
@@ -61,7 +55,6 @@ public struct LinkChat: Decodable, Sendable, Hashable {
     updatedAt = ticket.updatedAt
   }
 
-  /// A chat this phone doesn't list, by its key.
   public init(key: String) {
     self.key = key
     summary = key
@@ -72,8 +65,6 @@ public struct LinkChat: Decodable, Sendable, Hashable {
   public var place: String { repository.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "General chat" }
 }
 
-/// An event as a conversation's linked context lists it, `PlanningEventSchema`: an all-day one's
-/// start is its date.
 public struct PlanningEvent: Decodable, Sendable, Hashable {
   public let id: String
   public let title: String
@@ -82,7 +73,6 @@ public struct PlanningEvent: Decodable, Sendable, Hashable {
   public let allDay: Bool
   public let timeZone: String
 
-  /// One of Visor's own events as the web's `planningEvent` lists it.
   public init(_ event: VisorEvent) {
     id = event.id
     title = event.title
@@ -92,19 +82,16 @@ public struct PlanningEvent: Decodable, Sendable, Hashable {
     timeZone = allDay ? "UTC" : event.time.timeZone ?? "UTC"
   }
 
-  /// When it starts: an all-day one at the start of its day here.
   public var starts: Date? {
     allDay ? ISO8601.day(start) : ISO8601.date(start)
   }
 }
 
-/// A conversation's todos and events, from `GET /api/planning/:key`.
 public struct LinkedPlanning: Decodable, Sendable, Hashable {
   public let todos: [LinkTodo]
   public let events: [PlanningEvent]
 }
 
-/// A Jira issue as the board or a search lists it, with only what the picker reads.
 public struct TicketResult: Decodable, Sendable, Hashable {
   public let key: String
   public let summary: String
@@ -120,7 +107,6 @@ public struct TicketResult: Decodable, Sendable, Hashable {
   }
 }
 
-/// A pull request as the lists and searches show it, with only what the picker reads.
 public struct PullResult: Decodable, Sendable, Hashable {
   public let url: String
   public let number: Int
@@ -138,12 +124,10 @@ public struct PullResult: Decodable, Sendable, Hashable {
     statusLabel = nil
   }
 
-  /// Its repository's name and number, like `bookshop#12`.
   public var name: String {
     (repository.split(separator: "/").last.map(String.init) ?? repository) + number.issueReference
   }
 
-  /// Its stage and what that says, once GitHub has said where it stands.
   public var status: (label: String, stage: String)? {
     guard let statusLabel, let stage else { return nil }
 
@@ -151,7 +135,6 @@ public struct PullResult: Decodable, Sendable, Hashable {
   }
 }
 
-/// Something the picker lists, which a tap links or takes off.
 public enum LinkChoice: Sendable, Hashable, Identifiable {
   case todo(LinkTodo)
   case event(PlanningEvent)
@@ -173,7 +156,6 @@ public enum LinkChoice: Sendable, Hashable, Identifiable {
     }
   }
 
-  /// What a place's links name it by: a ticket's key, a pull request's address, an item's id and so on.
   public var value: String {
     switch self {
     case .todo(let todo): todo.id
@@ -186,7 +168,6 @@ public enum LinkChoice: Sendable, Hashable, Identifiable {
     }
   }
 
-  /// What a message about it calls it.
   public var name: String {
     switch self {
     case .todo(let todo): todo.title
@@ -199,15 +180,11 @@ public enum LinkChoice: Sendable, Hashable, Identifiable {
     }
   }
 
-  /// `kind:value`, so a ticket key and a chat key can't be taken for each other.
   public var id: String { Self.id(kind, value) }
 
   public static func id(_ kind: LinkKind, _ value: String) -> String { "\(kind.rawValue):\(value)" }
 }
 
-/// What a place lets you link: tickets and pull requests (`work`, with `pulls` off for tickets
-/// alone), events, this Visor's projects and a typed web link the picker finds itself; todos and
-/// chats come from the place, which knows which it can take.
 public struct LinkOffer: Sendable {
   public var work = false
   public var pulls = true
@@ -230,7 +207,6 @@ public struct LinkOffer: Sendable {
     self.chats = chats
   }
 
-  /// The kinds it offers, in the order the picker lists them.
   public var kinds: [LinkKind] {
     LinkKind.allCases.filter { kind in
       switch kind {
@@ -245,10 +221,8 @@ public struct LinkOffer: Sendable {
     }
   }
 
-  /// "Search tickets and pull requests", or just "Search" past the two kinds a phone's field fits.
   public var prompt: String { kinds.count > 2 ? "Search" : "Search \(Self.listed(kinds.map(\.many), last: "and"))" }
 
-  /// "a, b or c" and "a, b and c".
   static func listed(_ words: [String], last: String) -> String {
     guard let final = words.last, words.count > 1 else { return words.first ?? "" }
 
@@ -257,13 +231,11 @@ public struct LinkOffer: Sendable {
 }
 
 extension LinkOffer {
-  /// What a chat on this phone's own Visor can link: work, events and the owner's open todos.
   public static func own(_ todos: [OwnerTodo]) -> LinkOffer {
     LinkOffer(work: true, events: true, todos: todos.filter { !$0.done }.map(LinkTodo.init))
   }
 }
 
-/// What the searches found for what's typed, or suggest before anything is.
 public struct FoundLinks: Sendable {
   public var tickets: [TicketResult] = []
   public var pulls: [PullResult] = []
@@ -280,7 +252,6 @@ public struct FoundLinks: Sendable {
   }
 }
 
-/// One kind's rows in the picker.
 public struct LinkGroup: Sendable, Identifiable {
   public let name: String
   public let kind: LinkKind
@@ -290,12 +261,8 @@ public struct LinkGroup: Sendable, Identifiable {
 }
 
 extension LinkGroup {
-  /// How many of a kind the picker suggests, before typing and from a search alike.
   public static var suggested: Int { Contract.shared.search.suggested }
 
-  /// Every group the picker shows for what's typed, as the web's `linkGroups` makes them: the
-  /// place's own lists filtered here, searches as found, and a key, pull request or web link typed
-  /// whole that nothing found. A pasted link leads, a pull request's own row before the plain link.
   public static func all(_ offer: LinkOffer, query: String, found: FoundLinks) -> [LinkGroup] {
     let kinds = Set(offer.kinds)
     let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -338,7 +305,6 @@ extension LinkGroup {
     }.map(\.element)
   }
 
-  // A key or a pull request's address pasted whole links as it is, even when search can't find it.
   static func typedTicket(_ term: String, _ tickets: [TicketResult]) -> [TicketResult] {
     JiraKey.matches(term) && !tickets.contains { $0.key == term } ? [TicketResult(key: term)] : []
   }
@@ -352,15 +318,10 @@ extension LinkGroup {
   }
 }
 
-/// Which rows a place lets a tap change, and what a tap does to what's linked.
 public struct LinkRules: Sendable {
-  /// What's linked, by `LinkChoice.id`.
   public var linked: Set<String>
-  /// Kinds the place holds one of, so picking another replaces it, as a radio would.
   public var single: Set<LinkKind> = []
-  /// What's linked in a way this place can't take off, like a todo linked through its event.
   public var locked: Set<String> = []
-  /// Kinds that can take no more links, so only their linked rows can be picked.
   public var full: Set<LinkKind> = []
 
   public init(
@@ -372,7 +333,6 @@ public struct LinkRules: Sendable {
     self.full = full
   }
 
-  /// The kinds whose links have reached what the server keeps of one kind.
   public static func full(_ counts: [LinkKind: Int]) -> Set<LinkKind> {
     Set(counts.filter { $0.value >= ServerLimits.server.links }.keys)
   }
@@ -383,8 +343,6 @@ public struct LinkRules: Sendable {
     locked.contains(choice.id) || (full.contains(choice.kind) && !isLinked(choice))
   }
 
-  /// What's linked once `choice` is tapped: it taken off, or it added, in place of the one before
-  /// for a kind the place holds one of.
   public func tapped(_ choice: LinkChoice) -> Set<String> {
     if isLinked(choice) { return linked.subtracting([choice.id]) }
 
@@ -395,8 +353,6 @@ public struct LinkRules: Sendable {
   }
 }
 
-/// A link a todo or event can keep, as `WebUrlsSchema` checks one: http or https, with a host, no
-/// spaces, control characters or credentials, and no longer than the server takes.
 public enum WebLink {
   public static func valid(_ text: String) -> Bool {
     guard text.utf16.count <= ServerLimits.server.webLink,
@@ -412,9 +368,7 @@ public enum WebLink {
   }
 }
 
-/// A GitHub pull request's address, as `PULL_REQUEST_URL` reads one.
 public enum PullRequestURL {
-  /// Its owner, repository and number, when `text` is one whole.
   public static func parts(_ text: String) -> (owner: String, name: String, number: Int)? {
     guard let regex = Contract.regex(Contract.shared.pullRequestUrl), let match = text.wholeMatch(of: regex),
       match.count == 4, let owner = match[1].substring, let name = match[2].substring,

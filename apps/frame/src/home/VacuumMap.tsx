@@ -9,14 +9,9 @@ type Shapes = {
   walls: string;
   rooms: Map<string, string>;
   seams: string;
-  /** Each room's width in cells, which its name wraps within. */
   widths: Map<string, number>;
 };
 
-/**
- * The map's shapes in its cells: walls and each room as runs of whole cells, and a seam wherever
- * two rooms meet with no wall between them, so an open kitchen and living room still read as two.
- */
 const mapShapes = (map: FrameVacuumMap): Shapes => {
   const cells: string[] = [];
   const rooms = new Map<string, string>();
@@ -77,7 +72,6 @@ const mapShapes = (map: FrameVacuumMap): Shapes => {
   return { walls, rooms, seams, widths };
 };
 
-// The map as large as its place allows, whole, at its own shape.
 const useFit = (ratio: number) => {
   const place = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ width: number; height: number }>();
@@ -107,17 +101,14 @@ const useFit = (ratio: number) => {
   return { place, size };
 };
 
-/** A rectangle on the map, in its cells: two opposite corners, x, y, x, y. */
 export type Zone = NonNullable<NonNullable<FrameHomeCall['data']>['zone']>;
 
 const percent = (value: number, of: number) => `${((value + 0.5) / of) * 100}%`;
 
-// A drawn area smaller than this many cells across or down is a slip, not an area.
 const SMALLEST_ZONE = 4;
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
-/** Drawing an area: a drag across the map marks a rectangle, kept in the map's cells. */
 const useZoneDrag = (map: FrameVacuumMap, onZone: (zone: Zone | undefined) => void) => {
   const start = useRef<[number, number]>(undefined);
 
@@ -171,7 +162,6 @@ const ZoneRect = ({ zone }: { zone: Zone }) => {
   );
 };
 
-/** Drawing an area on the map: what's drawn, and what a new drawing replaces it with. */
 export type ZoneDrawing = { zone: Zone | undefined; onZone: (zone: Zone | undefined) => void };
 
 type DrawingProps = {
@@ -192,8 +182,6 @@ const DrawLayer = ({ map, onZone }: { map: FrameVacuumMap; onZone: ZoneDrawing['
   />
 );
 
-// The map at its fitted size: the rooms, walls and seams, each room's name, and the robot. While
-// an area is being drawn, a layer over it takes the drag and the room names only show.
 const MapDrawing = ({ map, size, phase, picked, onPick, drawing }: DrawingProps) => {
   const shapes = mapShapes(map);
 
@@ -252,11 +240,6 @@ const MapDrawing = ({ map, size, phase, picked, onPick, drawing }: DrawingProps)
   );
 };
 
-/**
- * The vacuum's map in the frame's own colors: its rooms as panels, its walls and furniture as the
- * lines between them, each room's name a button that picks it (when Home Assistant maps it to an
- * area), and the robot where it is, at work while it cleans. With `drawing`, a drag marks an area.
- */
 export const VacuumMap = ({
   map,
   phase,
@@ -270,7 +253,6 @@ export const VacuumMap = ({
   picked: readonly string[];
   onPick: (picked: readonly string[]) => void;
   drawing?: ZoneDrawing;
-  /** What shows until the map comes, or when Home Assistant draws none. */
   fallback: ReactNode;
 }) => {
   const { place, size } = useFit(map ? map.width / map.height : 1);

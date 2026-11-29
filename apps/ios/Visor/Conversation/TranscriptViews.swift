@@ -239,7 +239,6 @@ struct NoteMessage: View {
   }
 }
 
-/// The batch Visor is working in stays open.
 struct ToolBatchView: View {
   let calls: [ToolCall]
   let working: Bool

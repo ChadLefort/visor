@@ -15,9 +15,7 @@ export const CodePicture: FC<CodePictureProps> = ({ folder, path }) => {
 };
 
 type CodeImageProps = CodePictureProps & {
-  /** The Code view's, with a status line, rather than the finder's preview. */
   editor?: boolean;
-  /** It takes the keys when it opens, as an editor would, so the panes' and Space's keys work. */
   takeFocus?: boolean;
 };
 

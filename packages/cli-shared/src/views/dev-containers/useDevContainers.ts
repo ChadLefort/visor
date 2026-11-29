@@ -35,10 +35,8 @@ type DevContainerStep =
   | 'removed'
   | 'failed';
 
-/** The pick list's first row, which runs the create flow first. */
 export const NEW_WORKTREE = 'new';
 
-/** Every service in the catalog, in the services list. */
 export const ALL_SERVICES = 'all';
 
 const initialState = {
@@ -46,17 +44,13 @@ const initialState = {
   worktrees: [] as DevWorktree[],
   catalog: [] as ManagedService[],
   selected: undefined as DevWorktree | undefined,
-  /** Where a new worktree's branch starts, until the branch exists. */
   baseRef: '',
-  /** The services chosen before the generic container's notice. */
   services: [] as string[],
-  /** The last action, for retry. */
   action: undefined as DevContainerAction | undefined,
   stages: [] as Stage[],
   stage: undefined as Stage | undefined,
   startedAt: 0,
   notes: [] as string[],
-  /** What the last action did, above the worktree's services. */
   flash: '',
   failure: undefined as Failure | undefined,
   loadError: '',
@@ -80,7 +74,6 @@ type UseDevContainersOptions = {
   onNavigate: (view: View) => void;
 };
 
-/** Dev containers for this repository's worktrees: start, stop, restart and remove, through `visor managed`. */
 export const useDevContainers = ({ onBack, onNavigate }: UseDevContainersOptions) => {
   const { config, managed } = useApp();
   const { repo, worktreesRoot } = getWorktreePaths(config);
@@ -153,7 +146,6 @@ export const useDevContainers = ({ onBack, onNavigate }: UseDevContainersOptions
       });
     }
 
-    // Home's worktrees show what started or stopped, whichever way it ended.
     void client.invalidateQueries({ queryKey: ['home', 'worktrees'] });
   };
 

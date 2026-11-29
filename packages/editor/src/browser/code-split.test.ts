@@ -20,6 +20,5 @@ test('a pane stays on its file, follows a rename, or moves to the tab beside it'
   expect(paneFileAfter(['a', 'b', 'c'], ['a', 'c'], 'b')).toBe('c');
   expect(paneFileAfter(['a', 'b'], ['a'], 'b')).toBe('a');
   expect(paneFileAfter(['a'], [], 'a')).toBeUndefined();
-  // A file that was never a tab, like the first pane's before its tab opens.
   expect(paneFileAfter([], ['a'], 'b')).toBe('b');
 });

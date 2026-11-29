@@ -10,12 +10,6 @@ import com.visor.frame.data.CameraEvent
 import com.visor.frame.data.Store
 import com.visor.frame.logic.Formats
 
-/**
- * A camera on its own, from its card's arrow, as the web frame's: the same live feed as the card on
- * the left, and beside it the last ring and motion, today's rings and motion, and the doorbell's
- * settings: whether it fills the frame when it rings, saved on its cards as Settings, Frame saves
- * it, and Quiet rings for an hour.
- */
 class CameraDetail(
   private val ui: Ui,
   private val store: Store,
@@ -35,13 +29,10 @@ class CameraDetail(
   private var id: String? = null
   private var playing = false
   private var today: List<CameraEvent>? = null
-  // The ring and motion today was last read for, so it's read again when either changes.
   private var todayKey: Any? = null
-  // What the owner just picked, shown until Visor's stream agrees or the change fails.
   private var ringPending: Pair<Boolean, Boolean>? = null
   private var quietPending: Pair<Boolean, Boolean>? = null
 
-  /** A last ring or motion: its label, and its icon and time, a panel of its own. */
   private inner class Last(label: String, icon: String) {
     val view: LinearLayout = ui.column(8f)
     val glyph = ui.icon(icon, 26f, if (icon == "bell") "warning" else "text")
@@ -59,7 +50,6 @@ class CameraDetail(
     }
   }
 
-  /** A setting's row: its words and its switch. */
   private inner class Setting(label: String) {
     val view: LinearLayout = ui.row(12f)
     val note: TextView = ui.text(16f, "dim")
@@ -112,7 +102,6 @@ class CameraDetail(
 
   fun open(id: String) {
     if (this.id != id) {
-      // Another camera: the last one's view goes before this one's comes.
       visible(false)
       today = null
       todayKey = null
@@ -122,7 +111,6 @@ class CameraDetail(
     this.id = id
   }
 
-  /** Plays the camera while the screen shows, and lets it go as soon as it doesn't. */
   fun visible(shown: Boolean) {
     val entity = id ?: return
     val host = CameraHosts.host ?: return
@@ -131,7 +119,6 @@ class CameraDetail(
     if (shown) host.show(slot, entity) else host.hide(slot)
   }
 
-  /** Whether any of the camera's cards fills the frame when it rings. */
   private fun ringsOnFrame(entity: String) = store.screens.any { tab ->
     tab.pages.any { page -> page.any { it.kind == "camera" && it.entity == entity && it.ring } }
   }
@@ -173,7 +160,6 @@ class CameraDetail(
     }
   }
 
-  // Today's rings and motion from Visor, read when the screen opens and when the camera rings or moves.
   private fun followToday(entity: String) {
     val info = store.cameras[entity]
     val key = Triple(entity, info?.ring, info?.motion)

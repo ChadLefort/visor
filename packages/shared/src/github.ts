@@ -1,4 +1,3 @@
-// What the GitHub view shows: the owner's open pull requests, review requests and Actions runs.
 import * as z from 'zod/mini';
 
 import { type ExternalLink, githubLink } from './ci/external-links';
@@ -13,10 +12,8 @@ export const PULL_REQUEST_IN_TEXT = new RegExp(PULL_REQUEST_URL.source.slice(1, 
 /** A git object id: SHA-1, or SHA-256 in a repository that uses it. */
 export const OBJECT_ID = /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/;
 
-/** A branch name an agent may create: plain characters, starting with a letter or digit. */
 export const BRANCH_NAME = /^[A-Za-z0-9][\w.-]{0,119}$/;
 
-/** Whether a branch is the task's own: named for its key, alone or with a description after. */
 export const branchBelongsTo = (branch: string, key: string) =>
   branch === key || branch.startsWith(`${key}-`);
 
@@ -46,7 +43,6 @@ export const checkState = (status: string, conclusion: string | null): GithubChe
   return WAITING.has(outcome) ? 'running' : 'neutral';
 };
 
-/** A status context's state, or a whole rollup's; anything unrecognized has no checks. */
 export const statusState = (state: unknown): GithubCheckState => {
   switch (text(state).toUpperCase()) {
     case 'SUCCESS':
@@ -62,7 +58,6 @@ export const statusState = (state: unknown): GithubCheckState => {
   }
 };
 
-/** A label on an issue or pull request, with GitHub's hex color when it has a valid one. */
 export const GithubLabelSchema = z.object({
   name: z.string(),
   color: z.optional(z.string().check(z.regex(/^[0-9a-f]{6}$/))),
@@ -140,10 +135,6 @@ export const uniquePulls = (pulls: GithubPull[]) =>
     b.updatedAt.localeCompare(a.updatedAt),
   );
 
-/**
- * The Jira ticket a pull request is named after, from its branch or else its title, from one of
- * `projectKeys`. Only the server can ask Jira whether the issue exists.
- */
 export const pullTicket = (
   pull: Pick<GithubPull, 'branch' | 'title'>,
   projectKeys: readonly string[],
@@ -221,16 +212,13 @@ export const GithubCommentSchema = z.object({
 
 export type GithubComment = z.infer<typeof GithubCommentSchema>;
 
-/** What a submitted review says, for its comment and its reviewer. */
 export const GITHUB_REVIEW_STATES: Record<string, NonNullable<GithubComment['review']>> = {
   APPROVED: 'approved',
   CHANGES_REQUESTED: 'changes',
   COMMENTED: 'commented',
 };
 
-/** An inline review thread on the pull request's diff. */
 export const GithubThreadSchema = z.object({
-  /** GitHub's id for the thread, which resolving it names. */
   id: z.string(),
   path: z.string(),
   side: z.enum(['old', 'new']),
@@ -238,14 +226,12 @@ export const GithubThreadSchema = z.object({
   startLine: z.optional(z.number()),
   resolved: z.boolean(),
   outdated: z.boolean(),
-  /** The viewer may resolve it: it's open and GitHub lets them. */
   resolvable: z.boolean(),
   comments: z.array(GithubCommentSchema),
 });
 
 export type GithubThread = z.infer<typeof GithubThreadSchema>;
 
-/** Someone asked to review, or who has: `requested` while their review is still owed. */
 export const GithubReviewerSchema = z.object({
   login: z.string(),
   /** Their photo on GitHub's avatar host, which the app serves through its own route. */
@@ -271,9 +257,7 @@ export const GITHUB_MERGE_METHODS = ['MERGE', 'SQUASH', 'REBASE'] as const;
 
 export type GithubMergeMethod = (typeof GITHUB_MERGE_METHODS)[number];
 
-/** What merging needs: the repository's methods, the owner's usual one and where GitHub stands. */
 export const GithubMergeSchema = z.object({
-  /** The methods the repository allows, in GitHub's order. */
   methods: z.array(z.enum(GITHUB_MERGE_METHODS)),
   preferred: z.enum(GITHUB_MERGE_METHODS),
   status: GithubMergeStatusSchema,
@@ -281,7 +265,6 @@ export const GithubMergeSchema = z.object({
   bypass: z.boolean(),
   /** The head commit the page shows; a merge of anything newer fails. */
   head: z.string(),
-  /** Once merged: when, who merged it and the merge commit, as far as GitHub says. */
   merged: z.optional(
     z.object({
       at: z.optional(z.string()),
@@ -289,7 +272,6 @@ export const GithubMergeSchema = z.object({
       commit: z.optional(z.string()),
     }),
   ),
-  /** When it closed, merged or not. */
   closedAt: z.optional(z.string()),
 });
 
@@ -299,12 +281,10 @@ export const GithubPullDetailSchema = z.object({
   pull: GithubPullSchema,
   merge: GithubMergeSchema,
   reviewers: z.array(GithubReviewerSchema),
-  /** The author's photo on GitHub's avatar host. */
   authorAvatar: z.optional(z.string()),
   /** Who gh is signed in as; GitHub doesn't let you approve your own pull request. */
   viewer: z.string(),
   body: z.string(),
-  /** Whether the viewer can edit the title and description, as the author or with write access. */
   editable: z.boolean(),
   /** Whether the viewer can change labels, which takes triage access to the repository. */
   labelable: z.boolean(),
@@ -357,7 +337,6 @@ export type GithubJobLog = z.infer<typeof GithubJobLogSchema>;
 
 export const GITHUB_REPOSITORY = /^[\w.-]{1,100}\/[\w.-]{1,100}$/;
 
-/** OWNER and REPO apart; both are empty for anything that isn't OWNER/REPO. */
 export const splitRepository = (repository: string) => {
   const [owner = '', name = '', ...rest] = repository.split('/');
 
@@ -380,7 +359,6 @@ const optionalWriting = (limit: number) => z._default(writing(limit, false), '')
 
 export const GithubCommentInputSchema = z.object({ body: writing(65_000, true) });
 
-/** A pull request's new description, which can be emptied but not left out. */
 export const GithubDescriptionInputSchema = z.object({
   body: z
     .string({ error: 'Write a description.' })
@@ -414,7 +392,6 @@ export const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 // Team slugs, which go into the request as they are too.
 const TEAM = /^[A-Za-z0-9][\w.-]{0,99}$/;
 
-/** Asks a person or team to review, again if they already have, or takes back an open request. */
 export const GithubReviewerChangeSchema = z
   .object({
     action: z.enum(['request', 'remove'], { error: 'Ask for a review or take one back.' }),
@@ -487,7 +464,6 @@ const ReviewCommentSchema = z
     z.refine(({ start, end }) => start <= end, { error: 'A comment range starts before it ends.' }),
   );
 
-/** A review the owner submits: inline comments plus an overall verdict, on the commit they saw. */
 export const GithubReviewInputSchema = z
   .object({
     event: z.enum(GITHUB_REVIEW_EVENTS, { error: 'Choose Comment, Approve or Request changes.' }),
@@ -507,7 +483,6 @@ export const GithubReviewInputSchema = z
 
 export type GithubReviewInput = z.infer<typeof GithubReviewInputSchema>;
 
-/** A changed file worth a human look, and why: what it is, how often it changes and its size. */
 export type GithubHotSpot = {
   path: string;
   additions: number;
@@ -517,22 +492,16 @@ export type GithubHotSpot = {
   reasons: string[];
 };
 
-/** What a chat about a pull request reads first: its riskiest files, then as much diff as fits. */
 export type GithubPullReview = { hotSpots: GithubHotSpot[]; patch: string; truncated: boolean };
-
-// gh's JSON for Actions runs, jobs and pull request checks. The server and the visor CLI read it
-// the same way, so both parse it here.
 
 const actionState = (node: Raw) => checkState(text(node.status), text(node.conclusion));
 
-/** The fields `gh run list` and `gh run view` are asked for. */
 export const ACTION_RUN_FIELDS =
   'databaseId,displayTitle,workflowName,status,conclusion,headBranch,event,url,createdAt,headSha,attempt';
 
 /** One page of a run attempt's jobs, which is all Visor reads. */
 export const ACTION_JOBS_LIMIT = 50;
 
-/** The steps a job view shows; a job with more says so. */
 export const ACTION_STEPS_LIMIT = 100;
 
 const parseActionStep = (value: unknown) => {
@@ -562,7 +531,6 @@ export const parseActionJob = (value: unknown, rest: boolean) => {
   };
 };
 
-/** One run, with its jobs when `gh run view` was asked for them. */
 export const parseActionRun = (value: unknown) => {
   const run = record(value);
 
@@ -585,7 +553,6 @@ export type ActionRun = ReturnType<typeof parseActionRun>;
 
 export type ActionJob = ReturnType<typeof parseActionJob>;
 
-/** A run as the GitHub view lists it, or nothing without an id. */
 export const githubRun = (repository: string, run: ActionRun): GithubRun | undefined =>
   typeof run.id === 'number'
     ? {
@@ -601,7 +568,6 @@ export const githubRun = (repository: string, run: ActionRun): GithubRun | undef
       }
     : undefined;
 
-/** A job as the GitHub view lists it, or nothing without an id. */
 export const githubJob = (job: ActionJob): GithubJob | undefined =>
   typeof job.id === 'number'
     ? {
@@ -645,7 +611,6 @@ export const parseGithubCheck = (value: unknown): GithubCheck | undefined => {
   };
 };
 
-/** The REST jobs page for one run attempt; a page that doesn't add up throws. */
 export const parseActionJobsPage = (value: unknown) => {
   const data = record(value);
 
@@ -727,11 +692,9 @@ export type WorkflowRun = {
   attempt?: number;
 };
 
-/** The fields `gh run list` is asked for when reading a pull request's runs. */
 export const WORKFLOW_RUN_FIELDS =
   'databaseId,headSha,status,conclusion,name,url,attempt,workflowDatabaseId';
 
-/** `gh run list` for one head of `repository`, oldest first; a run on another head throws. */
 export const parseWorkflowRuns = (value: unknown, repository: string, head: string) =>
   strict
     .list(value, 100)

@@ -23,11 +23,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * The native frame on Android 6 against the fake Visor (`tools/fake-visor.fixture.ts`) through
- * `adb reverse`: pairing, idle to active and back, Home's optimistic toggle and its rollback, the
- * lock's question, the voice phases, the theme, Weather, night and reconnecting.
- */
 @RunWith(AndroidJUnit4::class)
 class FrameTest {
   @Before
@@ -62,17 +57,14 @@ class FrameTest {
   fun wakesOnATapAndGoesBackToThePhotos() {
     wake()
     waitFor("today's next event") { text("Next up") != null && text("Standup") != null }
-    // The photos let all but the one on screen go while the dashboard covers them.
     waitFor("one photo kept") { Device.views(Device.rootView()).filterIsInstance<PhotosView>().sumOf { it.alive } == 1 }
     tapDescribed("Back to photos")
     waitFor("the photos again") { described("Time")?.isShown == true }
     wake()
-    // Leaving the screen and coming back (Android's settings, a power cycle) keeps the minute going.
     onMain {
       Device.activity?.nativeFrame?.stop()
       Device.activity?.nativeFrame?.start()
     }
-    // A minute without a touch goes back by itself, and the photos start again.
     waitFor("the photos after a minute", timeoutMs = com.visor.frame.logic.IdleAfter.DEFAULT * 1000L + 10_000) {
       described("Time")?.isShown == true && Device.views(Device.rootView()).filterIsInstance<PhotosView>().any { it.alive >= 1 }
     }
@@ -85,9 +77,7 @@ class FrameTest {
     waitFor("the porch light") { text("Porch light") != null }
     Fake.delay(1500)
     Fake.failNext("/home/call")
-    // The light's switch flips it, as its icon does.
     tapDescribed("Porch light power")
-    // Ahead of Visor's answer, the switch already says on.
     waitFor("the switch on at once", timeoutMs = 1000) { described("Porch light power")?.isSelected == true }
     waitFor("the switch back off with a notice") {
       described("Porch light power")?.isSelected == false && text { it == "Couldn't change Porch light. It stays as it was." } != null
@@ -95,7 +85,6 @@ class FrameTest {
     assertEquals("off", porch())
     Fake.delay(0)
     tapDescribed("Turn Porch light on")
-    // The call reaches the fake Visor, which turns the light on and streams it back.
     Device.waitOff("Visor to take the call") { porch() == "on" }
     waitFor("the switch on, from Visor's own home section") {
       described("Porch light power")?.isSelected == true && text("On") != null
@@ -137,7 +126,6 @@ class FrameTest {
     waitFor("The mascot listening, docked") { described("Visor is listening, Kitchen Voice") != null }
     voice("thinking", "2026-11-12T10:00:02Z")
     waitFor("The mascot thinking") { described("Visor is thinking, Kitchen Voice") != null && text("Thinking") != null }
-    // The scan: the pupil steps whole pixels left and right.
     val seen = HashSet<Int>()
     if (!reducedMotion()) waitFor("the pupil to move") {
       Device.views(Device.rootView()).filterIsInstance<MascotView>().filter { it.isShown }.forEach { seen += it.pupilX }
@@ -148,7 +136,6 @@ class FrameTest {
     voice("idle", "2026-11-12T10:00:06Z", "Two things tomorrow.")
     waitFor("the reply lingering") { described("Visor answered, Kitchen Voice") != null }
     waitFor("the reply gone", timeoutMs = 12_000) { described("Visor answered, Kitchen Voice") == null }
-    // Over the dashboard, it's full screen.
     wake()
     voice("listening", "2026-11-12T10:01:00Z")
     waitFor("full screen") { described("Visor is listening, Kitchen Voice") != null && described("Close")?.width == 56 * densityPx() }
@@ -208,7 +195,6 @@ class FrameTest {
 
   @Test
   fun showsTheServersAndOpensOne() {
-    // A Servers tab of two systems and the busiest containers.
     val cards = org.json.JSONArray()
       .put(JSONObject("{\"id\":\"atlas\",\"kind\":\"server\",\"system\":\"atlas\",\"x\":0,\"y\":1,\"w\":5,\"h\":4}"))
       .put(JSONObject("{\"id\":\"corezero\",\"kind\":\"server\",\"system\":\"corezero\",\"x\":5,\"y\":1,\"w\":5,\"h\":4}"))
@@ -229,7 +215,6 @@ class FrameTest {
 
   @Test
   fun centersATabsCardsWhenAsked() {
-    // Three cards, 15 columns by 4 rows of 16 by 9: centered, half a column right and 2.5 rows down.
     val cards = org.json.JSONArray()
       .put(JSONObject("{\"id\":\"atlas\",\"kind\":\"server\",\"system\":\"atlas\",\"x\":0,\"y\":1,\"w\":5,\"h\":4}"))
       .put(JSONObject("{\"id\":\"corezero\",\"kind\":\"server\",\"system\":\"corezero\",\"x\":5,\"y\":1,\"w\":5,\"h\":4}"))
@@ -266,7 +251,6 @@ class FrameTest {
   @Test
   fun docksTheVoicePanelOnTheCardsLook() {
     val photos = { Device.views(Device.rootView()).filterIsInstance<PhotosView>() }
-    // How opaque a view's ground is, at its middle, 0 to 255.
     val alphaOf = { view: android.view.View ->
       val bitmap = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
       view.background.draw(android.graphics.Canvas(bitmap))
@@ -275,7 +259,6 @@ class FrameTest {
     val docked = { Device.views(Device.rootView()).firstOrNull { it.isShown && it.contentDescription == "Close" }?.parent as? android.view.View }
     voice("listening", "2026-11-12T10:00:00Z")
     waitFor("the docked panel") { docked()?.let { it.isLaidOut && it.width > 0 } == true }
-    // As the cards always looked: the theme's background at 74%, no blur.
     waitFor("the cards' opacity") { docked()?.let(alphaOf) == Math.round(0.74f * 255) }
     assertTrue(onMain { photos().none { it.blurring } })
     Fake.layout(Fake.section("layout").put("panelOpacity", 40).put("panelBlur", 12))
@@ -299,7 +282,6 @@ class FrameTest {
     Device.settle()
     Device.shell("mkdir -p /sdcard/Download/visor-contact-sheets")
     Device.shell("screencap -p /sdcard/Download/visor-contact-sheets/idle-blur.png")
-    // Back to no blur, the blurred copies go with it.
     Fake.layout(Fake.section("layout").put("panelOpacity", 74).put("panelBlur", 0))
     waitFor("the photo sharp again") { photos().none { it.blurring } }
   }
@@ -309,7 +291,6 @@ class FrameTest {
     Fake.push("night", JSONObject().put("start", "00:00").put("end", "23:59"))
     waitFor("the night clock") { described("Night clock")?.isShown == true }
     waitFor("the backlight down") { (Device.activity?.window?.attributes?.screenBrightness ?: -1f) in 0f..0.1f }
-    // Nothing loads photos at night.
     assertTrue(onMain { Device.views(Device.rootView()).filterIsInstance<PhotosView>().all { it.alive == 0 } })
     Fake.push("night", JSONObject().put("start", "00:00").put("end", "00:00"))
     waitFor("the day") {
@@ -323,7 +304,6 @@ class FrameTest {
     Fake.refuse(true)
     Fake.drop()
     waitFor("the stale line") { text { it.startsWith("Offline, updated ") } != null }
-    // What it showed stays up.
     assertNotNull(onMain { text("Standup") })
     Fake.refuse(false)
     waitFor("the stream back", timeoutMs = 20_000) { text { it.startsWith("Offline") } == null }
@@ -335,13 +315,11 @@ class FrameTest {
 
   @Test
   fun tellsVisorItsVersionAndWhatShows() {
-    // The photos once settled, then each tab the owner opens, and the photos again.
     Device.waitOff("the photos said") { Fake.showings().lastOrNull() == "idle" }
     wake()
     Device.waitOff("Today said") { Fake.showings().lastOrNull() == "today" }
     tapText("Home")
     Device.waitOff("Home said") { Fake.showings().lastOrNull() == "home" }
-    // The version the build gave it: Visor's for a release, "dev" for one built by hand.
     val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
     val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
     assertEquals("the app's version on its requests", version, Fake.app())

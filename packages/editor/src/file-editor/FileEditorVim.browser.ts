@@ -1,10 +1,8 @@
-// In a real browser: it drives CodeMirror's Vim with trusted keys, and measures the prompt's box.
 import type { Page } from '@playwright/test';
 import { typeSequence } from '@visor/testing/browser.fixture';
 
 import { command, expect, line, status, test, whichKey } from './file-editor-page.fixture';
 
-// Vim's search or command box, with what it looks like and where it sits.
 const promptBox = (page: Page) =>
   page.evaluate(() => {
     const box = document.querySelector<HTMLElement>('[data-vim-prompt]');
@@ -31,7 +29,6 @@ const promptBox = (page: Page) =>
 const conflictButtons = (page: Page) => page.locator('.file-editor-conflict button');
 
 test('one u undoes a whole change, however long the typing took', async ({ page, openEditor }) => {
-  // The page's clock, so the pause in typing takes no time.
   await page.clock.install();
   await openEditor();
   await typeSequence(page, 'jwcw');
@@ -79,7 +76,6 @@ test(':w saves from the revision it opened, keeping the rest of the file', async
   expect(saves[0]?.text).toBe('hello\nconst first = 1;\nconst second = 2;\nconst third = 3;\n');
   await expect(status(page)).not.toContainText('Unsaved');
 
-  // The next save starts from what this one wrote, and moving on clears the note.
   await page.keyboard.type('j');
   await expect(status(page)).not.toContainText('Saved');
   await page.keyboard.type('Oagain');
@@ -232,7 +228,6 @@ test('mini.ai objects work with the real operators, and repeat', async ({ page, 
   await page.keyboard.press('Escape');
   await page.keyboard.type('0');
 
-  // From outside any quote it takes the next one, as mini.ai does.
   await typeSequence(page, 'daq');
   await expect(line(page, 0)).toHaveText(`say(, 'two', three)`);
   await page.keyboard.type('.');
@@ -267,7 +262,6 @@ test('function objects read the file’s syntax', async ({ page, openEditor }) =
   await openEditor();
   await page.keyboard.type('Ofunction add(a) { return a + 1; }');
   await page.keyboard.press('Escape');
-  // The language loads after the editor opens, and the tree comes with it.
   await expect(page.locator('.cm-content[data-language]')).toBeAttached();
   await typeSequence(page, '0frdif');
   await expect(line(page, 0)).toHaveText('function add(a) {  }');
@@ -301,7 +295,6 @@ test('which-key offers what can finish a half-typed command', async ({ page, ope
   await openEditor();
   await page.keyboard.type('g');
 
-  // A few of what g starts, whatever else joins them later.
   for (const key of ['d', 'c', 'g', 'u'])
     await expect(whichKey(page).getByText(key, { exact: true })).toBeVisible();
 
@@ -312,7 +305,6 @@ test('which-key offers what can finish a half-typed command', async ({ page, ope
   await expect(whichKey(page)).toHaveText(['d', 'h', 'r', 'b', 'B']);
   await page.keyboard.press('Escape');
 
-  // After an operator, surround, around or inside, and then the objects.
   await page.keyboard.type('d');
   await expect(whichKey(page)).toHaveText(['s', 'a', 'i']);
   await page.keyboard.type('a');
@@ -321,7 +313,6 @@ test('which-key offers what can finish a half-typed command', async ({ page, ope
   await expect(whichKey(page)).toHaveCount(0);
   await expect(line(page, 0)).toHaveText('');
 
-  // Visual mode's own text objects.
   await page.keyboard.type('u');
   await typeSequence(page, 'vi');
   await expect(whichKey(page).getByText('q', { exact: true })).toBeVisible();

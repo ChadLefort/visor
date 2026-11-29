@@ -20,7 +20,6 @@ import com.visor.frame.logic.Formats
 import com.visor.frame.logic.UpkeepText
 import kotlin.math.roundToInt
 
-/** How much of a part's life is left, as a thin rounded bar: accent, or warning once it's due. */
 class PartBar(context: Context, private val ui: Ui) : View(context) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
   private val rect = RectF()
@@ -47,11 +46,6 @@ class PartBar(context: Context, private val ui: Ui) : View(context) {
   }
 }
 
-/**
- * A vacuum's upkeep and history, from its screen's Upkeep, as the web frame's: its parts from its
- * consumable sensors, what's at the dock, its errors, Do Not Disturb and its voice, and its totals
- * and last cleans. Each shows only when the vacuum reports it.
- */
 class VacuumUpkeepView(
   private val ui: Ui,
   private val store: Store,
@@ -86,7 +80,6 @@ class VacuumUpkeepView(
   // The vacuum's state it was last read in: a clean ending adds to its history.
   private var readFor: String? = null
   private var shown: Any? = null
-  // What the owner just set, shown until Visor's upkeep says something else.
   private var dndPending: Pair<Boolean, Boolean>? = null
   private var dragging = false
 

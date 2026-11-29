@@ -9,11 +9,9 @@ const actualOs = { ...(await import('node:os')) };
 await mock.module('node:os', async () => {
   const os = actualOs;
 
-  // The folder each test makes below, never the owner's home.
   return { ...os, homedir: () => home };
 });
 
-// Pi's Anthropic sign-in, as Pi hands its token over.
 let piToken: { token: string } | null = null;
 
 const fs = await import('node:fs');
@@ -49,7 +47,6 @@ const usage = {
   seven_day: { utilization: 40, resets_at: '2026-10-27T00:00:00Z' },
 };
 
-// Answers with each token's own windows, so the results show which login was read.
 const fetch = mock(async (_url: string | URL | Request, init?: RequestInit) => {
   const token = new Headers(init?.headers).get('authorization');
 

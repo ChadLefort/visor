@@ -6,21 +6,15 @@ import { type BrowserContext, chromium } from '@playwright/test';
 
 type LaunchOptions = NonNullable<Parameters<typeof chromium.launchPersistentContext>[1]>;
 
-/**
- * How long a persistent browser gets to close before it's killed. Playwright's own close waits 30
- * seconds before it kills, as long as a test's whole teardown may take, so its kill never comes.
- */
+// Playwright's close waits 30 s before killing, which exceeds test teardown.
 const CLOSE_GRACE_MS = 5_000;
 
 export type PersistentBrowser = {
   context: BrowserContext;
-  /** The browser's process, which leads its helpers' process group. */
   pid: number;
-  /** Closes it, and kills it and its helpers if it hasn't closed within `grace` ms. */
   close: (grace?: number) => Promise<void>;
 };
 
-// The browser's own process, as Chromium names it.
 const browserPid = async (context: BrowserContext) => {
   const browser = context.browser();
 
@@ -63,11 +57,6 @@ const kill = (pid: number) => {
   }
 };
 
-/**
- * A persistent context in a profile of its own, as an extension needs, whose `close` is bounded: a
- * browser that hangs on its way out is killed after a short grace rather than holding the test's
- * teardown past its timeout.
- */
 export const launchPersistentBrowser = async (
   options: LaunchOptions,
 ): Promise<PersistentBrowser> => {
@@ -81,7 +70,6 @@ export const launchPersistentBrowser = async (
       throw error;
     });
 
-  // Without it, a browser that hangs on close couldn't be killed, so the launch fails instead.
   const pid = await browserPid(context).catch(async (error: unknown) => {
     await context.close();
     await removeProfile();

@@ -3,10 +3,6 @@ import type { FrameEntity, FrameHomeCall, FrameMediaControl } from '@visor/share
 export const canDo = (entity: FrameEntity, control: FrameMediaControl) =>
   entity.mediaControls?.includes(control) ?? false;
 
-/**
- * Where the track is now, in seconds: where Home Assistant last said it was, moved on by the time
- * since while it plays, never past its end.
- */
 export const mediaPosition = (entity: FrameEntity, state: string | undefined, now: number) => {
   if (entity.mediaPosition === undefined) return undefined;
 
@@ -20,7 +16,6 @@ export const mediaPosition = (entity: FrameEntity, state: string | undefined, no
   return entity.mediaDuration === undefined ? at : Math.min(at, entity.mediaDuration);
 };
 
-/** "2:14", or "1:02:09" past an hour. */
 export const trackTime = (seconds: number) => {
   const whole = Math.max(0, Math.floor(seconds));
   const hours = Math.floor(whole / 3600);
@@ -32,11 +27,9 @@ export const trackTime = (seconds: number) => {
 
 const REPEATS = ['off', 'all', 'one'] as const;
 
-/** What a tap on repeat sets: off, then all, then one, then off again. */
 export const nextRepeat = (repeat: FrameEntity['repeat']) =>
   REPEATS[(REPEATS.indexOf(repeat ?? 'off') + 1) % REPEATS.length] ?? 'off';
 
-/** The speaker's room and what it plays from: "Living room, playing from Spotify". */
 export const mediaLine = (
   room: string | undefined,
   entity: FrameEntity,
@@ -52,10 +45,6 @@ export const mediaLine = (
   return room ?? (doing && doing.charAt(0).toUpperCase() + doing.slice(1));
 };
 
-/**
- * The speakers it can play on: itself first, then the other pinned speakers that group, each with
- * whether it plays with it now.
- */
 export const playOn = (entity: FrameEntity, entities: readonly FrameEntity[]) => {
   if (!canDo(entity, 'group')) return [];
 
@@ -69,7 +58,6 @@ export const playOn = (entity: FrameEntity, entities: readonly FrameEntity[]) =>
   ];
 };
 
-/** A tap on another speaker under Play on: it leaves the group if it's in it, else joins. */
 export const groupCall = (entity: FrameEntity, other: FrameEntity, on: boolean): FrameHomeCall =>
   on
     ? { entity: other.id, service: 'unjoin' }

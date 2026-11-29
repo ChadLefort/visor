@@ -77,7 +77,6 @@ it('ignores a read that started before a theme was saved, and wears one that sta
     choose: async (theme: string) => ({ theme, custom: [] }),
   };
 
-  // Visor is slow to answer the focus read; meanwhile the picker saves Nord.
   const stale = refreshAppearance(client);
 
   useThemeStore.getState().apply(await client.choose('nord'));

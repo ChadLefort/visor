@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// "New chat in Visor": what was shared as chips, the project and model, what to do, then Start, or
-/// Add as todo for a link or text.
 struct ShareView: View {
   @Bindable var model: ShareModel
   @FocusState private var typing: Bool
@@ -144,7 +142,6 @@ struct ShareView: View {
   }
 }
 
-/// What was shared: each page by its title, each picture small, each file by name.
 private struct SharedChips: View {
   let items: SharedItems
 

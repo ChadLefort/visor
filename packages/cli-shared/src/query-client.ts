@@ -11,6 +11,5 @@ export const queryClient = new QueryClient({
   },
 });
 
-/** A read that answers with a `Result` as a query, failing with its error. */
 export const resultQuery = <T>(queryKey: readonly unknown[], read: () => Promise<Result<T>>) =>
   queryOptions({ queryKey, queryFn: async () => resultData(await read()) });

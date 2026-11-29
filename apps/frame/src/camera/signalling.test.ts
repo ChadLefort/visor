@@ -19,7 +19,6 @@ const SECOND = { candidate: 'candidate:2 1 udp 1 192.0.2.9 40001 typ host', sdpM
 
 const sdp = (...lines: string[]) => `${lines.join('\r\n')}\r\n`;
 
-// What the frame's WebView offers to receive, cut down: VP8 first, then H.264 it can only decode.
 const OFFER = sdp(
   'v=0',
   'm=audio 9 UDP/TLS/RTP/SAVPF 111',
@@ -36,7 +35,6 @@ const OFFER = sdp(
   'm=application 9 UDP/DTLS/SCTP webrtc-datachannel',
 );
 
-// Nest's answer to it: H.264 alone, one payload type's lines written more than once.
 const NEST_VIDEO = [
   'a=mid:1',
   'a=sendonly',
@@ -64,7 +62,6 @@ const ANSWER = sdp(
   ...NEST_DATA,
 );
 
-// Runs actions in order, gathering every candidate the page would send.
 const run = (actions: CameraAction[], from: CameraState = INITIAL_CAMERA) =>
   actions.reduce(
     ({ state, sent }, action) => {
@@ -94,7 +91,6 @@ describe('the camera page signalling', () => {
       before.state,
     );
 
-    // The empty candidate that ends gathering is never sent.
     expect(after.sent).toEqual([FIRST, SECOND, { ...FIRST, candidate: 'candidate:3' }]);
     expect(after.state).toMatchObject({ phase: 'answering', session: SESSION, queued: [] });
   });
@@ -210,7 +206,6 @@ describe('the camera page signalling', () => {
     const named = keepVideoFeedback(OFFER, ANSWER);
     const audioOnly = sdp(...NEST_AUDIO);
 
-    // Already named: a second pass changes nothing.
     expect(keepVideoFeedback(OFFER, named)).toBe(named);
     expect(keepVideoFeedback(OFFER.replace('VP8', 'VP9'), ANSWER)).toBe(ANSWER);
     expect(keepVideoFeedback(audioOnly, ANSWER)).toBe(ANSWER);

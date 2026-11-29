@@ -11,7 +11,6 @@ import { useAreaName } from './useAreaName';
 import { useBrightness } from './useBrightness';
 import { useHomeCall } from './useHomeCall';
 
-/** An on and off switch, for a light's screen and the small toggle cards. */
 export const Switch = ({
   on,
   label,
@@ -56,18 +55,12 @@ const Neighbour = ({ entity }: { entity: FrameEntity }) => {
   );
 };
 
-/** How far up the tall bar a finger at `y` is, in px from its bottom edge, and the bar's height. */
 const along = (bar: HTMLElement, y: number) => {
   const { top, height } = bar.getBoundingClientRect();
 
   return { at: top + height - y, length: height };
 };
 
-/**
- * The tall brightness bar, its quick steps marked on it. A tap near a mark sets that step, a drag
- * sets the level under the finger, snapping to a step it passes close to, and the fill follows;
- * the range input under it is the same control for a keyboard or a screen reader.
- */
 export const LevelBar = ({
   level,
   color,
@@ -104,7 +97,6 @@ export const LevelBar = ({
       style={{ transform: `scaleY(${level / 100})`, background: color }}
     />
     <StepMarks steps={steps} axis="y" />
-    {/* On the light's color once the fill reaches it, in a dark shade of that color. */}
     <div className="level-text" style={level >= 15 ? { color: shade(color, 0.25) } : undefined}>
       {level}%
     </div>
@@ -172,14 +164,12 @@ const Presets = ({
   </section>
 );
 
-/** One light: on and off, brightness on a tall slider and presets, its whites, and its room's lights. */
 export const LightDetail = ({
   entity,
   steps = FRAME_LIGHT_STEPS,
   onBack,
 }: {
   entity: FrameEntity;
-  /** The quick brightness steps of the card that opened it. */
   steps?: readonly number[];
   onBack: () => void;
 }) => {

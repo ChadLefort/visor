@@ -10,22 +10,16 @@ export const JIRA_ATTACHMENT_ID = new RegExp(`^${ID}$`);
 
 const ATTACHMENTS = '/jira/attachments';
 
-/** The backend's route for an attachment's image, under its `/api` base. */
 export const JIRA_ATTACHMENT_ROUTE = `${ATTACHMENTS}/:id` as const;
 
-/** Where the backend serves an attachment's image. */
 export const jiraAttachmentPath = (id: string) => `/api${ATTACHMENTS}/${id}`;
 
-/** An address of the backend's own for an attachment's image. */
 export const JIRA_ATTACHMENT_PATH = new RegExp(`^${jiraAttachmentPath(`(${ID})`)}$`);
 
-/** The attachment an image address names, when it's the backend's own. */
 export const jiraAttachmentId = (src: string) => JIRA_ATTACHMENT_PATH.exec(src)?.[1];
 
-/** The image address for a media node's attributes, when it's one of the issue's images. */
 export type JiraImages = (attrs: Raw) => string | undefined;
 
-/** The issue's raster images by file name; a name two attachments share matches neither. */
 export const jiraImages = (attachments: unknown): JiraImages => {
   const byName = new Map<string, string | undefined>();
 
@@ -46,7 +40,6 @@ export const jiraImages = (attachments: unknown): JiraImages => {
   };
 };
 
-/** The image an ADF image block (`mediaSingle`) shows: its media node's attributes and address. */
 export const blockImage = (node: Raw, images: JiraImages | undefined) => {
   const media = Array.isArray(node.content)
     ? node.content.filter(isRecord).find((child) => child.type === 'media')

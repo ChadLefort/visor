@@ -6,7 +6,6 @@ import type { FrameServer } from '../testing/server.fixture';
 
 test.use(FRAME_SCREEN);
 
-/** A tab with the kitchen light alone on a 4 by 2 card, open. */
 const openLight = async (page: Page, frame: FrameServer, openFrame: () => Promise<void>) => {
   frame.push('layout', {
     ...DEFAULT_FRAME_LAYOUT,
@@ -56,7 +55,6 @@ test('sets exactly the step a tap lands near on the small light card', async ({
 }) => {
   const { track, box } = await openLight(page, frame, openFrame);
 
-  // 12 px right of the 30 mark still means 30.
   await track.tap({ position: { x: box.width * 0.3 + 12, y: box.height / 2 } });
   await expect(page.locator('.card-status')).toHaveText('30%');
   await expect.poll(() => calls(frame)).toHaveLength(1);
@@ -74,7 +72,6 @@ test('sends a drag at most every 250 ms and once on release, on the same tab', a
 
   const { box } = await openLight(page, frame, openFrame);
   const y = box.y + box.height / 2;
-  // Twenty moves 50 ms apart on the page's own clock.
   const took = 20 * 50;
 
   await pauseClock(page);
@@ -96,7 +93,6 @@ test('sends a drag at most every 250 ms and once on release, on the same tab', a
       service: 'turn_on',
       data: { brightness: 90 },
     });
-  // One at the start, one per 250 ms after, and the last on release.
   expect(calls(frame).length).toBeGreaterThan(2);
   expect(calls(frame).length).toBeLessThanOrEqual(Math.ceil(took / 250) + 2);
   await expect(

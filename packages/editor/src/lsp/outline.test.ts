@@ -10,8 +10,6 @@ const VARIABLE = 13;
 const PROPERTY = 7;
 const CLASS = 5;
 
-// A symbol found by its text, as the server reports it: the range from its name to the end of what
-// it declares, unless it's told otherwise.
 const inDoc = (lines: string[]) => {
   const doc = Text.of(lines);
 

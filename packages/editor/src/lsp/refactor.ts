@@ -162,7 +162,6 @@ export const organizeImportsEdits = async (view: EditorView, folder: string) => 
   return edits.length ? edits : 'No imports to organize';
 };
 
-/** Import edits TypeScript's server makes for files moving, with anything that went wrong. */
 export const fileMoveEdits = async (folder: string, moves: { from: string; to: string }[]) => {
   const held = holdLspClient(folder, () => {}, 'typescript');
 
@@ -179,7 +178,6 @@ export const fileMoveEdits = async (folder: string, moves: { from: string; to: s
       { timeout: 10_000 },
     );
 
-    // A server that doesn't follow moves has nothing to update.
     if (!result.ok && result.error.kind === 'unsupported') return { edits: [], problems: [] };
 
     if (!result.ok)

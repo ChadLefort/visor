@@ -10,13 +10,11 @@ import { Vim } from '@replit/codemirror-vim';
 
 type Range = { from: number; to: number };
 
-/** The names of a tag and its partner, while an edit in one is being copied to the other. */
 type TagPair = { open: Range; close: Range };
 
 const TAG_NAME = /^(TagName|JSXIdentifier|JSXBuiltin|JSXNamespacedName|JSXMemberExpression)$/;
 const TAG = /^(JSX)?(Open|Close)Tag$/;
 const ELEMENT = /^(JSX)?Element$/;
-// Anything else, like the space before an attribute, has stopped being the name.
 const NAME_TEXT = /^[\w.:-]*$/;
 
 const setPair = StateEffect.define<TagPair | null>();
@@ -98,7 +96,6 @@ const inside = (range: Range, { from, to }: Range) => range.from <= from && to <
 
 type Edit = Range & { insert: string };
 
-// The same edit at the same place in the other name, which matches this one letter for letter.
 const mirrorIn = (edited: Range, other: Range, edit: Edit): Edit => ({
   from: other.from + (edit.from - edited.from),
   to: other.from + (edit.to - edited.from),
@@ -118,8 +115,6 @@ const leaveMirrorOutOfRepeat = (edit: Edit) => {
   if (edit.insert) Vim.getVimGlobalState_().macroModeState.lastInsertModeChanges.ignoreCount = 2;
 };
 
-// In the one transaction, so it's a single step to undo, and only for one edit to a name: anything
-// wider, like a rename from the language server or an undo, already says what it wants.
 const copyToPartner = EditorState.transactionFilter.of((tr) => {
   if (!tr.docChanged || tr.isUserEvent('undo') || tr.isUserEvent('redo')) return tr;
 
@@ -158,5 +153,4 @@ const closingTagJoins = EditorState.transactionFilter.of((tr) => {
     : tr;
 });
 
-/** Renames a tag's partner as it's typed. Closing a new tag comes with the language itself. */
 export const matchingTags: Extension = [activePair, copyToPartner, closingTagJoins];

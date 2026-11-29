@@ -15,11 +15,8 @@ import { findChanges, type GitChange, markLine } from './changes';
 import { splitLines } from './lines';
 import { gitPopup } from './popup';
 
-// Long enough to sit out a burst of typing, and short enough to feel like it follows it.
 const COMPARE_DELAY_MS = 200;
-// A file passed through quickly never asks.
 const HEAD_DELAY_MS = 150;
-// A 2 MB file of very short lines, say, which nobody's reading by its gutter.
 const MAX_COMPARED_LINES = 100_000;
 
 class ChangeMark extends GutterMarker {
@@ -57,9 +54,7 @@ const marksFor = (doc: Text, changes: readonly GitChange[]) => {
 };
 
 type Compared = {
-  /** HEAD's lines, once they're known and if Git has any. */
   head?: readonly string[];
-  /** The document `changes` is true of. */
   doc?: Text;
   changes: readonly GitChange[];
   marks: RangeSet<GutterMarker>;
@@ -79,7 +74,6 @@ const compare = (head: readonly string[] | undefined, doc: Text): Compared => {
 const setHead = StateEffect.define<readonly string[] | undefined>();
 const compareAgain = StateEffect.define<null>();
 
-// Between comparisons the marks just move with the text.
 const compared = StateField.define<Compared>({
   create: () => NOTHING,
   update: (value, { effects, changes, docChanged, newDoc }) => {
@@ -117,7 +111,6 @@ const gitTheme = EditorView.theme({
   '.cm-git-added, .cm-git-changed': { borderLeft: '3px solid' },
   '.cm-git-added': { borderLeftColor: 'var(--git-added)' },
   '.cm-git-changed': { borderLeftColor: 'var(--git-modified)' },
-  // As gitsigns has it, a mark on the line above where the lines were.
   '.cm-git-removed::before, .cm-git-removed-top::before': {
     content: '""',
     position: 'absolute',
@@ -136,7 +129,6 @@ const gitTheme = EditorView.theme({
   '.cm-git-popup .cm-git-blame-line': { color: 'var(--muted)' },
 });
 
-// After the line numbers, as LazyVim has it, where the hover plus just covers it on its own line.
 export const gitChanges: Extension = [
   compared,
   comparesAfterTyping,
@@ -148,7 +140,6 @@ export const gitChanges: Extension = [
   gitTheme,
 ];
 
-/** Where the file differs from HEAD right now, without waiting for the marks to catch up. */
 export const changesIn = (state: EditorState) => {
   const { head, doc, changes } = state.field(compared);
 
@@ -161,14 +152,12 @@ type HeadLoader = () => Promise<void>;
 
 const loaders = new WeakMap<EditorView, { load: HeadLoader; loading?: Promise<void> }>();
 
-/** Asks for HEAD's copy of the file again, as something's changed that could change it. */
 export const refreshHead = (view: EditorView | undefined) => {
   const loader = view && loaders.get(view);
 
   if (loader) loader.loading = loader.load();
 };
 
-/** HEAD's copy of the file, off to the side of showing it. Returns what stops it. */
 export const followHead = (view: EditorView, folder: string, path: string) => {
   let asking: AbortController | undefined;
 
@@ -180,7 +169,6 @@ export const followHead = (view: EditorView, folder: string, path: string) => {
 
     asking = controller;
 
-    // A failure just leaves the file with no marks, which is what it looks like without Git.
     const head = await readCodeHead(folder, path, controller.signal).catch(() => undefined);
 
     if (controller.signal.aborted) return;
@@ -200,10 +188,6 @@ export const followHead = (view: EditorView, folder: string, path: string) => {
   };
 };
 
-/**
- * Where the file differs from HEAD, once the first answer's in, for a key that came before it.
- * Nothing if the file was left meanwhile, since there's no longer anything to act on.
- */
 export const settledChanges = async (view: EditorView) => {
   const loader = loaders.get(view);
 

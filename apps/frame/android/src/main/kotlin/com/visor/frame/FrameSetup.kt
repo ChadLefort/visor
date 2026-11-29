@@ -8,20 +8,18 @@ import java.security.MessageDigest
 import java.util.Locale
 
 /**
- * The setup code Visor's Settings, Frame makes: base64url JSON matching `FrameSetupSchema` in
- * packages/shared/src/frame.ts, `{ v: 2, url, fingerprint, ca?, code }`. Plain Kotlin with no
- * Android classes, so the JVM tests check it.
+ * Base64url JSON matching `FrameSetupSchema` in `packages/shared/src/frame.ts`. Plain Kotlin
+ * (no Android classes) so JVM tests can run it.
  */
 class FrameSetup private constructor(
-  /** Visor's origin, normalized: lowercase scheme and host, no default port, no trailing slash. */
   val origin: String,
-  /** SHA-256 of Visor's LAN certificate DER, 64 lowercase hex characters. */
+  /** SHA-256 hex of Visor's LAN cert DER. */
   val fingerprint: String,
-  /** SHA-256 of Visor's certificate authority's DER, the same form, which the frame then fetches. */
+  /** SHA-256 hex of Visor's CA cert DER. */
   val ca: String?,
   val code: String,
 ) {
-  /** The page's address with the one-time pairing code in its fragment, which never reaches a server log. */
+  /** Pairing code goes in the URL fragment so it never reaches server logs. */
   fun pairUrl(): String = pageUrl(origin) + "#pair=" + URLEncoder.encode(code, "UTF-8").replace("+", "%20")
 
   companion object {
@@ -53,10 +51,6 @@ class FrameSetup private constructor(
 
     fun isFingerprint(value: String?) = value != null && value.matches(Regex("[0-9a-f]{64}"))
 
-    /**
-     * A server origin the frame may use, normalized, or null: https anywhere, or http only to
-     * loopback for development. Paths other than "/", queries, fragments and user info are refused.
-     */
     fun origin(url: String?): String? {
       if (url == null || url.length > MAX_URL_CHARS) return null
       val uri = uri(url) ?: return null
@@ -68,7 +62,6 @@ class FrameSetup private constructor(
       return origin
     }
 
-    /** The normalized origin of any http(s) URL, or null for other schemes and unparseable URLs. */
     fun originOf(url: String?): String? {
       val uri = uri(url) ?: return null
       val host = uri.host
@@ -238,7 +231,6 @@ class FrameSetup private constructor(
   }
 }
 
-/** The certificate pin: SHA-256 of the certificate's DER bytes, as the setup code carries it. */
 object Pin {
   private val HEX = "0123456789abcdef".toCharArray()
 
@@ -253,7 +245,6 @@ object Pin {
     return String(out)
   }
 
-  /** Whether the certificate is exactly the pinned one. No certificate or no pin never matches. */
   fun matches(pin: String?, der: ByteArray?): Boolean {
     if (pin == null || der == null || der.isEmpty() || !FrameSetup.isFingerprint(pin)) return false
     return MessageDigest.isEqual(pin.toByteArray(Charsets.US_ASCII), fingerprint(der).toByteArray(Charsets.US_ASCII))

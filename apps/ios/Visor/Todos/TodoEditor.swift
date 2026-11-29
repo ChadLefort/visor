@@ -12,7 +12,6 @@ struct TodoEditor: View {
   @State private var deleting = false
   @State private var starting = false
   @State private var links: TodoLinks
-  /// The events that link it, which keep the link themselves, so a change to them is made at once.
   @State private var events = Resource<[VisorEvent]>()
   @State private var linking = false
 

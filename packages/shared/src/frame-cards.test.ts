@@ -66,8 +66,6 @@ test("gives the panels over the photos the owner's opacity, the Needs pill a ste
 });
 
 test('sizes the weather now by its card: the temperature and readings by what fits', () => {
-  // The default 6 by 9: its sky 45% of it with the Now label, a big number, the rain hint and all
-  // six readings two to a row under it.
   expect(nowLook({ w: 6, h: 9 })).toMatchObject({
     sky: 317,
     label: true,
@@ -77,12 +75,10 @@ test('sizes the weather now by its card: the temperature and readings by what fi
     perRow: 2,
   });
 
-  // Three rows high: all sky, no room for the rain hint, and the number keeps to the card.
   const short = nowLook({ w: 4, h: 3 });
 
   expect(short).toMatchObject({ sky: 224, rain: false, readings: 0 });
   expect(short.temperature).toBeLessThanOrEqual(224 - 2 * short.pad);
 
-  // Narrow and full size: one reading to a row.
   expect(nowLook({ w: 4, h: 9 })).toMatchObject({ perRow: 1, readings: 5 });
 });
