@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { RenamedOwnerSchema } from '@visor/shared/auth';
+import { PhotoSavedSchema, RenamedOwnerSchema } from '@visor/shared/auth';
+import type { Session } from '@visor/shared/auth';
 import { OkSchema } from '@visor/shared/responses';
 import { post, request } from '@visor/ui/api';
 
@@ -23,20 +24,36 @@ const readAsDataUrl = (blob: Blob) =>
     reader.readAsDataURL(blob);
   });
 
-export const useOwnerPhoto = () =>
-  useQuery({
-    queryKey: PHOTO_KEY,
+const photoKey = (version: string | undefined) => [...PHOTO_KEY, version] as const;
+
+export const useOwnerPhoto = () => {
+  const version = useSession().data?.photoVersion;
+
+  const photo = useQuery({
+    queryKey: photoKey(version),
     queryFn: async ({ signal }) => {
       const response = await fetch(PHOTO_PATH, { credentials: 'same-origin', signal });
-
-      if (response.status === 404) return null;
 
       if (!response.ok) throw new Error('The photo is unavailable.');
 
       return readAsDataUrl(await response.blob());
     },
+    enabled: version !== undefined,
+    placeholderData: keepPreviousData,
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
+  });
+
+  return version === undefined ? undefined : photo.data;
+};
+
+const setPhotoVersion = (client: QueryClient, version: string | undefined) =>
+  client.setQueryData<Session>(SESSION_KEY, (session) => {
+    if (!session) return session;
+
+    const { photoVersion: _photoVersion, ...rest } = session;
+
+    return version === undefined ? rest : { ...rest, photoVersion: version };
   });
 
 export const ownerInitials = (name: string | undefined) =>
@@ -83,11 +100,17 @@ export const useSavePhoto = () => {
     mutationFn: async (file: Blob) => {
       const photo = await squarePhoto(file);
 
-      await request(PHOTO_PATH, OkSchema, { method: 'PUT', body: JSON.stringify({ photo }) });
+      const { photoVersion } = await request(PHOTO_PATH, PhotoSavedSchema, {
+        method: 'PUT',
+        body: JSON.stringify({ photo }),
+      });
 
-      return photo;
+      return { photo, photoVersion };
     },
-    onSuccess: (photo) => client.setQueryData(PHOTO_KEY, photo),
+    onSuccess: ({ photo, photoVersion }) => {
+      client.setQueryData(photoKey(photoVersion), photo);
+      setPhotoVersion(client, photoVersion);
+    },
   });
 };
 
@@ -97,7 +120,7 @@ export const useRemovePhoto = () => {
   return useMutation({
     mutationKey: PROFILE_SAVE_KEY,
     mutationFn: () => request(PHOTO_PATH, OkSchema, { method: 'DELETE' }),
-    onSuccess: () => client.setQueryData(PHOTO_KEY, null),
+    onSuccess: () => setPhotoVersion(client, undefined),
   });
 };
 

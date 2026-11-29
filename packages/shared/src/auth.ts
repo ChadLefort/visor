@@ -46,6 +46,7 @@ export const SessionSchema = z.object({
   authenticated: z.boolean(),
   requiresAuth: z.boolean(),
   owner: z.optional(z.nullable(OwnerSchema)),
+  photoVersion: z.optional(z.string()),
   api: z.optional(z.number()),
 });
 
@@ -281,6 +282,8 @@ export const RenameOwnerSchema = z.strictObject({
 });
 
 export const PHOTO_URL = /^data:image\/(?:png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
+
+export const PhotoSavedSchema = z.object({ photoVersion: z.string() });
 
 export const PhotoInputSchema = z.strictObject({ photo: z.string().check(z.regex(PHOTO_URL)) });
 

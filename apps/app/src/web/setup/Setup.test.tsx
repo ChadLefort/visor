@@ -42,8 +42,6 @@ const setupBackend = (profileStatus: number) => {
       );
     }
 
-    if (pathname === '/api/profile/photo') return new Response(null, { status: 404 });
-
     // Answered, so the rename's session refresh needn't wait out a failed fetch's retry.
     if (pathname === '/api/session') {
       return Response.json({

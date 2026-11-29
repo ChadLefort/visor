@@ -17,7 +17,7 @@ import {
 import './assets/profile.css';
 
 const PhotoField: FC = () => {
-  const photo = useOwnerPhoto().data;
+  const photo = useOwnerPhoto();
   const initials = ownerInitials(useOwnerName());
   const save = useSavePhoto();
   const remove = useRemovePhoto();

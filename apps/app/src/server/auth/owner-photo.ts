@@ -20,19 +20,21 @@ export const photoType = (bytes: Uint8Array) => {
 export const createOwnerPhoto = (database: string) => {
   const path = profilePaths(database).ownerPhoto;
 
+  const read = async () => {
+    try {
+      const bytes = await Bun.file(path).bytes();
+      const type = photoType(bytes);
+
+      return type && bytes.byteLength <= MAX_PHOTO_BYTES ? { bytes, type } : undefined;
+    } catch (error) {
+      if (isMissing(error)) return undefined;
+
+      throw error;
+    }
+  };
+
   return {
-    read: async () => {
-      try {
-        const bytes = await Bun.file(path).bytes();
-        const type = photoType(bytes);
-
-        return type && bytes.byteLength <= MAX_PHOTO_BYTES ? { bytes, type } : undefined;
-      } catch (error) {
-        if (isMissing(error)) return undefined;
-
-        throw error;
-      }
-    },
+    read,
     write: async (bytes: Uint8Array) => {
       if (bytes.byteLength > MAX_PHOTO_BYTES || !photoType(bytes)) {
         throw new RequestError('invalid-request', 'Use a PNG, JPEG or WebP photo under 1 MB.');
@@ -41,5 +43,10 @@ export const createOwnerPhoto = (database: string) => {
       await writeFileAtomic(path, bytes);
     },
     remove: () => rm(path, { force: true }),
+    version: async () => {
+      const photo = await read();
+
+      return photo && Bun.hash(photo.bytes).toString(36);
+    },
   };
 };

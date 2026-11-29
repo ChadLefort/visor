@@ -30,6 +30,7 @@ import { copySetCookies } from './cookie-utils';
 import { createOidcCrossSiteRoutes, createOidcRoutes } from './oidc-route';
 import { createPasskeyRoutes } from './passkey-route';
 import { confirmPassword } from './password-confirmation';
+import { photoVersion, signedInSession } from './signed-in-session';
 import { createTwoFactorRoutes } from './two-factor-route';
 
 const logger = getLogger(['visor', 'auth', 'route']);
@@ -59,7 +60,7 @@ const signInResponse = async (response: Response, auth: ProfileAuthentication) =
     return json(200, { twoFactorRedirect: true, twoFactorMethods: TWO_FACTOR_METHODS }, headers);
   }
 
-  return json(200, { authenticated: true, requiresAuth: true, owner: auth.owner }, headers);
+  return json(200, await signedInSession(auth), headers);
 };
 
 const setPassword = async (
@@ -96,7 +97,7 @@ const savePhoto = async (input: Record<string, unknown>, auth: ProfileAuthentica
 
   await auth.photo.write(Buffer.from(encoded, 'base64'));
 
-  return json(200, { ok: true });
+  return json(200, await photoVersion(auth));
 };
 
 const readPhoto = async (auth: ProfileAuthentication) => {
@@ -342,6 +343,7 @@ const createAuthApp = (context: AuthRouteContext) => {
         authenticated: Boolean(session),
         requiresAuth: true,
         owner: session?.owner ?? null,
+        ...(session ? await photoVersion(auth) : {}),
         api: SERVER_API_LEVEL,
       });
     })

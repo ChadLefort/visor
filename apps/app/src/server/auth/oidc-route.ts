@@ -23,6 +23,7 @@ import { copySetCookies } from './cookie-utils';
 import { mobileCallback, redirectResponse } from './oidc-engine';
 import { confirmPassword } from './password-confirmation';
 import type { ProfileAuthentication } from './service';
+import { signedInSession } from './signed-in-session';
 
 const OIDC_FIELD_LABELS: Record<string, string> = {
   preset: 'Identity provider',
@@ -170,11 +171,7 @@ const handleMobileRedeem = async (request: Request, auth: ProfileAuthentication)
 
   if (!response.ok) return json(401, { error: 'Invalid or expired sign-in claim.' });
 
-  return json(
-    200,
-    { authenticated: true, requiresAuth: true, owner: auth.owner },
-    copySetCookies(response),
-  );
+  return json(200, await signedInSession(auth), copySetCookies(response));
 };
 
 const handleSaveConfig = async (

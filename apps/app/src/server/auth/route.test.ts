@@ -37,7 +37,16 @@ const fixture = async () => {
       { address: 'fixture-address' },
     );
 
-  return { ...f, send };
+  const ask = (path: string, method: 'GET' | 'DELETE' = 'GET') =>
+    routes.app.fetch(
+      new Request(`${f.origin}${path}`, {
+        method,
+        headers: fromThisMachine({ cookie: headers.get('cookie') ?? '' }),
+      }),
+      { address: 'fixture-address' },
+    );
+
+  return { ...f, send, ask };
 };
 
 it('validates names and photo bytes, while keeping the saved profile on invalid input', async () => {
@@ -50,6 +59,34 @@ it('validates names and photo bytes, while keeping the saved profile on invalid 
     (await f.send('/api/profile/photo', { photo: 'data:image/png;base64,YmFk' }, 'PUT')).status,
   ).toBe(400);
   expect(await f.auth.photo.read()).toBeUndefined();
+});
+
+it('the session says when there is a photo, and its version changes when it does', async () => {
+  const f = await fixture();
+
+  const version = async () =>
+    ((await (await f.ask('/api/session')).json()) as { photoVersion?: string }).photoVersion;
+
+  const save = () =>
+    f.send('/api/profile/photo', { photo: 'data:image/png;base64,iVBORw0KGgoAAAAN' }, 'PUT');
+
+  expect(await version()).toBeUndefined();
+  expect((await f.ask('/api/profile/photo')).status).toBe(404);
+
+  const first = (await (await save()).json()) as { photoVersion: string };
+
+  expect(await version()).toBe(first.photoVersion);
+  expect((await f.ask('/api/profile/photo')).status).toBe(200);
+
+  const second = (await (
+    await f.send('/api/profile/photo', { photo: 'data:image/png;base64,iVBORw0KGgoAAAAO' }, 'PUT')
+  ).json()) as { photoVersion: string };
+
+  expect(second.photoVersion).not.toBe(first.photoVersion);
+  expect(await version()).toBe(second.photoVersion);
+
+  await f.ask('/api/profile/photo', 'DELETE');
+  expect(await version()).toBeUndefined();
 });
 
 it('reports profile storage failures without changing the saved name', async () => {

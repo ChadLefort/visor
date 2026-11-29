@@ -17,6 +17,7 @@ import { copySetCookies } from './cookie-utils';
 import { PASSKEY_ORIGIN_UNSUPPORTED } from './passkey-engine';
 import { confirmPassword } from './password-confirmation';
 import type { ProfileAuthentication } from './service';
+import { signedInSession } from './signed-in-session';
 
 type ResolvePasskeyOrigins = () => Promise<string[]>;
 
@@ -191,11 +192,7 @@ const handleAuthenticateVerify = async (request: Request, { auth, origins }: Pas
 
   if (!response.ok) return passkeyErrorResponse(response, 'Passkey sign-in failed.');
 
-  return json(
-    200,
-    { authenticated: true, requiresAuth: true, owner: auth.owner },
-    copySetCookies(response),
-  );
+  return json(200, await signedInSession(auth), copySetCookies(response));
 };
 
 export const createPasskeyRoutes = (route: PasskeyRoute, closeStreams: () => void) => {

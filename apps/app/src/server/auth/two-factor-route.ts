@@ -15,6 +15,7 @@ import { passwordAttempt, tooManyAttempts } from './attempts';
 import type { Attempts } from './attempts';
 import { copySetCookies } from './cookie-utils';
 import type { ProfileAuthentication } from './service';
+import { signedInSession } from './signed-in-session';
 
 const ErrorCodeSchema = z.object({ code: z.string() });
 
@@ -77,12 +78,6 @@ const twoFactorErrorResponse = async (response: Response) => {
     headers,
   );
 };
-
-const ownerSessionBody = (auth: ProfileAuthentication) => ({
-  authenticated: true,
-  requiresAuth: true,
-  owner: auth.owner,
-});
 
 type TwoFactorRoute = {
   auth: ProfileAuthentication;
@@ -163,7 +158,7 @@ const handleVerifyTotp = async (
 
   if (!response.ok) return twoFactorErrorResponse(response);
 
-  return json(200, ownerSessionBody(auth), copySetCookies(response));
+  return json(200, await signedInSession(auth), copySetCookies(response));
 };
 
 const handleVerifyBackupCode = async (
@@ -183,7 +178,7 @@ const handleVerifyBackupCode = async (
 
   if (!response.ok) return twoFactorErrorResponse(response);
 
-  return json(200, ownerSessionBody(auth), copySetCookies(response));
+  return json(200, await signedInSession(auth), copySetCookies(response));
 };
 
 const handleDisable = async (

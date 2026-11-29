@@ -89,7 +89,7 @@ const SkillsSummary: FC<Pick<StepProps, 'onEdit'>> = ({ onEdit }) => {
 
 export const ReadyStep: FC<StepProps> = ({ value, onEdit }) => {
   const name = useOwnerName();
-  const photo = useOwnerPhoto().data;
+  const photo = useOwnerPhoto();
   const logins = useModelLogins().data;
   const chosen = { ...value, ...implicitModel(value, logins) };
   const theme = resolveTheme(useAppearance() ?? DEFAULT_APPEARANCE);
