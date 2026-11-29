@@ -23,7 +23,7 @@ const storedMetric = (metric: Metric) => {
   if (metric.name.startsWith('idle: '))
     return { value: metric.value / 1024, unit: 'KB/min', scale: 1 / 1024 };
 
-  if (metric.kind === 'heap' || metric.kind === 'rss')
+  if (metric.kind === 'heap' || metric.kind === 'rss' || metric.kind === 'ios memory')
     return { value: metric.value / 1024 ** 2, unit: 'MB', scale: 1 / 1024 ** 2 };
 
   return { value: metric.value, unit: metric.unit === 'B' ? 'bytes' : metric.unit, scale: 1 };
@@ -34,7 +34,14 @@ export const historyValue = (value: number, unit: string) => {
 
   if (unit === 'KB/min' || unit === 'MB') return `${value.toFixed(1)} ${unit}`;
 
-  if (unit === 'ms' || unit === 'µs' || unit === '/s' || unit === 'count' || unit === 'score')
+  if (
+    unit === 'ms' ||
+    unit === 'µs' ||
+    unit === '/s' ||
+    unit === 'count' ||
+    unit === 'score' ||
+    unit === 'ms/s'
+  )
     return formatValue(value, unit);
 
   return String(value);
@@ -109,10 +116,13 @@ export const recordResult = async (
 
 type HistoryMetric = { name: string; value: number; unit: string };
 
+// iPhone runs record where they ran as their platform, and trend only with each other.
+const IPHONE = "coalesce(platform, '') LIKE 'iphone%'";
+
 const hasRuns = (db: Database) =>
   db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'runs'").get() !== null;
 
-const readHistory = (path: string, last: number) => {
+const readHistory = (path: string, last: number, ios: boolean) => {
   if (!existsSync(path)) return [];
 
   const db = new Database(path, { readonly: true });
@@ -122,7 +132,7 @@ const readHistory = (path: string, last: number) => {
 
     const runs = db
       .query<{ id: string; sha: string; run_at: string }, [number]>(
-        'SELECT id, sha, run_at FROM runs ORDER BY run_at DESC, rowid DESC LIMIT ?',
+        `SELECT id, sha, run_at FROM runs WHERE ${ios ? '' : 'NOT '}${IPHONE} ORDER BY run_at DESC, rowid DESC LIMIT ?`,
       )
       .all(last)
       .reverse();
@@ -153,8 +163,8 @@ const sparkline = (values: (number | undefined)[]) => {
     .join('');
 };
 
-export const formatHistory = async (path: string, last: number) => {
-  const runs = readHistory(path, last);
+export const formatHistory = async (path: string, last: number, ios = false) => {
+  const runs = readHistory(path, last, ios);
   const latest = runs.at(-1);
 
   if (!latest) return `No results in ${path} yet. Record one with bun run bench --record.`;
@@ -201,7 +211,7 @@ export const nightlyHistory = (path: string, names: string[], runAt: string) => 
     const lastOk =
       db
         .query<{ sha: string }, [string]>(
-          "SELECT sha FROM runs WHERE status = 'ok' AND run_at < ? ORDER BY run_at DESC, rowid DESC LIMIT 1",
+          `SELECT sha FROM runs WHERE status = 'ok' AND run_at < ? AND NOT ${IPHONE} ORDER BY run_at DESC, rowid DESC LIMIT 1`,
         )
         .get(runAt) ?? undefined;
 
@@ -209,7 +219,7 @@ export const nightlyHistory = (path: string, names: string[], runAt: string) => 
       { run_at: string; status: RunStatus; value: number | null; unit: string | null },
       [string, string]
     >(
-      'SELECT r.run_at, r.status, m.value, m.unit FROM runs r LEFT JOIN metrics m ON m.run_id = r.id AND m.name = ? WHERE r.run_at <= ? ORDER BY r.run_at DESC, r.rowid DESC LIMIT 7',
+      `SELECT r.run_at, r.status, m.value, m.unit FROM runs r LEFT JOIN metrics m ON m.run_id = r.id AND m.name = ? WHERE r.run_at <= ? AND NOT ${IPHONE} ORDER BY r.run_at DESC, r.rowid DESC LIMIT 7`,
     );
 
     return {

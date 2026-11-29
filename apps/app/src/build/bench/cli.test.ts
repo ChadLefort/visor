@@ -235,6 +235,72 @@ it('writes the default baseline from full runs after a focused one', async () =>
   });
 });
 
+it('keeps iPhone runs out of full runs and their baselines, and in a baseline of their own', async () => {
+  const { directory, history, outcome } = await runFixture(['bench', '--only', 'ios', '--record']);
+
+  expect(outcome.result.machine).toMatchObject({
+    platform: 'iphonesimulator',
+    os: 'iOS 27.2 on iPhone 17 simulator',
+  });
+  expect(outcome.result.focused).toBeUndefined();
+
+  const db = new Database(history, { readonly: true });
+
+  try {
+    expect(db.query('SELECT platform FROM runs').get()).toEqual({ platform: 'iphonesimulator' });
+  } finally {
+    db.close();
+  }
+
+  const web = await runCli(directory, ['baseline', '--runs', '1']);
+
+  expect(web.code).toBe(2);
+  expect(web.stderr).toContain('No full runs yet');
+
+  const phone = await runCli(directory, [
+    'baseline',
+    '--only',
+    'ios',
+    '--device',
+    '00008150-000204403C78401C',
+    '--runs',
+    '1',
+  ]);
+
+  expect(phone.code).toBe(2);
+  expect(phone.stderr).toContain('No iPhone runs yet');
+
+  const baseline = join(directory, 'perf/baseline-ios.json');
+
+  expect((await runCli(directory, ['baseline', '--only', 'ios', '--runs', '1'])).code).toBe(0);
+  expect(await Bun.file(baseline).json()).toMatchObject({
+    machine: { platform: 'iphonesimulator' },
+    metrics: [{ name: 'ios: cold launch', value: 400 }],
+  });
+
+  const compared = await runCli(directory, ['--only', 'ios', '--compare']);
+
+  expect(compared.code).toBe(0);
+  expect(compared.stdout).toContain('baseline-ios');
+  expect(compared.stdout).not.toContain('Warning: platform');
+});
+
+it('runs the iPhone group only on its own, and a device only for it', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'bench-cli-'));
+
+  directories.push(directory);
+
+  for (const [args, message] of [
+    [['--only', 'ios,bundle'], 'The ios group runs on its own.'],
+    [['--only', 'bundle', '--device', '00008150-000204403C78401C'], '--device needs --only ios.'],
+  ] as const) {
+    const { stderr, code } = await runCli(directory, [...args]);
+
+    expect(code).toBe(2);
+    expect(stderr).toContain(message);
+  }
+});
+
 it('retains regression exit codes and recognizes --no-fail without parsed state', async () => {
   const { directory } = await runFixture(['bench', '--only', 'bundle']);
 

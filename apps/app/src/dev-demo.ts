@@ -47,7 +47,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const)
 try {
   const home = join(root, 'home');
   // With --desktop, the desktop app's inline browser replaces the demo Chrome.
-  const { open, fresh, desktop, linked, jira } = options;
+  const { open, fresh, desktop, linked, jira, longChat } = options;
 
   // `--port 0` takes a free port from the system, held until the server binds it, so nothing else
   // can take it meanwhile; the origin has to be known before then, for the profile.
@@ -126,6 +126,7 @@ try {
     { createDemoDevices },
     { answerAsGlados, demoLinkedSecrets },
     { demoMdnsTools },
+    { seedLongChat },
     { CHROME },
   ] = await Promise.all([
     import('vite'),
@@ -156,6 +157,7 @@ try {
     import('./demo/devices'),
     import('./demo/linked'),
     import('./demo/nearby'),
+    import('./demo/long-chat'),
     import('@visor/testing/chrome'),
   ]);
 
@@ -489,6 +491,8 @@ try {
 
     await setDefaultMode('auto');
     await seedChats();
+
+    if (longChat) await seedLongChat(app);
 
     await app.memory.save({
       soul: 'You are Visor, a calm and precise assistant with a dry sense of humor. Keep answers short, say what you did, and ask before anything you cannot undo.',

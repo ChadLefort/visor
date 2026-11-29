@@ -49,6 +49,7 @@
     "ios:ghostty": "bun tooling/ios-ghostty.ts",
     "ios:snapshots": "bun tooling/ios-snapshots.ts",
     "ios:dsyms": "bun tooling/ios-dsyms.ts",
+    "ios:bench": "bun tooling/ios-bench.ts",
     "test:browser:affected": "bun tooling/browser-affected.ts",
     "test:ci": "bun tooling/test-lanes.ts --parallel=1 && bun run frame:test:kotlin && bun run test:swift",
     "test:timings": "bun tooling/test-lanes.ts --parallel=4 --update-timings",

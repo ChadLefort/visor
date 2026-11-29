@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { compareResults } from './compare';
-import { formatHistory, recordResult } from './history';
+import { formatHistory, nightlyHistory, recordResult } from './history';
 import { CONTRACT_VERSION, measured, ResultSchema } from './metrics';
 
 const directories: string[] = [];
@@ -181,6 +181,42 @@ it('stores Grafana units and comparison fields in a WAL database', async () => {
   } finally {
     db.close();
   }
+});
+
+it("keeps iPhone runs out of the web's trends and nightly's last good run", async () => {
+  const path = await historyPath();
+
+  const result = ResultSchema.parse(
+    await Bun.file(new URL('../../../perf/baseline.json', import.meta.url)).json(),
+  );
+
+  await recordResult(path, {
+    ...result,
+    sha: 'web',
+    date: '2026-11-28T10:00:00.000Z',
+    metrics: [measured('bundle', 'bundle: total js', 1024)],
+  });
+  await recordResult(path, {
+    ...result,
+    sha: 'iphone',
+    date: '2026-11-28T11:00:00.000Z',
+    machine: { ...result.machine, platform: 'iphonesimulator' },
+    metrics: [measured('ios timing', 'ios: cold launch', 400)],
+  });
+
+  const web = await formatHistory(path, 10);
+  const iphone = await formatHistory(path, 10, true);
+
+  expect(web).toContain('1 runs');
+  expect(web).toContain('bundle: total js');
+  expect(web).not.toContain('ios: cold launch');
+  expect(iphone).toContain('ios: cold launch');
+  expect(iphone).not.toContain('bundle: total js');
+
+  const nightly = nightlyHistory(path, ['bundle: total js'], '2026-11-28T12:00:00.000Z');
+
+  expect(nightly.lastOk).toEqual({ sha: 'web' });
+  expect(nightly.trends[0].points).toHaveLength(1);
 });
 
 it('rolls back the whole run if a metric cannot be inserted', async () => {

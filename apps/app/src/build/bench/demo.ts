@@ -55,7 +55,7 @@ const keepLog = async (
   }
 };
 
-const spawnDemo = (port: number) =>
+const spawnDemo = (port: number, longChat: boolean) =>
   Bun.spawn(
     [
       process.execPath,
@@ -70,6 +70,7 @@ const spawnDemo = (port: number) =>
       DEMO_NOW,
       '--port',
       String(port),
+      ...(longChat ? ['--long-chat'] : []),
     ],
     { cwd: root, env: shippedEnvironment(), stdout: 'pipe', stderr: 'pipe', detached: true },
   );
@@ -122,7 +123,7 @@ const waitForStartup = async (started: Promise<void>, exited: Promise<number>) =
   }
 };
 
-export const startDemo = async (log: string[]) => {
+export const startDemo = async (log: string[], { longChat = false } = {}) => {
   const port = benchPort();
   const origin = `http://127.0.0.1:${port}`;
 
@@ -130,7 +131,7 @@ export const startDemo = async (log: string[]) => {
   // due, the calendar and each "In 10 min" read the same whenever the bench runs.
   movePageClock(Date.parse(DEMO_NOW) - Date.now());
 
-  const child = spawnDemo(port);
+  const child = spawnDemo(port, longChat);
   const stopChild = ownChild(child);
   const started = Promise.withResolvers<void>();
   const memory = createMemoryProbe(child);

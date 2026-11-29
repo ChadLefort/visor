@@ -11,6 +11,7 @@ import { startDemo } from './demo';
 import { measureEndpoints } from './endpoints';
 import { measureFrame } from './frame';
 import { DEFAULT_HISTORY, formatHistory, recordResult, type RunStatus } from './history';
+import { buildIos, measureIos } from './ios';
 import {
   assertMeasurementContract,
   CONTRACT_VERSION,
@@ -32,15 +33,22 @@ import { measureVisor } from './visor';
 
 const GROUP_NAMES = Object.keys(GROUPS) as Group[];
 
+// The iPhone's group needs Xcode and a simulator and takes about 20 minutes, so only `--only ios`
+// runs it, and on its own, since its results describe the phone rather than this machine.
+const DEFAULT_GROUPS = GROUP_NAMES.filter((group) => group !== 'ios');
+
 const USAGE = `Usage:
-  bun run bench [--only ${GROUP_NAMES.join(',')}] [--compare [ref|file]] [--no-fail]
+  bun run bench [--only ${DEFAULT_GROUPS.join(',')}] [--compare [ref|file]] [--no-fail]
                 [--record] [--history file] [--baseline file]
+  bun run bench --only ios [--device udid] [--compare [ref|file]] [--no-fail] [--record]
   bun run bench:micro
-  bun run bench:baseline [--runs N] [--baseline file]
-  bun run bench:report [--last N] [--history file]`;
+  bun run bench:baseline [--only ios [--device udid]] [--runs N] [--baseline file]
+  bun run bench:report [--only ios] [--last N] [--history file]`;
 
 const RESULTS = join(root, 'perf/results');
 export const BASELINE = join(root, 'perf/baseline.json');
+const IOS_BASELINE = join(root, 'perf/baseline-ios.json');
+const IOS_DEVICE_BASELINE = join(root, 'perf/baseline-ios-device.json');
 
 const fail = (message: string): never => {
   throw new Error(`${message}\n\n${USAGE}`);
@@ -63,13 +71,13 @@ const parseFlags = (args: string[]) => {
     compare?: string;
     record: boolean;
     history: string;
-    baseline: string;
+    baseline?: string;
+    device?: string;
     last: number;
     runs: number;
   } = {
     record: false,
     history: DEFAULT_HISTORY,
-    baseline: BASELINE,
     last: 10,
     runs: 3,
   };
@@ -90,15 +98,26 @@ const parseFlags = (args: string[]) => {
     else if (flag === '--history') flags.history = resolve(given);
     else if (flag === '--last') flags.last = parseCount(flag, given);
     else if (flag === '--runs') flags.runs = parseCount(flag, given);
+    else if (flag === '--device') flags.device = given;
     else fail(`Unknown option ${flag}.`);
 
     if (given !== undefined && flag !== '--record') index += 1;
   }
 
-  if (flags.compare === '') flags.compare = flags.baseline;
+  const ios = flags.only?.includes('ios') ?? false;
 
-  return flags;
+  if (ios && flags.only?.length !== 1) fail('The ios group runs on its own.');
+
+  if (flags.device !== undefined && !ios) fail('--device needs --only ios.');
+
+  const iosBaseline = flags.device === undefined ? IOS_BASELINE : IOS_DEVICE_BASELINE;
+  const baseline = flags.baseline ?? (ios ? iosBaseline : BASELINE);
+
+  return { ...flags, ios, baseline, compare: flags.compare === '' ? baseline : flags.compare };
 };
+
+/** Whether a result measured the iPhone app, whose runs compare only with each other. */
+const isIos = (result: Result) => result.machine.platform.startsWith('iphone');
 
 const git = (args: string[]) => {
   const { stdout, exitCode } = Bun.spawnSync(['git', ...args], { cwd: root, stderr: 'ignore' });
@@ -115,8 +134,8 @@ const resultFiles = async (sha?: string) =>
     .toSorted((a, b) => a.slice(13).localeCompare(b.slice(13)))
     .map((file) => join(RESULTS, file));
 
-/** The baseline, a result file, or the newest result measured at a Git ref. */
-const comparisonTarget = async (target: string) => {
+/** The baseline, a result file, or the newest result at a Git ref of the same app, iPhone or not. */
+const comparisonTarget = async (target: string, ios: boolean) => {
   if (await Bun.file(target).exists())
     return { label: basename(target, '.json'), result: await readResult(target) };
 
@@ -124,22 +143,58 @@ const comparisonTarget = async (target: string) => {
 
   if (!sha) throw new Error(`${target} is neither a result file nor a Git ref.`);
 
-  const path = (await resultFiles(sha)).at(-1);
+  const result = (await Promise.all((await resultFiles(sha)).map(readResult))).findLast(
+    (candidate) => isIos(candidate) === ios,
+  );
 
-  if (!path)
-    throw new Error(`perf/results has no run of ${target}. Run bun run bench there first.`);
+  if (!result)
+    throw new Error(
+      `perf/results has no run of ${target}. Run bun run bench${ios ? ' --only ios' : ''} there first.`,
+    );
 
-  return { label: target, result: await readResult(path) };
+  return { label: target, result };
+};
+
+type Step = <T>(name: string, run: () => Promise<T>) => Promise<T>;
+
+// The demo serves the iPhone from this checkout's build, with the long chat its tests open.
+const iosPlatform = (device: string | undefined) =>
+  device === undefined ? 'iphonesimulator' : 'iphoneos';
+
+const measureIosGroup = async (
+  result: Result,
+  step: Step,
+  demoLog: string[],
+  device: string | undefined,
+) => {
+  // Set first, so a run that fails before measuring is still recorded as the iPhone's.
+  result.machine = { ...result.machine, platform: iosPlatform(device) };
+
+  const demo = await step('demo start', () => startDemo(demoLog, { longChat: true }));
+
+  try {
+    await step('demo settling', () => settle(demo.origin));
+
+    const { destination, metrics } = await step('ios', () => measureIos(demo.origin, device));
+
+    result.metrics.push(...metrics);
+    result.machine = { ...result.machine, os: `${destination.os} on ${destination.name}` };
+  } finally {
+    await demo.stop();
+  }
 };
 
 const measure = async (
   groups: readonly Group[],
-  metrics: Metric[],
+  result: Result,
   progress: (message: string) => void,
   demoLog: string[],
   load: LoadWatch,
+  device: string | undefined,
 ) => {
-  const step = async <T>(name: string, run: () => Promise<T>) => {
+  const { metrics } = result;
+
+  const step: Step = async (name, run) => {
     const started = performance.now();
     const value = await run();
 
@@ -160,10 +215,16 @@ const measure = async (
   // The frame's page builds and serves itself, with no app build or demo.
   if (wants('frame')) metrics.push(...(await step('frame', measureFrame)));
 
-  if (!wants('bundle', 'visor', 'backend', 'server', 'loads', 'shift', 'stream', 'idle')) return;
+  if (!wants('bundle', 'visor', 'backend', 'server', 'loads', 'shift', 'stream', 'idle', 'ios'))
+    return;
 
   await step('build', buildApp);
+
+  if (wants('ios')) await step('ios build', () => buildIos(device));
+
   await step('load settling', () => settleAfterBuild(load));
+
+  if (wants('ios')) return measureIosGroup(result, step, demoLog, device);
 
   if (wants('bundle')) metrics.push(...(await step('bundle', measureBundle)));
 
@@ -349,17 +410,14 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
   const source = await readSource(root);
   const result = describeRun([], 0, loadavg()[0], source);
 
-  if (flags.only) result.focused = true;
+  if (flags.only && !flags.ios) result.focused = true;
 
   const outcome: Outcome = { result, status: 'ok', changes: [], warnings: [], demoLog: [] };
   let target: Awaited<ReturnType<typeof comparisonTarget>> | undefined;
   let measuring = false;
 
   try {
-    if (flags.compare !== undefined) {
-      target = await comparisonTarget(flags.compare);
-      outcome.warnings.push(...comparisonWarnings(target.result, result));
-    }
+    if (flags.compare !== undefined) target = await comparisonTarget(flags.compare, flags.ios);
 
     measuring = true;
 
@@ -367,7 +425,14 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
     const load = watchLoad(progress);
 
     try {
-      await measure(flags.only ?? GROUP_NAMES, result.metrics, progress, outcome.demoLog, load);
+      await measure(
+        flags.only ?? DEFAULT_GROUPS,
+        result,
+        progress,
+        outcome.demoLog,
+        load,
+        flags.device,
+      );
     } finally {
       result.durationMs = Math.round(performance.now() - started);
       result.machine.load = load.stop();
@@ -387,6 +452,9 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
     outcome.reason = errorMessage(error);
     result.metrics = result.metrics.filter((metric) => Number.isFinite(metric.value));
   }
+
+  // After measuring, since an iPhone run learns where it ran as it measures.
+  if (target) outcome.warnings.unshift(...comparisonWarnings(target.result, result));
 
   if (target && result.metrics.length) {
     try {
@@ -422,14 +490,30 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
   return outcome;
 };
 
-const writeBaseline = async (runs: number, baseline: string) => {
+const writeBaseline = async (
+  runs: number,
+  baseline: string,
+  ios: boolean,
+  device: string | undefined,
+) => {
   const all = await Promise.all((await resultFiles()).map(readResult));
-  const full = all.filter((result) => !result.focused);
-  const sha = full.at(-1)?.sha ?? fail('No full runs yet. Run bun run bench first.');
+  // A simulator's runs and a phone's never make one baseline.
+  const platform = iosPlatform(device);
+
+  const full = all.filter((result) =>
+    ios ? result.machine.platform === platform : !result.focused && !isIos(result),
+  );
+
+  const kind = ios ? 'iPhone' : 'full';
+
+  const latest =
+    full.at(-1) ?? fail(`No ${kind} runs yet. Run bun run bench${ios ? ' --only ios' : ''} first.`);
+
+  const { sha } = latest;
   const results = full.filter((result) => result.sha === sha).slice(-runs);
 
   if (results.length < runs)
-    fail(`perf/results has ${results.length} of the ${runs} full runs of ${sha.slice(0, 12)}.`);
+    fail(`perf/results has ${results.length} of the ${runs} ${kind} runs of ${sha.slice(0, 12)}.`);
 
   const combined = combineRuns(results);
 
@@ -456,13 +540,13 @@ if (import.meta.main)
 
       console.log((await runMicroBenchmarks()).table);
     } else if (command === 'baseline') {
-      const { runs, baseline } = parseFlags(rest);
+      const { runs, baseline, ios, device } = parseFlags(rest);
 
-      await writeBaseline(runs, baseline);
+      await writeBaseline(runs, baseline, ios, device);
     } else if (command === 'report') {
       const flags = parseFlags(rest);
 
-      console.log(await formatHistory(flags.history, flags.last));
+      console.log(await formatHistory(flags.history, flags.last, flags.ios));
     } else {
       const args = process.argv.slice(2);
       const outcome = await runBench(args);

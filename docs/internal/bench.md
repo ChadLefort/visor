@@ -22,7 +22,7 @@ The bench measures a production build of this checkout on fixture workloads. Run
 | `bun run bench:nightly [--baseline <file>] [--history <file>]` | Full compare and record with compact output for a Visor cron                                                                          |
 | `bun run bench:shift`                                          | Layout shift pages with screenshots; see [Layout shift](#layout-shift)                                                                |
 
-Groups are `micro,endpoints,frame,bundle,visor,backend,server,loads,shift,stream,idle`. `server` also writes `render` metrics. `bun run bench --only endpoints` skips the build and takes about 15 seconds.
+Groups are `micro,endpoints,frame,bundle,visor,backend,server,loads,shift,stream,idle`. `server` also writes `render` metrics. The `ios` group runs only on its own; see [iPhone](#iphone). `bun run bench --only endpoints` skips the build and takes about 15 seconds.
 
 ## Gotchas
 
@@ -78,6 +78,21 @@ The `shift` group loads each page in [`shift-pages.ts`](../../apps/app/src/build
 - `parts moved` counts named regions shifting or resizing >1 px or appearing late; any increase regresses, catching wrong-sized skeletons Chrome scores as 0.
 - Return visits should move nothing. Lower a page's budget in the same commit that fixes its shift.
 - `bun run bench:shift` writes screenshots, `shift.md`, and `shift.json` to ignored `apps/app/perf/shift/` (or `--out <dir>`, ~7 min total). Narrow with `--pages jira,github`, `--sizes phone`, `--visits return`, or `--origin <url>`.
+
+## iPhone
+
+`bun run bench --only ios` measures the iPhone app with XCTest's performance metrics in `PerformanceTests` (`apps/ios/VisorUITests`), against a demo started with `--long-chat` (a chat with 300 turns). [`tooling/ios-bench.ts`](../../tooling/ios-bench.ts) builds the UI tests and an unsigned Release app, makes its own iPhone 17 simulator on iOS 27.2 (`24B8117`), runs the tests, reads the result bundle with `xcrun xcresulttool`, and deletes the simulator. A run takes about 20 minutes, less once its builds in `$TMPDIR/visor-ios-bench` are warm.
+
+- The tests drive the demo through Debug-only launch arguments, so they build Debug with `-O`. Timings come from the simulator on this Mac, so compare them only with other runs here.
+- Each value is the median of 5 iterations. `ios: cold launch` uses `XCTApplicationLaunchMetric` to the first responsive frame; `launch to content` and `open long chat` are clock times until Home shows a demo row or the long chat shows its latest turn, which include XCUITest finding it.
+- `scroll cpu`, `streaming cpu` and `streaming instructions` are the app's CPU while flicking through the long chat and while the scripted 5 KB reply streams into it. Instructions move least between runs.
+- `memory after browsing` and `peak memory while browsing` follow Home, the chat list and the long chat. `app size` is the Release `Visor.app` with its extensions, before App Store thinning.
+- `ios: scroll hitch ratio`, `open long chat hitch ratio` and `streaming hitch ratio` (ms of hitches per second) are optional: the simulator reports no hitches, so only a phone records them.
+- Not measured yet: the terminal chat's earlier pages and subagent switching, which need a Rex workspace the demo doesn't have, and widget or Live Activity memory, whose extensions the tests don't launch.
+
+iPhone runs record `platform` as `iphonesimulator` or `iphoneos`, so Grafana can tell them apart, and compare and trend only with each other (`bun run bench:report --only ios`). Their baselines are `apps/app/perf/baseline-ios.json` (`bun run bench:baseline --only ios`) and `baseline-ios-device.json` with `--device`.
+
+`--device <udid>` builds signed for that phone and runs there instead, never by default. The phone can't reach the demo on the Mac's loopback, and the app signs in over `http://` only to loopback, so a device run fails at sign-in until the phone has a fixture Visor it can reach.
 
 ## Baselines and comparisons
 

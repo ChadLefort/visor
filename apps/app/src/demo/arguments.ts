@@ -27,6 +27,7 @@ Options:
   --clock TIME   Run the demo's clock from this ISO time, and seed around it.
   --linked       Link a stand-in second Visor, GLaDOS, that hand-offs report back from.
   --no-jira      Leave Jira intake off, so nothing polls in the background.
+  --long-chat    Add a chat with 300 turns of history, as the iPhone bench opens.
   --slow-sites MS
                  Answer the phone's site list MS milliseconds late, to see it load.
   -h, --help     Show this help.`;
@@ -53,6 +54,7 @@ export const demoArguments = (args: string[]) => {
       linked: { type: 'boolean' },
       'no-jira': { type: 'boolean' },
       'no-chrome': { type: 'boolean' },
+      'long-chat': { type: 'boolean' },
       'slow-sites': { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
@@ -80,6 +82,7 @@ export const demoArguments = (args: string[]) => {
     linked: Boolean(values.linked),
     jira: !values['no-jira'],
     chrome: !values['no-chrome'],
+    longChat: Boolean(values['long-chat']),
     port,
     now: isoTime(values.now),
     clock: isoTime(values.clock),

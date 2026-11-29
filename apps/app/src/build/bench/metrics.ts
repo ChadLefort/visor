@@ -15,11 +15,12 @@ export const GROUPS = {
   shift: ['shift: '],
   stream: ['stream: '],
   idle: ['idle: '],
+  ios: ['ios: '],
 } as const;
 
 export type Group = keyof typeof GROUPS;
 
-type Unit = 'B' | 'ms' | 'µs' | 'count' | '/s' | 'score';
+type Unit = 'B' | 'ms' | 'µs' | 'count' | '/s' | 'score' | 'ms/s';
 
 /**
  * Each kind of measurement, its unit, and how much worse it may get before a comparison calls it
@@ -64,6 +65,16 @@ const KINDS = {
   'frame task': { unit: 'ms', relative: 0.2, absolute: 60 },
   // Main-thread time an idle page spends on one update or the minute's tick.
   'frame idle': { unit: 'ms', relative: 0.2, absolute: 2 },
+  // A UI test's clock, which also counts XCUITest finding what it waits for.
+  'ios timing': { unit: 'ms', relative: 0.2, absolute: 50 },
+  // Milliseconds of hitches per second of scrolling or streaming.
+  'ios hitch': { unit: 'ms/s', relative: 0.25, absolute: 1 },
+  'ios cpu': { unit: 'ms', relative: 0.2, absolute: 50 },
+  // Instructions retired move far less from run to run than CPU time does.
+  'ios instructions': { unit: 'count', relative: 0.05, absolute: 0 },
+  'ios memory': { unit: 'B', relative: 0.1, absolute: 4 * 1024 * 1024 },
+  // Any change to the app's code moves its size a little.
+  'ios size': { unit: 'B', relative: 0.01, absolute: 64 * 1024 },
 } as const satisfies Record<string, { unit: Unit; relative: number; absolute: number }>;
 
 export type Kind = keyof typeof KINDS;
@@ -76,7 +87,7 @@ const MetricSchema = z
     name: z.string().check(z.minLength(1)),
     kind: z.custom<Kind>(isKind),
     value: z.number(),
-    unit: z.enum(['B', 'ms', 'µs', 'count', '/s', 'score']),
+    unit: z.enum(['B', 'ms', 'µs', 'count', '/s', 'score', 'ms/s']),
     optional: z.optional(z.boolean()),
     /** The most the metric may be, whatever it was before; past it, a comparison fails. */
     budget: z.optional(z.number()),

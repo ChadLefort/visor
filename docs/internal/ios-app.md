@@ -27,6 +27,7 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 - `TEST_RUNNER_VISOR_SHOTS=<folder>` saves test screenshots and runs `ScreenshotWalk`.
 - `TEST_RUNNER_VISOR_SIRI_TOUR=1` runs `SiriTour` (requires writable demo and iOS 27.2 `AppIntentsTesting`, weak-linked so older simulators skip it).
 - `LinkedInstanceTests` requires the demo started with `--linked`.
+- `PerformanceTests` runs only from `bun run bench --only ios`, which names the long chat it opens in `TEST_RUNNER_VISOR_BENCH_CHAT` (see [the bench](bench.md#iphone)).
 - Share sheet tests require opening a Safari page (`xcrun simctl openurl`) and adding a photo (`xcrun simctl addmedia`) first. `OnDevice` runs only on physical hardware against the owner's Visor.
 
 ## How the app is built

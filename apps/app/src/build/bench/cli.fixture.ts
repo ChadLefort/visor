@@ -39,6 +39,13 @@ mock.module('./browser', () => ({
   measureStreaming: async () => [],
 }));
 mock.module('./shift', () => ({ measureShift: async () => [] }));
+mock.module('./ios', () => ({
+  buildIos: async () => {},
+  measureIos: async () => ({
+    destination: { platform: 'iphonesimulator', name: 'iPhone 17 simulator', os: 'iOS 27.2' },
+    metrics: [measured('ios timing', 'ios: cold launch', 400)],
+  }),
+}));
 mock.module('./server', () => ({
   seeded: async () => {},
   settle: async () => {},
