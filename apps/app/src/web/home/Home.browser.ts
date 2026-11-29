@@ -716,8 +716,8 @@ for (const width of [390, 1280]) {
 }
 
 const CUSTOM: HomeCard[] = [
-  { id: 'clock', kind: 'clock', width: 3 },
-  { id: 'needs', kind: 'needs', width: 2 },
+  { id: 'clock', kind: 'clock', x: 0, y: 0, w: 12, h: 3 },
+  { id: 'needs', kind: 'needs' },
   { id: 'working', kind: 'working' },
   { id: 'todos', kind: 'todos' },
 ];

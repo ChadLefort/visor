@@ -4,7 +4,7 @@ import Testing
 
 struct HomeGridTests {
   private func card(
-    _ id: String, _ kind: HomeCard.Kind, _ box: (Int, Int, Int, Int)? = nil, width: Int? = nil
+    _ id: String, _ kind: HomeCard.Kind, _ box: (Int, Int, Int, Int)? = nil
   ) throws
     -> HomeCard
   {
@@ -16,8 +16,6 @@ struct HomeGridTests {
       object["w"] = .number(Double(box.2))
       object["h"] = .number(Double(box.3))
     }
-
-    if let width { object["width"] = .number(Double(width)) }
 
     return try #require(HomeCard(.object(object)))
   }

@@ -4,8 +4,6 @@ import type { Message } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { kickoffPrompt } from '~/server/workflow/transitions';
-
 import { ConversationOutline } from './ConversationOutline';
 import { atLatest, conversationOutline, outlineLocation } from './outline';
 import { conversationMessages } from './presentation';
@@ -19,16 +17,11 @@ it('outlines actual user turns and recognized visible stage contexts, not tools 
       id: 'stage',
       role: 'user',
       source: 'workflow',
-      text: kickoffPrompt(
-        {
-          key: 'PROJ-9',
-          source: 'jira',
-          kind: 'coding',
-          summary: 'Real ticket',
-          description: '',
-        },
-        DEFAULT_WORKFLOW,
-      ),
+      text: 'Stage instructions',
+      workflow: {
+        stage: 'research',
+        ticket: { key: 'PROJ-9', summary: 'Real ticket', description: '' },
+      },
     },
   ];
 

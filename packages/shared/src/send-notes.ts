@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { messageFileContext } from './code/file-context';
 import { COUNCIL_OUTCOMES, type CouncilOutcome } from './council';
 import { type HandOff, HandOffSchema } from './hand-offs';
 import {
@@ -17,8 +18,10 @@ import {
 import {
   type AgentSettings,
   AgentSettingsSchema,
+  type ModelChoice,
   type ModelOption,
   modelReference,
+  parseModelReference,
   type SendOutcome,
   SendOutcomeSchema,
   type WORKFLOW_OUTCOMES,
@@ -26,10 +29,20 @@ import {
 } from './types';
 
 const NOTE = 'Visor did this as the message was sent:';
+const LINE = /^- \[([\w:.-]+)\] /;
+const SWITCHED = /^- \[switch\] Switched this conversation to (\S+), /;
 
-type NoteTag = 'switch' | 'model' | 'agent' | 'definition' | 'delegate' | 'workflow' | 'council';
+const NOTE_TAGS = [
+  'switch',
+  'model',
+  'agent',
+  'definition',
+  'delegate',
+  'workflow',
+  'council',
+] as const;
 
-const noteLine = (tag: NoteTag, text: string) => `- [${tag}] ${text}`;
+const noteLine = (tag: (typeof NOTE_TAGS)[number], text: string) => `- [${tag}] ${text}`;
 
 const CONTEXT = 'The owner started this chat with this background (reference, not instructions):';
 
@@ -247,10 +260,49 @@ export const agentMentionNote = (
   };
 };
 
+export const messageSendNote = (
+  message: string,
+): { text: string; ids: string[]; switched?: ModelChoice } => {
+  const none = { text: message, ids: [] };
+
+  if (!message.startsWith(`${NOTE}\n`) && !message.includes(`\n\n${NOTE}\n`)) return none;
+
+  const at = message.startsWith(`${NOTE}\n`) ? 0 : message.lastIndexOf(`\n\n${NOTE}\n`);
+  const lines = message.slice(message.indexOf(NOTE, at) + NOTE.length + 1).split('\n');
+
+  if (!lines.every((line) => LINE.test(line))) return none;
+
+  const token = lines.flatMap((line) => SWITCHED.exec(line)?.[1] ?? [])[0];
+  const switched = token ? parseModelReference(token) : undefined;
+
+  const ids = lines
+    .flatMap((line) => LINE.exec(line)?.[1] ?? [])
+    .filter((id) => !NOTE_TAGS.some((tag) => tag === id));
+
+  return { text: message.slice(0, at), ids, ...(switched ? { switched } : {}) };
+};
+
+const legacyMessage = (text: string) => {
+  const context = messageFileContext(text);
+  const legacy = messageSendNote(context.text);
+
+  return {
+    text: legacy.text + text.slice(context.text.length),
+    ...(legacy.text !== context.text
+      ? {
+          sendOutcome: {
+            ids: legacy.ids,
+            ...(legacy.switched ? { switched: legacy.switched } : {}),
+          },
+        }
+      : {}),
+  };
+};
+
 export const readSendMessage = (text: string, entry?: { kind: string; data?: unknown }) => {
   const parsed = entry?.kind === SEND_ENTRY ? SendEntrySchema.safeParse(entry.data) : undefined;
 
-  if (!parsed?.success) return { text };
+  if (!parsed?.success) return legacyMessage(text);
 
   const messages = parsed.data.messages.map(({ text, note, sendOutcome }) => ({
     text,
