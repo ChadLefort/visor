@@ -24,4 +24,4 @@ export const useApp = () => {
   return app;
 };
 
-export const useAppConfig = <Config extends CliConfig = CliConfig>() => useApp().config as Config;
+export const useAppConfig = () => useApp().config;

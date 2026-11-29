@@ -3,7 +3,9 @@ import { dirname } from 'node:path';
 
 import { sharedStatePath } from '@visor/cli-shared/cli/state';
 import { HELD_LOCK, SHARED_LOCK_RETRIES } from '@visor/cli-shared/utils/json-file';
+import { JsonObjectSchema } from '@visor/shared/wire';
 import lockfile from 'proper-lockfile';
+import * as z from 'zod/mini';
 
 import { ManagedError, WORKSPACE_LABEL } from '../provider';
 import type { ContainerRun } from './run';
@@ -65,10 +67,14 @@ export const lifecycleCommand = async <Service>(
   return command === 'remove' ? { removed: true } : { stopped };
 };
 
-export const ownCompose = (compose: Record<string, unknown>, workspace: string) => {
-  const services = compose.services as Record<string, { labels?: Record<string, string> }>;
+export const ComposeSchema = z.looseObject({
+  services: z.record(z.string(), z.looseObject({ labels: z.optional(JsonObjectSchema) })),
+});
 
-  for (const service of Object.values(services)) {
+export const ownCompose = (input: Record<string, unknown>, workspace: string) => {
+  const compose = z.parse(ComposeSchema, input);
+
+  for (const service of Object.values(compose.services)) {
     service.labels = { ...service.labels, [WORKSPACE_LABEL]: workspace };
   }
 

@@ -69,6 +69,7 @@ export const viewNames = (views: ViewTable) =>
   Object.keys(views).filter((key): key is ViewName => Object.hasOwn(views, key));
 
 // Menus and leader keys only offer views without required parameters, so a name opens one.
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ViewSpec's Offer type only lets plain views have an entry or leader, which TypeScript can't carry back to the name.
 export const plainView = (name: ViewName) => ({ name }) as View;
 
 export const sectionEntries = (views: ViewTable, section: string) =>

@@ -31,6 +31,7 @@ import { ConfigError, configErrorHint, editConfig } from './config';
 import { FORWARDED_COMMANDS } from './forwarded';
 import { formatDuration, loadHistory } from './history';
 import { fail, succeed } from './output';
+import { resolveValue } from './resolve';
 import { formatProcess, printStatus } from './status';
 import type { VisorCli } from './visor';
 import { openQueuedWorkspace, openWorkspace } from './workspace';
@@ -348,19 +349,19 @@ const timelineCommand = (cli: string) =>
 // citty prints usage from each command's own name, so name every command after its key.
 const named = (commands: SubCommandsDef): SubCommandsDef =>
   Object.fromEntries(
-    Object.entries(commands).map(([name, value]) => {
-      const command = value as CommandDef;
-      const subCommands = command.subCommands as SubCommandsDef | undefined;
+    Object.entries(commands).map(([name, value]) => [
+      name,
+      async () => {
+        const command = await resolveValue(value);
+        const subCommands = command.subCommands && (await resolveValue(command.subCommands));
 
-      return [
-        name,
-        {
+        return {
           ...command,
-          meta: { ...(command.meta as object), name },
+          meta: { ...(command.meta && (await resolveValue(command.meta))), name },
           ...(subCommands && { subCommands: named(subCommands) }),
-        },
-      ];
-    }),
+        };
+      },
+    ]),
   );
 
 const commandContext = <Config extends CliConfig>(

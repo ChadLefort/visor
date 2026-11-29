@@ -1,7 +1,9 @@
 import { join } from 'node:path';
+import { text } from 'node:stream/consumers';
 
 import { ManagedRequests as COMMANDS, ManagedResults } from '@visor/shared/managed-protocol';
 import type { ManagedCommand as Command } from '@visor/shared/managed-protocol';
+import { ownKey } from '@visor/shared/object-keys';
 import * as z from 'zod/mini';
 
 import { errorMessage } from '../utils/error-message';
@@ -198,14 +200,6 @@ const repositoryOf = (command: Command, input: unknown) => {
   return 'sourceRepo' in parsed ? parsed.sourceRepo : parsed.workspace;
 };
 
-const readStdin = async () => {
-  const chunks: Buffer[] = [];
-
-  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
-
-  return Buffer.concat(chunks).toString('utf8');
-};
-
 const message = (error: unknown) => {
   if (error instanceof z.core.$ZodError) {
     return `Invalid input: ${error.issues.map((issue) => issue.path.join('.') || issue.message).join(', ')}`;
@@ -232,15 +226,15 @@ export const managedReply = async (select: ProviderSelect, command: Command, inp
  * `{"ok":true,"result":…}` or `{"ok":false,"error":"…"}`. Exec streams command output instead.
  */
 export const runManaged = async (select: ProviderSelect, args: string[]) => {
-  const [command] = args;
+  const command = args[0] === undefined ? undefined : ownKey(COMMANDS, args[0]);
 
   try {
-    if (!command || !Object.hasOwn(COMMANDS, command) || args.length !== 1) {
+    if (!command || args.length !== 1) {
       throw new ManagedError(`Usage: managed <${Object.keys(COMMANDS).join('|')}>`);
     }
 
-    const text = process.stdin.isTTY ? '' : await readStdin();
-    const input: unknown = text.trim() ? JSON.parse(text) : {};
+    const body = process.stdin.isTTY ? '' : await text(process.stdin);
+    const input: unknown = body.trim() ? JSON.parse(body) : {};
 
     if (command === 'exec') {
       const provider = await select(repositoryOf(command, input));
@@ -248,7 +242,7 @@ export const runManaged = async (select: ProviderSelect, args: string[]) => {
       return ManagedResults.exec.parse(await runManagedCommand(provider, command, input));
     }
 
-    const reply = await managedReply(select, command as Command, input);
+    const reply = await managedReply(select, command, input);
 
     process.stdout.write(`${JSON.stringify(reply)}\n`);
 

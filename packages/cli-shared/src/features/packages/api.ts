@@ -42,6 +42,16 @@ const PackageDependenciesSchema = z.catch(
 
 const VersionSchema = z.string();
 
+const GitHubReleasesSchema = z.array(
+  z.object({
+    tag_name: z.string(),
+    name: z.nullable(z.string()),
+    body: z.nullable(z.string()),
+    published_at: z.string(),
+    html_url: z.string(),
+  }),
+);
+
 export const getInstalledPackages = (cwd = '.'): InstalledPackage[] => {
   const pkgPath = join(cwd, 'package.json');
   const raw = readFileSync(pkgPath, 'utf8');
@@ -251,15 +261,11 @@ export const getGitHubReleases = async (
 
     if (!response.ok) return [];
 
-    const data = (await response.json()) as Array<{
-      tag_name: string;
-      name: string | null;
-      body: string | null;
-      published_at: string;
-      html_url: string;
-    }>;
+    const parsed = z.safeParse(GitHubReleasesSchema, await response.json());
 
-    return data.map((r) => ({
+    if (!parsed.success) return [];
+
+    return parsed.data.map((r) => ({
       tagName: r.tag_name,
       name: r.name || r.tag_name,
       body: r.body || '',

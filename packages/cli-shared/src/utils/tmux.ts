@@ -1,4 +1,6 @@
 import { singleQuote } from '@visor/shared/shell-quote';
+import { LooseTextSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { runCapture } from './shell';
 
@@ -39,30 +41,26 @@ type NewWindowOptions = {
   holdOpen?: boolean;
 };
 
-type HerdrTabCreateResponse = {
-  result?: {
-    root_pane?: {
-      pane_id?: string;
-    };
-    tab?: {
-      tab_id?: string;
-    };
-  };
-};
+const HerdrPaneSchema = z.object({ pane_id: LooseTextSchema });
 
-type HerdrPaneSplitResponse = {
-  result?: {
-    pane?: {
-      pane_id?: string;
-    };
-  };
-};
+const HerdrTabCreateResponseSchema = z.object({
+  result: z.optional(
+    z.object({
+      root_pane: z.optional(HerdrPaneSchema),
+      tab: z.optional(z.object({ tab_id: LooseTextSchema })),
+    }),
+  ),
+});
 
-const parseJson = <T>(value: string): T | null => {
+const HerdrPaneSplitResponseSchema = z.object({
+  result: z.optional(z.object({ pane: z.optional(HerdrPaneSchema) })),
+});
+
+const parseJson = <Schema extends z.ZodMiniType>(schema: Schema, value: string) => {
   try {
-    return JSON.parse(value) as T;
+    return z.safeParse(schema, JSON.parse(value)).data;
   } catch {
-    return null;
+    return undefined;
   }
 };
 
@@ -95,7 +93,7 @@ const herdrNewWindow = async (
 
   if (created.exitCode !== 0) return null;
 
-  const parsed = parseJson<HerdrTabCreateResponse>(created.stdout);
+  const parsed = parseJson(HerdrTabCreateResponseSchema, created.stdout);
   const paneId = parsed?.result?.root_pane?.pane_id;
   const tabId = parsed?.result?.tab?.tab_id;
 
@@ -128,7 +126,7 @@ const herdrSplitAndRun = async (
 
   if (split.exitCode !== 0) return null;
 
-  const parsed = parseJson<HerdrPaneSplitResponse>(split.stdout);
+  const parsed = parseJson(HerdrPaneSplitResponseSchema, split.stdout);
   const paneId = parsed?.result?.pane?.pane_id;
 
   if (!paneId) return null;

@@ -1,13 +1,10 @@
 import { singleQuote } from '@visor/shared/shell-quote';
 import type { ArgDef, ArgsDef, CommandDef, SubCommandsDef } from 'citty';
 
+import { resolveValue } from './resolve';
+
 // Builds the zsh completion script from the command tree, so it can't drift from the commands.
 // A positional whose valueHint lists choices (`dev|build|test`) completes those choices.
-
-type Resolvable<T> = T | Promise<T> | (() => T) | (() => Promise<T>);
-
-const resolve = async <T>(value: Resolvable<T>): Promise<T> =>
-  typeof value === 'function' ? (value as () => T | Promise<T>)() : value;
 
 // Characters `_arguments` and `_describe` treat as syntax inside descriptions.
 const describe = (value = '') => value.replaceAll(/[[\]:]/g, (character) => `\\${character}`);
@@ -42,7 +39,7 @@ const functionName = (path: string[]) => `_${path.join('_').replaceAll(/[^\w]/g,
 const describeSubcommands = (children: { child: string; command: CommandDef }[]) =>
   Promise.all(
     children.map(async ({ child, command }) => {
-      const meta = command.meta ? await resolve(command.meta) : undefined;
+      const meta = command.meta ? await resolveValue(command.meta) : undefined;
 
       return meta?.hidden
         ? ''
@@ -51,12 +48,12 @@ const describeSubcommands = (children: { child: string; command: CommandDef }[])
   );
 
 const renderCommand = async (path: string[], command: CommandDef): Promise<string[]> => {
-  const subCommands = command.subCommands ? await resolve(command.subCommands) : undefined;
+  const subCommands = command.subCommands ? await resolveValue(command.subCommands) : undefined;
 
   const name = functionName(path);
 
   if (!subCommands) {
-    const specs = argSpecs(command.args ? await resolve(command.args) : {});
+    const specs = argSpecs(command.args ? await resolveValue(command.args) : {});
 
     return [
       `${name}() {`,
@@ -68,7 +65,7 @@ const renderCommand = async (path: string[], command: CommandDef): Promise<strin
   const children = await Promise.all(
     Object.entries(subCommands).map(async ([child, value]) => ({
       child,
-      command: await resolve(value),
+      command: await resolveValue(value),
     })),
   );
 

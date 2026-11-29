@@ -3,8 +3,13 @@ import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path
 
 import { PRODUCTION_DEFINE } from '@visor/shared/production-build';
 import { minify } from 'rolldown/experimental';
+import { z } from 'zod';
 
 import { checkCompiler } from './compiler';
+
+const ProcessReportSchema = z.object({
+  header: z.object({ glibcVersionRuntime: z.optional(z.unknown()) }),
+});
 
 export const nativeDefines = (
   platform: NodeJS.Platform,
@@ -12,17 +17,13 @@ export const nativeDefines = (
 ): Record<string, string> => {
   if (platform !== 'linux') return {};
 
-  if (
-    typeof report !== 'object' ||
-    report === null ||
-    !('header' in report) ||
-    typeof report.header !== 'object' ||
-    report.header === null
-  ) {
+  const parsed = ProcessReportSchema.safeParse(report);
+
+  if (!parsed.success) {
     throw new Error('Cannot determine the build host libc from its process report.');
   }
 
-  const glibc = 'glibcVersionRuntime' in report.header && report.header.glibcVersionRuntime;
+  const glibc = parsed.data.header.glibcVersionRuntime;
 
   // A standalone executable must embed its host libc, not select a foreign package at runtime.
   return { 'process.env.OPENTUI_LIBC': JSON.stringify(glibc ? 'glibc' : 'musl') };

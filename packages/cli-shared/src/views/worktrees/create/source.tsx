@@ -9,7 +9,11 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 
-export type WorktreeScope = 'local' | 'origin';
+const WORKTREE_SCOPES = ['local', 'origin'] as const;
+
+export type WorktreeScope = (typeof WORKTREE_SCOPES)[number];
+
+const scopeOf = (value: string) => WORKTREE_SCOPES.find((scope) => scope === value);
 
 const worktreeScopeItems = (hex: CliColors) => [
   { label: 'Local branches', value: 'local', icon: icons.worktree, iconColor: hex.purple },
@@ -88,7 +92,9 @@ export const WorktreeSourceSelect = ({
         onSelect={(value) => {
           if (value === 'new') return onCreateNewBranch();
 
-          onSelectScope(value as WorktreeScope);
+          const scope = scopeOf(value);
+
+          if (scope) onSelectScope(scope);
         }}
       />
     </box>
@@ -113,7 +119,9 @@ export const WorktreeBaseSourceSelect = ({
         onBack={onBack}
         items={worktreeScopeItems(hex)}
         onSelect={(value) => {
-          onSelectScope(value as WorktreeScope);
+          const scope = scopeOf(value);
+
+          if (scope) onSelectScope(scope);
         }}
       />
     </box>

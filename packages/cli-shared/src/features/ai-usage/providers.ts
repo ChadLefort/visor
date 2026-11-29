@@ -1,10 +1,6 @@
 import type { ProviderFamily, ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
 import type { AiUsageConfig } from '@visor/cli-shared/types/common';
-import {
-  isOwnUsageFamily,
-  OWN_USAGE_FAMILIES,
-  PI_USAGE_FAMILIES,
-} from '@visor/shared/models/provider-usage';
+import { isOwnUsageFamily, OWN_USAGE_FAMILIES } from '@visor/shared/models/provider-usage';
 import type { CliUsageFamily, PiUsageFamily } from '@visor/shared/models/provider-usage';
 
 import { claudeCodeLoginAvailable } from './auth/anthropic';
@@ -96,15 +92,16 @@ const copilotReader = (): UsageReader => {
   };
 };
 
-const piReader = (family: PiUsageFamily) =>
-  family === 'github-copilot' ? copilotReader() : piUsageReader(family);
-
 export const USAGE_READERS: Record<CliUsageFamily, UsageReader> = {
   ...OWN_READERS,
-  ...(Object.fromEntries(PI_USAGE_FAMILIES.map((family) => [family, piReader(family)])) as Record<
-    PiUsageFamily,
-    UsageReader
-  >),
+  'openai-codex': piUsageReader('openai-codex'),
+  openai: piUsageReader('openai'),
+  'github-copilot': copilotReader(),
+  openrouter: piUsageReader('openrouter'),
+  fireworks: piUsageReader('fireworks'),
+  'vercel-ai-gateway': piUsageReader('vercel-ai-gateway'),
+  'opencode-go': piUsageReader('opencode-go'),
+  xai: piUsageReader('xai'),
 };
 
 export const switchedOff = (family: CliUsageFamily, toggles?: AiUsageConfig) =>

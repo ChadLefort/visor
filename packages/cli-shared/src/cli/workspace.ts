@@ -5,6 +5,8 @@ import { colors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { runCapture } from '@visor/cli-shared/utils/shell';
 import { shellWord } from '@visor/shared/shell-quote';
+import { JsonObjectSchema, looseList, LooseTextSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 // After a worktree is created it opens as a Herdr workspace or tmux session with nvim, a shell and pi.
 // Outside a multiplexer the CLI can't change its parent shell's directory, so it leaves the path in
@@ -22,11 +24,11 @@ const sessionName = (dir: string) =>
 
 // Herdr answers with nested JSON; the first match of the field anywhere in it is the one created.
 const findField = (value: unknown, field: string): string => {
-  if (!value || typeof value !== 'object') return '';
+  const record = Array.isArray(value) ? value : z.safeParse(JsonObjectSchema, value).data;
 
-  const record = value as Record<string, unknown>;
+  if (!record) return '';
 
-  if (typeof record[field] === 'string') return record[field];
+  if (!Array.isArray(record) && typeof record[field] === 'string') return record[field];
 
   for (const child of Object.values(record)) {
     const found = findField(child, field);
@@ -36,6 +38,12 @@ const findField = (value: unknown, field: string): string => {
 
   return '';
 };
+
+const HerdrPanesSchema = z.object({
+  result: z.object({
+    panes: looseList(z.object({ pane_id: LooseTextSchema, tab_id: LooseTextSchema })),
+  }),
+});
 
 const herdr = async (args: string[]) => {
   const result = await runCapture('herdr', args);
@@ -52,9 +60,7 @@ const herdr = async (args: string[]) => {
 const firstPaneInTab = async (workspace: string, tab: string) => {
   const list = await herdr(['pane', 'list', '--workspace', workspace]);
 
-  const panes = (
-    list as { result?: { panes?: Array<{ pane_id?: string; tab_id?: string }> } } | null
-  )?.result?.panes;
+  const panes = z.safeParse(HerdrPanesSchema, list).data?.result.panes;
 
   return panes?.find((pane) => pane.tab_id === tab)?.pane_id ?? '';
 };

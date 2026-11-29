@@ -18,6 +18,7 @@ import { execa } from 'execa';
 import lockfile from 'proper-lockfile';
 import * as z from 'zod/mini';
 
+import { ComposeSchema } from '../containers/project';
 import { ContainerFailure, runContainer } from '../containers/run';
 import type { ContainerRun } from '../containers/run';
 import { ManagedError, PROXY_HOST, PROXY_NAME } from '../provider';
@@ -434,14 +435,6 @@ export const leaveProxy = async (project: string, run: ContainerRun) => {
   );
 };
 
-type Compose = {
-  services: Record<
-    string,
-    { networks?: string[]; labels?: Record<string, string>; extra_hosts?: string[] }
-  >;
-  networks?: Record<string, unknown>;
-};
-
 export const routeCompose = (
   compose: Record<string, unknown>,
   provider: Pick<ManagedProvider, 'hosts'>,
@@ -450,7 +443,7 @@ export const routeCompose = (
 ) => {
   if (!routing) return compose;
 
-  const document = compose as Compose;
+  const document = z.parse(ComposeSchema, compose);
   const workspace = document.services.workspace;
 
   if (!workspace) throw new ManagedError('Managed Compose requires a workspace service.');

@@ -355,6 +355,11 @@ const readContainerConfiguration = async (context: DevcontainerContext) => {
   saveState(files, state);
 };
 
+const DevcontainerUpSchema = z.object({
+  outcome: z.literal('success'),
+  containerId: z.string().min(1),
+});
+
 const bringContainerUp = async (
   context: DevcontainerContext,
   recreate = false,
@@ -382,24 +387,18 @@ const bringContainerUp = async (
     ).stdout,
   );
 
-  if (
-    typeof result !== 'object' ||
-    result === null ||
-    !('outcome' in result) ||
-    result.outcome !== 'success' ||
-    !('containerId' in result) ||
-    typeof result.containerId !== 'string' ||
-    !result.containerId
-  ) {
+  const started = DevcontainerUpSchema.safeParse(result);
+
+  if (!started.success) {
     throw new ContainerFailure('Dev container startup failed.', redact(JSON.stringify(result)));
   }
 
-  state.containerId = result.containerId;
+  state.containerId = started.data.containerId;
   saveState(files, state);
 
   if (context.routing) await joinProxy(files.project, run, preparing);
 
-  return result.containerId;
+  return started.data.containerId;
 };
 
 const installDependencies = async (

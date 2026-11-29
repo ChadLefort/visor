@@ -1,6 +1,8 @@
 import { existsSync } from 'node:fs';
 
 import { runCapture } from '@visor/cli-shared/utils/shell';
+import { JsonObjectSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import type { KeychainCredentials } from '../types';
 import { claudeCodeCredentialsPath } from './claude-code-refresh';
@@ -33,7 +35,7 @@ const readClaudeKeychainJson = async (): Promise<Record<string, unknown> | null>
   if (result.exitCode !== 0 || !result.stdout.trim()) return null;
 
   try {
-    return JSON.parse(result.stdout.trim()) as Record<string, unknown>;
+    return z.safeParse(JsonObjectSchema, JSON.parse(result.stdout.trim())).data ?? null;
   } catch {
     return null;
   }
@@ -44,12 +46,12 @@ const parseClaudeCredentials = (
 ): KeychainCredentials | null => {
   if (!json) return null;
 
-  const oauth = json.claudeAiOauth as Record<string, unknown> | undefined;
+  const oauth = z.safeParse(JsonObjectSchema, json.claudeAiOauth).data;
   const accessToken = oauth?.accessToken;
 
   if (typeof accessToken !== 'string' || !accessToken) return null;
 
-  const scopes = Array.isArray(oauth.scopes) ? (oauth.scopes as string[]) : [];
+  const scopes: unknown[] = Array.isArray(oauth.scopes) ? oauth.scopes : [];
 
   if (scopes.length > 0 && !scopes.includes('user:profile')) return null;
 
@@ -76,7 +78,7 @@ export const refreshClaudeKeychainToken = async (): Promise<KeychainCredentials 
   if (!json) return null;
 
   try {
-    const oauth = json.claudeAiOauth as Record<string, unknown> | undefined;
+    const oauth = z.safeParse(JsonObjectSchema, json.claudeAiOauth).data;
     const refreshToken = oauth?.refreshToken;
 
     if (typeof refreshToken !== 'string' || !refreshToken) return null;
@@ -93,8 +95,8 @@ export const refreshClaudeKeychainToken = async (): Promise<KeychainCredentials 
 
     if (!response.ok) return null;
 
-    const data = (await response.json()) as Record<string, unknown>;
-    const accessToken = data.access_token;
+    const data = z.safeParse(JsonObjectSchema, await response.json()).data;
+    const accessToken = data?.access_token;
 
     if (typeof accessToken !== 'string' || !accessToken) return null;
 

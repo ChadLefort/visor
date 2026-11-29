@@ -316,7 +316,7 @@ it('labels each generated service with its internal port and gives container cal
   }
 
   expect(text).not.toContain('managed-proxy');
-  expect(compose.services.workspace).toMatchObject({
+  expect(JSON.parse(text).services.workspace).toMatchObject({
     labels: { 'traefik.http.services.one-web-api.loadbalancer.server.port': '8080' },
   });
 });
