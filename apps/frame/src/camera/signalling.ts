@@ -4,8 +4,8 @@ import type {
   FrameCameraCandidate,
   FrameCameraClosed,
   FrameCameraEvent,
-  FrameCameraEventName,
 } from '@visor/shared/frame-camera';
+import type * as z from 'zod/mini';
 
 const CAMERA_PAGE_PATH = `${FRAME_PAGE_PATH}camera/`;
 
@@ -106,12 +106,7 @@ export const signal = (
   }
 };
 
-const isEventName = (name: string): name is FrameCameraEventName =>
-  Object.hasOwn(FrameCameraEvents, name);
-
 export const parseCameraEvent = (event: string, data: string): FrameCameraEvent | undefined => {
-  if (!isEventName(event)) return undefined;
-
   let json: unknown;
 
   try {
@@ -120,9 +115,36 @@ export const parseCameraEvent = (event: string, data: string): FrameCameraEvent 
     return undefined;
   }
 
-  const parsed = FrameCameraEvents[event].safeParse(json);
+  const read = <T>(schema: z.ZodMiniType<T>) => {
+    const parsed = schema.safeParse(json);
 
-  return parsed.success ? ({ event, data: parsed.data } as FrameCameraEvent) : undefined;
+    return parsed.success ? parsed.data : undefined;
+  };
+
+  switch (event) {
+    case 'answer': {
+      const answer = read(FrameCameraEvents.answer);
+
+      return answer && { event, data: answer };
+    }
+    case 'candidate': {
+      const candidate = read(FrameCameraEvents.candidate);
+
+      return candidate && { event, data: candidate };
+    }
+    case 'error': {
+      const error = read(FrameCameraEvents.error);
+
+      return error && { event, data: error };
+    }
+    case 'closed': {
+      const closed = read(FrameCameraEvents.closed);
+
+      return closed && { event, data: closed };
+    }
+    default:
+      return undefined;
+  }
 };
 
 /**

@@ -1,5 +1,5 @@
+import { cssVars } from '@visor/shared/css-vars';
 import { useRef } from 'react';
-import type { CSSProperties } from 'react';
 
 import { Machine } from '../motion/Machine';
 import { TypedLine } from '../motion/TypedLine';
@@ -42,7 +42,7 @@ export const Machines = () => {
           <line x1="30" y1="50" x2="70" y2="76" />
         </svg>
         {pulse !== undefined && (
-          <i className="pulse" style={{ '--p': pulse } as CSSProperties} aria-hidden="true" />
+          <i className="pulse" style={cssVars({ '--p': pulse })} aria-hidden="true" />
         )}
         <Machine name="MacBook Pro" state="here" at="node-here">
           <p className="machine-prompt">

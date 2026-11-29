@@ -7,6 +7,7 @@ import { chromeExecutable } from '@visor/testing/chrome';
 import { chromium } from 'playwright';
 import type { Browser, Page } from 'playwright';
 import sharp from 'sharp';
+import * as z from 'zod/mini';
 
 import { FRAME_SHOTS, FRAME_VIEW, startFrameShots } from './frame';
 import type { FrameShots } from './frame';
@@ -124,14 +125,11 @@ const SHOTS: Shot[] = [
         }
 
         const response = await route.fetch();
-        const issued: unknown = await response.json();
+        const issued = z.looseObject({}).safeParse(await response.json());
 
         await route.fulfill({
           response,
-          json: {
-            ...(typeof issued === 'object' && issued !== null ? issued : {}),
-            code: FAKE_EXTENSION_CODE,
-          },
+          json: { ...issued.data, code: FAKE_EXTENSION_CODE },
         });
       });
       await page.getByRole('button', { name: 'Generate connection code' }).click();

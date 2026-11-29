@@ -5,11 +5,14 @@ import {
   FrameStreamSchemas,
 } from '@visor/shared/frame';
 import { FRAME_RING_EVENT } from '@visor/shared/frame-camera';
+import type * as z from 'zod/mini';
 
 import { parseRing } from '../camera/ring';
 import type { FrameStore, SectionName, Sections } from './store';
 
 export const STREAM_URL = framePath('stream');
+
+const SCHEMAS: { [N in SectionName]: z.ZodMiniType<Sections[N]> } = FrameStreamSchemas;
 
 export const parseSection = <N extends SectionName>(
   name: N,
@@ -23,9 +26,9 @@ export const parseSection = <N extends SectionName>(
     return undefined;
   }
 
-  const result = FrameStreamSchemas[name].safeParse(json);
+  const result = SCHEMAS[name].safeParse(json);
 
-  return result.success ? (result.data as Sections[N]) : undefined;
+  return result.success ? result.data : undefined;
 };
 
 const keepServers = (

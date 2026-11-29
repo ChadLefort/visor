@@ -1,12 +1,14 @@
 import type { FrameState, FrameStore } from './store';
 
-const KEYS = {
+const KEPT = ['paused', 'awake', 'nightNow'] as const;
+
+type Kept = (typeof KEPT)[number];
+
+const KEYS: Record<Kept, string> = {
   paused: 'visor-frame-paused',
   awake: 'visor-frame-awake',
   nightNow: 'visor-frame-night-now',
-} as const;
-
-type Kept = keyof typeof KEYS;
+};
 
 const read = (key: Kept) => {
   try {
@@ -27,7 +29,7 @@ export const keptState = (now = Date.now()): Pick<FrameState, Kept> => {
 };
 
 export const keepState = (store: FrameStore) => {
-  for (const key of Object.keys(KEYS) as Kept[]) {
+  for (const key of KEPT) {
     store.subscribe(key, () => {
       const value = store.get(key);
 

@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { Browser } from 'playwright';
+import * as z from 'zod/mini';
 
 const CHECKOUT = join(import.meta.dirname, '../../..');
 const DRIVER = join(CHECKOUT, 'apps/cli/src/shell-driver.fixture.tsx');
@@ -21,36 +22,27 @@ const HEIGHT = 500;
 const CLOCK = /\d{1,2}:\d{2} [AP]M/;
 const SHOWN_CLOCK = '9:30 AM';
 
-type Run = { text: string; fg: string; bg: string; bold: boolean; width: number };
+const RunSchema = z.object({
+  text: z.string(),
+  fg: z.string(),
+  bg: z.string(),
+  bold: z.boolean(),
+  width: z.number(),
+});
 
-const isRun = (value: unknown): value is Run =>
-  typeof value === 'object' &&
-  value !== null &&
-  'text' in value &&
-  typeof value.text === 'string' &&
-  'fg' in value &&
-  typeof value.fg === 'string' &&
-  'bg' in value &&
-  typeof value.bg === 'string' &&
-  'bold' in value &&
-  typeof value.bold === 'boolean' &&
-  'width' in value &&
-  typeof value.width === 'number';
+type Run = z.infer<typeof RunSchema>;
 
-const isRows = (value: unknown): value is Run[][] =>
-  Array.isArray(value) && value.every((row) => Array.isArray(row) && row.every(isRun));
+const PrintedSchema = z.object({ runs: z.array(z.unknown()) });
+
+const RowsSchema = z.array(z.array(RunSchema));
 
 const lastFrame = (output: string) => {
-  const printed: unknown = JSON.parse(output.trim().split('\n').at(-1) ?? '{}');
+  const printed = PrintedSchema.safeParse(JSON.parse(output.trim().split('\n').at(-1) ?? '{}'));
+  const rows = RowsSchema.safeParse(printed.data?.runs.at(-1));
 
-  const frames =
-    typeof printed === 'object' && printed !== null && 'runs' in printed ? printed.runs : undefined;
+  if (!rows.success) throw new Error("The terminal UI's driver drew no frame.");
 
-  const rows: unknown = Array.isArray(frames) ? frames.at(-1) : undefined;
-
-  if (!isRows(rows)) throw new Error("The terminal UI's driver drew no frame.");
-
-  return rows;
+  return rows.data;
 };
 
 const renderHome = async () => {

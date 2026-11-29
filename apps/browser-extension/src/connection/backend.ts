@@ -34,6 +34,10 @@ const StoredPairingSchema = z.strictObject({
 
 type StoredPairing = z.infer<typeof StoredPairingSchema>;
 
+const RESPONSES: {
+  [O in ExtensionClientOperation]: { response: z.ZodMiniType<ExtensionClientResponse<O>> };
+} = EXTENSION_CLIENT_OPERATIONS;
+
 class BackendError extends Error {}
 
 const readJson = (response: Response, limit: number) =>
@@ -220,13 +224,13 @@ export const createBackend = (
         throw new BackendError(message);
       }
 
-      const parsed = contract.response.safeParse(
+      const parsed = RESPONSES[operation].response.safeParse(
         await readJson(response, EXTENSION_RESPONSE_BYTES),
       );
 
       if (!parsed.success) throw new BackendError('Visor returned an invalid response.');
 
-      return parsed.data as ExtensionClientResponse<O>;
+      return parsed.data;
     } catch (error) {
       throw toRequestError(error, timedOut, controller.signal.aborted);
     } finally {

@@ -13,6 +13,7 @@ import type {
   AppAttestChallenge,
   AppAttestCredential,
 } from '@visor/shared/push';
+import * as z from 'zod/mini';
 
 import { APPLE_APP_ATTESTATION_ROOT, verifyAttestation } from './app-attest';
 import {
@@ -112,13 +113,13 @@ const collapseHeader = async (id: string) => {
   return hex(await crypto.subtle.digest('SHA-256', bytes));
 };
 
+const ReasonSchema = z.object({ reason: z.string() });
+
 const parseReason = (text: string): string | undefined => {
   try {
-    const body: unknown = JSON.parse(text);
+    const body = ReasonSchema.safeParse(JSON.parse(text));
 
-    return typeof body === 'object' && body !== null && 'reason' in body
-      ? String(body.reason)
-      : undefined;
+    return body.success ? body.data.reason : undefined;
   } catch {
     return undefined;
   }

@@ -1,5 +1,6 @@
 import { DashboardSchema } from '@visor/shared/dashboard';
 import type { Page } from 'playwright';
+import * as z from 'zod/mini';
 
 import { visible } from './shot';
 import type { Demo, Shot } from './shot';
@@ -94,11 +95,13 @@ const markUpPick = async (page: Page, demo: Demo) => {
   await page.evaluate(
     async ({ picks, ticketKey, pick }) => {
       // oxlint-disable-next-line react-doctor/no-dynamic-import-path -- Runs in the demo's page, not a bundle.
-      const { addPick } = (await import(picks)) as {
-        addPick: (key: string, added: typeof pick) => void;
-      };
+      const picked: unknown = await import(picks);
+      const addPick: unknown =
+        typeof picked === 'object' && picked !== null ? Reflect.get(picked, 'addPick') : undefined;
 
-      addPick(ticketKey, pick);
+      if (typeof addPick !== 'function') throw new Error('The picks module has no addPick.');
+
+      Reflect.apply(addPick, undefined, [ticketKey, pick]);
     },
     {
       picks: '/src/web/browser/picks.ts',
@@ -132,6 +135,8 @@ const markUpPick = async (page: Page, demo: Demo) => {
   await page.mouse.up();
 };
 
+const AddedTodoSchema = z.object({ id: z.string(), revision: z.number() });
+
 const addStartableTodos = async (page: Page, { repository }: Demo) => {
   const todos = [
     { title: 'Send a welcome email after onboarding', ticket: 'TEST-421', project: repository },
@@ -144,35 +149,39 @@ const addStartableTodos = async (page: Page, { repository }: Demo) => {
     },
   ];
 
-  await page.evaluate(
-    async ({ added, folder }) => {
-      const post = async (path: string, body: object) => {
-        const response = await fetch(path, {
+  const post = async (path: string, body: object): Promise<unknown> =>
+    page.evaluate(
+      async (request) => {
+        const response = await fetch(request.path, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
+          body: JSON.stringify(request.body),
         });
 
-        if (!response.ok) throw new Error(`${path} answered ${response.status}.`);
+        if (!response.ok) throw new Error(`${request.path} answered ${response.status}.`);
 
-        return (await response.json()) as { id: string; revision: number };
-      };
+        const json: unknown = await response.json();
 
-      await post('/api/projects/edit', {
-        path: folder,
-        name: 'test-chambers',
-        color: 'orange',
-        icon: 'globe',
-      });
+        return json;
+      },
+      { path, body },
+    );
 
-      for (const { started, ...todo } of added) {
-        const { id, revision } = await post('/api/todos', { notes: '', ...todo });
+  await post('/api/projects/edit', {
+    path: repository,
+    name: 'test-chambers',
+    color: 'orange',
+    icon: 'globe',
+  });
 
-        if (started) await post(`/api/todos/${id}/start`, { revision, action: 'run' });
-      }
-    },
-    { added: todos, folder: repository },
-  );
+  for (const { started, ...todo } of todos) {
+    const { id, revision } = AddedTodoSchema.parse(
+      await post('/api/todos', { notes: '', ...todo }),
+    );
+
+    if (started) await post(`/api/todos/${id}/start`, { revision, action: 'run' });
+  }
+
   await page.reload();
   await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
   await visible(page, 'Collect ideas for the next iteration');

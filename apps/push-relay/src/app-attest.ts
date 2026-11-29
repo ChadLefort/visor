@@ -3,6 +3,7 @@ import 'reflect-metadata';
 
 import { BasicConstraintsExtension, X509Certificate } from '@peculiar/x509';
 import { decode } from 'cborg';
+import * as z from 'zod/mini';
 
 // Apple's App Attestation Root CA, from
 // https://www.apple.com/certificateauthority/Apple_App_Attestation_Root_CA.pem
@@ -50,29 +51,27 @@ const sha256 = async (bytes: Uint8Array<ArrayBuffer>) =>
 const equal = (left: Uint8Array, right: Uint8Array) =>
   left.length === right.length && left.every((byte, index) => byte === right[index]);
 
-const isBytes = (value: unknown): value is Uint8Array => value instanceof Uint8Array;
+const bytes = z.instanceof(Uint8Array);
 
-const isArray = (value: unknown): value is unknown[] => Array.isArray(value);
+const AttestationSchema = z.object({
+  fmt: z.literal('apple-appattest'),
+  authData: bytes,
+  attStmt: z.object({ x5c: z.tuple([bytes, bytes]) }),
+});
 
-const field = (value: unknown, key: string): unknown =>
-  typeof value === 'object' && value !== null && key in value
-    ? (value as Record<string, unknown>)[key]
-    : undefined;
+const parsed = (attestation: Uint8Array) => {
+  const result = AttestationSchema.safeParse(decode(attestation));
 
-const parsed = (bytes: Uint8Array) => {
-  const object: unknown = decode(bytes);
-  const x5c = field(field(object, 'attStmt'), 'x5c');
-  const authData = field(object, 'authData');
+  if (!result.success) return undefined;
 
-  if (field(object, 'fmt') !== 'apple-appattest' || !isBytes(authData) || !isArray(x5c)) {
-    return undefined;
-  }
+  const {
+    authData,
+    attStmt: {
+      x5c: [leaf, intermediate],
+    },
+  } = result.data;
 
-  const [leaf, intermediate, ...more] = x5c;
-
-  return isBytes(leaf) && isBytes(intermediate) && !more.length
-    ? { authData, leaf, intermediate }
-    : undefined;
+  return { authData, leaf, intermediate };
 };
 
 const chained = async (

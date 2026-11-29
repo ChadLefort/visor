@@ -1,7 +1,7 @@
+import { cssVars } from '@visor/shared/css-vars';
 import { MascotMark } from '@visor/ui/MascotMark';
 import { Check, Minus } from 'lucide-react';
 import { useRef } from 'react';
-import type { CSSProperties } from 'react';
 
 import { TypedLine } from '../motion/TypedLine';
 import { useActive } from '../motion/useActive';
@@ -43,7 +43,7 @@ const Stage = ({ name, index, state }: { name: string; index: number; state: Sta
 );
 
 const Rider = ({ t, at }: { t: number; at: number }) => (
-  <div className="rider" style={{ '--at': at } as CSSProperties}>
+  <div className="rider" style={cssVars({ '--at': at })}>
     {t >= ASKED_AT && t < ANSWERED_AT + 1.4 * PACE && (
       <p className="bubble bubble-bot">Should the banner be dismissible?</p>
     )}
@@ -89,7 +89,7 @@ export const Factory = () => {
           <span>Auto</span>
         </div>
       </div>
-      <div className="pipeline" style={{ '--filled': filled / STAGES.length } as CSSProperties}>
+      <div className="pipeline" style={cssVars({ '--filled': filled / STAGES.length })}>
         <Rider t={t} at={at} />
         <ol className="rail">
           {STAGES.map((name, index) => (

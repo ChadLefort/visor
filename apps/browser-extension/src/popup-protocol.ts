@@ -34,7 +34,7 @@ const DiscoveredConversationSchema = z.strictObject({
   ...ExtensionConversationSchema.shape,
 });
 
-const failure = z.strictObject({ ok: z.literal(false), error: MessageSchema });
+export const PopupFailureSchema = z.strictObject({ ok: z.literal(false), error: MessageSchema });
 const paired = z.strictObject({ ok: z.literal(true), pairing: z.nullable(PairingSchema) });
 
 const draft = z.strictObject({
@@ -51,7 +51,8 @@ const command = <N extends string, S extends z.core.$ZodShape, R extends z.core.
   response: R,
 ) => ({
   request: z.strictObject({ action: z.literal(name), ...fields }),
-  response: z.union([response, failure]),
+  success: response,
+  response: z.union([response, PopupFailureSchema]),
 });
 
 export const POPUP_OPERATIONS = {
@@ -102,9 +103,7 @@ export type PopupAction = keyof typeof POPUP_OPERATIONS;
 
 export type PopupCommand<N extends PopupAction> = z.output<(typeof POPUP_OPERATIONS)[N]['request']>;
 
-export type PopupReply<N extends keyof typeof POPUP_OPERATIONS> = z.output<
-  (typeof POPUP_OPERATIONS)[N]['response']
->;
+export type PopupSuccess<N extends PopupAction> = z.output<(typeof POPUP_OPERATIONS)[N]['success']>;
 
 export type ConnectionState = z.infer<typeof ConnectionStateSchema>;
 

@@ -1,9 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { captureOrigin } from '@visor/shared/browser-extension';
 import { useEffect, useState } from 'react';
+import type * as z from 'zod/mini';
 
-import { POPUP_OPERATIONS } from '../popup-protocol';
-import type { ConnectionState, PopupReply, PopupRequest } from '../popup-protocol';
+import { POPUP_OPERATIONS, PopupFailureSchema } from '../popup-protocol';
+import type { ConnectionState, PopupAction, PopupRequest, PopupSuccess } from '../popup-protocol';
+
+const SUCCESSES: { [N in PopupAction]: { success: z.ZodMiniType<PopupSuccess<N>> } } =
+  POPUP_OPERATIONS;
 
 const ROOT = 'extension';
 
@@ -29,17 +33,18 @@ export const errorMessage = (error: unknown) => {
 export const request = async <N extends PopupRequest['action']>(
   command: Extract<PopupRequest, { action: N }>,
 ) => {
-  const response = POPUP_OPERATIONS[command.action].response.safeParse(
-    await chrome.runtime.sendMessage(command),
-  );
+  const reply: unknown = await chrome.runtime.sendMessage(command);
+  const failure = PopupFailureSchema.safeParse(reply);
+
+  if (failure.success) throw new Error(failure.data.error);
+
+  const response = SUCCESSES[command.action].success.safeParse(reply);
 
   if (!response.success) {
     throw new Error('Invalid extension reply. Reload the extension and try again.');
   }
 
-  if (!response.data.ok) throw new Error(response.data.error);
-
-  return response.data as Extract<PopupReply<N>, { ok: true }>;
+  return response.data;
 };
 
 export const usePairing = () =>

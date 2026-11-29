@@ -1,3 +1,4 @@
+import { cssVars } from '@visor/shared/css-vars';
 import { FRAME_PANEL } from '@visor/shared/frame';
 import { panelLook } from '@visor/shared/frame-cards';
 import type { CSSProperties } from 'react';
@@ -19,7 +20,7 @@ export const usePanelLook = () => {
 
   return {
     opacity: look.opacity,
-    vars: { '--panel-opacity': look.opacity, '--panel-strong': look.strong } as CSSProperties,
+    vars: cssVars({ '--panel-opacity': look.opacity, '--panel-strong': look.strong }),
     blur: (look.blur ? { backdropFilter: `blur(${look.blur}px)` } : {}) satisfies CSSProperties,
   };
 };

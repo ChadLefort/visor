@@ -12,9 +12,9 @@ import {
   FrameEntityCatalogSchema,
   FrameSettingsViewSchema,
 } from '@visor/shared/frame';
-import type { FrameAlbum, FrameEntityCatalog, FrameSettingsView } from '@visor/shared/frame';
 import { FrameVacuumMapSchema } from '@visor/shared/frame-vacuum';
 import type { Page, Route } from 'playwright';
+import * as z from 'zod/mini';
 
 import { visible } from './shot';
 import type { Demo, Shot } from './shot';
@@ -28,32 +28,14 @@ export const FRAME_VIEW = {
   hasTouch: true,
 };
 
-type FrameShotData = {
-  sections: Record<string, unknown>;
-  settings: FrameSettingsView;
-  catalog: FrameEntityCatalog;
-  albums: FrameAlbum[];
-};
+const FrameShotDataSchema = z.object({
+  sections: z.record(z.string(), z.unknown()),
+  settings: FrameSettingsViewSchema,
+  catalog: FrameEntityCatalogSchema,
+  albums: z.array(FrameAlbumSchema),
+});
 
-const parseShotData = (raw: unknown): FrameShotData => {
-  if (typeof raw !== 'object' || raw === null) {
-    throw new Error("The frame's shot data must be an object.");
-  }
-
-  const record: Record<string, unknown> = Object.fromEntries(Object.entries(raw));
-  const { sections, settings, catalog, albums } = record;
-
-  if (typeof sections !== 'object' || sections === null || !Array.isArray(albums)) {
-    throw new Error("The frame's shot data has no sections or albums.");
-  }
-
-  return {
-    sections: Object.fromEntries(Object.entries(sections)),
-    settings: FrameSettingsViewSchema.parse(settings),
-    catalog: FrameEntityCatalogSchema.parse(catalog),
-    albums: albums.map((album) => FrameAlbumSchema.parse(album)),
-  };
-};
+type FrameShotData = z.infer<typeof FrameShotDataSchema>;
 
 export type FrameShots = {
   origin: string;
@@ -122,8 +104,7 @@ export const startFrameShots = async (now: string): Promise<FrameShots> => {
 
   try {
     const [, url = ''] = await readLine(child.stdout, /Frame shots: (\S+)/);
-    const raw: unknown = await Bun.file(file).json();
-    const data = parseShotData(raw);
+    const data = FrameShotDataSchema.parse(await Bun.file(file).json());
 
     return { origin: new URL(url).origin, url, data, stop };
   } catch (error) {
