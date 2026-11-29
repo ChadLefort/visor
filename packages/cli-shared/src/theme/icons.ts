@@ -52,8 +52,9 @@ export const icons = {
   docker: '\u{F308}',
   refresh: '\u{F021}',
   stop: '\u{F04D}',
-  // Codicon brand marks, checked against Nerd Fonts 3.5.1.
+  // Brand marks, Codicons and Font Awesome's Google, checked against Nerd Fonts 3.5.1.
   openai: '\u{EC81}',
   claude: '\u{EC82}',
   copilot: '\u{EC1E}',
+  google: '\u{F1A0}',
 } as const;

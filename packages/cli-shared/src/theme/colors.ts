@@ -74,6 +74,7 @@ export const providerColors = {
   codex: '#10B981',
   'github-copilot': '#3B82F6',
   anthropic: '#D4A27F',
+  antigravity: '#3186FF',
   // A usage provider without a colour of its own.
   other: '#94A3B8',
   jira: '#2684FF',

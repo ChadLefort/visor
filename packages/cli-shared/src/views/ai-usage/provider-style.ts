@@ -7,6 +7,7 @@ const STYLES: Partial<Record<ProviderFamily, { icon: string; color: string }>> =
   openai: { icon: icons.openai, color: providerColors.openai },
   'github-copilot': { icon: icons.copilot, color: providerColors['github-copilot'] },
   anthropic: { icon: icons.claude, color: providerColors.anthropic },
+  antigravity: { icon: icons.google, color: providerColors.antigravity },
 };
 
 /** A provider's mark and colour, or a plain one for providers without their own. */
