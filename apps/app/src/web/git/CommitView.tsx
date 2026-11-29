@@ -110,36 +110,21 @@ const CommitHeader: FC<CommitHeaderProps> = ({ commit, hosted, onAsk }) => {
 };
 
 type CommitNoticesProps = {
-  pending: boolean;
   commitError: unknown;
   patchError: unknown;
   unreadable: readonly string[];
-  hosted: boolean;
-  showTree: boolean;
-  narrow: boolean;
   onRetryCommit: () => void;
   onRetryPatches: () => void;
 };
 
 const CommitNotices: FC<CommitNoticesProps> = ({
-  pending,
   commitError,
   patchError,
   unreadable,
-  hosted,
-  showTree,
-  narrow,
   onRetryCommit,
   onRetryPatches,
 }) => (
   <>
-    {pending && !commitError && !patchError && (
-      <DiffSkeleton
-        label="Reading the commit"
-        tree={showTree}
-        lead={<CommitHeaderBones open={!hosted && !narrow} hosted={hosted} />}
-      />
-    )}
     {commitError ? <ErrorNotice retry={onRetryCommit}>{errorText(commitError)}</ErrorNotice> : null}
     {patchError ? <ErrorNotice retry={onRetryPatches}>{errorText(patchError)}</ErrorNotice> : null}
     {unreadable.length > 0 && (
@@ -210,15 +195,19 @@ export const CommitView: FC<CommitViewProps> = ({
         }
         notices={
           <CommitNotices
-            pending={pending}
             commitError={commit.error}
             patchError={patchError}
             unreadable={unreadable}
-            hosted={Boolean(surface)}
-            showTree={!surface && !outsideTree}
-            narrow={narrow}
             onRetryCommit={() => void commit.refetch()}
             onRetryPatches={retryPatches}
+          />
+        }
+        pending={pending && !commit.error && !patchError}
+        skeleton={
+          <DiffSkeleton
+            label="Reading the commit"
+            tree={!surface && !outsideTree}
+            lead={<CommitHeaderBones open={!surface && !narrow} hosted={Boolean(surface)} />}
           />
         }
         empty={<p className="git-note">This commit changes no files.</p>}

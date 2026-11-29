@@ -4,6 +4,7 @@ import {
   type CodeViewDiffItem,
   type CodeViewHandle,
   type CodeViewReactOptions,
+  useWorkerPool,
   WorkerPoolContextProvider,
 } from '@pierre/diffs/react';
 import { hashText } from '@visor/editor/code-view/hash-text';
@@ -48,6 +49,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import { Checkbox, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 
@@ -128,8 +130,11 @@ type DiffBrowserProps = {
   toolbar?: ReactNode;
   /** Controls after the layout switch. */
   trailing?: ReactNode;
-  /** Errors, loading and context between the toolbar and the files. */
+  /** Errors and context between the toolbar and the files. */
   notices?: ReactNode;
+  pending?: boolean;
+  /** Stands in for the files while `pending`, and once `ready` until the viewer can draw them. */
+  skeleton?: ReactNode;
   lead?: ReactNode;
   empty?: ReactNode;
   ready: boolean;
@@ -215,12 +220,32 @@ const useFileFolding = (firstFile: string | undefined) => {
 
 type FileFolding = ReturnType<typeof useFileFolding>;
 
+// Pierre's viewer draws nothing, not even `lead`, until its worker pool has started.
+const usePoolStarted = () => {
+  const pool = useWorkerPool();
+
+  useEffect(() => {
+    // A pool that fails to start reports workersFailed, and Pierre highlights on the main thread.
+    pool?.initialize().catch(() => {});
+  }, [pool]);
+
+  return useSyncExternalStore(
+    (onChange) => pool?.subscribeToStatChanges(onChange) ?? (() => {}),
+    () => {
+      const stats = pool?.getStats();
+
+      return !stats || stats.managerState === 'initialized' || stats.workersFailed;
+    },
+  );
+};
+
 const useFileJump = (
   files: FileDiffMetadata[],
   fold: FileFolding['fold'],
   arriving: Pick<DiffBrowserProps, 'firstFile' | 'firstLine'>,
 ) => {
   const { firstFile, firstLine } = arriving;
+  const drawable = usePoolStarted();
   // A file picked since the last arrival; arriving at another one, like from a link, goes there.
   const [picked, setPicked] = useState<{ name: string; arrival?: string }>();
   const view = useRef<CodeViewHandle<ReviewLine, undefined>>(null);
@@ -231,7 +256,7 @@ const useFileJump = (
   const [jump, setJump] = useState<{ name: string; spot?: Pick<DiffThread, 'side' | 'line'> }>();
 
   useEffect(() => {
-    if (!jump) return;
+    if (!jump || !drawable) return;
 
     view.current?.scrollTo(
       jump.spot
@@ -244,7 +269,7 @@ const useFileJump = (
           }
         : { type: 'item', id: jump.name, align: 'start' },
     );
-  }, [jump]);
+  }, [jump, drawable]);
 
   const jumpTo = (name: string, spot?: Pick<DiffThread, 'side' | 'line'>) => {
     setPicked({ name, arrival: firstFile });
@@ -255,7 +280,7 @@ const useFileJump = (
   const arrivalName = arrival?.name;
 
   useEffect(() => {
-    if (!arrivalName) return;
+    if (!arrivalName || !drawable) return;
 
     if (firstLine)
       view.current?.scrollTo({
@@ -265,9 +290,9 @@ const useFileJump = (
         align: 'center',
       });
     else view.current?.scrollTo({ type: 'item', id: arrivalName, align: 'start' });
-  }, [arrivalName, firstLine]);
+  }, [arrivalName, firstLine, drawable]);
 
-  return { view, selected, jumpTo };
+  return { view, drawable, selected, jumpTo };
 };
 
 const useDiffTree = () => {
@@ -335,7 +360,14 @@ const useTreeCommand = (fullScreen: boolean, tree: ReturnType<typeof useDiffTree
       : [],
   );
 
-export const DiffBrowser: FC<DiffBrowserProps> = ({
+export const DiffBrowser: FC<DiffBrowserProps> = (props) => (
+  <WorkerPoolContextProvider poolOptions={WORKER_OPTIONS} highlighterOptions={HIGHLIGHT_OPTIONS}>
+    <WorkerSyntaxTheme />
+    <DiffPanes {...props} />
+  </WorkerPoolContextProvider>
+);
+
+const DiffPanes: FC<DiffBrowserProps> = ({
   files,
   firstFile,
   firstLine,
@@ -345,6 +377,8 @@ export const DiffBrowser: FC<DiffBrowserProps> = ({
   toolbar,
   trailing,
   notices,
+  pending = false,
+  skeleton,
   lead,
   empty,
   ready,
@@ -360,10 +394,16 @@ export const DiffBrowser: FC<DiffBrowserProps> = ({
   useTreeCommand(fullScreen, tree);
 
   const folding = useFileFolding(firstFile);
-  const { view, selected, jumpTo } = useFileJump(files, folding.fold, { firstFile, firstLine });
+
+  const { view, drawable, selected, jumpTo } = useFileJump(files, folding.fold, {
+    firstFile,
+    firstLine,
+  });
 
   useSurfacePicks(surface, threads, selected?.name, jumpTo);
   useOutsidePicks(outsideTree, selected?.name, jumpTo);
+
+  const treeControl = outsideTree ?? { shown: tree.desktopVisible, toggle: tree.toggle };
 
   return (
     <div data-diff-browser style={{ display: 'contents' }}>
@@ -371,8 +411,8 @@ export const DiffBrowser: FC<DiffBrowserProps> = ({
         <DiffToolbar
           files={files}
           isViewed={folding.isViewed}
-          fileTreeVisible={outsideTree ? outsideTree.shown : tree.desktopVisible}
-          onToggleTree={outsideTree ? outsideTree.toggle : tree.toggle}
+          fileTreeVisible={treeControl.shown}
+          onToggleTree={treeControl.toggle}
           layout={layout}
           onLayout={setLayout}
           toolbar={toolbar}
@@ -383,8 +423,9 @@ export const DiffBrowser: FC<DiffBrowserProps> = ({
       )}
       <div style={{ display: 'contents', '--diff-tree-width': `${tree.width}px` } as CSSProperties}>
         {notices}
+        {(pending || (ready && selected && !drawable)) && skeleton}
       </div>
-      {ready && selected && (
+      {ready && selected && drawable && (
         <DiffContent
           view={view}
           files={files}
@@ -799,37 +840,31 @@ const DiffFiles: FC<DiffFilesProps> = ({
           {rangeError}
         </p>
       )}
-      <WorkerPoolContextProvider
-        poolOptions={WORKER_OPTIONS}
-        highlighterOptions={HIGHLIGHT_OPTIONS}
-      >
-        <WorkerSyntaxTheme />
-        <CodeView
-          ref={view}
-          className="diff-preview"
-          containerRef={markCodePreview}
-          items={diffItems(files, folding.isCollapsed, threads, comments)}
-          options={options}
-          selectedLines={selectedLines}
-          onSelectedLinesChange={setSelection}
-          renderCodeViewHeader={lead ? () => lead : undefined}
-          renderHeaderPrefix={(item) => renderFold(fileOf(item.id), folding)}
-          renderHeaderMetadata={(item) => renderViewed(fileOf(item.id), folding)}
-          renderAnnotation={({ metadata }, _file, item) => (
-            <LineThread
-              id={item.id}
-              metadata={metadata}
-              threads={threads}
-              comments={comments}
-              editing={editing}
-              review={review}
-              sendNow={sendNow}
-              surface={surface}
-              onEdit={setEditing}
-            />
-          )}
-        />
-      </WorkerPoolContextProvider>
+      <CodeView
+        ref={view}
+        className="diff-preview"
+        containerRef={markCodePreview}
+        items={diffItems(files, folding.isCollapsed, threads, comments)}
+        options={options}
+        selectedLines={selectedLines}
+        onSelectedLinesChange={setSelection}
+        renderCodeViewHeader={lead ? () => lead : undefined}
+        renderHeaderPrefix={(item) => renderFold(fileOf(item.id), folding)}
+        renderHeaderMetadata={(item) => renderViewed(fileOf(item.id), folding)}
+        renderAnnotation={({ metadata }, _file, item) => (
+          <LineThread
+            id={item.id}
+            metadata={metadata}
+            threads={threads}
+            comments={comments}
+            editing={editing}
+            review={review}
+            sendNow={sendNow}
+            surface={surface}
+            onEdit={setEditing}
+          />
+        )}
+      />
     </div>
   );
 };

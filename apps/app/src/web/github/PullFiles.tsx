@@ -146,15 +146,14 @@ export const PullFiles: FC<PullFilesProps> = ({
           toolbar={<PullFilesHint />}
           trailing={toolbar}
           notices={
-            <>
-              {query.isPending && <DiffSkeleton label="Reading the diff" />}
-              {query.error && (
-                <div className="diff-inline-error">
-                  <QueryErrorNotice query={query} />
-                </div>
-              )}
-            </>
+            query.error && (
+              <div className="diff-inline-error">
+                <QueryErrorNotice query={query} />
+              </div>
+            )
           }
+          pending={query.isPending}
+          skeleton={<DiffSkeleton label="Reading the diff" />}
           empty={
             <div className="diff-notice">
               <h3>No changes</h3>

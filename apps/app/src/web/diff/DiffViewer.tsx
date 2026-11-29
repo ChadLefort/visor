@@ -124,6 +124,8 @@ export const DiffViewer: FC<DiffViewerProps> = (props) => {
         ready={data?.available === true}
         toolbar={<DiffScopeControls query={query} picker={scopePicker} />}
         notices={<DiffNotices query={query} data={data} scope={scope} />}
+        pending={query.isPending}
+        skeleton={<DiffSkeleton label="Reading workspace changes" />}
         empty={
           data?.available && (
             <DiffEmpty patch={data.patch} scope={scope} base={data.baseBranch ?? 'main'} />
@@ -198,12 +200,9 @@ const DiffNotices: FC<DiffNoticesProps> = ({ query, data, scope }) => (
       </div>
     )}
     {query.isPending && (
-      <>
-        <div className="diff-description" aria-hidden="true">
-          <Bone width={220} />
-        </div>
-        <DiffSkeleton label="Reading workspace changes" />
-      </>
+      <div className="diff-description" aria-hidden="true">
+        <Bone width={220} />
+      </div>
     )}
     {data && !data.available && (
       <div className="diff-notice">

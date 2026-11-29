@@ -60,6 +60,7 @@ test('mobile diff rows keep their measured size at the bottom without blocking p
   openFixture,
 }) => {
   await openFixture(new URL('./DiffZoom.fixture.tsx', import.meta.url));
+  await expect(page.locator('.diff-preview')).toBeAttached();
 
   const initial = await measuredWhen(page, ({ fontSize }) => Boolean(fontSize));
 
