@@ -1,4 +1,6 @@
+import { getLogger } from '@logtape/logtape';
 import { RequestError } from '@visor/shared/responses';
+import { keepValid } from '@visor/shared/wire';
 import * as z from 'zod';
 
 import { requestExternal, unexpectedAnswer } from '~/server/connectors/external-request';
@@ -157,12 +159,11 @@ const refused = (status: number) => {
 
 const unexpected = () => unexpectedAnswer('Beszel');
 
-/** Keeps the items that match, so one odd record never hides the rest. */
-const each = <S extends z.ZodType>(items: unknown[], schema: S): z.output<S>[] =>
-  items.flatMap((item) => {
-    const parsed = schema.safeParse(item);
+const logger = getLogger(['visor', 'beszel', 'client']);
 
-    return parsed.success ? [parsed.data] : [];
+const each = <S extends z.ZodType>(items: unknown[], schema: S, what: string) =>
+  keepValid(items, schema, ({ index, problem }) => {
+    logger.warning('Beszel {what} {index} was skipped: {problem}', { what, index, problem });
   });
 
 const send = async (
@@ -284,6 +285,7 @@ export const createBeszelClient = (
         signal,
       ),
       StatsRecordSchema,
+      'stats record',
     );
 
   return {
@@ -294,14 +296,18 @@ export const createBeszelClient = (
     },
     /** Every system the token's user sees; none at all is checked, since a guest sees none. */
     systems: async (signal?: AbortSignal) => {
-      const systems = each(await list('systems', { sort: 'name' }, signal), SystemRecordSchema);
+      const systems = each(
+        await list('systems', { sort: 'name' }, signal),
+        SystemRecordSchema,
+        'system',
+      );
 
       if (!systems.length) await transport.check(signal);
 
       return systems;
     },
     details: async (signal?: AbortSignal) =>
-      each(await list('system_details', {}, signal), DetailsRecordSchema),
+      each(await list('system_details', {}, signal), DetailsRecordSchema, 'system details'),
     stats: (type: RecordType, since: number, signal?: AbortSignal) =>
       stats(`type='${type}' && created>='${pocketTime(since)}'`, signal),
     systemStats: (system: string, type: RecordType, since: number, signal?: AbortSignal) => {
@@ -326,6 +332,7 @@ export const createBeszelClient = (
           signal,
         ),
         ContainerRecordSchema,
-      ).map((record) => ({ ...record, stats: each(record.stats, ContainerSchema) })),
+        'container record',
+      ).map((record) => ({ ...record, stats: each(record.stats, ContainerSchema, 'container') })),
   };
 };

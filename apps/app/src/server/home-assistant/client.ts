@@ -1,5 +1,6 @@
+import { getLogger } from '@logtape/logtape';
 import { BoundedBodyError, readBounded, readBoundedJson } from '@visor/shared/bounded-body';
-import { parseOrThrow } from '@visor/shared/wire';
+import { keepValid, parseOrThrow } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import type { HomeAssistantConfig } from './config';
@@ -13,16 +14,12 @@ const EntityStateSchema = z.looseObject({
 
 export type EntityState = z.infer<typeof EntityStateSchema>;
 
-const EntityStatesSchema = z.pipe(
-  z.array(z.unknown()),
-  z.transform((items) =>
-    items.flatMap((item) => {
-      const parsed = z.safeParse(EntityStateSchema, item);
+const logger = getLogger(['visor', 'home-assistant', 'client']);
 
-      return parsed.success ? [parsed.data] : [];
-    }),
-  ),
-);
+const entityStates = (items: unknown[]) =>
+  keepValid(items, EntityStateSchema, ({ index, problem }) => {
+    logger.warning('Home Assistant state {index} was skipped: {problem}', { index, problem });
+  });
 
 const HomeInfoSchema = z.object({
   location_name: z.optional(z.string()),
@@ -193,7 +190,7 @@ export const createHomeAssistantClient = (
     },
     // The Connectors page waits on this, so a home that's down fails fast.
     info: cachedHomeInfo(config, () => call('/api/config', HomeInfoSchema, {}, 5000)),
-    states: () => call('/api/states', EntityStatesSchema),
+    states: async () => entityStates(await call('/api/states', z.array(z.unknown()))),
     state: (entityId: string) =>
       call(`/api/states/${encodeURIComponent(entityId)}`, EntityStateSchema),
     services: () => call('/api/services', z.array(ServiceDomainSchema)),
@@ -219,11 +216,13 @@ export const createHomeAssistantClient = (
         ART_BYTES,
         signal,
       ),
-    callService: (domain: string, service: string, data: Record<string, unknown>) =>
-      call(
-        `/api/services/${encodeURIComponent(domain)}/${encodeURIComponent(service)}`,
-        EntityStatesSchema,
-        { method: 'POST', body: JSON.stringify(data) },
+    callService: async (domain: string, service: string, data: Record<string, unknown>) =>
+      entityStates(
+        await call(
+          `/api/services/${encodeURIComponent(domain)}/${encodeURIComponent(service)}`,
+          z.array(z.unknown()),
+          { method: 'POST', body: JSON.stringify(data) },
+        ),
       ),
   };
 };

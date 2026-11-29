@@ -776,19 +776,28 @@ it('rejects excessive or malformed metadata instead of caching a false empty res
   });
   expect(huge.state.logReads).toBe(0);
 
-  const unsafe = await fixture();
-
-  unsafe.job.steps = [
-    { number: 1, name: 'unsafe\u202e', status: 'completed', conclusion: 'success' },
-  ];
-  await expect(unsafe.service.jobs('ticket-1', 7, context)).rejects.toMatchObject({
-    code: 'unavailable',
-  });
-
   const count = huge.commands.length;
 
   await expect(huge.service.jobs('ticket-1', 7, context)).rejects.toThrow();
   expect(huge.commands.length).toBe(count);
+});
+
+it('leaves out a step it cannot show, keeps the others and reads the job as partial', async () => {
+  const f = await fixture();
+
+  f.job.steps = [
+    { number: 1, name: 'Install', status: 'completed', conclusion: 'success' },
+    { number: 2, name: 'x'.repeat(301), status: 'completed', conclusion: 'success' },
+    { number: 3, name: 'unsafe\u202e', status: 'completed', conclusion: 'success' },
+    { number: 0, name: 'Numberless', status: 'completed', conclusion: 'success' },
+    { number: 5, name: 'Test', status: 'completed', conclusion: 'failure' },
+  ];
+
+  const view = await f.service.jobs('ticket-1', 7, context);
+
+  expect(view.jobs[0]?.steps?.map((step) => step.name)).toEqual(['Install', 'Test']);
+  expect(view.state).toBe('partial');
+  expect(f.state.logReads).toBe(0);
 });
 
 it('reads a pull request the worktree doesn’t hold from GitHub alone, never its checkout', async () => {

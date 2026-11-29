@@ -17,7 +17,15 @@ import type { FeatureContext } from '~/server/runtime/feature-context';
 import { startBackgroundTask } from '~/server/runtime/harness';
 import { reviveCutOff } from '~/server/runtime/revive';
 
-import { CronsDoc, hasCronContext, publicCron, recordRun, requireCron, runChat } from './documents';
+import {
+  CronsDoc,
+  hasCronContext,
+  publicCron,
+  publicCrons,
+  recordRun,
+  requireCron,
+  runChat,
+} from './documents';
 import type { StoredCron } from './documents';
 import { startRun } from './task';
 import type { CronTask, CronTaskDependencies, StartCronChat } from './task';
@@ -196,9 +204,11 @@ const runCron = async (options: CronActionOptions, id: string, caller?: CronCall
 
   requireSandboxCron(cron, caller);
 
+  const { name } = publicCron(cron);
+
   // Run now is the owner's to press. From a chat nobody started, it is one more automatic run, so
   // the pause switch and the spend cap hold it like any other.
-  const held = caller?.unattended ? await options.gate?.(`the ${cron.name} cron`) : undefined;
+  const held = caller?.unattended ? await options.gate?.(`the ${name} cron`) : undefined;
 
   if (held) throw new WorkflowControlError('unavailable', held);
 
@@ -253,11 +263,11 @@ const reviveCrons = async (options: CronActionOptions) => {
 };
 
 const listCrons = async (options: CronActionOptions) =>
-  Object.values(
-    (await options.harness().snapshot(CronsDoc, options.root().id, options.context))?.crons ?? {},
-  )
-    .map(publicCron)
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  publicCrons(
+    Object.values(
+      (await options.harness().snapshot(CronsDoc, options.root().id, options.context))?.crons ?? {},
+    ),
+  ).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
 // A run scheduled once from an event follows it when it moves; `move` says where, or nowhere.
 const followEvent = async (

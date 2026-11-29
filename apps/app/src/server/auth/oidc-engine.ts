@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
+import { getLogger } from '@logtape/logtape';
 import {
   MOBILE_OIDC_ERROR_CODES,
   OIDC_CALLBACK_PATH,
@@ -12,6 +13,7 @@ import {
   oidcIssuerMatches,
   oidcPreset,
 } from '@visor/shared/oidc';
+import { keepValid } from '@visor/shared/wire';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import {
   addOAuthServerContext,
@@ -71,13 +73,22 @@ const GithubProfileSchema = z.object({
   avatar_url: z.nullish(z.string()),
 });
 
-const GithubEmailsSchema = z.array(
-  z.object({
-    email: z.string(),
-    primary: z.optional(z.boolean()),
-    verified: z.optional(z.boolean()),
-  }),
-);
+const GithubEmailSchema = z.object({
+  email: z.string(),
+  primary: z.optional(z.boolean()),
+  verified: z.optional(z.boolean()),
+});
+
+const logger = getLogger(['visor', 'auth', 'oidc']);
+
+const githubEmails = (value: unknown) =>
+  keepValid(
+    z.safeParse(z.array(z.unknown()), value).data ?? [],
+    GithubEmailSchema,
+    ({ index, problem }) => {
+      logger.warning('GitHub email {index} was skipped: {problem}', { index, problem });
+    },
+  );
 
 const fetchGithubProfile = async (accessToken: string) => {
   const headers = {
@@ -108,7 +119,7 @@ const fetchGithubProfile = async (accessToken: string) => {
     }).catch(() => null);
 
     if (emailResponse?.ok) {
-      const emails = GithubEmailsSchema.safeParse(await emailResponse.json()).data ?? [];
+      const emails = githubEmails(await emailResponse.json());
 
       const primary =
         emails.find((entry) => entry.primary && entry.verified) ??

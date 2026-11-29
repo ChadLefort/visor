@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import {
   InstanceColorSchema,
   InstanceIconSchema,
@@ -5,11 +6,14 @@ import {
   InstanceSchema,
 } from '@visor/shared/instances';
 import type { Instance, InstanceColor, InstanceIcon, InstanceList } from '@visor/shared/instances';
+import { keepValid } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { readMachineSettings } from '~/server/settings/machine-settings';
 
 import type { DesktopInstance } from './interactions';
+
+const logger = getLogger(['visor', 'desktop', 'instances']);
 
 const SettingsSchema = z.object({
   instanceName: z.catch(z.optional(InstanceNameSchema), undefined),
@@ -28,10 +32,8 @@ export const readDesktopInstances = async (root: string): Promise<InstanceList> 
     ...(instanceName ? { name: instanceName } : {}),
     ...(instanceColor ? { color: instanceColor } : {}),
     ...(instanceIcon ? { icon: instanceIcon } : {}),
-    instances: instances.flatMap((item) => {
-      const instance = InstanceSchema.safeParse(item);
-
-      return instance.success ? [instance.data] : [];
+    instances: keepValid(instances, InstanceSchema, ({ index, problem }) => {
+      logger.warning('Saved instance {index} was skipped: {problem}', { index, problem });
     }),
   };
 };

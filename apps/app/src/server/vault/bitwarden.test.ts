@@ -85,6 +85,7 @@ const ITEMS = [
     name: 'App',
     login: { username: 'x', password: 'y', uris: [{ uri: 'androidapp://x' }] },
   },
+  { id: 'odd', type: 1, name: 'Odd', login: { uris: 'github.com' } },
 ];
 
 const setup = async (config: VaultConfig = {}) => {
@@ -125,7 +126,7 @@ const setup = async (config: VaultConfig = {}) => {
   return { vault, state, change: (next: VaultConfig) => (current = { ...current, ...next }) };
 };
 
-test('signs in with the API key, unlocks and lists only web logins, without passwords', async () => {
+test('signs in with the API key, unlocks and lists only web logins, without passwords or odd items', async () => {
   const { vault, state } = await setup();
   const logins = await vault.logins();
 

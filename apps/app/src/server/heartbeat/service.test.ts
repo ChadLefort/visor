@@ -76,3 +76,39 @@ for (const [when, cut] of [
     expect((await second.heartbeat.view()).nextAt).toBe(saved.nextAt);
   });
 }
+
+test('a stored beat that no longer fits is left out, and settings that no longer fit say so', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-heartbeat-'));
+
+  cleanup.push(() => rm(root, { recursive: true, force: true }));
+
+  const app = await openFixtureApplication({
+    config: {
+      ...loadConfig({}),
+      jiraProjects: { PROJ: [root] },
+      database: join(root, 'state.sqlite'),
+    },
+    modelOptions: createFixtureModels().options,
+  });
+
+  cleanup.push(() => app.close());
+  await app.heartbeat.save(defaultHeartbeat('UTC'));
+
+  const good = { at: '2026-11-29T08:00:00.000Z', outcome: 'quiet' as const };
+
+  await app.harness.commit(async (tx) => {
+    const state = await tx.doc(HeartbeatDoc, app.root.id);
+    const bad = { at: '2026-11-29T09:00:00.000Z', outcome: 'quiet' as const };
+
+    Reflect.set(bad, 'outcome', 'exploded');
+    state.beats = [bad, good];
+  }, BACKGROUND_CONTEXT);
+
+  expect((await app.heartbeat.view()).beats).toEqual([good]);
+
+  await app.harness.commit(async (tx) => {
+    Reflect.set((await tx.doc(HeartbeatDoc, app.root.id)).settings ?? {}, 'everyMinutes', 7);
+  }, BACKGROUND_CONTEXT);
+
+  await expect(app.heartbeat.view()).rejects.toThrow('no longer fit');
+});

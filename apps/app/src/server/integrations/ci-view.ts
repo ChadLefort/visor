@@ -1,12 +1,14 @@
 import type { Context } from '@earendil-works/chord/context';
 import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
 import type { ExecutionEnv, ShellExecOptions } from '@earendil-works/pi-durable/env';
+import { getLogger } from '@logtape/logtape';
 import { githubLink, repositoryLink, unavailableLink } from '@visor/shared/ci/external-links';
 import type { CiIdentity, CiJob, CiJobsView, CiLogView, CiView } from '@visor/shared/ci/view';
-import { ACTION_STEPS_LIMIT, checkState } from '@visor/shared/github';
+import { ACTION_STEPS_LIMIT, checkState, GithubCheckStateSchema } from '@visor/shared/github';
 import type { ActionJob } from '@visor/shared/github';
 import { PositiveIdSchema, shownText, UNSAFE_NAME_CHARACTERS } from '@visor/shared/shown-text';
-import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
+import { JsonObjectSchema, keepValid, parseOrThrow } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { abortable } from '~/server/cache/promises';
 import { readActionJobs, readActionRun } from '~/server/github/actions';
@@ -89,6 +91,14 @@ const positive = (value: number) =>
   );
 
 const metadataId = (value: unknown) => parseOrThrow(PositiveIdSchema, value, () => invalid());
+
+const StepSchema = z.object({
+  number: PositiveIdSchema,
+  name: NameSchema,
+  state: GithubCheckStateSchema,
+});
+
+const logger = getLogger(['visor', 'integrations', 'ci-view']);
 
 const identity = (scope: CiScope): CiIdentity => ({
   ticketId: scope.ticketId,
@@ -485,27 +495,22 @@ const readJobsPage = async (
 const parseSteps = (job: ActionJob) => {
   if (job.invalidSteps || (job.steps !== null && job.steps.length > 1000)) throw invalid();
 
-  const rawSteps = job.steps;
-  const stepNumbers = new Set<number>();
+  if (job.steps === null) return { steps: null, stepsTruncated: false };
 
-  const steps = rawSteps?.slice(0, ACTION_STEPS_LIMIT).map((step) => {
-    const number = metadataId(step.number);
+  let dropped = false;
 
-    if (stepNumbers.has(number)) throw invalid();
+  const steps = keepValid(
+    job.steps.slice(0, ACTION_STEPS_LIMIT),
+    StepSchema,
+    ({ index, problem }) => {
+      dropped = true;
+      logger.warning('CI step {index} was left out: {problem}', { index, problem });
+    },
+  );
 
-    stepNumbers.add(number);
+  if (new Set(steps.map((step) => step.number)).size !== steps.length) throw invalid();
 
-    return {
-      number,
-      name: shownName(step.name),
-      state: step.state,
-    };
-  });
-
-  return {
-    steps: steps ?? null,
-    stepsTruncated: rawSteps !== null && rawSteps.length > ACTION_STEPS_LIMIT,
-  };
+  return { steps, stepsTruncated: dropped || job.steps.length > ACTION_STEPS_LIMIT };
 };
 
 const parseJob = (

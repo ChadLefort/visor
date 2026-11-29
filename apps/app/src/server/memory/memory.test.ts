@@ -9,6 +9,7 @@ import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createChatSearch } from '~/server/conversations/search';
+import { MemoryDoc } from '~/server/memory/documents';
 import { parseMemoryChange } from '~/server/memory/files';
 import type { Application } from '~/server/runtime/application';
 import {
@@ -244,4 +245,29 @@ test('a project keeps its own memory, which a switch turns off and a review flag
   await expect(app.memory.changeEntry({ id: '/elsewhere', text: 'x' })).rejects.toThrow(
     'Choose one of your memories.',
   );
+});
+
+test('stored review settings or runs that no longer fit leave the memory page working', async () => {
+  const { app } = await openMemoryApp();
+
+  const good = {
+    at: '2026-11-29T03:00:00.000Z',
+    outcome: 'skipped' as const,
+    checked: 0,
+    flagged: 0,
+  };
+
+  await app.harness.commit(async (tx) => {
+    const state = await tx.doc(MemoryDoc, app.root.id);
+    const bad = { ...good, checked: 1 };
+
+    Reflect.set(bad, 'outcome', 'exploded');
+    state.review.settings = { enabled: true, time: '25:99', timeZone: 'UTC' };
+    state.review.runs = [bad, good];
+  }, BACKGROUND_CONTEXT);
+
+  const { review } = await app.memory.overview();
+
+  expect(review.runs).toEqual([good]);
+  expect(review.settings.enabled).toBe(false);
 });

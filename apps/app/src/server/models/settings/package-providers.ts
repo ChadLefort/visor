@@ -13,6 +13,7 @@ import {
 import type { PackageSource } from '@earendil-works/pi-coding-agent';
 import { getLogger } from '@logtape/logtape';
 import { antigravityProvider } from '@visor/antigravity/provider';
+import { keepValid } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { readSettingsJson } from './global-settings-file';
@@ -71,14 +72,13 @@ const PackagesSchema = z.catch(z.object({ packages: z.array(z.unknown()) }), () 
   packages: [],
 }));
 
-const configuredPackages = (agentDir: string): PackageSource[] =>
-  z
-    .parse(PackagesSchema, readSettingsJson(join(agentDir, 'settings.json')))
-    .packages.flatMap((entry) => {
-      const source = PackageSourceSchema.safeParse(entry);
+const listedPackages = (agentDir: string) =>
+  z.parse(PackagesSchema, readSettingsJson(join(agentDir, 'settings.json'))).packages;
 
-      return source.success ? [source.data] : [];
-    });
+const configuredPackages = (agentDir: string): PackageSource[] =>
+  keepValid(listedPackages(agentDir), PackageSourceSchema, ({ index, problem }) => {
+    logger.warn('Pi package {index} in settings.json was skipped: {problem}', { index, problem });
+  });
 
 const load = async (agentDir: string) => {
   const configured = configuredPackages(agentDir);
@@ -118,7 +118,7 @@ const load = async (agentDir: string) => {
  */
 export const piPackages = (agentDir = getAgentDir()) => {
   try {
-    return JSON.stringify(configuredPackages(agentDir));
+    return JSON.stringify(listedPackages(agentDir));
   } catch {
     // Pi may be partway through writing them; the next look reads them whole.
     return undefined;

@@ -34,6 +34,30 @@ export const parseOrThrow = <S extends z.core.$ZodType>(
   return parsed.data;
 };
 
+export type InvalidItem = { index: number; problem: string };
+
+const problemOf = (error: z.core.$ZodError) =>
+  error.issues
+    .map((issue) =>
+      issue.path.length ? `${issue.path.map(String).join('.')}: ${issue.message}` : issue.message,
+    )
+    .join('; ');
+
+export const keepValid = <S extends z.core.$ZodType>(
+  items: readonly unknown[],
+  schema: S,
+  onInvalid: (invalid: InvalidItem) => void,
+): z.output<S>[] =>
+  items.flatMap((item, index) => {
+    const parsed = z.safeParse(schema, item);
+
+    if (parsed.success) return [parsed.data];
+
+    onInvalid({ index, problem: problemOf(parsed.error) });
+
+    return [];
+  });
+
 export const withError = <S extends z.core.$ZodType>(schema: S, error: string) =>
   z.pipe(z.unknown().check(z.refine((value) => z.validate(schema, value), { error })), schema);
 

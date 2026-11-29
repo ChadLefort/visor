@@ -1,6 +1,6 @@
 import { getLogger } from '@logtape/logtape';
 import type { VaultStatus } from '@visor/shared/integrations/vault';
-import { parseOrThrow } from '@visor/shared/wire';
+import { keepValid, parseOrThrow } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { capture } from '~/server/processes/capture';
@@ -242,7 +242,13 @@ export const createVault = ({ config, folder, binary }: VaultOptions): Vault => 
     unlocked(async () => {
       await synced();
 
-      return parse(await bw(['list', 'items']), z.array(BwItemSchema))
+      return keepValid(
+        parse(await bw(['list', 'items']), z.array(z.unknown())),
+        BwItemSchema,
+        ({ index, problem }) => {
+          logger.warning('Vault item {index} was skipped: {problem}', { index, problem });
+        },
+      )
         .map(loginOf)
         .filter((login): login is VaultLogin => Boolean(login));
     });

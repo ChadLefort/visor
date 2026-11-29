@@ -1,7 +1,9 @@
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { TaskId } from '@earendil-works/pi-durable';
+import { getLogger } from '@logtape/logtape';
 import {
   defaultHeartbeat,
+  HeartbeatBeatSchema,
   HeartbeatInputSchema,
   HeartbeatViewSchema,
 } from '@visor/shared/heartbeat';
@@ -11,7 +13,8 @@ import type {
   HeartbeatSettings,
   HeartbeatView,
 } from '@visor/shared/heartbeat';
-import { parseRequest } from '@visor/shared/responses';
+import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { keepValid, parseOrThrow } from '@visor/shared/wire';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { localDay } from '~/server/chats/day-chats';
@@ -20,6 +23,8 @@ import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import type { Signal } from './signals';
 
 const KEPT_BEATS = 12;
+
+const logger = getLogger(['visor', 'heartbeat', 'documents']);
 
 export type HeartbeatState = {
   settings?: HeartbeatSettings;
@@ -50,13 +55,25 @@ export const publicHeartbeat = (state: HeartbeatState | undefined, now: number):
   const settings = settingsOf(state);
   const today = state?.days[localDay(now, settings.timeZone)];
 
-  return HeartbeatViewSchema.parse({
-    settings,
-    revision: state?.revision ?? 0,
-    ...(state?.nextAt ? { nextAt: new Date(state.nextAt).toISOString() } : {}),
-    beats: state?.beats ?? [],
-    ...(today ? { today } : {}),
+  const beats = keepValid(state?.beats ?? [], HeartbeatBeatSchema, ({ index, problem }) => {
+    logger.warning('Heartbeat beat {index} was left out: {problem}', { index, problem });
   });
+
+  return parseOrThrow(
+    HeartbeatViewSchema,
+    {
+      settings,
+      revision: state?.revision ?? 0,
+      ...(state?.nextAt ? { nextAt: new Date(state.nextAt).toISOString() } : {}),
+      beats,
+      ...(today ? { today } : {}),
+    },
+    () =>
+      new WorkflowControlError(
+        'unavailable',
+        "The heartbeat's saved settings no longer fit, so Visor can't show them.",
+      ),
+  );
 };
 
 export const recordBeat = (state: HeartbeatState, beat: HeartbeatBeat) => {

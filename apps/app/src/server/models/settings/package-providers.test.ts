@@ -47,7 +47,10 @@ it('loads only the Pi packages that register a provider, and hands over what the
     `throw new Error('statusline ran in the backend');`,
   );
 
-  await writeFile(join(agentDir, 'settings.json'), JSON.stringify({ packages: [provider, other] }));
+  await writeFile(
+    join(agentDir, 'settings.json'),
+    JSON.stringify({ packages: [provider, 42, other] }),
+  );
 
   const providers = await loadPackageProviders(agentDir);
 

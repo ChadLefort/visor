@@ -1063,3 +1063,21 @@ test('a scheduled script holds later ticks while Run now starts independently', 
   expect(Date.parse(current.nextRunAt ?? '')).toBeGreaterThan(Date.now() + clock.offset);
   expect(await Bun.file(started).text()).toBe('started\nstarted\n');
 });
+
+describe('a stored cron that no longer fits', () => {
+  test('is left out of the list, refuses to run and can still be deleted', async () => {
+    const { app, clock } = await openCronApp();
+    const good = await app.crons.createCron(dueSoon(clock, { name: 'Good', enabled: false }));
+    const bad = await app.crons.createCron(dueSoon(clock, { name: 'Bad', enabled: false }));
+
+    await app.harness.commit(async (tx) => {
+      const stored = (await tx.doc(CronsDoc, app.root.id)).crons[bad.id];
+
+      if (stored) stored.name = '';
+    }, BACKGROUND_CONTEXT);
+
+    expect((await app.crons.listCrons()).map((cron) => cron.id)).toEqual([good.id]);
+    await expect(app.crons.runCron(bad.id)).rejects.toThrow('no longer fit');
+    expect(await app.crons.deleteCron(bad.id)).toEqual({ deleted: true });
+  });
+});

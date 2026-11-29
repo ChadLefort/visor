@@ -1,3 +1,4 @@
+import { keepValid } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { GITHUB, LATEST_RELEASE } from '../links';
@@ -12,7 +13,7 @@ export type Downloads = {
 
 const AssetSchema = z.object({ name: z.string(), browser_download_url: z.string() });
 
-const ReleaseSchema = z.object({ tag_name: z.string(), assets: z.array(AssetSchema) });
+const ReleaseSchema = z.object({ tag_name: z.string(), assets: z.array(z.unknown()) });
 
 type Asset = z.infer<typeof AssetSchema>;
 
@@ -61,5 +62,9 @@ export const latestDownloads = async (token = process.env.GITHUB_TOKEN): Promise
 
   const release = ReleaseSchema.parse(await response.json());
 
-  return pickDownloads(release.tag_name, release.assets);
+  const assets = keepValid(release.assets, AssetSchema, ({ index, problem }) => {
+    console.warn(`Release asset ${index} was skipped: ${problem}`);
+  });
+
+  return pickDownloads(release.tag_name, assets);
 };

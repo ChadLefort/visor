@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test';
 
+import * as z from 'zod/mini';
+
 import { CalendarInstantSchema } from './calendar';
 import { SnoozeRequestSchema } from './snooze';
-import { isDateString, isIsoInstant, isWebOrigin, webUrl } from './wire';
+import { isDateString, isIsoInstant, isWebOrigin, keepValid, webUrl } from './wire';
 
 test('canonical instants reject normalized, invalid and offset dates', () => {
   for (const value of ['2026-11-07T12:00:00.000Z', '2024-02-29T00:00:00.000Z']) {
@@ -49,4 +51,18 @@ test('a web URL is http or https with no user or password, and an origin is only
   expect(isWebOrigin('https://example.com')).toBe(true);
   expect(isWebOrigin('https://example.com/')).toBe(false);
   expect(isWebOrigin('https://me@example.com')).toBe(false);
+});
+
+test('one bad item is dropped and reported while the good ones around it are kept', () => {
+  const dropped: { index: number; problem: string }[] = [];
+
+  const kept = keepValid(
+    [{ id: 'a' }, { id: 7 }, null, { id: 'b' }],
+    z.object({ id: z.string() }),
+    (invalid) => dropped.push(invalid),
+  );
+
+  expect(kept).toEqual([{ id: 'a' }, { id: 'b' }]);
+  expect(dropped.map(({ index }) => index)).toEqual([1, 2]);
+  expect(dropped[0]?.problem).toStartWith('id: ');
 });

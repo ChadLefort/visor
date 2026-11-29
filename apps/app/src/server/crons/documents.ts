@@ -1,5 +1,6 @@
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { TaskId } from '@earendil-works/pi-durable';
+import { getLogger } from '@logtape/logtape';
 import { describeSchedule } from '@visor/shared/cron-schedule';
 import {
   CronEditSchema,
@@ -9,6 +10,7 @@ import {
 } from '@visor/shared/crons';
 import type { Cron, CronContext, CronEdit, CronInput } from '@visor/shared/crons';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import { keepValid } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
@@ -17,7 +19,12 @@ import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 
 const MAX_RUNS = 20;
 
-const StoredCronSchema = z.omit(CronSchema, { summary: true });
+const logger = getLogger(['visor', 'crons', 'documents']);
+
+const PublicCronSchema = z.pipe(
+  z.omit(CronSchema, { summary: true }),
+  z.transform((cron): Cron => ({ ...cron, summary: describeSchedule(cron.schedule) })),
+);
 
 export type StoredCron = Omit<Cron, 'summary'> & {
   owner: OwnerPrincipal;
@@ -33,16 +40,29 @@ export const CronsDoc = defineDoc<{ crons: Record<string, StoredCron> }>({
 });
 
 // A plain copy: nested values read inside a commit stop working once it settles.
-export const publicCron = ({
-  owner: _owner,
-  task: _task,
-  last: _last,
-  ...cron
-}: StoredCron): Cron => ({
-  // oxlint-disable-next-line react-doctor/no-json-parse-stringify-clone, unicorn/prefer-structured-clone -- The JSON round trip also drops undefined fields, so the result is plain JSON.
-  ...z.parse(StoredCronSchema, JSON.parse(JSON.stringify(cron))),
-  summary: describeSchedule(cron.schedule),
-});
+// oxlint-disable-next-line react-doctor/no-json-parse-stringify-clone, unicorn/prefer-structured-clone -- The JSON round trip also drops undefined fields, so the result is plain JSON.
+const plainCron = (cron: StoredCron): unknown => JSON.parse(JSON.stringify(cron));
+
+export const publicCron = (cron: StoredCron) => {
+  const parsed = z.safeParse(PublicCronSchema, plainCron(cron));
+
+  if (!parsed.success) {
+    throw new WorkflowControlError(
+      'unavailable',
+      "This cron's saved settings no longer fit, so Visor can't show or run it. Delete it and add it again.",
+    );
+  }
+
+  return parsed.data;
+};
+
+export const publicCrons = (crons: StoredCron[]) =>
+  keepValid(crons.map(plainCron), PublicCronSchema, ({ index, problem }) => {
+    logger.warning('Cron {id} was left out of the list: {problem}', {
+      id: crons[index]?.id,
+      problem,
+    });
+  });
 
 const CRON_ERROR =
   'Provide a name (1–100 characters), a prompt (up to 20000 characters), a schedule, a time zone, an optional project, script and model, and whether the cron is on.';

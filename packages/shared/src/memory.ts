@@ -124,7 +124,7 @@ export const defaultMemoryReview = (timeZone: string): MemoryReviewSettings => (
   timeZone,
 });
 
-const MemoryReviewRunSchema = z.object({
+export const MemoryReviewRunSchema = z.object({
   at: z.string(),
   outcome: z.enum(['reviewed', 'skipped', 'failed']),
   checked: z.number(),

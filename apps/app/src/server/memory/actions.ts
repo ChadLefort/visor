@@ -1,8 +1,10 @@
+import { getLogger } from '@logtape/logtape';
 import {
   defaultMemoryReview,
   entriesOf,
   joinEntries,
-  MemoryOverviewSchema,
+  MemoryReviewRunSchema,
+  MemoryReviewSettingsSchema,
 } from '@visor/shared/memory';
 import type {
   MemoryEntryChange,
@@ -15,6 +17,8 @@ import type {
 } from '@visor/shared/memory';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { Project } from '@visor/shared/types';
+import { keepValid } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { MEMORY_LIMITS } from '~/server/memory/files';
 import type { MemoryStore } from '~/server/memory/files';
@@ -33,16 +37,33 @@ type MemoryActionOptions = FeatureContext & {
   };
 };
 
+const logger = getLogger(['visor', 'memory', 'actions']);
+
 const invalid = (error: unknown, fallback: string) =>
   new WorkflowControlError('invalid-request', error instanceof Error ? error.message : fallback);
 
+const defaultReview = () => defaultMemoryReview(Intl.DateTimeFormat().resolvedOptions().timeZone);
+
 // This machine's zone until the owner saves one from their browser.
+const reviewSettings = (state: MemoryState | undefined) => {
+  if (!state?.review.settings) return defaultReview();
+
+  const parsed = z.safeParse(MemoryReviewSettingsSchema, state.review.settings);
+
+  if (parsed.success) return parsed.data;
+
+  logger.warning('The saved memory review settings no longer fit, so the defaults show.');
+
+  return defaultReview();
+};
+
 const reviewView = (state: MemoryState | undefined): MemoryReviewView => ({
-  settings:
-    state?.review.settings ?? defaultMemoryReview(Intl.DateTimeFormat().resolvedOptions().timeZone),
+  settings: reviewSettings(state),
   ...(state?.review.nextAt ? { nextAt: new Date(state.review.nextAt).toISOString() } : {}),
   running: state?.review.running !== undefined,
-  runs: state?.review.runs ?? [],
+  runs: keepValid(state?.review.runs ?? [], MemoryReviewRunSchema, ({ index, problem }) => {
+    logger.warning('Memory review run {index} was left out: {problem}', { index, problem });
+  }),
 });
 
 const memoriesFor = async (options: MemoryActionOptions) => memoriesOf(await options.projects());
@@ -51,7 +72,7 @@ const readOverview = async (options: MemoryActionOptions): Promise<MemoryOvervie
   const { files } = options;
   const state = await options.harness().snapshot(MemoryDoc, options.root().id, options.context);
 
-  const review = MemoryOverviewSchema.shape.review.parse(reviewView(state));
+  const review = reviewView(state);
 
   return {
     enabled: !state?.off,
