@@ -13,9 +13,8 @@ import { useVimPreference } from '@visor/ui/vim/preference';
 import { ArrowUp, ImagePlus, Paperclip, Square, TextCursorInput, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import type {
+  EventHandler,
   FC,
-  FormEvent,
-  FormEventHandler,
   KeyboardEvent as ReactKeyboardEvent,
   ReactNode,
   RefObject,
@@ -72,7 +71,7 @@ type ComposerFormProps = {
   onStopShell?: () => void;
   content: string;
   onChange: (content: string) => void;
-  onSubmit: FormEventHandler<HTMLFormElement>;
+  onSubmit: EventHandler<SyntheticEvent<HTMLFormElement>>;
   authenticated: boolean;
   pending: boolean;
   sendDisabled: boolean;
@@ -164,11 +163,11 @@ type SubmitContext = {
   uploading: boolean;
   mentionsOpen: boolean;
   runCommand: (command: SlashCommand, argument: string) => void;
-  onSubmit: FormEventHandler<HTMLFormElement>;
+  onSubmit: EventHandler<SyntheticEvent<HTMLFormElement>>;
   resetVim: () => void;
 };
 
-const submitComposer = (event: FormEvent<HTMLFormElement>, context: SubmitContext) => {
+const submitComposer = (event: SyntheticEvent<HTMLFormElement>, context: SubmitContext) => {
   const { shell, content, commands, uploading, mentionsOpen, runCommand, onSubmit, resetVim } =
     context;
 
@@ -242,7 +241,7 @@ const useComposerForm = (
 
   useFocusComposerCommand(vim.insert);
 
-  const submit = (event: FormEvent<HTMLFormElement>) =>
+  const submit = (event: SyntheticEvent<HTMLFormElement>) =>
     submitComposer(event, {
       shell,
       content,

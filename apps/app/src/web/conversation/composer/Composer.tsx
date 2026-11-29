@@ -14,7 +14,7 @@ import { useCommands } from '@visor/ui/commands/registry';
 import { useVimToggle } from '@visor/ui/vim/preference';
 import { Archive, ArchiveRestore } from 'lucide-react';
 import { useEffect } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { ReactNode, SyntheticEvent } from 'react';
 
 import { PickChips } from '~/web/browser/PickChips';
 import { pendingPicks, usePendingPicks } from '~/web/browser/picks';
@@ -215,7 +215,7 @@ const useMentionSubmit = ({ ticket, agent, draft }: ComposerProps, block: ModelB
     },
   });
 
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent) => {
     const text = draft.content.trim();
     const files = draft.fileMentions.map(({ path }) => path);
     const intent = messageIntent(text, { ...mentionSources, files }, agent.thinkingLevel);

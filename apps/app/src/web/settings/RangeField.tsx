@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { FC, FormEvent, ReactNode } from 'react';
+import type { FC, InputEvent, ReactNode } from 'react';
 
 type RangeEnd = 'start' | 'end';
 
@@ -12,7 +12,7 @@ type RangeFieldProps = {
   onType?: (end: RangeEnd, text: string) => void;
 };
 
-const typed = (event: FormEvent<HTMLElement>) =>
+const typed = (event: InputEvent<HTMLElement>) =>
   event.target instanceof HTMLInputElement ? event.target.value : undefined;
 
 export const RangeField: FC<RangeFieldProps> = ({ label, start, end, summary, error, onType }) => {
@@ -21,7 +21,7 @@ export const RangeField: FC<RangeFieldProps> = ({ label, start, end, summary, er
   const describedBy =
     [summary && ids.summary, error && ids.error].filter(Boolean).join(' ') || undefined;
 
-  const watch = (side: RangeEnd) => (event: FormEvent<HTMLElement>) => {
+  const watch = (side: RangeEnd) => (event: InputEvent<HTMLElement>) => {
     const text = typed(event);
 
     if (text !== undefined) onType?.(side, text);

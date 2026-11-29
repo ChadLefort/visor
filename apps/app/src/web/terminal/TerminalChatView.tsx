@@ -22,7 +22,7 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { toast } from '@visor/ui/toast';
 import { ArrowDown, Brain, Gauge } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { FC, FormEvent, ReactNode, RefObject } from 'react';
+import type { FC, ReactNode, RefObject, SyntheticEvent } from 'react';
 
 import { ComposerForm } from '~/web/conversation/composer/ComposerForm';
 import { parseCommand } from '~/web/conversation/composer/slash-commands';
@@ -511,7 +511,7 @@ const ChatFooter: FC<ChatFooterProps> = ({
     onSent,
   );
 
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const onSubmit = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     submitPrompt();
   };

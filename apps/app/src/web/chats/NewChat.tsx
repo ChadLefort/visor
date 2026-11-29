@@ -8,7 +8,7 @@ import { withFiles } from '@visor/shared/uploads';
 import type { UploadedFile } from '@visor/shared/uploads';
 import { useVimToggle } from '@visor/ui/vim/preference';
 import { useEffect, useRef, useState } from 'react';
-import type { FC, FormEvent } from 'react';
+import type { FC, SyntheticEvent } from 'react';
 
 import { useAuthenticated, useSession } from '~/web/auth/queries';
 import { newChatCommands } from '~/web/conversation/composer/commands';
@@ -157,7 +157,7 @@ const useNewChatDraft = ({ project, onCreated }: NewChatProps) => {
     authenticated &&
     !chat.create.isPending;
 
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent) => {
     event.preventDefault();
 
     if (!ready) return;

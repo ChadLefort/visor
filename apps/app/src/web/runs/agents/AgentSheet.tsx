@@ -7,7 +7,7 @@ import { Button, Modal, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Brain, X } from 'lucide-react';
 import { useRef, useState } from 'react';
-import type { FC, FormEvent } from 'react';
+import type { FC, SyntheticEvent } from 'react';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
 import { useAuthenticated } from '~/web/auth/queries';
@@ -67,7 +67,7 @@ const useSteerDraft = (ticketKey: string, agentId: string, running: boolean) => 
   const [content, setContent] = useState('');
   const requestId = useRef<string | undefined>(undefined);
 
-  const submit = (event: FormEvent) => {
+  const submit = (event: SyntheticEvent) => {
     event.preventDefault();
 
     const text = content.trim();

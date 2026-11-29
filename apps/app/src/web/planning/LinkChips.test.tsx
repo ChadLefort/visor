@@ -10,7 +10,7 @@ import { WebLinkChip } from './LinkChips';
 test('adding a web link inside an outer React Aria Form does not submit the outer form', async () => {
   const onAdd = mock((_url: string) => {});
 
-  const onOuterSubmit = mock((event: React.FormEvent) => {
+  const onOuterSubmit = mock((event: React.SyntheticEvent) => {
     event.preventDefault();
   });
 

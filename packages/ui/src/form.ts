@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react';
+import type { SyntheticEvent } from 'react';
 
 export type DraftForm = { state: { canSubmit: boolean }; handleSubmit: () => Promise<void> };
 
@@ -42,7 +42,7 @@ export const submitDraft = (form: DraftForm) => {
   void form.handleSubmit().catch(() => undefined);
 };
 
-export const onDraftSubmit = (form: DraftForm) => (event: FormEvent<HTMLFormElement>) => {
+export const onDraftSubmit = (form: DraftForm) => (event: SyntheticEvent<HTMLFormElement>) => {
   // A form in a dialog opened from this one submits through it in React's tree, not on the page.
   if (event.target !== event.currentTarget) return;
 

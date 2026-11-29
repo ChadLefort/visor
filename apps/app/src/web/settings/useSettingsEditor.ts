@@ -2,7 +2,7 @@ import { useEditorPreferences } from '@visor/editor/open-in/preferences';
 import type { SettingsSnapshot, SettingsValues } from '@visor/shared/settings';
 import { toast } from '@visor/ui/toast';
 import { useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { SyntheticEvent } from 'react';
 
 import { settingsConflict, settingsProblem } from './data';
 import { prepareSettings, rebaseSettings } from './draft';
@@ -144,7 +144,7 @@ export const useSettingsEditor = (snapshot: SettingsSnapshot) => {
   // A switch saving now moves the revision the draft saves against, so Save waits for it.
   const switching = usePendingSettings().length > 0;
 
-  const submit = async (event?: FormEvent) => {
+  const submit = async (event?: SyntheticEvent) => {
     event?.preventDefault();
 
     if (feedback.isBusy() || switching || !draft.dirty || draft.changedElsewhere) return;
