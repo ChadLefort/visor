@@ -3,31 +3,17 @@ import {
   TERMINAL_CHAT_EVENTS,
   type TerminalChatSnapshot,
   TerminalChatSnapshotSchema,
-  type TerminalHarnessEvent,
-  TerminalHarnessEventSchema,
 } from '@visor/shared/terminal-chat';
-import { SSE_EVENTS } from '@visor/shared/transport';
+import type { TerminalHarnessEvent } from '@visor/shared/terminal-harness';
 
-import { type StreamEntries, useEventStream } from '~/web/data/event-stream';
+import { useEventStream } from '~/web/data/event-stream';
 
 import {
   type ActiveTerminalChatHarness,
   terminalChatEventsUrl,
   type TerminalChatStreamOptions,
 } from './api';
-
-/** Each shell's harness, which the app's `/api/events` stream keeps for every open shell. */
-export const TERMINAL_HARNESSES: StreamEntries<TerminalHarnessEvent> = {
-  event: SSE_EVENTS.terminalHarness,
-  schema: TerminalHarnessEventSchema,
-  family: ['terminal-chat', 'harness'],
-  key: ({ terminalId }) => terminalId,
-};
-
-export const terminalHarnessKey = (terminalId: string) => [
-  ...TERMINAL_HARNESSES.family,
-  terminalId,
-];
+import { terminalHarnessKey } from './harnesses';
 
 /** The agent a shell runs, if the chat view can follow it; the server says when it changes. */
 export const useTerminalChatHarness = (terminalId: string): ActiveTerminalChatHarness | null => {

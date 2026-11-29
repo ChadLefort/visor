@@ -32,7 +32,7 @@ import { useRerunSetup } from '~/web/settings/rerun-setup';
 import { useSettings } from '~/web/settings/useSettings';
 import { useSidebarCommand } from '~/web/shell/useSidebarCommand';
 import { useSidebarLayout } from '~/web/shell/useSidebarLayout';
-import { TERMINAL_HARNESSES } from '~/web/terminal/useTerminalChat';
+import { TERMINAL_HARNESSES } from '~/web/terminal/harnesses';
 import { useThemeSync } from '~/web/themes/apply';
 import { useTodosRefresh } from '~/web/todos/data';
 

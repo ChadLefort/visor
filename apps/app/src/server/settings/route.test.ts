@@ -64,6 +64,36 @@ it('saves a partial settings request with defaults and keeps new input validatio
   expect((await repository.read()).revision).toBe(2);
 });
 
+it('answers an unchanged settings read with 304 to its tag, and a changed one in full', async () => {
+  const f = await createLocalFixture();
+
+  cleanups.push(f.close);
+
+  const repository = await createSettingsRepository(f.store);
+
+  const app = new Hono<ApiEnv>()
+    .onError(failure)
+    .route('/api', createSettingsRoutes({ auth: f.auth, actions: actionsOver(repository) }));
+
+  const read = (tag?: string) =>
+    app.request('/api/settings', tag ? { headers: { 'If-None-Match': tag } } : {});
+
+  const first = await read();
+  const tag = first.headers.get('ETag') ?? '';
+
+  expect(first.status).toBe(200);
+  expect((await read(tag)).status).toBe(304);
+
+  const { revision, settings } = await repository.read();
+
+  await repository.update({ revision, settings: { ...settings, instanceName: 'Fixture Visor' } });
+
+  const changed = await read(tag);
+
+  expect(changed.status).toBe(200);
+  expect(await changed.json()).toMatchObject({ settings: { instanceName: 'Fixture Visor' } });
+});
+
 it('clears existing optional overrides through empty strings in settings requests', async () => {
   const f = await createLocalFixture();
 

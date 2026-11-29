@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { RexPromptIdSchema } from './rex';
+import { RexPromptIdSchema } from './rex-prompt';
 import { SITE_ORIGIN } from './site';
 import type { ChatOrigin } from './types';
 

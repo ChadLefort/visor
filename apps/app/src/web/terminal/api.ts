@@ -5,8 +5,8 @@ import {
   resumeSessionCommand,
   type TerminalChatHarness,
   type TerminalChatKeyStep,
-  type TerminalChatStatus,
 } from '@visor/shared/terminal-chat';
+import type { TerminalChatStatus } from '@visor/shared/terminal-harness';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 

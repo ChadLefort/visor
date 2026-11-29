@@ -8,14 +8,14 @@ import {
   TERMINAL_CHAT_LIMITS,
   TerminalChatKeyStepsSchema,
   type TerminalChatSnapshot,
-  type TerminalChatStatus,
 } from '@visor/shared/terminal-chat';
+import type { TerminalChatStatus } from '@visor/shared/terminal-harness';
 import { testQueryClient } from '@visor/testing/render.fixture';
 import { toastViews } from '@visor/ui/toast';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
-import { terminalHarnessKey } from './useTerminalChat';
+import { terminalHarnessKey } from './harnesses';
 
 mock.module('./TerminalView', () => ({
   TerminalView: () => <div className="terminal-view">Terminal emulator</div>,

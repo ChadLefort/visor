@@ -28,7 +28,7 @@ export const drawTheme = (theme: Theme, preview = false) => {
   const css = themeCss(theme);
 
   themeSheet().replaceSync(css);
-  followThemeColor();
+  followThemeColor(theme.palette.sidebar);
   setSyntaxTheme({ theme: theme.syntax, themeType: theme.scheme });
 
   if (preview) return;

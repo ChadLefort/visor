@@ -15,12 +15,15 @@ export const edgeBackground = `var(--sidebar-solid, ${ONE_DARK.sidebar})`;
 /** The default theme's, until the page reads the theme it draws in. */
 export const themeColorMeta = { name: 'theme-color', content: ONE_DARK.sidebar };
 
-/** Sets theme-color to the theme the page draws in now. Refers to nothing outside itself, so the head runs it too. */
-export const followThemeColor = () => {
-  const color = getComputedStyle(document.documentElement).getPropertyValue('--sidebar-solid');
-
-  if (color.trim())
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color.trim());
+/**
+ * Sets theme-color to `color`, or to the theme the page draws in now. Reading that forces a style
+ * recalculation, so a caller that knows the colour passes it. Refers to nothing outside itself, so
+ * the head runs it too.
+ */
+export const followThemeColor = (
+  color = getComputedStyle(document.documentElement).getPropertyValue('--sidebar-solid').trim(),
+) => {
+  if (color) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
 };
 
 /** Run in the head once the cached theme is in, so theme-color follows it from the start. */

@@ -7,7 +7,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type ConversationId, type Harness, MemoryStorage } from '@earendil-works/pi-durable';
 import { INSTANCES_EVENT } from '@visor/shared/instances';
 import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
-import type { TerminalChatStatus } from '@visor/shared/terminal-chat';
+import type { TerminalChatStatus } from '@visor/shared/terminal-harness';
 import { dashboardEventsPath, SSE_EVENTS } from '@visor/shared/transport';
 
 import { createBrowserActions } from '~/server/browser/actions';
@@ -37,32 +37,10 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 });
 
-test('a quiet conversation sends only tiny keepalives for a fake-clocked minute', async () => {
+// One conversation's stream on a fake clock, its agent reading usage from `transport` each time.
+const openUsageStream = async (ttlMs: number, transport: () => Promise<ProviderUsageAccount>) => {
   let now = Date.now();
-
-  const usage = createProviderUsage({
-    now: () => now,
-    ttlMs: 120_000,
-    transport: async (): Promise<ProviderUsageAccount> => ({
-      label: 'Codex',
-      credentialSource: 'pi',
-      status: 'success',
-      observedAt: new Date(now).toISOString(),
-      cacheAgeMs: 0,
-      stale: false,
-      limits: [
-        {
-          label: 'Weekly limit',
-          kind: 'window',
-          percentage: 20,
-          percentageMeaning: 'used',
-          resetLabel: null,
-          resetAt: null,
-        },
-      ],
-    }),
-  });
-
+  const usage = createProviderUsage({ now: () => now, ttlMs, transport });
   const selection = { provider: 'openai' };
 
   usage.readSnapshot(selection);
@@ -75,8 +53,7 @@ test('a quiet conversation sends only tiny keepalives for a fake-clocked minute'
   const streams = new Set<() => void>();
   const reads = new Set<Promise<void>>();
   const chunks: string[] = [];
-  let status = 'running';
-  let fast = false;
+  const state = { status: 'running', fast: false };
 
   const commits = {
     count: 0,
@@ -94,8 +71,8 @@ test('a quiet conversation sends only tiny keepalives for a fake-clocked minute'
       snapshot: async () => ({
         messages: [],
         partial: '',
-        ticket: { status },
-        agent: { fast, providerUsage: usage.readSnapshot(selection) },
+        ticket: { status: state.status },
+        agent: { fast: state.fast, providerUsage: usage.readSnapshot(selection) },
       }),
     },
     browserExtension: { control: { subscribe: () => () => {} } },
@@ -126,35 +103,128 @@ test('a quiet conversation sends only tiny keepalives for a fake-clocked minute'
     await Promise.all([...reads]);
   };
 
+  await Promise.all([...reads]);
+
+  return {
+    chunks,
+    state,
+    tick,
+    run: async (ms: number) => {
+      for (let step = 0; step < ms / 150; step++) await tick();
+    },
+    commit: () => commits.conversations.set(id, (commits.conversations.get(id) ?? 0) + 1),
+    close: async () => {
+      abort.abort();
+      await reading;
+      await usage.close();
+      expect(streams.size).toBe(0);
+    },
+  };
+};
+
+const usageAccount = (observedAt: number, percentage: number): ProviderUsageAccount => ({
+  label: 'Codex',
+  credentialSource: 'pi',
+  status: 'success',
+  observedAt: new Date(observedAt).toISOString(),
+  cacheAgeMs: 0,
+  stale: false,
+  limits: [
+    {
+      label: 'Weekly limit',
+      kind: 'window',
+      percentage,
+      percentageMeaning: 'used',
+      resetLabel: null,
+      resetAt: null,
+    },
+  ],
+});
+
+const PING = 'event: ping\ndata:\n\n';
+
+test('a quiet conversation sends only tiny keepalives for a fake-clocked minute', async () => {
+  const stream = await openUsageStream(120_000, async () => usageAccount(Date.now(), 20));
+
   try {
-    await Promise.all([...reads]);
-    expect(chunks.shift()).toStartWith('event: snapshot\n');
+    expect(stream.chunks.shift()).toStartWith('event: snapshot\n');
 
-    for (let step = 0; step < 400; step++) await tick();
+    await stream.run(60_000);
 
-    expect(chunks.length).toBeGreaterThan(0);
-    expect(chunks.every((chunk) => chunk === 'event: ping\ndata:\n\n')).toBe(true);
-    expect(Buffer.byteLength(chunks.join(''))).toBeLessThan(1024);
-    chunks.length = 0;
+    expect(stream.chunks.length).toBeGreaterThan(0);
+    expect(stream.chunks.every((chunk) => chunk === PING)).toBe(true);
+    expect(Buffer.byteLength(stream.chunks.join(''))).toBeLessThan(1024);
+    stream.chunks.length = 0;
 
     for (const next of ['waiting', 'running', 'completed']) {
-      status = next;
-      commits.conversations.set(id, (commits.conversations.get(id) ?? 0) + 1);
-      await tick();
-      expect(chunks.pop()).toContain(`"status":"${next}"`);
+      stream.state.status = next;
+      stream.commit();
+      await stream.tick();
+      expect(stream.chunks.pop()).toContain(`"status":"${next}"`);
     }
 
     // Agent state outside Harness commits still arrives on the periodic refresh.
-    fast = true;
+    stream.state.fast = true;
+    await stream.run(5250);
 
-    for (let step = 0; step < 35; step++) await tick();
-
-    expect(chunks.some((chunk) => chunk.includes('"fast":true'))).toBe(true);
+    expect(stream.chunks.some((chunk) => chunk.includes('"fast":true'))).toBe(true);
   } finally {
-    abort.abort();
-    await reading;
-    await usage.close();
-    expect(streams.size).toBe(0);
+    await stream.close();
+  }
+});
+
+test('usage read again to the same limits sends nothing, and a change, a failure or other agent state still does', async () => {
+  const reading = { percentage: 20, fail: false, gate: Promise.resolve() };
+
+  const stream = await openUsageStream(30_000, async () => {
+    await reading.gate;
+
+    if (reading.fail) throw new Error('The provider is down.');
+
+    return usageAccount(Date.now(), reading.percentage);
+  });
+
+  try {
+    expect(stream.chunks.shift()).toStartWith('event: snapshot\n');
+
+    await stream.run(95_000);
+
+    expect(stream.chunks.every((chunk) => chunk === PING)).toBe(true);
+    stream.chunks.length = 0;
+
+    // The next read stays in flight while the model's fast mode changes.
+    const gate = Promise.withResolvers<void>();
+
+    reading.gate = gate.promise;
+    await stream.run(30_000);
+    stream.state.fast = true;
+    await stream.run(5250);
+
+    const fast = stream.chunks.filter((chunk) => chunk !== PING);
+
+    expect(fast).toHaveLength(1);
+    expect(fast[0]).toContain('"fast":true');
+    expect(fast[0]).toContain('"state":"ready"');
+    stream.chunks.length = 0;
+
+    gate.resolve();
+    reading.gate = Promise.resolve();
+    await stream.run(10_000);
+
+    expect(stream.chunks.every((chunk) => chunk === PING)).toBe(true);
+
+    reading.percentage = 45;
+    await stream.run(35_250);
+
+    expect(stream.chunks.some((chunk) => chunk.includes('"percentage":45'))).toBe(true);
+    stream.chunks.length = 0;
+
+    reading.fail = true;
+    await stream.run(35_250);
+
+    expect(stream.chunks.some((chunk) => chunk.includes('"stale":true'))).toBe(true);
+  } finally {
+    await stream.close();
   }
 });
 

@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { RexPromptIdSchema } from './rex-prompt';
 import { AgentIdSchema, AgentPlaceSchema, ChatHarnessSchema } from './terminals';
 
 const rexId = (kind: string) =>
@@ -127,9 +128,6 @@ export type RexProgramEvent = { block: string };
 export const RexScreenSchema = z.object({ columns: z.int(), rows: z.int(), vt: z.string() });
 
 export type RexScreen = z.infer<typeof RexScreenSchema>;
-
-/** What a blocked pane is asking, as the server fingerprints it; respond refuses any other id. */
-export const RexPromptIdSchema = z.string().check(z.regex(/^[0-9a-f]{16}$/));
 
 /** An answer from a notification or the chat view to the prompt a blocked Rex pane showed. */
 export const RexRespondSchema = z.discriminatedUnion('kind', [

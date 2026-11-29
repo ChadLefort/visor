@@ -54,12 +54,15 @@ const PROVIDERS: { provider: string; models: FauxModelDefinition[] }[] = [
   },
 ];
 
-const resetIn = (minutes: number) => usageResetLabel(new Date(Date.now() + minutes * 60_000));
+// From when the demo starts, as a provider's reset times stay put between reads.
+const resetIn = (startedAt: number, minutes: number) =>
+  usageResetLabel(new Date(startedAt + minutes * 60_000));
 
 const account = (
   label: ProviderUsageAccount['label'],
   limits: [string, number, number, number][],
   credentialSource: ProviderUsageAccount['credentialSource'],
+  startedAt: number,
 ): ProviderUsageAccount => ({
   label,
   credentialSource,
@@ -73,12 +76,12 @@ const account = (
     windowMinutes,
     percentage,
     percentageMeaning: 'used',
-    resetLabel: resetIn(resetMinutes),
+    resetLabel: resetIn(startedAt, resetMinutes),
     resetAt: null,
   })),
 });
 
-const demoCodex = () => ({
+const demoCodex = (startedAt: number) => ({
   ...account(
     'Codex',
     [
@@ -86,12 +89,15 @@ const demoCodex = () => ({
       ['Weekly limit', 10_080, 23, 5 * 24 * 60],
     ],
     'pi',
+    startedAt,
   ),
-  banked: { count: 2, expiresLabel: resetIn(14 * 24 * 60) },
+  banked: { count: 2, expiresLabel: resetIn(startedAt, 14 * 24 * 60) },
 });
 
-const demoUsage =
-  (): NonNullable<ApplicationModelsOptions['providerUsage']>['transport'] => async (request) => {
+const demoUsage = (): NonNullable<ApplicationModelsOptions['providerUsage']>['transport'] => {
+  const startedAt = Date.now();
+
+  return async (request) => {
     if (request.family === 'anthropic') {
       const anthropic = account(
         'Anthropic',
@@ -100,6 +106,7 @@ const demoUsage =
           ['Weekly limit', 10_080, 87, 3 * 24 * 60],
         ],
         'pi-oauth',
+        startedAt,
       );
 
       // Paid monthly credits, which providers report without a reset time.
@@ -127,13 +134,15 @@ const demoUsage =
           ['Weekly limit', 10_080, 64, 4 * 24 * 60],
         ],
         'claude-code',
+        startedAt,
       );
     }
 
-    if (request.family === 'openai-codex') return demoCodex();
+    if (request.family === 'openai-codex') return demoCodex(startedAt);
 
     return null;
   };
+};
 
 export const createDemoModels = (respond: FauxResponseFactory, tokensPerSecond = 400) => {
   const models = createModels();

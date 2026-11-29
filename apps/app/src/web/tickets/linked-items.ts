@@ -11,18 +11,32 @@ const remoteSplits = (now: LinkedNow) =>
     splits.map((item): RemoteItem => ({ ...item, instance })),
   );
 
-const useAnsweredNow = () => {
-  const query = useLinkedNow();
+// One empty answer however the read stands, so the sidebar's lists aren't worked out again when it
+// lands with no instance linked.
+const NOTHING_LINKED: LinkedNow = [];
 
-  return query.isError ? [] : (query.data ?? []);
+const useAnsweredNow = () => {
+  const { data, isError } = useLinkedNow();
+
+  return isError || !data?.length ? NOTHING_LINKED : data;
 };
 
+// The read comes first in each hook below: the React Compiler leaves `f(g(useHook()))` unmemoized,
+// so every render would hand out new lists.
+
 /** The linked instances' tickets and chats, sorted into the same lists as this one's. */
-export const useLinkedItems = () => priorityItems({ tickets: remoteItems(useAnsweredNow()) });
+export const useLinkedItems = () => {
+  const now = useAnsweredNow();
+
+  return priorityItems({ tickets: remoteItems(now) });
+};
 
 /**
  * The linked instances' splits whose runs here work in a project, each with that project, so it
  * shows there with its runs under it.
  */
-export const useLinkedSplits = (chats: readonly Ticket[]) =>
-  projectSplits(remoteSplits(useAnsweredNow()), chats);
+export const useLinkedSplits = (chats: readonly Ticket[]) => {
+  const now = useAnsweredNow();
+
+  return projectSplits(remoteSplits(now), chats);
+};

@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { etag } from 'hono/etag';
 
 import { type ApiEnv, parsedBody } from '~/lib/http/middleware.server';
 import { assertSafeBinding, type ProfileAuthentication } from '~/server/auth/service';
@@ -15,7 +16,9 @@ const settingsBody = parsedBody((input) => input);
 
 export const createSettingsRoutes = ({ actions, auth }: SettingsOptions) =>
   new Hono<ApiEnv>()
-    .get('/settings', async (c) => c.json(await actions.snapshot()))
+    // Read again each time the dashboard's stream opens, so the page's tag answers 304 when nothing
+    // changed and it keeps the snapshot it already checked.
+    .get('/settings', etag({ weak: true }), async (c) => c.json(await actions.snapshot()))
     .get('/settings/file', async (c) => c.json(await actions.file()))
     .put('/settings', settingsBody, async (c) => {
       const update = parseSettingsUpdate(c.req.valid('json'));

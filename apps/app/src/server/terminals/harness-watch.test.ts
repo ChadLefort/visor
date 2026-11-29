@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'bun:test';
 
-import type { TerminalChatStatus } from '@visor/shared/terminal-chat';
+import type { TerminalChatStatus } from '@visor/shared/terminal-harness';
 
 import { createHarnessWatch } from './harness-watch';
 

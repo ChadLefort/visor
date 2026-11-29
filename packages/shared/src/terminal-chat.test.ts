@@ -8,7 +8,6 @@ import {
   modelSwitchCommand,
   resumePickerCommand,
   resumeSessionCommand,
-  TerminalChatInterruptSchema,
   TerminalChatSessionIdSchema,
   TerminalChatSessionSchema,
   TerminalChatSnapshotSchema,
@@ -16,6 +15,7 @@ import {
 } from './terminal-chat';
 import commandFixtures from './terminal-chat-commands.fixtures.json';
 import questionFixtures from './terminal-chat-questions.fixtures.json';
+import { TerminalChatInterruptSchema } from './terminal-harness';
 import { CHAT_HARNESS_IDS, ChatHarnessSchema } from './terminals';
 
 describe('chatHarnessForProgram', () => {

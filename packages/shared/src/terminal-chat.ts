@@ -2,7 +2,9 @@ import * as z from 'zod/mini';
 
 import { ContextSnapshotSchema } from './conversation';
 import { ProviderUsageSnapshotSchema } from './models/provider-usage';
-import { RexPromptIdSchema, RexStatusSchema } from './rex';
+import { RexStatusSchema } from './rex';
+import { RexPromptIdSchema } from './rex-prompt';
+import { type TerminalChatInterrupt, TerminalChatInterruptSchema } from './terminal-harness';
 import { AGENT_CLIS, CHAT_HARNESS_IDS, ChatHarnessSchema } from './terminals';
 import { LiveToolSchema, MessageSchema, type ThinkingLevel, ThinkingLevelSchema } from './types';
 
@@ -11,10 +13,6 @@ export type TerminalChatHarness = z.infer<typeof ChatHarnessSchema>;
 export const TerminalChatKeySchema = z.enum(['enter', 'escape', 'ctrl-c', 'down', 'space', 'tab']);
 
 export type TerminalChatKey = z.infer<typeof TerminalChatKeySchema>;
-
-export const TerminalChatInterruptSchema = z.enum(['escape', 'ctrl-c']);
-
-export type TerminalChatInterrupt = z.infer<typeof TerminalChatInterruptSchema>;
 
 /** One write into an agent's terminal; the server turns each into bytes and spaces them out. */
 export const TerminalChatKeyStepSchema = z.discriminatedUnion('kind', [
@@ -413,30 +411,9 @@ export const TerminalChatSnapshotSchema = z.strictObject({
 
 export type TerminalChatSnapshot = z.infer<typeof TerminalChatSnapshotSchema>;
 
-/** Whether a Visor shell runs an agent the chat view can follow, and which. */
-export const TerminalChatStatusSchema = z.union([
-  z.strictObject({ harness: z.null() }),
-  z.strictObject({
-    harness: ChatHarnessSchema,
-    mark: z.string(),
-    name: z.string(),
-    interrupt: TerminalChatInterruptSchema,
-  }),
-]);
-
-export type TerminalChatStatus = z.infer<typeof TerminalChatStatusSchema>;
-
 export const TERMINAL_CHAT_EVENTS = {
   snapshot: 'chat_snapshot',
 } as const;
-
-/** A Visor shell's harness on `/api/events`, sent for each open shell as it opens and on each change. */
-export const TerminalHarnessEventSchema = z.object({
-  terminalId: z.string(),
-  status: TerminalChatStatusSchema,
-});
-
-export type TerminalHarnessEvent = z.infer<typeof TerminalHarnessEventSchema>;
 
 /** A session's or a subagent's id, as the chat stream takes it. */
 export const TerminalChatSessionIdSchema = z.string().check(

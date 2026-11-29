@@ -2,7 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type ConversationId, LiveDoc } from '@earendil-works/pi-durable';
 import type { AgentStatus } from '@visor/shared/conversation';
 import { INSTANCES_EVENT } from '@visor/shared/instances';
-import type { TerminalHarnessEvent } from '@visor/shared/terminal-chat';
+import type { TerminalHarnessEvent } from '@visor/shared/terminal-harness';
 import { type DashboardWindow, SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/transport';
 import type { Message } from '@visor/shared/types';
 
@@ -36,6 +36,24 @@ type EventsContext = ViewStreams & {
   finish: (request: Request) => (() => void) | undefined;
 };
 
+type ProviderUsage = AgentStatus['providerUsage'];
+
+// A read in flight keeps the readings in hand as they were shown, since it mostly lands on the
+// same limits.
+const settledUsage = (usage: ProviderUsage, shown: ProviderUsage): ProviderUsage =>
+  usage?.state === 'loading' &&
+  usage.account &&
+  shown?.account &&
+  shown.state !== 'loading' &&
+  shown.providerId === usage.providerId
+    ? {
+        ...usage,
+        state: shown.state,
+        stale: shown.stale,
+        account: { ...usage.account, stale: shown.account.stale },
+      }
+    : usage;
+
 const snapshotReader = (app: Application, key: string, pace: ReplyPaces) => {
   let agent: AgentStatus | undefined;
   let previous: string | undefined;
@@ -45,17 +63,25 @@ const snapshotReader = (app: Application, key: string, pace: ReplyPaces) => {
 
     pace.read(value.partial.length);
 
-    // Cache ages advance without an observation; the page dates readings from observedAt.
-    const data = JSON.stringify(value.agent, (key, entry: unknown) =>
-      key === 'cacheAgeMs' ? undefined : entry,
+    const next = value.agent.providerUsage
+      ? {
+          ...value.agent,
+          providerUsage: settledUsage(value.agent.providerUsage, agent?.providerUsage),
+        }
+      : value.agent;
+
+    // Usage is read again every few minutes while a conversation is open, and its age advances
+    // between reads. A new read of the same limits waits for another change to carry its time.
+    const data = JSON.stringify(next, (key, entry: unknown) =>
+      key === 'cacheAgeMs' || key === 'observedAt' ? undefined : entry,
     );
 
     if (agent && data === previous) return { ...value, agent };
 
-    agent = value.agent;
+    agent = next;
     previous = data;
 
-    return value;
+    return { ...value, agent: next };
   };
 };
 

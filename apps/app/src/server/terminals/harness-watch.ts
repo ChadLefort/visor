@@ -1,8 +1,5 @@
-import {
-  chatHarnessForProgram,
-  chatHarnessInfo,
-  type TerminalChatStatus,
-} from '@visor/shared/terminal-chat';
+import { chatHarnessForProgram, chatHarnessInfo } from '@visor/shared/terminal-chat';
+import type { TerminalChatStatus } from '@visor/shared/terminal-harness';
 
 /** How long output must pause before a look, so it sees the program once it has started or quit. */
 const SETTLE_MS = 300;
