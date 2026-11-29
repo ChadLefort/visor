@@ -287,11 +287,18 @@ const handleInteraction = (context: InteractionContext, kind: unknown, payload: 
   }
 };
 
-const allowedRequest = (detail: unknown, tokens: DesktopBridgeTokens) => {
-  if (!detail || typeof detail !== 'object' || !('token' in detail) || !('kind' in detail)) {
-    return undefined;
-  }
+const BridgeRequestSchema = z.object({
+  token: z.string(),
+  kind: z.unknown(),
+  payload: z.optional(z.unknown()),
+});
 
+const allowedRequest = (input: unknown, tokens: DesktopBridgeTokens) => {
+  const parsed = BridgeRequestSchema.safeParse(input);
+
+  if (!parsed.success) return undefined;
+
+  const detail = parsed.data;
   const home = detail.token === tokens.home;
 
   const switching =
@@ -310,7 +317,7 @@ const allowedRequest = (detail: unknown, tokens: DesktopBridgeTokens) => {
 
   if (!home && !switching) return undefined;
 
-  return { kind: detail.kind, payload: 'payload' in detail ? detail.payload : undefined };
+  return { kind: detail.kind, payload: detail.payload };
 };
 
 const originOf = (url: unknown) => {

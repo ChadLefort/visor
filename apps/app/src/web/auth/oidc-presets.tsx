@@ -1,6 +1,7 @@
+import { cssVars } from '@visor/shared/css-vars';
 import type { OidcPresetId, OidcPublicMethod } from '@visor/shared/oidc';
 import { Button } from '@visor/ui/controls';
-import type { CSSProperties, FC, ReactNode } from 'react';
+import type { FC, ReactNode } from 'react';
 
 type OidcPresetIconProps = {
   preset: OidcPresetId;
@@ -115,7 +116,7 @@ export const OidcButton: FC<OidcButtonProps> = ({
 }) => (
   <Button
     className="button login-oidc-button"
-    style={{ '--oidc-bg': method.color, '--oidc-ink': method.ink } as CSSProperties}
+    style={cssVars({ '--oidc-bg': method.color, '--oidc-ink': method.ink })}
     isDisabled={disabled || pending}
     onPress={onPress}
   >

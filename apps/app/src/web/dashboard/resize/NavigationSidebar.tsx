@@ -1,4 +1,5 @@
-import type { CSSProperties, FC, ReactNode, Ref } from 'react';
+import { cssVars } from '@visor/shared/css-vars';
+import type { FC, ReactNode, Ref } from 'react';
 
 import { useSidebarWidth } from '~/web/preferences/sidebar-widths';
 
@@ -24,7 +25,7 @@ export const NavigationSidebar: FC<NavigationSidebarProps> = ({
       ref={ref}
       className={`navigation-sidebar ${className}`}
       inert={inert}
-      style={{ '--navigation-width': `${width}px` } as CSSProperties}
+      style={cssVars({ '--navigation-width': `${width}px` })}
     >
       {children}
       <SidebarResize side="navigation" />

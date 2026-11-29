@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { cssVars } from '@visor/shared/css-vars';
 import type { GitGraphRow, GitStatus, GitTarget } from '@visor/shared/git';
 import { errorText } from '@visor/ui/api';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
@@ -7,7 +8,7 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { GripVertical } from 'lucide-react';
 import { lazy, Suspense, use, useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { CSSProperties, FC, RefObject } from 'react';
+import type { FC, RefObject } from 'react';
 import {
   Button,
   Collection,
@@ -416,7 +417,7 @@ export const GraphRows: FC<GraphRowsProps> = ({
       <div
         className="git-graph"
         {...{ 'data-variant': variant, [VIM.pane]: true, ...props.paneJump }}
-        style={{ '--git-graph-width': `${lanes * LANE_WIDTH}px` } as CSSProperties}
+        style={cssVars({ '--git-graph-width': `${lanes * LANE_WIDTH}px` })}
       >
         {variant === 'table' && <GraphColumns />}
         <Virtualizer layout={ListLayout} layoutOptions={{ rowHeight: ROW_HEIGHT[variant] }}>

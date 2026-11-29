@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { artifactPath } from '@visor/shared/artifacts';
 import type { ArtifactKind, ArtifactSummary } from '@visor/shared/artifacts';
+import { cssVars } from '@visor/shared/css-vars';
 import { ApiError, call, errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button, IconButton, Modal } from '@visor/ui/controls';
@@ -380,9 +381,7 @@ export const ArtifactViewer: React.FC<ArtifactViewerProps> = ({
         <Dialog
           className={listed ? 'artifact-dialog' : 'artifact-dialog artifact-dialog-full'}
           aria-label={artifact?.title ?? 'Artifact'}
-          style={
-            { '--artifact-navigation-width': `${navigationWidth - 60}px` } as React.CSSProperties
-          }
+          style={cssVars({ '--artifact-navigation-width': `${navigationWidth - 60}px` })}
         >
           <ExpandedRail onNavigate={onClose} />
           {artifact && src && (

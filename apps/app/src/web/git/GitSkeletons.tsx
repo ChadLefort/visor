@@ -1,5 +1,6 @@
+import { cssVars } from '@visor/shared/css-vars';
 import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
-import type { CSSProperties, FC } from 'react';
+import type { FC } from 'react';
 
 import { LANE_WIDTH } from './graph-cell';
 import { ROW_HEIGHT } from './graph-variant';
@@ -130,7 +131,7 @@ export const GitTabBones: FC<GitTabBonesProps> = ({ tab, comparison, historyBar 
         <div
           className="git-graph"
           data-variant="panel"
-          style={{ '--git-graph-width': `${2 * LANE_WIDTH}px` } as CSSProperties}
+          style={cssVars({ '--git-graph-width': `${2 * LANE_WIDTH}px` })}
         >
           <GraphRowBones variant="panel" />
         </div>

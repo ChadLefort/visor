@@ -1,3 +1,4 @@
+import { objectKeys } from '@visor/shared/object-keys';
 import { hasShortcut } from '@visor/ui/commands/registry';
 import {
   createKeyReader,
@@ -41,7 +42,7 @@ const PANES = {
   'nav.pane-up': 'up',
 } as const;
 
-const PANE_ACTIONS = Object.keys(PANES) as (keyof typeof PANES)[];
+const PANE_ACTIONS = objectKeys(PANES);
 
 type PaneReader = ReturnType<typeof createKeyReader<keyof typeof PANES>>;
 
@@ -54,11 +55,11 @@ const PROMPT_NORMAL = `[${VIM_ATTRIBUTE.mode}="normal"]`;
 
 const VIM_NORMAL = `[${VIM_ATTRIBUTE.editor}="normal"]:not(${VIM_SELECTOR.pending}), ${PROMPT_NORMAL}`;
 
-const SECTION_ACTIONS = Object.keys(SECTIONS) as (keyof typeof SECTIONS)[];
+const SECTION_ACTIONS = objectKeys(SECTIONS);
 
 const TABS = { 'nav.next-tab': 1, 'nav.previous-tab': -1 } as const;
 
-const TAB_ACTIONS = Object.keys(TABS) as (keyof typeof TABS)[];
+const TAB_ACTIONS = objectKeys(TABS);
 
 type Readers = {
   motion: MotionReader;

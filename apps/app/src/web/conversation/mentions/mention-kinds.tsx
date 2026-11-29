@@ -152,6 +152,6 @@ const KINDS: { [Kind in Mention['kind']]: MentionKind<Of<Kind>> } = {
   },
 };
 
-// The table is keyed by kind, which TypeScript can't relate back to the mention's own type.
-export const mentionKind = <M extends Mention>(mention: M) =>
-  KINDS[mention.kind] as unknown as MentionKind<M>;
+export const mentionKind = <Kind extends Mention['kind']>(
+  mention: Of<Kind>,
+): MentionKind<Of<Kind>> => KINDS[mention.kind];

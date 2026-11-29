@@ -1,7 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
 import type { EditorGit } from '@visor/editor/host';
+import { cssVars } from '@visor/shared/css-vars';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import type { CSSProperties } from 'react';
 
 import { SidebarResize } from '~/web/dashboard/resize/SidebarResize';
 import { useSidebarWidth } from '~/web/preferences/sidebar-widths';
@@ -17,7 +17,7 @@ export const CodeGitPanel: EditorGit['Panel'] = ({ folder, tab, onTab, onOpen, s
   return (
     <div
       className="git-side"
-      style={{ '--git-side-width': `${width}px` } as CSSProperties}
+      style={cssVars({ '--git-side-width': `${width}px` })}
       {...{ [VIM.scope]: 'off' }}
     >
       <SidebarResize side="details" />

@@ -4,6 +4,7 @@ import type { NoticeTarget } from '@visor/shared/notices';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { INSTANCE_QUERY, WORKER_MESSAGE } from '@visor/shared/web-shell';
 import { useEffect, useEffectEvent, useRef } from 'react';
+import * as z from 'zod/mini';
 
 import { framesInstance, resumeInstance, showInstance } from '~/web/instances/frame';
 import { useListedInstances } from '~/web/instances/useInstances';
@@ -22,34 +23,18 @@ const openInstancePage = (href: string, instances: InstanceChoice[]) => {
   } else window.location.assign(target.href);
 };
 
-const messageField = (event: MessageEvent<unknown>, type: string, field: string) => {
-  const { data } = event;
+const FilledSchema = z.string().check(z.minLength(1));
 
-  if (
-    event.origin !== location.origin ||
-    !(event.source instanceof ServiceWorker) ||
-    !data ||
-    typeof data !== 'object' ||
-    !('type' in data) ||
-    data.type !== type ||
-    !(field in data)
-  ) {
-    return undefined;
-  }
+const WorkerMessageSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal(WORKER_MESSAGE.ticket), ticket: FilledSchema }),
+  z.object({ type: z.literal(WORKER_MESSAGE.page), path: FilledSchema }),
+  z.object({ type: z.literal(WORKER_MESSAGE.instance), url: FilledSchema }),
+]);
 
-  const value: unknown = (data as Record<string, unknown>)[field];
-
-  return typeof value === 'string' ? value : undefined;
-};
-
-const workerTarget = (event: MessageEvent<unknown>): NoticeTarget | undefined => {
-  const ticket = messageField(event, WORKER_MESSAGE.ticket, 'ticket');
-  const path = messageField(event, WORKER_MESSAGE.page, 'path');
-
-  if (ticket) return { ticket };
-
-  return path ? { path } : undefined;
-};
+const workerMessage = (event: MessageEvent<unknown>) =>
+  event.origin === location.origin && event.source instanceof ServiceWorker
+    ? WorkerMessageSchema.safeParse(event.data).data
+    : undefined;
 
 export const useOpenNotification = () => {
   const [, select] = useSelectedTicket();
@@ -111,12 +96,13 @@ export const NotificationListener = () => {
 
   useEffect(() => {
     const onMessage = (event: MessageEvent<unknown>) => {
-      const target = workerTarget(event);
-      const page = messageField(event, WORKER_MESSAGE.instance, 'url');
+      const message = workerMessage(event);
 
-      if (target) onOpen(target);
+      if (message?.type === WORKER_MESSAGE.ticket) onOpen({ ticket: message.ticket });
 
-      if (page) onInstance(page);
+      if (message?.type === WORKER_MESSAGE.page) onOpen({ path: message.path });
+
+      if (message?.type === WORKER_MESSAGE.instance) onInstance(message.url);
     };
 
     navigator.serviceWorker?.addEventListener('message', onMessage);

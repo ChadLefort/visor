@@ -4,7 +4,7 @@ import { param, searchSchema } from '@visor/ui/search-params';
 import { createContext, use, useEffect, useState, useSyncExternalStore } from 'react';
 import * as z from 'zod/mini';
 
-import { PhoneInputs } from '~/web/code/phone-protocol';
+import { PhoneInputs, PhoneMessageSchema } from '~/web/code/phone-protocol';
 import type { PhoneMessage, PhoneMethods } from '~/web/code/phone-protocol';
 
 type PhoneBridge = { postMessage: (message: PhoneMessage) => void };
@@ -31,7 +31,7 @@ export const createPhoneHost = (win: PhoneWindow) => {
 
     last.set(message.type, json);
     // The app gets the JSON's copy, without the fields left undefined.
-    tell(JSON.parse(json) as PhoneMessage);
+    tell(PhoneMessageSchema.parse(JSON.parse(json)));
   };
 
   const serve = (methods: Partial<Omit<PhoneMethods, 'run'>>) => {

@@ -4,7 +4,7 @@ import {
   setLanguageSettings,
   useLanguageSettings,
 } from '@visor/editor/file-editor/language-settings';
-import { isIndentWidth } from '@visor/editor/settings/store';
+import { IndentWidthSchema } from '@visor/editor/settings/store';
 import type { LanguageSetting } from '@visor/editor/settings/store';
 import { Button, IconButton, Input } from '@visor/ui/controls';
 import { ChevronDown, X } from 'lucide-react';
@@ -96,7 +96,7 @@ const LanguageRow: FC<RowProps> = ({ name, setting }) => (
       onChange={(text) => {
         const width = Number(text);
 
-        change(name, { width: isIndentWidth(width) ? width : undefined });
+        change(name, { width: IndentWidthSchema.safeParse(width).data });
       }}
       data-setting-field
     >

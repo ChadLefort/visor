@@ -1,4 +1,5 @@
 import type { KeyAction } from '@visor/shared/keybindings';
+import { objectKeys } from '@visor/shared/object-keys';
 import { createKeyReader } from '@visor/ui/keys/keymap';
 import { vimKeyOwner } from '@visor/ui/vim/dom';
 import { isEditable } from '@visor/ui/vim/keys';
@@ -31,7 +32,7 @@ const SCROLL_KEYS = {
   'scroll.previous-section': 'previous-section',
 } as const satisfies Partial<Record<KeyAction, ScrollAction>>;
 
-const ACTIONS = Object.keys(SCROLL_KEYS) as (keyof typeof SCROLL_KEYS)[];
+const ACTIONS = objectKeys(SCROLL_KEYS);
 
 export const isJump = (action: ScrollAction): action is JumpAction =>
   action.startsWith('next-') || action.startsWith('previous-');

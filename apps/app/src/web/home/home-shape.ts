@@ -1,3 +1,4 @@
+import { objectKeys } from '@visor/shared/object-keys';
 import { latest, persistedStore } from '@visor/ui/state/persisted';
 import { useEffect } from 'react';
 import * as z from 'zod/mini';
@@ -21,7 +22,7 @@ const shape = persistedStore<HomeShape>({
 const remember = (next: Partial<HomeShape>) => {
   const current = latest(shape);
 
-  if (Object.entries(next).some(([key, value]) => current[key as keyof HomeShape] !== value)) {
+  if (objectKeys(next).some((key) => current[key] !== next[key])) {
     shape.setState(next);
   }
 };

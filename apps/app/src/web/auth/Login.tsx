@@ -2,6 +2,7 @@ import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PASSWORD_MAX_LENGTH, USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH } from '@visor/shared/auth';
 import type { AuthMethods, Session, TwoFactorChallenge } from '@visor/shared/auth';
+import { cssVars } from '@visor/shared/css-vars';
 import { errorText } from '@visor/ui/api';
 import { Button, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
@@ -10,7 +11,7 @@ import { MascotMark } from '@visor/ui/MascotMark';
 import { PasswordField } from '@visor/ui/PasswordField';
 import { ArrowRight, Check, Fingerprint, KeyRound } from 'lucide-react';
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
-import type { CSSProperties, FC } from 'react';
+import type { FC } from 'react';
 import { Checkbox, Form, Label, TextField } from 'react-aria-components';
 
 import '~/web/settings/assets/checkbox.css';
@@ -242,12 +243,10 @@ const AlternativeMethods: FC<AlternativeMethodsProps> = ({
             fallback={
               <Button
                 className="button login-oidc-button"
-                style={
-                  {
-                    '--oidc-bg': methods.oidc.color,
-                    '--oidc-ink': methods.oidc.ink,
-                  } as CSSProperties
-                }
+                style={cssVars({
+                  '--oidc-bg': methods.oidc.color,
+                  '--oidc-ink': methods.oidc.ink,
+                })}
                 isDisabled
               >
                 Sign in with {methods.oidc.displayName}

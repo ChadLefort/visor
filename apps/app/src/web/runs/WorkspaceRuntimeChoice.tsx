@@ -1,3 +1,4 @@
+import { objectKeys } from '@visor/shared/object-keys';
 import type { WorkspaceRuntime } from '@visor/shared/types';
 import { Button, IconButton } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
@@ -62,7 +63,7 @@ export const WorkspaceRuntimeChoice: React.FC<WorkspaceRuntimeChoiceProps> = ({
             if (key === 'host' || key === 'container') onChange(key);
           }}
         >
-          {(Object.keys(RUNTIMES) as WorkspaceRuntime[]).map((id) => {
+          {objectKeys(RUNTIMES).map((id) => {
             const runtime = RUNTIMES[id];
 
             return (

@@ -1,5 +1,6 @@
 import { LETTER_MS } from '@visor/brand/intro';
-import type { CSSProperties, FC } from 'react';
+import { cssVars } from '@visor/shared/css-vars';
+import type { FC } from 'react';
 
 import './assets/typed-text.css';
 
@@ -31,7 +32,7 @@ export const TypedText: FC<TypedTextProps> = ({
     ]
       .filter(Boolean)
       .join(' ')}
-    style={{ '--letters': text.length, '--letter-ms': `${LETTER_MS}ms` } as CSSProperties}
+    style={cssVars({ '--letters': text.length, '--letter-ms': `${LETTER_MS}ms` })}
   >
     <span className="typed-letters">{text}</span>
   </Tag>

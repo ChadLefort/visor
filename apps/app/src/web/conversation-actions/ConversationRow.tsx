@@ -63,7 +63,9 @@ export const ConversationRow: FC<ConversationRowProps> = ({
         onPress={press}
         onContextMenu={(event) => {
           // A dialog the row renders sits in a portal, and its right-clicks still bubble here.
-          if (event.currentTarget.contains(event.target as Node)) openMenu?.(event, menu(actions));
+          if (event.target instanceof Node && event.currentTarget.contains(event.target)) {
+            openMenu?.(event, menu(actions));
+          }
         }}
       >
         {lead}

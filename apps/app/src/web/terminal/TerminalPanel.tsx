@@ -1,3 +1,4 @@
+import { cssVars } from '@visor/shared/css-vars';
 import { call } from '@visor/ui/api';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { IconButton, ToggleIconButton } from '@visor/ui/controls';
@@ -6,7 +7,7 @@ import { Bone, skeleton } from '@visor/ui/Skeleton';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Maximize2, Minimize2, Power, SquareTerminal, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import type { CSSProperties, FC, PointerEvent } from 'react';
+import type { FC, PointerEvent } from 'react';
 
 import { ExpandedRail } from '~/web/shell/ExpandedNavigation';
 
@@ -267,7 +268,7 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({
       className="terminal-panel"
       data-full={full || undefined}
       aria-label="Terminal"
-      style={{ '--terminal-height': `${height}px` } as CSSProperties}
+      style={cssVars({ '--terminal-height': `${height}px` })}
     >
       <ExpandedRail active={full} onNavigate={onClose} />
       <div className="expanded-view-content">

@@ -1,9 +1,10 @@
+import { cssVars } from '@visor/shared/css-vars';
 import { FRAME_GRID, FRAME_PANEL } from '@visor/shared/frame';
 import type { FrameLayout, FrameWeatherNow } from '@visor/shared/frame';
 import { frameCondition } from '@visor/shared/frame-conditions';
 import type { FrameIconName } from '@visor/shared/frame-icons';
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, FC, ReactNode, Ref } from 'react';
+import type { FC, ReactNode, Ref } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 
 import { useNow } from '~/web/shared/useNow';
@@ -77,10 +78,10 @@ export const FrameStage: FC<StageProps> = ({
   const { box, scale } = useFit();
   const blur = panel?.panelBlur ?? FRAME_PANEL.blur.default;
 
-  const look = {
+  const look = cssVars({
     '--fc-panel-opacity': `${panel?.panelOpacity ?? FRAME_PANEL.opacity.default}%`,
     '--fc-panel-blur': `${blur}px`,
-  } as CSSProperties;
+  });
 
   return (
     <div ref={box} className="frame-stage-box">

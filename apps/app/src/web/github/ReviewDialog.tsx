@@ -180,7 +180,11 @@ const VerdictChoice: FC<VerdictChoiceProps> = ({ event, onEvent, ownPull, disabl
       className="review-verdicts"
       aria-label="Verdict"
       value={event}
-      onChange={(value) => onEvent(value as GithubReviewInput['event'])}
+      onChange={(value) => {
+        const verdict = VERDICTS.find(({ id }) => id === value);
+
+        if (verdict) onEvent(verdict.id);
+      }}
       isDisabled={disabled}
     >
       {VERDICTS.map((verdict) => (

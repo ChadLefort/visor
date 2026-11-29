@@ -316,8 +316,18 @@ const ConnectorsSkeleton: FC = () => {
 
 type Views = { [K in keyof ConnectorsFormProps]: ConnectorsFormProps[K] | undefined };
 
-const allLoaded = (views: Views) =>
-  Object.values(views).every(Boolean) ? (views as ConnectorsFormProps) : undefined;
+const allLoaded = ({
+  beszel,
+  discord,
+  home,
+  vault,
+  google,
+  homepage,
+  immich,
+}: Views): ConnectorsFormProps | undefined =>
+  beszel && discord && home && vault && google && homepage && immich
+    ? { beszel, discord, home, vault, google, homepage, immich }
+    : undefined;
 
 export const ConnectorsPanel: FC = () => {
   const queries = {

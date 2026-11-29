@@ -1,6 +1,7 @@
+import { cssVars } from '@visor/shared/css-vars';
 import { range, wave } from '@visor/ui/Skeleton';
 import type { LucideIcon } from 'lucide-react';
-import type { CSSProperties, FC, ReactNode } from 'react';
+import type { FC, ReactNode } from 'react';
 
 const ICONS = 16;
 const DOCK = 4;
@@ -25,7 +26,7 @@ export const DeviceShell: FC<ShellProps> = ({
     data-kind={kind}
     data-status={status}
     data-painted={painted || undefined}
-    style={{ '--screen-shape': shape } as CSSProperties}
+    style={cssVars({ '--screen-shape': shape })}
   >
     {children}
   </div>

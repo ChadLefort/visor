@@ -1,5 +1,5 @@
+import { cssVars } from '@visor/shared/css-vars';
 import { persistedStore } from '@visor/ui/state/persisted';
-import type { CSSProperties } from 'react';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
@@ -42,5 +42,5 @@ export const editorHeightProps = (height: number | undefined) =>
     ? {}
     : {
         'data-resized': true,
-        style: { '--markdown-editor-height': `${height}px` } as CSSProperties,
+        style: cssVars({ '--markdown-editor-height': `${height}px` }),
       };

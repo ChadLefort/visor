@@ -14,6 +14,7 @@ import { commentLocation } from '@visor/editor/comments/review';
 import { OpenInEditor } from '@visor/editor/open-in/OpenInEditor';
 import { commentEndLine } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
+import { cssVars } from '@visor/shared/css-vars';
 import type { DiffScope } from '@visor/shared/types';
 import { useCommands } from '@visor/ui/commands/registry';
 import { Button, SegmentToggle } from '@visor/ui/controls';
@@ -540,7 +541,7 @@ const DiffContent: FC<DiffContentProps> = ({
     <div
       ref={grid}
       className={`diff-content${fileTreeVisible ? '' : ' diff-tree-hidden'}`}
-      style={{ '--diff-tree-width': `${treeWidth}px` } as CSSProperties}
+      style={cssVars({ '--diff-tree-width': `${treeWidth}px` })}
     >
       {/* The tree sets its own inline display, so hiding it means not rendering it. */}
       {fileTreeVisible && (

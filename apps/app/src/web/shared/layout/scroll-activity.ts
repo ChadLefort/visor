@@ -1,4 +1,5 @@
 import { Debouncer } from '@tanstack/pacer/debouncer';
+import { objectKeys } from '@visor/shared/object-keys';
 
 export const trackScrollActivity = (root: Document, idleMs = 700) => {
   const idle = new Map<HTMLElement, Debouncer<() => void>>();
@@ -144,15 +145,25 @@ type Listeners = Partial<{ [K in keyof DocumentEventMap]: (event: DocumentEventM
 
 // Captured, so each runs before React Aria's own handlers; scrolling stays passive.
 const listen = (root: Document, listeners: Listeners) => {
-  const entries = Object.entries(listeners) as [string, EventListener][];
+  const types = objectKeys(listeners);
 
-  for (const [type, listener] of entries) {
-    root.addEventListener(type, listener, { capture: true, passive: type === 'scroll' });
-  }
+  const add = <K extends keyof DocumentEventMap>(type: K) => {
+    const listener = listeners[type];
 
-  return () => {
-    for (const [type, listener] of entries) root.removeEventListener(type, listener, true);
+    if (listener) {
+      root.addEventListener(type, listener, { capture: true, passive: type === 'scroll' });
+    }
   };
+
+  const remove = <K extends keyof DocumentEventMap>(type: K) => {
+    const listener = listeners[type];
+
+    if (listener) root.removeEventListener(type, listener, true);
+  };
+
+  types.forEach(add);
+
+  return () => types.forEach(remove);
 };
 
 const touchListeners = (root: Document, state: TapState): Listeners => ({

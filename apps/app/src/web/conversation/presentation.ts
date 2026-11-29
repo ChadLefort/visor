@@ -1,4 +1,6 @@
 import { getFiletypeFromFileName } from '@pierre/diffs';
+import { readAskedQuestion } from '@visor/shared/ask-question';
+import type { AskedQuestion } from '@visor/shared/ask-question';
 import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
 import { readSuggestedReplies } from '@visor/shared/suggested-replies';
 import { mcpToolParts, TOOL_NAMES, toolDisplayInfo } from '@visor/shared/tool-catalog';
@@ -250,18 +252,7 @@ export const toolPresentation = (
   };
 };
 
-export type Question = {
-  id: string;
-  question: string;
-  options: { label: string; description?: string }[];
-};
-
-const QuestionSchema = z.object({ question: z.string(), options: z.array(z.unknown()) });
-
-const OptionSchema = z.object({
-  label: z.string(),
-  description: z.catch(z.optional(z.string()), undefined),
-});
+export type Question = AskedQuestion & { id: string };
 
 export const openQuestion = (activity: Message[]): Question | undefined => {
   const message = activity.findLast(
@@ -275,30 +266,9 @@ export const openQuestion = (activity: Message[]): Question | undefined => {
     return;
   }
 
-  const input = parse(message.toolArguments ?? '');
+  const asked = readAskedQuestion(parse(message.toolArguments ?? ''));
 
-  const asked = z.safeParse(QuestionSchema, input);
-
-  if (!asked.success) {
-    return;
-  }
-
-  const options = asked.data.options.flatMap((option) => {
-    const offered = z.safeParse(OptionSchema, option);
-
-    return offered.success
-      ? [
-          {
-            label: offered.data.label,
-            ...(offered.data.description === undefined
-              ? {}
-              : { description: offered.data.description }),
-          },
-        ]
-      : [];
-  });
-
-  return { id: message.id, question: asked.data.question, options };
+  return asked && { id: message.id, ...asked };
 };
 
 export type SuggestedReplies = { id: string; replies: string[]; question?: string };

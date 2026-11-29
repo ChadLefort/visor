@@ -1,9 +1,10 @@
 import { useRouter } from '@tanstack/react-router';
+import { cssVars } from '@visor/shared/css-vars';
 import { Button, Modal, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import type { CSSProperties, FC, ReactNode } from 'react';
+import type { FC, ReactNode } from 'react';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
 import { useSidebarWidth } from '~/web/preferences/sidebar-widths';
@@ -193,12 +194,10 @@ export const SideSheet: FC<SideSheetProps> = ({
         <Modal
           ref={isMobile ? sheet.swipeRef : undefined}
           className={`side-sheet side-sheet-${side}`}
-          style={
-            {
-              '--sheet-width': `${width}px`,
-              '--sheet-from': sheet.from === undefined ? undefined : `${sheet.from}px`,
-            } as CSSProperties
-          }
+          style={cssVars({
+            '--sheet-width': `${width}px`,
+            '--sheet-from': sheet.from === undefined ? undefined : `${sheet.from}px`,
+          })}
           data-side-sheet
         >
           <Dialog className="side-sheet-dialog">

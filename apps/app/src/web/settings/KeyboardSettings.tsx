@@ -12,6 +12,7 @@ import {
   parseKeybindings,
 } from '@visor/shared/keybindings';
 import type { Chord, KeyAction, Keybindings, KeyGroup } from '@visor/shared/keybindings';
+import { objectKeys } from '@visor/shared/object-keys';
 import { offActions, sidebarLayout } from '@visor/shared/views';
 import { Button, IconButton, Input } from '@visor/ui/controls';
 import { isMac, pressedChord } from '@visor/ui/keys/keymap';
@@ -28,7 +29,7 @@ import { useSaveKeybindings } from '~/web/keys/hooks';
 import { PanelFilter, SettingsPanel } from './SettingsPanel';
 import { usePinnedKeys } from './usePinnedKeys';
 
-const GROUPS = Object.keys(KEY_GROUPS) as KeyGroup[];
+const GROUPS = objectKeys(KEY_GROUPS);
 
 const MAX_KEYS = 4;
 

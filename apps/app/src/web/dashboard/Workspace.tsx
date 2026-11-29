@@ -1,10 +1,10 @@
 import { Outlet } from '@tanstack/react-router';
+import { cssVars } from '@visor/shared/css-vars';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { NavigationSheet } from '@visor/ui/navigation-sheet';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { lazy, Suspense, useEffect } from 'react';
-import type { CSSProperties } from 'react';
 
 import { useConversationRow } from '~/web/archive/archive';
 import { HostedCodeFinder } from '~/web/code/HostedCodeFinder';
@@ -121,12 +121,10 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
       <div
         className={`app-shell${zen ? ' zen-mode' : ''}${view === 'code' ? ' code-mode' : ''}`}
         data-terminal={terminal}
-        style={
-          {
-            '--run-details-width': `${detailsWidth}px`,
-            ...DETAILS_LIMITS,
-          } as CSSProperties
-        }
+        style={cssVars({
+          '--run-details-width': `${detailsWidth}px`,
+          ...DETAILS_LIMITS,
+        })}
         data-app-shell
       >
         <HostedCodeFinder />

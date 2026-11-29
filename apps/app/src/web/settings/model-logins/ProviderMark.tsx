@@ -1,7 +1,8 @@
+import { cssVars } from '@visor/shared/css-vars';
 import { IMAGE_LOGIN } from '@visor/shared/setup';
 import type { ModelProvider } from '@visor/shared/setup';
 import { hasProviderMark, providerColor, ProviderIcon } from '@visor/ui/BrandIcons';
-import type { CSSProperties, FC } from 'react';
+import type { FC } from 'react';
 
 type ProviderMarkProps = { provider: ModelProvider; size: number; className: string };
 
@@ -15,7 +16,7 @@ export const ProviderMark: FC<ProviderMarkProps> = ({ provider, size, className 
       className={className}
       data-provider={provider.id}
       data-branded={color ? '' : undefined}
-      style={color ? ({ '--brand': color } as CSSProperties) : undefined}
+      style={color ? cssVars({ '--brand': color }) : undefined}
       aria-hidden="true"
     >
       {hasProviderMark(mark) ? (

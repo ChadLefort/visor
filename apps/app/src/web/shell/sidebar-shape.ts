@@ -1,4 +1,5 @@
 import { NEEDS_YOU_SHOWN } from '@visor/shared/needs-you';
+import { objectKeys } from '@visor/shared/object-keys';
 import { persistedStore } from '@visor/ui/state/persisted';
 import { useEffect } from 'react';
 import * as z from 'zod/mini';
@@ -158,11 +159,7 @@ export const readHeadedSections = (list: Element) =>
 
 const sameSections = (a: SectionShape[] | undefined, b: SectionShape[]) =>
   a?.length === b.length &&
-  a.every((section, index) =>
-    (Object.keys(section) as (keyof SectionShape)[]).every(
-      (key) => section[key] === b[index]?.[key],
-    ),
-  );
+  a.every((section, index) => objectKeys(section).every((key) => section[key] === b[index]?.[key]));
 
 export const useRememberLists = (
   content: HTMLElement | null,

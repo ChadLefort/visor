@@ -1,6 +1,7 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation } from '@tanstack/react-query';
 import { OIDC_CALLBACK_PATH } from '@visor/shared/auth';
+import { cssVars } from '@visor/shared/css-vars';
 import {
   EMPTY_OIDC_STATUS,
   OIDC_FIELD_LIMITS,
@@ -17,7 +18,7 @@ import { draftForm, onDraftSubmit } from '@visor/ui/form';
 import { PasswordField } from '@visor/ui/PasswordField';
 import { Check, ChevronDown, ExternalLink, Link2Off, Trash2 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import type { CSSProperties, FC } from 'react';
+import type { FC } from 'react';
 import {
   Checkbox,
   FieldError,
@@ -198,7 +199,7 @@ type PresetPickerProps = {
 const PresetSwatch: FC<{ item: ReturnType<typeof oidcPreset> }> = ({ item }) => (
   <span
     className="oidc-preset-swatch"
-    style={{ '--oidc-bg': item.color, '--oidc-ink': item.ink } as CSSProperties}
+    style={cssVars({ '--oidc-bg': item.color, '--oidc-ink': item.ink })}
     aria-hidden="true"
   >
     <Suspense fallback={null}>
@@ -216,7 +217,9 @@ const PresetPicker: FC<PresetPickerProps> = ({ preset, disabled, onSelect }) => 
       selectedKey={preset}
       isDisabled={disabled}
       onSelectionChange={(key) => {
-        if (typeof key === 'string') onSelect(key as OidcPresetId);
+        const found = OIDC_PRESETS.find((item) => item.id === key);
+
+        if (found) onSelect(found.id);
       }}
     >
       <Label>Identity provider</Label>

@@ -6,7 +6,7 @@ import {
   TEXT_OBJECT_KEYS,
 } from '@visor/editor/vim/editor-keys';
 import { definition, KEY_GROUPS, keyActions, keyLabelOf } from '@visor/shared/keybindings';
-import type { KeyGroup } from '@visor/shared/keybindings';
+import { objectKeys } from '@visor/shared/object-keys';
 import { IconButton, Modal } from '@visor/ui/controls';
 import { isMac, keysFor, useKeybindings } from '@visor/ui/keys/keymap';
 import { CodeXml, X } from 'lucide-react';
@@ -16,7 +16,7 @@ import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 import '@visor/ui/vim/assets/vim.css';
 import { KeyGroupIcon } from '@visor/ui/vim/KeyGroupIcon';
 
-const GROUPS = Object.keys(KEY_GROUPS) as KeyGroup[];
+const GROUPS = objectKeys(KEY_GROUPS);
 
 const EDITOR_GROUPS = [
   { title: 'File editor: Vim keys', keys: EDITOR_KEYS },

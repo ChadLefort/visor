@@ -6,6 +6,15 @@ import { toJsxRuntime } from 'hast-util-to-jsx-runtime';
 import type { Components } from 'hast-util-to-jsx-runtime';
 import type { ReactNode } from 'react';
 import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
+import type { JSX as Jsx } from 'react/jsx-runtime';
+
+declare global {
+  namespace JSX {
+    type ElementClass = Jsx.ElementClass;
+    type Element = Jsx.Element;
+    type IntrinsicElements = Jsx.IntrinsicElements;
+  }
+}
 
 const { source: _source, ...attributes } = defaultSchema.attributes ?? {};
 
@@ -31,4 +40,4 @@ export const sanitizedHtml = (
   toJsxRuntime(
     sanitize(fromHtmlIsomorphic(renderHtml(text, options), { fragment: true }), SCHEMA),
     { Fragment, jsx, jsxs, components },
-  ) as ReactNode;
+  );

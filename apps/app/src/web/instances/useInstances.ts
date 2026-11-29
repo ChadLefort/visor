@@ -6,6 +6,7 @@ import { isLoopbackHost } from '@visor/shared/network';
 import { settingsPage } from '@visor/shared/web-shell';
 import { post, request } from '@visor/ui/api';
 import { useEffect } from 'react';
+import * as z from 'zod/mini';
 
 import { useSettings } from '~/web/settings/useSettings';
 import { desktopBridge, useDesktopInstances } from '~/web/shared/desktop-bridge';
@@ -34,6 +35,8 @@ export const useLinkedNowErrors = () =>
       error ? [[instance.url, error] as const] : [],
     ),
   );
+
+const OfflineInstancesSchema = z.array(z.object({ name: z.string(), url: z.string() }));
 
 export type InstanceChoice = Instance & { current: boolean; local: boolean };
 
@@ -84,7 +87,7 @@ export const useListedInstances = (): InstanceChoice[] => {
   const ready = Boolean(desktop || settings.data);
 
   useEffect(() => {
-    if (ready) rememberOfflineInstances(JSON.parse(metadata) as { name: string; url: string }[]);
+    if (ready) rememberOfflineInstances(OfflineInstancesSchema.parse(JSON.parse(metadata)));
   }, [metadata, ready]);
 
   return listed.length ? choices : [];

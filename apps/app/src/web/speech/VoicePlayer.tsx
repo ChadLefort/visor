@@ -1,8 +1,9 @@
+import { cssVars } from '@visor/shared/css-vars';
 import type { VoiceClip } from '@visor/shared/speech';
 import { Button } from '@visor/ui/controls';
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties, FC, RefObject } from 'react';
+import type { FC, RefObject } from 'react';
 import { Slider, SliderThumb, SliderTrack } from 'react-aria-components';
 import { createStore } from 'zustand';
 
@@ -133,10 +134,7 @@ const VoiceWave: FC<VoiceWaveProps> = ({ clip, label, position, onChange }) => {
       value={position}
       onChange={onChange}
     >
-      <SliderTrack
-        className="voice-track"
-        style={{ '--played': `${played * 100}%` } as CSSProperties}
-      >
+      <SliderTrack className="voice-track" style={cssVars({ '--played': `${played * 100}%` })}>
         {[false, true].map((done) => (
           <span
             key={String(done)}

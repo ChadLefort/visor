@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
+import { cssVars } from '@visor/shared/css-vars';
 import type {
   DeployAppKind,
   DeployDispatch,
@@ -31,7 +32,7 @@ import {
   X,
 } from 'lucide-react';
 import { useState } from 'react';
-import type { CSSProperties, FC } from 'react';
+import type { FC } from 'react';
 import {
   Autocomplete,
   CheckboxButton,
@@ -429,7 +430,7 @@ const DispatchList: FC<DispatchListProps> = ({ dispatches, dispatching, running,
   const groups = byEnvironment(dispatches);
 
   return (
-    <div className="deploy-env-groups" style={{ '--env-columns': groups.length } as CSSProperties}>
+    <div className="deploy-env-groups" style={cssVars({ '--env-columns': groups.length })}>
       {groups.map(([env, items]) => (
         <section key={env} className="deploy-env-group" aria-label={env}>
           <h3 className="deploy-env-heading">

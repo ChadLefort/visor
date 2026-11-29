@@ -1,4 +1,5 @@
 import { OPEN_GIT, SHOW_GIT, SHOW_GIT_HISTORY } from '@visor/editor/tab-commands';
+import { cssVars } from '@visor/shared/css-vars';
 import { conversationsOf } from '@visor/shared/dashboard';
 import { commitScope } from '@visor/shared/diff-scopes';
 import type { DiffScope } from '@visor/shared/types';
@@ -19,7 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { useState } from 'react';
-import type { CSSProperties, FC } from 'react';
+import type { FC } from 'react';
 import { Dialog, Heading, ModalOverlay, ToggleButton } from 'react-aria-components';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
@@ -269,7 +270,7 @@ export const GitWindow: FC<GitWindowProps> = ({
                 {!isMobile && panelShown && (
                   <div
                     className="git-side"
-                    style={{ '--git-side-width': `${sideWidth}px` } as CSSProperties}
+                    style={cssVars({ '--git-side-width': `${sideWidth}px` })}
                   >
                     <SidebarResize side="details" />
                     <ChatGitPanel

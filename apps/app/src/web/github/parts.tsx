@@ -1,3 +1,4 @@
+import { cssVars } from '@visor/shared/css-vars';
 import type { GithubLabel, GithubPull, GithubStackPlace } from '@visor/shared/github';
 import {
   PULL_REVIEWS,
@@ -9,7 +10,7 @@ import {
 } from '@visor/shared/github-stage';
 import type { PullLike } from '@visor/shared/github-stage';
 import { Layers } from 'lucide-react';
-import type { CSSProperties, FC } from 'react';
+import type { FC } from 'react';
 
 import '~/web/shared/assets/stage.css';
 import { PhotoAvatar } from '~/web/shared/PhotoAvatar';
@@ -81,7 +82,7 @@ export const LabelPill: FC<{ label: GithubLabel }> = ({ label }) => (
   <span
     className="label-pill"
     title={label.description}
-    style={label.color ? ({ '--label-color': `#${label.color}` } as CSSProperties) : undefined}
+    style={label.color ? cssVars({ '--label-color': `#${label.color}` }) : undefined}
   >
     <span className="label-dot" aria-hidden="true" />
     {label.name}
