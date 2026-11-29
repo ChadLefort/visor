@@ -222,32 +222,22 @@ const warnIfBusy = (load: number, progress: (message: string) => void) => {
     );
 };
 
-/**
- * Other work on the machine, like another checkout's tests, slows timings unevenly, so the load
- * average is sampled through the run.
- */
+// The load from other work is what the machine carries as measuring begins: the bench's own demo,
+// Chrome and streaming raise it while it runs, so a peak would always look busy on a small machine.
 const watchLoad = (progress: (message: string) => void) => {
-  let highest = loadavg()[0];
+  let load = loadavg()[0];
 
-  warnIfBusy(highest, progress);
-
-  const timer = setInterval(() => {
-    highest = Math.max(highest, loadavg()[0]);
-  }, 2000);
-
-  timer.unref();
+  warnIfBusy(load, progress);
 
   return {
-    initial: highest,
+    initial: load,
     rebase: () => {
-      highest = loadavg()[0];
+      load = loadavg()[0];
     },
     stop: () => {
-      clearInterval(timer);
-      highest = Math.max(highest, loadavg()[0]);
-      warnIfBusy(highest, progress);
+      warnIfBusy(load, progress);
 
-      return highest;
+      return load;
     },
   };
 };
