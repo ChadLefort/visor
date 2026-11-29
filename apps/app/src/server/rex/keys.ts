@@ -11,7 +11,7 @@ export const KeymapSchema = z.object({
       z.object({
         keys: z.array(z.string()),
         action: z.string(),
-        args: z.optional(z.unknown()),
+        args: z.catch(z.optional(z.record(z.string(), z.unknown())), undefined),
         source: z.optional(z.string()),
         mode: z.optional(z.string()),
       }),
@@ -23,9 +23,7 @@ type Binding = NonNullable<z.infer<typeof KeymapSchema>['bindings']>[number];
 
 const matches = (binding: Binding, { action, args }: KeyMatch) =>
   binding.action === action &&
-  Object.entries(args ?? {}).every(
-    ([key, value]) => (binding.args as Record<string, unknown> | undefined)?.[key] === value,
-  );
+  Object.entries(args ?? {}).every(([key, value]) => binding.args?.[key] === value);
 
 const line = (binding: Binding) => Number(binding.source?.split(':').at(-1) ?? 0);
 
@@ -64,7 +62,7 @@ export const ownerKeys = (keymap: z.infer<typeof KeymapSchema>) => {
       bindings
         .toSorted((a, b) => line(a) - line(b))
         .flatMap((binding) => {
-          const name = (binding.args as { name?: unknown } | undefined)?.name;
+          const name = binding.args?.name;
 
           return binding.action === 'popup' && typeof name === 'string' ? [name] : [];
         }),

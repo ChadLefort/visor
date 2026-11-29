@@ -110,7 +110,12 @@ export const cleanUserText = (raw: string): string => {
   return cleaned.replace(PASTED_CONTENT_TAG, '').trim();
 };
 
-const VALID_IMAGE_TYPES = new Set<string>(IMAGE_TYPES);
+const imageMimeType = (value: string) => {
+  const lower = value.toLowerCase();
+
+  return IMAGE_TYPES.find((type) => type === lower);
+};
+
 const DATA_URL_IMAGE = /^data:([^;,]+);base64,([A-Za-z0-9+/=]+)$/;
 
 export const parseDataUrlImage = (url: string): ImageAttachment | undefined => {
@@ -120,11 +125,11 @@ export const parseDataUrlImage = (url: string): ImageAttachment | undefined => {
 
   if (!rawMimeType || !data || data.length > MAX_IMAGE_LENGTH) return undefined;
 
-  const mimeType = rawMimeType.toLowerCase();
+  const mimeType = imageMimeType(rawMimeType);
 
-  if (!VALID_IMAGE_TYPES.has(mimeType)) return undefined;
+  if (!mimeType) return undefined;
 
-  return { mimeType: mimeType as ImageAttachment['mimeType'], data };
+  return { mimeType, data };
 };
 
 const ImageSourceSchema = z.object({
@@ -157,11 +162,11 @@ const parseInlineImageBlock = (
   if (block.type === 'image') {
     const source = ImageSourceSchema.safeParse(block.source).data ?? block;
 
-    const mimeType = (source.media_type || source.mimeType).toLowerCase();
+    const mimeType = imageMimeType(source.media_type || source.mimeType);
     const data = source.data.trim();
 
-    if (VALID_IMAGE_TYPES.has(mimeType) && data.length > 0 && data.length <= MAX_IMAGE_LENGTH) {
-      return { mimeType: mimeType as ImageAttachment['mimeType'], data };
+    if (mimeType && data.length > 0 && data.length <= MAX_IMAGE_LENGTH) {
+      return { mimeType, data };
     }
 
     return undefined;

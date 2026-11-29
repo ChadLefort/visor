@@ -1,4 +1,4 @@
-import { MAX_PICK_HTML, PickedElementSchema } from '@visor/shared/browser-pick';
+import { BoxSchema, MAX_PICK_HTML, PickedElementSchema } from '@visor/shared/browser-pick';
 import type { BrowserPick } from '@visor/shared/browser-pick';
 import * as z from 'zod/mini';
 
@@ -19,8 +19,6 @@ const HIGHLIGHT = {
   borderColor: { r: 255, g: 229, b: 153, a: 0.66 },
   marginColor: { r: 246, g: 178, b: 107, a: 0.66 },
 };
-
-const BoxSchema = z.object({ x: z.number(), y: z.number(), width: z.number(), height: z.number() });
 
 const MeasuredSchema = z.object({
   result: z.object({

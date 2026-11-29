@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { ownerKeys } from './keys';
 
-const bind = (keys: string[], action: string, line: number, args?: object) => ({
+const bind = (keys: string[], action: string, line: number, args?: Record<string, unknown>) => ({
   keys,
   action,
   source: `init.lua:${line}`,

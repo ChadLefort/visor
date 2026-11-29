@@ -5,6 +5,7 @@ import type { PermissionRequest } from '@visor/shared/agent-access';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { readSendMessage } from '@visor/shared/send-notes';
+import { ShellCommandSchema } from '@visor/shared/shell-command';
 import type { ShellCommand } from '@visor/shared/shell-command';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import type { LiveTool, Message, PendingMessage, Ticket } from '@visor/shared/types';
@@ -46,7 +47,11 @@ const readMessages = async (
   for (const entry of entries) {
     if (entry.kind !== SHELL_ENTRY) continue;
 
-    const initial = entry.data as ShellCommand;
+    const command = ShellCommandSchema.safeParse(entry.data);
+
+    if (!command.success) continue;
+
+    const initial = command.data;
     const stored = await tx.doc(ShellCommandDoc, id, initial.requestId, initial);
     const { task: _task, ...shell } = stored;
 

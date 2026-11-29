@@ -1,28 +1,40 @@
 import { BoundedBodyError, readBounded, readBoundedJson } from '@visor/shared/bounded-body';
+import { parseOrThrow } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import type { HomeAssistantConfig } from './config';
 
-export type EntityState = {
-  entity_id: string;
-  state: string;
-  attributes: Record<string, unknown>;
-  last_changed?: string;
-};
+const EntityStateSchema = z.looseObject({
+  entity_id: z.string(),
+  state: z.string(),
+  attributes: z.record(z.string(), z.unknown()),
+  last_changed: z.optional(z.string()),
+});
 
-export type HomeInfo = {
-  location_name?: string;
-  version?: string;
-  time_zone?: string;
-  language?: string;
-  unit_system?: { temperature?: string };
-};
+export type EntityState = z.infer<typeof EntityStateSchema>;
+
+const HomeInfoSchema = z.object({
+  location_name: z.optional(z.string()),
+  version: z.optional(z.string()),
+  time_zone: z.optional(z.string()),
+  language: z.optional(z.string()),
+  unit_system: z.optional(z.object({ temperature: z.optional(z.string()) })),
+});
+
+export type HomeInfo = z.infer<typeof HomeInfoSchema>;
 
 export type HomeServiceCall = { domain: string; service: string; data: Record<string, unknown> };
 
-type ServiceDomain = {
-  domain: string;
-  services: Record<string, { description?: string; fields?: Record<string, unknown> }>;
-};
+const ServiceDomainSchema = z.object({
+  domain: z.string(),
+  services: z.record(
+    z.string(),
+    z.object({
+      description: z.optional(z.string()),
+      fields: z.optional(z.record(z.string(), z.unknown())),
+    }),
+  ),
+});
 
 // A whole home's states run to a few megabytes; artwork and vacuum maps are well under theirs.
 const JSON_BYTES = 32 * 1024 * 1024;
@@ -35,11 +47,12 @@ const INFO_TTL_MS = 5 * 60_000;
 const NOT_CONNECTED = 'Home Assistant is not connected. Set it up under Bot, Connectors.';
 
 const createTransport = (config: () => Promise<HomeAssistantConfig>, fetchImpl: typeof fetch) => {
-  const call = async <T>(
+  const call = async <S extends z.core.$ZodType>(
     path: string,
+    schema: S,
     init: RequestInit = {},
     timeout = DEFAULT_TIMEOUT_MS,
-  ): Promise<T> => {
+  ) => {
     const { url, token } = await config();
 
     if (!url || !token) throw new Error(NOT_CONNECTED);
@@ -61,13 +74,21 @@ const createTransport = (config: () => Promise<HomeAssistantConfig>, fetchImpl: 
       throw new Error(`Home Assistant answered ${response.status}: ${detail}`);
     }
 
-    return (await readBoundedJson(response.body, { limit: JSON_BYTES }).catch((error: unknown) => {
-      throw new Error(
-        error instanceof BoundedBodyError && error.reason === 'too-large'
-          ? `Home Assistant's answer to ${path} is too big.`
-          : `Home Assistant's answer to ${path} isn't JSON.`,
-      );
-    })) as T;
+    const answer = await readBoundedJson(response.body, { limit: JSON_BYTES }).catch(
+      (error: unknown) => {
+        throw new Error(
+          error instanceof BoundedBodyError && error.reason === 'too-large'
+            ? `Home Assistant's answer to ${path} is too big.`
+            : `Home Assistant's answer to ${path} isn't JSON.`,
+        );
+      },
+    );
+
+    return parseOrThrow(
+      schema,
+      answer,
+      () => new Error(`Home Assistant's answer to ${path} isn't what Visor expects.`),
+    );
   };
 
   const picture = async (path: string, entityId: string, limit: number, signal?: AbortSignal) => {
@@ -160,14 +181,16 @@ export const createHomeAssistantClient = (
       return Boolean(url && token);
     },
     // The Connectors page waits on this, so a home that's down fails fast.
-    info: cachedHomeInfo(config, () => call<HomeInfo>('/api/config', {}, 5000)),
-    states: () => call<EntityState[]>('/api/states'),
-    state: (entityId: string) => call<EntityState>(`/api/states/${encodeURIComponent(entityId)}`),
-    services: () => call<ServiceDomain[]>('/api/services'),
-    calendars: () => call<unknown>('/api/calendars'),
+    info: cachedHomeInfo(config, () => call('/api/config', HomeInfoSchema, {}, 5000)),
+    states: () => call('/api/states', z.array(EntityStateSchema)),
+    state: (entityId: string) =>
+      call(`/api/states/${encodeURIComponent(entityId)}`, EntityStateSchema),
+    services: () => call('/api/services', z.array(ServiceDomainSchema)),
+    calendars: () => call('/api/calendars', z.unknown()),
     events: (entityId: string, start: Date, end: Date) =>
-      call<unknown>(
+      call(
         `/api/calendars/${encodeURIComponent(entityId)}?start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`,
+        z.unknown(),
       ),
     image: async (entityId: string, signal?: AbortSignal) =>
       (
@@ -186,8 +209,9 @@ export const createHomeAssistantClient = (
         signal,
       ),
     callService: (domain: string, service: string, data: Record<string, unknown>) =>
-      call<EntityState[]>(
+      call(
         `/api/services/${encodeURIComponent(domain)}/${encodeURIComponent(service)}`,
+        z.array(EntityStateSchema),
         { method: 'POST', body: JSON.stringify(data) },
       ),
   };

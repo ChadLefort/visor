@@ -4,6 +4,7 @@ import { lstat, unlink } from 'node:fs/promises';
 
 import { isMissing } from '@visor/shared/fs-errors';
 import { and, eq } from 'drizzle-orm';
+import * as z from 'zod/mini';
 
 import type { OwnedStore } from '~/server/database/owned-store';
 import { deviceBinding } from '~/server/database/schema';
@@ -43,24 +44,18 @@ const identityFor = async (store: OwnedStore, ownerId: string, identity: LocalId
   return hashKey(JSON.stringify({ ownerId, profile, ino, uid, device }));
 };
 
-export const parseCredential = (value: unknown) => {
-  if (
-    !value ||
-    typeof value !== 'object' ||
-    !('version' in value) ||
-    value.version !== 1 ||
-    !('id' in value) ||
-    typeof value.id !== 'string' ||
-    !/^[a-f0-9]{32}$/.test(value.id) ||
-    !('key' in value) ||
-    typeof value.key !== 'string' ||
-    !/^[A-Za-z0-9_-]{64}$/.test(value.key) ||
-    Object.keys(value).length !== 3
-  ) {
-    throw new Error('Private device credential is invalid.');
-  }
+const CredentialSchema = z.strictObject({
+  version: z.literal(1),
+  id: z.string().check(z.regex(/^[a-f0-9]{32}$/)),
+  key: z.string().check(z.regex(/^[A-Za-z0-9_-]{64}$/)),
+});
 
-  return { id: value.id, key: value.key };
+export const parseCredential = (value: unknown) => {
+  const parsed = CredentialSchema.safeParse(value);
+
+  if (!parsed.success) throw new Error('Private device credential is invalid.');
+
+  return { id: parsed.data.id, key: parsed.data.key };
 };
 
 const readCredential = async (path: string, uid: number) =>

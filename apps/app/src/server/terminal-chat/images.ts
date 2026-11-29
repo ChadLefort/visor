@@ -13,12 +13,10 @@ export type PendingLocalImage = {
   mimeType?: string;
 };
 
-const VALID_MIME_TYPES = new Set<string>(IMAGE_TYPES);
 const MAX_RAW_IMAGE_BYTES = Math.floor((MAX_IMAGE_LENGTH * 3) / 4);
 const MAX_CACHE_ENTRIES = 64;
 
-const asImageMimeType = (value: string | undefined): ImageAttachment['mimeType'] | undefined =>
-  value && VALID_MIME_TYPES.has(value) ? (value as ImageAttachment['mimeType']) : undefined;
+const asImageMimeType = (value: string | undefined) => IMAGE_TYPES.find((type) => type === value);
 
 const resolveImageMimeType = (
   uri: string,

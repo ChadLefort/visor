@@ -281,6 +281,7 @@ export const createRelayedPanes = ({ link }: { link: () => PaneLink }) => {
       run: async (operation, body, signal) => {
         driven.set(conversation, Date.now());
 
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TypeScript can't see that a generic Omit plus the omitted key rebuilds PaneRequest<O>.
         const named = { ...body, conversation } as PaneRequest<typeof operation>;
 
         return request(panes, host.url, operation, named, signal);

@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 
 import { defineExtension, section } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { isMissing } from '@visor/shared/fs-errors';
+import { errorCode, isMissing } from '@visor/shared/fs-errors';
 import {
   INSTRUCTIONS_LIMIT,
   INSTRUCTIONS_NAMES,
@@ -51,7 +51,7 @@ export const canWrite = (path: string) =>
   );
 
 const saveFailure = (error: unknown) => {
-  const code = (error as NodeJS.ErrnoException).code;
+  const code = errorCode(error);
 
   if (code === 'ENOENT') return "its folder doesn't exist";
 

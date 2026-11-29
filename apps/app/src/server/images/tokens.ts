@@ -1,4 +1,5 @@
 import type { OAuthCredential } from '@earendil-works/pi-ai';
+import * as z from 'zod/mini';
 
 // A public client identifier, not a secret.
 export const CLIENT_ID = 'app_EMoamEEZ73f0CkXaXp7hrann';
@@ -8,25 +9,29 @@ const TOKEN_URL = 'https://auth.openai.com/oauth/token';
 const AUTH_CLAIM = 'https://api.openai.com/auth';
 const TOKEN_TIMEOUT_MS = 30_000;
 
+const ClaimsSchema = z.object({
+  [AUTH_CLAIM]: z.object({ chatgpt_account_id: z.string().check(z.regex(/^[\w-]{1,128}$/)) }),
+});
+
+const TokenResponseSchema = z.object({
+  access_token: z.string(),
+  refresh_token: z.string(),
+  expires_in: z.number(),
+});
+
 export const accountIdOf = (token: string) => {
   try {
-    const claims: unknown = JSON.parse(
-      Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8'),
+    const claims = ClaimsSchema.safeParse(
+      JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8')),
     );
 
-    const account = (claims as Record<string, { chatgpt_account_id?: unknown } | undefined>)[
-      AUTH_CLAIM
-    ]?.chatgpt_account_id;
-
-    if (typeof account === 'string' && /^[\w-]{1,128}$/.test(account)) return account;
+    if (claims.success) return claims.data[AUTH_CLAIM].chatgpt_account_id;
   } catch {
     // Reported below, without anything from the token.
   }
 
   throw new Error(`The image sign-in has no ChatGPT account. ${SIGN_IN}`);
 };
-
-type TokenResponse = { access_token?: unknown; refresh_token?: unknown; expires_in?: unknown };
 
 export type Send = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -47,20 +52,11 @@ export const requestTokens = async (
     throw failed;
   });
 
-  const data = (await response
-    .json()
-    .catch(
-      () => /* Invalid token JSON follows the generic sign-in failure path below. */ ({}),
-    )) as TokenResponse;
+  const parsed = TokenResponseSchema.safeParse(await response.json().catch(() => undefined));
 
-  if (
-    !response.ok ||
-    typeof data.access_token !== 'string' ||
-    typeof data.refresh_token !== 'string' ||
-    typeof data.expires_in !== 'number'
-  ) {
-    throw failed;
-  }
+  if (!response.ok || !parsed.success) throw failed;
+
+  const { data } = parsed;
 
   return {
     type: 'oauth',

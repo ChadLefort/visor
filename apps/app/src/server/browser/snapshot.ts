@@ -316,7 +316,10 @@ export const formatTree = (
     .map((id) => ({ id, depth: 0, parentName: '' }));
 
   while (stack.length && !walk.out.truncated) {
-    const visit = stack.pop() as Visit;
+    const visit = stack.pop();
+
+    if (!visit) break;
+
     const ax = byId.get(visit.id);
     const role = ax?.role.value;
 

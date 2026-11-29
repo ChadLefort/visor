@@ -7,6 +7,7 @@ import { RequestError } from '@visor/shared/responses';
 import { settingsDefaults, SettingsValuesSchema } from '@visor/shared/settings';
 import type { SettingsValues } from '@visor/shared/settings';
 import { isRailEntry, isViewId } from '@visor/shared/views';
+import * as z from 'zod/mini';
 
 import { homeDirectory } from '~/server/runtime/home';
 
@@ -17,15 +18,17 @@ export const defaultSettings = (): SettingsValues =>
     agentsRoot: resolve(getAgentDir(), 'agents'),
   });
 
+const SettingsInputSchema = z.record(z.string(), z.unknown());
+
 export const parseSettings = (input: unknown): SettingsValues => {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    throw new RequestError('invalid-request', 'Provide application settings.');
-  }
+  const record = SettingsInputSchema.safeParse(input);
+
+  if (!record.success) throw new RequestError('invalid-request', 'Provide application settings.');
 
   const defaults = defaultSettings();
 
   const provided = Object.fromEntries(
-    Object.entries(input).filter(([, value]) => value !== undefined),
+    Object.entries(record.data).filter(([, value]) => value !== undefined),
   );
 
   if (provided.instanceName === '') delete provided.instanceName;
@@ -64,9 +67,11 @@ export const parseSettings = (input: unknown): SettingsValues => {
 };
 
 export const readStoredSettings = (input: unknown) => {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return parseSettings(input);
+  const record = SettingsInputSchema.safeParse(input);
 
-  const values: Record<string, unknown> = { ...input };
+  if (!record.success) return parseSettings(input);
+
+  const values = record.data;
 
   if (Array.isArray(values.sidebarOrder)) {
     values.sidebarOrder = values.sidebarOrder.filter(isRailEntry);

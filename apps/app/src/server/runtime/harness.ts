@@ -26,6 +26,7 @@ import { createRunStats, observeRunEnds } from '~/server/error-reports/run-stats
 import type { RunStats } from '~/server/error-reports/run-stats';
 import { chatShell } from '~/server/processes/environment';
 import type { Config } from '~/server/runtime/config';
+import { durableId } from '~/server/runtime/durable-ids';
 import { folderOrHome } from '~/server/runtime/home';
 import { BoardDoc } from '~/server/workflow/documents';
 
@@ -145,7 +146,7 @@ export const ensureTask = async <I, S extends { phase: string }, R, H extends ob
   task: Task<I, S, R, H>,
   input: I,
 ) => {
-  const live = stored && (await tx.task(Number(stored) as TaskId));
+  const live = stored && (await tx.task(durableId<TaskId>(Number(stored))));
 
   if (live && !['completing', 'terminal'].includes(live.state.status)) return undefined;
 

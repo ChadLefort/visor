@@ -2,11 +2,12 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 
 import { isPasskeyOriginSupported } from '@visor/shared/auth';
 import type { PasskeySummary } from '@visor/shared/auth';
-import { RequestError } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
 import { APIError } from 'better-auth/api';
 import { betterAuth } from 'better-auth/minimal';
 import type { BetterAuthOptions } from 'better-auth/minimal';
 import { and, desc, eq } from 'drizzle-orm';
+import * as z from 'zod/mini';
 
 import type { OwnedStore } from '~/server/database/owned-store';
 import { passkey as passkeyTable, sessionContext } from '~/server/database/schema';
@@ -18,6 +19,28 @@ import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
 
 export const PASSKEY_ORIGIN_UNSUPPORTED =
   'Passkeys require localhost or a domain name, not an IP address.';
+
+const CreatedPasskeySchema = z.object({
+  id: z.string(),
+  name: z.nullish(z.string()),
+  deviceType: z.string(),
+  backedUp: z.boolean(),
+  createdAt: z.nullish(z.union([z.string(), z.number()])),
+});
+
+const AssertionSchema = z.looseObject({
+  id: z.string(),
+  rawId: z.string(),
+  response: z.looseObject({
+    clientDataJSON: z.string(),
+    authenticatorData: z.string(),
+    signature: z.string(),
+    userHandle: z.optional(z.string()),
+  }),
+  authenticatorAttachment: z.optional(z.enum(['cross-platform', 'platform'])),
+  clientExtensionResults: z.looseObject({}),
+  type: z.literal('public-key'),
+});
 
 type PasskeyAuthContext = {
   rememberMe: boolean;
@@ -184,9 +207,9 @@ const verifyPasskeyRegistration = async (
 
   if (!response.ok) return { response };
 
-  const created = (await response.json()) as Parameters<typeof toPasskeySummary>[0];
+  const created = CreatedPasskeySchema.safeParse(await response.json());
 
-  return { response, passkey: toPasskeySummary(created) };
+  return { response, passkey: created.success ? toPasskeySummary(created.data) : undefined };
 };
 
 const verifyPasskeyAuthentication = (
@@ -195,16 +218,18 @@ const verifyPasskeyAuthentication = (
   headers: Headers,
   body: { response: Record<string, unknown>; rememberMe?: boolean },
 ) => {
-  const state: PasskeyAuthContext = { rememberMe: body.rememberMe ?? true };
+  const response = parseRequest(
+    AssertionSchema,
+    body.response,
+    'Provide a valid passkey assertion.',
+  );
 
-  type AuthVerifyBody = NonNullable<
-    Parameters<typeof engine.api.verifyPasskeyAuthentication>[0]
-  >['body'];
+  const state: PasskeyAuthContext = { rememberMe: body.rememberMe ?? true };
 
   return context.run(state, () =>
     engine.api.verifyPasskeyAuthentication({
       headers,
-      body: { response: body.response as unknown as AuthVerifyBody['response'] },
+      body: { response },
       asResponse: true,
     }),
   );

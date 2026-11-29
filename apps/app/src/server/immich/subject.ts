@@ -79,7 +79,7 @@ const backgroundColors = (image: Rgba, ring: number[]): Color[] => {
 
   const common = [...bins.values()]
     .filter(({ count }) => count >= ring.length * COMMON)
-    .map(({ count, sum }) => sum.map((channel) => channel / count) as Color);
+    .map(({ count, sum: [red, green, blue] }): Color => [red / count, green / count, blue / count]);
 
   if (common.length) return common;
 

@@ -1,3 +1,4 @@
+import { ownKey } from '@visor/shared/object-keys';
 import type { SettingId, SettingsValues } from '@visor/shared/settings';
 
 import { defaultSettings } from './settings';
@@ -63,8 +64,11 @@ const SCOPES = {
   errorReports: 'local',
 } as const satisfies Record<SettingId, 'portable' | 'local'>;
 
-export const isLocalSetting = (key: string) =>
-  Object.hasOwn(SCOPES, key) && SCOPES[key as SettingId] === 'local';
+export const isLocalSetting = (key: string) => {
+  const found = ownKey(SCOPES, key);
+
+  return found !== undefined && SCOPES[found] === 'local';
+};
 
 export const splitSettings = (values: Record<string, unknown>) => {
   const entries = Object.entries(values).filter(([, value]) => value !== undefined);

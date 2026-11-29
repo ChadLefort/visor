@@ -1,6 +1,7 @@
 import { PANE_REFUSAL_STATUS } from '@visor/shared/browser-pane-refusal';
 import { PANE_OPERATIONS } from '@visor/shared/browser-pane-relay';
 import type { PaneOperation } from '@visor/shared/browser-pane-relay';
+import { objectKeys } from '@visor/shared/object-keys';
 import { Hono } from 'hono';
 import type * as z from 'zod/mini';
 
@@ -27,7 +28,7 @@ export const createPaneLinkedRoutes = (
     app.post(suffix, jsonBody(request, { limit }), async (c) => {
       const caller = { url: c.var.caller.url, signer: c.var.caller.key };
 
-      // jsonBody parsed it with this operation's schema, which the generic loses.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- jsonBody parsed it with this operation's schema, but Hono's validated-data types lose the generic.
       const input = c.req.valid('json') as z.output<typeof request>;
       const answer = await lent.serve(operation, caller, input, c.req.raw.signal);
 
@@ -39,7 +40,7 @@ export const createPaneLinkedRoutes = (
     });
   };
 
-  for (const operation of Object.keys(PANE_OPERATIONS) as PaneOperation[]) post(operation);
+  for (const operation of objectKeys(PANE_OPERATIONS)) post(operation);
 
   return app;
 };

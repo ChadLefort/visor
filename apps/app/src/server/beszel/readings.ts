@@ -64,8 +64,13 @@ const diskIoOf = (stats: Stats) =>
     ? { read: stats.dio[0], write: stats.dio[1] }
     : { read: Math.round((stats.dr ?? 0) * MIB), write: Math.round((stats.dw ?? 0) * MIB) };
 
-const optional = <K extends string, V>(key: K, value: V | undefined) =>
-  (value === undefined ? {} : { [key]: value }) as Partial<Record<K, V>>;
+const optional = <K extends string, V>(key: K, value: V | undefined) => {
+  const field: Partial<Record<K, V>> = {};
+
+  if (value !== undefined) field[key] = value;
+
+  return field;
+};
 
 export const systemOf = (
   record: SystemRecord,

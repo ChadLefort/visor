@@ -1,5 +1,6 @@
 import { FRAME_LIMITS } from '@visor/shared/frame';
 import type { FrameEntity } from '@visor/shared/frame';
+import { objectKeys } from '@visor/shared/object-keys';
 
 import type { LiveEntity } from '../live';
 import type { Registry } from '../registry';
@@ -111,7 +112,7 @@ const climateFields = (
   presets: words(attributes.preset_modes),
 });
 
-const REPEATS = new Set(['off', 'all', 'one']);
+const REPEATS = ['off', 'all', 'one'] as const;
 
 const mediaControls = (id: string, attributes: Record<string, unknown>) =>
   typeof attributes.supported_features === 'number'
@@ -149,7 +150,7 @@ const mediaFields = (id: string, attributes: Record<string, unknown>): Partial<F
     volume: volume === undefined ? undefined : Math.round(volume * 100),
     muted: typeof attributes.is_volume_muted === 'boolean' ? attributes.is_volume_muted : undefined,
     shuffle: typeof attributes.shuffle === 'boolean' ? attributes.shuffle : undefined,
-    repeat: repeat && REPEATS.has(repeat) ? (repeat as FrameEntity['repeat']) : undefined,
+    repeat: REPEATS.find((mode) => mode === repeat),
     groupMembers: words(attributes.group_members)?.slice(0, 20),
     mediaControls: mediaControls(id, attributes),
   };
@@ -202,10 +203,15 @@ const kindFields = (
   }
 };
 
-const present = (entity: FrameEntity): FrameEntity =>
-  Object.fromEntries(
-    Object.entries(entity).filter(([, value]) => value !== undefined),
-  ) as FrameEntity;
+const present = (entity: FrameEntity) => {
+  const kept = { ...entity };
+
+  for (const key of objectKeys(kept)) {
+    if (kept[key] === undefined) delete kept[key];
+  }
+
+  return kept;
+};
 
 export const frameEntity = (
   entityId: string,

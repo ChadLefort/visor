@@ -62,8 +62,8 @@ type CalendarSourcesOptions = {
  * What Visor read once for everyone asking in the next couple of minutes, and the last answer for a
  * glance to show while it's read again. A failed reread keeps the answer before it.
  */
-const createReadCache = (now: () => number, firstReadMs: number) => {
-  const cache = createPromiseCache<string, unknown>({
+const createReads = <T>(now: () => number, firstReadMs: number) => {
+  const cache = createPromiseCache<string, T>({
     ttlMs: TTL_MS,
     maxEntries: CACHED_READS,
     cacheErrors: true,
@@ -72,13 +72,13 @@ const createReadCache = (now: () => number, firstReadMs: number) => {
   });
 
   return {
-    remember: <T>(key: string, read: () => Promise<T>) => cache.read(key, read) as Promise<T>,
+    remember: (key: string, read: () => Promise<T>) => cache.read(key, read),
     /** The last answer at once while a stale one's read again; a first read waits only briefly. */
-    glance: <T>(key: string, read: () => Promise<T>, missing: T) => {
-      const current = cache.read(key, read) as Promise<T>;
+    glance: (key: string, read: () => Promise<T>, missing: T) => {
+      const current = cache.read(key, read);
       const last = cache.last(key);
 
-      if (last) return Promise.resolve(last.value as T);
+      if (last) return Promise.resolve(last.value);
 
       return within(current, firstReadMs, missing);
     },
@@ -86,28 +86,38 @@ const createReadCache = (now: () => number, firstReadMs: number) => {
   };
 };
 
-type ReadCache = ReturnType<typeof createReadCache>;
-
-type Remember = <T>(key: string, read: () => Promise<T>, missing: T) => Promise<T>;
-
-const rangeKey = (range: CalendarRange) => `${range.start}/${range.end}/${range.timeZone}`;
+type Reads<T> = ReturnType<typeof createReads<T>>;
 
 type Reading = Pick<CalendarSources, 'reading'>;
 
+const createReadCache = (now: () => number, firstReadMs: number) => ({
+  home: createReads<HomeRead & Reading>(now, firstReadMs),
+  google: createReads<GoogleRead & Reading>(now, firstReadMs),
+  homeCalendars: createReads<Awaited<ReturnType<typeof homeCalendars>>>(now, firstReadMs),
+  googleCalendars: createReads<GoogleCalendar[]>(now, firstReadMs),
+});
+
+type ReadCache = ReturnType<typeof createReadCache>;
+
+type Remember = <T>(reads: Reads<T>, key: string, read: () => Promise<T>, missing: T) => Promise<T>;
+
+const rangeKey = (range: CalendarRange) => `${range.start}/${range.end}/${range.timeZone}`;
+
 const homeRead = async (
   options: CalendarSourcesOptions,
+  cache: ReadCache,
   remember: Remember,
   range: CalendarRange,
 ): Promise<HomeRead & Reading> =>
   (await options.home.configured())
-    ? remember<HomeRead & Reading>(`home/${rangeKey(range)}`, () => readHome(options.home, range), {
+    ? remember(cache.home, rangeKey(range), () => readHome(options.home, range), {
         home: [],
         reading: true,
       })
     : { home: [] };
 
 const googleCalendars = (source: GoogleSource, cache: ReadCache) =>
-  cache.remember<GoogleCalendar[]>('google/calendars', () => source.client.calendars());
+  cache.googleCalendars.remember('google', () => source.client.calendars());
 
 const googleRead = async (
   { google }: CalendarSourcesOptions,
@@ -117,8 +127,9 @@ const googleRead = async (
 ): Promise<GoogleRead & Reading> => {
   if (!google || !(await google.configured())) return { google: [] };
 
-  return remember<GoogleRead & Reading>(
-    `google/${rangeKey(range)}`,
+  return remember(
+    cache.google,
+    rangeKey(range),
     async (): Promise<GoogleRead> => {
       try {
         return await readGoogle(google.client, await googleCalendars(google, cache), range);
@@ -143,7 +154,7 @@ const collect = async (
 ): Promise<CalendarSources> => {
   const [events, home, google, reminders, reminder] = await Promise.all([
     options.events(read.range, read.owner, read.context),
-    homeRead(options, remember, read.range),
+    homeRead(options, cache, remember, read.range),
     googleRead(options, cache, remember, read.range),
     options.reminders?.(read.owner, read.context) ?? NO_REMINDERS,
     options.reminder?.() ?? DEFAULT_REMINDER,
@@ -174,7 +185,7 @@ const listHome = async (options: CalendarSourcesOptions, cache: ReadCache): Prom
   if (!(await options.home.configured())) return { calendars: [] };
 
   try {
-    const calendars = await cache.remember('home/calendars', () => homeCalendars(options.home));
+    const calendars = await cache.homeCalendars.remember('home', () => homeCalendars(options.home));
 
     return {
       calendars: calendars.map(({ id, name }) => ({
@@ -263,8 +274,8 @@ const listCalendars = async (
  */
 export const createCalendarSources = (options: CalendarSourcesOptions) => {
   const cache = createReadCache(options.now ?? Date.now, options.firstReadMs ?? FIRST_READ_MS);
-  const waiting: Remember = (key, read) => cache.remember(key, read);
-  const glancing: Remember = (key, read, missing) => cache.glance(key, read, missing);
+  const waiting: Remember = (reads, key, read) => reads.remember(key, read);
+  const glancing: Remember = (reads, key, read, missing) => reads.glance(key, read, missing);
 
   return {
     read: async (range: CalendarRange, owner?: OwnerPrincipal, context?: Context) =>
@@ -291,7 +302,9 @@ export const createCalendarSources = (options: CalendarSourcesOptions) => {
         (calendar) => calendar.id === id && calendar.writable,
       );
     },
-    clear: () => cache.clear(),
+    clear: () => {
+      for (const reads of Object.values(cache)) reads.clear();
+    },
   };
 };
 

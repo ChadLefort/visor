@@ -1,6 +1,7 @@
 import { splitChanges } from '@visor/shared/snapshot-patch';
 import type { HeldValue, Stable } from '@visor/shared/snapshot-patch';
 import { SSE_EVENTS } from '@visor/shared/transport';
+import * as z from 'zod/mini';
 
 import { publicFailure } from '../public-error.server';
 import { eventStreamResponse, HEARTBEAT_MS } from './response.server';
@@ -111,11 +112,12 @@ const serialize = (value: unknown) => {
   return data;
 };
 
+const RecordSchema = z.record(z.string(), z.unknown());
+
 const changes = (pump: StreamPump, value: unknown) => {
   const { split, stable } = pump.source;
 
-  const record =
-    typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined;
+  const record = split ? RecordSchema.safeParse(value).data : undefined;
 
   const items = split && record?.[split];
 

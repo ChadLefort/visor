@@ -81,23 +81,21 @@ export const readGlobalSettings = (): GlobalModelSettings => {
     () => new Error('Unable to read global Pi settings.'),
   );
 
-  const modelThinkingLevels = Object.create(null) as Record<string, ModelThinkingLevel>;
+  const levels =
+    data.modelThinkingLevels === undefined
+      ? {}
+      : parseOrThrow(
+          ThinkingLevelsSchema,
+          data.modelThinkingLevels,
+          () => new Error('Invalid model thinking levels.'),
+        );
 
-  if (data.modelThinkingLevels !== undefined) {
-    const levels = parseOrThrow(
-      ThinkingLevelsSchema,
-      data.modelThinkingLevels,
-      () => new Error('Invalid model thinking levels.'),
-    );
-
-    for (const [key, value] of Object.entries(levels)) {
-      modelThinkingLevels[key] = parseOrThrow(
-        ThinkingLevelSchema,
-        value,
-        () => new Error('Invalid model thinking level.'),
-      );
-    }
-  }
+  const modelThinkingLevels = Object.fromEntries(
+    Object.entries(levels).map(([key, value]) => [
+      key,
+      parseOrThrow(ThinkingLevelSchema, value, () => new Error('Invalid model thinking level.')),
+    ]),
+  );
 
   return {
     defaultProvider: data.defaultProvider,

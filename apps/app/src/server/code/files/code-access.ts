@@ -1,7 +1,7 @@
 import { lstat, realpath } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, normalize, relative, sep } from 'node:path';
 
-import { isMissing } from '@visor/shared/fs-errors';
+import { errorCode, isMissing } from '@visor/shared/fs-errors';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { canonicalPath, pinDirectory } from '~/server/files/access';
@@ -87,7 +87,7 @@ export const codeEntry = async (
       name: basename(target),
     };
   } catch (error) {
-    if (['ELOOP', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? '')) {
+    if (['ELOOP', 'ENOTDIR'].includes(errorCode(error) ?? '')) {
       throw invalid('Choose a file inside this folder.');
     }
 
@@ -111,7 +111,7 @@ export const openCodeFile = async (
   try {
     return directory.open(name, access === 'write' ? 'r+' : 'r');
   } catch (error) {
-    const { code } = error as NodeJS.ErrnoException;
+    const code = errorCode(error);
 
     if (code === 'ELOOP') {
       throw invalid('This is a link to another file, so open that file instead.');

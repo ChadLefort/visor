@@ -2,6 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness, TaskId } from '@earendil-works/pi-durable';
 import type { ShellCommand, ShellCommandInput } from '@visor/shared/shell-command';
 
+import { durableId } from '~/server/runtime/durable-ids';
 import { startBackgroundTask } from '~/server/runtime/harness';
 
 import { SHELL_ENTRY, ShellCommandDoc } from './documents';
@@ -51,6 +52,6 @@ export const createShellActions = ({
     const conversation = await conversationFor(key);
     const command = await harness.snapshot(ShellCommandDoc, conversation.id, requestId, context);
 
-    if (command?.task) await harness.abortTask(Number(command.task) as TaskId, context);
+    if (command?.task) await harness.abortTask(durableId<TaskId>(Number(command.task)), context);
   },
 });

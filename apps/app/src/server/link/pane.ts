@@ -3,6 +3,7 @@ import type { PaneRefusal } from '@visor/shared/browser-pane-refusal';
 import { PANE_LINK_PATH, PANE_OPERATIONS } from '@visor/shared/browser-pane-relay';
 import type { PaneOperation, PaneRequest, PaneResponse } from '@visor/shared/browser-pane-relay';
 import { WorkflowControlError } from '@visor/shared/responses';
+import * as z from 'zod/mini';
 
 import { memberCall } from './member-call';
 import type { LinkState } from './trade';
@@ -15,6 +16,9 @@ export class PaneRefusedError extends Error {
     this.refusal = refusal;
   }
 }
+
+const RESPONSES: { [K in PaneOperation]: { response: z.core.$ZodType<PaneResponse<K>> } } =
+  PANE_OPERATIONS;
 
 const REFUSAL_BYTES = 1024;
 
@@ -65,9 +69,9 @@ export const paneRequest = async <O extends PaneOperation>(
     throw new PaneRefusedError(refusal.success ? refusal.data : { code: 'failed' });
   }
 
-  const reply = contract.response.safeParse(read);
+  const reply = z.safeParse(RESPONSES[operation].response, read);
 
   if (!reply.success) throw unreadable();
 
-  return reply.data as PaneResponse<O>;
+  return reply.data;
 };

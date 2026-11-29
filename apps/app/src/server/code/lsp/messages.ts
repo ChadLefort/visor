@@ -61,13 +61,15 @@ const isFolder = (folder: string, uri: unknown) => {
   }
 };
 
+const NestedSchema = z.union([z.array(z.unknown()), z.record(z.string(), z.unknown())]);
+
 // Every URI anywhere in a suggestion's data, which each server shapes its own way.
 const urisIn = (value: unknown): string[] => {
   if (typeof value === 'string') return value.startsWith('file:') ? [value] : [];
 
-  if (!value || typeof value !== 'object') return [];
+  const nested = NestedSchema.safeParse(value);
 
-  return Object.values(value).flatMap(urisIn);
+  return nested.success ? Object.values(nested.data).flatMap(urisIn) : [];
 };
 
 const SuggestionDataSchema = z.looseObject({ fileName: z.optional(z.unknown()) });
@@ -94,16 +96,20 @@ const suggestionAllowed = async (
   return (await Promise.all(named.map(listed))).every(Boolean);
 };
 
-type FileMove = { oldUri?: unknown; newUri?: unknown };
+const FileMovesSchema = z
+  .array(z.looseObject({ oldUri: z.optional(z.unknown()), newUri: z.optional(z.unknown()) }))
+  .check(z.minLength(1));
 
 const movesAllowed = async (
   folder: string,
   files: unknown,
   listed: (path: string) => Promise<boolean>,
 ) => {
-  if (!Array.isArray(files) || !files.length) return false;
+  const moves = FileMovesSchema.safeParse(files);
 
-  for (const { oldUri, newUri } of files as FileMove[]) {
+  if (!moves.success) return false;
+
+  for (const { oldUri, newUri } of moves.data) {
     const from = inFolder(folder, oldUri);
 
     if (from === undefined || inFolder(folder, newUri) === undefined || !(await listed(from))) {

@@ -35,7 +35,7 @@ const who = (identity: McpIdentity) =>
 
 const toolsFor = (identity: McpIdentity) => [
   tool('todo_list', async ({ count }) => ({
-    content: [{ type: 'text', text: `${String(count)} todos for ${who(identity)}` }],
+    content: [{ type: 'text', text: `${JSON.stringify(count)} todos for ${who(identity)}` }],
     isError: false,
   })),
   tool('cron_delete', async () => ({

@@ -70,7 +70,7 @@ const changedAt = (path: string) => {
 
 export const createDiscoveryCredentials = (agentDir = getAgentDir()): CredentialStore => {
   const path = join(agentDir, 'auth.json');
-  let snapshot: { entries: Record<string, Credential>; changed?: number } | undefined;
+  let snapshot: { entries: Map<string, Credential>; changed?: number } | undefined;
 
   const load = () => {
     const changed = changedAt(path);
@@ -83,9 +83,7 @@ export const createDiscoveryCredentials = (agentDir = getAgentDir()): Credential
       () => new Error('Pi credentials are unavailable.'),
     );
 
-    const entries = Object.create(null) as Record<string, Credential>;
-
-    for (const [provider, entry] of Object.entries(data)) entries[provider] = entry;
+    const entries = new Map<string, Credential>(Object.entries(data));
 
     snapshot = { entries, changed };
 
@@ -96,7 +94,7 @@ export const createDiscoveryCredentials = (agentDir = getAgentDir()): Credential
     read: async (provider, options) => {
       options?.signal?.throwIfAborted();
 
-      const entry = load()[provider];
+      const entry = load().get(provider);
 
       if (!entry) return undefined;
 
@@ -107,7 +105,7 @@ export const createDiscoveryCredentials = (agentDir = getAgentDir()): Credential
     list: async (options) => {
       options?.signal?.throwIfAborted();
 
-      return Object.entries(load()).map(([providerId, entry]) => ({
+      return [...load()].map(([providerId, entry]) => ({
         providerId,
         type: entry.type,
       }));

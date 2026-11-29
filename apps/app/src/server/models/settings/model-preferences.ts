@@ -36,15 +36,16 @@ export const chosenByPi = async (
 
   const { scopedModels } = await resolveModelScopeWithDiagnostics(
     [...patterns],
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ModelRuntime is a class with private fields, and Pi's resolveModelScopeFromModels, which takes the models alone, isn't exported.
     listed as ModelRuntime,
   );
 
   // Pi offers every model when its patterns match none, so that's no choice here either.
   if (!scopedModels.length) return undefined;
 
-  const chosen = Object.create(null) as ChosenModels;
-
-  for (const { provider } of models) chosen[provider] ??= [];
+  const chosen: ChosenModels = Object.fromEntries(
+    models.map(({ provider }): [string, string[]] => [provider, []]),
+  );
 
   for (const { model } of scopedModels) {
     if (!chosen[model.provider]?.includes(model.id)) chosen[model.provider]?.push(model.id);

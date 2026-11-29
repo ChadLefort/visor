@@ -3,7 +3,7 @@ import { basename, join, parse, sep } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 import type { CodeFile } from '@visor/shared/code/code';
-import { isMissing } from '@visor/shared/fs-errors';
+import { errorCode, isMissing } from '@visor/shared/fs-errors';
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import { openDirectory, readAccess } from '~/server/files/access';
@@ -33,7 +33,7 @@ const explained = async <T>(change: () => Promise<T>) => {
   try {
     return await change();
   } catch (error) {
-    const { code } = error as NodeJS.ErrnoException;
+    const code = errorCode(error);
     const problem = code && PROBLEMS[code];
 
     if (problem) throw invalid(problem);
@@ -86,7 +86,7 @@ export const duplicateCodeFile = (folder: string, path: string) =>
 
           return to;
         } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+          if (errorCode(error) !== 'EEXIST') throw error;
         } finally {
           parent.discard(temporary);
         }
@@ -174,7 +174,7 @@ const sendToTrash = async (source: Entry, target: string, dataHome?: string) => 
       } catch (error) {
         if (claimed) info.remove(`${name}.trashinfo`);
 
-        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+        if (errorCode(error) !== 'EEXIST') throw error;
       }
     }
   } catch (error) {

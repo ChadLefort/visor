@@ -1,5 +1,6 @@
 import { logLineParts } from '@visor/shared/ci/log';
 import { CI_LOG_MAX_BYTES } from '@visor/shared/ci/view';
+import * as z from 'zod/mini';
 
 import { memoPromise } from '~/server/cache/promises';
 import { capture } from '~/server/processes/capture';
@@ -50,12 +51,19 @@ export const createGithubFetch = (token: () => Promise<string> = readToken): Git
   };
 };
 
-type Step = {
-  name: string;
-  conclusion?: string | null;
-  started_at?: string | null;
-  completed_at?: string | null;
-};
+const StepSchema = z.object({
+  name: z.string(),
+  conclusion: z.nullish(z.string()),
+  started_at: z.nullish(z.string()),
+  completed_at: z.nullish(z.string()),
+});
+
+type Step = z.output<typeof StepSchema>;
+
+const JobSchema = z.object({
+  name: z.catch(z.string(), 'job'),
+  steps: z.catch(z.array(StepSchema), []),
+});
 
 const second = (time: string) => time.slice(0, 19);
 
@@ -117,13 +125,9 @@ export const readJobLog = async (
 
   if (failed) throw await httpFailure(failed);
 
-  const { name, steps } = (await metadata.json()) as { name?: unknown; steps?: unknown };
+  const { data } = JobSchema.safeParse(await metadata.json());
 
-  return prefixJobLog(
-    typeof name === 'string' ? name : 'job',
-    Array.isArray(steps) ? (steps as Step[]) : [],
-    await log.text(),
-  );
+  return prefixJobLog(data?.name ?? 'job', data?.steps ?? [], await log.text());
 };
 
 export const boundJobLog = (text: string) => {

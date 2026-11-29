@@ -6,6 +6,7 @@ import { dirname, isAbsolute, join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
+import { errorCode } from '@visor/shared/fs-errors';
 
 import { privateStat } from '~/server/files/private-files';
 import { appBundle, bundleEnvironment, runningBundle } from '~/server/runtime/app-bundle';
@@ -280,7 +281,7 @@ const alive = (pid: number) => {
 
     return true;
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM';
+    return errorCode(error) === 'EPERM';
   }
 };
 

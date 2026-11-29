@@ -1,5 +1,7 @@
 import { getLogger } from '@logtape/logtape';
 import type { VaultStatus } from '@visor/shared/integrations/vault';
+import { parseOrThrow } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { capture } from '~/server/processes/capture';
 import { homeDirectory } from '~/server/runtime/home';
@@ -36,17 +38,37 @@ type VaultOptions = {
   binary?: string;
 };
 
-type BwItem = {
-  id?: unknown;
-  type?: unknown;
-  name?: unknown;
-  login?: {
-    username?: unknown;
-    password?: unknown;
-    totp?: unknown;
-    uris?: { uri?: unknown; match?: unknown }[];
-  };
-};
+const optional = z.optional(z.unknown());
+
+const BwItemSchema = z.object({
+  id: optional,
+  type: optional,
+  name: optional,
+  login: z.nullish(
+    z.object({
+      username: optional,
+      password: optional,
+      totp: optional,
+      uris: z.nullish(z.array(z.object({ uri: optional, match: optional }))),
+    }),
+  ),
+});
+
+type BwItem = z.infer<typeof BwItemSchema>;
+
+const StatusSchema = z.object({
+  status: z.nullish(z.string()),
+  serverUrl: z.nullish(z.string()),
+  userEmail: z.nullish(z.string()),
+});
+
+const CollectionsSchema = z.array(
+  z.object({
+    id: z.nullish(z.string()),
+    name: z.nullish(z.string()),
+    organizationId: z.nullish(z.string()),
+  }),
+);
 
 const ITEM_ID = /^[0-9a-f-]{36}$/i;
 
@@ -99,7 +121,12 @@ const loginOf = (item: BwItem): VaultLogin | undefined => {
   };
 };
 
-const parse = <T>(text: string): T => JSON.parse(text) as T;
+const parse = <S extends z.core.$ZodType>(text: string, schema: S) =>
+  parseOrThrow(
+    schema,
+    JSON.parse(text),
+    () => new Error('The Bitwarden CLI answered in a way Visor can’t read.'),
+  );
 
 // The CLI's first line says what went wrong; the rest is its stack.
 const message = (stderr: string) =>
@@ -160,7 +187,7 @@ export const createVault = ({ config, folder, binary }: VaultOptions): Vault => 
 
     session = undefined;
 
-    const status = parse<{ status?: string; serverUrl?: string | null }>(await bw(['status']));
+    const status = parse(await bw(['status']), StatusSchema);
     let signedIn = status.status !== 'unauthenticated';
 
     if ((status.serverUrl ?? '').replace(/\/$/, '') !== settings.url) {
@@ -215,7 +242,7 @@ export const createVault = ({ config, folder, binary }: VaultOptions): Vault => 
     unlocked(async () => {
       await synced();
 
-      return parse<BwItem[]>(await bw(['list', 'items']))
+      return parse(await bw(['list', 'items']), z.array(BwItemSchema))
         .map(loginOf)
         .filter((login): login is VaultLogin => Boolean(login));
     });
@@ -223,8 +250,9 @@ export const createVault = ({ config, folder, binary }: VaultOptions): Vault => 
   const collection = async (name: string | undefined) => {
     if (!name) return {};
 
-    const found = parse<{ id?: string; name?: string; organizationId?: string }[]>(
+    const found = parse(
       await bw(['list', 'collections', '--search', name]),
+      CollectionsSchema,
     ).find((item) => item.name === name);
 
     if (!found?.id || !found.organizationId) {
@@ -241,7 +269,7 @@ export const createVault = ({ config, folder, binary }: VaultOptions): Vault => 
       try {
         const found = await logins();
         const status = await serial(() => bw(['status']));
-        const account = parse<{ userEmail?: string }>(status).userEmail;
+        const account = parse(status, StatusSchema).userEmail;
 
         return { connected: true, logins: found.length, ...(account ? { account } : {}) };
       } catch (error) {
@@ -258,7 +286,7 @@ export const createVault = ({ config, folder, binary }: VaultOptions): Vault => 
       return unlocked(async () => {
         if (field === 'code') return (await bw(['get', 'totp', id])).trim();
 
-        const item = parse<BwItem>(await bw(['get', 'item', id]));
+        const item = parse(await bw(['get', 'item', id]), BwItemSchema);
         const value = field === 'username' ? item.login?.username : item.login?.password;
 
         if (typeof value !== 'string' || !value) throw new Error(`That login has no ${field}.`);
@@ -292,10 +320,11 @@ export const createVault = ({ config, folder, binary }: VaultOptions): Vault => 
         };
 
         // The new password goes in on stdin, so it never shows in the process list.
-        const created = parse<{ id?: string }>(
+        const created = parse(
           await bw(['create', 'item'], {
             stdin: Buffer.from(JSON.stringify(item)).toString('base64'),
           }),
+          z.object({ id: optional }),
         );
 
         if (typeof created.id !== 'string') throw new Error('Vaultwarden did not save the login.');

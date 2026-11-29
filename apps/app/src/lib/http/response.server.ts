@@ -5,7 +5,7 @@ import { BoundedBodyError, readBounded } from '@visor/shared/bounded-body';
 import { imageType } from '@visor/shared/images/local-images';
 import { contains } from '@visor/shared/paths.node';
 import { parseRequest, RequestError } from '@visor/shared/responses';
-import type * as z from 'zod';
+import * as z from 'zod';
 
 const MAX_BODY_BYTES = 65_536;
 
@@ -89,6 +89,8 @@ export const audioFile = (path: string) =>
     },
   });
 
+const BodySchema = z.record(z.string(), z.unknown());
+
 const parseBody = (data: Uint8Array): Record<string, unknown> => {
   let value: unknown;
 
@@ -98,11 +100,11 @@ const parseBody = (data: Uint8Array): Record<string, unknown> => {
     throw new RequestError('invalid-request', 'Expected valid JSON.');
   }
 
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new RequestError('invalid-request', 'Expected a JSON object.');
-  }
+  const parsed = BodySchema.safeParse(value);
 
-  return value as Record<string, unknown>;
+  if (!parsed.success) throw new RequestError('invalid-request', 'Expected a JSON object.');
+
+  return parsed.data;
 };
 
 export const readBodyBytes = (

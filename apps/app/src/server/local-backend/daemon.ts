@@ -1,5 +1,6 @@
 import { getLogger } from '@logtape/logtape';
 import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
+import * as z from 'zod/mini';
 
 import {
   markStartup,
@@ -18,6 +19,31 @@ const environmentReady = import.meta.main && takeReadyFlag(ENVIRONMENT_READY, pr
 if (environmentReady) process.argv.splice(2, 1);
 
 const logger = getLogger(['visor', 'backend']);
+
+const exported = <K extends keyof DesktopServerEntry>() =>
+  z.custom<DesktopServerEntry[K]>((value) => typeof value === 'function');
+
+const DesktopServerEntrySchema = z.looseObject({
+  rejectUntrustedRequest: exported<'rejectUntrustedRequest'>(),
+  securityHeaders: exported<'securityHeaders'>(),
+  clientAssetResponse: exported<'clientAssetResponse'>(),
+  framePageResponse: exported<'framePageResponse'>(),
+  isApiPath: exported<'isApiPath'>(),
+  default: z.custom<DesktopServerEntry['default']>(
+    (value) =>
+      typeof value === 'object' &&
+      value !== null &&
+      'fetch' in value &&
+      typeof value.fetch === 'function',
+  ),
+  startRuntime: exported<'startRuntime'>(),
+  getRuntimeConfig: exported<'getRuntimeConfig'>(),
+  bindRuntimeListener: exported<'bindRuntimeListener'>(),
+  onRuntimeClose: exported<'onRuntimeClose'>(),
+  closeRuntime: exported<'closeRuntime'>(),
+  enableRuntimeRestart: exported<'enableRuntimeRestart'>(),
+  runtimeEnded: exported<'runtimeEnded'>(),
+});
 
 type DaemonOptions = Exclude<ReturnType<typeof parseDaemonArguments>, { help: true }>;
 
@@ -96,7 +122,7 @@ const startLoadedDaemon = async (
       prepareProfile: ({ profilePath, onCompromised }) =>
         prepareSharedProfile({ root: profilePath, port: options.port, onCompromised }),
       loadServer: async (path) => {
-        const entry = (await import(path)) as DesktopServerEntry;
+        const entry: DesktopServerEntry = DesktopServerEntrySchema.parse(await import(path));
 
         entry.enableRuntimeRestart();
         loaded(entry);

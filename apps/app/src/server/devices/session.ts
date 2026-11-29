@@ -10,6 +10,7 @@ const decoder = new TextDecoder();
 // Bun's WebSocket takes headers, but the app is checked against the DOM's, whose constructor
 // doesn't, so it's built through Reflect with Bun's own options type.
 const headeredSocket = (url: string, options: Bun.WebSocketOptions): WebSocket =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Bun's lib.dom-preferring WebSocket type hides the headers constructor Bun runs.
   Reflect.construct(WebSocket, [url, options]) as WebSocket;
 
 const QUEUE = 64;

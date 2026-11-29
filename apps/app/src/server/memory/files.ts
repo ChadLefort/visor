@@ -3,7 +3,7 @@ import { constants } from 'node:fs';
 import { mkdir, open } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
-import { isMissing } from '@visor/shared/fs-errors';
+import { errorCode, isMissing } from '@visor/shared/fs-errors';
 import {
   ALL_PROJECTS_MEMORY,
   entriesOf,
@@ -92,7 +92,7 @@ const readMemoryText = async (folder: string, file: string) => {
   } catch (error) {
     // A missing file or a link that isn't followed holds nothing; any other failure means the
     // file has entries this can't see.
-    if (isMissing(error) || (error as NodeJS.ErrnoException).code === 'ELOOP') return '';
+    if (isMissing(error) || errorCode(error) === 'ELOOP') return '';
 
     throw error;
   }

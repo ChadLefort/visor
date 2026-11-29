@@ -13,6 +13,10 @@ import * as z from 'zod/mini';
 import { memberCall } from './member-call';
 import type { LinkState } from './trade';
 
+const RESPONSES: {
+  [K in ExtensionLinkedOperation]: { response: z.core.$ZodType<ExtensionLinkedResponse<K>> };
+} = EXTENSION_LINK_OPERATIONS;
+
 export const extensionRequest = async <O extends ExtensionLinkedOperation>(
   state: LinkState,
   url: string,
@@ -73,5 +77,5 @@ export const extensionRequest = async <O extends ExtensionLinkedOperation>(
     );
   }
 
-  return contract.response.parse(value) as ExtensionLinkedResponse<O>;
+  return z.parse(RESPONSES[path].response, value);
 };

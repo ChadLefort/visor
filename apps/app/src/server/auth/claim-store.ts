@@ -20,7 +20,7 @@ export const verifyPkceS256 = (codeVerifier: string, expectedChallenge: string):
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 };
 
-export const createClaimStore = <T = undefined>({
+export const createClaimStore = <T = void>({
   ttlMs,
   maxOpen = 32,
   now = Date.now,
@@ -37,7 +37,7 @@ export const createClaimStore = <T = undefined>({
   };
 
   return {
-    issue: (...args: T extends undefined ? [] : [payload: T]): string => {
+    issue: (payload: T): string => {
       prune();
 
       if (closed || claims.size >= maxOpen) {
@@ -46,7 +46,7 @@ export const createClaimStore = <T = undefined>({
 
       const claim = randomBytes(32).toString('base64url');
 
-      claims.set(hashKey(claim), { expiresAt: now() + ttlMs, payload: args[0] as T });
+      claims.set(hashKey(claim), { expiresAt: now() + ttlMs, payload });
 
       return claim;
     },

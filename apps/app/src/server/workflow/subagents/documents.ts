@@ -4,6 +4,7 @@ import type { StageAgentProgress } from '@visor/shared/stage-agents';
 import * as z from 'zod/mini';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import { durableId } from '~/server/runtime/durable-ids';
 
 export type StoredAgent = StageAgentProgress & { conversationId: ConversationId; call?: string };
 
@@ -29,7 +30,7 @@ const LIVE_TASK = new Set(['pending', 'running', 'waiting', 'sleeping']);
 export const agentWorking = async (tx: Tx, agent: Pick<StageAgentProgress, 'id' | 'status'>) => {
   if (agent.status !== 'running') return false;
 
-  const task = await tx.task(Number(agent.id) as TaskId);
+  const task = await tx.task(durableId<TaskId>(Number(agent.id)));
 
   return Boolean(task && LIVE_TASK.has(task.state.status));
 };

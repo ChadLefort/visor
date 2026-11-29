@@ -112,7 +112,9 @@ export const resolveSlot = async (
     throw new Error(
       model
         ? `This instance can't use ${modelReference(model.provider, model.modelId, slot.model?.thinkingLevel)}.`
-        : (error as Error).message,
+        : error instanceof Error
+          ? error.message
+          : String(error),
       { cause: error },
     );
   }
@@ -139,7 +141,9 @@ export const lineupProblems = async (
 
           return [];
         } catch (error) {
-          return [{ slot: slot.id, problem: (error as Error).message }];
+          return [
+            { slot: slot.id, problem: error instanceof Error ? error.message : String(error) },
+          ];
         }
       }),
     )

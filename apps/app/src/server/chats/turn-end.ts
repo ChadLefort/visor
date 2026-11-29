@@ -1,25 +1,16 @@
+import { readAskedQuestion } from '@visor/shared/ask-question';
 import { readSuggestedReplies } from '@visor/shared/suggested-replies';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import type { Message } from '@visor/shared/types';
-
-export type Question = { question: string; options: { label: string; description?: string }[] };
 
 export const lastAssistantText = (messages: readonly Message[]) =>
   messages
     .findLast((message) => message.role === 'assistant' && !message.toolName && message.text.trim())
     ?.text.trim();
 
-const parseQuestion = (value: string | undefined): Question | undefined => {
+const parseQuestion = (value: string | undefined) => {
   try {
-    const parsed: unknown = JSON.parse(value ?? '');
-
-    if (!parsed || typeof parsed !== 'object') return undefined;
-
-    const { question, options } = parsed as Record<string, unknown>;
-
-    return typeof question === 'string' && Array.isArray(options)
-      ? { question, options: options as Question['options'] }
-      : undefined;
+    return readAskedQuestion(JSON.parse(value ?? ''));
   } catch {
     // Malformed historical question output is not an actionable question.
 

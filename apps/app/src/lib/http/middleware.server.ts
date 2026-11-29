@@ -40,7 +40,8 @@ export const failure: ErrorHandler = (error, c) => {
   const { status, ...response } = publicFailure(error);
 
   if (status === 500) {
-    const { code, syscall } = error as { code?: unknown; syscall?: unknown };
+    const code = 'code' in error ? error.code : undefined;
+    const syscall = 'syscall' in error ? error.syscall : undefined;
     const kind = [error.name, code, syscall].filter((part) => typeof part === 'string').join(' ');
 
     const frames = (error.stack ?? '')

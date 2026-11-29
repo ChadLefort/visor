@@ -44,7 +44,10 @@ const makeWorktrees = async (
 
       made.push({ ...entry, base });
     } catch (error) {
-      made.push({ ...entry, error: `Its worktree couldn't be made: ${(error as Error).message}` });
+      made.push({
+        ...entry,
+        error: `Its worktree couldn't be made: ${error instanceof Error ? error.message : String(error)}`,
+      });
     }
   }
 
@@ -134,7 +137,7 @@ const measured = async (run: StoredCouncilRun, member: StoredMember) => {
     return { patch, diff: await measureWorker(member.worktree, member.base, patch) };
   } catch (error) {
     logger.warning("A council worker's changes could not be read: {error}", {
-      error: (error as Error).message,
+      error: error instanceof Error ? error.message : String(error),
     });
 
     return undefined;

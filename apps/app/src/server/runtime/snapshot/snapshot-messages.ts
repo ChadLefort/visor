@@ -97,19 +97,19 @@ export const TRANSCRIPT_PAGE = 200;
 const MAX_PATCH_LENGTH = 100_000;
 
 // The edit tool records the real patch, which the call's own snippets can't give line numbers for.
+const ToolEditSchema = z.object({
+  patch: z.string().check(z.maxLength(MAX_PATCH_LENGTH)),
+  firstChangedLine: z.catch(z.optional(z.number()), undefined),
+});
+
 const toolEdit = (message: Extract<ModelMessage, { role: 'toolResult' }>) => {
-  const details: unknown = message.details;
+  const details = ToolEditSchema.safeParse(message.details);
 
-  if (typeof details !== 'object' || details === null) return {};
+  if (!details.success) return {};
 
-  const { patch, firstChangedLine: line } = details as {
-    patch?: unknown;
-    firstChangedLine?: unknown;
-  };
+  const { patch, firstChangedLine: line } = details.data;
 
-  if (typeof patch !== 'string' || patch.length > MAX_PATCH_LENGTH) return {};
-
-  return { toolEdit: { patch, ...(typeof line === 'number' ? { line } : {}) } };
+  return { toolEdit: { patch, ...(line === undefined ? {} : { line }) } };
 };
 
 type Origin = Pick<Message, 'source' | 'agent' | 'workflow' | 'instance' | 'run' | 'council'>;
@@ -120,6 +120,11 @@ const RunReportDataSchema = z.object({
   state: z.enum(RUN_STATES),
   waiting: z.optional(LinkedWaitingSchema),
   instance: z.optional(RunPeerSchema),
+});
+
+const AgentReportDataSchema = z.object({
+  name: z.catch(z.optional(z.string()), undefined),
+  agent: z.optional(z.unknown()),
 });
 
 // A report from a chat on a linked instance names that chat by its address there, which starts
@@ -159,11 +164,11 @@ const originOf = (entry: EntryRecord): Origin | undefined => {
 
   if (entry.kind !== AGENT_REPORT_ENTRY) return undefined;
 
-  const data = entry.data as { name?: unknown; agent?: unknown } | undefined;
+  const data = AgentReportDataSchema.safeParse(entry.data).data;
 
   return {
     source: 'agent',
-    agent: typeof data?.name === 'string' ? data.name : 'Subagent',
+    agent: data?.name ?? 'Subagent',
     ...instanceOf(data?.agent),
   };
 };

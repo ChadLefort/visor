@@ -6,6 +6,7 @@ import {
 } from '@visor/shared/auth';
 import { Hono } from 'hono';
 import { renderSVG } from 'uqr';
+import * as z from 'zod/mini';
 
 import type { PublicEnv } from '~/lib/http/middleware.server';
 import { json, readBody } from '~/lib/http/response.server';
@@ -15,11 +16,15 @@ import type { Attempts } from './attempts';
 import { copySetCookies } from './cookie-utils';
 import type { ProfileAuthentication } from './service';
 
+const ErrorCodeSchema = z.object({ code: z.string() });
+
+const BackupCodesSchema = z.object({ backupCodes: z.array(z.string()) });
+
+const SetupSchema = z.extend(BackupCodesSchema, { totpURI: z.string().check(z.minLength(1)) });
+
 const parseErrorCode = async (response: Response) => {
   try {
-    const payload = (await response.json()) as { code?: unknown; message?: unknown };
-
-    return typeof payload.code === 'string' ? payload.code : '';
+    return ErrorCodeSchema.safeParse(await response.json()).data?.code ?? '';
   } catch {
     return '';
   }
@@ -126,11 +131,9 @@ const handleSetup = async (
 
   if (!response.ok) return twoFactorErrorResponse(response);
 
-  const data = (await response.json()) as { totpURI?: string; backupCodes?: string[] };
+  const { data } = SetupSchema.safeParse(await response.json());
 
-  if (!data.totpURI || !Array.isArray(data.backupCodes)) {
-    return json(500, { error: 'Two-factor setup returned an incomplete response.' });
-  }
+  if (!data) return json(500, { error: 'Two-factor setup returned an incomplete response.' });
 
   return json(
     200,
@@ -230,11 +233,9 @@ const handleRegenerateBackupCodes = async (
 
   if (!response.ok) return twoFactorErrorResponse(response);
 
-  const data = (await response.json()) as { backupCodes?: string[] };
+  const { data } = BackupCodesSchema.safeParse(await response.json());
 
-  if (!Array.isArray(data.backupCodes)) {
-    return json(500, { error: 'Backup codes could not be generated.' });
-  }
+  if (!data) return json(500, { error: 'Backup codes could not be generated.' });
 
   return json(200, { backupCodes: data.backupCodes }, copySetCookies(response));
 };

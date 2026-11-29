@@ -10,6 +10,7 @@ import type { TicketExternalLinks } from '@visor/shared/ci/view';
 import { PULL_REQUEST_URL } from '@visor/shared/github';
 import { RequestError } from '@visor/shared/responses';
 import { isChat } from '@visor/shared/types';
+import * as z from 'zod/mini';
 
 import { runBounded, runInEnvironment } from '~/server/github/commands';
 import { JiraSourceLinkDoc } from '~/server/jira/source-links';
@@ -45,6 +46,8 @@ const itemFor = async (dependencies: TicketCiContext, key: string, context: Cont
   return { owner, item };
 };
 
+const PullHeadSchema = z.object({ headRefOid: z.string(), headRefName: z.string() });
+
 const githubHead = async (
   dependencies: TicketCiContext,
   env: ReturnType<TicketCiContext['createEnv']>,
@@ -68,11 +71,11 @@ const githubHead = async (
     { cwd, context, run: dependencies.run, timeout: 30 },
   );
 
-  const read = JSON.parse(stdout) as { headRefOid?: unknown; headRefName?: unknown };
+  const read = PullHeadSchema.safeParse(JSON.parse(stdout));
 
-  if (typeof read.headRefOid !== 'string' || typeof read.headRefName !== 'string') return undefined;
+  if (!read.success) return undefined;
 
-  return { head: read.headRefOid, branch: read.headRefName };
+  return { head: read.data.headRefOid, branch: read.data.headRefName };
 };
 
 // What the worktree says its pull request's head is: the last pushed commit of its branch, so a

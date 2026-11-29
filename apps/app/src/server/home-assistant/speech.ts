@@ -1,7 +1,7 @@
+import type { AskedQuestion } from '@visor/shared/ask-question';
 import type { Message } from '@visor/shared/types';
 
 import { lastAssistantText } from '~/server/chats/turn-end';
-import type { Question } from '~/server/chats/turn-end';
 import { speakable } from '~/server/speech/speakable';
 
 export const spokenReply = (messages: Message[]) => {
@@ -14,7 +14,7 @@ export const spokenReply = (messages: Message[]) => {
     : '';
 };
 
-export const spokenQuestion = ({ question, options }: Question) => {
+export const spokenQuestion = ({ question, options }: AskedQuestion) => {
   const labels = options.map((option) => option.label);
   const choices = labels.length > 1 ? `${labels.slice(0, -1).join(', ')} or ${labels.at(-1)}` : '';
 

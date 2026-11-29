@@ -3,6 +3,7 @@ import { lstat, mkdir, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { AppManifest } from '@visor/shared/app-manifest';
+import { objectKeys } from '@visor/shared/object-keys';
 import type { SetupTool, ToolCheck } from '@visor/shared/setup';
 
 import { cliExecutable, namedCli } from '~/server/cli/executable';
@@ -138,7 +139,7 @@ const check = async (tool: SetupTool, setup: ToolSetup): Promise<ToolCheck> => {
 };
 
 export const checkTools = ({ ownCli = namedCli(), ...setup }: ToolSetup = {}) =>
-  Promise.all((Object.keys(TOOLS) as SetupTool[]).map((tool) => check(tool, { ...setup, ownCli })));
+  Promise.all(objectKeys(TOOLS).map((tool) => check(tool, { ...setup, ownCli })));
 
 const MARK = '__VISOR_PATH__';
 

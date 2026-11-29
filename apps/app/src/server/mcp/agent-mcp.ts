@@ -1,5 +1,13 @@
-import type { CallToolResult, JsonSchemaType, ToolAnnotations } from '@modelcontextprotocol/server';
+import type { JsonObject } from '@earendil-works/pi-durable';
+import type {
+  AuthInfo,
+  CallToolResult,
+  JsonSchemaType,
+  StandardSchemaWithJSON,
+  ToolAnnotations,
+} from '@modelcontextprotocol/server';
 import { AGENT_MCP_SERVER } from '@visor/shared/agent-mcp';
+import * as z from 'zod/mini';
 
 import { startupBuild } from '~/server/runtime/startup-timing';
 
@@ -30,7 +38,7 @@ export type McpTool = {
   description: string;
   inputSchema: JsonSchemaType;
   annotations: ToolAnnotations;
-  run: (args: Record<string, unknown>, signal: AbortSignal) => Promise<McpToolResult>;
+  run: (args: JsonObject, signal: AbortSignal) => Promise<McpToolResult>;
 };
 
 export type McpSession = { tools: (identity: McpIdentity) => Promise<McpTool[]> };
@@ -38,14 +46,16 @@ export type McpSession = { tools: (identity: McpIdentity) => Promise<McpTool[]> 
 const INSTRUCTIONS =
   "Visor's tools for its owner. Each one stands alone: what it needs is in its arguments, and a refused or failed call says why in its result.";
 
+const ArgumentsSchema = z.catch(z.record(z.string(), z.json()), {});
+
 // The chat's tool gate repairs, coerces and checks arguments as it does a model's, so the SDK's own
 // check would only refuse what the gate takes.
-const unchecked = (schema: JsonSchemaType) => ({
+const unchecked = (schema: JsonSchemaType): StandardSchemaWithJSON<JsonObject> => ({
   '~standard': {
-    version: 1 as const,
+    version: 1,
     vendor: 'visor',
     jsonSchema: { input: () => schema, output: () => schema },
-    validate: (value: unknown) => ({ value }),
+    validate: (value: unknown) => ({ value: ArgumentsSchema.parse(value) }),
   },
 });
 
@@ -72,10 +82,7 @@ const buildServer = async (
         annotations: { title: tool.title, ...tool.annotations },
       },
       async (args, ctx) => {
-        const { content, isError } = await tool.run(
-          args as Record<string, unknown>,
-          ctx.mcpReq.signal,
-        );
+        const { content, isError } = await tool.run(args, ctx.mcpReq.signal);
 
         return { content, ...(isError ? { isError } : {}) };
       },
@@ -87,13 +94,17 @@ const buildServer = async (
 
 export const createAgentMcp = (session: McpSession) => {
   let handlerPromise: Promise<McpHandler> | undefined;
+  const callers = new WeakMap<AuthInfo, McpIdentity>();
 
   const getHandler = () =>
     (handlerPromise ??= loadMcpServer()
       .then((sdk) =>
         sdk.createMcpHandler((ctx) => {
-          // Only fetch below fills extra, with the caller its token named.
-          return buildServer(sdk, session, ctx.authInfo?.extra?.identity as McpIdentity);
+          const identity = ctx.authInfo && callers.get(ctx.authInfo);
+
+          if (!identity) throw new Error('This MCP request came without its caller.');
+
+          return buildServer(sdk, session, identity);
         }),
       )
       .catch((error: unknown) => {
@@ -109,7 +120,9 @@ export const createAgentMcp = (session: McpSession) => {
     },
     fetch: async (request: Request, identity: McpIdentity) => {
       // The token stays behind: the handlers need who it named, never the secret.
-      const authInfo = { token: '', clientId: identity.kind, scopes: [], extra: { identity } };
+      const authInfo = { token: '', clientId: identity.kind, scopes: [] };
+
+      callers.set(authInfo, identity);
 
       return (await getHandler()).fetch(request, { authInfo });
     },

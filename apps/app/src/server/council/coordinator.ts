@@ -3,6 +3,8 @@ import type { ConversationId, TaskId, TaskRuntime, Tx } from '@earendil-works/pi
 import { CouncilSchema } from '@visor/shared/council';
 import type { Council, CouncilRun } from '@visor/shared/council';
 
+import { durableId } from '~/server/runtime/durable-ids';
+
 import { COUNCIL_REPORT_ENTRY, CouncilDoc } from './documents';
 import type { StoredCouncilRun, StoredProposal } from './documents';
 
@@ -25,7 +27,7 @@ export const TERMINAL = {
 export const coordinatorRef: (task: TaskId) => string = String;
 
 export const coordinatorTask = (run: Pick<StoredCouncilRun, 'coordinator'>) =>
-  run.coordinator === undefined ? undefined : (Number(run.coordinator) as TaskId);
+  run.coordinator === undefined ? undefined : durableId<TaskId>(Number(run.coordinator));
 
 const WORKING: ReadonlySet<CouncilRun['phase']> = new Set(['workers', 'reviewers', 'apply']);
 

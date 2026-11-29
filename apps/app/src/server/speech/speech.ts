@@ -19,12 +19,18 @@ const NOT_SET_UP = 'set up speech under Bot, Voice';
 
 export type Spoken = { audio: Uint8Array<ArrayBuffer>; seconds: number; waveform: string };
 
-const ready = (found: Partial<Tools>, needs: (keyof Tools)[], what: string): Tools => {
-  if (needs.some((tool) => !found[tool])) {
-    throw new Error(`Visor can’t ${what} yet: ${NOT_SET_UP}.`);
-  }
+const notSetUp = (what: string) => new Error(`Visor can’t ${what} yet: ${NOT_SET_UP}.`);
 
-  return found as Tools;
+const hearingTools = ({ ffmpeg, whisper }: Partial<Tools>) => {
+  if (!ffmpeg || !whisper) throw notSetUp('hear');
+
+  return { ffmpeg, whisper };
+};
+
+const speakingTools = ({ ffmpeg, piper }: Partial<Tools>) => {
+  if (!ffmpeg || !piper) throw notSetUp('speak');
+
+  return { ffmpeg, piper };
 };
 
 const voiceModel = (folder: string, voice: Voice) => join(folder, `${voice.model}.onnx`);
@@ -85,7 +91,7 @@ const installVoice = async (download: typeof fetch, source: VoiceSource, model: 
 };
 
 const transcribe = async (
-  found: Tools,
+  found: Pick<Tools, 'ffmpeg' | 'whisper'>,
   whisperModel: string,
   dir: string,
   audio: Uint8Array,
@@ -112,7 +118,12 @@ const transcribe = async (
   };
 };
 
-const synthesize = (found: Tools, model: string, text: string, format: 'ogg' | 'm4a') =>
+const synthesize = (
+  found: Pick<Tools, 'ffmpeg' | 'piper'>,
+  model: string,
+  text: string,
+  format: 'ogg' | 'm4a',
+) =>
   scratch(async (dir): Promise<Spoken> => {
     const voiced = join(dir, 'voiced.wav');
 
@@ -199,14 +210,14 @@ export const createSpeech = (options: SpeechOptions) => {
 
   const hear = (audio: Uint8Array, signal?: AbortSignal) =>
     scratch(async (dir) => {
-      const found = ready(tools(), ['ffmpeg', 'whisper'], 'hear');
+      const found = hearingTools(tools());
       const { text, clip, recording } = await transcribe(found, whisperModel, dir, audio, signal);
 
       return { text, clip: await clips.save(clip, recording) };
     });
 
   const speak = async (text: string, format: 'ogg' | 'm4a', voice?: VoiceId): Promise<Spoken> => {
-    const found = ready(tools(), ['ffmpeg', 'piper'], 'speak');
+    const found = speakingTools(tools());
     const speaker = VOICES[voice ?? (await chosenVoice())];
 
     await install(speaker);

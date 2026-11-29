@@ -49,7 +49,9 @@ export type GitDependencies = {
   avatars: GitAvatars;
 };
 
-const PLANNERS: { [K in GitAction['kind']]: Planner<Extract<GitAction, { kind: K }>> } = {
+type ActionOf = { [K in GitAction['kind']]: Extract<GitAction, { kind: K }> };
+
+const PLANNERS: { [K in keyof ActionOf]: Planner<ActionOf[K]> } = {
   stage,
   unstage,
   discard,
@@ -70,8 +72,11 @@ const PLANNERS: { [K in GitAction['kind']]: Planner<Extract<GitAction, { kind: K
   abort: abortOperation,
 };
 
-const planFor = <A extends GitAction>(context: PlanContext, action: A): Promise<Plan> =>
-  (PLANNERS[action.kind] as Planner<A>)(context, action);
+const planFor = <K extends keyof ActionOf>(
+  context: PlanContext,
+  kind: K,
+  action: ActionOf[K],
+): Promise<Plan> => PLANNERS[kind](context, action);
 
 const subjectOf = (checkout: string, action: GitAction, plan: Plan) =>
   JSON.stringify([checkout, action, plan.state, plan.lost]);
@@ -197,7 +202,7 @@ const preview = async (
   action: GitAction,
 ): Promise<GitPreview> => {
   const { checkout, context } = await readContext(target);
-  const plan = await planFor(context, action);
+  const plan = await planFor(context, action.kind, action);
   const { summary, refused, lost, details, conflicts, undoable, alternatives } = plan;
 
   return {
@@ -223,7 +228,7 @@ const act = async (
 
   if (context.status.agents.length && !override) return agentsWorking(context.status.agents);
 
-  const plan = await planFor(context, action);
+  const plan = await planFor(context, action.kind, action);
 
   if (plan.refused) return { outcome: 'refused', reason: 'not-allowed', message: plan.refused };
 

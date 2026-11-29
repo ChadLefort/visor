@@ -34,6 +34,8 @@ import { createTwoFactorRoutes } from './two-factor-route';
 
 const logger = getLogger(['visor', 'auth', 'route']);
 
+const SignInAnswerSchema = z.object({ twoFactorRedirect: z.optional(z.boolean()) });
+
 const signInResponse = async (response: Response, auth: ProfileAuthentication) => {
   if (response.status >= 500) {
     logger.error('Authentication answered {status}.', { status: response.status });
@@ -45,12 +47,12 @@ const signInResponse = async (response: Response, auth: ProfileAuthentication) =
 
   if (!response.ok) return json(401, { error: 'Invalid username or password.' }, headers);
 
-  let payload: { twoFactorRedirect?: boolean } | null;
+  let payload: z.infer<typeof SignInAnswerSchema> | undefined;
 
   try {
-    payload = (await response.json()) as { twoFactorRedirect?: boolean };
+    payload = SignInAnswerSchema.safeParse(await response.json()).data;
   } catch {
-    payload = null;
+    payload = undefined;
   }
 
   if (payload?.twoFactorRedirect === true) {

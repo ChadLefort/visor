@@ -72,6 +72,13 @@ const leaves = (value: unknown): { block: string; rect: Node['rect'] }[] => {
 
 const clamp = (value: number) => Math.min(Math.max(value, 0), 1);
 
+const clampRect = ([x, y, width, height]: Node['rect']): Node['rect'] => [
+  clamp(x),
+  clamp(y),
+  clamp(width),
+  clamp(height),
+];
+
 /** A window's terminals in layout order, the tiled layer first, then the floating ones on top. */
 const panesOf = (window: Window) =>
   (window.layers ?? [])
@@ -89,7 +96,7 @@ const panesOf = (window: Window) =>
               {
                 id: block,
                 label: terminals.get(block) ?? '',
-                rect: rect.map(clamp) as [number, number, number, number],
+                rect: clampRect(rect),
                 floating: layer.kind !== 'tiled',
               },
             ]

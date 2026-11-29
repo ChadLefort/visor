@@ -13,10 +13,12 @@ import { RequestError } from '@visor/shared/responses';
 import { SEND_ENTRY } from '@visor/shared/send-notes';
 import type { ConversationTodo } from '@visor/shared/todos';
 import type { PullRequest, Stage, Ticket, WorkspaceRuntime } from '@visor/shared/types';
+import * as z from 'zod/mini';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import type { PlanningSources } from '~/server/planning/sources';
+import { durableId } from '~/server/runtime/durable-ids';
 
 type Board = {
   tickets: Record<string, ConversationId>;
@@ -83,6 +85,7 @@ export const ItemDoc = defineDoc<{ item: StoredItem | null }>({
   ...LATEST_DOC_OPTIONS,
   initial: () => ({ item: null }),
   migrate: (value, from) => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pi-durable hands migrate the stored JSON and wants the doc's type back, and StoredItem has no schema to parse it with.
     const item = value.item as
       (StoredItem & { skipReproduce?: boolean; sentNow?: string[] }) | null;
 
@@ -100,6 +103,20 @@ export const ItemDoc = defineDoc<{ item: StoredItem | null }>({
   },
 });
 
+const filled = z.string().check(z.minLength(1));
+
+const OldWorkspaceSpecSchema = z.object({
+  sourceRepo: filled,
+  managedRoot: filled,
+  resourceId: filled,
+  branch: z.catch(z.optional(z.string()), undefined),
+  baseCommit: z.catch(z.optional(z.string()), undefined),
+  servicePlan: z.catch(
+    z.optional(z.object({ services: z.optional(z.array(z.string())) })),
+    undefined,
+  ),
+});
+
 export const WorkspaceDoc = defineDoc<{
   mode?: WorkspaceRuntime;
   host?: string;
@@ -115,18 +132,11 @@ export const WorkspaceDoc = defineDoc<{
   initial: () => ({}),
   // Version 1 kept the old managed protocol's spec and receipts.
   migrate: (value) => {
-    const spec = value.spec as
-      | {
-          sourceRepo?: string;
-          managedRoot?: string;
-          resourceId?: string;
-          branch?: string;
-          baseCommit?: string;
-          servicePlan?: { services?: string[] };
-        }
-      | undefined;
+    const parsed = OldWorkspaceSpecSchema.safeParse(value.spec);
 
-    if (!spec?.sourceRepo || !spec.managedRoot || !spec.resourceId) return {};
+    if (!parsed.success) return {};
+
+    const spec = parsed.data;
 
     return {
       sourceRepo: spec.sourceRepo,
@@ -183,7 +193,8 @@ export const ParentDoc = defineDoc<{ owner?: ConversationId }>({
   version: 2,
   ...LATEST_DOC_OPTIONS,
   initial: () => ({}),
-  migrate: (value) => (value.owner !== undefined ? { owner: value.owner as ConversationId } : {}),
+  migrate: (value) =>
+    typeof value.owner === 'number' ? { owner: durableId<ConversationId>(value.owner) } : {},
 });
 
 export const TodosDoc = defineDoc<{

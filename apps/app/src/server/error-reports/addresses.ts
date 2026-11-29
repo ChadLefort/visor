@@ -1,3 +1,5 @@
+import { objectKeys } from '@visor/shared/object-keys';
+
 // Public Sentry ingest DSNs shipped in release builds; source runs only use env overrides.
 const BUILT_IN = {
   server:
@@ -22,7 +24,7 @@ export const sentryAddresses = (
   release: boolean,
 ): Partial<Record<Part, string>> =>
   Object.fromEntries(
-    (Object.keys(BUILT_IN) as Part[]).flatMap((part) => {
+    objectKeys(BUILT_IN).flatMap((part) => {
       const dsn = valid(env[VARIABLES[part]]) ?? (release ? BUILT_IN[part] : undefined);
 
       return dsn ? [[part, dsn]] : [];

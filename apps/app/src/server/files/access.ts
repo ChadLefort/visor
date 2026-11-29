@@ -16,7 +16,7 @@ import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { err, FileError, ok } from '@earendil-works/pi-durable/env';
 import type { Result } from '@earendil-works/pi-durable/env';
-import { isMissing } from '@visor/shared/fs-errors';
+import { errorCode, isMissing } from '@visor/shared/fs-errors';
 
 import {
   nativeEntries,
@@ -80,7 +80,7 @@ export class Handle {
       try {
         nativeMkdir(this.fd, name, 0o777);
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+        if (errorCode(error) !== 'EEXIST') throw error;
       }
     }
 
@@ -124,7 +124,7 @@ export class Handle {
 
       return true;
     } catch (error) {
-      if (['ENOTDIR', 'ELOOP'].includes((error as NodeJS.ErrnoException).code ?? '')) return false;
+      if (['ENOTDIR', 'ELOOP'].includes(errorCode(error) ?? '')) return false;
 
       throw error;
     }
@@ -179,7 +179,7 @@ export const canonicalPath = (path: string): string => {
 
       return canonicalPath(resolve(dirname(path), link));
     } catch (linkError) {
-      if (!isMissing(linkError) && (linkError as NodeJS.ErrnoException).code !== 'EINVAL') {
+      if (!isMissing(linkError) && errorCode(linkError) !== 'EINVAL') {
         throw linkError;
       }
     }
@@ -314,7 +314,7 @@ export const fileEnvironment = (env: Environment, policy?: FilePolicy): Environm
 
       if (typeof value !== 'function') return value;
 
-      return (value as (this: unknown, ...args: unknown[]) => unknown).bind(target);
+      return value.bind(target);
     },
   });
 };

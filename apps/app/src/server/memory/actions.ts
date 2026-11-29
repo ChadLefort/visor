@@ -1,4 +1,9 @@
-import { defaultMemoryReview, entriesOf, joinEntries } from '@visor/shared/memory';
+import {
+  defaultMemoryReview,
+  entriesOf,
+  joinEntries,
+  MemoryOverviewSchema,
+} from '@visor/shared/memory';
 import type {
   MemoryEntryChange,
   MemoryFiles,
@@ -46,8 +51,7 @@ const readOverview = async (options: MemoryActionOptions): Promise<MemoryOvervie
   const { files } = options;
   const state = await options.harness().snapshot(MemoryDoc, options.root().id, options.context);
 
-  // oxlint-disable-next-line react-doctor/no-json-parse-stringify-clone, unicorn/prefer-structured-clone -- A plain JSON copy of the stored review.
-  const review = JSON.parse(JSON.stringify(reviewView(state))) as MemoryReviewView;
+  const review = MemoryOverviewSchema.shape.review.parse(reviewView(state));
 
   return {
     enabled: !state?.off,

@@ -623,7 +623,7 @@ const privileged = (context: AuthContext): AuthContext => ({
 
 const buildProfileAuth = (
   context: AuthContext,
-  linkedClaims: ReturnType<typeof createClaimStore<undefined>>,
+  linkedClaims: ReturnType<typeof createClaimStore<void>>,
   photo: ReturnType<typeof createOwnerPhoto>,
 ) => ({
   ...ownerAuth(context),

@@ -15,6 +15,7 @@ import { recordJiraAdmission } from '~/server/jira/source-links';
 import { NoTicketProject, ticketProjects } from '~/server/jira/ticket-projects';
 import { peerLimits } from '~/server/local-tasks/actions';
 import type { Config } from '~/server/runtime/config';
+import { durableId } from '~/server/runtime/durable-ids';
 import { ensureTask } from '~/server/runtime/harness';
 import type { ReadSettings } from '~/server/settings/repository';
 import type { AdmissionLink, Engine } from '~/server/workflow/engine';
@@ -139,7 +140,7 @@ export const ensureJiraWatcher = async (
   if (!config.jiraEnabled) {
     if (!stored) return;
 
-    await harness.abortTask(Number(stored) as TaskId, context).catch(() => {
+    await harness.abortTask(durableId<TaskId>(Number(stored)), context).catch(() => {
       logger.warning('The Jira watcher could not be cancelled.');
 
       return undefined;

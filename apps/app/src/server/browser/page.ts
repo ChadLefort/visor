@@ -2,6 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { str } from '@earendil-works/pi-schema';
 import { getLogger } from '@logtape/logtape';
+import { PanePageRefusalSchema } from '@visor/shared/browser-pane-refusal';
 import type { PanePageRefusal } from '@visor/shared/browser-pane-refusal';
 import { LOOPBACK_HOSTS } from '@visor/shared/network';
 import { PositiveIdSchema, shownText } from '@visor/shared/shown-text';
@@ -269,15 +270,15 @@ export class Refused extends BrowserRefusal {
 
 const STALE = { code: 'refused', reason: 'stale' } as const;
 
-const isReason = (answer: unknown): answer is keyof typeof REFUSALS =>
-  typeof answer === 'string' && Object.hasOwn(REFUSALS, answer);
+const refusal = (answer: unknown) => {
+  const reason = PanePageRefusalSchema.safeParse(answer);
 
-const refusal = (answer: unknown) =>
-  isReason(answer)
-    ? new Refused(REFUSALS[answer], answer)
+  return reason.success
+    ? new Refused(REFUSALS[reason.data], reason.data)
     : new Refused(
         'Chrome refused the action, so nothing happened. Take a fresh screen_snapshot and try again.',
       );
+};
 
 export type Scope = ScopeState & { config: BrowserConfig };
 

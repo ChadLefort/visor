@@ -5,6 +5,7 @@ import {
   instanceOrigin,
 } from '@visor/shared/instances';
 import type { LinkMember } from '@visor/shared/link';
+import { objectKeys } from '@visor/shared/object-keys';
 import * as z from 'zod';
 
 import { AuthoritySchema } from '~/server/sharing/authority';
@@ -90,8 +91,15 @@ export type Group = {
 
 type Content = Omit<Group, 'signed'>;
 
-const defined = <T extends object>(value: T) =>
-  Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)) as T;
+const defined = <T extends object>(value: T) => {
+  const kept = { ...value };
+
+  for (const key of objectKeys(kept)) {
+    if (kept[key] === undefined) delete kept[key];
+  }
+
+  return kept;
+};
 
 export const readGroup = (value: unknown): Group | undefined => {
   const signed = SignedGroupSchema.safeParse(value);

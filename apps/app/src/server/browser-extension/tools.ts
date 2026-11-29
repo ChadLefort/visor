@@ -4,6 +4,7 @@ import type { ToolExecutionApi, ToolExecutionResult } from '@earendil-works/pi-d
 import { obj } from '@earendil-works/pi-schema';
 import {
   EXTENSION_CONTROL_ACTIONS,
+  ExtensionControlActionSchema,
   ExtensionControlGrantIdSchema,
   ExtensionControlOutputSchema,
   ExtensionControlRefusedError,
@@ -13,6 +14,7 @@ import type {
   ExtensionControlOutput,
   ExtensionControlTab,
 } from '@visor/shared/browser-extension-control';
+import { objectKeys } from '@visor/shared/object-keys';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import * as z from 'zod/mini';
 
@@ -164,9 +166,8 @@ export const createConnectedTabExtension = (control: () => ConnectedTabControl) 
         executionMode: 'sequential',
         execute: async (_args, api, context) => listTabs(control, api, context),
       }),
-      ...Object.entries(EXTENSION_CONTROL_ACTIONS).map(([name, schema]) => {
-        const type = name as ExtensionControlAction['type'];
-        const { type: _type, ...fields } = schema.shape;
+      ...objectKeys(EXTENSION_CONTROL_ACTIONS).map((type) => {
+        const { type: _type, ...fields } = EXTENSION_CONTROL_ACTIONS[type].shape;
 
         const parameters = z.strictObject({
           ...fields,
@@ -188,7 +189,7 @@ export const createConnectedTabExtension = (control: () => ConnectedTabControl) 
 
             return execute(
               control,
-              { ...input, type } as ExtensionControlAction,
+              ExtensionControlActionSchema.parse({ ...input, type }),
               api,
               context,
               grantId,

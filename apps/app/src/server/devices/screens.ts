@@ -94,7 +94,11 @@ export const typedKeys = (text: string, platform: Device['platform']): DeviceInp
   }
 
   return characters.flatMap((character) => {
-    const { code, key, shift } = stroke(character) as Stroke;
+    const typed = stroke(character);
+
+    if (!typed) return [];
+
+    const { code, key, shift } = typed;
 
     return shift
       ? [

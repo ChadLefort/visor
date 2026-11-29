@@ -2,6 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId, Harness } from '@earendil-works/pi-durable';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
+import { durableId } from '~/server/runtime/durable-ids';
 import { ItemDoc } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
 
@@ -20,7 +21,7 @@ export const createMcpChats =
     if (identity.kind === 'chat') return identity.conversationId;
 
     const { id, name, conversationId } = identity.client;
-    const known = conversationId === null ? undefined : (conversationId as ConversationId);
+    const known = conversationId === null ? undefined : durableId<ConversationId>(conversationId);
 
     if (known && (await harness().snapshot(ItemDoc, known, BACKGROUND_CONTEXT))?.item) return known;
 

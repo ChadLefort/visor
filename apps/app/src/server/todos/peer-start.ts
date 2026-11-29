@@ -100,8 +100,11 @@ const lookOn = async (peers: TodoPeers, url: string, ids: readonly string[], how
 
   try {
     const parts = await Promise.all(chunks(ids).map(ask));
+    const progress: Record<string, LinkedTodoProgress> = {};
 
-    return { url, progress: Object.assign({}, ...parts) as Looked['progress'] };
+    for (const part of parts) Object.assign(progress, part);
+
+    return { url, progress };
   } catch (error) {
     const old = error instanceof WorkflowControlError && error.code === 'invalid-request';
 
@@ -120,11 +123,17 @@ const silenceStops = (todo: Pick<Todo, 'asked'>, url: string, members: readonly 
 
 type Answer = { url: string; there: LinkedTodoProgress };
 
-const firstIn = (answers: readonly Answer[], states: readonly string[], self?: string) => {
+const firstIn = (
+  answers: readonly Answer[],
+  states: readonly TodoWork['state'][],
+  self?: string,
+): TodoWork | undefined => {
   for (const { url, there } of answers) {
-    const on = 'on' in there && there.on ? there.on : url;
+    if (there.state === 'not-started' || !states.includes(there.state)) continue;
 
-    if (states.includes(there.state) && on !== self) return { ...there, on } as TodoWork;
+    const on = there.on ?? url;
+
+    if (on !== self) return { ...there, on };
   }
 
   return undefined;

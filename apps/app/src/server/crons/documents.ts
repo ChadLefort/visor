@@ -1,15 +1,23 @@
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { TaskId } from '@earendil-works/pi-durable';
 import { describeSchedule } from '@visor/shared/cron-schedule';
-import { CronEditSchema, CronEnabledSchema, CronInputSchema } from '@visor/shared/crons';
+import {
+  CronEditSchema,
+  CronEnabledSchema,
+  CronInputSchema,
+  CronSchema,
+} from '@visor/shared/crons';
 import type { Cron, CronContext, CronEdit, CronInput } from '@visor/shared/crons';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
+import * as z from 'zod/mini';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { localDay } from '~/server/chats/day-chats';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 
 const MAX_RUNS = 20;
+
+const StoredCronSchema = z.omit(CronSchema, { summary: true });
 
 export type StoredCron = Omit<Cron, 'summary'> & {
   owner: OwnerPrincipal;
@@ -32,7 +40,7 @@ export const publicCron = ({
   ...cron
 }: StoredCron): Cron => ({
   // oxlint-disable-next-line react-doctor/no-json-parse-stringify-clone, unicorn/prefer-structured-clone -- The JSON round trip also drops undefined fields, so the result is plain JSON.
-  ...(JSON.parse(JSON.stringify(cron)) as Omit<Cron, 'summary'>),
+  ...z.parse(StoredCronSchema, JSON.parse(JSON.stringify(cron))),
   summary: describeSchedule(cron.schedule),
 });
 
@@ -40,11 +48,14 @@ const CRON_ERROR =
   'Provide a name (1–100 characters), a prompt (up to 20000 characters), a schedule, a time zone, an optional project, script and model, and whether the cron is on.';
 
 const normalized = ({ discordDm, ...input }: CronInput) =>
-  Object.fromEntries(
-    Object.entries({ ...input, ...(input.discord ? { discordDm } : {}) }).filter(
-      ([key, value]) => key === 'enabled' || (value !== undefined && value !== false),
+  z.parse(
+    CronInputSchema,
+    Object.fromEntries(
+      Object.entries({ ...input, ...(input.discord ? { discordDm } : {}) }).filter(
+        ([key, value]) => key === 'enabled' || (value !== undefined && value !== false),
+      ),
     ),
-  ) as CronInput;
+  );
 
 export const parseCronInput = (input: unknown) =>
   normalized(parseRequest(CronInputSchema, input, CRON_ERROR));

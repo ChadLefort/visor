@@ -181,7 +181,7 @@ const planMember = async (runtime: Runtime, input: PlanInput, index: number): Pr
 
     return { index, spec, assignment };
   } catch (error) {
-    return { index, error: (error as Error).message };
+    return { index, error: error instanceof Error ? error.message : String(error) };
   }
 };
 

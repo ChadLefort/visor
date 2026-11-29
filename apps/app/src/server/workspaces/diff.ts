@@ -6,6 +6,7 @@ import { branchBelongsTo, OBJECT_ID } from '@visor/shared/github';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { isChat } from '@visor/shared/types';
 import type { DiffScope, TicketState, WorkspaceDiff } from '@visor/shared/types';
+import * as z from 'zod/mini';
 
 import { captureGit, filterOverrides } from '~/server/processes/git';
 
@@ -102,14 +103,21 @@ const readCheckout = async (
 // Names read from gh and git are used as refs only when they look like branch names.
 const SAFE_BRANCH = /^(?!-)[\w./-]{1,200}$/;
 
-type StackCatalog = {
-  stacks?: { trunk?: { branch?: unknown }; branches?: { branch?: unknown }[] }[];
-};
+const StackCatalogSchema = z.object({
+  stacks: z.optional(
+    z.array(
+      z.object({
+        trunk: z.optional(z.object({ branch: z.optional(z.unknown()) })),
+        branches: z.optional(z.array(z.object({ branch: z.optional(z.unknown()) }))),
+      }),
+    ),
+  ),
+});
 
 const stackBase = async (git: Git, branch: string) => {
   try {
     const common = (await git(['rev-parse', '--path-format=absolute', '--git-common-dir'])).trim();
-    const catalog = (await Bun.file(join(common, 'gh-stack')).json()) as StackCatalog;
+    const catalog = StackCatalogSchema.parse(await Bun.file(join(common, 'gh-stack')).json());
 
     for (const stack of catalog.stacks ?? []) {
       const names = (stack.branches ?? []).map((entry) => entry.branch);

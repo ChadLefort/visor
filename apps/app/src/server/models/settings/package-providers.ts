@@ -53,13 +53,32 @@ const providerPaths = async (extensions: { path: string; enabled: boolean }[]) =
     )
   ).filter((path): path is string => Boolean(path));
 
+const resources = z.optional(z.array(z.string()));
+
+const PackageSourceSchema = z.union([
+  z.string(),
+  z.looseObject({
+    source: z.string(),
+    autoload: z.optional(z.boolean()),
+    extensions: resources,
+    skills: resources,
+    prompts: resources,
+    themes: resources,
+  }),
+]);
+
 const PackagesSchema = z.catch(z.object({ packages: z.array(z.unknown()) }), () => ({
   packages: [],
 }));
 
 const configuredPackages = (agentDir: string): PackageSource[] =>
-  z.parse(PackagesSchema, readSettingsJson(join(agentDir, 'settings.json')))
-    .packages as PackageSource[];
+  z
+    .parse(PackagesSchema, readSettingsJson(join(agentDir, 'settings.json')))
+    .packages.flatMap((entry) => {
+      const source = PackageSourceSchema.safeParse(entry);
+
+      return source.success ? [source.data] : [];
+    });
 
 const load = async (agentDir: string) => {
   const configured = configuredPackages(agentDir);

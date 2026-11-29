@@ -2,6 +2,7 @@ import { basename, dirname, join } from 'node:path';
 
 import type { CodeLintProblem } from '@visor/shared/code/code';
 import { LRUCache } from 'lru-cache';
+import * as z from 'zod/mini';
 
 import { capture } from '~/server/processes/capture';
 import { safeEnvironment } from '~/server/processes/environment';
@@ -50,16 +51,13 @@ const hasSettings = (cwd: string, timeout: number) => {
   return found;
 };
 
-type Message = {
-  ruleId?: unknown;
-  fatal?: unknown;
-  severity?: unknown;
-  message?: unknown;
-  line?: unknown;
-  column?: unknown;
-  endLine?: unknown;
-  endColumn?: unknown;
-};
+const MessageSchema = z.record(z.string(), z.unknown());
+
+type Message = z.output<typeof MessageSchema>;
+
+const LintOutputSchema = z.object({
+  results: z.array(z.object({ messages: z.array(MessageSchema) })),
+});
 
 const place = (line: unknown, column: unknown) =>
   typeof line === 'number' && typeof column === 'number'
@@ -85,7 +83,7 @@ const toProblem = ({ ruleId, severity, message, line, column, endLine, endColumn
 // `json-with-metadata` has the same shape, in characters, whichever config it found. Plain `json`
 // switches to oxlint's own, counted in bytes, for a project with `.oxlintrc.json`.
 const messagesIn = (output: string) => {
-  const parsed = JSON.parse(output) as { results: { messages: Message[] }[] };
+  const parsed = z.parse(LintOutputSchema, JSON.parse(output));
 
   return parsed.results.flatMap(({ messages }) => messages);
 };

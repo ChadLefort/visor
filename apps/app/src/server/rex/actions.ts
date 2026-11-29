@@ -43,7 +43,12 @@ const SessionCreatedSchema = z.object({
 
 const PerformedSchema = z.object({
   client_actions: z.nullable(
-    z.array(z.object({ action: z.string(), args: z.optional(z.unknown()) })),
+    z.array(
+      z.object({
+        action: z.string(),
+        args: z.catch(z.optional(z.object({ session_id: z.optional(z.string()) })), undefined),
+      }),
+    ),
   ),
 });
 
@@ -207,9 +212,9 @@ const configAction = async (
   );
 
   const selected = (client_actions ?? []).find((queued) => queued.action === 'session.select');
-  const target = (selected?.args as { session_id?: unknown } | undefined)?.session_id;
+  const target = selected?.args?.session_id;
 
-  if (typeof target !== 'string') return focusedNow(context);
+  if (target === undefined) return focusedNow(context);
 
   await context.control.attach(target);
 

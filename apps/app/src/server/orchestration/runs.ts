@@ -5,6 +5,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { hasStages } from '@visor/shared/types';
 import { findStage, workflowLookup } from '@visor/shared/workflow-config';
 
+import { durableId } from '~/server/runtime/durable-ids';
 import { ItemDoc, requireItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
@@ -116,7 +117,7 @@ const restWatcher = async (dependencies: SplitDependencies, run: StoredRun) => {
   if (run.watcher) {
     await dependencies
       .harness()
-      .abortTask(Number(run.watcher) as TaskId, dependencies.context)
+      .abortTask(durableId<TaskId>(Number(run.watcher)), dependencies.context)
       .catch(() => undefined);
   }
 };

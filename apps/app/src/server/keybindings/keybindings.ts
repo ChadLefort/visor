@@ -19,10 +19,13 @@ const keybindings = ownerDoc<{ bindings: Keybindings; vim?: boolean }>(
 export const readKeybindings = async (store: FeatureContext) => {
   const saved = (await keybindings.read(store))?.bindings ?? {};
 
-  return Object.assign(
-    {},
-    ...Object.entries(saved).map(([action, keys]) => parseKeybindings({ [action]: [...keys] })),
-  ) as Keybindings;
+  const bindings: Keybindings = {};
+
+  for (const [action, keys] of Object.entries(saved)) {
+    Object.assign(bindings, parseKeybindings({ [action]: [...keys] }));
+  }
+
+  return bindings;
 };
 
 export const parseKeybindingsInput = (input: unknown) =>

@@ -196,7 +196,7 @@ export const removeRunWorktrees = async ({ primary, patches, members }: RunFiles
 
     await removeWorktree(primary, worktree).catch((error: unknown) =>
       logger.warning("A council worker's worktree could not be removed: {error}", {
-        error: (error as Error).message,
+        error: error instanceof Error ? error.message : String(error),
       }),
     );
   }
@@ -223,7 +223,7 @@ export const removeOnce = (run: RunFiles & { id: string }) => {
 
   void removeRunWorktrees(files).catch((error: unknown) =>
     logger.warning("A failed council's worktrees could not be removed: {error}", {
-      error: (error as Error).message,
+      error: error instanceof Error ? error.message : String(error),
     }),
   );
 };

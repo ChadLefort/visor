@@ -1,4 +1,4 @@
-import type { ConversationId, JsonObject, ToolRegistration } from '@earendil-works/pi-durable';
+import type { ConversationId, ToolRegistration } from '@earendil-works/pi-durable';
 import { mcpEntry, tierAllows } from '@visor/shared/agent-mcp';
 import type { McpTier } from '@visor/shared/tool-catalog';
 
@@ -60,7 +60,7 @@ export const visorTools = ({ gate, chatFor }: Dependencies): McpSession => ({
                 identity,
                 chat,
                 { name: registration.name, sequential: found.sequential },
-                args as JsonObject,
+                args,
                 signal,
               ),
           },

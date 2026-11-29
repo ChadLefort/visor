@@ -2,6 +2,8 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import * as z from 'zod/mini';
+
 import { strictArguments } from '~/server/cli/arguments';
 
 import { openOwnedStore, withPinnedProfile } from './owned-store';
@@ -59,30 +61,25 @@ const runDrizzleKit = async (args: string[], studioDatabase?: string, signal?: A
   signal?.throwIfAborted();
 };
 
+const JournalSchema = z.object({ entries: z.array(z.unknown()) });
+
+const JournalEntrySchema = z.object({ tag: z.string().check(z.regex(/^\d{4}_\w+$/)) });
+
 const journalTags = async () => {
-  const journal: unknown = await Bun.file(join(migrations, 'meta/_journal.json')).json();
+  const journal = JournalSchema.safeParse(
+    await Bun.file(join(migrations, 'meta/_journal.json')).json(),
+  );
 
-  if (
-    !journal ||
-    typeof journal !== 'object' ||
-    !('entries' in journal) ||
-    !Array.isArray(journal.entries)
-  ) {
-    throw new DatabaseCliError('The migration journal is unreadable.');
-  }
+  if (!journal.success) throw new DatabaseCliError('The migration journal is unreadable.');
 
-  return journal.entries.map((entry: unknown) => {
-    if (
-      !entry ||
-      typeof entry !== 'object' ||
-      !('tag' in entry) ||
-      typeof entry.tag !== 'string' ||
-      !/^\d{4}_\w+$/.test(entry.tag)
-    ) {
+  return journal.data.entries.map((entry) => {
+    const parsed = JournalEntrySchema.safeParse(entry);
+
+    if (!parsed.success) {
       throw new DatabaseCliError('The migration journal has an unexpected entry.');
     }
 
-    return entry.tag;
+    return parsed.data.tag;
   });
 };
 

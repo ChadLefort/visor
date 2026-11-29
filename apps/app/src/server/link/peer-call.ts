@@ -1,4 +1,5 @@
 import { readBoundedJson } from '@visor/shared/bounded-body';
+import { errorCode } from '@visor/shared/fs-errors';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
@@ -29,9 +30,9 @@ export const unreachable = (url: string, error: unknown) => {
 export const unreachableReason = (error: unknown) => {
   if (error instanceof DOMException && error.name === 'TimeoutError') return 'timed out';
 
-  const code = error instanceof Error ? (error as { code?: unknown }).code : undefined;
+  const code = errorCode(error);
 
-  if (typeof code === 'string' && code) return code;
+  if (code) return code;
 
   return error instanceof Error ? error.message : 'unknown error';
 };

@@ -12,6 +12,7 @@ import {
 import { isSafeNext } from '@visor/shared/link';
 import { MICROSOFT_TENANT_ISSUER_ERROR } from '@visor/shared/oidc';
 import { Hono } from 'hono';
+import * as z from 'zod/mini';
 
 import type { PublicEnv } from '~/lib/http/middleware.server';
 import { json, readBody } from '~/lib/http/response.server';
@@ -47,11 +48,11 @@ const formatOidcIssue = (issue: { path: readonly PropertyKey[]; message: string 
     : `${label}: ${issue.message}`;
 };
 
+const RedirectSchema = z.object({ url: z.string().check(z.minLength(1)) });
+
 const extractRedirectUrl = async (response: Response) => {
   try {
-    const payload = (await response.json()) as { url?: unknown };
-
-    return typeof payload.url === 'string' && payload.url.length > 0 ? payload.url : null;
+    return RedirectSchema.safeParse(await response.json()).data?.url ?? null;
   } catch {
     return null;
   }

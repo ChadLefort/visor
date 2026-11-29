@@ -135,7 +135,11 @@ export const councilOf = (
   try {
     return { ...described, lineup: lineupOf(parsed.fields.bestOfN, reviewer), body: parsed.body };
   } catch (error) {
-    return { ...described, problem: (error as Error).message, body: '' };
+    return {
+      ...described,
+      problem: error instanceof Error ? error.message : String(error),
+      body: '',
+    };
   }
 };
 

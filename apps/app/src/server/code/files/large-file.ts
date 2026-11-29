@@ -1,6 +1,5 @@
 import { readSync } from 'node:fs';
 import type { Stats } from 'node:fs';
-import { ReadableStream as WebReadableStream } from 'node:stream/web';
 
 import type { CodeFile } from '@visor/shared/code/code';
 
@@ -58,8 +57,24 @@ async function* closingAfter(handle: Handle) {
   }
 }
 
-const streamOf = (handle: Handle) =>
-  WebReadableStream.from(closingAfter(handle)) as unknown as ReadableStream<Uint8Array>;
+const streamOf = (handle: Handle) => {
+  const chunks = closingAfter(handle);
+
+  return new ReadableStream<Uint8Array>({
+    pull: async (controller) => {
+      const { done, value } = await chunks.next();
+
+      if (done) {
+        controller.close();
+      } else {
+        controller.enqueue(value);
+      }
+    },
+    cancel: async () => {
+      await chunks.return(undefined);
+    },
+  });
+};
 
 const firstBytes = async (handle: Handle) => {
   const buffer = new Uint8Array(BINARY_SNIFF_BYTES);

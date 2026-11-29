@@ -10,7 +10,25 @@ const ended = new Promise<void>((resolve) => {
 
 const SERVER = '/fixture/server/server.js';
 
-await mock.module(SERVER, () => ({ enableRuntimeRestart: () => {}, runtimeEnded: () => ended }));
+const unused = () => {
+  throw new Error('The fixture server only starts and ends.');
+};
+
+await mock.module(SERVER, () => ({
+  rejectUntrustedRequest: unused,
+  securityHeaders: unused,
+  clientAssetResponse: unused,
+  framePageResponse: unused,
+  isApiPath: unused,
+  default: { fetch: unused },
+  startRuntime: unused,
+  getRuntimeConfig: unused,
+  bindRuntimeListener: unused,
+  onRuntimeClose: unused,
+  closeRuntime: unused,
+  enableRuntimeRestart: () => {},
+  runtimeEnded: () => ended,
+}));
 
 const failToBind: typeof startDesktopApplication = async (_options, dependencies) => {
   await dependencies?.loadServer(SERVER);

@@ -22,6 +22,7 @@ import {
 import { betterAuth } from 'better-auth/minimal';
 import type { BetterAuthOptions } from 'better-auth/minimal';
 import { eq } from 'drizzle-orm';
+import * as z from 'zod/mini';
 
 import type { OwnedStore } from '~/server/database/owned-store';
 import * as schema from '~/server/database/schema';
@@ -62,6 +63,22 @@ type OidcEngineInput = {
 
 type RunDb = <T>(work: () => T | Promise<T>) => Promise<T>;
 
+const GithubProfileSchema = z.object({
+  id: z.union([z.number(), z.string()]),
+  login: z.optional(z.string()),
+  name: z.nullish(z.string()),
+  email: z.nullish(z.string()),
+  avatar_url: z.nullish(z.string()),
+});
+
+const GithubEmailsSchema = z.array(
+  z.object({
+    email: z.string(),
+    primary: z.optional(z.boolean()),
+    verified: z.optional(z.boolean()),
+  }),
+);
+
 const fetchGithubProfile = async (accessToken: string) => {
   const headers = {
     Authorization: `Bearer ${accessToken}`,
@@ -76,15 +93,11 @@ const fetchGithubProfile = async (accessToken: string) => {
 
   if (!userResponse.ok) return null;
 
-  const profile = (await userResponse.json()) as {
-    id?: number | string;
-    login?: string;
-    name?: string | null;
-    email?: string | null;
-    avatar_url?: string | null;
-  };
+  const parsed = GithubProfileSchema.safeParse(await userResponse.json());
 
-  if (profile.id === undefined || profile.id === null) return null;
+  if (!parsed.success) return null;
+
+  const profile = parsed.data;
 
   let email = profile.email ?? null;
 
@@ -95,11 +108,7 @@ const fetchGithubProfile = async (accessToken: string) => {
     }).catch(() => null);
 
     if (emailResponse?.ok) {
-      const emails = (await emailResponse.json()) as {
-        email: string;
-        primary?: boolean;
-        verified?: boolean;
-      }[];
+      const emails = GithubEmailsSchema.safeParse(await emailResponse.json()).data ?? [];
 
       const primary =
         emails.find((entry) => entry.primary && entry.verified) ??
@@ -219,9 +228,7 @@ const serializedDrizzleAdapter = (
 
         if (typeof value !== 'function') return value;
 
-        const fn = value as (this: unknown, ...args: unknown[]) => unknown;
-
-        return (...args: unknown[]) => runDb(() => fn.apply(target, args));
+        return (...args: unknown[]) => runDb((): unknown => Reflect.apply(value, target, args));
       },
     });
 };
