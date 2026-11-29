@@ -6,7 +6,7 @@ import {
   InstanceSchema,
 } from '@visor/shared/instances';
 import type { Instance, InstanceColor, InstanceIcon, InstanceList } from '@visor/shared/instances';
-import { keepValid } from '@visor/shared/wire';
+import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { readMachineSettings } from '~/server/settings/machine-settings';
@@ -14,6 +14,8 @@ import { readMachineSettings } from '~/server/settings/machine-settings';
 import type { DesktopInstance } from './interactions';
 
 const logger = getLogger(['visor', 'desktop', 'instances']);
+
+const reportSkipped = reportOnce();
 
 const SettingsSchema = z.object({
   instanceName: z.catch(z.optional(InstanceNameSchema), undefined),
@@ -33,7 +35,9 @@ export const readDesktopInstances = async (root: string): Promise<InstanceList> 
     ...(instanceColor ? { color: instanceColor } : {}),
     ...(instanceIcon ? { icon: instanceIcon } : {}),
     instances: keepValid(instances, InstanceSchema, ({ index, problem }) => {
-      logger.warning('Saved instance {index} was skipped: {problem}', { index, problem });
+      reportSkipped([index, problem], () => {
+        logger.warning('Saved instance {index} was skipped: {problem}', { index, problem });
+      });
     }),
   };
 };

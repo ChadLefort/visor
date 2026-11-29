@@ -7,7 +7,7 @@ import type { CiIdentity, CiJob, CiJobsView, CiLogView, CiView } from '@visor/sh
 import { ACTION_STEPS_LIMIT, checkState, GithubCheckStateSchema } from '@visor/shared/github';
 import type { ActionJob } from '@visor/shared/github';
 import { PositiveIdSchema, shownText, UNSAFE_NAME_CHARACTERS } from '@visor/shared/shown-text';
-import { JsonObjectSchema, keepValid, parseOrThrow } from '@visor/shared/wire';
+import { JsonObjectSchema, keepValid, parseOrThrow, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { abortable } from '~/server/cache/promises';
@@ -99,6 +99,8 @@ const StepSchema = z.object({
 });
 
 const logger = getLogger(['visor', 'integrations', 'ci-view']);
+
+const reportLeftOut = reportOnce();
 
 const identity = (scope: CiScope): CiIdentity => ({
   ticketId: scope.ticketId,
@@ -504,7 +506,9 @@ const parseSteps = (job: ActionJob) => {
     StepSchema,
     ({ index, problem }) => {
       dropped = true;
-      logger.warning('CI step {index} was left out: {problem}', { index, problem });
+      reportLeftOut([job.id, index, problem], () => {
+        logger.warning('CI step {index} was left out: {problem}', { index, problem });
+      });
     },
   );
 

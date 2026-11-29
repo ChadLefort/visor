@@ -1,6 +1,6 @@
 import { getLogger } from '@logtape/logtape';
 import { BoundedBodyError, readBounded, readBoundedJson } from '@visor/shared/bounded-body';
-import { keepValid, parseOrThrow } from '@visor/shared/wire';
+import { keepValid, parseOrThrow, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import type { HomeAssistantConfig } from './config';
@@ -16,9 +16,13 @@ export type EntityState = z.infer<typeof EntityStateSchema>;
 
 const logger = getLogger(['visor', 'home-assistant', 'client']);
 
+const reportSkipped = reportOnce();
+
 const entityStates = (items: unknown[]) =>
   keepValid(items, EntityStateSchema, ({ index, problem }) => {
-    logger.warning('Home Assistant state {index} was skipped: {problem}', { index, problem });
+    reportSkipped([index, problem], () => {
+      logger.warning('Home Assistant state {index} was skipped: {problem}', { index, problem });
+    });
   });
 
 const HomeInfoSchema = z.object({

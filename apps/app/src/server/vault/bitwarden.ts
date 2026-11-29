@@ -1,6 +1,6 @@
 import { getLogger } from '@logtape/logtape';
 import type { VaultStatus } from '@visor/shared/integrations/vault';
-import { keepValid, parseOrThrow } from '@visor/shared/wire';
+import { keepValid, parseOrThrow, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { capture } from '~/server/processes/capture';
@@ -11,6 +11,8 @@ import { vaultReady } from './config';
 import type { VaultConfig } from './config';
 
 const logger = getLogger(['visor', 'vault', 'bitwarden']);
+
+const reportSkipped = reportOnce();
 
 export type VaultLogin = {
   id: string;
@@ -246,7 +248,9 @@ export const createVault = ({ config, folder, binary }: VaultOptions): Vault => 
         parse(await bw(['list', 'items']), z.array(z.unknown())),
         BwItemSchema,
         ({ index, problem }) => {
-          logger.warning('Vault item {index} was skipped: {problem}', { index, problem });
+          reportSkipped([index, problem], () => {
+            logger.warning('Vault item {index} was skipped: {problem}', { index, problem });
+          });
         },
       )
         .map(loginOf)

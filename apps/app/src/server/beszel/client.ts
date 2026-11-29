@@ -1,6 +1,6 @@
 import { getLogger } from '@logtape/logtape';
 import { RequestError } from '@visor/shared/responses';
-import { keepValid } from '@visor/shared/wire';
+import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod';
 
 import { requestExternal, unexpectedAnswer } from '~/server/connectors/external-request';
@@ -161,9 +161,13 @@ const unexpected = () => unexpectedAnswer('Beszel');
 
 const logger = getLogger(['visor', 'beszel', 'client']);
 
+const reportSkipped = reportOnce();
+
 const each = <S extends z.ZodType>(items: unknown[], schema: S, what: string) =>
   keepValid(items, schema, ({ index, problem }) => {
-    logger.warning('Beszel {what} {index} was skipped: {problem}', { what, index, problem });
+    reportSkipped([what, problem], () => {
+      logger.warning('Beszel {what} {index} was skipped: {problem}', { what, index, problem });
+    });
   });
 
 const send = async (

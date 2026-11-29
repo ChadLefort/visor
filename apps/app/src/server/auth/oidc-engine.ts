@@ -13,7 +13,7 @@ import {
   oidcIssuerMatches,
   oidcPreset,
 } from '@visor/shared/oidc';
-import { keepValid } from '@visor/shared/wire';
+import { keepValid, reportOnce } from '@visor/shared/wire';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import {
   addOAuthServerContext,
@@ -81,12 +81,16 @@ const GithubEmailSchema = z.object({
 
 const logger = getLogger(['visor', 'auth', 'oidc']);
 
+const reportSkipped = reportOnce();
+
 const githubEmails = (value: unknown) =>
   keepValid(
     z.safeParse(z.array(z.unknown()), value).data ?? [],
     GithubEmailSchema,
     ({ index, problem }) => {
-      logger.warning('GitHub email {index} was skipped: {problem}', { index, problem });
+      reportSkipped([index, problem], () => {
+        logger.warning('GitHub email {index} was skipped: {problem}', { index, problem });
+      });
     },
   );
 

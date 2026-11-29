@@ -14,7 +14,7 @@ import type {
   HeartbeatView,
 } from '@visor/shared/heartbeat';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
-import { keepValid, parseOrThrow } from '@visor/shared/wire';
+import { keepValid, parseOrThrow, reportOnce } from '@visor/shared/wire';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { localDay } from '~/server/chats/day-chats';
@@ -25,6 +25,8 @@ import type { Signal } from './signals';
 const KEPT_BEATS = 12;
 
 const logger = getLogger(['visor', 'heartbeat', 'documents']);
+
+const reportLeftOut = reportOnce();
 
 export type HeartbeatState = {
   settings?: HeartbeatSettings;
@@ -56,7 +58,9 @@ export const publicHeartbeat = (state: HeartbeatState | undefined, now: number):
   const today = state?.days[localDay(now, settings.timeZone)];
 
   const beats = keepValid(state?.beats ?? [], HeartbeatBeatSchema, ({ index, problem }) => {
-    logger.warning('Heartbeat beat {index} was left out: {problem}', { index, problem });
+    reportLeftOut([state?.beats[index]?.at, problem], () => {
+      logger.warning('Heartbeat beat {index} was left out: {problem}', { index, problem });
+    });
   });
 
   return parseOrThrow(

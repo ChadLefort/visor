@@ -58,6 +58,28 @@ export const keepValid = <S extends z.core.$ZodType>(
     return [];
   });
 
+const REMEMBERED_REPORTS = 500;
+
+export const reportOnce = () => {
+  const reported = new Set<string>();
+
+  return (identity: readonly unknown[], report: () => void) => {
+    const key = JSON.stringify(identity);
+
+    if (reported.has(key)) return;
+
+    reported.add(key);
+
+    if (reported.size > REMEMBERED_REPORTS) {
+      const [oldest] = reported;
+
+      reported.delete(oldest);
+    }
+
+    report();
+  };
+};
+
 export const withError = <S extends z.core.$ZodType>(schema: S, error: string) =>
   z.pipe(z.unknown().check(z.refine((value) => z.validate(schema, value), { error })), schema);
 

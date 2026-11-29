@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { keepValid } from '@visor/shared/wire';
+import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod';
 
 import { keyMatches } from '~/server/auth/key-hash';
@@ -68,6 +68,8 @@ const InviteSchema = z.object({ hash: z.string(), until: z.number() });
 
 const logger = getLogger(['visor', 'link', 'config']);
 
+const reportSkipped = reportOnce();
+
 const LinkConfigSchema = z.object({
   signing: SigningKeysSchema,
   self: z.unknown(),
@@ -97,7 +99,9 @@ export const parseLinkConfig = (value: unknown): LinkConfig | undefined => {
     ...(parsed.data.own ? { own: parsed.data.own } : {}),
     shared: parseShared(parsed.data.shared),
     invites: keepValid(invites.success ? invites.data : [], InviteSchema, ({ index, problem }) => {
-      logger.warning('Saved link invite {index} was skipped: {problem}', { index, problem });
+      reportSkipped([index, problem], () => {
+        logger.warning('Saved link invite {index} was skipped: {problem}', { index, problem });
+      });
     }),
     ...(parsed.data.cas?.length ? { cas: parsed.data.cas } : {}),
   };

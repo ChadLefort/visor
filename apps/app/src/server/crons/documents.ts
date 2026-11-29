@@ -10,7 +10,7 @@ import {
 } from '@visor/shared/crons';
 import type { Cron, CronContext, CronEdit, CronInput } from '@visor/shared/crons';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
-import { keepValid } from '@visor/shared/wire';
+import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
@@ -56,11 +56,14 @@ export const publicCron = (cron: StoredCron) => {
   return parsed.data;
 };
 
+const reportLeftOut = reportOnce();
+
 export const publicCrons = (crons: StoredCron[]) =>
   keepValid(crons.map(plainCron), PublicCronSchema, ({ index, problem }) => {
-    logger.warning('Cron {id} was left out of the list: {problem}', {
-      id: crons[index]?.id,
-      problem,
+    const id = crons[index]?.id;
+
+    reportLeftOut([id, problem], () => {
+      logger.warning('Cron {id} was left out of the list: {problem}', { id, problem });
     });
   });
 

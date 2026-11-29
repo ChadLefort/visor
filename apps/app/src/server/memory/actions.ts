@@ -17,7 +17,7 @@ import type {
 } from '@visor/shared/memory';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { Project } from '@visor/shared/types';
-import { keepValid } from '@visor/shared/wire';
+import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { MEMORY_LIMITS } from '~/server/memory/files';
@@ -57,12 +57,16 @@ const reviewSettings = (state: MemoryState | undefined) => {
   return defaultReview();
 };
 
+const reportLeftOut = reportOnce();
+
 const reviewView = (state: MemoryState | undefined): MemoryReviewView => ({
   settings: reviewSettings(state),
   ...(state?.review.nextAt ? { nextAt: new Date(state.review.nextAt).toISOString() } : {}),
   running: state?.review.running !== undefined,
   runs: keepValid(state?.review.runs ?? [], MemoryReviewRunSchema, ({ index, problem }) => {
-    logger.warning('Memory review run {index} was left out: {problem}', { index, problem });
+    reportLeftOut([state?.review.runs[index]?.at, problem], () => {
+      logger.warning('Memory review run {index} was left out: {problem}', { index, problem });
+    });
   }),
 });
 

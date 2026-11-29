@@ -13,7 +13,7 @@ import {
 import type { PackageSource } from '@earendil-works/pi-coding-agent';
 import { getLogger } from '@logtape/logtape';
 import { antigravityProvider } from '@visor/antigravity/provider';
-import { keepValid } from '@visor/shared/wire';
+import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { readSettingsJson } from './global-settings-file';
@@ -75,9 +75,13 @@ const PackagesSchema = z.catch(z.object({ packages: z.array(z.unknown()) }), () 
 const listedPackages = (agentDir: string) =>
   z.parse(PackagesSchema, readSettingsJson(join(agentDir, 'settings.json'))).packages;
 
+const reportSkipped = reportOnce();
+
 const configuredPackages = (agentDir: string): PackageSource[] =>
   keepValid(listedPackages(agentDir), PackageSourceSchema, ({ index, problem }) => {
-    logger.warn('Pi package {index} in settings.json was skipped: {problem}', { index, problem });
+    reportSkipped([index, problem], () => {
+      logger.warn('Pi package {index} in settings.json was skipped: {problem}', { index, problem });
+    });
   });
 
 const load = async (agentDir: string) => {
