@@ -4,18 +4,21 @@ import { LSPPlugin } from '@codemirror/lsp-client';
 import type { LSPClient } from '@codemirror/lsp-client';
 import type { EditorState, Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
+import * as z from 'zod/mini';
 
 import { offsetOf } from './position';
 
-type Place = { line: number; character: number };
+const PlaceSchema = z.object({ line: z.number(), character: z.number() });
 
-export type ServerDiagnostic = {
-  range: { start: Place; end: Place };
-  severity?: number;
-  code?: string | number;
-  source?: string;
-  message: string;
-};
+const ServerDiagnosticSchema = z.looseObject({
+  range: z.object({ start: PlaceSchema, end: PlaceSchema }),
+  severity: z.optional(z.number()),
+  code: z.optional(z.union([z.string(), z.number()])),
+  source: z.optional(z.string()),
+  message: z.string(),
+});
+
+export type ServerDiagnostic = z.output<typeof ServerDiagnosticSchema>;
 
 const SEVERITIES = ['error', 'error', 'warning', 'info', 'hint'] as const;
 
@@ -92,9 +95,16 @@ const openFile = (client: LSPClient, uri: string) => {
   return client.workspace.files.find((file) => decodeURIComponent(file.uri) === plain);
 };
 
-type Published = { uri: string; version?: number; diagnostics: ServerDiagnostic[] };
+const PublishedSchema = z.object({
+  uri: z.string(),
+  version: z.optional(z.nullable(z.number())),
+  diagnostics: z.array(ServerDiagnosticSchema),
+});
 
-const markPublished = (client: LSPClient, { uri, version, diagnostics }: Published) => {
+const markPublished = (
+  client: LSPClient,
+  { uri, version, diagnostics }: z.output<typeof PublishedSchema>,
+) => {
   const file = openFile(client, uri);
 
   if (!file || (typeof version === 'number' && version !== file.version)) return;
@@ -125,7 +135,9 @@ export const pushDiagnostics = {
   clientCapabilities: { textDocument: { publishDiagnostics: { versionSupport: true } } },
   notificationHandlers: {
     'textDocument/publishDiagnostics': (client: LSPClient, params: unknown) => {
-      markPublished(client, params as Published);
+      const published = PublishedSchema.safeParse(params);
+
+      if (published.success) markPublished(client, published.data);
 
       return true;
     },

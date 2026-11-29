@@ -53,12 +53,17 @@ const OTHER_NAMES: Record<string, string> = {
   delete: 'Del',
 };
 
-const MODIFIERS = { c: 'C', a: 'A', m: 'M', s: 'S' } as const;
+const MODIFIERS = new Map([
+  ['c', 'C'],
+  ['a', 'A'],
+  ['m', 'M'],
+  ['s', 'S'],
+]);
 
 const normalizedName = (inside: string) => {
   const parts = inside.split('-');
   const name = parts.pop() ?? '';
-  const prefix = parts.map((part) => MODIFIERS[part.toLowerCase() as keyof typeof MODIFIERS]);
+  const prefix = parts.map((part) => MODIFIERS.get(part.toLowerCase()));
 
   if (prefix.some((modifier) => !modifier)) return undefined;
 

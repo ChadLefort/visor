@@ -25,7 +25,7 @@ import type { PendingKeys } from './editor-keys';
 import { defineViewKeys } from './file-editor-vim-view';
 import { decoratePrompt } from './prompt';
 import type { VimPrompt } from './prompt';
-import { configureVim, connectVimEditor, viewOf, vimEditing, vimStateOf } from './setup';
+import { configureVim, connectVimEditor, viewOf, vimEditing } from './setup';
 import { defineSurroundKeys } from './surround';
 import { highlightYank, yankHighlight } from './yank';
 
@@ -56,11 +56,6 @@ const wantsOverwrite = (params: WriteParams) =>
   Boolean(params.argString?.startsWith('!') || params.input?.includes('!'));
 
 type Position = { line: number; ch: number };
-
-type VimEditor = CodeMirror & {
-  posFromIndex: (index: number) => Position;
-  state: { vim?: { visualMode?: boolean } };
-};
 
 type AskParams = { argString?: string; line?: number; lineEnd?: number };
 
@@ -100,14 +95,11 @@ const commentOnSelection = (
 };
 
 const pickForAgent = (cm: CodeMirror, _args: unknown, _ranges: unknown, oldAnchor: Position) => {
-  const editor = cm as unknown as VimEditor;
   const view = viewOf(cm);
 
   handlers.get(view)?.pick(cm.getSelection());
 
-  return editor.state.vim?.visualMode
-    ? editor.posFromIndex(view.state.selection.main.from)
-    : oldAnchor;
+  return cm.state.vim?.visualMode ? cm.posFromIndex(view.state.selection.main.from) : oldAnchor;
 };
 
 // They run after Vim finishes the key, since they can replace the editor it's working in. Vim's
@@ -265,7 +257,10 @@ const defineFileEditorKeys = () => {
 export const leaveVisual = (view: EditorView) => {
   const cm = getCM(view);
 
-  if (cm?.state.vim?.visualMode) Vim.exitVisualMode(cm as Parameters<typeof Vim.exitVisualMode>[0]);
+  if (!cm?.state.vim?.visualMode) return;
+
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- getCM types state.vim as optional, and exitVisualMode wants it set, which visualMode just proved
+  Vim.exitVisualMode(cm as Parameters<typeof Vim.exitVisualMode>[0]);
 };
 
 export const selectingLines = (view: EditorView) => Boolean(getCM(view)?.state.vim?.visualLine);
@@ -290,7 +285,7 @@ export const connectVim = (view: EditorView, connected: FileEditorVim) => {
   handlers.set(view, connected);
 
   const onDialog = () => {
-    const { dialog } = cm.state as { dialog?: HTMLElement | null };
+    const { dialog } = cm.state;
 
     connected.prompt(
       dialog
@@ -300,7 +295,7 @@ export const connectVim = (view: EditorView, connected: FileEditorVim) => {
   };
 
   const onKey = () => {
-    const vim = vimStateOf(cm);
+    const vim = cm.state.vim;
     const { keyBuffer, operator, operatorShortcut } = vim?.inputState ?? {};
 
     connected.pending(

@@ -1,3 +1,4 @@
+import { cssVars } from '@visor/shared/css-vars';
 import { Button, Input } from '@visor/ui/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, Search } from 'lucide-react';
@@ -253,7 +254,7 @@ export const SymbolMap: FC<SymbolMapProps> = ({ panel }) => {
         }}
         divider={WIDTH}
       />
-      <SymbolPanel ref={panel} style={{ '--symbol-map-width': `${width}px` } as CSSProperties} />
+      <SymbolPanel ref={panel} style={cssVars({ '--symbol-map-width': `${width}px` })} />
     </>
   );
 };

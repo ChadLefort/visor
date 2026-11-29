@@ -1,5 +1,6 @@
 import { LSPPlugin } from '@codemirror/lsp-client';
 import type { EditorView } from '@codemirror/view';
+import * as z from 'zod/mini';
 
 import type { PlaceRow } from '../file-editor/file-opener';
 import { relativePath, stillAt } from './file-editor-lsp';
@@ -7,23 +8,27 @@ import { NO_SERVER } from './language';
 import { requestResult } from './session-client';
 import { placeRow } from './symbols';
 
-type Place = { line: number; character: number };
+const PlaceSchema = z.object({ line: z.number(), character: z.number() });
 
-type Range = { start: Place; end: Place };
+const RangeSchema = z.object({ start: PlaceSchema, end: PlaceSchema });
 
-export type CallItem = {
-  name: string;
-  kind: number;
-  uri: string;
-  range: Range;
-  selectionRange: Range;
-};
+const CallItemSchema = z.looseObject({
+  name: z.string(),
+  kind: z.number(),
+  uri: z.string(),
+  range: RangeSchema,
+  selectionRange: RangeSchema,
+});
+
+export type CallItem = z.output<typeof CallItemSchema>;
 
 export type CallDirection = 'incoming' | 'outgoing';
 
-type IncomingCall = { from: CallItem; fromRanges: Range[] };
+const IncomingCallsSchema = z.array(
+  z.object({ from: CallItemSchema, fromRanges: z.array(RangeSchema) }),
+);
 
-type OutgoingCall = { to: CallItem; fromRanges: Range[] };
+const OutgoingCallsSchema = z.array(z.object({ to: CallItemSchema }));
 
 const NO_FUNCTION = 'No function here';
 
@@ -32,7 +37,7 @@ const MODULE = 2;
 // A call outside any function comes from the file itself, which the server names by its whole path.
 const callerName = ({ kind, name }: CallItem) => (kind === MODULE ? 'top level' : name);
 
-const incomingRows = (calls: readonly IncomingCall[], folder: string) =>
+const incomingRows = (calls: z.output<typeof IncomingCallsSchema>, folder: string) =>
   calls.flatMap(({ from, fromRanges }) => {
     const path = relativePath(folder, from.uri);
 
@@ -43,7 +48,7 @@ const incomingRows = (calls: readonly IncomingCall[], folder: string) =>
     );
   });
 
-const outgoingRows = (calls: readonly OutgoingCall[], folder: string) =>
+const outgoingRows = (calls: z.output<typeof OutgoingCallsSchema>, folder: string) =>
   calls.flatMap(({ to }) => {
     const path = relativePath(folder, to.uri);
 
@@ -57,8 +62,8 @@ const distinct = (rows: PlaceRow[]) => [...new Map(rows.map((row) => [row.id, ro
 export const callRows = (found: unknown[], folder: string, direction: CallDirection) =>
   distinct(
     direction === 'incoming'
-      ? incomingRows(found as IncomingCall[], folder)
-      : outgoingRows(found as OutgoingCall[], folder),
+      ? incomingRows(IncomingCallsSchema.parse(found), folder)
+      : outgoingRows(OutgoingCallsSchema.parse(found), folder),
   );
 
 export const callItemHere = async (view: EditorView, folder: string) => {

@@ -1,4 +1,5 @@
 import type { KeyAction } from '@visor/shared/keybindings';
+import { objectKeys } from '@visor/shared/object-keys';
 import { runCommand } from '@visor/ui/commands/registry';
 import { createKeyReader, matchesAction } from '@visor/ui/keys/keymap';
 import { KEY_OVERLAY, VIM_ATTRIBUTE, VIM_SELECTOR } from '@visor/ui/vim/dom';
@@ -14,6 +15,7 @@ import {
   SPLIT_BELOW,
   SPLIT_RIGHT,
 } from '../tab-commands';
+import { PANE_NAMES } from '../workspace/store';
 import type { CodeSplit, PaneName } from '../workspace/store';
 import { paneToward } from './code-split';
 import type { PaneMove } from './code-split';
@@ -35,14 +37,17 @@ const COMMANDS = {
 
 type SplitAction = keyof typeof MOVES | keyof typeof COMMANDS;
 
-const ACTIONS = [...Object.keys(MOVES), ...Object.keys(COMMANDS)] as SplitAction[];
+const ACTIONS: SplitAction[] = [...objectKeys(MOVES), ...objectKeys(COMMANDS)];
 
 const WAIT_MS = 2000;
 
 const isMove = (action: SplitAction): action is keyof typeof MOVES => action in MOVES;
 
-const paneOf = (target: Element) =>
-  (target.closest('[data-pane]')?.getAttribute('data-pane') ?? undefined) as PaneName | undefined;
+const paneOf = (target: Element) => {
+  const pane = target.closest('[data-pane]')?.getAttribute('data-pane');
+
+  return PANE_NAMES.find((name) => name === pane);
+};
 
 // In normal or visual mode these are window keys. While typing Ctrl-W deletes a word, as it does at
 // the command box, and in the middle of a command Vim's waiting for the key itself.
@@ -84,9 +89,7 @@ const moveOut = ({ focusTree, focusCode }: SplitKeys, move: PaneMove) => {
 
 // A shell keeps its keys unless they go somewhere: Ctrl-L still clears it with no pane to the right.
 const terminalKeys = (keys: SplitKeys, event: KeyboardEvent<HTMLElement>, target: Element) => {
-  const move = (Object.keys(MOVES) as (keyof typeof MOVES)[]).find((action) =>
-    matchesAction(event, action),
-  );
+  const move = objectKeys(MOVES).find((action) => matchesAction(event, action));
 
   if (move ? moveToward(keys, target, MOVES[move]) : false) claim(event);
   else if (matchesAction(event, 'app.code-terminal') && runCommand(CODE_TERMINAL_PANE)) {

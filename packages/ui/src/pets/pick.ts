@@ -1,3 +1,5 @@
+import { objectKeys } from '@visor/shared/object-keys';
+
 /**
  * The pets a working conversation shows in place of the spinner. Clawd and Copilot's helmet are
  * pixel art drawn by the owner's Herdr pets mod (`make-clawd.mjs`); the Codex buddy is OpenAI's own
@@ -33,9 +35,11 @@ const PETS = {
 
 export type PetFamily = keyof typeof PETS;
 
-export type Pet = {
-  [F in PetFamily]: { family: F; variant: (typeof PETS)[F]['variants'][number] };
-}[PetFamily];
+type PetOf<F extends PetFamily> = {
+  [K in F]: { family: K; variant: (typeof PETS)[K]['variants'][number] };
+}[F];
+
+export type Pet = PetOf<PetFamily>;
 
 const TITLES: Record<Pet['variant'], string> = {
   typing: 'typing away',
@@ -52,10 +56,15 @@ const TITLES: Record<Pet['variant'], string> = {
 
 export const petTitle = ({ family, variant }: Pet) => `${PETS[family].name} ${TITLES[variant]}`;
 
-const PET_FAMILIES = Object.keys(PETS) as PetFamily[];
-
 const familyOf = (provider: string | undefined) =>
-  PET_FAMILIES.find((name) => provider && PETS[name].match.test(provider));
+  objectKeys(PETS).find((name) => provider && PETS[name].match.test(provider));
+
+const petOf = <F extends PetFamily>(family: F, hash: number): PetOf<F> | undefined => {
+  const variants: readonly (typeof PETS)[F]['variants'][number][] = PETS[family].variants;
+  const variant = variants[hash % variants.length];
+
+  return variant === undefined ? undefined : { family, variant };
+};
 
 export const petFor = (provider: string | undefined, key: string): Pet | undefined => {
   const family = familyOf(provider);
@@ -66,7 +75,5 @@ export const petFor = (provider: string | undefined, key: string): Pet | undefin
 
   for (const char of key) hash = Math.imul(hash ^ char.charCodeAt(0), 16_777_619);
 
-  const variants = PETS[family].variants;
-
-  return { family, variant: variants[(hash >>> 0) % variants.length] } as Pet;
+  return petOf(family, hash >>> 0);
 };

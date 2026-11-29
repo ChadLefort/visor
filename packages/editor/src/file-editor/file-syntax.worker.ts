@@ -1,5 +1,10 @@
-import { createHighlighter, createJavaScriptRegexEngine } from '../code-view/shiki';
-import type { bundledLanguages } from '../code-view/shiki';
+import { ownKey } from '@visor/shared/object-keys';
+
+import {
+  bundledLanguages,
+  createHighlighter,
+  createJavaScriptRegexEngine,
+} from '../code-view/shiki';
 import type { SyntaxRequest, SyntaxResult } from './file-syntax';
 
 let highlighter: ReturnType<typeof createHighlighter> | undefined;
@@ -13,11 +18,11 @@ const shared = () =>
 
 const tokenize = async ({ id, code, language, theme }: SyntaxRequest): Promise<SyntaxResult> => {
   const shiki = await shared();
-  const lang = language as keyof typeof bundledLanguages;
+  const lang = ownKey(bundledLanguages, language) ?? 'text';
 
   await shiki.loadTheme(theme);
 
-  if (language !== 'text') await shiki.loadLanguage(lang);
+  if (lang !== 'text') await shiki.loadLanguage(lang);
 
   const { tokens, fg } = shiki.codeToTokens(code, { lang, theme });
 

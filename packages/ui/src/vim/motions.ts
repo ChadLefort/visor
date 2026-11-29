@@ -1,4 +1,5 @@
 import type { KeyAction } from '@visor/shared/keybindings';
+import { objectKeys } from '@visor/shared/object-keys';
 
 import { createKeyReader, isModifierOnly } from '../keys/keymap';
 import type { KeyPress } from '../keys/keymap';
@@ -32,7 +33,7 @@ const MOTIONS = {
   'nav.page-up': 'page-up',
 } as const satisfies Partial<Record<KeyAction, Motion>>;
 
-const ACTIONS = Object.keys(MOTIONS) as (keyof typeof MOTIONS)[];
+const ACTIONS = objectKeys(MOTIONS);
 
 export const createMotionReader = () => {
   let count = '';

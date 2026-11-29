@@ -331,26 +331,15 @@ const withTestGit = (env: Env, { values, refusing }: Carried): Env => {
   return carried;
 };
 
-const spawnArgs = <Args extends unknown[]>(args: Args, carry: Carried) => {
-  const [first, second] = args;
+type SpawnCall<Options> =
+  [options: Omit<Options, 'onExit'> & { cmd: string[] }] | [cmds: string[], options?: Options];
 
-  const options: SpawnOptions & { cmd?: unknown[] } = (Array.isArray(first) ? second : first) ?? {};
-
+const childEnv = ({ env }: SpawnOptions, carry: Carried) =>
   // Given no env, Bun starts a child with the environment this process started with, not
   // process.env as the preload left it: the real HOME, credentials and the owner's own visor. So a
   // child always gets process.env as it is now. It needs no withTestGit: the preload or the runner
   // has already put the test Git config and the refusing PATH there.
-  const env = options.env ? withTestGit(options.env, carry) : { ...process.env };
-  const carried = { ...options, env };
-  const command = (Array.isArray(first) ? first : (options.cmd ?? [])).map(String);
-
-  return {
-    command,
-    env,
-    cwd: options.cwd,
-    args: (Array.isArray(first) ? [first, carried, ...args.slice(2)] : [carried]) as Args,
-  };
-};
+  env ? withTestGit(env, carry) : { ...process.env };
 
 type Isolation = {
   takeViolations: () => string[];
@@ -385,17 +374,23 @@ const guardSpawns = (refuse: Refuse, home: string) => {
   const spawnSync = Bun.spawnSync;
   const carry = carriedFrom(process.env);
 
-  const checkSpawn = <Args extends unknown[]>(given: Args) => {
-    const { command, env, cwd, args } = spawnArgs(given, carry);
+  const checkedEnv = (command: string[], options: SpawnOptions = {}) => {
+    const env = childEnv(options, carry);
 
-    refuse(spawnProblems(command, env, home, cwd));
+    refuse(spawnProblems(command.map(String), env, home, options.cwd));
 
-    return args;
+    return env;
   };
 
   Object.assign(Bun, {
-    spawn: (...args: Parameters<typeof spawn>) => spawn(...checkSpawn(args)),
-    spawnSync: (...args: Parameters<typeof spawnSync>) => spawnSync(...checkSpawn(args)),
+    spawn: (...[first, options]: SpawnCall<NonNullable<Parameters<typeof spawn>[1]>>) =>
+      Array.isArray(first)
+        ? spawn(first, { ...options, env: checkedEnv(first, options) })
+        : spawn({ ...first, env: checkedEnv(first.cmd, first) }),
+    spawnSync: (...[first, options]: SpawnCall<NonNullable<Parameters<typeof spawnSync>[1]>>) =>
+      Array.isArray(first)
+        ? spawnSync(first, { ...options, env: checkedEnv(first, options) })
+        : spawnSync({ ...first, env: checkedEnv(first.cmd, first) }),
   });
 };
 

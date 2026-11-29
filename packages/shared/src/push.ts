@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { objectKeys } from './object-keys';
 import { RexPromptIdSchema } from './rex-prompt';
 import { SITE_ORIGIN } from './site';
 import type { ChatOrigin } from './types';
@@ -83,9 +84,7 @@ export const APNS_CATEGORIES = {
 
 export type ApnsCategory = keyof typeof APNS_CATEGORIES;
 
-export const ApnsCategorySchema = z.enum(
-  Object.keys(APNS_CATEGORIES) as [ApnsCategory, ...ApnsCategory[]],
-);
+export const ApnsCategorySchema = z.enum(objectKeys(APNS_CATEGORIES));
 
 export const PushNoticeSchema = z.strictObject({
   title: z.string().check(z.maxLength(200)),

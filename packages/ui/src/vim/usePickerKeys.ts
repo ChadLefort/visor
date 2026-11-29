@@ -1,4 +1,5 @@
 import type { KeyAction } from '@visor/shared/keybindings';
+import { objectKeys } from '@visor/shared/object-keys';
 import type { FocusEvent, KeyboardEvent } from 'react';
 
 import { keepDeleteKeys } from '../autocomplete-keys';
@@ -29,14 +30,16 @@ type PickerKeysOptions = {
 type Claim = () => void;
 
 const extraKey = (event: KeyboardEvent<HTMLElement>, claim: Claim, extras?: PickerExtras) => {
-  const extra = (Object.keys(extras ?? {}) as KeyAction[]).find(
-    (candidate) => extras?.[candidate] && matchesAction(event, candidate),
+  if (!extras) return false;
+
+  const extra = objectKeys(extras).find(
+    (candidate) => extras[candidate] && matchesAction(event, candidate),
   );
 
   if (!extra) return false;
 
   claim();
-  extras?.[extra]?.();
+  extras[extra]?.();
 
   return true;
 };

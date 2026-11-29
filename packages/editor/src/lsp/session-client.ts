@@ -2,6 +2,7 @@ import { LSPClient } from '@codemirror/lsp-client';
 import type { LSPClientConfig, Transport } from '@codemirror/lsp-client';
 import { LSP_REQUEST_TIMEOUT_MS, providerSettings } from '@visor/shared/code/lsp-providers';
 import type { LspProvider } from '@visor/shared/code/lsp-providers';
+import * as z from 'zod/mini';
 
 import { pushDiagnostics } from './diagnostics';
 import { sanitizeDocs } from './docs';
@@ -60,7 +61,9 @@ type Pending = {
   resolve: (value: unknown) => void;
 };
 
-const CAPABILITIES: Record<string, string> = {
+type Capability = Exclude<keyof NonNullable<LSPClient['serverCapabilities']>, 'experimental'>;
+
+const CAPABILITIES: Record<string, Capability> = {
   'textDocument/hover': 'hoverProvider',
   'textDocument/formatting': 'documentFormattingProvider',
   'textDocument/definition': 'definitionProvider',
@@ -85,6 +88,22 @@ const CAPABILITIES: Record<string, string> = {
 
 // RequestCancelled, ContentModified and ServerCancelled: the answer is stale, not wrong.
 const CANCELLED_CODES = new Set([-32_800, -32_801, -32_802]);
+
+export const RpcMessageSchema = z.looseObject({
+  id: z.optional(z.union([z.number(), z.string()])),
+  method: z.optional(z.string()),
+  result: z.optional(z.unknown()),
+  error: z.optional(z.unknown()),
+  params: z.optional(z.unknown()),
+});
+
+const ConfigurationSchema = z.object({
+  items: z.optional(z.array(z.object({ section: z.optional(z.string()) }))),
+});
+
+const DocumentSchema = z.object({ textDocument: z.object({ uri: z.string() }) });
+
+const documentUri = (params: unknown) => DocumentSchema.safeParse(params).data?.textDocument.uri;
 
 const failureOf = (error: unknown) =>
   error instanceof LspFailure
@@ -155,13 +174,15 @@ export class SessionClient extends LSPClient {
   }
 
   private receive = (message: string) => {
-    const reply = JSON.parse(message) as {
-      id?: number | string;
-      method?: string;
-      result?: unknown;
-      error?: unknown;
-      params?: { items?: { section?: string }[] };
-    };
+    const read = RpcMessageSchema.safeParse(JSON.parse(message));
+
+    if (!read.success) {
+      this.libraryReceive?.(message);
+
+      return;
+    }
+
+    const reply = read.data;
 
     if (
       reply.id !== undefined &&
@@ -175,7 +196,10 @@ export class SessionClient extends LSPClient {
           id: reply.id,
           result:
             reply.method === 'workspace/configuration'
-              ? providerSettings(this.provider, reply.params?.items)
+              ? providerSettings(
+                  this.provider,
+                  ConfigurationSchema.safeParse(reply.params).data?.items,
+                )
               : null,
         }),
       );
@@ -253,6 +277,7 @@ export class SessionClient extends LSPClient {
       sent: false,
       timer,
       reject: reply.reject,
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- LSPClient.request lets the caller name the reply's type, as the library's own requests do
       resolve: (value) => reply.resolve(value as Result),
     });
     void this.initializing.then(
@@ -269,7 +294,7 @@ export class SessionClient extends LSPClient {
             ? capabilities?.completionProvider?.resolveProvider
             : method === 'workspace/willRenameFiles'
               ? capabilities?.workspace?.fileOperations?.willRename
-              : !capability || (capabilities as Record<string, unknown> | null)?.[capability];
+              : !capability || capabilities?.[capability];
 
         try {
           if (!supported) {
@@ -310,13 +335,10 @@ export class SessionClient extends LSPClient {
     if (this.stopped) return;
 
     if (method === 'textDocument/didClose') {
-      const uri = (params as { textDocument: { uri: string } }).textDocument.uri;
+      const uri = documentUri(params);
 
       for (const [id, request] of this.pending) {
-        const document = (request.params as { textDocument?: { uri?: string } } | null)
-          ?.textDocument;
-
-        if (document?.uri === uri) {
+        if (uri !== undefined && documentUri(request.params) === uri) {
           this.cancel(id, new LspFailure('cancelled', 'The document closed'));
         }
       }

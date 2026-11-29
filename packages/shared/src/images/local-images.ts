@@ -1,3 +1,5 @@
+import { objectKeys } from '../object-keys';
+
 const IMAGE_TYPES: Record<string, string> = {
   png: 'image/png',
   jpg: 'image/jpeg',
@@ -19,7 +21,7 @@ export type MediaKind = keyof typeof MEDIA_EXTENSIONS | 'document';
 export const mediaKind = (name: string): MediaKind => {
   const extension = name.split('.').at(-1)?.toLowerCase() ?? '';
 
-  const kind = (Object.keys(MEDIA_EXTENSIONS) as (keyof typeof MEDIA_EXTENSIONS)[]).find((key) =>
+  const kind = objectKeys(MEDIA_EXTENSIONS).find((key) =>
     MEDIA_EXTENSIONS[key].includes(extension),
   );
 

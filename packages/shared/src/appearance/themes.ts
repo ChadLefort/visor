@@ -408,6 +408,8 @@ export const CustomThemeSchema = z.object({
   palette: z.looseRecord(z.enum(PALETTE_KEYS), z.string().check(z.regex(/^#[0-9a-f]{6}$/))),
 });
 
+const PaletteSchema = z.record(z.enum(PALETTE_KEYS), z.string());
+
 const copyTheme = ({
   id,
   name,
@@ -419,7 +421,7 @@ const copyTheme = ({
   name: name.trim(),
   scheme,
   syntax,
-  palette: Object.fromEntries(PALETTE_KEYS.map((key) => [key, palette[key]])) as Palette,
+  palette: PaletteSchema.parse(Object.fromEntries(PALETTE_KEYS.map((key) => [key, palette[key]]))),
 });
 
 const known = ({ theme, custom }: { theme: string; custom: { id: string }[] }) =>
@@ -476,7 +478,8 @@ export const luminance = (hex: string) => {
 };
 
 export const contrast = (a: string, b: string) => {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  const light = Math.max(luminance(a), luminance(b));
+  const dark = Math.min(luminance(a), luminance(b));
 
   return (light + 0.05) / (dark + 0.05);
 };

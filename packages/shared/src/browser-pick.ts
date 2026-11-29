@@ -1,6 +1,11 @@
 import * as z from 'zod/mini';
 
-const BoxSchema = z.object({ x: z.number(), y: z.number(), width: z.number(), height: z.number() });
+export const BoxSchema = z.object({
+  x: z.number(),
+  y: z.number(),
+  width: z.number(),
+  height: z.number(),
+});
 
 export const PickedSourceSchema = z.object({
   framework: z.enum(['React', 'Vue', 'Svelte', 'Angular']),

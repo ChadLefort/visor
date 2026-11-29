@@ -14,67 +14,43 @@ import { lineAfterMove } from '../file-editor/folds';
 import { followVimMappings } from './mappings';
 import { findTextObject, TEXT_OBJECTS } from './vim-text-objects';
 
-type VimRegisters = {
-  pushText: (
-    name: string,
-    operator: string,
-    text: string,
-    linewise?: boolean,
-    ...rest: unknown[]
-  ) => void;
-};
-
-export const viewOf = (cm: CodeMirror) => (cm as unknown as { cm6: EditorView }).cm6;
+export const viewOf = (cm: CodeMirror) => cm.cm6;
 
 type Position = { line: number; ch: number };
 
-type VimEditor = CodeMirror & {
-  getValue: () => string;
-  indexFromPos: (position: Position) => number;
-  posFromIndex: (index: number) => Position;
-  state: { vim?: { visualMode?: boolean } };
-};
-
-type ObjectArgs = { object: string; inner: boolean };
-
-const selectTextObject = (cm: CodeMirror, head: Position, { object, inner }: ObjectArgs) => {
-  const editor = cm as VimEditor;
-
+const selectTextObject = (cm: CodeMirror, head: Position, object: string, inner: boolean) => {
   const range = findTextObject(object, inner, {
-    text: editor.getValue(),
-    at: editor.indexFromPos(head),
+    text: cm.getValue(),
+    at: cm.indexFromPos(head),
     tree: syntaxTree(viewOf(cm).state),
   });
 
   if (!range) return null;
 
   // Visual mode's cursor sits on its last character, and an operator's range ends after it.
-  const visual = editor.state.vim?.visualMode && range.to > range.from;
+  const visual = cm.state.vim?.visualMode && range.to > range.from;
 
-  return [
-    editor.posFromIndex(range.from),
-    editor.posFromIndex(visual ? range.to - 1 : range.to),
-  ] as [Position, Position];
+  return [cm.posFromIndex(range.from), cm.posFromIndex(visual ? range.to - 1 : range.to)] as [
+    Position,
+    Position,
+  ];
 };
 
 const defineTextObjects = () => {
-  Vim.defineMotion('miniAi', (cm, head, args) =>
-    selectTextObject(cm, head, args as unknown as ObjectArgs),
-  );
-
   for (const object of TEXT_OBJECTS) {
     for (const inner of [false, true]) {
-      Vim.mapCommand(`${inner ? 'i' : 'a'}${object}`, 'motion', 'miniAi', { object, inner }, {});
+      const keys = `${inner ? 'i' : 'a'}${object}`;
+
+      Vim.defineMotion(`miniAi-${keys}`, (cm, head) => selectTextObject(cm, head, object, inner));
+      Vim.mapCommand(keys, 'motion', `miniAi-${keys}`, {}, {});
     }
   }
 };
 
 const defineBackspace = () => {
-  Vim.defineMotion('moveBackOverLines', (cm, head, { repeat }) => {
-    const editor = cm as unknown as VimEditor;
-
-    return editor.posFromIndex(Math.max(0, editor.indexFromPos(head) - (repeat ?? 1)));
-  });
+  Vim.defineMotion('moveBackOverLines', (cm, head, { repeat }) =>
+    cm.posFromIndex(Math.max(0, cm.indexFromPos(head) - repeat)),
+  );
   Vim.mapCommand('<BS>', 'motion', 'moveBackOverLines', {}, { context: 'normal' });
 };
 
@@ -86,7 +62,7 @@ const asLine = (text: string, linewise?: boolean) =>
   linewise && text.startsWith('\n') && !text.endsWith('\n') ? `${text.slice(1)}\n` : text;
 
 const followRegisters = () => {
-  const registers = Vim.getRegisterController() as unknown as VimRegisters;
+  const registers = Vim.getRegisterController();
   const pushText = registers.pushText.bind(registers);
 
   registers.pushText = (name, operator, text, linewise, ...rest) => {
@@ -253,21 +229,6 @@ export const vimEditing = () => [
   insertsJoin,
 ];
 
-type VimState = {
-  vim?: {
-    visualMode?: boolean;
-    lastHPos?: number;
-    inputState?: {
-      motion?: string | null;
-      keyBuffer?: string[];
-      operator?: string | null;
-      operatorShortcut?: string;
-    };
-  };
-};
-
-export const vimStateOf = (cm: CodeMirror) => (cm.state as unknown as VimState).vim;
-
 // Vim moves by screen lines and takes a longer jump to mean a fold. A comment among the lines looks
 // like one, and j would land far past it. So j and its count go by lines, with a real fold as one
 // line, whatever's between them or however they wrap, and only gj and scrolling go by screen lines.
@@ -277,7 +238,7 @@ const keepLineMovesExact = (cm: CodeMirror) => {
   cm.findPosV = (start, amount, unit, goalColumn) => {
     if (unit !== 'line') return findPosV(start, amount, unit, goalColumn);
 
-    const state = vimStateOf(cm);
+    const state = cm.state.vim;
     const line = lineAfterMove(viewOf(cm).state, start.line + 1, Math.round(amount)) - 1;
 
     if (state?.inputState?.motion !== 'moveByLines') {
@@ -396,7 +357,7 @@ export const connectVimEditor = (view: EditorView, host: VimEditorHost) => {
 
   // In the middle of a command, like f or r, Space is what it's waiting for, not the leader.
   const onKey = () => {
-    const { keyBuffer, operator } = vimStateOf(cm)?.inputState ?? {};
+    const { keyBuffer, operator } = cm.state.vim?.inputState ?? {};
 
     view.contentDOM.toggleAttribute(VIM_ATTRIBUTE.pending, Boolean(keyBuffer?.length || operator));
     host.key(cm);

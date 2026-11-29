@@ -325,7 +325,7 @@ const startDrag = (view: EditorView, line: BlockInfo, input: DragInput) => {
 
 const numberClicks = {
   mousedown: (view: EditorView, line: BlockInfo, event: Event) => {
-    if ((event as MouseEvent).button !== 0) return false;
+    if (!(event instanceof MouseEvent) || event.button !== 0) return false;
 
     event.preventDefault();
     startDrag(view, line, { mouse: true });

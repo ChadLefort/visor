@@ -145,6 +145,7 @@ export const persistedStore = <T extends object>({
 
         const read = z.safeParse(schema, stored);
 
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- keepEqual returns current or the schema-checked state with its unchanged branches swapped back, so it's still T
         return keepEqual(current, read.success ? { ...defaults, ...read.data } : defaults) as T;
       },
     }),
@@ -160,7 +161,9 @@ export const persistedStore = <T extends object>({
     setState: (partial: T, replace?: boolean) => {
       edits += 1;
       catchUp();
-      store.setState(partial, replace as false);
+
+      if (replace) store.setState(partial, true);
+      else store.setState(partial);
     },
     rehydrate: async () => {
       readFrom = edits;

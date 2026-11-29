@@ -2,8 +2,9 @@ import * as z from 'zod/mini';
 
 import { parseVimMappings } from './code/vim-mappings';
 import type { VimMapping } from './code/vim-mappings';
+import { objectKeys, ownKey } from './object-keys';
 import { VIEWS } from './views';
-import type { GoAction } from './views';
+import { JsonObjectSchema } from './wire';
 
 type KeyGroupKind = 'typing' | 'plain' | 'menu';
 
@@ -74,37 +75,39 @@ const APP_ACTIONS = {
 
 type ShortcutAction = keyof typeof APP_ACTIONS;
 
-const GO_ACTIONS = Object.fromEntries(
-  VIEWS.map((view) => [
-    view.action,
-    { group: 'mac', label: `Go to ${view.title}`, keys: view.keys },
-  ]),
-) as Record<GoAction, KeyActionDefinition>;
+const GoActionSchema = z.record(
+  z.enum(VIEWS.map((view) => view.action)),
+  z.object({ group: z.literal('mac'), label: z.string(), keys: z.array(z.string()) }),
+);
+
+const GO_ACTIONS = GoActionSchema.parse(
+  Object.fromEntries(
+    VIEWS.map((view) => [
+      view.action,
+      { group: 'mac', label: `Go to ${view.title}`, keys: view.keys },
+    ]),
+  ),
+);
 
 // Elsewhere Space w goes to an area of the screen, where Code has its splits.
-const AREAS = [
-  ['rail', 'the rail', 'n'],
-  ['sidebar', 'the sidebar', 's'],
-  ['top-bar', 'the top bar', 't'],
-  ['run-header', 'the run header', 'l'],
-  ['conversation-toolbar', 'the conversation toolbar', 'a'],
-  ['conversation', 'the conversation', 'c'],
-  ['composer', 'the message box', 'i'],
-  ['details', 'the details', 'd'],
-] as const;
+const goToArea = (label: string, key: string): KeyActionDefinition => ({
+  group: 'leader',
+  label: `Go to ${label}`,
+  keys: [`Space w ${key}`],
+  page: 'outside-code',
+  chain: 'Windows',
+});
 
-const AREA_ACTIONS = Object.fromEntries(
-  AREAS.map(([area, label, key]): [string, KeyActionDefinition] => [
-    `leader.go-${area}`,
-    {
-      group: 'leader',
-      label: `Go to ${label}`,
-      keys: [`Space w ${key}`],
-      page: 'outside-code',
-      chain: 'Windows',
-    },
-  ]),
-) as Record<`leader.go-${(typeof AREAS)[number][0]}`, KeyActionDefinition>;
+const AREA_ACTIONS = {
+  'leader.go-rail': goToArea('the rail', 'n'),
+  'leader.go-sidebar': goToArea('the sidebar', 's'),
+  'leader.go-top-bar': goToArea('the top bar', 't'),
+  'leader.go-run-header': goToArea('the run header', 'l'),
+  'leader.go-conversation-toolbar': goToArea('the conversation toolbar', 'a'),
+  'leader.go-conversation': goToArea('the conversation', 'c'),
+  'leader.go-composer': goToArea('the message box', 'i'),
+  'leader.go-details': goToArea('the details', 'd'),
+};
 
 const KEY_ACTIONS = {
   'resize.left': { group: 'resizing', label: 'Move divider left', keys: ['ArrowLeft'] },
@@ -697,7 +700,7 @@ export type LeaderAction = Extract<KeyAction, `leader.${string}`>;
 
 export type Keybindings = Partial<Record<KeyAction, string[]>> & { vimMappings?: VimMapping[] };
 
-const ACTIONS = Object.keys(KEY_ACTIONS) as KeyAction[];
+const ACTIONS = objectKeys(KEY_ACTIONS);
 
 export const keyActions = (): readonly KeyAction[] => ACTIONS;
 
@@ -745,7 +748,8 @@ export const parseChord = (text: string): Chord | undefined => {
   const chord: Chord = { mod: false, ctrl: false, alt: false, shift: false, key };
 
   for (const part of parts) {
-    const flag = Object.hasOwn(FLAGS, part) ? FLAGS[part as keyof typeof FLAGS] : undefined;
+    const found = ownKey(FLAGS, part);
+    const flag = found && FLAGS[found];
 
     if (!flag || chord[flag]) return undefined;
 
@@ -764,11 +768,21 @@ export const parseChord = (text: string): Chord | undefined => {
 export const MAX_CHORDS = 4;
 
 export const parseSequence = (text: string): Chord[] | undefined => {
-  const chords = text.split(' ').map(parseChord);
+  const parts = text.split(' ');
 
-  if (chords.length > MAX_CHORDS || chords.some((chord) => !chord)) return undefined;
+  if (parts.length > MAX_CHORDS) return undefined;
 
-  return chords as Chord[];
+  const chords: Chord[] = [];
+
+  for (const part of parts) {
+    const chord = parseChord(part);
+
+    if (!chord) return undefined;
+
+    chords.push(chord);
+  }
+
+  return chords;
 };
 
 const spell = (key: string) => Object.keys(SPELLED).find((name) => SPELLED[name] === key) ?? key;
@@ -903,11 +917,13 @@ const sameKeys = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((key, index) => key === b[index]);
 
 export const parseKeybindings = (value: unknown): Keybindings | undefined => {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const parsed = JsonObjectSchema.safeParse(value);
+
+  if (!parsed.success) return undefined;
 
   const result: Keybindings = {};
 
-  for (const [action, keys] of Object.entries(value)) {
+  for (const [action, keys] of Object.entries(parsed.data)) {
     if (action === 'vimMappings') {
       const mappings = parseVimMappings(keys);
 

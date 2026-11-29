@@ -1,3 +1,5 @@
+import { mirrorKeys, ownKey } from './object-keys';
+
 export const MCP_TIERS = ['read', 'act', 'automation'] as const;
 
 export type McpTier = (typeof MCP_TIERS)[number];
@@ -273,12 +275,13 @@ export const TOOL_CATALOG = {
 
 export type ToolName = keyof typeof TOOL_CATALOG;
 
-export const TOOL_NAMES = Object.fromEntries(
-  Object.keys(TOOL_CATALOG).map((name) => [name, name]),
-) as { [Name in ToolName]: Name };
+export const TOOL_NAMES = mirrorKeys(TOOL_CATALOG);
 
-export const toolInfo = (name: string): ToolMetadata | undefined =>
-  Object.hasOwn(TOOL_CATALOG, name) ? TOOL_CATALOG[name as ToolName] : undefined;
+export const toolInfo = (name: string): ToolMetadata | undefined => {
+  const found = ownKey(TOOL_CATALOG, name);
+
+  return found && TOOL_CATALOG[found];
+};
 
 /**
  * A hidden tool that waits to be loaded is one Visor gives a conversation itself, once it applies,

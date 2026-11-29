@@ -2,6 +2,7 @@ import { FILE_TREE_TAG_NAME } from '@pierre/trees';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { CodeFolder, CodeTree } from '@visor/shared/code/code';
+import { cssVars } from '@visor/shared/css-vars';
 import { errorText } from '@visor/ui/api';
 import { runCommand, useCommands } from '@visor/ui/commands/registry';
 import { Button, IconButton } from '@visor/ui/controls';
@@ -25,7 +26,7 @@ import {
   TextSearch,
 } from 'lucide-react';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import type { CSSProperties, FC, KeyboardEvent, ReactNode, RefObject } from 'react';
+import type { FC, KeyboardEvent, ReactNode, RefObject } from 'react';
 import { useStore } from 'zustand';
 
 import { TreeResize } from '../code-view/TreeResize';
@@ -456,7 +457,7 @@ export const CodeBrowser: FC<CodeBrowserProps> = (props) => {
       className="code-browser"
       aria-label="Code"
       {...{ [VIM.scope]: true }}
-      style={{ '--diff-tree-width': `${code.treeWidth}px` } as CSSProperties}
+      style={cssVars({ '--diff-tree-width': `${code.treeWidth}px` })}
       onKeyDownCapture={code.onKeyDownCapture}
       onKeyDown={(event) => handlePaneKeys(event, code.close, code.showTree, panes, vim)}
     >
@@ -676,7 +677,7 @@ const CodeContent: FC<CodeContentProps> = ({ code, folder, data, pane, treePane,
         ref={codeGrid}
         className={`diff-content code-content${showTree ? '' : ' diff-tree-hidden'}`}
         data-tree={showTree ? 'open' : 'closed'}
-        style={{ '--diff-tree-width': `${treeWidth}px` } as CSSProperties}
+        style={cssVars({ '--diff-tree-width': `${treeWidth}px` })}
       >
         {showTree && (
           <CodeSidebar ref={treePane}>

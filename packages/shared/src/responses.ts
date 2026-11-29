@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import { objectKeys } from './object-keys';
+
 export const OkSchema = z.object({ ok: z.literal(true) });
 
 export const ERROR_STATUS = {
@@ -36,7 +38,7 @@ export class RequestError extends Error {
 
 export const ErrorSchema = z.object({
   error: z.string(),
-  code: z.optional(z.enum(Object.keys(ERROR_STATUS) as [ErrorCode, ...ErrorCode[]])),
+  code: z.optional(z.enum(objectKeys(ERROR_STATUS))),
 });
 
 type ControlCode = 'invalid-request' | 'stale' | 'unavailable';

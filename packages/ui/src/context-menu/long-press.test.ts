@@ -8,9 +8,12 @@ const setup = () => {
 
   const hold = createHold(
     (touch) => held.push(touch.id),
-    (run) => timers.push(run) - 1,
-    (timer) => {
-      timers[timer as number] = () => {};
+    (run) => {
+      const timer = timers.push(run) - 1;
+
+      return () => {
+        timers[timer] = () => {};
+      };
     },
   );
 

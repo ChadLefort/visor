@@ -5,6 +5,7 @@ import type {
   CodeReplaceFile,
   CodeReplaceResult,
 } from '@visor/shared/code/code';
+import { objectKeys } from '@visor/shared/object-keys';
 import { errorText } from '@visor/ui/api';
 
 import type { FilePick } from './replace-plan';
@@ -170,7 +171,7 @@ export const undoReplace = (undo: readonly Prepared[], access: ReplaceAccess) =>
 const named = (paths: readonly string[]) => paths.join(', ');
 
 const skippedText = (problems: readonly Problem[]) =>
-  (Object.keys(SKIPPED) as (keyof typeof SKIPPED)[]).flatMap((reason) => {
+  objectKeys(SKIPPED).flatMap((reason) => {
     const paths = problems.filter((item) => item.reason === reason).map(({ path }) => path);
     const [one, several] = SKIPPED[reason];
 

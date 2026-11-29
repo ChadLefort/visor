@@ -29,9 +29,7 @@ export const AGENT_CLIS = [
 
 export type AgentCli = (typeof AGENT_CLIS)[number];
 
-export const AgentIdSchema = z.enum(
-  AGENT_CLIS.map(({ id }) => id) as [AgentCli['id'], ...AgentCli['id'][]],
-);
+export const AgentIdSchema = z.enum(AGENT_CLIS.map(({ id }) => id));
 
 export const AgentPlaceSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('home') }),

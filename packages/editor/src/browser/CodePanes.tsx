@@ -1,6 +1,7 @@
+import { cssVars } from '@visor/shared/css-vars';
 import { keyLabel, useKeybindings } from '@visor/ui/keys/keymap';
 import { Suspense, useRef, useState } from 'react';
-import type { CSSProperties, FC, ReactNode } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { TreeResize } from '../code-view/TreeResize';
 import { useEditorHost } from '../host';
@@ -195,7 +196,7 @@ export const CodePanes: FC<CodePanesProps> = ({ folder, truncated, file, line, i
       ref={box}
       className="code-panes"
       data-direction={split?.direction}
-      style={split ? ({ '--code-split-size': `${size}%` } as CSSProperties) : undefined}
+      style={split ? cssVars({ '--code-split-size': `${size}%` }) : undefined}
     >
       <Pane name="first" panes={panes}>
         <CodeFileView

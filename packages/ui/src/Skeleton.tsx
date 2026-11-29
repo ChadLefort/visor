@@ -1,5 +1,6 @@
 /* oxlint-disable react-doctor/only-export-components -- The skeleton helpers sit beside the skeleton parts. */
-import type { CSSProperties, FC } from 'react';
+import { cssVars } from '@visor/shared/css-vars';
+import type { FC } from 'react';
 
 import './assets/loading.css';
 
@@ -34,7 +35,7 @@ export const Lines = ({ count, offset = 0 }: { count: number; offset?: number })
 export const skeleton = (label: string) =>
   ({ role: 'status', 'aria-label': label, 'aria-busy': true, 'data-skeleton': '' }) as const;
 
-export const wave = (index: number) => ({ '--i': index }) as CSSProperties;
+export const wave = (index: number) => cssVars({ '--i': index });
 
 /**
  * A bone exactly as wide as `text` sets, for a fixed word like a tab's or a button's, or a value

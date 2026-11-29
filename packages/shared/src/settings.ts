@@ -13,6 +13,7 @@ import {
 import { DEFAULT_JIRA_BOARD, JiraBoardSchema, JiraProjectKeySchema } from './jira-panel';
 import { identifier, ModelReferenceSchema } from './models/model-preferences';
 import { isLoopbackHost, PortSchema, SettingsPortRangeSchema } from './network';
+import { ownKey, pluck } from './object-keys';
 import { ThinkingLevelSchema } from './types';
 import { RailEntrySchema, ViewIdSchema, VIEWS } from './views';
 import { webUrl } from './wire';
@@ -260,9 +261,7 @@ export const SETTINGS = {
   }
 >;
 
-const settingsShape = Object.fromEntries(
-  Object.entries(SETTINGS).map(([key, setting]) => [key, setting.schema]),
-) as { [Key in keyof typeof SETTINGS]: (typeof SETTINGS)[Key]['schema'] };
+const settingsShape = pluck(SETTINGS, 'schema');
 
 export const SettingsValuesSchema = z.strictObject(settingsShape);
 
@@ -279,9 +278,11 @@ export const settingsDefaults = () =>
 
 export const restartSettings = (values: SettingsValues) =>
   Object.fromEntries(
-    Object.entries(values).filter(
-      ([key]) => SETTINGS[key as keyof typeof SETTINGS].restart === 'required',
-    ),
+    Object.entries(values).filter(([key]) => {
+      const setting = ownKey(SETTINGS, key);
+
+      return setting !== undefined && SETTINGS[setting].restart === 'required';
+    }),
   );
 
 const RevisionSchema = integer(1, Number.MAX_SAFE_INTEGER);

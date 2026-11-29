@@ -19,6 +19,8 @@ const PANE_PAGE_REFUSALS = [
 
 const PANE_RELAY_REFUSALS = ['address', 'stale', 'too-large'] as const;
 
+export const PanePageRefusalSchema = z.enum(PANE_PAGE_REFUSALS);
+
 export const PaneRefusalSchema = z.discriminatedUnion('code', [
   z.object({ code: z.enum(['off', 'pane-missing', 'not-found', 'failed']) }),
   z.object({

@@ -28,11 +28,31 @@ export const VIM_ATTRIBUTE = {
 const SCOPE_OFF = `[${VIM_ATTRIBUTE.scope}="off"]`;
 
 export const VIM_SELECTOR = {
-  ...(Object.fromEntries(
-    Object.entries(VIM_ATTRIBUTE).map(([key, attribute]) => [key, `[${attribute}]`]),
-  ) as Record<keyof typeof VIM_ATTRIBUTE, string>),
+  pane: `[${VIM_ATTRIBUTE.pane}]`,
+  controls: `[${VIM_ATTRIBUTE.controls}]`,
+  paneFocus: `[${VIM_ATTRIBUTE.paneFocus}]`,
+  list: `[${VIM_ATTRIBUTE.list}]`,
+  item: `[${VIM_ATTRIBUTE.item}]`,
+  stop: `[${VIM_ATTRIBUTE.stop}]`,
+  section: `[${VIM_ATTRIBUTE.section}]`,
+  tabs: `[${VIM_ATTRIBUTE.tabs}]`,
+  columns: `[${VIM_ATTRIBUTE.columns}]`,
+  column: `[${VIM_ATTRIBUTE.column}]`,
+  scroll: `[${VIM_ATTRIBUTE.scroll}]`,
   scope: `[${VIM_ATTRIBUTE.scope}]:not(${SCOPE_OFF})`,
-};
+  editor: `[${VIM_ATTRIBUTE.editor}]`,
+  pending: `[${VIM_ATTRIBUTE.pending}]`,
+  mode: `[${VIM_ATTRIBUTE.mode}]`,
+  prompt: `[${VIM_ATTRIBUTE.prompt}]`,
+  jump: `[${VIM_ATTRIBUTE.jump}]`,
+  landed: `[${VIM_ATTRIBUTE.landed}]`,
+  window: `[${VIM_ATTRIBUTE.window}]`,
+  dimmed: `[${VIM_ATTRIBUTE.dimmed}]`,
+  quiet: `[${VIM_ATTRIBUTE.quiet}]`,
+  fileEditor: `[${VIM_ATTRIBUTE.fileEditor}]`,
+  composer: `[${VIM_ATTRIBUTE.composer}]`,
+  markdownEditor: `[${VIM_ATTRIBUTE.markdownEditor}]`,
+} satisfies Record<keyof typeof VIM_ATTRIBUTE, string>;
 
 export const COLLECTION = ['listbox', 'menu', 'tree', 'grid', 'treegrid', 'tablist', 'radiogroup']
   .map((role) => `[role="${role}"]`)

@@ -49,12 +49,15 @@ export const EXTENSION_CONTROL_ACTIONS = {
   submit: z.strictObject({ type: z.literal('submit'), node }),
 } as const;
 
-const actions = Object.values(EXTENSION_CONTROL_ACTIONS);
-
-export const ExtensionControlActionSchema = z.discriminatedUnion(
-  'type',
-  actions as [(typeof actions)[number], ...typeof actions],
-);
+export const ExtensionControlActionSchema = z.discriminatedUnion('type', [
+  EXTENSION_CONTROL_ACTIONS.snapshot,
+  EXTENSION_CONTROL_ACTIONS.screenshot,
+  EXTENSION_CONTROL_ACTIONS.click,
+  EXTENSION_CONTROL_ACTIONS.fill,
+  EXTENSION_CONTROL_ACTIONS.scroll,
+  EXTENSION_CONTROL_ACTIONS.navigate,
+  EXTENSION_CONTROL_ACTIONS.submit,
+]);
 
 export type ExtensionControlAction = z.infer<typeof ExtensionControlActionSchema>;
 

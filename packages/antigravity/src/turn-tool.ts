@@ -1,6 +1,6 @@
 import type { McpServer } from '@agentclientprotocol/sdk/unstable';
 import type { Context } from '@earendil-works/chord/context';
-import type { JsonValue } from '@earendil-works/chord/json';
+import { copyJson } from '@earendil-works/chord/json';
 import { defineTool, ProviderDoc } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { arr, obj, opt, str } from '@earendil-works/pi-schema';
@@ -79,7 +79,7 @@ const trackDetails = (api: ToolExecutionApi, context: Context) => {
 
   const show = () => {
     shown = shown
-      .then(() => api.details(details as unknown as JsonValue, context))
+      .then(() => api.details(copyJson(details, { omitUndefinedProperties: true }), context))
       .catch((error: unknown) => {
         logger.warning('Antigravity turn details could not be updated: {error}', { error });
       });
@@ -190,7 +190,7 @@ export const createTurnTool = (host: TurnHost, live: LiveSessions, parts?: TurnP
 
         return {
           output: [{ type: 'text' as const, text: reply }],
-          details: details as unknown as JsonValue,
+          details: copyJson(details, { omitUndefinedProperties: true }),
         };
       }),
   });

@@ -60,7 +60,9 @@ const still_copy = (element: Element | null) => {
   if (!(element instanceof HTMLElement)) return () => undefined;
 
   const box = element.getBoundingClientRect();
-  const copy = element.cloneNode(true) as HTMLElement;
+  const copy = element.cloneNode(true);
+
+  if (!(copy instanceof HTMLElement)) return () => undefined;
 
   copy.removeAttribute('id');
   copy.setAttribute('aria-hidden', 'true');

@@ -31,11 +31,10 @@ export type EditorSettings = {
 
 const MAX_WIDTH = 16;
 
-export const isIndentWidth = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= MAX_WIDTH;
+export const IndentWidthSchema = z.int().check(z.minimum(1), z.maximum(MAX_WIDTH));
 
 const LanguageSettingSchema = z.object({
-  width: z.optional(z.number().check(z.refine(isIndentWidth))),
+  width: z.optional(IndentWidthSchema),
   tabs: z.optional(z.boolean()),
   wrap: z.optional(z.boolean()),
   format: z.optional(z.boolean()),

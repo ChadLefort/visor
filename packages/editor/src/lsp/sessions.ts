@@ -5,7 +5,7 @@ import { OkSchema } from '@visor/shared/responses';
 import { SSE_EVENTS } from '@visor/shared/transport';
 import { ApiError, request } from '@visor/ui/api';
 
-import { SessionClient } from './session-client';
+import { RpcMessageSchema, SessionClient } from './session-client';
 import { noteServerReason, reasonIn } from './status';
 import { fileUri } from './uri';
 
@@ -24,9 +24,9 @@ type ClientSetup = Pick<LSPClientConfig, 'workspace' | 'extensions' | 'notificat
 
 // A request the backend refuses gets its answer now rather than waiting out the timeout.
 const refusalReply = (message: string, reason: string) => {
-  const sent = JSON.parse(message) as { id?: number | string; method?: string };
+  const sent = RpcMessageSchema.safeParse(JSON.parse(message)).data;
 
-  return sent.id !== undefined && sent.method
+  return sent?.id !== undefined && sent.method
     ? JSON.stringify({ jsonrpc: '2.0', id: sent.id, error: { code: -32_602, message: reason } })
     : undefined;
 };

@@ -2,6 +2,7 @@ import { StateEffect, StateField } from '@codemirror/state';
 import type { Text } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType } from '@codemirror/view';
 import type { DecorationSet } from '@codemirror/view';
+import * as z from 'zod/mini';
 
 const remeasureComments = StateEffect.define();
 
@@ -66,11 +67,13 @@ const placeDecoration = (doc: Text, { id, host, line }: CommentPlace) => {
   );
 };
 
+const SlotSpecSchema = z.object({ widget: z.instanceof(CommentSlot), side: z.number() });
+
 const withNewMeasure = (places: DecorationSet) => {
   const ranges = [];
 
   for (let at = places.iter(); at.value; at.next()) {
-    const { widget, side } = at.value.spec as { widget: CommentSlot; side: number };
+    const { widget, side } = SlotSpecSchema.parse(at.value.spec);
     const next = new CommentSlot(widget.id, widget.host, widget.measure + 1);
 
     ranges.push(Decoration.widget({ widget: next, block: true, side }).range(at.from));

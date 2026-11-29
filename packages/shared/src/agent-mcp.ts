@@ -1,6 +1,7 @@
 import * as z from 'zod/mini';
 
 import { CurrentPasswordSchema } from './auth';
+import { ownKey } from './object-keys';
 import { MCP_TIERS, toolInfo } from './tool-catalog';
 import type { McpTier, ToolName } from './tool-catalog';
 
@@ -105,7 +106,8 @@ export const mcpEntry = (name: string) => {
 
   if (!info?.mcp) return undefined;
 
-  const hints = HINTS[name as ToolName];
+  const hint = ownKey(HINTS, name);
+  const hints = hint && HINTS[hint];
   const readOnly = info.readOnly === true;
 
   return {

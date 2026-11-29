@@ -11,7 +11,9 @@ export type FolderTabs = {
 
 export type SplitDirection = 'right' | 'below';
 
-export type PaneName = 'first' | 'second';
+export const PANE_NAMES = ['first', 'second'] as const;
+
+export type PaneName = (typeof PANE_NAMES)[number];
 
 export type CodeSplit = {
   direction: SplitDirection;
@@ -53,7 +55,7 @@ export const workspace = persistedStore<Workspace>({
         z.string(),
         z.object({
           direction: z.enum(['right', 'below']),
-          focus: z.enum(['first', 'second']),
+          focus: z.enum(PANE_NAMES),
           file: z.optional(z.string()),
           line: z.optional(z.number()),
           terminal: z.optional(z.literal(true)),

@@ -1,3 +1,5 @@
+import { ownKey } from './object-keys';
+
 export type GreetingTemplate = {
   named: string;
   plain: string;
@@ -72,8 +74,6 @@ export const GREETINGS = {
 
 type TimeSlot = keyof typeof GREETINGS.timeOfDay;
 
-type WeekdayKey = keyof typeof GREETINGS.weekdays;
-
 export const timeSlot = (hour: number): TimeSlot => {
   const { earlyMorning, morning, afternoon, evening, lateNight } = GREETINGS.hours;
 
@@ -87,9 +87,9 @@ export const timeSlot = (hour: number): TimeSlot => {
 };
 
 const weekdayTemplates = (weekday: number): readonly GreetingTemplate[] => {
-  const key = String(weekday);
+  const key = ownKey(GREETINGS.weekdays, String(weekday));
 
-  return key in GREETINGS.weekdays ? GREETINGS.weekdays[key as WeekdayKey] : [];
+  return key ? GREETINGS.weekdays[key] : [];
 };
 
 const pickAt = (options: readonly GreetingTemplate[], fraction: number) => {

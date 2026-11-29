@@ -7,6 +7,7 @@ import type {
   RequestPermissionRequest,
   RequestPermissionResponse,
   SessionNotification,
+  ToolCallContent,
 } from '@agentclientprotocol/sdk/unstable';
 import { JsonObjectSchema } from '@visor/shared/wire';
 import type {
@@ -106,16 +107,12 @@ const promptText = (message: string, kept?: string) =>
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
 
-const toolOutput = (content: unknown) =>
-  Array.isArray(content)
-    ? content
-        .flatMap((item: unknown) => {
-          const block = (item as { content?: { type?: string; text?: string } } | null)?.content;
-
-          return block?.type === 'text' ? [text(block.text)] : [];
-        })
-        .join('\n')
-    : undefined;
+const toolOutput = (content: ToolCallContent[] | null | undefined) =>
+  content
+    ?.flatMap((item) =>
+      item.type === 'content' && item.content.type === 'text' ? [item.content.text] : [],
+    )
+    .join('\n');
 
 const toolEdits = (content: unknown) =>
   Array.isArray(content)

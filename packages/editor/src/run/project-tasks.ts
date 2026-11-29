@@ -24,15 +24,10 @@ export const makeTargets = (text: string) => matching(text, MAKE_TARGET);
 
 export const justRecipes = (text: string) => matching(text, JUST_RECIPE);
 
-export const packageScripts = (text: string) => {
-  const { scripts } = readPackageJson(text);
-
-  if (!scripts || typeof scripts !== 'object') return [];
-
-  return Object.entries(scripts).flatMap(([name, script]) =>
+export const packageScripts = (text: string) =>
+  Object.entries(readPackageJson(text).scripts).flatMap(([name, script]) =>
     typeof script === 'string' ? [name] : [],
   );
-};
 
 const FILE_COMMANDS: { names: readonly string[]; commands: (text: string) => string[] }[] = [
   {

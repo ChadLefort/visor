@@ -1,7 +1,8 @@
 import { MASCOT_PARTS, MASCOT_VIEW_BOX, toneColor } from '@visor/brand/mascot';
 import type { MascotTone } from '@visor/brand/mascot';
+import { cssVars } from '@visor/shared/css-vars';
 import { useId } from 'react';
-import type { CSSProperties, Ref } from 'react';
+import type { Ref } from 'react';
 
 const fill = (tone: MascotTone) =>
   toneColor(tone, 'var(--accent)', 'color-mix(in srgb, var(--accent) 50%, black)');
@@ -33,7 +34,7 @@ export const MascotMark = ({
     <svg
       ref={ref}
       className={className ? `mascot-mark ${className}` : 'mascot-mark'}
-      style={{ '--mascot-size': `${size}px` } as CSSProperties}
+      style={cssVars({ '--mascot-size': `${size}px` })}
       viewBox={MASCOT_VIEW_BOX}
       width={size}
       height={size}
