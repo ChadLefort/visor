@@ -107,6 +107,10 @@ const extractClaudeErrorText = (entry: Raw, msg: Raw): string => {
   return typeof entry.error === 'string' ? entry.error.trim() : '';
 };
 
+// Claude Code keeps what it adds for the model, like a pasted image's file path, a skill's
+// instructions or a compaction's summary, as user entries its own screen never shows.
+const hiddenFromOwner = (entry: Raw) => entry.isMeta === true || entry.isCompactSummary === true;
+
 const candidateMeta = async (filePath: string) => {
   const head = await readHeadLines(filePath);
   let cwd: string | undefined;
@@ -118,7 +122,7 @@ const candidateMeta = async (filePath: string) => {
     if (!title && entry.type === 'summary' && typeof entry.summary === 'string')
       title = trimTitle(entry.summary);
 
-    if (!title && entry.type === 'user' && entry.isSidechain !== true)
+    if (!title && entry.type === 'user' && entry.isSidechain !== true && !hiddenFromOwner(entry))
       title = trimTitle(cleanUserText(extractTextBlocks(record(entry.message).content)));
   }
 
@@ -173,6 +177,8 @@ const handleClaudeUser = (entry: Raw, id: string, state: TranscriptParseState) =
   if (switchedModel) recordClaudeModel(switchedModel, entry.timestamp, state);
 
   recordThinkingLevel(state, parseClaudeEffort(rawText));
+
+  if (hiddenFromOwner(entry)) return;
 
   if (typeof content === 'string') {
     const value = cleanUserText(content);
@@ -235,6 +241,12 @@ const handleClaudeAssistant = (entry: Raw, id: string, state: TranscriptParseSta
 };
 
 const handleClaudeSystem = (entry: Raw, id: string, state: TranscriptParseState) => {
+  if (entry.subtype === 'compact_boundary') {
+    state.messages.push({ id: `${id}:compacted`, role: 'system', text: 'Conversation compacted' });
+
+    return;
+  }
+
   if (entry.subtype !== 'api_error' && entry.level !== 'error') return;
 
   const message = extractClaudeErrorText(entry, {});

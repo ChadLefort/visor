@@ -148,6 +148,8 @@ private struct TerminalContent: View {
       host.hideKeyboard()
     }
     .onAppear {
+      // A pane that starts an agent CLI while it's on screen gains its chat view from this stream.
+      if workspace != nil, let client = app.client { app.rex.follow(client) }
       if openAgentsInChat && chatAvailable && !choosing { showingChat = true }
     }
     .onChange(of: currentPaneKey) { _, _ in
@@ -221,6 +223,7 @@ private struct TerminalContent: View {
     .onDisappear {
       chat.stop()
       if workspace != nil { Presence.show(nil, on: app.client) }
+      if workspace != nil, app.client != nil { app.rex.stopFollowing() }
     }
     .onChange(of: phase) { _, phase in
       if phase == .background { host.background() }

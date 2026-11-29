@@ -78,6 +78,10 @@ const HARNESS_WRAPPER_TAGS = [
   /<ide_selection>[\s\S]*?<\/ide_selection>/gi,
 ];
 
+// Claude Code wraps pasted text as `<pasted_content id="…">…</pasted_content id="…">`, with the id
+// on both tags.
+const PASTED_CONTENT_TAG = /<\/?pasted_content\b[^>]*>\n?/g;
+
 /** Strips XML prompt wrappers injected by agent CLIs (`<USER_REQUEST>`, `<ADDITIONAL_METADATA>`, etc.). */
 export const cleanUserText = (raw: string): string => {
   const trimmed = raw.trim();
@@ -101,7 +105,7 @@ export const cleanUserText = (raw: string): string => {
 
   for (const pattern of HARNESS_WRAPPER_TAGS) cleaned = cleaned.replace(pattern, '');
 
-  return cleaned.trim();
+  return cleaned.replace(PASTED_CONTENT_TAG, '').trim();
 };
 
 const VALID_IMAGE_TYPES = new Set<string>(IMAGE_TYPES);

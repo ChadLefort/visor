@@ -144,7 +144,7 @@ const matchOpenFile = async (
 };
 
 // A harness that records each process's session settles it outright. A session it names with no
-// transcript yet is new (`own` is unset), so a session busy in the same folder can't stand in for it.
+// transcript yet is new, so a session busy in the same folder can't stand in for it.
 const matchProcessSession = async (
   adapter: TranscriptAdapter,
   pid: number | undefined,

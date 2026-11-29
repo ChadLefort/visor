@@ -152,6 +152,7 @@ final class RexList {
   @ObservationIgnored private var lastFocused: [String: String] = [:]
   @ObservationIgnored private var server: URL?
   @ObservationIgnored private var stream: LiveStream?
+  @ObservationIgnored private var followers = 0
   /// So a list read that began before a stream change doesn't put back the status it replaced.
   @ObservationIgnored private var changedAt: [String: Int] = [:]
   @ObservationIgnored private var changes = 0
@@ -181,7 +182,9 @@ final class RexList {
     return window.flatMap { highlighted(in: $0) }
   }
 
+  /// Views overlap as one pushes or pops another, so each `follow` pairs with a `stopFollowing`.
   func follow(_ client: VisorClient) {
+    followers += 1
     stream?.stop()
 
     let stream = RexConnection.statusStream(client)
@@ -211,6 +214,10 @@ final class RexList {
   }
 
   func stopFollowing() {
+    followers = max(followers - 1, 0)
+
+    guard followers == 0 else { return }
+
     stream?.stop()
     stream = nil
   }

@@ -344,6 +344,88 @@ describe('claudeAdapter.discover', () => {
   });
 });
 
+test("shows the owner's message with its image, not the file note Claude Code adds after it", () => {
+  const raw = jsonl(
+    {
+      uuid: 'u1',
+      type: 'user',
+      message: {
+        role: 'user',
+        content: [
+          { type: 'text', text: '[Image #1] Why does this look odd?' },
+          {
+            type: 'image',
+            source: { type: 'base64', media_type: 'image/png', data: 'iVBORw0KGgo=' },
+          },
+        ],
+      },
+    },
+    {
+      uuid: 'u2',
+      type: 'user',
+      isMeta: true,
+      message: {
+        role: 'user',
+        content: [{ type: 'text', text: '[Image: source: /tmp/uploads/photo-1.jpg]' }],
+      },
+    },
+  );
+
+  const messages = parseClaudeTranscript(raw, 60).messages;
+
+  expect(messages.map((message) => message.text)).toEqual(['[Image #1] Why does this look odd?']);
+  expect(messages[0]?.images).toHaveLength(1);
+});
+
+test('shows a compaction as a note, not its summary as the owner speaking', () => {
+  const raw = jsonl(
+    { uuid: 'u1', type: 'user', message: { role: 'user', content: 'Fix the login bug' } },
+    {
+      uuid: 'c1',
+      type: 'system',
+      subtype: 'compact_boundary',
+      content: 'Conversation compacted',
+      compactMetadata: { trigger: 'auto' },
+    },
+    {
+      uuid: 's1',
+      type: 'user',
+      isCompactSummary: true,
+      isVisibleInTranscriptOnly: true,
+      message: {
+        role: 'user',
+        content:
+          'This session is being continued from a previous conversation that ran out of context.',
+      },
+    },
+    { uuid: 'u2', type: 'user', message: { role: 'user', content: 'Now the logout bug' } },
+  );
+
+  expect(parseClaudeTranscript(raw, 60).messages.map(({ role, text }) => ({ role, text }))).toEqual(
+    [
+      { role: 'user', text: 'Fix the login bug' },
+      { role: 'system', text: 'Conversation compacted' },
+      { role: 'user', text: 'Now the logout bug' },
+    ],
+  );
+});
+
+test('keeps pasted text but drops the tags Claude Code wraps it in', () => {
+  const raw = jsonl({
+    uuid: 'u1',
+    type: 'user',
+    message: {
+      role: 'user',
+      content:
+        'Here is the handoff.\n\n<pasted_content id="316b">\n# Voice cleanup\nFix hold-to-talk.\n</pasted_content id="316b">\n',
+    },
+  });
+
+  expect(parseClaudeTranscript(raw, 60).messages.map((message) => message.text)).toEqual([
+    'Here is the handoff.\n\n# Voice cleanup\nFix hold-to-talk.',
+  ]);
+});
+
 test('names the session a Claude Code process is in from its record of that pid', async () => {
   const home = await mkdtemp(join(tmpdir(), 'visor-claude-process-'));
 

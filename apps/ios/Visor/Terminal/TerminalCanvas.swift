@@ -157,7 +157,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
       guard y < shown.maxY, y + cell.height > shown.minY else { continue }
 
       drawBackgrounds(cells, y: y, frame: frame, in: context)
-      drawText(cells, y: y, frame: frame)
+      drawText(cells, y: y, frame: frame, in: context)
     }
 
     if let cursor = frame.cursor { drawCursor(cursor, frame: frame, in: context) }
@@ -183,7 +183,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
       let y = CGFloat(row) * cell.height
 
       drawBackgrounds(cells, y: y, frame: frame, in: context)
-      drawText(cells, y: y, frame: frame)
+      drawText(cells, y: y, frame: frame, in: context)
     }
 
     if let cursor = frame.cursor { drawCursor(cursor, frame: frame, in: context) }
@@ -215,13 +215,22 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
   // Runs of plain ASCII cells in one style draw as one string; anything wider draws in its own
   // cell, so a wide character or a symbol from a fallback font can't push the grid out of line.
-  private func drawText(_ cells: [TerminalCell], y: CGFloat, frame: TerminalFrame) {
+  private func drawText(_ cells: [TerminalCell], y: CGFloat, frame: TerminalFrame, in context: CGContext) {
     var column = 0
 
     while column < cells.count {
       let first = cells[column]
 
       if first.text.isEmpty || first.invisible {
+        column += 1
+
+        continue
+      }
+
+      if let parts = BlockElement.parts(of: first.text) {
+        context.fill(
+          parts, in: CGRect(x: CGFloat(column) * cell.width, y: y, width: cell.width, height: cell.height),
+          color: textColor(of: first, in: frame).cgColor)
         column += 1
 
         continue
@@ -261,8 +270,12 @@ final class TerminalCanvas: UIView, UIKeyInput {
       && !next.invisible
   }
 
+  private func textColor(of item: TerminalCell, in frame: TerminalFrame) -> UIColor {
+    colors(of: item, in: frame).foreground.uiColor.withAlphaComponent(item.faint ? 0.6 : 1)
+  }
+
   private func attributes(for item: TerminalCell, frame: TerminalFrame) -> [NSAttributedString.Key: Any] {
-    let color = colors(of: item, in: frame).foreground.uiColor.withAlphaComponent(item.faint ? 0.6 : 1)
+    let color = textColor(of: item, in: frame)
     var face = item.bold ? boldFont : font
 
     if item.italic, let italic = face.fontDescriptor.withSymbolicTraits(.traitItalic) {
