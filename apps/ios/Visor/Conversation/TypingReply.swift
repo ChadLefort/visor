@@ -82,16 +82,22 @@ struct TypingReply: View {
   var ended = false
 
   var body: some View {
-    if still || typing.finished {
+    if still {
       AssistantMessage(text: text, images: ended ? images : [])
     } else {
-      TimelineView(.animation(paused: !typing.waiting(text, ended: ended))) { context in
-        let frame = typing.frame(text, ended: ended, at: context.date)
-
-        if frame.over {
-          AssistantMessage(text: text, images: images).onAppear { typing.finish() }
+      // Finishing pauses the timeline rather than removing it: one removed from inside its own update
+      // kept running its frames for as long as the conversation stayed open.
+      TimelineView(.animation(paused: typing.finished || !typing.waiting(text, ended: ended))) { context in
+        if typing.finished {
+          AssistantMessage(text: text, images: ended ? images : [])
         } else {
-          TypedReply(shown: frame.shown, lit: frame.lit, typing: typing)
+          let frame = typing.frame(text, ended: ended, at: context.date)
+
+          if frame.over {
+            AssistantMessage(text: text, images: images).onAppear { typing.finish() }
+          } else {
+            TypedReply(shown: frame.shown, lit: frame.lit, typing: typing)
+          }
         }
       }
     }

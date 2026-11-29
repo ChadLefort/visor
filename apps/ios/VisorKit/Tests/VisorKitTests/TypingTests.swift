@@ -64,6 +64,34 @@ struct TypingTests {
     }
   }
 
+  @Test func aStreamSplitsAsTheWholeTextDoes() {
+    let reply = [
+      "Step 1", "", "The **cake** is a lie.", "", "- one", "  still one", "- two", "", "```swift", "let a = 1", "",
+      "let b = 2", "```", "", "## Step 2", "", "| a | b |", "| --- | --- |", "| 1 | 2 |", "", "Done [here](x).",
+    ].joined(separator: "\n")
+    var end = reply.startIndex
+    let chunks = [3, 17, 1, 40, 9, 64, 2, 25, 120, 5, 33].map { size in
+      end = reply.index(end, offsetBy: size, limitedBy: reply.endIndex) ?? reply.endIndex
+
+      return String(reply[..<end])
+    }
+    // A word whose syntax is still open types with the next block's first word, past the blank line.
+    let open = [
+      "The **cake", "The **cake\n\nNext is", "The **cake\n\nNext is here.\n\nMore",
+      "The **cake\n\nNext is here.\n\nMore**",
+    ]
+
+    for stream in [chunks, open] {
+      var reveal = Reveal("", shown: 0)
+
+      for text in stream {
+        reveal = reveal.following(text)
+
+        #expect(reveal.units == TypingUnits.units(text, .streaming), "\(text)")
+      }
+    }
+  }
+
   @Test func theCursorGoesAfterTheLastWord() {
     #expect(TypingUnits.withCursor("The cake ") == "The cake\u{E000} ")
     #expect(TypingUnits.withCursor("Steps:\n\n- ") == "Steps:\n\n- \u{E000}")

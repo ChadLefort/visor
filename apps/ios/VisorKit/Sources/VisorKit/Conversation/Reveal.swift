@@ -65,11 +65,22 @@ public struct Reveal: Sendable {
   private func units(for next: String, _ progress: TypingProgress) -> [TypingUnit] {
     let split = TypingUnits.settled(next)
 
-    guard length(text) >= split, next.utf16.starts(with: text.utf16.prefix(split)) else {
+    if length(text) >= split, next.utf16.starts(with: text.utf16.prefix(split)) {
+      return units.filter { $0.end <= split } + TypingUnits.units(next, progress, from: split)
+    }
+
+    // More than a block arrived at once. What `text` settled still holds, unless a word before it
+    // waits for syntax that closes past it.
+    let head = TypingUnits.settled(text)
+    let kept = units.filter { $0.end <= head }
+    let typed = kept.last?.end ?? 0
+    let waiting = text.utf16.dropFirst(typed).prefix(head - typed)
+
+    guard head > 0, next.utf16.starts(with: text.utf16), waiting.allSatisfy({ [9, 10, 13, 32].contains($0) }) else {
       return TypingUnits.units(next, progress)
     }
 
-    return units.filter { $0.end <= split } + TypingUnits.units(next, progress, from: split)
+    return kept + TypingUnits.units(next, progress, from: head)
   }
 
   private static func typing(_ units: [TypingUnit], _ shown: Int) -> Int {
