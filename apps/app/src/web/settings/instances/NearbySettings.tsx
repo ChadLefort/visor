@@ -25,6 +25,8 @@ const NONE_NEARBY_HELP =
 
 const ALL_LINKED = 'Every Visor on this network is linked.';
 
+const USUAL_ADDRESS = 'visor-name.local · certificate 0000 0000 0000 0000';
+
 const NearbyBones: FC = () => {
   const count = useRememberedCount(INSTANCE_COUNT_KEYS.nearby, USUAL_NEARBY);
   const found = useRememberedCount(INSTANCE_COUNT_KEYS.nearbyFound, USUAL_NEARBY);
@@ -48,7 +50,7 @@ const NearbyBones: FC = () => {
       </div>
     );
 
-  return <MemberBones count={count} label="Looking for Visors nearby" />;
+  return <MemberBones count={count} label="Looking for Visors nearby" detail={USUAL_ADDRESS} />;
 };
 
 type LinkingProps = {

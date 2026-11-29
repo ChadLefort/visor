@@ -106,3 +106,25 @@ test("a token Beszel won't take says so in place, and keeps what was typed", asy
   await expect(beszel.getByText(/Beszel didn’t take the API token/)).toBeVisible();
   backend.close();
 });
+
+test('the API token field is as tall as the address beside it, like the bones it replaces', async ({
+  page,
+  openFixture,
+}) => {
+  const backend = connectorsBackend();
+
+  await fakeBackend(page, backend.handle);
+  await openFixture(new URL('./Connectors.fixture.tsx', import.meta.url));
+
+  const beszel = page.getByRole('region', { name: 'Beszel' });
+
+  const [address, token] = await Promise.all([
+    beszel.getByRole('textbox', { name: 'Address' }).boundingBox(),
+    beszel.locator('.password-input').boundingBox(),
+  ]);
+
+  if (!address || !token) throw new Error('The Beszel fields aren’t laid out.');
+
+  expect(token.height).toBe(address.height);
+  backend.close();
+});

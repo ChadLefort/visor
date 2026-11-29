@@ -7,7 +7,14 @@ import { FieldBone, TextBones } from '~/web/settings/SettingsBones';
 import { INSTANCE_COUNT_KEYS } from './count-keys';
 import { SYNC_NOTE, SYNC_SWITCHES } from './link-sync';
 
-export const MemberBones: FC<{ count: number; label: string }> = ({ count, label }) => (
+type MemberBonesProps = {
+  count: number;
+  label: string;
+  /** The usual line under a member's name, so its bones wrap onto the lines it will. */
+  detail?: string;
+};
+
+export const MemberBones: FC<MemberBonesProps> = ({ count, label, detail }) => (
   <ul className="settings-members" {...skeleton(label)}>
     {range(count).map((index) => (
       <li key={index} className="settings-member">
@@ -17,7 +24,11 @@ export const MemberBones: FC<{ count: number; label: string }> = ({ count, label
             <Bone width="30%" className="settings-inline-bone" />
           </strong>
           <span>
-            <Bone width="45%" className="settings-inline-bone" />
+            {detail ? (
+              <TextBones text={detail} />
+            ) : (
+              <Bone width="45%" className="settings-inline-bone" />
+            )}
           </span>
         </span>
         <div className="settings-member-actions">

@@ -189,6 +189,8 @@
 .field .password-input input {
   flex: 1;
   min-width: 0;
+  /* The group draws the 1px border, so the input is two pixels shorter to match a plain field. */
+  min-height: calc(var(--control-height) - 2px);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;

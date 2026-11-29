@@ -15,7 +15,7 @@ import { useDashboardPart } from '~/web/data/dashboard';
 import { useRememberHeights } from '~/web/shared/remembered-heights';
 
 import { optionalText, type SettingsGroupProps } from './draft';
-import { ProjectRowBones } from './ProjectSkeleton';
+import { ProjectRowBones, VisorInUseBones } from './ProjectSkeleton';
 import { useRememberCounts } from './remembered-counts';
 import { InlineBone } from './SettingsBones';
 import { SettingsPanel } from './SettingsPanel';
@@ -62,7 +62,7 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({ editable = true, ...
         beside it unless it names a folder.
       </p>
       <ProjectList projects={shown} editable={editable} />
-      <VisorInUse />
+      {shown ? <VisorInUse /> : <VisorInUseBones />}
       <RefusedProjects />
       {editable && <CloneFolder {...settings} />}
     </fieldset>
