@@ -30,7 +30,7 @@ const MOST_PULLS = 24;
 const pullShapes = persistedStore<PullShapes>({
   key: 'visor:github:pull-shapes',
   defaults: { pulls: [] },
-  accept: (value): value is PullShapes => PullShapesSchema.safeParse(value).success,
+  schema: PullShapesSchema,
 });
 
 const remember = (shape: PullShape) => {

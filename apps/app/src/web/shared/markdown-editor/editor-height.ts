@@ -1,21 +1,18 @@
-import { hasFields, isRecordOf, persistedStore } from '@visor/ui/state/persisted';
+import { persistedStore } from '@visor/ui/state/persisted';
 import type { CSSProperties } from 'react';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
 export const EDITOR_MIN_HEIGHT = 120;
 
-type EditorLayout = {
-  heights: Record<string, number>;
-};
+const EditorLayoutSchema = z.object({
+  heights: z.record(z.string(), z.number().check(z.positive())),
+});
 
-const isHeight = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value) && value > 0;
-
-const editorLayout = persistedStore<EditorLayout>({
+const editorLayout = persistedStore<z.infer<typeof EditorLayoutSchema>>({
   key: 'visor:markdown-editor:layout',
   defaults: { heights: {} },
-  accept: (value): value is EditorLayout =>
-    hasFields<EditorLayout>(value, { heights: (field) => isRecordOf(field, isHeight) }),
+  schema: z.partial(EditorLayoutSchema),
 });
 
 export const clampEditorHeight = (height: number) =>

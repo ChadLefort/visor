@@ -1,17 +1,15 @@
 import { persistedStore } from '@visor/ui/state/persisted';
 import { createContext } from 'react';
+import * as z from 'zod/mini';
 
 export const RUN_PANEL_TABS = ['details', 'changes', 'history'] as const;
 
 export type RunPanelTab = (typeof RUN_PANEL_TABS)[number];
 
-const isTab = (value: unknown): value is RunPanelTab => RUN_PANEL_TABS.some((tab) => tab === value);
-
 export const runPanelTab = persistedStore<{ tab: RunPanelTab }>({
   key: 'visor:runs:panel',
   defaults: { tab: 'details' },
-  accept: (value): value is { tab: RunPanelTab } =>
-    typeof value === 'object' && value !== null && 'tab' in value && isTab(value.tab),
+  schema: z.object({ tab: z.enum(RUN_PANEL_TABS) }),
 });
 
 export const tabFor = (tab: RunPanelTab, current: RunPanelTab) =>

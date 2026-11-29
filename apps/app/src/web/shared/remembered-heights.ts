@@ -1,19 +1,18 @@
-import { isRecordOf, latest, persistedStore } from '@visor/ui/state/persisted';
+import { latest, persistedStore } from '@visor/ui/state/persisted';
 import { useEffect } from 'react';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
-import { isHeights, observeEach, sizeOf } from './element-size';
+import { observeEach, sizeOf } from './element-size';
 
-type Heights = { lists: Record<string, number[]> };
+const HeightsSchema = z.object({
+  lists: z.record(z.string(), z.array(z.number().check(z.nonnegative()))),
+});
 
-const rememberedHeights = persistedStore<Heights>({
+const rememberedHeights = persistedStore<z.infer<typeof HeightsSchema>>({
   key: 'visor:skeletons:heights',
   defaults: { lists: {} },
-  accept: (value): value is Heights =>
-    typeof value === 'object' &&
-    value !== null &&
-    'lists' in value &&
-    isRecordOf(value.lists, isHeights),
+  schema: HeightsSchema,
 });
 
 export const useRememberedHeights = (list: string): readonly number[] | undefined =>

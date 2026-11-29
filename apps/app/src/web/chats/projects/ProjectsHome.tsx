@@ -1,12 +1,13 @@
 import type { Project, Ticket } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
 import { Bone, range, skeleton, wave } from '@visor/ui/Skeleton';
-import { hasFields, persistedStore } from '@visor/ui/state/persisted';
+import { persistedStore } from '@visor/ui/state/persisted';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, Plus } from 'lucide-react';
 import { useEffect } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Disclosure, DisclosurePanel } from 'react-aria-components';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
@@ -30,10 +31,7 @@ type ProjectsHomeProps = {
 const shownCount = persistedStore<{ count: number }>({
   key: 'visor:projects:count',
   defaults: { count: 1 },
-  accept: (value): value is { count: number } =>
-    hasFields<{ count: number }>(value, {
-      count: (field) => Number.isInteger(field) && Number(field) >= 0,
-    }),
+  schema: z.object({ count: z.optional(z.int().check(z.nonnegative())) }),
 });
 
 const MOST_BONES = 12;

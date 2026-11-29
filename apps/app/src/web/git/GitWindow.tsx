@@ -5,7 +5,7 @@ import type { DiffScope } from '@visor/shared/types';
 import { useCommands } from '@visor/ui/commands/registry';
 import { IconButton, Modal, ToggleIconButton } from '@visor/ui/controls';
 import { morph } from '@visor/ui/disclosure-motion';
-import { hasFields, isBoolean, persistedStore } from '@visor/ui/state/persisted';
+import { persistedStore } from '@visor/ui/state/persisted';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { jumpOnceShown } from '@visor/ui/vim/pending-jump';
@@ -21,6 +21,7 @@ import {
 import { useState } from 'react';
 import type { CSSProperties, FC } from 'react';
 import { Dialog, Heading, ModalOverlay, ToggleButton } from 'react-aria-components';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
 import { SidebarResize } from '~/web/dashboard/resize/SidebarResize';
@@ -153,7 +154,7 @@ type GitWindowProps = {
 const windowPanel = persistedStore<{ shown: boolean }>({
   key: 'visor:git:window-panel',
   defaults: { shown: true },
-  accept: (value): value is { shown: boolean } => hasFields(value, { shown: isBoolean }),
+  schema: z.object({ shown: z.optional(z.boolean()) }),
 });
 
 const toggleWindowPanel = () => windowPanel.setState(({ shown }) => ({ shown: !shown }));

@@ -32,7 +32,7 @@ export const FIRST_BOARD: BoardShape = {
 const boardShapes = persistedStore<BoardShapes>({
   key: 'visor:jira:board-shapes',
   defaults: { boards: {} },
-  accept: (value): value is BoardShapes => BoardShapesSchema.safeParse(value).success,
+  schema: BoardShapesSchema,
 });
 
 export const useBoardShape = (board: string): BoardShape | undefined =>

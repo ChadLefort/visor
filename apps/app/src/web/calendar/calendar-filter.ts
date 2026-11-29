@@ -1,5 +1,6 @@
 import { calendarHidden } from '@visor/shared/calendar-sources';
-import { hasFields, isStringList, latest, persistedStore } from '@visor/ui/state/persisted';
+import { latest, persistedStore } from '@visor/ui/state/persisted';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
 import type { CalendarItem } from './calendar-items';
@@ -9,20 +10,16 @@ export const FILTER_KINDS = ['event', 'todo', 'snoozed', 'run'] as const;
 
 export type FilterKind = (typeof FILTER_KINDS)[number];
 
-type CalendarFilter = { kinds: FilterKind[]; calendars: string[]; crons: string[] };
+const CalendarFilterSchema = z.object({
+  kinds: z.array(z.enum(FILTER_KINDS)),
+  calendars: z.array(z.string()),
+  crons: z.array(z.string()),
+});
 
-const isFilterKind = (value: unknown): value is FilterKind =>
-  FILTER_KINDS.some((kind) => kind === value);
-
-const calendarFilter = persistedStore<CalendarFilter>({
+const calendarFilter = persistedStore<z.infer<typeof CalendarFilterSchema>>({
   key: 'visor:calendar:filter',
   defaults: { kinds: [], calendars: [], crons: [] },
-  accept: (value): value is CalendarFilter =>
-    hasFields<CalendarFilter>(value, {
-      kinds: (field) => Array.isArray(field) && field.every(isFilterKind),
-      calendars: isStringList,
-      crons: isStringList,
-    }),
+  schema: z.partial(CalendarFilterSchema),
 });
 
 export const useHidden = () => {

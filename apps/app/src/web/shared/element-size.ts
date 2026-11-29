@@ -1,7 +1,3 @@
-export const isHeights = (value: unknown): value is number[] =>
-  Array.isArray(value) &&
-  value.every((height) => typeof height === 'number' && Number.isFinite(height) && height >= 0);
-
 /** Layout size to the hundredth of a pixel, unaffected by an animation's transform; whole pixels would add up rounding across rows. */
 export const sizeOf = (element: Element, side: 'height' | 'width' = 'height') => {
   const laid = Number.parseFloat(getComputedStyle(element)[side]);

@@ -1,22 +1,21 @@
-import { hasFields, isBoolean, latest, persistedStore } from '@visor/ui/state/persisted';
+import { latest, persistedStore } from '@visor/ui/state/persisted';
 import { useEffect } from 'react';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
-
-type HomeShape = {
-  weather: boolean;
-  summary: number;
-};
 
 export const MOST_LINES = 3;
 
-const isLines = (value: unknown) =>
-  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= MOST_LINES;
+const HomeShapeSchema = z.object({
+  weather: z.boolean(),
+  summary: z.int().check(z.nonnegative(), z.lte(MOST_LINES)),
+});
+
+type HomeShape = z.infer<typeof HomeShapeSchema>;
 
 const shape = persistedStore<HomeShape>({
   key: 'visor:home:shape',
   defaults: { weather: false, summary: 1 },
-  accept: (value): value is HomeShape =>
-    hasFields<HomeShape>(value, { weather: isBoolean, summary: isLines }),
+  schema: z.partial(HomeShapeSchema),
 });
 
 const remember = (next: Partial<HomeShape>) => {

@@ -1,4 +1,5 @@
-import { isRecordOf, latest, persistedStore } from '@visor/ui/state/persisted';
+import { latest, persistedStore } from '@visor/ui/state/persisted';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
 import { CONVERSATION_ROOM } from '~/web/dashboard/resize/divider';
@@ -22,22 +23,13 @@ type SidePanes = {
   open: Partial<Record<string, Partial<Record<SidePaneKind, boolean>>>>;
 };
 
-const isSize = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value) && value > 0;
-
-const isFlags = (value: unknown): value is Partial<Record<SidePaneKind, boolean>> =>
-  isRecordOf(value, (flag): flag is boolean => typeof flag === 'boolean');
-
 const sidePanes = persistedStore<SidePanes>({
   key: 'visor:runs:side-panes',
   defaults: { widths: {}, open: {} },
-  accept: (value): value is SidePanes =>
-    typeof value === 'object' &&
-    value !== null &&
-    'widths' in value &&
-    'open' in value &&
-    isRecordOf(value.widths, isSize) &&
-    isRecordOf(value.open, isFlags),
+  schema: z.object({
+    widths: z.record(z.string(), z.number().check(z.positive())),
+    open: z.record(z.string(), z.record(z.string(), z.boolean())),
+  }),
 });
 
 export const useSidePaneWidth = (kind: SidePaneKind) =>

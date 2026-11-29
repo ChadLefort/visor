@@ -1,37 +1,25 @@
-import { hasFields, persistedStore } from '@visor/ui/state/persisted';
+import { persistedStore } from '@visor/ui/state/persisted';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
-
-export type OutlineLine =
-  'today' | 'upcoming' | 'someday' | 'day' | 'nothing' | 'completed' | 'empty' | number;
-
-type Outline = { lines: OutlineLine[] };
-
-const NAMED = new Set<unknown>([
-  'today',
-  'upcoming',
-  'someday',
-  'day',
-  'nothing',
-  'completed',
-  'empty',
-]);
 
 // Past this many lines the skeleton already runs well off the screen.
 const MOST_LINES = 60;
 
-const isLine = (value: unknown): value is OutlineLine =>
-  NAMED.has(value) ||
-  (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < 2000);
+const LineSchema = z.union([
+  z.enum(['today', 'upcoming', 'someday', 'day', 'nothing', 'completed', 'empty']),
+  z.int().check(z.nonnegative(), z.lt(2000)),
+]);
+
+export type OutlineLine = z.infer<typeof LineSchema>;
+
+const OutlineSchema = z.object({ lines: z.array(LineSchema).check(z.minLength(1)) });
 
 const USUAL: OutlineLine[] = ['today', 0, 0, 0];
 
-const outline = persistedStore<Outline>({
+const outline = persistedStore<z.infer<typeof OutlineSchema>>({
   key: 'visor:todos:outline',
   defaults: { lines: USUAL },
-  accept: (value): value is Outline =>
-    hasFields<Outline>(value, {
-      lines: (field) => Array.isArray(field) && field.length > 0 && field.every(isLine),
-    }),
+  schema: z.partial(OutlineSchema),
 });
 
 export const useOutline = () => useStore(outline, (state) => state.lines);
@@ -45,7 +33,9 @@ const lineOf = (element: Element): OutlineLine | undefined => {
   if (element.matches('h2')) {
     const group = element.parentElement?.getAttribute('data-group');
 
-    return isLine(group) ? group : undefined;
+    const line = z.safeParse(LineSchema, group);
+
+    return line.success ? line.data : undefined;
   }
 
   if (element.matches('h3')) return 'day';

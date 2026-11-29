@@ -1,6 +1,7 @@
 import { IMAGE_LOGIN } from '@visor/shared/setup';
-import { hasFields, isBoolean, persistedStore } from '@visor/ui/state/persisted';
+import { persistedStore } from '@visor/ui/state/persisted';
 import { useEffect } from 'react';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
 import { useModelLogins } from '~/web/settings/model-logins/api';
@@ -17,8 +18,10 @@ type ReadPlace = Pick<SectionPlace, 'background' | 'imageGeneration'>;
 const lastPlace = persistedStore<ReadPlace>({
   key: 'visor:settings:sections',
   defaults: { background: true, imageGeneration: true },
-  accept: (value): value is ReadPlace =>
-    hasFields<ReadPlace>(value, { background: isBoolean, imageGeneration: isBoolean }),
+  schema: z.object({
+    background: z.optional(z.boolean()),
+    imageGeneration: z.optional(z.boolean()),
+  }),
 });
 
 export const useVisibleSections = () => {

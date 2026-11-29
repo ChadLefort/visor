@@ -1,16 +1,10 @@
 import { InstanceSchema, MAX_INSTANCES, RECOVERY_KEY } from '@visor/shared/instances';
 import type { Instance } from '@visor/shared/instances';
 import { isSafeNext } from '@visor/shared/link';
-import { hasFields, latest, persistedStore } from '@visor/ui/state/persisted';
+import { latest, persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 
-/** iOS starts an installed app over at its home page whenever it's been closed. */
-type Resume = { page?: string; instance?: { url: string; page: string } };
-
-type Recovery = { resume: Resume; instances: Instance[] };
-
-const isPage = (value: unknown): value is string =>
-  typeof value === 'string' &&
+const isPage = (value: string) =>
   value.length < 4096 &&
   value.startsWith('/') &&
   !value.startsWith('//') &&
@@ -33,26 +27,19 @@ export const resumePage = (page: string): string => {
   return page;
 };
 
-type Framed = NonNullable<Resume['instance']>;
+const PageSchema = z.string().check(z.refine(isPage));
 
-const isFramed = (value: unknown): value is Framed =>
-  typeof value === 'object' &&
-  value !== null &&
-  typeof (value as Framed).url === 'string' &&
-  isPage((value as Framed).page);
+const ResumeSchema = z.object({
+  page: z.optional(PageSchema),
+  instance: z.optional(z.object({ url: z.string(), page: PageSchema })),
+});
 
-const isResume = (value: unknown): value is Resume => {
-  if (typeof value !== 'object' || value === null) return false;
+/** iOS starts an installed app over at its home page whenever it's been closed. */
+type Resume = z.infer<typeof ResumeSchema>;
 
-  const { page, instance } = value as Resume;
-
-  return (page === undefined || isPage(page)) && (instance === undefined || isFramed(instance));
-};
+const RecoverySchema = z.object({ resume: ResumeSchema, instances: z.array(InstanceSchema) });
 
 const isInstance = (value: unknown) => z.validate(InstanceSchema, value);
-
-const isInstances = (value: unknown): value is Instance[] =>
-  Array.isArray(value) && value.every(isInstance);
 
 const kept = (instances: readonly Instance[]) =>
   instances
@@ -60,11 +47,10 @@ const kept = (instances: readonly Instance[]) =>
     .filter(isInstance)
     .slice(0, MAX_INSTANCES + 1);
 
-export const recovery = persistedStore<Recovery>({
+export const recovery = persistedStore<z.infer<typeof RecoverySchema>>({
   key: RECOVERY_KEY,
   defaults: { resume: {}, instances: [] },
-  accept: (value): value is Recovery =>
-    hasFields<Recovery>(value, { resume: isResume, instances: isInstances }),
+  schema: z.partial(RecoverySchema),
 });
 
 export const readResume = (): Resume => recovery.getState().resume;

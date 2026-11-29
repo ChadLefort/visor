@@ -1,3 +1,5 @@
+import { JsonObjectSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 import { createStore } from 'zustand';
 import type { StoreApi } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -8,7 +10,7 @@ import { indexedDbStorage } from './indexeddb';
 export type PersistedOptions<T extends object> = {
   key: string;
   defaults: T;
-  accept: (value: unknown) => value is T;
+  schema: z.core.$ZodType<Partial<NoInfer<T>>>;
   storage?: 'local' | 'indexeddb';
 };
 
@@ -43,9 +45,6 @@ const saved = (name: string, value: string) => {
     return false;
   }
 };
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const channel =
   typeof BroadcastChannel === 'undefined' ? undefined : new BroadcastChannel('visor:state');
@@ -91,14 +90,17 @@ const keepEqual = (before: unknown, after: unknown): unknown => {
       : items;
   }
 
-  if (!isObject(before) || !isObject(after)) return after;
+  const was = z.safeParse(JsonObjectSchema, before);
+  const now = z.safeParse(JsonObjectSchema, after);
 
-  const entries = Object.entries(after).map(
-    ([name, value]) => [name, keepEqual(before[name], value)] as const,
+  if (!was.success || !now.success) return after;
+
+  const entries = Object.entries(now.data).map(
+    ([name, value]) => [name, keepEqual(was.data[name], value)] as const,
   );
 
-  return entries.length === Object.keys(before).length &&
-    entries.every(([name, value]) => value === before[name])
+  return entries.length === Object.keys(was.data).length &&
+    entries.every(([name, value]) => value === was.data[name])
     ? before
     : Object.fromEntries(entries);
 };
@@ -106,7 +108,7 @@ const keepEqual = (before: unknown, after: unknown): unknown => {
 export const persistedStore = <T extends object>({
   key,
   defaults,
-  accept,
+  schema,
   storage = 'local',
 }: PersistedOptions<T>): PersistedStore<T> => {
   let seen: string | null = null;
@@ -141,7 +143,9 @@ export const persistedStore = <T extends object>({
       merge: (stored, current) => {
         if (stale()) return current;
 
-        return keepEqual(current, accept(stored) ? { ...defaults, ...stored } : defaults) as T;
+        const read = z.safeParse(schema, stored);
+
+        return keepEqual(current, read.success ? { ...defaults, ...read.data } : defaults) as T;
       },
     }),
   );
@@ -213,24 +217,3 @@ export const subscribeTo = <T extends object, V>(
 
     if (!Object.is(value, select(previous))) listener(value);
   });
-
-export const hasFields = <T extends object>(
-  value: unknown,
-  checks: { [K in keyof T]?: (field: unknown) => boolean },
-): value is T =>
-  isObject(value) &&
-  (Object.keys(checks) as (keyof T & string)[]).every((name) => {
-    const check = checks[name];
-
-    return !(name in value) || (check !== undefined && check(value[name]));
-  });
-
-export const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
-
-export const isRecordOf = <T>(
-  value: unknown,
-  item: (entry: unknown) => entry is T,
-): value is Record<string, T> => isObject(value) && Object.values(value).every(item);
-
-export const isStringList = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every((item) => typeof item === 'string');

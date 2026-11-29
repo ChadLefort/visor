@@ -1,10 +1,10 @@
-import { hasFields, isRecordOf, persistedStore } from '@visor/ui/state/persisted';
+import { persistedStore } from '@visor/ui/state/persisted';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
-type Filters = { lists: Record<string, Record<string, unknown>> };
-
-const isValues = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+const FiltersSchema = z.object({
+  lists: z.record(z.string(), z.record(z.string(), z.unknown())),
+});
 
 const isText = (value: unknown) => typeof value === 'string' && value.length <= 200;
 
@@ -16,11 +16,10 @@ const validValue = (value: unknown) =>
 
 // Storage is local to the instance's origin, including when it is opened in another instance's
 // frame.
-export const filters = persistedStore<Filters>({
+export const filters = persistedStore<z.infer<typeof FiltersSchema>>({
   key: 'visor:router:filters',
   defaults: { lists: {} },
-  accept: (value): value is Filters =>
-    hasFields<Filters>(value, { lists: (field) => isRecordOf(field, isValues) }),
+  schema: z.partial(FiltersSchema),
 });
 
 const NONE: Record<string, unknown> = {};

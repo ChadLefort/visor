@@ -1,10 +1,5 @@
-import {
-  hasFields,
-  isBoolean,
-  isRecordOf,
-  isStringList,
-  persistedStore,
-} from '@visor/ui/state/persisted';
+import { persistedStore } from '@visor/ui/state/persisted';
+import * as z from 'zod/mini';
 
 export const AUTOSAVE_MODES = ['off', 'delay', 'leave'] as const;
 
@@ -39,24 +34,12 @@ const MAX_WIDTH = 16;
 export const isIndentWidth = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= MAX_WIDTH;
 
-const isMode = (value: unknown): value is AutosaveMode =>
-  AUTOSAVE_MODES.some((mode) => mode === value);
-
-const optional = (value: unknown, valid: (value: unknown) => boolean) =>
-  value === undefined || valid(value);
-
-const isSetting = (value: unknown): value is LanguageSetting => {
-  if (typeof value !== 'object' || value === null) return false;
-
-  const { width, tabs, wrap, format } = value as Record<string, unknown>;
-
-  return (
-    optional(width, isIndentWidth) &&
-    optional(tabs, isBoolean) &&
-    optional(wrap, isBoolean) &&
-    optional(format, isBoolean)
-  );
-};
+const LanguageSettingSchema = z.object({
+  width: z.optional(z.number().check(z.refine(isIndentWidth))),
+  tabs: z.optional(z.boolean()),
+  wrap: z.optional(z.boolean()),
+  format: z.optional(z.boolean()),
+});
 
 export const editorSettings = persistedStore<EditorSettings>({
   key: 'visor:editor:settings',
@@ -74,19 +57,20 @@ export const editorSettings = persistedStore<EditorSettings>({
     languages: {},
     languagesSeen: [],
   },
-  accept: (value): value is EditorSettings =>
-    hasFields<EditorSettings>(value, {
-      wordWrap: isBoolean,
-      relativeNumbers: isBoolean,
-      indentGuides: isBoolean,
-      breadcrumbs: isBoolean,
-      symbolMap: isBoolean,
-      inApp: isBoolean,
-      formatOnSave: isBoolean,
-      autosave: isMode,
-      inlayHints: isBoolean,
-      copilot: isBoolean,
-      languages: (field) => isRecordOf(field, isSetting),
-      languagesSeen: isStringList,
+  schema: z.partial(
+    z.object({
+      wordWrap: z.boolean(),
+      relativeNumbers: z.boolean(),
+      indentGuides: z.boolean(),
+      breadcrumbs: z.boolean(),
+      symbolMap: z.boolean(),
+      inApp: z.boolean(),
+      formatOnSave: z.boolean(),
+      autosave: z.enum(AUTOSAVE_MODES),
+      inlayHints: z.boolean(),
+      copilot: z.boolean(),
+      languages: z.record(z.string(), LanguageSettingSchema),
+      languagesSeen: z.array(z.string()),
     }),
+  ),
 });

@@ -75,7 +75,7 @@ export const FIRST_SHAPES: Record<ListTab, ListShape> = {
 const listShapes = persistedStore<ListShapes>({
   key: 'visor:github:list-shapes',
   defaults: { login: null, counts: {}, deploys: null, lists: {} },
-  accept: (value): value is ListShapes => ListShapesSchema.safeParse(value).success,
+  schema: ListShapesSchema,
 });
 
 export const isListTab = (tab: string): tab is ListTab => LIST_TABS.some((item) => item === tab);

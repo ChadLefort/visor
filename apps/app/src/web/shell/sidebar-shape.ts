@@ -1,17 +1,26 @@
 import { NEEDS_YOU_SHOWN } from '@visor/shared/needs-you';
-import { hasFields, isBoolean, isRecordOf, persistedStore } from '@visor/ui/state/persisted';
+import { persistedStore } from '@visor/ui/state/persisted';
 import { useEffect } from 'react';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
-export type NeedsShape = { rows: number; more: boolean; dismissed: boolean };
+const NeedsShapeSchema = z.object({
+  rows: z.int().check(z.nonnegative()),
+  more: z.boolean(),
+  dismissed: z.boolean(),
+});
 
-export type SectionShape = {
-  heading: string;
-  action: boolean;
-  open: boolean;
-  rows: number;
-  height: number;
-};
+export type NeedsShape = z.infer<typeof NeedsShapeSchema>;
+
+const SectionShapeSchema = z.object({
+  heading: z.string(),
+  action: z.boolean(),
+  open: z.boolean(),
+  rows: z.int().check(z.nonnegative()),
+  height: z.number().check(z.nonnegative()),
+});
+
+export type SectionShape = z.infer<typeof SectionShapeSchema>;
 
 type SidebarShape = {
   needs: NeedsShape;
@@ -19,27 +28,6 @@ type SidebarShape = {
   /** Whether the top bar's project opened a menu of the others, which there are two or more for. */
   projectMenu: boolean;
 };
-
-const isCount = (value: unknown) =>
-  typeof value === 'number' && Number.isInteger(value) && value >= 0;
-
-const isSize = (value: unknown) =>
-  typeof value === 'number' && Number.isFinite(value) && value >= 0;
-
-const isNeeds = (value: unknown): value is NeedsShape =>
-  hasFields<NeedsShape>(value, { rows: isCount, more: isBoolean, dismissed: isBoolean });
-
-const isSection = (value: unknown): value is SectionShape =>
-  hasFields<SectionShape>(value, {
-    heading: (field) => typeof field === 'string',
-    action: isBoolean,
-    open: isBoolean,
-    rows: isCount,
-    height: isSize,
-  });
-
-const isSections = (value: unknown): value is SectionShape[] =>
-  Array.isArray(value) && value.every(isSection);
 
 // Until it's seen once, Needs you is full, the usual case, no view has lists to remember and
 // there's one project, as when the first is added.
@@ -50,12 +38,11 @@ const shape = persistedStore<SidebarShape>({
     lists: {},
     projectMenu: false,
   },
-  accept: (value): value is SidebarShape =>
-    hasFields<SidebarShape>(value, {
-      needs: isNeeds,
-      lists: (field) => isRecordOf(field, isSections),
-      projectMenu: isBoolean,
-    }),
+  schema: z.object({
+    needs: z.optional(NeedsShapeSchema),
+    lists: z.optional(z.record(z.string(), z.array(SectionShapeSchema))),
+    projectMenu: z.optional(z.boolean()),
+  }),
 });
 
 export const useNeedsShape = () => useStore(shape, (state) => state.needs);

@@ -46,7 +46,7 @@ const MOST_RUNS = 24;
 const runShapes = persistedStore<RunShapes>({
   key: 'visor:runs:shapes',
   defaults: { runs: [] },
-  accept: (value): value is RunShapes => RunShapesSchema.safeParse(value).success,
+  schema: RunShapesSchema,
 });
 
 const rememberRun = (shape: RunShape) => {

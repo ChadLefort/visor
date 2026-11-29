@@ -1,16 +1,19 @@
-import { hasFields, persistedStore, storedStateScript } from '../state/persisted';
+import * as z from 'zod/mini';
 
-type CachedTheme = { css?: string; syntax?: string; scheme?: string };
+import { persistedStore, storedStateScript } from '../state/persisted';
 
-const isText = (value: unknown) => typeof value === 'string';
+const CachedThemeSchema = z.object({
+  css: z.optional(z.string()),
+  syntax: z.optional(z.string()),
+  scheme: z.optional(z.string()),
+});
 
 const THEME_CACHE = 'visor:themes:cache';
 
-export const themeCache = persistedStore<CachedTheme>({
+export const themeCache = persistedStore<z.infer<typeof CachedThemeSchema>>({
   key: THEME_CACHE,
   defaults: {},
-  accept: (value): value is CachedTheme =>
-    hasFields<CachedTheme>(value, { css: isText, syntax: isText, scheme: isText }),
+  schema: CachedThemeSchema,
 });
 
 declare global {

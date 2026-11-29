@@ -1,16 +1,27 @@
+import { CodeCommentSchema } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
-import { isRecordOf, persistedStore } from '@visor/ui/state/persisted';
+import { persistedStore } from '@visor/ui/state/persisted';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
-export type SentComment = CodeComment & {
-  sentTo: string;
-  sentKey?: string;
-  sentAt?: string;
-};
+const SentCommentSchema = z.extend(CodeCommentSchema, {
+  sentTo: z.string(),
+  sentKey: z.optional(z.string()),
+  sentAt: z.optional(z.string()),
+});
 
-type FolderSnippets = { pending: CodeComment[]; sent: SentComment[] };
+export type SentComment = z.infer<typeof SentCommentSchema>;
 
-type Snippets = { folders: Record<string, FolderSnippets> };
+const FolderSnippetsSchema = z.object({
+  pending: z.array(CodeCommentSchema),
+  sent: z.array(SentCommentSchema),
+});
+
+type FolderSnippets = z.infer<typeof FolderSnippetsSchema>;
+
+const SnippetsSchema = z.object({ folders: z.record(z.string(), FolderSnippetsSchema) });
+
+type Snippets = z.infer<typeof SnippetsSchema>;
 
 const MAX_SNIPPETS = 10;
 const MAX_SENT = 50;
@@ -18,33 +29,10 @@ const MAX_SNIPPET_LENGTH = 6000;
 const NONE: CodeComment[] = [];
 const NONE_SENT: SentComment[] = [];
 
-const isSnippet = (value: unknown) => {
-  const { id, path, line, text } = (value ?? {}) as Record<string, unknown>;
-
-  return (
-    typeof id === 'string' &&
-    typeof path === 'string' &&
-    typeof line === 'number' &&
-    typeof text === 'string'
-  );
-};
-
-const isFolder = (value: unknown): value is FolderSnippets => {
-  const { pending, sent } = (value ?? {}) as Record<string, unknown>;
-
-  return (
-    Array.isArray(pending) &&
-    pending.every(isSnippet) &&
-    Array.isArray(sent) &&
-    sent.every(isSnippet)
-  );
-};
-
 const snippets = persistedStore<Snippets>({
   key: 'visor:comments:snippets',
   defaults: { folders: {} },
-  accept: (value): value is Snippets =>
-    isRecordOf((value as Partial<Snippets> | null)?.folders, isFolder),
+  schema: SnippetsSchema,
 });
 
 // Moving comments happens mid-update, where an editor can't be told yet.

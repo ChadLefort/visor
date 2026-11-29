@@ -1,20 +1,14 @@
-import { isRecordOf, latest, persistedStore } from '@visor/ui/state/persisted';
+import { latest, persistedStore } from '@visor/ui/state/persisted';
 import { useEffect } from 'react';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
-type Counts = { counts: Record<string, number> };
+const CountsSchema = z.object({ counts: z.record(z.string(), z.int().check(z.nonnegative())) });
 
-const isCount = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isInteger(value) && value >= 0;
-
-const remembered = persistedStore<Counts>({
+const remembered = persistedStore<z.infer<typeof CountsSchema>>({
   key: 'visor:settings:counts',
   defaults: { counts: {} },
-  accept: (value): value is Counts =>
-    typeof value === 'object' &&
-    value !== null &&
-    'counts' in value &&
-    isRecordOf(value.counts, isCount),
+  schema: CountsSchema,
 });
 
 export const useRememberedCount = (list: string, usual: number) =>

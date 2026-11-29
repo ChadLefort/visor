@@ -1,16 +1,17 @@
-import { hasFields, persistedStore } from '@visor/ui/state/persisted';
+import { persistedStore } from '@visor/ui/state/persisted';
 import { useEffect } from 'react';
 import type { RefObject } from 'react';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
-import { isHeights, sizeOf } from '~/web/shared/element-size';
+import { sizeOf } from '~/web/shared/element-size';
 
-type AgendaShape = { rows: number[] };
+const AgendaShapeSchema = z.object({ rows: z.array(z.number().check(z.nonnegative())) });
 
-const agendaShape = persistedStore<AgendaShape>({
+const agendaShape = persistedStore<z.infer<typeof AgendaShapeSchema>>({
   key: 'visor:calendar:agenda',
   defaults: { rows: [0, 0, 0] },
-  accept: (value): value is AgendaShape => hasFields<AgendaShape>(value, { rows: isHeights }),
+  schema: z.partial(AgendaShapeSchema),
 });
 
 const MOST_ROWS = 10;

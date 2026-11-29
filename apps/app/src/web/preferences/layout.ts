@@ -1,52 +1,36 @@
 import { SYMBOL_MAP_WIDTH } from '@visor/editor/layout';
-import type { SidebarSide } from '@visor/shared/appearance/sidebar-widths';
-import { hasFields, isBoolean, isRecordOf, persistedStore } from '@visor/ui/state/persisted';
+import { persistedStore } from '@visor/ui/state/persisted';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
-const FOLDS = [
-  'sidebarCollapsed',
-  'detailsHidden',
-  'ticketsCollapsed',
-  'pinnedCollapsed',
-  'assignedCollapsed',
-  'chatsCollapsed',
-  'projectsCollapsed',
-  'priorityCollapsed',
-  'workingCollapsed',
-  'snoozedCollapsed',
-  'archivedCollapsed',
-  'calendarDayHidden',
-] as const;
-
-export type LayoutFold = (typeof FOLDS)[number];
-
-export type Layout = Record<LayoutFold, boolean> & {
-  foldedProjects: Record<string, true>;
-  openProjects: Record<string, true>;
-  openRuns: Record<string, boolean>;
-  sidebarWidths: Record<SidebarSide, number | null>;
-  terminalHeight: number;
-  symbolMapWidth: number;
+const FOLDS = {
+  sidebarCollapsed: z.boolean(),
+  detailsHidden: z.boolean(),
+  ticketsCollapsed: z.boolean(),
+  pinnedCollapsed: z.boolean(),
+  assignedCollapsed: z.boolean(),
+  chatsCollapsed: z.boolean(),
+  projectsCollapsed: z.boolean(),
+  priorityCollapsed: z.boolean(),
+  workingCollapsed: z.boolean(),
+  snoozedCollapsed: z.boolean(),
+  archivedCollapsed: z.boolean(),
+  calendarDayHidden: z.boolean(),
 };
 
-const isWidth = (value: unknown) => value === null || typeof value === 'number';
+export type LayoutFold = keyof typeof FOLDS;
 
-const isHeight = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value) && value > 0;
+const LayoutSchema = z.object({
+  ...FOLDS,
+  foldedProjects: z.record(z.string(), z.literal(true)),
+  openProjects: z.record(z.string(), z.literal(true)),
+  openRuns: z.record(z.string(), z.boolean()),
+  sidebarWidths: z.object({ navigation: z.nullable(z.number()), details: z.nullable(z.number()) }),
+  terminalHeight: z.number().check(z.positive()),
+  symbolMapWidth: z.number().check(z.gte(SYMBOL_MAP_WIDTH.min), z.lte(SYMBOL_MAP_WIDTH.max)),
+});
 
-const isMapWidth = (value: unknown): value is number =>
-  typeof value === 'number' && value >= SYMBOL_MAP_WIDTH.min && value <= SYMBOL_MAP_WIDTH.max;
-
-const isLayout = (value: unknown): value is Layout =>
-  hasFields<Layout>(value, {
-    ...Object.fromEntries(FOLDS.map((fold) => [fold, isBoolean])),
-    foldedProjects: (field) => isRecordOf(field, (entry): entry is true => entry === true),
-    openProjects: (field) => isRecordOf(field, (entry): entry is true => entry === true),
-    openRuns: (field) => isRecordOf(field, isBoolean),
-    sidebarWidths: (field) => isRecordOf(field, (entry): entry is number | null => isWidth(entry)),
-    terminalHeight: isHeight,
-    symbolMapWidth: isMapWidth,
-  });
+export type Layout = z.infer<typeof LayoutSchema>;
 
 const withFold = (projects: Record<string, true>, path: string, folded: boolean) => {
   const { [path]: _, ...rest } = projects;
@@ -76,7 +60,7 @@ export const layout = persistedStore<Layout>({
     terminalHeight: 320,
     symbolMapWidth: 280,
   },
-  accept: isLayout,
+  schema: z.partial(LayoutSchema),
 });
 
 export const setFold = (fold: LayoutFold, folded: boolean) => {

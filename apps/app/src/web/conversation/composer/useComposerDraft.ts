@@ -12,7 +12,7 @@ import type { AgentSettings, Ticket } from '@visor/shared/types';
 import { UploadedFileSchema, withFiles } from '@visor/shared/uploads';
 import type { UploadedFile } from '@visor/shared/uploads';
 import { call } from '@visor/ui/api';
-import { hasFields, isRecordOf, latest, persistedStore } from '@visor/ui/state/persisted';
+import { latest, persistedStore } from '@visor/ui/state/persisted';
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject, SetStateAction } from 'react';
 import * as z from 'zod/mini';
@@ -55,17 +55,14 @@ const StashSchema = z.object({
 
 type Stash = z.infer<typeof StashSchema>;
 
-type Stashes = { drafts: Record<string, Stash> };
-
-const isStash = (value: unknown): value is Stash => StashSchema.safeParse(value).success;
+const StashesSchema = z.object({ drafts: z.record(z.string(), StashSchema) });
 
 // One parked draft per conversation, images and all, so IndexedDB rather than localStorage.
-export const stashes = persistedStore<Stashes>({
+export const stashes = persistedStore<z.infer<typeof StashesSchema>>({
   key: 'visor:composer:stash',
   storage: 'indexeddb',
   defaults: { drafts: {} },
-  accept: (value): value is Stashes =>
-    hasFields<Stashes>(value, { drafts: (field) => isRecordOf(field, isStash) }),
+  schema: z.partial(StashesSchema),
 });
 
 const takeStash = (ticketKey: string) => {

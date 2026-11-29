@@ -1,6 +1,7 @@
 import { isGeneralChat } from '@visor/shared/types';
 import type { Ticket } from '@visor/shared/types';
-import { hasFields, isStringList, latest, persistedStore } from '@visor/ui/state/persisted';
+import { latest, persistedStore } from '@visor/ui/state/persisted';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
 import { desktopBridge } from '~/web/shared/desktop-bridge';
@@ -35,14 +36,15 @@ export const browserProfile = (item: Ticket, projects: ReadonlySet<string>) => {
     : ownProfile(item.key);
 };
 
-type Kept = { keys: string[]; projects?: string[] };
+const KeptSchema = z.object({
+  keys: z.array(z.string()),
+  projects: z.optional(z.array(z.string())),
+});
 
-const profiles = persistedStore({
+const profiles = persistedStore<z.infer<typeof KeptSchema>>({
   key: 'visor:browser:profiles',
   defaults: { keys: [], projects: [] },
-  accept: (value): value is Kept =>
-    hasFields(value, { keys: isStringList }) &&
-    (!('projects' in value) || isStringList(value.projects)),
+  schema: z.partial(KeptSchema),
 });
 
 // When this window last made a view in each conversation's own profile, so an answer asked before

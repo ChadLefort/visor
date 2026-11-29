@@ -1,45 +1,32 @@
 import { expect, it } from 'bun:test';
 
 import { memoryStorage } from '@visor/testing/memory-storage.fixture';
+import * as z from 'zod/mini';
 
-import {
-  clearPersistedStores,
-  hasFields,
-  isBoolean,
-  isRecordOf,
-  isStringList,
-  latest,
-  persistedStore,
-  subscribeTo,
-} from './persisted';
+import { clearPersistedStores, latest, persistedStore, subscribeTo } from './persisted';
 
 const saved = memoryStorage();
 
-type Tabs = { open: string[] };
-
-const isTabs = (value: unknown): value is Tabs =>
-  typeof value === 'object' &&
-  value !== null &&
-  Array.isArray((value as Tabs).open) &&
-  (value as Tabs).open.every((item) => typeof item === 'string');
+const TabsSchema = z.object({ open: z.array(z.string()) });
 
 const tabs = () =>
-  persistedStore<Tabs>({ key: 'visor:test:tabs', defaults: { open: [] }, accept: isTabs });
-
-type Settings = { wrap: boolean; width: number; folders: Record<string, string[]> };
-
-const isSettings = (value: unknown): value is Settings =>
-  hasFields<Settings>(value, {
-    wrap: isBoolean,
-    width: (field) => typeof field === 'number',
-    folders: (field) => isRecordOf(field, isStringList),
+  persistedStore<z.infer<typeof TabsSchema>>({
+    key: 'visor:test:tabs',
+    defaults: { open: [] },
+    schema: TabsSchema,
   });
 
+const SettingsSchema = z.object({
+  wrap: z.boolean(),
+  width: z.number(),
+  folders: z.record(z.string(), z.array(z.string())),
+});
+
 const settings = () =>
-  persistedStore<Settings>({
+  persistedStore<z.infer<typeof SettingsSchema>>({
     key: 'visor:test:settings',
     defaults: { wrap: false, width: 80, folders: {} },
-    accept: isSettings,
+    schema: z.partial(SettingsSchema),
   });
 
 const stored = (state: object) => JSON.stringify({ state, version: 1 });
@@ -160,12 +147,12 @@ it('clears a named store this page never loaded, straight from where it is kept'
 });
 
 it('drops a field another window dropped', async () => {
-  type Resume = { page?: string; instance?: string };
+  const ResumeSchema = z.object({ page: z.optional(z.string()), instance: z.optional(z.string()) });
 
-  const resume = persistedStore<Resume>({
+  const resume = persistedStore<z.infer<typeof ResumeSchema>>({
     key: 'visor:test:resume',
     defaults: {},
-    accept: (value): value is Resume => typeof value === 'object' && value !== null,
+    schema: ResumeSchema,
   });
 
   resume.setState({ page: '/chat', instance: 'https://mac.example' });

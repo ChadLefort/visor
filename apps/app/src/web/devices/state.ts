@@ -1,5 +1,6 @@
 import type { Device, DevicePlatform } from '@visor/shared/devices';
-import { hasFields, isRecordOf, latest, persistedStore } from '@visor/ui/state/persisted';
+import { latest, persistedStore } from '@visor/ui/state/persisted';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
 import { setSidePaneOpen, useSidePaneOpen } from '~/web/runs/side-panes/state';
@@ -13,17 +14,13 @@ type DevicePanels = {
   shapes?: Partial<Record<string, number>>;
 };
 
-const isSize = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value) && value > 0;
-
 export const devicePanels = persistedStore<DevicePanels>({
   key: 'visor:devices:panels',
   defaults: {},
-  accept: (value): value is DevicePanels =>
-    hasFields(value, {
-      device: (field) => typeof field === 'string',
-      shapes: (field) => isRecordOf(field, isSize),
-    }),
+  schema: z.object({
+    device: z.optional(z.string()),
+    shapes: z.optional(z.record(z.string(), z.number().check(z.positive()))),
+  }),
 });
 
 export const chooseDevice = (device: string) => devicePanels.setState({ device });

@@ -1,31 +1,26 @@
 import { persistedStore } from '@visor/ui/state/persisted';
+import * as z from 'zod/mini';
 
 const LIMIT = 100;
 
-export type Visit = { url: string; title: string; favicon?: string };
+const VisitSchema = z.object({
+  url: z.string(),
+  title: z.string(),
+  favicon: z.optional(z.string()),
+});
 
-type History = { visits: Visit[] };
+export type Visit = z.infer<typeof VisitSchema>;
 
-const isVisit = (value: unknown): value is Visit =>
-  Boolean(value) &&
-  typeof value === 'object' &&
-  typeof (value as Visit).url === 'string' &&
-  typeof (value as Visit).title === 'string';
-
-const isHistory = (value: unknown): value is History =>
-  typeof value === 'object' &&
-  value !== null &&
-  Array.isArray((value as History).visits) &&
-  (value as History).visits.every(isVisit);
+const HistorySchema = z.object({ visits: z.array(VisitSchema) });
 
 /**
  * The pages the pane has shown. It stays in localStorage rather than IndexedDB, since the address
  * bar reads it as it opens, and it's capped at a hundred visits.
  */
-export const browserHistory = persistedStore<History>({
+export const browserHistory = persistedStore<z.infer<typeof HistorySchema>>({
   key: 'visor:browser:history',
   defaults: { visits: [] },
-  accept: isHistory,
+  schema: HistorySchema,
 });
 
 /** What a typed address opens: `localhost:3000` is a host and port, not a scheme, so it gets `http://`. */

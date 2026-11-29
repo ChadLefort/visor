@@ -1,4 +1,5 @@
-import { hasFields, isBoolean, isRecordOf, persistedStore } from '@visor/ui/state/persisted';
+import { persistedStore } from '@visor/ui/state/persisted';
+import * as z from 'zod/mini';
 
 export type Preferences = {
   /** Vim mode as this device last had it. The owner's choice lives on the server; this follows it. */
@@ -10,20 +11,21 @@ export type Preferences = {
   pets: boolean;
 };
 
-const isBooleans = (value: unknown) => isRecordOf(value, isBoolean);
+const BooleansSchema = z.record(z.string(), z.boolean());
 
 export const preferences = persistedStore<Preferences>({
   key: 'visor:preferences:app',
   defaults: { vim: false, notifications: false, voices: {}, progress: {}, closed: {}, pets: true },
-  accept: (value): value is Preferences =>
-    hasFields<Preferences>(value, {
-      vim: isBoolean,
-      notifications: isBoolean,
-      voices: isBooleans,
-      progress: isBooleans,
-      closed: isBooleans,
-      pets: isBoolean,
+  schema: z.partial(
+    z.object({
+      vim: z.boolean(),
+      notifications: z.boolean(),
+      voices: BooleansSchema,
+      progress: BooleansSchema,
+      closed: BooleansSchema,
+      pets: z.boolean(),
     }),
+  ),
 });
 
 export const choose = (field: 'voices' | 'progress' | 'closed', item: string, on: boolean) =>

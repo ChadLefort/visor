@@ -12,10 +12,11 @@ import { windowLabel } from '@visor/shared/models/usage-labels';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { RefreshButton } from '@visor/ui/controls';
 import { Bone, skeleton, wave } from '@visor/ui/Skeleton';
-import { hasFields, isBoolean, persistedStore } from '@visor/ui/state/persisted';
+import { persistedStore } from '@visor/ui/state/persisted';
 import { useEffect, useState } from 'react';
 import type { FC } from 'react';
 import { Meter } from 'react-aria-components';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
 import { formatPercent, limitReset } from '~/web/runs/statusline/account-limit-format';
@@ -57,13 +58,11 @@ const WindowBone = ({ index }: { index: number }) => (
   </div>
 );
 
-type CardShape = { windows: number; banked: boolean };
+const CardShapeSchema = z.object({ windows: z.int().check(z.nonnegative()), banked: z.boolean() });
 
-const isCardShape = (value: unknown): value is CardShape =>
-  hasFields<CardShape>(value, {
-    windows: (field) => Number.isInteger(field) && Number(field) >= 0,
-    banked: isBoolean,
-  });
+type CardShape = z.infer<typeof CardShapeSchema>;
+
+const CardsSchema = z.array(CardShapeSchema);
 
 const usageShape = persistedStore<{ cards: CardShape[] }>({
   key: 'visor:usage:shape',
@@ -73,10 +72,7 @@ const usageShape = persistedStore<{ cards: CardShape[] }>({
       { windows: 2, banked: false },
     ],
   },
-  accept: (value): value is { cards: CardShape[] } =>
-    hasFields<{ cards: CardShape[] }>(value, {
-      cards: (field) => Array.isArray(field) && field.every(isCardShape),
-    }),
+  schema: z.object({ cards: z.optional(CardsSchema) }),
 });
 
 const useRememberCards = (providers: ProviderUsageSnapshot[], reading: boolean) => {
@@ -92,9 +88,9 @@ const useRememberCards = (providers: ProviderUsageSnapshot[], reading: boolean) 
   useEffect(() => {
     if (shape === undefined || shape === JSON.stringify(usageShape.getState().cards)) return;
 
-    const cards: unknown = JSON.parse(shape);
+    const cards = z.safeParse(CardsSchema, JSON.parse(shape));
 
-    if (Array.isArray(cards) && cards.every(isCardShape)) usageShape.setState({ cards });
+    if (cards.success) usageShape.setState({ cards: cards.data });
   }, [shape]);
 };
 

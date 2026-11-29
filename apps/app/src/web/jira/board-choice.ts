@@ -1,27 +1,22 @@
 import type { JiraBoard } from '@visor/shared/jira-panel';
-import { hasFields, isStringList, latest, persistedStore } from '@visor/ui/state/persisted';
+import { PositiveIdSchema } from '@visor/shared/shown-text';
+import { latest, persistedStore } from '@visor/ui/state/persisted';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
-type BoardChoice = {
-  current: number | null;
-  recent: number[];
-  backlogs: string[];
-};
+const BoardChoiceSchema = z.object({
+  current: z.nullable(PositiveIdSchema),
+  recent: z.array(PositiveIdSchema),
+  backlogs: z.array(z.string()),
+});
 
 const RECENT = 5;
 const BACKLOGS = 20;
 
-const isBoardId = (value: unknown) => Number.isSafeInteger(value) && Number(value) > 0;
-
-export const boardChoice = persistedStore<BoardChoice>({
+export const boardChoice = persistedStore<z.infer<typeof BoardChoiceSchema>>({
   key: 'visor:jira:board',
   defaults: { current: null, recent: [], backlogs: [] },
-  accept: (value): value is BoardChoice =>
-    hasFields<BoardChoice>(value, {
-      current: (field) => field === null || isBoardId(field),
-      recent: (field) => Array.isArray(field) && field.every(isBoardId),
-      backlogs: isStringList,
-    }),
+  schema: z.partial(BoardChoiceSchema),
 });
 
 export const pickBoard = (id: number) => {

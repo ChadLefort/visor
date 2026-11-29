@@ -1,33 +1,27 @@
-import type { CodeComment } from '@visor/shared/code/comments';
-import { hasFields, isRecordOf, isStringList, persistedStore } from '@visor/ui/state/persisted';
+import { CodeCommentSchema } from '@visor/shared/code/comments';
+import { persistedStore } from '@visor/ui/state/persisted';
+import * as z from 'zod/mini';
+
+const ReviewDraftSchema = z.object({
+  note: z.string(),
+  comments: z.array(CodeCommentSchema),
+  head: z.optional(z.string()),
+});
 
 /** `head`: for a pull request, the commit its comments were written against. */
-export type ReviewDraft = { note: string; comments: CodeComment[]; head?: string };
+export type ReviewDraft = z.infer<typeof ReviewDraftSchema>;
 
-type Review = {
-  viewed: string[];
-  drafts: Record<string, ReviewDraft>;
-};
+const ReviewSchema = z.object({
+  viewed: z.array(z.string()),
+  drafts: z.record(z.string(), ReviewDraftSchema),
+});
 
 const MAX_VIEWED = 2000;
 
-const isDraft = (value: unknown): value is ReviewDraft =>
-  typeof value === 'object' &&
-  value !== null &&
-  'note' in value &&
-  typeof value.note === 'string' &&
-  'comments' in value &&
-  Array.isArray(value.comments) &&
-  (!('head' in value) || value.head === undefined || typeof value.head === 'string');
-
-export const review = persistedStore<Review>({
+export const review = persistedStore<z.infer<typeof ReviewSchema>>({
   key: 'visor:review:state',
   defaults: { viewed: [], drafts: {} },
-  accept: (value): value is Review =>
-    hasFields<Review>(value, {
-      viewed: isStringList,
-      drafts: (field) => isRecordOf(field, isDraft),
-    }),
+  schema: z.partial(ReviewSchema),
 });
 
 export const readViewed = () => review.getState().viewed;

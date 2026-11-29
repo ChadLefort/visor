@@ -7,11 +7,12 @@ import { BeszelIcon } from '@visor/ui/BrandIcons';
 import { relativeTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Bone, range, skeleton, wave } from '@visor/ui/Skeleton';
-import { hasFields, persistedStore } from '@visor/ui/state/persisted';
+import { persistedStore } from '@visor/ui/state/persisted';
 import { Empty } from '@visor/ui/ui';
 import { ExternalLink, TriangleAlert } from 'lucide-react';
 import { useEffect } from 'react';
 import type { FC } from 'react';
+import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
@@ -116,15 +117,17 @@ const Notices: FC<{ overview: ServersOverview }> = ({ overview }) => {
   );
 };
 
-type Shape = { systems: number; notices: number };
+const ShapeSchema = z.object({
+  systems: z.int().check(z.nonnegative()),
+  notices: z.int().check(z.nonnegative()),
+});
 
-const isCount = (field: unknown) => Number.isInteger(field) && Number(field) >= 0;
+type Shape = z.infer<typeof ShapeSchema>;
 
 const shownShape = persistedStore<Shape>({
   key: 'visor:servers:shape',
   defaults: { systems: 5, notices: 1 },
-  accept: (value): value is Shape =>
-    hasFields<Shape>(value, { systems: isCount, notices: isCount }),
+  schema: z.partial(ShapeSchema),
 });
 
 const MOST_CARDS = 12;

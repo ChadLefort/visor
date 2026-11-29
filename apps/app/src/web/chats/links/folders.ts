@@ -1,13 +1,8 @@
 import { queryOptions } from '@tanstack/react-query';
 import { call } from '@visor/ui/api';
-import {
-  hasFields,
-  isRecordOf,
-  isStringList,
-  latest,
-  persistedStore,
-} from '@visor/ui/state/persisted';
+import { latest, persistedStore } from '@visor/ui/state/persisted';
 import { hc } from 'hono/client';
+import * as z from 'zod/mini';
 
 import type { FoldersApp } from '~/server/folders/route';
 
@@ -24,18 +19,15 @@ export const checkFolder = (path: string) => call(folders.check.$get({ query: { 
 
 const RECENT = 5;
 
-type RecentFolders = { paths: string[]; labels: Record<string, string> };
+const RecentFoldersSchema = z.object({
+  paths: z.array(z.string()),
+  labels: z.record(z.string(), z.string()),
+});
 
-const isString = (value: unknown): value is string => typeof value === 'string';
-
-export const recentFolders = persistedStore({
+export const recentFolders = persistedStore<z.infer<typeof RecentFoldersSchema>>({
   key: 'visor:chats:recent-folders',
   defaults: { paths: [], labels: {} },
-  accept: (value): value is RecentFolders =>
-    hasFields<RecentFolders>(value, {
-      paths: isStringList,
-      labels: (labels) => isRecordOf(labels, isString),
-    }),
+  schema: z.partial(RecentFoldersSchema),
 });
 
 export const rememberFolder = (path: string, label: string) => {

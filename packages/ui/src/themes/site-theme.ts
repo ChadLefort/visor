@@ -1,7 +1,8 @@
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import type { Theme } from '@visor/shared/appearance/themes';
+import * as z from 'zod/mini';
 
-import { hasFields, persistedStore, storedStateScript } from '../state/persisted';
+import { persistedStore, storedStateScript } from '../state/persisted';
 import { themeCache, themeScript, themeSheet } from './cache';
 import { themeCss } from './css';
 
@@ -22,14 +23,13 @@ const builtIn = (id: string) => {
   return theme;
 };
 
-const isChoice = (value: unknown) =>
-  value === AUTO_THEME ||
-  (typeof value === 'string' && BUILT_IN_THEMES.some((theme) => theme.id === value));
+const isChoice = (value: string) =>
+  value === AUTO_THEME || BUILT_IN_THEMES.some((theme) => theme.id === value);
 
 export const siteTheme = persistedStore<SiteTheme>({
   key: SITE_THEME,
   defaults: { id: 'one-dark' },
-  accept: (value): value is SiteTheme => hasFields<SiteTheme>(value, { id: isChoice }),
+  schema: z.object({ id: z.optional(z.string().check(z.refine(isChoice))) }),
 });
 
 export const chosenTheme = (id: string, systemDark: boolean) =>

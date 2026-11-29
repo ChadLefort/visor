@@ -35,7 +35,7 @@ Call `toast` from [`toast.ts`](../../packages/ui/src/toast.ts). The app root mou
 ## Client state and persistence
 
 - TanStack Query owns server data, Router search params own linkable state, and each feature uses one Zustand store (with maps for per-item data, or plain `createStore` when read outside React).
-- Persist only via [`persistedStore`](../../packages/ui/src/state/persisted.ts) (never raw browser storage or `sessionStorage`, except the two narrow cases noted below). Use keys shaped `visor:<feature>:<name>` and validate in `accept` so invalid or outdated shapes fall back to defaults without migrations.
+- Persist only via [`persistedStore`](../../packages/ui/src/state/persisted.ts) (never raw browser storage or `sessionStorage`, except the two narrow cases noted below). Use keys shaped `visor:<feature>:<name>` and validate with a Zod `schema` so invalid or outdated shapes fall back to defaults without migrations.
 - Use local storage for first-paint preferences and `storage: 'indexeddb'` for large or growing data.
 - Read with selectors (`useStore(store, state => state.x)`) or `subscribeTo`, calling `latest(store)` before deriving updates from stored values so cross-window writes aren't lost.
 - When renaming a storage key, carry over old values, mark the migration code, and remove it once installs migrate.

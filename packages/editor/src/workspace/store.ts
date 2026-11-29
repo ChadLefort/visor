@@ -1,4 +1,5 @@
-import { hasFields, isRecordOf, isStringList, persistedStore } from '@visor/ui/state/persisted';
+import { persistedStore } from '@visor/ui/state/persisted';
+import * as z from 'zod/mini';
 
 export type FolderTabs = {
   paths: string[];
@@ -30,35 +31,37 @@ type Workspace = {
   folderLabel?: string;
 };
 
-const isTabs = (value: unknown): value is FolderTabs => {
-  const { paths, active, previous, closed } = (value ?? {}) as Record<string, unknown>;
-
-  return (
-    isStringList(paths) &&
-    (active === undefined || typeof active === 'string') &&
-    (previous === undefined || typeof previous === 'string') &&
-    (closed === undefined || closed === true)
-  );
-};
-
-const isSplit = (value: unknown): value is CodeSplit => {
-  const direction = (value as Partial<CodeSplit> | null)?.direction;
-
-  return direction === 'right' || direction === 'below';
-};
-
-const isLists = (value: unknown) => isRecordOf(value, isStringList);
+const ListsSchema = z.record(z.string(), z.array(z.string()));
 
 export const workspace = persistedStore<Workspace>({
   key: 'visor:code:workspace',
   defaults: { tabs: {}, closed: {}, recent: {}, splits: {} },
-  accept: (value): value is Workspace =>
-    hasFields<Workspace>(value, {
-      tabs: (field) => isRecordOf(field, isTabs),
-      closed: isLists,
-      recent: isLists,
-      splits: (field) => isRecordOf(field, isSplit),
-      folder: (field) => typeof field === 'string',
-      folderLabel: (field) => typeof field === 'string',
+  schema: z.partial(
+    z.object({
+      tabs: z.record(
+        z.string(),
+        z.object({
+          paths: z.array(z.string()),
+          active: z.optional(z.string()),
+          previous: z.optional(z.string()),
+          closed: z.optional(z.literal(true)),
+        }),
+      ),
+      closed: ListsSchema,
+      recent: ListsSchema,
+      splits: z.record(
+        z.string(),
+        z.object({
+          direction: z.enum(['right', 'below']),
+          focus: z.enum(['first', 'second']),
+          file: z.optional(z.string()),
+          line: z.optional(z.number()),
+          terminal: z.optional(z.literal(true)),
+          size: z.optional(z.number()),
+        }),
+      ),
+      folder: z.string(),
+      folderLabel: z.string(),
     }),
+  ),
 });
