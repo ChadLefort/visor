@@ -1,3 +1,4 @@
+import { runCommentLint } from './comment-lint';
 import { cliDoctorRules, doctorRules } from './doctor-rules';
 import { run } from './repo';
 
@@ -41,3 +42,5 @@ for (const args of [
     break;
   }
 }
+
+if (!process.exitCode) process.exitCode = await runCommentLint();

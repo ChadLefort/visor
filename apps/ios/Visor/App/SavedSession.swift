@@ -29,7 +29,17 @@ enum SavedSession {
     let cookie: SessionCookie
   }
 
-  static var saved: (server: Server, cookie: SessionCookie?)? { AppGroup.session?.load() }
+  static var saved: (server: Server, cookie: SessionCookie?)? {
+    guard let saved = AppGroup.session?.load() else { return nil }
+
+    guard saved.server.staysPrivate else {
+      forget()
+
+      return nil
+    }
+
+    return saved
+  }
 
   static func signIn(server: Server, username: String, password: String) async throws -> SavedSignIn {
     let probe = VisorClient(server: server, cookie: nil)
