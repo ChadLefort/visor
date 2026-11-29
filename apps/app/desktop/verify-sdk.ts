@@ -1,5 +1,7 @@
 import { strict as assert } from 'node:assert';
 
+import * as z from 'zod/mini';
+
 import hutch from '../hutch.config';
 import type { DesktopRPC } from '../src/desktop/protocol';
 
@@ -39,8 +41,48 @@ class BlockedSocket extends EventTarget {
 }
 Object.assign(globalThis, { window: page, WebSocket: BlockedSocket });
 
-const { Electroview } = await import('../.hutch/devkit/api/browser/index.ts');
-const { defineElectrobunRPC } = await import('../.hutch/devkit/api/shared/rpc.ts');
+type ElectrobunHost = {
+  setTransport: (transport: {
+    send: (message: unknown) => void;
+    registerHandler: (handler: (message: unknown) => void) => void;
+  }) => void;
+};
+
+type DefineElectrobunRPC = <_Schema, Side extends string>(
+  side: Side,
+  config: {
+    handlers: {
+      requests: { claimSession: () => Promise<{ claim: string }> };
+      messages: Record<string, never>;
+    };
+  },
+) => ElectrobunHost;
+
+type ElectrobunRPCClient = {
+  request: { claimSession: () => Promise<{ claim: string }> };
+};
+
+type ElectroviewConstructor = {
+  new (options: { rpc: ElectrobunRPCClient }): unknown;
+  defineRPC: <_Schema>(config: {
+    handlers: { requests: Record<string, never>; messages: Record<string, never> };
+  }) => ElectrobunRPCClient;
+};
+
+const exported = <T>() => z.custom<T>((value) => typeof value === 'function');
+
+const browserModule: unknown = await import('../.hutch/devkit/api/browser/index.ts');
+const rpcModule: unknown = await import('../.hutch/devkit/api/shared/rpc.ts');
+
+const { Electroview } = z.parse(
+  z.object({ Electroview: exported<ElectroviewConstructor>() }),
+  browserModule,
+);
+
+const { defineElectrobunRPC } = z.parse(
+  z.object({ defineElectrobunRPC: exported<DefineElectrobunRPC>() }),
+  rpcModule,
+);
 
 const host = defineElectrobunRPC<DesktopRPC, 'bun'>('bun', {
   handlers: {
