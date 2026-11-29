@@ -338,9 +338,20 @@
   place-items: center;
   width: 32px;
   height: 32px;
+  padding: 0;
+  border: 0;
   border-radius: 8px;
   background: var(--surface-hover);
   color: var(--muted);
+}
+
+button.se-kind-icon {
+  cursor: grab;
+}
+
+button.se-kind-icon[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .se-device-text {

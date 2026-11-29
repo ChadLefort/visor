@@ -85,9 +85,9 @@ const Cards: FC<PanelProps> = ({ idle, servers, onAdd }) => {
       >
         {(item) => (
           <GridListItem id={item.kind} textValue={item.label} className="se-kind">
-            <span className="se-kind-icon">
+            <Button slot="drag" className="se-kind-icon" aria-label={`Drag ${item.label}`}>
               <CardIcon card={{ kind: item.kind }} size={16} />
-            </span>
+            </Button>
             <span>
               {item.label}
               <small>{item.hint}</small>

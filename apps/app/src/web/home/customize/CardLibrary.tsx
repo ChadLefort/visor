@@ -3,7 +3,7 @@ import { HOME_CARD_KINDS } from '@visor/shared/home-cards';
 import type { HomeCardKind } from '@visor/shared/home-cards';
 import { Plus } from 'lucide-react';
 import type { FC } from 'react';
-import { GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
+import { Button, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
 
 import { HOME_CARD_INFO } from '~/web/home/home-card-kinds';
 
@@ -63,9 +63,15 @@ export const CardLibrary: FC<CardLibraryProps> = ({ missing, onAdd, phone = fals
       >
         {({ id, title, hint, icon: Icon }) => (
           <GridListItem id={id} textValue={title} className="se-kind se-device">
-            <span className="se-kind-icon">
-              <Icon size={16} aria-hidden="true" />
-            </span>
+            {phone ? (
+              <span className="se-kind-icon">
+                <Icon size={16} aria-hidden="true" />
+              </span>
+            ) : (
+              <Button slot="drag" className="se-kind-icon" aria-label={`Drag ${title}`}>
+                <Icon size={16} aria-hidden="true" />
+              </Button>
+            )}
             <span className="se-device-text">
               {title}
               <small>{hint}</small>
