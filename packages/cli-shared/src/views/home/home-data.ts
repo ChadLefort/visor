@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query';
+import { noop, queryOptions } from '@tanstack/react-query';
 import type { AppDefinition } from '@visor/cli-shared/app/definition';
 import { buildRepo } from '@visor/cli-shared/features/github/api';
 import { fetchNeedsYouPulls } from '@visor/cli-shared/features/github/pulls';
@@ -63,8 +63,8 @@ export const worktreesQuery = (managed: ManagedClient) =>
   });
 
 export const prefetchHome = (definition: AppDefinition, managed: ManagedClient) => {
-  void queryClient.prefetchQuery(pullsQuery(definition.githubRepo));
-  void queryClient.prefetchQuery(worktreesQuery(managed));
+  void queryClient.query(pullsQuery(definition.githubRepo)).catch(noop);
+  void queryClient.query(worktreesQuery(managed)).catch(noop);
 
-  if (definition.jira) void queryClient.prefetchQuery(jiraQuery(definition.jira.issues));
+  if (definition.jira) void queryClient.query(jiraQuery(definition.jira.issues)).catch(noop);
 };

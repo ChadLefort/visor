@@ -28,9 +28,9 @@ test('only the first read of a file being shown asks for its colors', async () =
   const client = new QueryClient();
   const shown = shownCodeFileOptions('/repo', FILE.path);
 
-  await client.fetchQuery(shown);
-  await client.fetchQuery({ ...shown, staleTime: 0 });
-  await client.fetchQuery({ ...codeFileOptions('/repo', 'src/other.ts'), staleTime: 0 });
+  await client.query(shown);
+  await client.query({ ...shown, staleTime: 0 });
+  await client.query({ ...codeFileOptions('/repo', 'src/other.ts'), staleTime: 0 });
 
   expect(themes).toEqual([expect.any(String), null, null]);
 });

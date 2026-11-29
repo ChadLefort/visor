@@ -37,7 +37,9 @@ export const useSkillChecks = () => useQuery(skillChecksOptions);
 
 export const chosenSkills = async (client: QueryClient, declined: readonly string[] = []) => {
   // Skills that can't be checked can't be installed either; the step already shows why.
-  const checks = await client.ensureQueryData(skillChecksOptions).catch(() => undefined);
+  const checks = await client
+    .query({ ...skillChecksOptions, staleTime: 'static' })
+    .catch(() => undefined);
 
   return (checks?.skills ?? [])
     .filter((skill) => !skill.installed && !declined.includes(skill.name))

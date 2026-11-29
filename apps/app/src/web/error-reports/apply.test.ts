@@ -53,7 +53,7 @@ const client = new QueryClient();
 
 const failQuery = (error: Error) =>
   client
-    .fetchQuery({
+    .query({
       queryKey: ['failing', error.message],
       queryFn: () => Promise.reject(error),
       retry: false,

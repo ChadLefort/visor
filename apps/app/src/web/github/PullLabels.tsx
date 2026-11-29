@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { noop, useQuery, useQueryClient } from '@tanstack/react-query';
 import { GithubLabelSchema } from '@visor/shared/github';
 import type { GithubLabel, GithubPullDetail } from '@visor/shared/github';
 import { call } from '@visor/ui/api';
@@ -143,7 +143,7 @@ const LabelPicker: FC<LabelPickerProps> = ({ isOpen, onOpenChange, ...search }) 
 
   // The repository's labels take a gh call, so they start reading as the pointer or focus arrives.
   const prefetch = () => {
-    void client.prefetchQuery(labelsOptions(search.repository));
+    void client.query(labelsOptions(search.repository)).catch(noop);
   };
 
   return (

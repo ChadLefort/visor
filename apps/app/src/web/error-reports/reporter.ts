@@ -1,4 +1,4 @@
-import { isCancelledError } from '@tanstack/react-query';
+import { CancelledError } from '@tanstack/react-query';
 import { REPORT_DATA_COLLECTION, scrubReport } from '@visor/shared/error-report-scrub';
 import type { ErrorReportsStatus } from '@visor/shared/error-reports';
 import { ApiError } from '@visor/ui/api';
@@ -10,7 +10,7 @@ let running = false;
 const reportable = (error: unknown) =>
   !(
     isChunkLoadError(error) ||
-    isCancelledError(error) ||
+    error instanceof CancelledError ||
     (error instanceof ApiError && error.status < 500) ||
     (error instanceof TypeError && /fetch|network|load failed/i.test(error.message))
   );

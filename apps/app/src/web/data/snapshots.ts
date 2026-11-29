@@ -1,5 +1,5 @@
 import { useDebouncer } from '@tanstack/react-pacer/debouncer';
-import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import { noop, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ConversationSnapshotSchema } from '@visor/shared/conversation';
 import { VIEW_STREAMS } from '@visor/shared/transport';
 import { call, ticketPath } from '@visor/ui/api';
@@ -36,7 +36,7 @@ export const useLiveSnapshot = (key: string, paused = false) => {
 
 export const usePrefetchSnapshot = (key: string) => {
   const client = useQueryClient();
-  const start = () => void client.prefetchQuery(snapshotOptions(key));
+  const start = () => void client.query(snapshotOptions(key)).catch(noop);
   const rest = useDebouncer(start, { wait: 100 });
 
   return {

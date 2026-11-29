@@ -19,7 +19,7 @@ const useReopenTab = (folder: string, onOpen: (path: string) => void) => {
 
   return async () => {
     const tree = await client
-      .fetchQuery({ ...codeTreeOptions(folder), staleTime: 0 })
+      .query({ ...codeTreeOptions(folder), staleTime: 0 })
       .catch(() => undefined);
 
     const listed = tree && !tree.truncated && new Set(tree.files.map(({ path }) => path));

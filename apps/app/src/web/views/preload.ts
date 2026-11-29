@@ -1,3 +1,4 @@
+import { noop } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { preloadable } from '@visor/ui/preloadable';
 
@@ -35,8 +36,8 @@ type RouteLoad = { context: { queryClient: QueryClient } };
  * growing up the page when the warning lands.
  */
 export const preloadNewChatRoute = ({ context }: RouteLoad) => {
-  void context.queryClient.prefetchQuery(availableModelCatalogOptions);
-  void context.queryClient.prefetchQuery(chatAgentOptions());
+  void context.queryClient.query(availableModelCatalogOptions).catch(noop);
+  void context.queryClient.query(chatAgentOptions()).catch(noop);
 
   return preloadNewChat();
 };
@@ -48,7 +49,7 @@ type ItemLoad = RouteLoad & { params: { key: string } };
  * the workspace mounts it, and on a link's hover.
  */
 export const preloadItem = ({ context, params }: ItemLoad) => {
-  void context.queryClient.prefetchQuery(snapshotOptions(params.key));
+  void context.queryClient.query(snapshotOptions(params.key)).catch(noop);
 
   return preloadRun();
 };

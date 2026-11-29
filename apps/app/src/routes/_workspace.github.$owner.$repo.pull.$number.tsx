@@ -1,3 +1,4 @@
+import { noop } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { param, searchSchema } from '@visor/ui/search-params';
 import * as z from 'zod/mini';
@@ -12,9 +13,9 @@ export const Route = createFileRoute('/_workspace/github/$owner/$repo/pull/$numb
     line: param(z.int().check(z.gt(0))),
   }),
   loader: ({ context, params }) => {
-    void context.queryClient.prefetchQuery(
-      pullOptions(`${params.owner}/${params.repo}`, Number(params.number)),
-    );
+    void context.queryClient
+      .query(pullOptions(`${params.owner}/${params.repo}`, Number(params.number)))
+      .catch(noop);
   },
   // A new pull request starts fresh, so one PR's draft review and comment never reach another.
   remountDeps: ({ params }) => params,

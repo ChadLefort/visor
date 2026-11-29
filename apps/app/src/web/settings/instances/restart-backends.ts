@@ -22,7 +22,7 @@ const backendOptions = (url: string) =>
 const restartOne = async (client: QueryClient, url: string, progress: Progress) => {
   progress(url, 'Checking');
 
-  const before = await client.fetchQuery(backendOptions(url)).catch(() => undefined);
+  const before = await client.query(backendOptions(url)).catch(() => undefined);
 
   if (!before?.available) {
     progress(url, before ? 'Skipped: restart unavailable' : 'Skipped: not reachable');
@@ -51,7 +51,7 @@ const restartOne = async (client: QueryClient, url: string, progress: Progress) 
 
   progress(url, 'Reconnecting');
   await waitForNewBoot(
-    () => client.fetchQuery({ ...backendOptions(url), staleTime: 0 }),
+    () => client.query({ ...backendOptions(url), staleTime: 0 }),
     before.bootId,
     {
       withinMs: 90_000,

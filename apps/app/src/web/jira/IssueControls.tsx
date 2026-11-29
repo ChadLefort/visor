@@ -53,7 +53,7 @@ const useStatusChanges = (reported: JiraIssueDetail) => {
       const transition =
         now === from
           ? id
-          : (await client.fetchQuery(transitionsOptions(key, now))).find(
+          : (await client.query(transitionsOptions(key, now))).find(
               (item) => item.status === status,
             )?.id;
 

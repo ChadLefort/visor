@@ -107,7 +107,7 @@ const useMoveIssue = () => {
 
   return useMutation({
     mutationFn: async ({ issue, status }: { issue: JiraIssue; status: string }) => {
-      const transitions = await client.fetchQuery(transitionsOptions(issue.key, issue.status));
+      const transitions = await client.query(transitionsOptions(issue.key, issue.status));
       const transition = transitions.find((item) => item.status === status);
 
       if (!transition) throw new Error(`Jira has no move from ${issue.status} to ${status}.`);

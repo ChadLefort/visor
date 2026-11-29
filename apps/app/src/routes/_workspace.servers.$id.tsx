@@ -1,3 +1,4 @@
+import { noop } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 
 import { serverOptions } from '~/web/servers/queries';
@@ -9,7 +10,7 @@ export const Route = createFileRoute('/_workspace/servers/$id')({
   loaderDeps: ({ search }) => ({ range: search.range ?? '1h' }),
   beforeLoad: ({ search, cause, params }) => rememberServerRange({ search, cause, params }),
   loader: ({ context, params, deps }) => {
-    void context.queryClient.prefetchQuery(serverOptions(params.id, deps.range));
+    void context.queryClient.query(serverOptions(params.id, deps.range)).catch(noop);
   },
   component: ServerPage,
 });

@@ -55,7 +55,7 @@ export const TicketItem = ({
         ticketMenuSections({
           ticket,
           onOpen: () => onSelect(ticket.key),
-          readLinks: () => client.fetchQuery(ticketLinksOptions(ticket)),
+          readLinks: () => client.query(ticketLinksOptions(ticket)),
           pin: actions.pin,
           snooze: actions.snoozeItem,
           archive: actions.archiveItem,

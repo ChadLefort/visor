@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { noop, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   GithubPull,
   GithubPullDetail,
@@ -187,7 +187,7 @@ const ReviewerPicker: FC<ReviewerPickerProps> = ({ isOpen, onOpenChange, ...sear
 
   // GitHub's suggestions take a gh call, so they start reading as the pointer or focus arrives.
   const prefetch = () => {
-    void client.prefetchQuery(reviewerCandidatesOptions(search.repository, search.number, ''));
+    void client.query(reviewerCandidatesOptions(search.repository, search.number, '')).catch(noop);
   };
 
   return (

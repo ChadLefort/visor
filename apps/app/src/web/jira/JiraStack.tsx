@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { noop, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createLink, useNavigate } from '@tanstack/react-router';
 import { boardStatusNames, JIRA_KEY, onLane } from '@visor/shared/jira-panel';
 import type { JiraIssue, JiraLane } from '@visor/shared/jira-panel';
@@ -108,7 +108,7 @@ const usePrefetchMoves = (issues: JiraIssue[]) => {
     const key = card?.closest('[data-board-card]')?.getAttribute('data-board-card');
     const issue = issues.find((item) => item.key === key);
 
-    if (issue) void client.prefetchQuery(transitionsOptions(issue.key, issue.status));
+    if (issue) void client.query(transitionsOptions(issue.key, issue.status)).catch(noop);
   };
 };
 

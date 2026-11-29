@@ -1,3 +1,4 @@
+import { noop } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 
 import { clientPage } from '~/web/router/client-page';
@@ -12,10 +13,10 @@ export const Route = createFileRoute('/settings')({
   // The model, notification and capability groups render only once the settings arrive, so their
   // own reads start with the page rather than after.
   loader: ({ context: { queryClient } }) => {
-    void queryClient.prefetchQuery(settingsOptions);
-    void queryClient.prefetchQuery(availableModelCatalogOptions);
-    void queryClient.prefetchQuery(pushOptions);
-    void queryClient.prefetchQuery(capabilitiesOptions);
+    void queryClient.query(settingsOptions).catch(noop);
+    void queryClient.query(availableModelCatalogOptions).catch(noop);
+    void queryClient.query(pushOptions).catch(noop);
+    void queryClient.query(capabilitiesOptions).catch(noop);
   },
   component: SettingsPage,
 });

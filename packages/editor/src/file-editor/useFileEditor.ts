@@ -80,14 +80,14 @@ const useFileSession = ({ folder, file, colors, line, theme, vim, readOnly }: Op
       ...(surface ? { native: surface.comments } : {}),
       navigation,
       files: {
-        read: (path) => client.fetchQuery({ ...codeFileOptions(folder, path), staleTime: 0 }),
+        read: (path) => client.query({ ...codeFileOptions(folder, path), staleTime: 0 }),
         saved: (saved) => {
           noteOwnWrite(draftKey(folder, saved.path), saved);
           client.setQueryData(codeFileOptions(folder, saved.path).queryKey, saved);
           void client.invalidateQueries({ queryKey: codeTreeOptions(folder).queryKey });
         },
       },
-      refreshTree: () => client.fetchQuery({ ...codeTreeOptions(folder), staleTime: 0 }),
+      refreshTree: () => client.query({ ...codeTreeOptions(folder), staleTime: 0 }),
     }),
   );
 
@@ -156,7 +156,7 @@ export const useFileEditor = (options: Options) => {
 
   const reload = async () => {
     try {
-      const latest = await client.fetchQuery({
+      const latest = await client.query({
         ...codeFileOptions(folder, file.path),
         staleTime: 0,
       });

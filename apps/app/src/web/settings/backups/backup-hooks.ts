@@ -67,7 +67,7 @@ export const useReconnect = () => {
     retry: false,
     mutationFn: (bootId: string) =>
       waitForNewBoot(
-        () => client.fetchQuery({ ...backupsOptions, staleTime: 0 }),
+        () => client.query({ ...backupsOptions, staleTime: 0 }),
         bootId,
         // The new start copies files before it serves, so it gets longer than a plain restart.
         {

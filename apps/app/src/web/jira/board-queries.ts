@@ -39,8 +39,7 @@ export const useJiraConnection = () => useQuery(connectionOptions);
 export const useBoardList = (enabled = true) => useQuery({ ...boardListOptions, enabled });
 
 // Read even where nothing watches settings, since the board picker only reads what's cached.
-const rereadSettings = (client: QueryClient) =>
-  client.fetchQuery({ ...settingsOptions, staleTime: 0 });
+const rereadSettings = (client: QueryClient) => client.query({ ...settingsOptions, staleTime: 0 });
 
 // Opening or defaulting a board saves its columns and mapping in settings.
 const useBoardChange = (

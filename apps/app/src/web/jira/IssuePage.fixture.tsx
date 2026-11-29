@@ -52,7 +52,7 @@ if (container) {
     ],
   } satisfies Dashboard);
   client.setQueryData(ticketPullsOptions(ISSUE_KEY).queryKey, []);
-  await client.fetchQuery(settingsOptions);
+  await client.query(settingsOptions);
 
   const root = createRootRoute();
 

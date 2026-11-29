@@ -61,7 +61,7 @@ const router = createRouter({
 
 const container = document.getElementById('root');
 
-await client.fetchQuery(settingsOptions);
+await client.query(settingsOptions);
 
 if (container) {
   createRoot(container).render(

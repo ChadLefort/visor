@@ -22,7 +22,7 @@ export const useRunTask = (folder: string | undefined, file: string | undefined)
     const found = await Promise.all(
       taskFiles(files, file).map(async (path) => {
         const read = await client
-          .fetchQuery({ ...codeFileOptions(folder, path), staleTime: 0 })
+          .query({ ...codeFileOptions(folder, path), staleTime: 0 })
           .catch(() => void unread.push(path));
 
         return read && 'text' in read ? taskCommands(files, path, read.text) : [];

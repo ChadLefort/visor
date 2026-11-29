@@ -22,14 +22,14 @@ it('marks the model pickers stale once a sign-in finishes, and not on later read
     .mockResolvedValueOnce(Response.json(status('done')));
 
   try {
-    await client.fetchQuery({ ...modelLoginsOptions, staleTime: 0 });
+    await client.query({ ...modelLoginsOptions, staleTime: 0 });
     expect(client.getQueryState(['models', 'available'])?.isInvalidated).toBe(false);
 
-    await client.fetchQuery({ ...modelLoginsOptions, staleTime: 0 });
+    await client.query({ ...modelLoginsOptions, staleTime: 0 });
     expect(client.getQueryState(['models', 'available'])?.isInvalidated).toBe(true);
 
     client.setQueryData(['models', 'available'], []);
-    await client.fetchQuery({ ...modelLoginsOptions, staleTime: 0 });
+    await client.query({ ...modelLoginsOptions, staleTime: 0 });
     expect(client.getQueryState(['models', 'available'])?.isInvalidated).toBe(false);
   } finally {
     client.clear();

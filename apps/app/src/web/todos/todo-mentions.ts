@@ -20,14 +20,14 @@ export const useTodoMentions = (project: string | undefined) => {
   const files = async (query: string) => {
     if (!project) return [];
 
-    const found = await client.fetchQuery(codeSearchOptions(project, 'files', query));
+    const found = await client.query(codeSearchOptions(project, 'files', query));
 
     return found.mode === 'files' ? rankFiles(query, found.files).slice(0, MAX_FILES) : [];
   };
 
   const load = async (query: string) => {
     const [definitions, paths] = await Promise.all([
-      client.fetchQuery(agentDefinitionsOptions(undefined, project)).catch(() => []),
+      client.query(agentDefinitionsOptions(undefined, project)).catch(() => []),
       files(query).catch(() => []),
     ]);
 

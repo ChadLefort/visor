@@ -28,7 +28,7 @@ const useAccess = (folder: string): ReplaceAccess => {
   const client = useQueryClient();
 
   return {
-    read: (path) => client.fetchQuery({ ...codeFileOptions(folder, path), staleTime: 0 }),
+    read: (path) => client.query({ ...codeFileOptions(folder, path), staleTime: 0 }),
     isDirty: (path) => isDraftDirty(draftKey(folder, path)),
     write: (files) => replaceInCodeFiles(folder, files),
     // As a save does, which is how an open tab with no edits takes the new text, as Visor's own.

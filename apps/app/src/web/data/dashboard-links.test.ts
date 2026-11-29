@@ -25,7 +25,7 @@ test('linking or unlinking a pull request reads the GitHub lists again, and noth
   const read = () =>
     Promise.all(
       lists.map((options) =>
-        client.fetchQuery({
+        client.query({
           ...options,
           queryFn: async () => ({ login: 'owner', authored: [], reviewing: [] }),
         }),

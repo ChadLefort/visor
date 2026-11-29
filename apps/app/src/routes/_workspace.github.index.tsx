@@ -1,3 +1,4 @@
+import { noop } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 
 import { GithubSearchSchema } from '~/web/github/filters';
@@ -9,7 +10,7 @@ export const Route = createFileRoute('/_workspace/github/')({
   validateSearch: GithubSearchSchema,
   beforeLoad: rememberSearch('/github', GithubSearchSchema),
   loader: ({ context }) => {
-    void context.queryClient.prefetchQuery(pullsOptions);
+    void context.queryClient.query(pullsOptions).catch(noop);
   },
   component: GithubView,
 });

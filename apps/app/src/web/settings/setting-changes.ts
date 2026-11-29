@@ -104,11 +104,11 @@ const sendSettingChange = async (client: QueryClient, change: SettingChange) => 
     putSettings({ revision, settings: applySettingChange(settings, change) });
 
   try {
-    return await put(await client.ensureQueryData(settingsOptions));
+    return await put(await client.query({ ...settingsOptions, staleTime: 'static' }));
   } catch (error) {
     if (!settingsConflict(error)) throw error;
 
-    return put(await client.fetchQuery({ ...settingsOptions, staleTime: 0 }));
+    return put(await client.query({ ...settingsOptions, staleTime: 0 }));
   }
 };
 

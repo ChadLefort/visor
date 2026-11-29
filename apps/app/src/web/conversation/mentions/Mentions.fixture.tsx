@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { noop, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   createMemoryHistory,
   createRootRoute,
@@ -277,7 +277,7 @@ const router = createRouter({
   history: createMemoryHistory({ initialEntries: ['/'] }),
 });
 
-await client.prefetchQuery(agentDefinitionsOptions(ticket.key));
+await client.query(agentDefinitionsOptions(ticket.key)).catch(noop);
 await router.load();
 
 if (root) {

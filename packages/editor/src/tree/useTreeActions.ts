@@ -281,7 +281,7 @@ const useMoves = ({ options, setDialog, setNotice }: TreeMutationContext) => {
   const client = useQueryClient();
 
   const others: OtherFiles = {
-    read: (path) => client.fetchQuery({ ...codeFileOptions(folder, path), staleTime: 0 }),
+    read: (path) => client.query({ ...codeFileOptions(folder, path), staleTime: 0 }),
     saved: (saved) => client.setQueryData(codeFileOptions(folder, saved.path).queryKey, saved),
   };
 

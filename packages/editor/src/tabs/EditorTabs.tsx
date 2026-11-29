@@ -75,7 +75,7 @@ type EditorTabsProps = {
 const goneFiles = async (client: QueryClient, folder: string, paths: string[]) => {
   const read = await Promise.all(
     paths.map((path) =>
-      client.fetchQuery({ ...codeFileOptions(folder, path), staleTime: 0 }).then(
+      client.query({ ...codeFileOptions(folder, path), staleTime: 0 }).then(
         () => [],
         (error: unknown) =>
           error instanceof ApiError && error.status >= 400 && error.status < 500 ? [path] : [],
