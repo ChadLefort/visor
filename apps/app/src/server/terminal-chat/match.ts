@@ -143,6 +143,19 @@ const matchOpenFile = async (
   return candidates.find((candidate) => pathSet.has(candidate.filePath));
 };
 
+// A harness that records each process's session settles it outright. A session it names with no
+// transcript yet is new (`own` is unset), so a session busy in the same folder can't stand in for it.
+const matchProcessSession = async (
+  adapter: TranscriptAdapter,
+  pid: number | undefined,
+  home: string,
+  candidates: readonly TranscriptCandidate[],
+) => {
+  const id = pid ? await adapter.processSession?.(pid, home) : undefined;
+
+  return id ? { own: candidates.find((candidate) => candidate.id === id) } : undefined;
+};
+
 const createdAfterLaunch = (candidate: TranscriptCandidate, startedAtMs: number): boolean => {
   const cutoff = startedAtMs - PROCESS_START_GRACE_MS;
 
@@ -420,22 +433,28 @@ export const createSessionMatcher = ({
         return { state, selected, candidates };
       };
 
-      const candidates = await adapter.discover(cwd, home);
-
-      if (candidates.length === 0) {
+      const wait = (candidates: TranscriptCandidate[]): MatchResult => {
         if (claim) {
           bindings.delete(paneKey);
           waitingSeen.delete(paneKey);
         }
 
-        return { state: 'waiting', candidates: [] };
-      }
+        return { state: 'waiting', candidates };
+      };
+
+      const candidates = await adapter.discover(cwd, home);
+
+      if (candidates.length === 0) return wait(candidates);
 
       if (requestedSessionId) {
         const requested = candidates.find((candidate) => candidate.id === requestedSessionId);
 
         if (requested) return bind(requested, candidates);
       }
+
+      const named = await matchProcessSession(adapter, pid, home, candidates);
+
+      if (named) return named.own ? bind(named.own, candidates) : wait(candidates);
 
       // Harnesses backed by a single shared SQLite database cannot distinguish sessions by open FD.
       const byPid = adapter.readSession

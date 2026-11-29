@@ -334,6 +334,20 @@ const readSubagent = async (
   };
 };
 
+// Claude Code names the session each running process is in at `sessions/<pid>.json` from launch,
+// before that session writes its transcript.
+const claudeProcessSession = async (pid: number, home: string) => {
+  try {
+    const entry = record(
+      JSON.parse(await readFile(join(claudeDir(home), 'sessions', `${pid}.json`), 'utf8')),
+    );
+
+    return entry.pid === pid ? sanitizeSessionId(text(entry.sessionId)) : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 const listClaudeSubagents = async (
   session: TranscriptCandidate,
   home: string,
@@ -362,4 +376,5 @@ export const claudeAdapter: TranscriptAdapter = {
   enrich: enrichClaude,
   screenQuestion: claudeScreenQuestion,
   subagents: listClaudeSubagents,
+  processSession: claudeProcessSession,
 };

@@ -344,6 +344,30 @@ describe('claudeAdapter.discover', () => {
   });
 });
 
+test('names the session a Claude Code process is in from its record of that pid', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'visor-claude-process-'));
+
+  try {
+    await mkdir(join(home, '.claude', 'sessions'), { recursive: true });
+    await writeFile(
+      join(home, '.claude', 'sessions', '4242.json'),
+      JSON.stringify({ pid: 4242, sessionId: 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1' }),
+    );
+    await writeFile(
+      join(home, '.claude', 'sessions', '4343.json'),
+      JSON.stringify({ pid: 9999, sessionId: 'stale' }),
+    );
+
+    expect(await claudeAdapter.processSession?.(4242, home)).toBe(
+      'fcb5e606-2fe1-4736-85c9-ba8293f00fa1',
+    );
+    expect(await claudeAdapter.processSession?.(4343, home)).toBeUndefined();
+    expect(await claudeAdapter.processSession?.(4444, home)).toBeUndefined();
+  } finally {
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
 test("reads Claude Code's effort from its `/effort` answer, as its transcript writes it", () => {
   const raw = jsonl(
     {

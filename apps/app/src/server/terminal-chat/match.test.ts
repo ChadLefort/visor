@@ -281,6 +281,56 @@ describe('createSessionMatcher', () => {
     expect(attached.selected?.id).toBe('sess-existing');
   });
 
+  test('follows the session its agent process names, never a busy one beside it', async () => {
+    const startedAtMs = 1_700_000_100_000;
+
+    const busy: TranscriptCandidate = {
+      id: 'sess-busy',
+      filePath: '/tmp/home/.claude/projects/p/sess-busy.jsonl',
+      createdAt: startedAtMs - 600_000,
+      updatedAt: startedAtMs + 1_000,
+    };
+
+    const fresh: TranscriptCandidate = {
+      id: 'sess-fresh',
+      filePath: '/tmp/home/.claude/projects/p/sess-fresh.jsonl',
+      createdAt: startedAtMs + 4_000,
+      updatedAt: startedAtMs + 4_000,
+    };
+
+    let files = [busy];
+    let named = 'sess-fresh';
+
+    const matcher = createSessionMatcher({
+      openFiles: async () => [],
+      processLaunch: async () => ({ startedAtMs, resumed: false }),
+    });
+
+    const adapter: TranscriptAdapter = {
+      ...makeAdapter(() => files),
+      processSession: async (pid) => (pid === 300 ? named : undefined),
+    };
+
+    const pane = { paneKey: 'pane-claude', adapter, home: '/tmp/home', pid: 300 };
+
+    expect((await matcher.resolve(pane)).state).toBe('waiting');
+
+    files = [{ ...busy, updatedAt: startedAtMs + 2_000 }];
+
+    const stillWaiting = await matcher.resolve(pane);
+
+    expect(stillWaiting.state).toBe('waiting');
+    expect(stillWaiting.candidates).toHaveLength(1);
+
+    files = [fresh, busy];
+
+    expect((await matcher.resolve(pane)).selected?.id).toBe('sess-fresh');
+
+    named = 'sess-busy';
+
+    expect((await matcher.resolve(pane)).selected?.id).toBe('sess-busy');
+  });
+
   test('matches an interactively resumed session from rendered terminal screen content', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'visor-match-screen-'));
 
