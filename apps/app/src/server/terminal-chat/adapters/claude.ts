@@ -48,6 +48,7 @@ const claudeRoot = (home: string) => join(claudeDir(home), 'projects');
 const claudeSettingsPath = (home: string) => join(claudeDir(home), 'settings.json');
 
 const SET_MODEL_PATTERN = /Set model to\s+([^\n]+)/i;
+const TASK_SUMMARY_TAG = /<summary>([\s\S]*?)<\/summary>/;
 
 const recordClaudeModel = (model: string, timestamp: unknown, state: TranscriptParseState) => {
   const trimmed = model.trim();
@@ -177,6 +178,16 @@ const handleClaudeUser = (entry: Raw, id: string, state: TranscriptParseState) =
   if (switchedModel) recordClaudeModel(switchedModel, entry.timestamp, state);
 
   recordThinkingLevel(state, parseClaudeEffort(rawText));
+
+  // Claude Code tells the model a background task ended in a user entry of its own, as XML whose
+  // summary reads like `Agent "Fix the build" finished`.
+  if (record(entry.origin).kind === 'task-notification') {
+    const summary = TASK_SUMMARY_TAG.exec(rawText)?.[1]?.trim();
+
+    if (summary) state.messages.push({ id: `${id}:task`, role: 'system', text: summary });
+
+    return;
+  }
 
   if (hiddenFromOwner(entry)) return;
 

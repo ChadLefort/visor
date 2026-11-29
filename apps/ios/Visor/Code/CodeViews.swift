@@ -107,7 +107,29 @@ private struct FolderFiles: View {
       }
     }
     .listScreen()
-    .searchable(text: $browsing.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Files")
+    // Below the Files, Changes and History picker, as History's search is, so the picker stays put.
+    .safeAreaInset(edge: .top, spacing: 0) {
+      HStack(spacing: 8) {
+        Image(systemName: "magnifyingglass").foregroundStyle(Palette.dim)
+
+        TextField("Files", text: $browsing.query)
+          .textInputAutocapitalization(.never)
+          .autocorrectionDisabled()
+          .submitLabel(.search)
+          .font(.subheadline)
+          .accessibilityIdentifier("file-search")
+
+        if !browsing.query.isEmpty {
+          Button("Clear", systemImage: "xmark.circle.fill") { browsing.query = "" }
+            .labelStyle(.iconOnly)
+            .foregroundStyle(Palette.dim)
+        }
+      }
+      .frame(minHeight: 44)
+      .padding(.horizontal, 16)
+      .padding(.bottom, 6)
+      .background(Palette.panel)
+    }
     .onChange(of: browsing.open) { OpenFolders.keep(browsing.open, for: folder.path) }
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {

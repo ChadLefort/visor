@@ -122,7 +122,7 @@ final class CodeTests: DemoTestCase {
     XCTAssertEqual(source.value as? String, "Expanded")
     source.tap()
 
-    let search = app.searchFields.firstMatch
+    let search = app.textFields["file-search"]
 
     XCTAssertTrue(search.waitForExistence(timeout: 5))
     search.tap()

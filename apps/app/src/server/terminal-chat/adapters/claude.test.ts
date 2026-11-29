@@ -410,6 +410,24 @@ test('shows a compaction as a note, not its summary as the owner speaking', () =
   );
 });
 
+test("shows a background task's end as a note with its summary, not as the owner speaking", () => {
+  const raw = jsonl({
+    uuid: 't1',
+    type: 'user',
+    origin: { kind: 'task-notification', producer: 'session-task' },
+    promptSource: 'system',
+    message: {
+      role: 'user',
+      content:
+        '<task-notification>\n<task-id>a4aa</task-id>\n<status>completed</status>\n<summary>Agent "Hardening: push" finished</summary>\n<result>Stream 4 is done.</result>\n</task-notification>',
+    },
+  });
+
+  expect(parseClaudeTranscript(raw, 60).messages.map(({ role, text }) => ({ role, text }))).toEqual(
+    [{ role: 'system', text: 'Agent "Hardening: push" finished' }],
+  );
+});
+
 test('keeps pasted text but drops the tags Claude Code wraps it in', () => {
   const raw = jsonl({
     uuid: 'u1',
