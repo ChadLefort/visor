@@ -32,7 +32,12 @@ const seen = async (page: Page, openFixture: OpenFixture, options: Visit) => {
   await visit(page, openFixture, options);
   await settled(page);
   // The sidebar remembers its lists a frame after they land.
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      }),
+  );
 };
 
 const PARTS = {
@@ -164,7 +169,9 @@ for (const first of ['dashboard', 'linked'] as const) {
         // The linked instances alone land no rows; two frames give the page time to draw them.
         await page.evaluate(
           () =>
-            new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+            new Promise((resolve) => {
+              requestAnimationFrame(() => requestAnimationFrame(resolve));
+            }),
         );
         await expect(page.locator('.sidebar-priority [role="row"]')).toHaveCount(0);
       }

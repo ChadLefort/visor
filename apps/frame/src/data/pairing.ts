@@ -17,7 +17,10 @@ type Pairing = {
   wait?: (ms: number) => Promise<void>;
 };
 
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 /**
  * Takes the setup code the kiosk opened the page with, drops it from the address and history at

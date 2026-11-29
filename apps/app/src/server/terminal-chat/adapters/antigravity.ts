@@ -335,7 +335,7 @@ const normalizeAntigravityCall = (
   const out: Record<string, unknown> = {};
 
   for (const [key, value] of Object.entries(unwrapped)) {
-    const alias = Object.hasOwn(ARG_ALIASES, key) ? ARG_ALIASES[key]! : key;
+    const alias = (Object.hasOwn(ARG_ALIASES, key) ? ARG_ALIASES[key] : undefined) ?? key;
 
     out[alias] = value;
   }
@@ -489,8 +489,12 @@ export const parseAntigravityTranscript = (
   let errorCursor = 0;
 
   const flushErrorsBefore = (stepIndex: number) => {
-    while (errorCursor < pendingErrors.length && pendingErrors[errorCursor]!.idx < stepIndex) {
-      emitErrorStep(pendingErrors[errorCursor]!, state);
+    while (errorCursor < pendingErrors.length) {
+      const errorStep = pendingErrors[errorCursor];
+
+      if (!errorStep || errorStep.idx >= stepIndex) break;
+
+      emitErrorStep(errorStep, state);
       errorCursor += 1;
     }
   };
@@ -521,9 +525,8 @@ export const parseAntigravityTranscript = (
     else if (kind === 'GENERIC') handleGenericResult(entry, id, state);
   });
 
-  while (errorCursor < pendingErrors.length) {
-    emitErrorStep(pendingErrors[errorCursor]!, state);
-    errorCursor += 1;
+  for (const errorStep of pendingErrors.slice(errorCursor)) {
+    emitErrorStep(errorStep, state);
   }
 
   // `/model` updates settings.json immediately without writing a PLANNER_RESPONSE until the next turn.

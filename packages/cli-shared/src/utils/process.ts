@@ -169,7 +169,9 @@ const waitForExit = async (pid: number) => {
 
     if (Date.now() >= deadline) return false;
 
-    await new Promise((resolve) => setTimeout(resolve, 25));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 25);
+    });
   }
 };
 

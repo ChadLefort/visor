@@ -139,7 +139,9 @@ it('leaves out the models the owner left out and retries failed metadata reads w
     storage: new MemoryStorage(),
     settings,
     modelOptions: {
-      createRuntime: async () => Promise.reject(new Error('No live runtime')),
+      createRuntime: async () => {
+        throw new Error('No live runtime');
+      },
       readSettingsCatalog: async () => {
         if (++attempts === 1) throw new Error('Metadata unavailable');
 

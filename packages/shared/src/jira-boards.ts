@@ -49,7 +49,10 @@ export type JiraConnection = z.infer<typeof JiraConnectionSchema>;
 export const savedBoard = (
   { jiraBoard, jiraBoards = [] }: { jiraBoard: JiraBoard; jiraBoards?: JiraBoard[] },
   id?: number | null,
-) => (id == null ? undefined : [jiraBoard, ...jiraBoards].find((board) => board.id === id));
+) =>
+  id === null || id === undefined
+    ? undefined
+    : [jiraBoard, ...jiraBoards].find((board) => board.id === id);
 
 export type JiraStatusRead = { id: string; name: string; category?: JiraStatusCategory };
 

@@ -5,7 +5,9 @@ import type { RexPart } from './stream';
 
 const NONCE = 11_241_854_674_655_972_643n;
 const bytes = (text: string) => new TextEncoder().encode(text);
-const message = (json: object, nonce = NONCE) => `\x1b_rex1;${nonce};${JSON.stringify(json)}\x1b\\`;
+
+const message = (json: object, nonce = NONCE) =>
+  `\u001b_rex1;${nonce};${JSON.stringify(json)}\u001b\\`;
 
 const text = (part: RexPart | undefined) =>
   part && 'bytes' in part ? new TextDecoder().decode(part.bytes) : undefined;

@@ -364,7 +364,9 @@ it('ends a turn whose server a sign-out closed, and starts the next one on a new
     () => {
       asked = true;
 
-      return new Promise((resolve) => (answer = resolve));
+      return new Promise((resolve) => {
+        answer = resolve;
+      });
     },
     live,
   );

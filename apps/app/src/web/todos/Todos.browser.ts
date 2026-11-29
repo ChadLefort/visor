@@ -933,8 +933,14 @@ const listBoxes = (page: Page) =>
 // Within a pixel, as a row's remembered height is rounded.
 const expectSameBoxes = (loaded: number[][][], loading: number[][][]) => {
   expect(loaded.map((boxes) => boxes.length)).toEqual(loading.map((boxes) => boxes.length));
+
+  const loadingValues = loading.flat().flat();
+
   expect(
-    loaded.flat(2).every((value, index) => Math.abs(value - (loading.flat(2)[index] ?? 0)) <= 1),
+    loaded
+      .flat()
+      .flat()
+      .every((value, index) => Math.abs(value - (loadingValues[index] ?? 0)) <= 1),
   ).toBe(true);
 };
 

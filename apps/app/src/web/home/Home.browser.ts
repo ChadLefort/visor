@@ -333,7 +333,9 @@ const expectNoShift = (loading: Boxes, loaded: Boxes) => {
 const settle = (page: Page) =>
   page.evaluate(async () => {
     await document.fonts.ready;
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
   });
 
 const reloadHeld = async (page: Page) => {

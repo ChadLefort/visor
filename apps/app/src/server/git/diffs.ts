@@ -138,7 +138,7 @@ const readCommitFields = async (git: Git, id: string) => {
   if (!shown.ok) throw new RequestError('not-found', 'That commit is not in this repository.');
 
   const [commit, short, parents, name, email, date, committerName, committerEmail, subject, body] =
-    shown.stdout.split('\x1f');
+    shown.stdout.split('\u001f');
 
   return {
     id: commit,

@@ -160,7 +160,11 @@ const holdData = async (page: Page, hold: RegExp | undefined) => {
       !STARTUP_READS.has(url.pathname) &&
       (!hold || hold.test(url.pathname)),
     async (route: Route) => {
-      if (holding) await new Promise<void>((resolve) => waiting.push(resolve));
+      if (holding) {
+        await new Promise<void>((resolve) => {
+          waiting.push(resolve);
+        });
+      }
 
       // The page may have closed meanwhile.
       await route.continue().catch(() => {});

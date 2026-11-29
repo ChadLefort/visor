@@ -1417,7 +1417,9 @@ it('fails closed if the owned publisher dies after readiness', async () => {
   const sharing = await f.start();
 
   f.p.finish(1);
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
   expect(sharing.status()).toBe('failed');
   expect(f.state().stops).toBe(1);
   expect((await f.request()).status).toBe(503);

@@ -330,7 +330,10 @@ test('a file mention takes its keys first, and only opens while typing', async (
   await expect(page.locator('.composer')).toHaveAttribute('data-vim', 'normal');
   await expect(page.locator('.cm-content')).toHaveText('see @app now');
   await page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
   );
   await expect(mentions(page)).toHaveCount(0);
 

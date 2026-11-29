@@ -6,11 +6,11 @@ import * as z from 'zod';
 const frames = (page: Page) =>
   page.evaluate(
     () =>
-      new Promise<void>((resolve) =>
+      new Promise<void>((resolve) => {
         requestAnimationFrame(() =>
           requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
-      ),
+        );
+      }),
   );
 
 const ShownSchema = z.array(

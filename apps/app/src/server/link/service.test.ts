@@ -82,11 +82,11 @@ const fetchFrom = (nodes: Map<string, Node>) =>
     if (node?.hold) {
       await Promise.race([
         node.hold,
-        new Promise((_resolve, reject) =>
+        new Promise((_resolve, reject) => {
           init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), {
             once: true,
-          }),
-        ),
+          });
+        }),
       ]);
     }
 

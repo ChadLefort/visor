@@ -50,7 +50,11 @@ const createCommands = (send: (message: Record<string, unknown>) => void, comman
     id: () => ++next,
     command: (message: Record<string, unknown>, id = ++next) =>
       new Promise<unknown>((resolve, reject) => {
-        if (ended) return reject(new Error('Home Assistant went away.'));
+        if (ended) {
+          reject(new Error('Home Assistant went away.'));
+
+          return;
+        }
 
         const timer = setTimeout(() => {
           pending.delete(id);

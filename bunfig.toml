@@ -77,17 +77,56 @@ ignorePatterns = [
     { regex = "^(\\.\\./){2,}", message = "Relative import goes up more than one directory. Use the ~/ path alias." },
   ] },
 ]
+"array-callback-return" = "error"
 "curly" = ["error", "multi-line"]
+"eqeqeq" = "error"
 "import/consistent-type-specifier-style" = ["error", "prefer-top-level"]
+"import/no-self-import" = "error"
+"no-eval" = "error"
+"no-promise-executor-return" = "error"
+"no-useless-assignment" = "error"
 "no-useless-rename" = "error"
+"no-warning-comments" = ["error", { terms = ["@nocommit"] }]
 "object-shorthand" = "error"
+"oxc/approx-constant" = "error"
+"oxc/bad-bitwise-operator" = "error"
+"oxc/bad-char-at-comparison" = "error"
+"oxc/bad-comparison-sequence" = "error"
+"oxc/bad-min-max-func" = "error"
+"oxc/bad-object-literal-comparison" = "error"
+"oxc/bad-replace-all-arg" = "error"
+"oxc/const-comparisons" = "error"
+"oxc/double-comparisons" = "error"
+"oxc/misrefactored-assign-op" = "error"
+"oxc/missing-throw" = "error"
+"oxc/no-accumulating-spread" = "error"
+"oxc/number-arg-out-of-range" = "error"
+"oxc/uninvoked-array-callback" = "error"
 "prefer-arrow-callback" = ["error", { allowNamedFunctions = true }]
 "prefer-const" = "error"
 "prefer-object-has-own" = "error"
+"prefer-promise-reject-errors" = "error"
+"preserve-caught-error" = "error"
+"promise/no-multiple-resolved" = "error"
+"promise/no-return-in-finally" = "error"
+"react/button-has-type" = "error"
+"typescript/ban-ts-comment" = "error"
 "typescript/consistent-type-imports" = "error"
+"typescript/no-confusing-non-null-assertion" = "error"
+"typescript/no-explicit-any" = "error"
 "typescript/no-import-type-side-effects" = "error"
+"typescript/no-non-null-assertion" = "error"
 "unicorn/catch-error-name" = "error"
 "unicorn/consistent-empty-array-spread" = "error"
+"unicorn/no-abusive-eslint-disable" = "error"
+"unicorn/no-array-fill-with-reference-type" = "error"
+"unicorn/no-hex-escape" = "error"
+"unicorn/no-invalid-fetch-options" = "error"
+"unicorn/no-invalid-remove-event-listener" = "error"
+"unicorn/no-magic-array-flat-depth" = "error"
+"unicorn/no-typeof-undefined" = "error"
+"unicorn/no-unnecessary-slice-end" = "error"
+"unicorn/no-useless-promise-resolve-reject" = "error"
 "unicorn/no-useless-spread" = "error"
 "unicorn/numeric-separators-style" = "error"
 "unicorn/prefer-array-flat-map" = "error"
@@ -179,6 +218,7 @@ files = [
 "max-lines-per-function" = "off"
 # A test takes its values when it loads, which is when it wants them.
 "react-doctor/no-impure-call-at-module-scope" = "off"
+"typescript/no-non-null-assertion" = "off"
 
 # A test never works out a path from the home folder: run from a folder that doesn't load the test
 # home, it would write to or delete the real one. A test makes its own folder with mkdtemp and hands
@@ -294,7 +334,6 @@ files = ["apps/cli/**/*.{ts,tsx}", "packages/cli-shared/**/*.{ts,tsx}"]
 [lint.overrides.rules]
 "react-doctor/only-export-components" = "off"
 "no-unused-vars" = "error"
-"typescript/consistent-type-imports" = "error"
 "react/todo" = "error"
 "react/invariant" = "error"
 "react/syntax" = "error"

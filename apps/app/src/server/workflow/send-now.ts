@@ -116,11 +116,14 @@ const sendNow = async (
       .filter(isOwnerMessage)
       .filter((item) => selected.has(String(item.id)));
 
-    if (!messages.length || messages.length !== selected.size) {
+    const first = messages[0];
+    const last = messages.at(-1);
+
+    if (!first || !last || messages.length !== selected.size) {
       throw new WorkflowControlError('stale', 'Visor has already read that message.');
     }
 
-    const requestId = `send-now:${messages[0]!.id}:${messages.at(-1)!.id}`;
+    const requestId = `send-now:${first.id}:${last.id}`;
     const contents = messages.map((message) => message.content);
 
     const content = combinedContent(contents);

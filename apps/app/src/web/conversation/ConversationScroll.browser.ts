@@ -47,7 +47,9 @@ const readEarlier = (page: Page, start: (typeof READING_STARTS)[number]) =>
     }
 
     view.scrollTop -= 48;
-    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await new Promise((resolve) => {
+      requestAnimationFrame(resolve);
+    });
     document.querySelector<HTMLElement>('#grow')?.click();
 
     return view.scrollTop;

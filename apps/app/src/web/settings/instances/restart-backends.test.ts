@@ -61,7 +61,9 @@ const settle = async (restart: Promise<void>) => {
   });
 
   while (!done) {
-    await new Promise((resolve) => queueMicrotask(() => resolve(undefined)));
+    await new Promise((resolve) => {
+      queueMicrotask(() => resolve(undefined));
+    });
     vi.advanceTimersByTime(500);
   }
 

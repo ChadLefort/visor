@@ -37,12 +37,14 @@ type PasskeysCardProps = {
 const passkeyAvailability = (passkeyOrigins?: string[]) => {
   if (passkeyOrigins === undefined) return { canRegister: true } as const;
 
-  if (passkeyOrigins.length === 0) return { canRegister: false, reason: 'ip' } as const;
+  const [firstOrigin] = passkeyOrigins;
+
+  if (firstOrigin === undefined) return { canRegister: false, reason: 'ip' } as const;
 
   const origin = browserOrigin();
 
   if (origin && !isPasskeyOriginSupported(origin)) {
-    return { canRegister: false, reason: 'elsewhere', origin: passkeyOrigins[0]! } as const;
+    return { canRegister: false, reason: 'elsewhere', origin: firstOrigin } as const;
   }
 
   if (origin && !passkeyOrigins.includes(origin)) {

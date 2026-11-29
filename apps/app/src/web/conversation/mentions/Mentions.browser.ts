@@ -479,7 +479,12 @@ const openMenu = async (page: Page, menuOf: Menu) => {
 };
 
 const nextFrame = (page: Page) =>
-  page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      }),
+  );
 
 const menuBox = async (page: Page, menuOf: Menu) => {
   await nextFrame(page);
@@ -533,7 +538,9 @@ const scrollSettled = (page: Page, menuOf: Menu) =>
         const before = box?.scrollTop;
 
         for (let frame = 0; frame < 3; frame++) {
-          await new Promise((resolve) => requestAnimationFrame(resolve));
+          await new Promise((resolve) => {
+            requestAnimationFrame(resolve);
+          });
         }
 
         return box?.scrollTop === before;

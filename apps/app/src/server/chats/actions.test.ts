@@ -235,7 +235,11 @@ const openWithPull = async () => {
   });
 
   const answer = async (value: string | Error) => {
-    const read = reads.shift() ?? (await new Promise<Read>((resolve) => readers.push(resolve)));
+    const read =
+      reads.shift() ??
+      (await new Promise<Read>((resolve) => {
+        readers.push(resolve);
+      }));
 
     read(value);
   };

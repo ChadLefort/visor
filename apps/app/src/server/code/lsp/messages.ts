@@ -161,7 +161,8 @@ const CopilotMessageSchema = z.looseObject({
 // A reply is empty or the settings the editor gives its server, so the page can't choose what runs.
 const replyAllowed = ({ id, result }: Message, settings: Set<string>) =>
   id !== undefined &&
-  (result == null ||
+  (result === null ||
+    result === undefined ||
     (Array.isArray(result) &&
       result.every((value: unknown) => settings.has(JSON.stringify(value)))));
 

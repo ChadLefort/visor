@@ -175,18 +175,19 @@ const ANSWERED = /User has answered your questions|User declined to answer quest
 
 const findOpenPromptQuestion = (messages: readonly Message[]): TerminalChatQuestion | undefined => {
   const settledIds = new Set(
-    messages
-      .filter(
-        (msg) =>
-          msg.toolPhase === 'result' &&
-          msg.toolCallId &&
-          (msg.error === true || ANSWERED.test(msg.text ?? '')),
-      )
-      .map((msg) => msg.toolCallId!),
+    messages.flatMap((msg) =>
+      msg.toolPhase === 'result' &&
+      msg.toolCallId &&
+      (msg.error === true || ANSWERED.test(msg.text ?? ''))
+        ? [msg.toolCallId]
+        : [],
+    ),
   );
 
   for (let index = messages.length - 1; index >= 0; index -= 1) {
-    const msg = messages[index]!;
+    const msg = messages[index];
+
+    if (!msg) continue;
 
     if (msg.role === 'user') return undefined;
 

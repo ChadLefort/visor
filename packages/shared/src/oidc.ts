@@ -32,6 +32,17 @@ export type OidcPreset = {
   issuerHint: string;
 };
 
+const CUSTOM_OIDC_PRESET: OidcPreset = {
+  id: 'custom',
+  name: 'SSO',
+  color: '#4f46e5',
+  ink: '#ffffff',
+  issuerPlaceholder: 'https://idp.example.com',
+  defaultScopes: ['openid', 'profile', 'email'],
+  protocol: 'oidc',
+  issuerHint: 'Any OpenID Connect provider serving /.well-known/openid-configuration.',
+};
+
 export const OIDC_PRESETS: readonly OidcPreset[] = [
   {
     id: 'authentik',
@@ -127,20 +138,11 @@ export const OIDC_PRESETS: readonly OidcPreset[] = [
     issuerHint:
       'Enter your Microsoft Entra tenant GUID (not /common/, /organizations/, or /consumers/).',
   },
-  {
-    id: 'custom',
-    name: 'SSO',
-    color: '#4f46e5',
-    ink: '#ffffff',
-    issuerPlaceholder: 'https://idp.example.com',
-    defaultScopes: ['openid', 'profile', 'email'],
-    protocol: 'oidc',
-    issuerHint: 'Any OpenID Connect provider serving /.well-known/openid-configuration.',
-  },
+  CUSTOM_OIDC_PRESET,
 ] as const;
 
 export const oidcPreset = (id: OidcPresetId): OidcPreset =>
-  OIDC_PRESETS.find((preset) => preset.id === id) ?? OIDC_PRESETS.at(-1)!;
+  OIDC_PRESETS.find((preset) => preset.id === id) ?? CUSTOM_OIDC_PRESET;
 
 const WELL_KNOWN = '/.well-known/openid-configuration';
 

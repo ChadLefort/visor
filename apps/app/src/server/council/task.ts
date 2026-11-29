@@ -50,10 +50,12 @@ const reportBody = (
   reviews: readonly { number: number; text: string }[],
   run: StoredCouncilRun,
 ) => {
-  if (!reviews.length) return failures(run) || 'No member answered.';
+  const [first] = reviews;
+
+  if (!first) return failures(run) || 'No member answered.';
 
   return reviews.length === 1
-    ? reviews[0]!.text
+    ? first.text
     : reviews
         .map(
           (review) =>

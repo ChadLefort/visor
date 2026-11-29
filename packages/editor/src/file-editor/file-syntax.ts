@@ -151,7 +151,9 @@ export const colorCode = async (view: EditorView, code: Element, language?: stri
 
   const result = await Promise.race([
     tokenize(text, { ...syntax, language: language ?? syntax.language }),
-    new Promise<undefined>((resolve) => setTimeout(resolve, CODE_WAIT_MS)),
+    new Promise<undefined>((resolve) => {
+      setTimeout(resolve, CODE_WAIT_MS);
+    }),
   ]);
 
   if (!result?.lines.length) return;

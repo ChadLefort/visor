@@ -328,13 +328,13 @@ const timelineCommand = (cli: string) =>
         const time = new Date(entry.timestamp).toLocaleTimeString('en-US', { hour12: false });
 
         const status =
-          entry.exitCode == null
+          entry.exitCode === undefined
             ? ''
             : entry.exitCode === 0
               ? colors.success(icons.success)
               : colors.error(icons.error);
 
-        const duration = entry.duration == null ? '' : formatDuration(entry.duration);
+        const duration = entry.duration === undefined ? '' : formatDuration(entry.duration);
 
         console.log(
           `  ${colors.muted(time)}  ${colors.text(entry.command.padEnd(35))}  ${colors.muted(duration.padStart(8))}  ${status}`,

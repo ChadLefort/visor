@@ -318,11 +318,11 @@ const commitCopies = async (git: Git, planned: readonly PlannedCopy[], onto: str
   for (const { commit, tree } of planned) {
     const [name, email, date, ...body] = (
       await git.read(['log', '-1', '--format=%an%x1f%ae%x1f%aI%x1f%B', commit])
-    ).split('\x1f');
+    ).split('\u001f');
 
     tip = (
       await git.read(['commit-tree', tree, '-p', tip, '-F', '-'], {
-        input: body.join('\x1f'),
+        input: body.join('\u001f'),
         env: { GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_AUTHOR_DATE: date },
       })
     ).trim();

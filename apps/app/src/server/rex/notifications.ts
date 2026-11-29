@@ -86,7 +86,10 @@ const questionCategory = (question: TerminalChatQuestion): ApnsCategory | undefi
 };
 
 const questionBody = (question: TerminalChatQuestion) => {
-  const first = question.questions[0]!;
+  const [first] = question.questions;
+
+  if (!first) return '';
+
   const lines = [singleLine(first.question)];
 
   for (const [index, option] of first.options.slice(0, 4).entries()) {

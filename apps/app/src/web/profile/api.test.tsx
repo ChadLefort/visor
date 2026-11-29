@@ -42,7 +42,9 @@ it('waits for a pending name save and says whether it went through', async () =>
   let answer = (_response: Response) => {};
 
   spyOn(globalThis, 'fetch').mockReturnValueOnce(
-    new Promise<Response>((resolve) => (answer = resolve)),
+    new Promise<Response>((resolve) => {
+      answer = resolve;
+    }),
   );
 
   rename?.mutate('Fixture Owner');

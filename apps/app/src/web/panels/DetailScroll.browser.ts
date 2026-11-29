@@ -12,7 +12,10 @@ const until = (page: Page, expression: string) =>
 
 const frames = (page: Page) =>
   page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
   );
 
 const SavedSchema = z.object({ state: z.object({ vim: z.boolean() }) });

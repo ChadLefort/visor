@@ -24,10 +24,10 @@ const fixture = async () => {
     () => {},
   );
 
-  const send = (path: string, body: object, method = 'POST') =>
+  const send = (path: string, body: object, method: 'POST' | 'PUT' = 'POST') =>
     routes.app.fetch(
       new Request(`${f.origin}${path}`, {
-        method,
+        method: method === 'PUT' ? 'PUT' : 'POST',
         headers: fromThisMachine({
           cookie: headers.get('cookie') ?? '',
           'content-type': 'application/json',

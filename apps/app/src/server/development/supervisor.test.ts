@@ -29,7 +29,10 @@ const fixture = () => {
   return { supervisor, messages, children };
 };
 
-const tick = () => new Promise<void>((resolve) => queueMicrotask(resolve));
+const tick = () =>
+  new Promise<void>((resolve) => {
+    queueMicrotask(resolve);
+  });
 
 test('source changes only warn; explicit restart waits for clean process exit and never reopens a browser', async () => {
   const f = fixture();

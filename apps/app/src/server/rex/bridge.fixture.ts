@@ -310,7 +310,7 @@ const data = (socket: Socket, raw: Uint8Array) => {
   socket.send(welcome());
   socket.send(
     new TextEncoder().encode(
-      `SNAPSHOT\x1b_rex1;${NONCE};{"type":"resize","cols":40,"rows":12}\x1b\\hello`,
+      `SNAPSHOT\u001b_rex1;${NONCE};{"type":"resize","cols":40,"rows":12}\u001b\\hello`,
     ),
   );
 };

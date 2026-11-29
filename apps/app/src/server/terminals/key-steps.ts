@@ -2,9 +2,9 @@ import type { TerminalChatKey, TerminalChatKeyStep } from '@visor/shared/termina
 
 const KEY_BYTES = {
   enter: '\r',
-  escape: '\x1b',
-  'ctrl-c': '\x03',
-  down: '\x1b[B',
+  escape: '\u001b',
+  'ctrl-c': '\u0003',
+  down: '\u001b[B',
   space: ' ',
   tab: '\t',
 } as const satisfies Record<TerminalChatKey, string>;
@@ -25,7 +25,7 @@ const pasted = (text: string) =>
   ).join('');
 
 const encodeKeyStep = (step: TerminalChatKeyStep) =>
-  step.kind === 'paste' ? `\x1b[200~${pasted(step.text)}\x1b[201~` : KEY_BYTES[step.key];
+  step.kind === 'paste' ? `\u001b[200~${pasted(step.text)}\u001b[201~` : KEY_BYTES[step.key];
 
 export type Pause = (ms: number) => Promise<unknown>;
 

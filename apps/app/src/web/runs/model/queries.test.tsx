@@ -51,7 +51,11 @@ const heldStars = () => {
 
     bodies.push(await request.json());
 
-    if ((await new Promise<'ok' | 'fail'>((settle) => held.push(settle))) === 'fail') {
+    if (
+      (await new Promise<'ok' | 'fail'>((settle) => {
+        held.push(settle);
+      })) === 'fail'
+    ) {
       return Response.json({ error: 'Favorite storage unavailable.' }, { status: 503 });
     }
 

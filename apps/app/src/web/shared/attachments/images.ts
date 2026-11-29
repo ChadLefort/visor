@@ -13,7 +13,9 @@ export const base64 = (blob: Blob) =>
   });
 
 const encode = (canvas: HTMLCanvasElement, type: string) =>
-  new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.86));
+  new Promise<Blob | null>((resolve) => {
+    canvas.toBlob(resolve, type, 0.86);
+  });
 
 // JPEG has no transparency and WebKit fills it with black, which hides dark text, so it goes on white.
 const opaque = (canvas: HTMLCanvasElement) => {

@@ -78,7 +78,9 @@ const fixtureFetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const folder = url.searchParams.get('folder');
     const delay = q === 'slow' ? 550 : 20;
 
-    await new Promise((resolve) => setTimeout(resolve, delay));
+    await new Promise((resolve) => {
+      setTimeout(resolve, delay);
+    });
     completed.push(`${folder}:${q}`);
     document.body.dataset.completed = JSON.stringify(completed);
 

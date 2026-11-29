@@ -59,7 +59,7 @@ const useQuestionSteps = (
       current.includes(index) ? current.filter((chosen) => chosen !== index) : [...current, index],
     );
 
-  return { step, item: items[step] ?? items[0]!, last, selected, commit, toggle };
+  return { step, item: items[step] ?? items[0], last, selected, commit, toggle };
 };
 
 export const QuestionForm: FC<QuestionFormProps> = ({
@@ -77,6 +77,8 @@ export const QuestionForm: FC<QuestionFormProps> = ({
     disabled,
     onSubmit,
   );
+
+  if (!item) return null;
 
   const multiSelect = Boolean(item.multiSelect);
 

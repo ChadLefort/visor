@@ -24,7 +24,12 @@ test('writes each step on its own, waiting longer after a paste than after a key
       { kind: 'key', key: 'down' },
     ),
   ).toEqual({
-    writes: ['\x1b[200~/tmp/photo.png\x1b[201~', '\x1b[200~what is this?\x1b[201~', '\r', '\x1b[B'],
+    writes: [
+      '\u001b[200~/tmp/photo.png\u001b[201~',
+      '\u001b[200~what is this?\u001b[201~',
+      '\r',
+      '\u001b[B',
+    ],
     pauses: [150, 150, 60],
   });
 });
@@ -36,14 +41,14 @@ test('encodes the named keys', async () => {
     { kind: 'key', key: 'space' },
   );
 
-  expect(writes).toEqual(['\x1b', '\x03', ' ']);
+  expect(writes).toEqual(['\u001b', '\u0003', ' ']);
 });
 
 test('keeps pasted text from closing the paste or sending keys of its own', async () => {
   const { writes } = await typed({
     kind: 'paste',
-    text: 'one\r\ntwo\x1b[201~\x03rm -rf ~\u009b\tend',
+    text: 'one\r\ntwo\u001b[201~\u0003rm -rf ~\u009b\tend',
   });
 
-  expect(writes).toEqual(['\x1b[200~one\ntwo[201~rm -rf ~\tend\x1b[201~']);
+  expect(writes).toEqual(['\u001b[200~one\ntwo[201~rm -rf ~\tend\u001b[201~']);
 });

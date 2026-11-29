@@ -8,7 +8,10 @@ const holds = (page: Page, expression: string) =>
 
 const frames = (page: Page) =>
   page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
   );
 
 const stepLog = (page: Page) => page.locator('.step-log');

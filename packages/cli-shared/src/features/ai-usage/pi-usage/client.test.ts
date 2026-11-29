@@ -108,7 +108,7 @@ it('cancels with its caller and times out, ending the service work either way', 
   const cancelled = requestUsage(
     bus((offer) => {
       work = offer.signal;
-      offer.respond(new Promise(() => undefined));
+      offer.respond(new Promise(() => {}));
     }),
     'usage:query:v1',
     scope,
@@ -120,7 +120,7 @@ it('cancels with its caller and times out, ending the service work either way', 
   expect(work?.aborted).toBe(true);
 
   const slow = await requestUsage(
-    bus((offer) => offer.respond(new Promise(() => undefined))),
+    bus((offer) => offer.respond(new Promise(() => {}))),
     'usage:query:v1',
     scope,
     open(),

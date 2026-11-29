@@ -13,7 +13,10 @@ const slowBackend = () => {
   let saved = 'Ada';
   let renaming = false;
   let finish = () => {};
-  const finished = new Promise<void>((resolve) => (finish = resolve));
+
+  const finished = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
 
   const owner = () => ({ id: 'fixture-owner', username: 'fixture.owner', name: saved });
 

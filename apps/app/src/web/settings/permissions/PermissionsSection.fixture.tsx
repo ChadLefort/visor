@@ -122,9 +122,9 @@ window.fetch = (async (input, init) => {
     if (path.includes('refresh=true')) count('retried');
 
     if (document.body.dataset.holdStatus === 'true') {
-      await new Promise<void>((resolve) =>
-        window.addEventListener('fixture-release-status', () => resolve(), { once: true }),
-      );
+      await new Promise<void>((resolve) => {
+        window.addEventListener('fixture-release-status', () => resolve(), { once: true });
+      });
     }
 
     if (document.body.dataset.failStatus === 'true') throw new Error('Status check unavailable.');

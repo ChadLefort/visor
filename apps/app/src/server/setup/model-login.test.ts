@@ -99,7 +99,10 @@ const fakeRuntime = () => {
   return { runtime, keys, devices };
 };
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const settle = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
 test('providers come from Pi with their own names and sign-ins', async () => {
   const { runtime } = fakeRuntime();

@@ -63,8 +63,10 @@ export const FINISHED_AT = at(12.0);
 export const stageStates = (t: number) =>
   CHANGES.map((changes) => changes.filter(([when]) => t >= when).at(-1)?.[1] ?? 'waiting');
 
+const INITIAL_CAPTION: [number, string] = [at(0), 'Eight stages per ticket'];
+
 export const CAPTION_LINES: [number, string][] = [
-  [at(0), 'Eight stages per ticket'],
+  INITIAL_CAPTION,
   [at(1.4), 'Manual waits for your approval'],
   [AUTO_AT, 'Or let it run on Auto'],
   [at(4.0), 'Auto keeps going until Visor needs you'],
@@ -73,7 +75,7 @@ export const CAPTION_LINES: [number, string][] = [
 ];
 
 export const factoryCaption = (t: number) => {
-  const [start, text] = CAPTION_LINES.filter(([when]) => t >= when).at(-1) ?? CAPTION_LINES[0]!;
+  const [start, text] = CAPTION_LINES.filter(([when]) => t >= when).at(-1) ?? INITIAL_CAPTION;
 
   return { start, text };
 };

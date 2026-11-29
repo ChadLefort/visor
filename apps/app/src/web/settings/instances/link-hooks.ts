@@ -111,8 +111,12 @@ export const useLinkSync = (reported: LinkSync) => {
     refresh: (client) => client.invalidateQueries({ queryKey: LINK_KEY, exact: true }),
   });
 
+  const sync: LinkSync = { ...reported };
+
+  for (const { key, on } of pending) sync[key] = on;
+
   return {
-    sync: pending.reduce((sync, { key, on }) => ({ ...sync, [key]: on }), reported),
+    sync,
     set: (key: SyncChange['key'], on: boolean) => push({ key, on }),
   };
 };

@@ -17,9 +17,9 @@ it('close drains cancelled producers even after their last caller evicts the cac
     withAbortSignal(controller.signal, BACKGROUND_CONTEXT),
     async (signal) => {
       entered.resolve();
-      await new Promise<void>((resolve) =>
-        signal.addEventListener('abort', () => resolve(), { once: true }),
-      );
+      await new Promise<void>((resolve) => {
+        signal.addEventListener('abort', () => resolve(), { once: true });
+      });
       cleaning.resolve();
       await release.promise;
       cleaned = true;

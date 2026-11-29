@@ -88,7 +88,7 @@ test('allows and denies the prompt the caller saw', async () => {
 
   expect(await pane.respond({ kind: 'allow', promptId })).toEqual({ ok: true });
   expect(await pane.respond({ kind: 'deny', promptId })).toEqual({ ok: true });
-  expect(pane.written).toEqual(['\r', '\x1b']);
+  expect(pane.written).toEqual(['\r', '\u001b']);
 });
 
 test('refuses an answer meant for an earlier prompt, writing nothing', async () => {
@@ -163,7 +163,7 @@ test('picks an option and types a custom reply for a menu question', async () =>
       ok: true,
     },
   );
-  expect(pick.written).toEqual(['\x1b[B', '\r']);
+  expect(pick.written).toEqual(['\u001b[B', '\r']);
 
   const custom = makePane({ question: QUESTION });
 
@@ -175,10 +175,10 @@ test('picks an option and types a custom reply for a menu question', async () =>
     }),
   ).toEqual({ ok: true });
   expect(custom.written).toEqual([
-    '\x1b[B',
-    '\x1b[B',
-    '\x1b[B',
-    '\x1b[200~Something else\x1b[201~',
+    '\u001b[B',
+    '\u001b[B',
+    '\u001b[B',
+    '\u001b[200~Something else\u001b[201~',
     '\r',
   ]);
 
@@ -198,5 +198,5 @@ test('pastes a reply to an approval prompt and submits it', async () => {
   ).toEqual({
     ok: true,
   });
-  expect(pane.written).toEqual(['\x1b[200~yes\x1b[201~', '\r']);
+  expect(pane.written).toEqual(['\u001b[200~yes\u001b[201~', '\r']);
 });

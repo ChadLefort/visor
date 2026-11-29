@@ -16,6 +16,9 @@ export const createTaskClock = () => {
 
       return () => clearInterval(timer);
     },
-    next: () => new Promise<void>((resolve) => waiting.push(resolve)),
+    next: () =>
+      new Promise<void>((resolve) => {
+        waiting.push(resolve);
+      }),
   };
 };

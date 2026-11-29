@@ -231,7 +231,11 @@ const backendRestart = createBackendRestart({
       delete env[RESTART_SHARING];
     }
 
-    process.execve!(
+    if (typeof process.execve !== 'function') {
+      throw new Error('process.execve is not available in this runtime.');
+    }
+
+    process.execve(
       process.execPath,
       [process.execPath, ...process.execArgv, ...process.argv.slice(1)],
       env,

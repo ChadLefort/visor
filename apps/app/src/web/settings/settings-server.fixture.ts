@@ -21,7 +21,11 @@ export const fakeSettings = (
 
     saves.push(update);
 
-    const answer: Answer = held ? await new Promise((resolve) => waiting.push(resolve)) : {};
+    const answer: Answer = held
+      ? await new Promise((resolve) => {
+          waiting.push(resolve);
+        })
+      : {};
 
     if (answer.refuse) return Response.json({ error: answer.refuse }, { status: 400 });
 

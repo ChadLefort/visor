@@ -34,7 +34,9 @@ const fixture = async () => {
       createCalendarRoutes({
         ...actions,
         setExternalReminder: externalReminders.set,
-        createGoogleEvent: async () => Promise.reject(new Error('No Google in this fixture.')),
+        createGoogleEvent: async () => {
+          throw new Error('No Google in this fixture.');
+        },
         listCalendars: async () => ({ calendars: [], newEvents: 'pi', errors: [] }),
         listCalendarSources: createCalendarSources({
           events: actions.listCalendarEvents,

@@ -18,9 +18,10 @@ const keys = (
 
     if (!result) {
       state = {
-        ...state,
         text: state.text.slice(0, state.cursor) + key + state.text.slice(state.cursor),
         cursor: state.cursor + 1,
+        mode: state.mode,
+        pending: state.pending,
       };
       continue;
     }

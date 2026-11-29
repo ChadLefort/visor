@@ -56,7 +56,9 @@ test('keeps every line this process writes while it rotates', async () => {
   const writer = (async () => {
     while (writing) {
       writeSync(fd, `line ${count++}\n`);
-      await new Promise((done) => setImmediate(done));
+      await new Promise((done) => {
+        setImmediate(done);
+      });
     }
   })();
 

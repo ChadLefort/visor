@@ -72,7 +72,9 @@ test('opens all the way up when the keyboard goes as it slides in and its conten
   const held: (() => void)[] = [];
 
   await fakeBackend(page, async () => {
-    await new Promise<void>((resolve) => held.push(resolve));
+    await new Promise<void>((resolve) => {
+      held.push(resolve);
+    });
 
     return Response.json(Array.from({ length: 40 }, (_, index) => `Late option ${index + 1}`));
   });

@@ -17,7 +17,13 @@ const readVarint = (bytes: Uint8Array, start: number): { value: bigint; next: nu
   let offset = start;
 
   while (offset < bytes.length && shift < 70n) {
-    const byte = BigInt(bytes[offset++]!);
+    const raw = bytes[offset];
+
+    if (raw === undefined) return null;
+
+    offset += 1;
+
+    const byte = BigInt(raw);
 
     value |= (byte & 0x7fn) << shift;
 

@@ -85,7 +85,11 @@ test('lastGood keeps the last answer through a failed reread', async () => {
   expect(cache.last('key')).toEqual({ value: 1 });
 
   time = 10;
-  await expect(cache.read('key', async () => Promise.reject(new Error('down')))).rejects.toThrow();
+  await expect(
+    cache.read('key', async () => {
+      throw new Error('down');
+    }),
+  ).rejects.toThrow();
   expect(cache.last('key')).toEqual({ value: 1 });
 
   time = 20;

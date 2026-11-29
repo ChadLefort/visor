@@ -37,7 +37,9 @@ const openGroup = async (start: LinkSync = { todos: false, calendar: false }) =>
 
         sent.push(choice);
 
-        const refusal = await new Promise<string | undefined>((resolve) => waiting.push(resolve));
+        const refusal = await new Promise<string | undefined>((resolve) => {
+          waiting.push(resolve);
+        });
 
         if (refusal) return Response.json({ error: refusal }, { status: 503 });
 

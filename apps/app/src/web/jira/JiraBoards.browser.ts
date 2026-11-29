@@ -515,7 +515,10 @@ test.describe("the board's columns", () => {
   }) => {
     const backend = movingBackend();
     let answer = () => {};
-    const held = new Promise<void>((resolve) => (answer = resolve));
+
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
 
     await openJira(page, openFixture, false, false, {
       ...backend,
@@ -680,7 +683,10 @@ test.describe('sub-tasks on the board', () => {
   }) => {
     const backend = movingBackend();
     let answer = () => {};
-    const held = new Promise<void>((resolve) => (answer = resolve));
+
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
 
     await openJira(page, openFixture, false, false, {
       ...backend,

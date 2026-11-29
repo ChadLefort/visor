@@ -258,9 +258,9 @@ test.describe('on a Retina screen', () => {
     });
     await f.source.evaluate(
       () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
     );
 
     // Through CDP, so the extension's own captures, two a second at most, are all its own.

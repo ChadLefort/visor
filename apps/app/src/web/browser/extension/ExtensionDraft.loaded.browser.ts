@@ -32,7 +32,10 @@ const captureAdded = (popup: Page) =>
 
 // Chrome allows an extension two captureVisibleTab calls a second, and nothing on a page says when
 // that second is up, so a capture right after another waits it out.
-const captureQuota = () => new Promise((resolve) => setTimeout(resolve, 550));
+const captureQuota = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 550);
+  });
 
 const finished = async (context: BrowserContext, desktop: Page, { sourceUrl }: Loaded) => {
   expect(

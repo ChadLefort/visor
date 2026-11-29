@@ -95,7 +95,7 @@ await configureLogging();
 // home here rather than in each, and so does the account `userInfo()` reads, which ignores HOME.
 const os = { ...(await import('node:os')) };
 
-const homedir = () => process.env.HOME!;
+const homedir = () => process.env.HOME ?? os.homedir();
 
 const userInfo = () => ({ ...os.userInfo(), homedir: homedir() });
 

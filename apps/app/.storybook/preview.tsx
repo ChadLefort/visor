@@ -1,5 +1,5 @@
 import type { Preview } from '@storybook/react-vite';
-import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
+import { BUILT_IN_THEMES, DEFAULT_THEME_ID, resolveTheme } from '@visor/shared/appearance/themes';
 import { useTabFocus } from '@visor/ui/tab-focus';
 import { themeCss } from '@visor/ui/themes/css';
 import { setSyntaxTheme } from '@visor/ui/themes/syntax';
@@ -31,8 +31,10 @@ const preview: Preview = {
   parameters: { a11y: { test: 'error' }, layout: 'padded' },
   decorators: [
     (Story, context) => {
-      const theme =
-        BUILT_IN_THEMES.find(({ id }) => id === context.globals.theme) ?? BUILT_IN_THEMES[0]!;
+      const theme = resolveTheme({
+        theme: typeof context.globals.theme === 'string' ? context.globals.theme : DEFAULT_THEME_ID,
+        custom: [],
+      });
 
       useTabFocus();
       useLayoutEffect(() => {

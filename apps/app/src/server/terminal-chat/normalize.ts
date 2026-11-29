@@ -54,7 +54,7 @@ const TOOL_NAME_MAP: Record<string, string> = {
 };
 
 export const normalizeToolName = (name: string): string =>
-  Object.hasOwn(TOOL_NAME_MAP, name) ? TOOL_NAME_MAP[name]! : name;
+  (Object.hasOwn(TOOL_NAME_MAP, name) ? TOOL_NAME_MAP[name] : undefined) ?? name;
 
 const USER_REQUEST_BLOCK = /<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/i;
 export const COMMAND_NAME_TAG = /<command-name>\s*([^<]+?)\s*<\/command-name>/i;
@@ -82,7 +82,7 @@ export const cleanUserText = (raw: string): string => {
   if (!trimmed) return '';
 
   const extracted = USER_REQUEST_BLOCK.exec(trimmed);
-  let cleaned = extracted ? extracted[1]! : trimmed;
+  let cleaned = extracted?.[1] ?? trimmed;
 
   const commandName = COMMAND_NAME_TAG.exec(cleaned)?.[1]?.trim();
 
@@ -106,14 +106,16 @@ const DATA_URL_IMAGE = /^data:([^;,]+);base64,([A-Za-z0-9+/=]+)$/;
 
 export const parseDataUrlImage = (url: string): ImageAttachment | undefined => {
   const match = DATA_URL_IMAGE.exec(url.trim());
+  const rawMimeType = match?.[1];
+  const data = match?.[2];
 
-  if (!match || match[2]!.length > MAX_IMAGE_LENGTH) return undefined;
+  if (!rawMimeType || !data || data.length > MAX_IMAGE_LENGTH) return undefined;
 
-  const mimeType = match[1]!.toLowerCase();
+  const mimeType = rawMimeType.toLowerCase();
 
   if (!VALID_IMAGE_TYPES.has(mimeType)) return undefined;
 
-  return { mimeType: mimeType as ImageAttachment['mimeType'], data: match[2]! };
+  return { mimeType: mimeType as ImageAttachment['mimeType'], data };
 };
 
 const parseInlineImageBlock = (block: Raw): ImageAttachment | undefined => {

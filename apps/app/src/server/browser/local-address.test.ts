@@ -72,6 +72,8 @@ test('a name reaches every address it resolves to, written as URL hosts', async 
   expect((await reachedHosts('rebound.example', resolve)).some(isThisComputer)).toBe(true);
   expect(await reachedHosts('[::1]', resolve)).toEqual(['[::1]']);
   expect(
-    await reachedHosts('gone.example', async () => Promise.reject(new Error('ENOTFOUND'))),
+    await reachedHosts('gone.example', async () => {
+      throw new Error('ENOTFOUND');
+    }),
   ).toEqual(['gone.example']);
 });

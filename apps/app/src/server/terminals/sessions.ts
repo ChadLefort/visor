@@ -35,15 +35,16 @@ export const parseProcessTable = (
 
   for (const line of output.split('\n')) {
     const match = /^\s*(\d+)\s+(\d+)\s+(\S+)\s*(.*)$/.exec(line);
+    const comm = match?.[3];
 
-    if (!match) {
+    if (!match || !comm) {
       continue;
     }
 
     const row: ProcessRow = {
       pid: Number(match[1]),
       ppid: Number(match[2]),
-      comm: match[3]!,
+      comm,
       args: match[4] ?? '',
     };
 
@@ -62,9 +63,9 @@ export const parseProcessTable = (
   const seen = new Set<number>([rootPid]);
 
   while (queue.length > 0) {
-    const next = queue.shift()!;
+    const next = queue.shift();
 
-    if (seen.has(next.pid)) {
+    if (!next || seen.has(next.pid)) {
       continue;
     }
 
@@ -77,7 +78,12 @@ export const parseProcessTable = (
   }
 
   for (let index = descendants.length - 1; index >= 0; index -= 1) {
-    const row = descendants[index]!;
+    const row = descendants[index];
+
+    if (!row) {
+      continue;
+    }
+
     const program = programFromRow(row);
 
     if (chatHarnessForProgram(program)) {

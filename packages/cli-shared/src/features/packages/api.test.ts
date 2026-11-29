@@ -136,7 +136,7 @@ describe('ansiLink', () => {
   it('wraps text with OSC 8 hyperlink sequences', () => {
     const result = ansiLink('click me', 'https://example.com');
 
-    expect(result).toBe('\x1b]8;;https://example.com\x07click me\x1b]8;;\x07');
+    expect(result).toBe('\u001b]8;;https://example.com\u0007click me\u001b]8;;\u0007');
   });
 });
 

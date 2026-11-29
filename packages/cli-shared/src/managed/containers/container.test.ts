@@ -438,7 +438,9 @@ const ownershipRunner = () => {
 
       owner = compose.services.workspace.labels['pi.workspace'];
       // Keep the first preparation in flight while the competing call acquires the project lock.
-      await new Promise((resolve) => setTimeout(resolve, 30));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 30);
+      });
 
       return {
         stdout: JSON.stringify({ outcome: 'success', containerId: 'container' }),

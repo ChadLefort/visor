@@ -152,7 +152,9 @@ test('colors a large file in slices, so other work goes on meanwhile', async () 
     highlightTarget({ text: `${SOURCE}\n`.repeat(2500), path: 'big.ts', theme: 'dark-plus' }),
   ).then(() => (colored = true));
 
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
   expect(colored).toBe(false);
   await coloring;

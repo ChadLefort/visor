@@ -129,7 +129,14 @@ test('the same harness again tells no one', async () => {
 
 test('a shell that ends reads as no harness, even with a look still on its way', async () => {
   let answer = (_program: string) => {};
-  const detect = vi.fn(() => new Promise<string>((resolve) => (answer = resolve)));
+
+  const detect = vi.fn(
+    () =>
+      new Promise<string>((resolve) => {
+        answer = resolve;
+      }),
+  );
+
   const heard: TerminalChatStatus['harness'][] = [];
   const watch = createHarnessWatch(detect, (status) => heard.push(status.harness));
 

@@ -8,7 +8,10 @@ test.use({ viewport: { width: 390, height: 844 } });
 
 const settle = (page: Page) =>
   page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
   );
 
 const openViewport = async (page: Page, openFixture: OpenFixture, scrollingPage = false) => {

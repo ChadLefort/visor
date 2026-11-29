@@ -111,49 +111,51 @@ const STYLED = { strong: 'strong', em: 'em', strike: 's' } as const;
 
 type Words = { onLink: OpenLink; ground: Ground };
 
-const inlines = (list: readonly Inline[], words: Words): ReactNode =>
-  list.map((inline, index) => {
-    switch (inline.kind) {
-      case 'text':
-        return inline.text;
-      case 'break':
-        return <br key={index} />;
-      case 'code':
-        return (
-          <code key={index} style={codeLook(words.ground)}>
-            {inline.text}
-          </code>
-        );
-      case 'strong':
-      case 'em':
-      case 'strike': {
-        const Tag = STYLED[inline.kind];
+const inlineNode = (inline: Inline, words: Words, index: number): ReactNode => {
+  switch (inline.kind) {
+    case 'text':
+      return inline.text;
+    case 'break':
+      return <br key={index} />;
+    case 'code':
+      return (
+        <code key={index} style={codeLook(words.ground)}>
+          {inline.text}
+        </code>
+      );
+    case 'strong':
+    case 'em':
+    case 'strike': {
+      const Tag = STYLED[inline.kind];
 
-        // oxlint-disable-next-line react-doctor/no-array-index-as-key -- A reply's parts never reorder: it's read once from its text.
-        return <Tag key={index}>{inlines(inline.children, words)}</Tag>;
-      }
-      case 'link': {
-        const open = () => words.onLink({ href: inline.href, words: plain(inline.children) });
-
-        return (
-          <span
-            // oxlint-disable-next-line react-doctor/no-array-index-as-key -- A reply's parts never reorder: it's read once from its text.
-            key={index}
-            // oxlint-disable-next-line react-doctor/prefer-tag-over-role -- An <a> needs an address to go to, and a tap here must never leave the page.
-            role="link"
-            tabIndex={0}
-            style={LINK}
-            onClick={open}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') open();
-            }}
-          >
-            {inlines(inline.children, words)}
-          </span>
-        );
-      }
+      // oxlint-disable-next-line react-doctor/no-array-index-as-key -- A reply's parts never reorder: it's read once from its text.
+      return <Tag key={index}>{inlines(inline.children, words)}</Tag>;
     }
-  });
+    case 'link': {
+      const open = () => words.onLink({ href: inline.href, words: plain(inline.children) });
+
+      return (
+        <span
+          // oxlint-disable-next-line react-doctor/no-array-index-as-key -- A reply's parts never reorder: it's read once from its text.
+          key={index}
+          // oxlint-disable-next-line react-doctor/prefer-tag-over-role -- An <a> needs an address to go to, and a tap here must never leave the page.
+          role="link"
+          tabIndex={0}
+          style={LINK}
+          onClick={open}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') open();
+          }}
+        >
+          {inlines(inline.children, words)}
+        </span>
+      );
+    }
+  }
+};
+
+const inlines = (list: readonly Inline[], words: Words): ReactNode =>
+  list.map((inline, index) => inlineNode(inline, words, index));
 
 const cellStyle = (base: CSSProperties, align: Align): CSSProperties =>
   align ? { ...base, textAlign: align } : base;

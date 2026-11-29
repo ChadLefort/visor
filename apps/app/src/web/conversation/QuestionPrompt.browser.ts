@@ -19,7 +19,9 @@ const openKeyboard = (page: Page) =>
     Object.defineProperty(window.visualViewport, 'height', { configurable: true, value: 360 });
     window.visualViewport?.dispatchEvent(new Event('resize'));
 
-    return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
   });
 
 const readLayout = (page: Page) =>

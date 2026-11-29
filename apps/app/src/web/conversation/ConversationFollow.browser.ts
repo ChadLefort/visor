@@ -11,7 +11,10 @@ const topOf = (page: Page, text: string) =>
 
 const nextFrames = (page: Page) =>
   page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
   );
 
 const pinned = async (page: Page) => {

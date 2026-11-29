@@ -392,7 +392,9 @@ export const jiraCommand = (words: string[]): JiraCommand => {
   const plain: string[] = [];
 
   for (let at = 1; at < words.length && plain.length < 2; at += 1) {
-    const word = words[at]!;
+    const word = words[at];
+
+    if (word === undefined) break;
 
     if (JIRA_VALUES.has(word)) at += 1;
     else if (!word.startsWith('-')) plain.push(word);

@@ -150,7 +150,10 @@ const accessOf = (member: StoredMember, { run, sources }: PlanInput) => {
 
 const planMember = async (runtime: Runtime, input: PlanInput, index: number): Promise<Planned> => {
   const { sources } = input;
-  const member = input.run.members[index]!;
+  const member = input.run.members[index];
+
+  if (!member) return { index, error: 'Its member record is missing from the run.' };
+
   const slot = slotOf(input.run, member);
 
   if (!slot) return { index, error: 'Its slot is missing from the lineup.' };
@@ -189,7 +192,9 @@ const startMember = async (
   plan: Extract<Planned, { spec: ChildSpec }>,
 ) => {
   const owner = runtime.conversationId;
-  const member = run.members[plan.index]!;
+  const member = run.members[plan.index];
+
+  if (!member) throw new Error(`Council member ${plan.index} is missing from the run.`);
 
   const id = await tx.createTask(
     MemberTask,
@@ -283,8 +288,13 @@ export const startRole = async (
     const ids: TaskId[] = [];
 
     for (const plan of planned) {
-      if ('spec' in plan) ids.push(await startMember(tx, runtime, stored, plan));
-      else Object.assign(stored.members[plan.index]!, { state: 'failed', error: plan.error });
+      if ('spec' in plan) {
+        ids.push(await startMember(tx, runtime, stored, plan));
+      } else {
+        const member = stored.members[plan.index];
+
+        if (member) Object.assign(member, { state: 'failed', error: plan.error });
+      }
     }
 
     return ids.length

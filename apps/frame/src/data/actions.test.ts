@@ -91,7 +91,10 @@ it('drops a question that arrives after the dashboard went back to photos', asyn
   let answerNow: (response: Response) => void = () => undefined;
 
   globalThis.fetch = Object.assign(
-    () => new Promise<Response>((resolve) => (answerNow = resolve)),
+    () =>
+      new Promise<Response>((resolve) => {
+        answerNow = resolve;
+      }),
     { preconnect: realFetch.preconnect },
   );
 

@@ -23,7 +23,9 @@ await mock.module('node:timers/promises', () => ({
   ...actualTimers,
   setTimeout: <T>(delay?: number, value?: T) =>
     waits.instant
-      ? new Promise<T | undefined>((resolve) => setImmediate(() => resolve(value)))
+      ? new Promise<T | undefined>((resolve) => {
+          setImmediate(() => resolve(value));
+        })
       : actualTimers.setTimeout(delay, value),
 }));
 

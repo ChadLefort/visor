@@ -33,7 +33,9 @@ const boxes = (page: Page, selectors: readonly string[]) =>
 const settle = (page: Page) =>
   page.evaluate(async () => {
     await document.fonts.ready;
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
   });
 
 const expectStill = async (

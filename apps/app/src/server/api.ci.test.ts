@@ -252,9 +252,9 @@ it('API close aborts and drains a running CI reader before application storage c
     }
 
     entered.resolve();
-    await new Promise<void>((resolve) =>
-      signal.addEventListener('abort', () => resolve(), { once: true }),
-    );
+    await new Promise<void>((resolve) => {
+      signal.addEventListener('abort', () => resolve(), { once: true });
+    });
     await release.promise;
     cleaned = true;
     signal.throwIfAborted();

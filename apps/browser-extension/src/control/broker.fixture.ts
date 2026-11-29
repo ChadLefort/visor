@@ -29,7 +29,10 @@ type Result = ReturnType<typeof ExtensionControlResultSchema.parse> & { acknowle
  * every in-memory body read has finished. The broker, the fake Chrome and the extension's worker
  * between its timers wait on nothing else, so whatever they had started has settled by then.
  */
-export const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
+export const nextTurn = () =>
+  new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
 
 const refused = () => Response.json({ code: 'controlRefused' }, { status: 503 });
 

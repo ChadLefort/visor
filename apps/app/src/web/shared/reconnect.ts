@@ -17,7 +17,9 @@ export const waitForNewBoot = async (
   let last: unknown;
 
   for (let waited = 0; waited < withinMs; waited += READ_EVERY_MS) {
-    await new Promise((resolve) => setTimeout(resolve, READ_EVERY_MS));
+    await new Promise((resolve) => {
+      setTimeout(resolve, READ_EVERY_MS);
+    });
 
     let boot: Boot | null | undefined;
 

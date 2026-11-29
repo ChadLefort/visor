@@ -83,7 +83,9 @@ export const CHAT_HARNESS_NAMES: readonly string[] = CHAT_HARNESS_IDS.map(
 export const chatHarnessForProgram = (program: string): TerminalChatHarness | null => {
   const base = program.trim().split(/[/\\]/).pop()?.replace(/^-/, '').toLowerCase();
 
-  return base && Object.hasOwn(PROGRAM_TO_HARNESS, base) ? PROGRAM_TO_HARNESS[base]! : null;
+  return (
+    (base && Object.hasOwn(PROGRAM_TO_HARNESS, base) ? PROGRAM_TO_HARNESS[base] : undefined) ?? null
+  );
 };
 
 export const chatHarnessInfo = (harness: TerminalChatHarness) => {

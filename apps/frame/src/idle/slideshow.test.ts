@@ -66,7 +66,10 @@ const timers = () => {
   };
 };
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const settle = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
 const start = (
   urls: string[],

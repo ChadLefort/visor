@@ -106,11 +106,16 @@ test('a promise shows working, then turns into its result in place', async () =>
   let key = '';
 
   act(() => {
-    key = toast.promise(new Promise<number>((resolve) => (finish = resolve)), {
-      working: 'Starting workflows',
-      success: (count) => `Started ${count} workflows`,
-      error: "Couldn't start the workflows",
-    });
+    key = toast.promise(
+      new Promise<number>((resolve) => {
+        finish = resolve;
+      }),
+      {
+        working: 'Starting workflows',
+        success: (count) => `Started ${count} workflows`,
+        error: "Couldn't start the workflows",
+      },
+    );
   });
 
   const working = named('Starting workflows');
@@ -206,11 +211,16 @@ test('two promises with the same label each end in their own result', async () =
   let fail = (_error: Error) => {};
 
   act(() => {
-    toast.promise(new Promise((_resolve, reject) => (fail = reject)), {
-      working: 'Saving',
-      success: 'Saved PROJ-3',
-      error: "Couldn't save PROJ-3",
-    });
+    toast.promise(
+      new Promise((_resolve, reject) => {
+        fail = reject;
+      }),
+      {
+        working: 'Saving',
+        success: 'Saved PROJ-3',
+        error: "Couldn't save PROJ-3",
+      },
+    );
     toast.promise(Promise.resolve(), { working: 'Saving', success: 'Saved PROJ-4', error: '' });
   });
   await act(async () => fail(new Error('The disk is full.')));

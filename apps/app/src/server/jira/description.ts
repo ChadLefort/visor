@@ -104,7 +104,12 @@ const keptAttrs = (type: string, attrs: Raw): Raw | undefined => {
 
   if (type === 'codeBlock' && attrs.language) return { language: attrs.language };
 
-  if (type === 'orderedList' && attrs.order != null && attrs.order !== 1) {
+  if (
+    type === 'orderedList' &&
+    attrs.order !== null &&
+    attrs.order !== undefined &&
+    attrs.order !== 1
+  ) {
     return { order: attrs.order };
   }
 
@@ -260,7 +265,7 @@ export const descriptionMedia = (description: unknown, images: JiraImages): AdfM
 export type DescriptionEdit = { markdown: string } | { locked: string };
 
 export const descriptionEdit = (description: unknown, images?: JiraImages): DescriptionEdit => {
-  if (description == null) return { markdown: '' };
+  if (description === null || description === undefined) return { markdown: '' };
 
   const markdown = adfMarkdown(description, { mentions: true, media: images });
 

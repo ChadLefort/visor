@@ -90,7 +90,9 @@ const open = async ({
         if (path === '/api/chats' && request.method === 'POST') {
           bodies.push(await request.json());
 
-          return new Promise<Response>((resolve) => answers.push(resolve));
+          return new Promise<Response>((resolve) => {
+            answers.push(resolve);
+          });
         }
 
         const models = answerModels?.(path) ?? answerApi?.(path, new URL(request.url));
@@ -253,7 +255,9 @@ const openProject = async (extra?: (path: string) => Response | undefined) => {
       if (path === '/api/repositories/worktrees') return Response.json(worktrees);
 
       if (path === '/api/github/pulls') {
-        return new Promise<Response>((resolve) => pulls.push(resolve));
+        return new Promise<Response>((resolve) => {
+          pulls.push(resolve);
+        });
       }
 
       return extra?.(path);

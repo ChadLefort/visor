@@ -593,11 +593,15 @@ const reservePhone = async (workspace: string, service: string, state: State) =>
   await reserve(workspace, async (reserved) => {
     for (const record of records) reserved.add(record.port);
 
-    [endpoint] = await allocate([service], { min: 3100, max: 3199 }, reserved);
+    const [allocated] = await allocate([service], { min: 3100, max: 3199 }, reserved);
+
+    if (!allocated) throw new ManagedError('No phone port allocated.');
+
+    endpoint = allocated;
 
     return {
       workspace,
-      ports: [...records.map(({ port }) => port), endpoint!.port],
+      ports: [...records.map(({ port }) => port), allocated.port],
       owners: [...records, self],
     };
   });

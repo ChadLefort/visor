@@ -142,9 +142,15 @@ const readSignal = (event: Record<string, unknown>): Signal | undefined => {
 // Home Assistant reads a candidate as RTCIceCandidateInit, which leaves out what isn't known.
 const candidateInit = (candidate: FrameCameraCandidate) => ({
   candidate: candidate.candidate,
-  ...(candidate.sdpMid == null ? {} : { sdpMid: candidate.sdpMid }),
-  ...(candidate.sdpMLineIndex == null ? {} : { sdpMLineIndex: candidate.sdpMLineIndex }),
-  ...(candidate.usernameFragment == null ? {} : { usernameFragment: candidate.usernameFragment }),
+  ...(candidate.sdpMid === null || candidate.sdpMid === undefined
+    ? {}
+    : { sdpMid: candidate.sdpMid }),
+  ...(candidate.sdpMLineIndex === null || candidate.sdpMLineIndex === undefined
+    ? {}
+    : { sdpMLineIndex: candidate.sdpMLineIndex }),
+  ...(candidate.usernameFragment === null || candidate.usernameFragment === undefined
+    ? {}
+    : { usernameFragment: candidate.usernameFragment }),
 });
 
 const createCandidates = (entity: string) => {

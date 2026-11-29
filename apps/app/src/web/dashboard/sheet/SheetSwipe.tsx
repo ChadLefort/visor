@@ -56,7 +56,10 @@ const startGesture = (event: TouchEvent): Gesture | undefined => {
 const settled = (element: Element) =>
   Promise.allSettled(element.getAnimations({ subtree: true }).map(({ finished }) => finished));
 
-const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+const nextFrame = () =>
+  new Promise((resolve) => {
+    requestAnimationFrame(resolve);
+  });
 
 // Each preview's slide back, so a new pull that takes it over keeps it from hiding when that ends.
 const returning = new WeakMap<HTMLElement, object>();

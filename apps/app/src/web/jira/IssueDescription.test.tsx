@@ -76,7 +76,9 @@ const openCard = async (issue = detail()) => {
 const openEditor = () =>
   act(async () => {
     screen.getByRole('button', { name: 'Edit description' }).click();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50);
+    });
   });
 
 const editor = () =>

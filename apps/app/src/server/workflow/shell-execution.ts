@@ -113,8 +113,12 @@ const pastWrapper = (words: string[], at: number) => {
   const { values = [], leading = 0 } = WRAPPERS[toolName(words[at] ?? '')] ?? {};
   let next = at + 1;
 
-  while (words[next]?.startsWith('-')) {
-    const word = words[next]!;
+  while (next < words.length) {
+    const word = words[next];
+
+    if (!word?.startsWith('-')) {
+      break;
+    }
 
     next += word !== '--' && takesValue(word, values) ? 2 : 1;
 
@@ -173,7 +177,11 @@ export const shellInput = (args: string[]): ShellInput => {
   let input = false;
 
   for (let at = 0; at < args.length; at += 1) {
-    const arg = args[at]!;
+    const arg = args[at];
+
+    if (arg === undefined) {
+      break;
+    }
 
     if (/^-[a-zA-Z]*c[a-zA-Z]*$/.test(arg)) {
       return { script: args[at + 1] ?? '' };
@@ -203,7 +211,11 @@ export const commandStart = (words: string[]) => {
   let at = 0;
 
   while (at < words.length) {
-    const word = words[at]!;
+    const word = words[at];
+
+    if (word === undefined) {
+      break;
+    }
 
     if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(word)) {
       at += 1;

@@ -89,7 +89,10 @@ const harness = (status: number | undefined = 200) => {
   };
 };
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const settle = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
 it("parses each section with its schema and refuses what doesn't match", () => {
   const today = fixtureToday(Date.now());

@@ -402,7 +402,11 @@ test('saving while a read is going answers for the saved token, not the read', a
   let hold = false;
 
   const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (hold) await new Promise<void>((resolve) => held.push(resolve));
+    if (hold) {
+      await new Promise<void>((resolve) => {
+        held.push(resolve);
+      });
+    }
 
     return hub.fetch(input, init);
   }) as typeof globalThis.fetch;

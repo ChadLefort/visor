@@ -20,7 +20,7 @@ const readAuthors = async (git: Git, refs: RefMap) => {
   const authors = new Map<string, Listed>();
 
   for (const line of listed.split('\n')) {
-    const [name, email, time, commit] = line.split('\x1f');
+    const [name, email, time, commit] = line.split('\u001f');
 
     if (email === undefined || commit === undefined) continue;
 

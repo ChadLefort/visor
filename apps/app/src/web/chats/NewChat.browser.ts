@@ -70,7 +70,10 @@ const assertFits = async (page: Page) => {
 
 const nextFrames = (page: Page) =>
   page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
   );
 
 const assertSheetCleanup = async (page: Page) => {
@@ -714,7 +717,10 @@ const PULL = {
 const fakeProjectChat = async (page: Page) => {
   const posted: unknown[] = [];
   let answer = () => {};
-  const answered = new Promise<void>((resolve) => (answer = resolve));
+
+  const answered = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
 
   await fakeNewChatBackend(page, async (request) => {
     const path = new URL(request.url).pathname;

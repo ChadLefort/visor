@@ -327,7 +327,9 @@ test.describe('pasting', () => {
       canvas.width = canvas.height = 8;
       canvas.getContext('2d')?.fillRect(0, 0, 8, 8);
 
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+      const blob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob(resolve, 'image/png');
+      });
 
       if (!blob) {
         throw new Error('The canvas made no image.');

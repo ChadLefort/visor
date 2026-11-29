@@ -146,7 +146,10 @@ const setup = await testRender(
   { width: script.width, height: script.height },
 );
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 let lastFrame = '';
 

@@ -20,7 +20,9 @@ const entry = await import('./runtime.server');
 const endsWithin = (ms: number) =>
   Promise.race([
     entry.runtimeEnded().then(() => true),
-    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), ms)),
+    new Promise<boolean>((resolve) => {
+      setTimeout(() => resolve(false), ms);
+    }),
   ]);
 
 const phase = process.argv[2];

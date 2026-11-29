@@ -560,9 +560,9 @@ it('aborts an abandoned log download without starting post-log attestation', asy
 
   f.state.waitLog = async (signal) => {
     started.resolve();
-    await new Promise<void>((resolve) =>
-      signal.addEventListener('abort', () => resolve(), { once: true }),
-    );
+    await new Promise<void>((resolve) => {
+      signal.addEventListener('abort', () => resolve(), { once: true });
+    });
   };
 
   const controller = new AbortController();
@@ -623,9 +623,9 @@ it('cancels all abandoned observations, isolates singleflight waiters and applie
 
   timeout.state.intercept = async (_argv, ctx) => {
     operationSignal = ctx.abortSignal;
-    await new Promise<void>((resolve) =>
-      ctx.abortSignal?.addEventListener('abort', () => resolve(), { once: true }),
-    );
+    await new Promise<void>((resolve) => {
+      ctx.abortSignal?.addEventListener('abort', () => resolve(), { once: true });
+    });
   };
   await expect(timeout.service.view('ticket-1', context)).rejects.toMatchObject({
     name: 'TimeoutError',
@@ -684,9 +684,9 @@ it('aborts the underlying observation when its last caller cancels', async () =>
   f.state.intercept = async (_argv, ctx) => {
     childSignal = ctx.abortSignal;
     entered?.();
-    await new Promise<void>((resolve) =>
-      ctx.abortSignal?.addEventListener('abort', () => resolve(), { once: true }),
-    );
+    await new Promise<void>((resolve) => {
+      ctx.abortSignal?.addEventListener('abort', () => resolve(), { once: true });
+    });
   };
 
   const controller = new AbortController();

@@ -36,13 +36,18 @@ export const gitCommand = (words: string[]) => {
   let plain = true;
   const dirs: string[] = [];
 
-  while (words[at]?.startsWith('-')) {
-    const option = words[at]!.split('=')[0]!;
+  while (at < words.length) {
+    const word = words[at];
 
-    if (words[at] === '-C' && words[at + 1] !== undefined) dirs.push(words[at + 1]!);
+    if (!word?.startsWith('-')) break;
+
+    const [option = ''] = word.split('=');
+    const next = words[at + 1];
+
+    if (word === '-C' && next !== undefined) dirs.push(next);
 
     plain &&= SAFE_GIT_OPTIONS.has(option);
-    at += GIT_OPTIONS_WITH_VALUE.has(words[at]!) ? 2 : 1;
+    at += GIT_OPTIONS_WITH_VALUE.has(word) ? 2 : 1;
   }
 
   const [subcommand, ...args] = words.slice(at);

@@ -198,7 +198,9 @@ test("a forget the Keychain doesn't answer in time gives up with a code", async 
   const set = stalled.store.set;
 
   stalled.store.set = (value) =>
-    new Promise((resolve) => setTimeout(() => resolve(set(value)), 5000));
+    new Promise((resolve) => {
+      setTimeout(() => resolve(set(value)), 5000);
+    });
 
   const started = performance.now();
 

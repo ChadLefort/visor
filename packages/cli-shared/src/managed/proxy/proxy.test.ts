@@ -23,7 +23,10 @@ const timerPromises = { ...(await import('node:timers/promises')) };
 
 await mock.module('node:timers/promises', () => ({
   ...timerPromises,
-  setTimeout: () => new Promise((resolve) => setImmediate(resolve)),
+  setTimeout: () =>
+    new Promise((resolve) => {
+      setImmediate(resolve);
+    }),
 }));
 await mock.module('node:http', async () => {
   const { EventEmitter: Emitter } = await import('node:events');

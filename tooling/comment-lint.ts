@@ -53,8 +53,9 @@ const lineAt = (starts: readonly number[], offset: number): number => {
 
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
+    const start = starts[mid];
 
-    if (starts[mid]! <= offset) {
+    if (start !== undefined && start <= offset) {
       lo = mid + 1;
     } else {
       hi = mid - 1;
@@ -301,9 +302,9 @@ const hasIgnoreAbove = (
   const index = comments.indexOf(first);
 
   for (let i = index - 1; i >= 0; i--) {
-    const prev = comments[i]!;
+    const prev = comments[i];
 
-    if (prev.endLine < first.startLine - 1) {
+    if (!prev || prev.endLine < first.startLine - 1) {
       return false;
     }
 
@@ -344,9 +345,10 @@ const firstAddedLine = (block: readonly CommentSpan[], addedLines: ReadonlySet<n
 };
 
 const snippetOf = (block: readonly CommentSpan[]) => {
-  const firstLine = block[0]!.text.split('\n')[0]!.trim();
+  const [firstLine = ''] = (block[0]?.text ?? '').split('\n');
+  const trimmed = firstLine.trim();
 
-  return firstLine.length > 90 ? `${firstLine.slice(0, 87)}...` : firstLine;
+  return trimmed.length > 90 ? `${trimmed.slice(0, 87)}...` : trimmed;
 };
 
 export const checkFileComments = async (
@@ -382,7 +384,9 @@ export const checkFileComments = async (
   const violations: CommentViolation[] = [];
 
   for (const block of blocks) {
-    if (block.every(isAllowedDirective)) {
+    const [first] = block;
+
+    if (!first || block.every(isAllowedDirective)) {
       continue;
     }
 
@@ -396,7 +400,7 @@ export const checkFileComments = async (
       continue;
     }
 
-    if (hasIgnoreAbove(comments, block[0]!, text)) {
+    if (hasIgnoreAbove(comments, first, text)) {
       continue;
     }
 

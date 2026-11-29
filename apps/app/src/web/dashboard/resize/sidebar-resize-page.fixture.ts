@@ -132,9 +132,9 @@ const resizeControls = (page: Page, state: AppearanceState) => {
     await expect(refresh).not.toHaveAttribute('data-refreshes', before ?? '');
     await page.evaluate(
       () =>
-        new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        ),
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
     );
   };
 

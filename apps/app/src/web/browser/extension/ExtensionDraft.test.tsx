@@ -93,7 +93,9 @@ const open = async ({ desktop = true, signedOut = false } = {}) => {
 
         while (!settled) {
           // A turn of the event loop, so the capture is pending before the poll looks for it.
-          await new Promise((resolve) => setTimeout(resolve, 0));
+          await new Promise((resolve) => {
+            setTimeout(resolve, 0);
+          });
           await queryClient.refetchQueries({ queryKey: ['browser-extension', 'receiver'] });
         }
 

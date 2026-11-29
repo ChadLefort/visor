@@ -6,13 +6,13 @@ import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/brows
 const settled = async (page: Page) => {
   await page.evaluate(
     () =>
-      new Promise<void>((resolve) =>
+      new Promise<void>((resolve) => {
         requestAnimationFrame(() =>
           requestAnimationFrame(() =>
             requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
           ),
-        ),
-      ),
+        );
+      }),
   );
   await backendCaughtUp(page);
 };

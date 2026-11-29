@@ -46,7 +46,11 @@ const heldSettings = () => {
 
     const { thinkingLevel } = (await request.json()) as AgentSettings;
 
-    if ((await new Promise<'ok' | 'fail'>((settle) => held.push(settle))) === 'fail') {
+    if (
+      (await new Promise<'ok' | 'fail'>((settle) => {
+        held.push(settle);
+      })) === 'fail'
+    ) {
       return Response.json({ error: 'This model is busy elsewhere.' }, { status: 409 });
     }
 

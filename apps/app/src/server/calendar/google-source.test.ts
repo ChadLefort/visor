@@ -97,7 +97,9 @@ test('a Google calendar that fails is named, and the rest still show', async () 
 
   const down = fakeGoogle();
 
-  down.source.client.calendars = async () => Promise.reject(new Error('token revoked'));
+  down.source.client.calendars = async () => {
+    throw new Error('token revoked');
+  };
   expect(await sourcesWith(down).read(range)).toMatchObject({
     events: fixtureEvents(),
     google: [],

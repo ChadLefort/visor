@@ -24,7 +24,11 @@ const readAll = async (root: Handle, folders: readonly string[], walk: Walk) => 
   for (const [index, folder] of folders.entries()) {
     if (outOfRoom(walk)) break;
 
-    if (index && index % BATCH === 0) await new Promise((resolve) => setImmediate(resolve));
+    if (index && index % BATCH === 0) {
+      await new Promise((resolve) => {
+        setImmediate(resolve);
+      });
+    }
 
     walk.read += 1;
 

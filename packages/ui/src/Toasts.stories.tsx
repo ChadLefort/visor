@@ -138,11 +138,16 @@ export const LongMessage: Story = {
 export const WorkingToSuccess: Story = {
   render: () => {
     const run = () =>
-      toast.promise(new Promise((resolve) => setTimeout(resolve, 1500)), {
-        working: 'Importing the workflow',
-        success: 'Workflow imported',
-        error: "Couldn't import the workflow",
-      });
+      toast.promise(
+        new Promise((resolve) => {
+          setTimeout(resolve, 1500);
+        }),
+        {
+          working: 'Importing the workflow',
+          success: 'Workflow imported',
+          error: "Couldn't import the workflow",
+        },
+      );
 
     return (
       <>

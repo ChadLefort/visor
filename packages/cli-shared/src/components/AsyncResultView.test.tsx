@@ -31,7 +31,13 @@ const render = async () => {
 
   const setup = await testRender(
     <QueryClientProvider client={client}>
-      <View read={() => new Promise((resolve) => (answer = resolve))} />
+      <View
+        read={() =>
+          new Promise((resolve) => {
+            answer = resolve;
+          })
+        }
+      />
     </QueryClientProvider>,
     { width: 60, height: 20 },
   );

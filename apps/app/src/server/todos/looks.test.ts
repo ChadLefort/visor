@@ -147,7 +147,10 @@ const forwarding = () => {
   const replies: ((answer: unknown) => void)[] = [];
 
   const { peers } = peersOf({
-    [B]: () => new Promise((resolve) => replies.push(resolve)),
+    [B]: () =>
+      new Promise((resolve) => {
+        replies.push(resolve);
+      }),
   });
 
   const note = async (on: boolean) => {

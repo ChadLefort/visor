@@ -1237,7 +1237,9 @@ const sharedDashboardTests = () => {
     const second = streamReader(await request('/api/events', { headers }));
 
     await Promise.all(checks);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
     release();
 
     const decoder = new TextDecoder();

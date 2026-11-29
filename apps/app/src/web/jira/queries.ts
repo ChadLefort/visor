@@ -23,7 +23,7 @@ export const boardIssuesOptions = (board?: number | null) =>
     queryFn: ({ signal }) =>
       call(
         issues.board.$get(
-          { query: board == null ? {} : { board: String(board) } },
+          { query: board === null || board === undefined ? {} : { board: String(board) } },
           { init: { signal } },
         ),
       ),
@@ -41,7 +41,7 @@ export const boardSubtasksOptions = (board?: number | null) =>
     queryFn: ({ signal }) =>
       call(
         issues.board.subtasks.$get(
-          { query: board == null ? {} : { board: String(board) } },
+          { query: board === null || board === undefined ? {} : { board: String(board) } },
           { init: { signal } },
         ),
       ),

@@ -403,6 +403,7 @@ test('an instance on an older version only releases its run, and the removal say
 
     return serve(
       new Request(request, {
+        method: 'POST',
         headers: { 'content-type': 'application/json', ...towerSigned(pathOf(request), text) },
         body: text,
       }),

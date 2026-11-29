@@ -75,10 +75,11 @@ export const parsePsLaunchOutput = (output: string): ProcessLaunchInfo | undefin
 
   // `lstart` emits 5 whitespace-delimited fields: `Thu Nov 26 11:40:00 2026 <args...>`.
   const match = /^(\S+\s+\S+\s+\d+\s+\d+:\d+:\d+\s+\d{4})(?:\s+(.*))?$/.exec(line);
+  const startedAt = match?.[1];
 
-  if (!match) return undefined;
+  if (!startedAt) return undefined;
 
-  const startedAtMs = Date.parse(match[1]!);
+  const startedAtMs = Date.parse(startedAt);
 
   if (!Number.isFinite(startedAtMs)) return undefined;
 
@@ -386,8 +387,9 @@ const pickUnbound = async (
   }
 
   const unclaimed = eligible.filter((candidate) => !claimed.has(candidate.id));
-  const pool = unclaimed.length > 0 ? unclaimed : eligible;
-  const newest = pool[0]!;
+  const [newest] = unclaimed.length > 0 ? unclaimed : eligible;
+
+  if (!newest) return undefined;
 
   return { selected: newest, state: unclaimed.length > 1 ? 'ambiguous' : 'ready' };
 };

@@ -160,7 +160,7 @@ const block = (node: RootContent | Nodes, media: AdfMedia): AdfNode[] => {
       return [
         {
           type: node.ordered ? 'orderedList' : 'bulletList',
-          ...(node.ordered && node.start != null && node.start !== 1
+          ...(node.ordered && node.start !== null && node.start !== undefined && node.start !== 1
             ? { attrs: { order: node.start } }
             : {}),
           content: node.children.map((item) => listItem(item, media)),

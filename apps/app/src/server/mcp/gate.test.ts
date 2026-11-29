@@ -62,7 +62,10 @@ const open = (timeoutMs?: number) => {
   return { calls, stopped, run, end: () => (running = undefined) };
 };
 
-const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+const settled = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
 
 it("runs a chat's sequential tools one at a time, and its others at once", async () => {
   const { calls, run } = open();

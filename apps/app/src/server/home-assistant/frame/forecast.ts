@@ -292,7 +292,9 @@ const createForecastFeed = (live: HomeAssistantLive, heard: () => void) => {
     answered: () =>
       answered.size === TYPES.length
         ? Promise.resolve()
-        : new Promise<void>((resolve) => waiting.add(resolve)),
+        : new Promise<void>((resolve) => {
+            waiting.add(resolve);
+          }),
     follow: () => {
       const id = weatherEntity(live);
 

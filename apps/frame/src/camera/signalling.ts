@@ -132,7 +132,9 @@ export const parseCameraEvent = (event: string, data: string): FrameCameraEvent 
  */
 export const remoteCandidate = (candidate: FrameCameraCandidate): RTCIceCandidateInit => ({
   candidate: candidate.candidate,
-  sdpMid: candidate.sdpMid ?? (candidate.sdpMLineIndex == null ? '0' : null),
+  sdpMid:
+    candidate.sdpMid ??
+    (candidate.sdpMLineIndex === null || candidate.sdpMLineIndex === undefined ? '0' : null),
   sdpMLineIndex: candidate.sdpMLineIndex ?? null,
   ...(candidate.usernameFragment ? { usernameFragment: candidate.usernameFragment } : {}),
 });

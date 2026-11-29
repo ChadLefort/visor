@@ -129,7 +129,10 @@ const sedScripts = (args: string[]) => {
   const words: string[] = [];
 
   for (let at = 0; at < args.length; at += 1) {
-    const arg = args[at]!;
+    const arg = args[at];
+
+    if (arg === undefined) break;
+
     const long = arg.startsWith('--') ? (arg.split('=')[0] ?? '') : '';
     const letters = long ? '' : (/^-([a-zA-Z]+.*)$/.exec(arg)?.[1] ?? '');
     const option = [...letters].findIndex((char) => char === 'e' || char === 'l');
@@ -262,7 +265,9 @@ const readArgs = (args: string[], grammar: Grammar): Arguments | undefined => {
   const operands: string[] = [];
 
   for (let at = 0; at < args.length; at += 1) {
-    const arg = args[at]!;
+    const arg = args[at];
+
+    if (arg === undefined) break;
 
     if (arg === '--') return { options, operands: [...operands, ...args.slice(at + 1)] };
 
@@ -464,12 +469,23 @@ const GH_API_FLAGS = new Set([
   '--allow-escape-sequences',
 ]);
 
+const parseGhApiOption = (arg: string) => {
+  const long = /^(--[\w-]+)(?:=([\s\S]*))?$/.exec(arg);
+  const short = /^-i*([XHqpt])=?([\s\S]*)$/.exec(arg);
+  const name = long?.[1] ?? (short ? `-${short[1]}` : '');
+  const inline = long ? long[2] : short?.[2] || undefined;
+
+  return { name, inline };
+};
+
 // gh defaults to POST with fields or input; GraphQL can carry writes even in the URL.
 const ghApiReads = (args: string[]) => {
   let endpoint: string | undefined;
 
   for (let at = 0; at < args.length; at += 1) {
-    const arg = args[at]!;
+    const arg = args[at];
+
+    if (arg === undefined) break;
 
     if (!arg.startsWith('-')) {
       if (endpoint !== undefined) return false;
@@ -480,10 +496,7 @@ const ghApiReads = (args: string[]) => {
 
     if (GH_API_FLAGS.has(arg) || /^-i+$/.test(arg)) continue;
 
-    const long = /^(--[\w-]+)(?:=([\s\S]*))?$/.exec(arg);
-    const short = /^-i*([XHqpt])=?([\s\S]*)$/.exec(arg);
-    const name = long?.[1] ?? (short ? `-${short[1]}` : '');
-    const inline = long ? long[2] : short?.[2] || undefined;
+    const { name, inline } = parseGhApiOption(arg);
 
     if (!name || !GH_API_VALUES.has(name)) return false;
 

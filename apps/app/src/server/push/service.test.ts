@@ -250,9 +250,13 @@ it('stops polling when closed while still starting, and says why a start failed'
   const broken = fakePush({
     row: {
       ...createMemorySecretRows()('push'),
-      read: async () => Promise.reject(new Error('Locked.')),
+      read: async () => {
+        throw new Error('Locked.');
+      },
     },
-    dashboard: async () => Promise.reject(new Error('Unused.')),
+    dashboard: async () => {
+      throw new Error('Unused.');
+    },
     quietChats: async () => new Set(),
     instances: async () => [],
   });

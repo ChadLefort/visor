@@ -413,10 +413,12 @@ const finalizeMobileCallback = async (
   response: Response,
   runDb: RunDb,
 ) => {
-  if (state.createdSessionId) {
+  const { createdSessionId } = state;
+
+  if (createdSessionId) {
     // Discard the browser session created during callback; the phone mints its own via /mobile/redeem.
     await runDb(() => {
-      input.store.db.delete(sessionTable).where(eq(sessionTable.id, state.createdSessionId!)).run();
+      input.store.db.delete(sessionTable).where(eq(sessionTable.id, createdSessionId)).run();
     });
 
     return mobileCallback({ claim: input.issueMobileClaim(mobileCodeChallenge) });

@@ -36,7 +36,9 @@ export const memoryStore = (failure?: string) => {
     put: (next: string | null) => (value = next),
     writes: () => writes,
     hold: () => {
-      held = new Promise((resolve) => (release = resolve));
+      held = new Promise((resolve) => {
+        release = resolve;
+      });
     },
     release: () => {
       held = undefined;

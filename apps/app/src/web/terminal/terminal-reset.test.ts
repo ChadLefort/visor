@@ -10,7 +10,7 @@ const WASM = fileURLToPath(
 );
 
 // What zsh sends for a prompt: its end-of-line mark, spaces to the edge, then the prompt itself.
-const PROMPT = `\x1b[7m%\x1b[27m${' '.repeat(136)}\r \r\r\x1b[Jowner@host demo % \x1b[K`;
+const PROMPT = `\u001b[7m%\u001b[27m${' '.repeat(136)}\r \r\r\u001b[Jowner@host demo % \u001b[K`;
 
 const openTerminal = async () => {
   const ghostty = await Ghostty.load(WASM);
@@ -49,7 +49,7 @@ test('a reconnect’s reset clears the scrollback and leaves the alternate scree
   for (let line = 0; line < 40; line += 1) terminal.write(`old line ${line}\r\n`);
 
   expect(terminal.getScrollbackLength()).toBeGreaterThan(0);
-  terminal.write('\x1b[?1049h');
+  terminal.write('\u001b[?1049h');
   expect(terminal.isAlternateScreen()).toBe(true);
 
   terminal.write(TERMINAL_RESET);

@@ -32,6 +32,33 @@ export const useMemoryOverview = () =>
 const nameOf = (overview: MemoryOverview, id: string | undefined) =>
   id === undefined ? 'memory' : (overview.memories.find((memory) => memory.id === id)?.name ?? id);
 
+const applySwitches = (
+  overview: MemoryOverview,
+  pending: readonly MemorySwitch[],
+): MemoryOverview => {
+  if (!pending.length) return overview;
+
+  let enabled = overview.enabled;
+  const switches = new Map<string, boolean>();
+
+  for (const change of pending) {
+    if (change.id === undefined) enabled = change.enabled;
+    else switches.set(change.id, change.enabled);
+  }
+
+  return {
+    ...overview,
+    enabled,
+    memories: switches.size
+      ? overview.memories.map((memory) => {
+          const next = switches.get(memory.id);
+
+          return next === undefined ? memory : { ...memory, enabled: next };
+        })
+      : overview.memories,
+  };
+};
+
 export const useMemorySwitches = (overview: MemoryOverview) => {
   const { pending, push } = useOptimisticChanges({
     mutationKey: ['memory', 'switch'],
@@ -46,20 +73,7 @@ export const useMemorySwitches = (overview: MemoryOverview) => {
     refresh: (client) => client.invalidateQueries({ queryKey: OVERVIEW_KEY }),
   });
 
-  const shown = pending.reduce<MemoryOverview>(
-    (view, { id, enabled }) =>
-      id === undefined
-        ? { ...view, enabled }
-        : {
-            ...view,
-            memories: view.memories.map((memory) =>
-              memory.id === id ? { ...memory, enabled } : memory,
-            ),
-          },
-    overview,
-  );
-
-  return { overview: shown, turn: push };
+  return { overview: applySwitches(overview, pending), turn: push };
 };
 
 // The server finds an entry by its text, so one changed since this page read it can't be found.

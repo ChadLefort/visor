@@ -178,7 +178,12 @@ test('Home Assistant failing leaves Visor’s events and the calendars that answ
   const pi = fixtureEvents();
 
   const down = sourcesWith(
-    { ...fakeHome({}).home, calendars: async () => Promise.reject(new Error('offline')) },
+    {
+      ...fakeHome({}).home,
+      calendars: async () => {
+        throw new Error('offline');
+      },
+    },
     pi,
   );
 
@@ -239,7 +244,12 @@ test('the heartbeat hears only Home Assistant’s timed events in its stretch, a
   const failing = homeCalendar(
     createCalendarSources({
       events: async () => [],
-      home: { ...home, calendars: async () => Promise.reject(new Error('offline')) },
+      home: {
+        ...home,
+        calendars: async () => {
+          throw new Error('offline');
+        },
+      },
     }),
   );
 

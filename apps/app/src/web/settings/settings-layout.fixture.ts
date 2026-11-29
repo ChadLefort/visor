@@ -124,7 +124,10 @@ export const settingsScreenshot = async (
   await mkdir(directory, { recursive: true });
   await page.evaluate(() =>
     document.fonts.ready.then(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
     ),
   );
   await page.screenshot({ path: `${directory}/${name}.png`, clip });
@@ -201,7 +204,10 @@ export const openHeldSection = async (
 const settle = (page: Page) =>
   page.evaluate(() =>
     document.fonts.ready.then(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
     ),
   );
 

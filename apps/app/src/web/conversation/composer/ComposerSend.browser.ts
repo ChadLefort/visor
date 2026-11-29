@@ -13,7 +13,9 @@ const heldBackend = async (page: Page) => {
 
     sent.push(((await request.json()) as { content: string }).content);
 
-    const status = await new Promise<number>((resolve) => answers.push(resolve));
+    const status = await new Promise<number>((resolve) => {
+      answers.push(resolve);
+    });
 
     return status === 200
       ? Response.json({ ok: true })

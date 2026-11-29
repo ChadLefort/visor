@@ -99,16 +99,18 @@ const drive = async (up: (at: number) => boolean, polls: number[]) => {
 
   const fetcher = (async (_input: string | URL | Request, init?: RequestInit) => {
     if (up(Date.now() - start)) {
-      await new Promise((resolve) => setTimeout(resolve, LAN_MS));
+      await new Promise((resolve) => {
+        setTimeout(resolve, LAN_MS);
+      });
 
       return new Response(null);
     }
 
-    return new Promise<Response>((_resolve, reject) =>
+    return new Promise<Response>((_resolve, reject) => {
       init?.signal?.addEventListener('abort', () => reject(new TypeError('fetch failed')), {
         once: true,
-      }),
-    );
+      });
+    });
   }) as typeof fetch;
 
   const status = createInstanceStatus(async () => [{ name: 'Flaky', url }], fetcher);

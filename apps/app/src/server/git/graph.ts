@@ -145,7 +145,7 @@ const search = async (
       ['log', '-z', '--format=%H%x1f%an%x1f%ae', ...walkArgs(from, settings)],
       '\0',
       (record) => {
-        const [id, name, email] = record.split('\x1f');
+        const [id, name, email] = record.split('\u001f');
 
         if (!id) return;
 
@@ -185,7 +185,7 @@ const readCommits = async (git: Git, from: Walk, settings: Settings, offset: num
     .split('\0')
     .filter(Boolean)
     .map((record) => {
-      const [id, short, parents, name, email, date, subject] = record.split('\x1f');
+      const [id, short, parents, name, email, date, subject] = record.split('\u001f');
 
       return {
         id,

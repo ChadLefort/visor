@@ -31,8 +31,13 @@ const { symbols } = dlopen(library, {
   closedir: { args: ['ptr'], returns: 'i32' },
 });
 
-const errno = () =>
-  new Int32Array(toArrayBuffer(symbols[mac ? '__error' : '__errno_location']()!, 0, 4));
+const errno = () => {
+  const pointer = symbols[mac ? '__error' : '__errno_location']();
+
+  if (!pointer) throw new Error('Unable to read native errno pointer.');
+
+  return new Int32Array(toArrayBuffer(pointer, 0, 4));
+};
 
 const checked = (result: number) => {
   if (result !== -1) return result;

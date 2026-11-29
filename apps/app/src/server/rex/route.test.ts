@@ -245,8 +245,8 @@ test('types key steps into a pane, refusing raw bytes', async () => {
   ]);
 
   expect(await typed.json()).toEqual({ ok: true });
-  expect(rex.written).toEqual(['\x1b[200~/model opus\x1b[201~', '\r']);
-  expect((await keys([{ kind: 'raw', data: '\x03' }])).status).toBe(400);
+  expect(rex.written).toEqual(['\u001b[200~/model opus\u001b[201~', '\r']);
+  expect((await keys([{ kind: 'raw', data: '\u0003' }])).status).toBe(400);
   expect((await keys([])).status).toBe(400);
 });
 

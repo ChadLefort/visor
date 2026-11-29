@@ -20,7 +20,7 @@ type Option = TerminalChatQuestionOption & { checkbox: boolean };
 const menuOptions = (lines: readonly string[], end: number) => {
   let start = end - 1;
 
-  while (start >= 0 && OPTION.exec(lines[start]!)?.[1] !== '1') start -= 1;
+  while (start >= 0 && OPTION.exec(lines[start] ?? '')?.[1] !== '1') start -= 1;
 
   if (start < 0) return undefined;
 
@@ -30,9 +30,11 @@ const menuOptions = (lines: readonly string[], end: number) => {
     const option = OPTION.exec(line);
 
     if (option) {
-      if (Number(option[1]) !== options.length + 1) return undefined;
+      const label = option[3];
 
-      options.push({ label: option[3]!, checkbox: option[2] !== undefined });
+      if (Number(option[1]) !== options.length + 1 || label === undefined) return undefined;
+
+      options.push({ label, checkbox: option[2] !== undefined });
     } else if (line.trim()) {
       const last = options.at(-1);
 
@@ -46,12 +48,16 @@ const menuOptions = (lines: readonly string[], end: number) => {
 const questionText = (lines: readonly string[], before: number) => {
   let index = before - 1;
 
-  while (index >= 0 && !lines[index]!.trim()) index -= 1;
+  while (index >= 0 && !(lines[index] ?? '').trim()) index -= 1;
 
   const text: string[] = [];
 
-  for (; index >= 0 && lines[index]!.trimStart().startsWith('│'); index -= 1) {
-    text.unshift(lines[index]!.trimStart().replace(/^│\s?/, '').trim());
+  for (; index >= 0; index -= 1) {
+    const trimmed = (lines[index] ?? '').trimStart();
+
+    if (!trimmed.startsWith('│')) break;
+
+    text.unshift(trimmed.replace(/^│\s?/, '').trim());
   }
 
   return { text: text.join(' ').trim(), above: index };
@@ -60,15 +66,16 @@ const questionText = (lines: readonly string[], before: number) => {
 // The tab bar names each question, ☐ until answered, then ✔ Submit, which asks to confirm them all.
 const tabs = (lines: readonly string[], above: number) => {
   for (let index = above; index >= Math.max(0, above - 3); index -= 1) {
-    const lone = LONE_TAB.exec(lines[index]!.trim());
+    const trimmed = (lines[index] ?? '').trim();
+    const lone = LONE_TAB.exec(trimmed);
 
     if (lone) return { header: lone[1], last: false };
 
-    const bar = TAB_BAR.exec(lines[index]!.trim());
+    const bar = TAB_BAR.exec(trimmed);
 
-    if (!bar) continue;
+    if (!bar?.[1]) continue;
 
-    const names = bar[1]!.split(/\s{2,}/);
+    const names = bar[1].split(/\s{2,}/);
     const open = names.filter((name) => name.startsWith('☐')).map((name) => name.slice(1).trim());
 
     return {
@@ -89,12 +96,19 @@ export const claudeScreenQuestion = (screen: string): TerminalChatQuestion | und
     .map((line) => line.trimEnd());
 
   const typed = lines.findLastIndex((line) => TYPE_SOMETHING.test(OPTION.exec(line)?.[3] ?? ''));
+  const typedLine = lines[typed];
 
-  if (typed < 0 || !lines.slice(typed + 1).every((line) => TRAILER.test(line))) return undefined;
+  if (
+    typed < 0 ||
+    typedLine === undefined ||
+    !lines.slice(typed + 1).every((line) => TRAILER.test(line))
+  ) {
+    return undefined;
+  }
 
   const menu = menuOptions(lines, typed);
 
-  if (!menu || Number(OPTION.exec(lines[typed]!)?.[1]) !== menu.options.length + 1) {
+  if (!menu || Number(OPTION.exec(typedLine)?.[1]) !== menu.options.length + 1) {
     return undefined;
   }
 

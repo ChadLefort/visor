@@ -402,7 +402,7 @@ describe('createSessionMatcher', () => {
         adapter,
         home: dir,
         pid: 300,
-        readScreen: () => '\x1b[2J\x1b[HWelcome to Pi\r\n> ',
+        readScreen: () => '\u001b[2J\u001b[HWelcome to Pi\r\n> ',
       });
 
       expect(blank.state).toBe('waiting');
@@ -414,12 +414,12 @@ describe('createSessionMatcher', () => {
         home: dir,
         pid: 301,
         readScreen: () =>
-          '\x1b[32mCommitted and pushed to \x1b[34morigin/master\x1b[0m.\r\n\x1b[1madfced3d\x1b[0m: Make Claude dotfiles portable and easy to restore\r\n',
+          '\u001b[32mCommitted and pushed to \u001b[34morigin/master\u001b[0m.\r\n\u001b[1madfced3d\u001b[0m: Make Claude dotfiles portable and easy to restore\r\n',
       });
 
       expect(matched.state).toBe('ready');
       expect(matched.selected?.id).toBe('sess-resumed');
-      expect(stripAnsiForMatch('\x1b[32mHello\x1b[0m\x1b[1;1Hworld')).toBe('Hello world');
+      expect(stripAnsiForMatch('\u001b[32mHello\u001b[0m\u001b[1;1Hworld')).toBe('Hello world');
       expect(extractScreenSnippets('**`adfced3d`**: Make Claude dotfiles portable')).toEqual([
         'adfced3d: Make Claude dotfiles portable',
       ]);

@@ -15,7 +15,10 @@ const holds = (page: Page, expression: string) =>
 
 const frames = (page: Page) =>
   page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
   );
 
 const phone = (page: Page) => (page.viewportSize()?.width ?? 0) < 760;

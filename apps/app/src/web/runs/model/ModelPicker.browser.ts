@@ -110,7 +110,10 @@ const checkProviderChips = async (page: Page, width: number) => {
 const checkGeometry = async (page: Page) => {
   await holds(page, `document.querySelector('.model-row')?.getBoundingClientRect().height >= 40`);
   await page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
   );
   expect(
     await page.evaluate(`(() => {
@@ -415,7 +418,10 @@ test('the model sheet opens all the way up as the keyboard goes, the first time 
     await openAsKeyboardCloses(page, () => page.locator(TRIGGER).click());
     await expect(page.locator('.bottom-sheet-overlay:not([data-entering])')).toBeAttached();
     await page.evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        }),
     );
     await screenshot(page, `model-390-${opening}-open`);
     await sheetAtRest(page);
