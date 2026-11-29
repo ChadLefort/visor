@@ -79,30 +79,33 @@ const broadcasting = (base: StateStorage): StateStorage => ({
 });
 
 // Structural sharing keeps unchanged branches referentially equal so Zustand selectors don't re-render.
-const keepEqual = (before: unknown, after: unknown): unknown => {
-  if (Object.is(before, after)) return before;
+const sharedWith = (before: unknown, after: unknown): boolean => {
+  if (Object.is(before, after)) return true;
+
+  const keep = (parent: object, key: string | number, was: unknown, now: unknown) => {
+    const same = sharedWith(was, now);
+
+    if (same) Reflect.set(parent, key, was);
+
+    return same;
+  };
 
   if (Array.isArray(before) && Array.isArray(after)) {
-    const items = after.map((item, index) => keepEqual(before[index], item));
+    const same = after.map((item: unknown, index) => keep(after, index, before[index], item));
 
-    return items.length === before.length && items.every((item, index) => item === before[index])
-      ? before
-      : items;
+    return after.length === before.length && same.every(Boolean);
   }
 
   const was = z.safeParse(JsonObjectSchema, before);
   const now = z.safeParse(JsonObjectSchema, after);
 
-  if (!was.success || !now.success) return after;
+  if (!was.success || !now.success || !(after instanceof Object)) return false;
 
-  const entries = Object.entries(now.data).map(
-    ([name, value]) => [name, keepEqual(was.data[name], value)] as const,
+  const same = Object.entries(now.data).map(([name, value]) =>
+    keep(after, name, was.data[name], value),
   );
 
-  return entries.length === Object.keys(was.data).length &&
-    entries.every(([name, value]) => value === was.data[name])
-    ? before
-    : Object.fromEntries(entries);
+  return same.length === Object.keys(was.data).length && same.every(Boolean);
 };
 
 export const persistedStore = <T extends object>({
@@ -144,9 +147,9 @@ export const persistedStore = <T extends object>({
         if (stale()) return current;
 
         const read = z.safeParse(schema, stored);
+        const next = structuredClone(read.success ? { ...defaults, ...read.data } : defaults);
 
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- keepEqual returns current or the schema-checked state with its unchanged branches swapped back, so it's still T
-        return keepEqual(current, read.success ? { ...defaults, ...read.data } : defaults) as T;
+        return sharedWith(current, next) ? current : next;
       },
     }),
   );
