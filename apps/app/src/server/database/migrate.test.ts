@@ -42,7 +42,7 @@ const tableNames = (connection: Database) =>
 const memoryDatabase = () => {
   const connection = new Database(':memory:', { strict: true });
 
-  connection.exec('PRAGMA foreign_keys = ON');
+  connection.run('PRAGMA foreign_keys = ON');
 
   return { connection, db: drizzle(connection, { schema }) };
 };

@@ -62,7 +62,7 @@ export const recordResult = async (
   const db = new Database(path);
 
   try {
-    db.exec(`
+    db.run(`
       PRAGMA journal_mode = WAL;
       PRAGMA foreign_keys = ON;
       CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, sha TEXT NOT NULL, run_at TEXT NOT NULL, platform TEXT, cpu TEXT, cores INTEGER, bun TEXT, load_max REAL, dirty INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL CHECK (status IN ('ok','regressed','busy','refused','failed')));

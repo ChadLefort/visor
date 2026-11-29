@@ -87,7 +87,12 @@ const handleFieldKeyDown = (
   const input = event.currentTarget;
   const { nativeEvent } = event;
 
-  if (!nativeEvent.isTrusted || nativeEvent.isComposing || nativeEvent.keyCode === IME_KEY_CODE) {
+  if (
+    !nativeEvent.isTrusted ||
+    nativeEvent.isComposing ||
+    // oxlint-disable-next-line typescript/no-deprecated -- Safari sends an IME's keydown with keyCode 229 and isComposing still false
+    nativeEvent.keyCode === IME_KEY_CODE
+  ) {
     return;
   }
 

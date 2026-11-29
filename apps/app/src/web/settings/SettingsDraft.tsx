@@ -18,6 +18,18 @@ import { applySettingChange, usePendingSettings } from './setting-changes';
 import { SettingsFileNotice } from './SettingsFileNotice';
 import { useSettingsEditor } from './useSettingsEditor';
 
+type LeaveGuard = { saving: boolean; dirty: boolean; editingTheme: boolean; keptInPage: boolean };
+
+const useLeaveBlocker = ({ saving, dirty, editingTheme, keptInPage }: LeaveGuard) =>
+  useBlocker({
+    shouldBlockFn: ({ current, next }) =>
+      saving ||
+      (editingTheme && !(keptInPage && next.pathname === current.pathname)) ||
+      (dirty && !next.pathname.startsWith('/settings')),
+    enableBeforeUnload: dirty || editingTheme || saving,
+    withResolver: true,
+  });
+
 type SettingsDraftProps = {
   snapshot: SettingsSnapshot;
   session: Session;
@@ -41,14 +53,7 @@ export const SettingsDraft: FC<SettingsDraftProps> = ({
   const stopTheme = () => setEditingTheme(false);
   const unsaved = dirty || editingTheme;
 
-  const navigation = useBlocker({
-    shouldBlockFn: ({ current, next }) =>
-      saving ||
-      (editingTheme && !(keptInPage && next.pathname === current.pathname)) ||
-      (dirty && !next.pathname.startsWith('/settings')),
-    enableBeforeUnload: unsaved || saving,
-    withResolver: true,
-  });
+  const navigation = useLeaveBlocker({ saving, dirty, editingTheme, keptInPage });
 
   const props: SectionProps = {
     value: pending.reduce(applySettingChange, draftOver(value, editor.baseline, snapshot.settings)),
@@ -250,7 +255,7 @@ const SaveBar: FC<SaveBarProps> = (props) => {
 };
 
 type LeaveDialogProps = {
-  navigation: ReturnType<typeof useBlocker>;
+  navigation: ReturnType<typeof useLeaveBlocker>;
   saving: boolean;
   dirty: boolean;
   onLeave: () => void;

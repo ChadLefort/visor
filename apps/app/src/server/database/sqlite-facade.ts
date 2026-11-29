@@ -11,7 +11,7 @@ import type { DatabaseAccess } from './access';
 const executor = (database: Database, valid: () => void): SqliteExecutor => ({
   exec: async (sql) => {
     valid();
-    database.exec(sql);
+    database.run(sql);
   },
   run: async (sql, ...params) => {
     valid();
@@ -40,7 +40,7 @@ const runTransaction = async <T>(
   callback: (tx: SqliteExecutor) => Promise<T>,
 ) => {
   assertOpen();
-  database.exec('BEGIN IMMEDIATE');
+  database.run('BEGIN IMMEDIATE');
   let active = true;
 
   const tx = executor(database, () => {
@@ -53,14 +53,14 @@ const runTransaction = async <T>(
     const result = await callback(tx);
 
     active = false;
-    database.exec('COMMIT');
+    database.run('COMMIT');
 
     return result;
   } catch (error) {
     active = false;
 
     try {
-      database.exec('ROLLBACK');
+      database.run('ROLLBACK');
     } catch (rollbackError) {
       throw new AggregateError([error, rollbackError], 'SQLite transaction and rollback failed.', {
         cause: rollbackError,

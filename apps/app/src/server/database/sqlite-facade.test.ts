@@ -20,7 +20,7 @@ afterEach(async () => {
 const memory = () => {
   const db = new Database(':memory:');
 
-  db.exec('CREATE TABLE fixture (value INTEGER)');
+  db.run('CREATE TABLE fixture (value INTEGER)');
 
   const access = new DatabaseAccess();
 

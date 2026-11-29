@@ -307,7 +307,7 @@ it('rolls back session creation when provenance storage fails and never reuses t
   const f = await fixture();
 
   await f.store.access.run(() =>
-    f.store.connection.exec(
+    f.store.connection.run(
       "CREATE TRIGGER reject_context BEFORE INSERT ON durable_session_context BEGIN SELECT RAISE(ABORT,'fixture private diagnostic'); END",
     ),
   );
@@ -327,7 +327,7 @@ it('rolls back session creation when provenance storage fails and never reuses t
   expect(await response?.text()).not.toContain('fixture private diagnostic');
   expect(f.store.db.select().from(session).all()).toHaveLength(0);
   expect((await f.auth.redeemPrivateClaim(claim.claim)).status).toBe(401);
-  await f.store.access.run(() => f.store.connection.exec('DROP TRIGGER reject_context'));
+  await f.store.access.run(() => f.store.connection.run('DROP TRIGGER reject_context'));
 
   const next = await f.login();
 

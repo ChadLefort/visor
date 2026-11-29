@@ -22,7 +22,7 @@ const fixture = async () => {
   const database = join(root, 'profile.sqlite');
   const connection = new Database(database);
 
-  connection.exec("CREATE TABLE legacy(value TEXT); INSERT INTO legacy VALUES('preserved')");
+  connection.run("CREATE TABLE legacy(value TEXT); INSERT INTO legacy VALUES('preserved')");
   connection.close(true);
   await chmod(database, 0o600);
 

@@ -47,10 +47,7 @@ export const refuseIgnored = async (root: string, paths: readonly string[]) => {
     stderr: 'ignore',
   });
 
-  const [status, output] = await Promise.all([
-    check.exited,
-    Bun.readableStreamToText(check.stdout),
-  ]);
+  const [status, output] = await Promise.all([check.exited, new Response(check.stdout).text()]);
 
   if (status !== 0 && status !== 1) throw new Error('Git could not check ignored paths.');
 

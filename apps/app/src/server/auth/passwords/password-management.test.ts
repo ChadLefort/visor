@@ -94,7 +94,7 @@ it('rolls back the password change if revoking the old sessions fails', async ()
   const current = f.cookieHeaders(await passwordLogin(f, oldPassword));
   const other = f.cookieHeaders(await passwordLogin(f, oldPassword));
 
-  f.store.connection.exec(
+  f.store.connection.run(
     "CREATE TRIGGER reject_session_delete BEFORE DELETE ON durable_auth_session BEGIN SELECT RAISE(ABORT, 'fixture failure'); END",
   );
   await expect(f.auth.changePassword(current, oldPassword, newPassword)).rejects.toThrow();

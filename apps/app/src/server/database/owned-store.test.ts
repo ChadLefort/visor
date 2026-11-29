@@ -111,18 +111,18 @@ it('strictly closes statements retained during failed initialization before rele
   const database = join(root, 'profile.sqlite');
   const initial = new Database(database);
 
-  initial.exec(
+  initial.run(
     'CREATE TABLE durable_drizzle_migrations(id SERIAL PRIMARY KEY, hash text NOT NULL, created_at numeric);INSERT INTO durable_drizzle_migrations(hash, created_at) VALUES(0, 99999999999999)',
   );
   initial.close(true);
   await chmod(database, 0o600);
   let retained: Statement | undefined;
-  const exec = Database.prototype.exec;
+  const run = Database.prototype.run;
 
-  spyOn(Database.prototype, 'exec').mockImplementation(function (this: Database, sql) {
+  spyOn(Database.prototype, 'run').mockImplementation(function (this: Database, sql) {
     if (sql.includes('PRAGMA foreign_keys')) retained = this.prepare('SELECT 1 AS value');
 
-    return exec.call(this, sql);
+    return run.call(this, sql);
   });
   await expect(openOwnedStore({ database })).rejects.toThrow(
     'Unsupported application database schema',

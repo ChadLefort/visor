@@ -4,6 +4,7 @@ import { getLogger } from '@logtape/logtape';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { Context, ErrorHandler, MiddlewareHandler } from 'hono';
 import { createMiddleware } from 'hono/factory';
+import { routePath } from 'hono/route';
 import type * as z from 'zod';
 
 import type { OwnerSession } from '~/server/auth/principal';
@@ -53,7 +54,7 @@ export const failure: ErrorHandler = (error, c) => {
     if (c.req.raw.signal.aborted && error.name === 'AbortError') {
       logger.debug('{method} {route} stopped with {kind} after its client went away: {frames}', {
         method: c.req.method,
-        route: c.req.routePath,
+        route: routePath(c),
         kind,
         frames,
       });
@@ -63,7 +64,7 @@ export const failure: ErrorHandler = (error, c) => {
 
     logger.error('{method} {route} failed with {kind}: {frames}', {
       method: c.req.method,
-      route: c.req.routePath,
+      route: routePath(c),
       kind,
       frames,
       // Not in the message, which can hold query parameters; only error reports read it.

@@ -19,7 +19,7 @@ const widthOf = (value: unknown) => {
 };
 
 export const resolveEditorConfig = (root: string, path: string, files: ECFile[]) => {
-  // Deprecated, but it's the only form that doesn't read from disk, which the symlink guard needs.
+  // oxlint-disable-next-line typescript/no-deprecated -- the only form that doesn't read from disk, which the symlink guard needs
   const properties = parseFromFilesSync(join(root, path), files, { root, unset: true });
   const indentStyle = STYLES.find((style) => style === properties.indent_style);
   const endOfLine = ENDINGS.find((ending) => ending === properties.end_of_line);

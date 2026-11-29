@@ -55,7 +55,7 @@ it('validates names and photo bytes, while keeping the saved profile on invalid 
 it('reports profile storage failures without changing the saved name', async () => {
   const f = await fixture();
 
-  f.store.connection.exec(
+  f.store.connection.run(
     "CREATE TRIGGER reject_rename BEFORE UPDATE ON durable_auth_user BEGIN SELECT RAISE(ABORT, 'private fixture failure'); END",
   );
   expect((await f.send('/api/profile', { name: 'River' })).status).toBe(500);
@@ -79,7 +79,7 @@ it('keeps password storage failures separate from an incorrect current password'
   const local = await f.login();
 
   await f.auth.setPassword(local.headers, 'fixture-current-password');
-  f.store.connection.exec(
+  f.store.connection.run(
     "CREATE TRIGGER reject_password BEFORE UPDATE ON durable_auth_account BEGIN SELECT RAISE(ABORT, 'private password failure'); END",
   );
 

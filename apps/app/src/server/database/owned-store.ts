@@ -253,9 +253,7 @@ export const openOwnedStore = async (
     await profile.assertCurrent();
     connection = new Database(profile.path, { create: false, strict: true });
     await profile.assertCurrent();
-    connection.exec(
-      'PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 0;',
-    );
+    connection.run('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 0;');
 
     const db = drizzle(connection, { schema });
 

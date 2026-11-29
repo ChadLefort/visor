@@ -25,7 +25,7 @@ const fixture = async () => {
   const database = join(root, 'profile.sqlite');
   const source = new Database(database);
 
-  source.exec("CREATE TABLE legacy(value TEXT); INSERT INTO legacy VALUES('preserved')");
+  source.run("CREATE TABLE legacy(value TEXT); INSERT INTO legacy VALUES('preserved')");
   source.close(true);
   await chmod(database, 0o600);
 
@@ -37,14 +37,14 @@ it('copies the profile under its lock before any PRAGMA or app migration', async
   let callbackDone = false;
   const pragmasBeforeBackup: string[] = [];
   const pragmasAfterBackup: string[] = [];
-  const exec = Database.prototype.exec;
+  const run = Database.prototype.run;
 
-  spyOn(Database.prototype, 'exec').mockImplementation(function (this: Database, sql) {
+  spyOn(Database.prototype, 'run').mockImplementation(function (this: Database, sql) {
     if (sql.includes('PRAGMA foreign_keys')) {
       (callbackDone ? pragmasAfterBackup : pragmasBeforeBackup).push(sql);
     }
 
-    return exec.call(this, sql);
+    return run.call(this, sql);
   });
 
   const archive = join(f.root, 'archive/before.sqlite');

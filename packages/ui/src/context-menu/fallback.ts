@@ -17,6 +17,7 @@ const cutText = (text: string, restore: () => void) => {
     if (!copied) return;
 
     restore();
+    // oxlint-disable-next-line typescript/no-deprecated -- only execCommand edits through the field, so React sees it and undo still works
     document.execCommand('delete');
   });
 };
@@ -26,6 +27,7 @@ const pasteText = (restore: () => void) => {
     .readText()
     .then((text) => {
       restore();
+      // oxlint-disable-next-line typescript/no-deprecated -- only execCommand edits through the field, so React sees it and undo still works
       document.execCommand('insertText', false, text);
     })
     .catch(() => undefined);
@@ -73,7 +75,7 @@ const contentEditable = (editor: HTMLElement): Editable => {
     },
     selectAll: () => {
       editor.focus();
-      document.execCommand('selectAll');
+      window.getSelection()?.selectAllChildren(editor);
     },
   };
 };

@@ -24,6 +24,7 @@ export const installDomCapture = () => {
         style.visibility !== 'visible' ||
         style.opacity !== '1' ||
         style.clipPath !== 'none' ||
+        // oxlint-disable-next-line typescript/no-deprecated -- pages still hide text with the legacy clip: rect(0 0 0 0)
         style.clip !== 'auto' ||
         style.maskImage !== 'none' ||
         style.filter !== 'none' ||

@@ -312,6 +312,7 @@ test('The mascot scans while the camera connects and stops once its first frame 
 }) => {
   await openWithCamera(page, frame, openFrame, cameraCard({ w: 6, h: 6 }));
   await page.addInitScript(() => {
+    // oxlint-disable-next-line typescript/no-deprecated -- overwrites the method, which the rule reads as its old callback overload
     RTCPeerConnection.prototype.setRemoteDescription = async () => {};
   });
   await page.goto(`${frame.origin}/frame/camera/${DOOR}?embed=card`);
@@ -350,6 +351,7 @@ test("the web card's loader scans on the card's own surface", async ({
   await page.addInitScript(() => {
     // Set up after the fake peer: this camera never connects, so the card stays loading.
     addEventListener('DOMContentLoaded', () => {
+      // oxlint-disable-next-line typescript/no-deprecated -- overwrites the method, which the rule reads as its old callback overload
       RTCPeerConnection.prototype.setRemoteDescription = async () => {};
     });
   });
