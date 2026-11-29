@@ -78,6 +78,11 @@ ignorePatterns = [
   ] },
 ]
 "array-callback-return" = "error"
+"no-restricted-syntax" = [
+  "error",
+  { selector = "TSTypePredicate TSTypeReference[typeName.name='Record']", message = "Parse unknown data with a Zod schema instead of a hand-written type guard." },
+  { selector = "TSTypePredicate > TSTypeAnnotation > TSObjectKeyword", message = "Parse unknown data with a Zod schema instead of a hand-written type guard." },
+]
 "curly" = ["error", "multi-line"]
 "default-case-last" = "error"
 "eqeqeq" = "error"
@@ -330,6 +335,8 @@ files = [
   # Git given no folder runs in the checkout, whose history and state a test can't count on.
   { selector = "CallExpression[callee.property.name=/^(spawn|spawnSync)$/][arguments.length=1] > ArrayExpression.arguments[elements.0.value='git']:not([elements.1.value=/^(init|-C)$/])", message = "A test must not run Git in the checkout. Build a repository with mkdtemp and pass it as cwd." },
   { selector = "TaggedTemplateExpression[tag.object.name='Bun'][tag.property.name='$'][quasi.quasis.0.value.raw=/^git /]:not(MemberExpression[property.name='cwd'] > .object)", message = "A test must not run Git in the checkout. Build a repository with mkdtemp and pass it as cwd." },
+  { selector = "TSTypePredicate TSTypeReference[typeName.name='Record']", message = "Parse unknown data with a Zod schema instead of a hand-written type guard." },
+  { selector = "TSTypePredicate > TSTypeAnnotation > TSObjectKeyword", message = "Parse unknown data with a Zod schema instead of a hand-written type guard." },
 ]
 
 # Functions that were already over 80 lines when the limit arrived, capped so they can't keep growing.
