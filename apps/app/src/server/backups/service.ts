@@ -4,7 +4,7 @@ import { RequestError } from '@visor/shared/responses';
 
 import type { BackendRestart } from '~/server/local-backend/restart';
 
-import { backupFolder, deleteBackup, readBackups, refuseDuringTrial } from './backups';
+import { backupFolder, backupSize, deleteBackup, readBackups, refuseDuringTrial } from './backups';
 import { isSharedProfile } from './place';
 import {
   clearPending,
@@ -56,6 +56,27 @@ const lastWorthShowing = (last: BackupResult | undefined, backups: { at: string 
   return newer || now.getTime() - at > SHOW_LAST_MS ? undefined : last;
 };
 
+const backupLister = (home: string) => {
+  const measured = new Map<string, number>();
+
+  const sizeOf = async (name: string, recorded: number | undefined) => {
+    if (recorded !== undefined) return recorded;
+
+    const size = measured.get(name) ?? (await backupSize(home, name));
+
+    measured.set(name, size);
+
+    return size;
+  };
+
+  return async () =>
+    Promise.all(
+      (await readBackups(home))
+        .toReversed()
+        .map(async (backup) => ({ ...backup, size: await sizeOf(backup.name, backup.size) })),
+    );
+};
+
 export const createBackupService = ({
   home,
   profile,
@@ -66,10 +87,12 @@ export const createBackupService = ({
   const status = () => restart?.status() ?? { bootId: '', available: false, restarting: false };
   const available = () => isSharedProfile(profile, home) && status().available;
 
+  const listed = backupLister(home);
+
   const view = async (): Promise<BackupsView> => {
     const running = build();
     const { error } = status();
-    const backups = available() ? (await readBackups(home)).toReversed() : [];
+    const backups = available() ? await listed() : [];
 
     // A restart that couldn't drain never comes, so its request mustn't run at a later one.
     if (error) await clearPending(home);

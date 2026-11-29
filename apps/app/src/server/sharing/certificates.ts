@@ -56,6 +56,11 @@ const groupServes = (stored: Stored | undefined, hostname: string, now: number) 
     ? stored.group
     : undefined;
 
+// oxlint-disable-next-line visor/comments
+// A profile from before the key was kept goes on with the key it serves with now.
+const serverKeyOf = (stored: Stored) =>
+  stored.key ?? stored.group?.leaf.privateKey ?? stored.leaf?.privateKey;
+
 const ownAuthority = async ({ row, read, now }: Store, label: string) => {
   const stored = await read();
 
@@ -79,7 +84,7 @@ const serverFor = async (
   if (group) return group.leaf;
 
   const request = { hostname, now: now() };
-  const key = stored.key ?? newServerKey().privateKey;
+  const key = serverKeyOf(stored) ?? newServerKey().privateKey;
 
   if (
     stored.leaf?.privateKey === key &&
@@ -100,7 +105,7 @@ const keepKey = async ({ row, read }: Store) => {
 
   if (!stored) throw new Error('This instance has no certificate authority.');
 
-  const key = stored.key ?? newServerKey().privateKey;
+  const key = serverKeyOf(stored) ?? newServerKey().privateKey;
 
   if (stored.key !== key) await row.write({ ...stored, key });
 

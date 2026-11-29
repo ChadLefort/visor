@@ -56,6 +56,20 @@ test("this server's certificates keep one key through renewals and renames, whic
   expect(keyFingerprint(first.privateKey)).toBe(createHash('sha256').update(spki).digest('hex'));
 });
 
+test('a profile from before the key was kept goes on with the key it serves with', async () => {
+  const row = createMemorySecretRows()('sharing-tls');
+  const certificates = createCertificates(row, { restart: async () => {} });
+  const served = await certificates.server('visor-lab.local', 'Lab Mac');
+  const { key: _kept, ...before } = (await row.read()) as Record<string, unknown>;
+
+  await row.write(before);
+
+  expect(await certificates.serverKey()).toBe(served.privateKey);
+  expect((await certificates.server('visor-lab.local', 'Lab Mac')).certificate).toBe(
+    served.certificate,
+  );
+});
+
 test('a profile with no certificates yet makes its authority once', async () => {
   const certificates = createCertificates(createMemorySecretRows()('sharing-tls'), {
     restart: async () => {},

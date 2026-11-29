@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { lstat, mkdir, readdir, readlink, symlink } from 'node:fs/promises';
+import { lstat, mkdir, readdir, readlink, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { exists } from '@visor/shared/profile-files.node';
@@ -8,6 +8,7 @@ import { backupsFolder } from '@visor/shared/profile-folders.node';
 import {
   backupFolder,
   backupNames,
+  backupSize,
   createBackup,
   deleteBackup,
   pruneAll,
@@ -83,6 +84,27 @@ test('a Pi folder outside home is left out, and the profile is still backed up',
 
   expect(piLeftOut).toBe(true);
   expect(await listing(folder)).toEqual(['.config', 'backup.json']);
+});
+
+test('a backup the profile tool made without backup.json lists as manual, from its name', async () => {
+  await using home = await temporaryHome();
+
+  const name = '20261121-015217-b0d0d2f33';
+
+  await put(join(backupsFolder(home.path), name, '.config/visor/a'), 'abc');
+  await mkdir(join(backupsFolder(home.path), '20261121-015217.partial'));
+  await mkdir(join(backupsFolder(home.path), 'replaced-20261121-015217'));
+  await writeFile(join(backupsFolder(home.path), 'state.json'), '{}');
+
+  expect(await readBackups(home.path)).toEqual([
+    {
+      name,
+      made: 'manual',
+      build: 'b0d0d2f33',
+      at: new Date(2026, 10, 21, 1, 52, 17).toISOString(),
+    },
+  ]);
+  expect(await backupSize(home.path, name)).toBeGreaterThanOrEqual(3);
 });
 
 test('a backup with nothing to copy leaves nothing behind, and one during a trial is refused', async () => {

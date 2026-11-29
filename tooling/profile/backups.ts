@@ -2,6 +2,7 @@ import { join } from 'node:path';
 
 import {
   backupFolder,
+  backupSize,
   createBackup,
   pruneAll,
   readBackups,
@@ -50,7 +51,9 @@ export const listBackups = async (profile: Profile) => {
   if (!backups.length) profile.say(`== no backups in ${backupsFolder(profile.home)}`);
 
   for (const { name, made, size } of backups) {
-    profile.say(`   ${name}  ${made}  ${formatBytes(size)}`);
+    profile.say(
+      `   ${name}  ${made}  ${formatBytes(size ?? (await backupSize(profile.home, name)))}`,
+    );
   }
 
   if (backups.length) {

@@ -15,7 +15,7 @@ export const BackupRecordSchema = z.object({
   build: z.optional(z.string().check(z.maxLength(200))),
   at: z.iso.datetime({ offset: true }),
   /** Bytes it held when it was made; cloned files share space, so the disk spends less. */
-  size: z.number().check(z.nonnegative()),
+  size: z.optional(z.number().check(z.nonnegative())),
 });
 
 export type BackupRecord = z.infer<typeof BackupRecordSchema>;
@@ -42,6 +42,7 @@ export type BackupResult = z.infer<typeof BackupResultSchema>;
 
 export const BackupSchema = z.extend(BackupRecordSchema, {
   name: z.string().check(z.regex(BACKUP_NAME)),
+  size: z.number(),
 });
 
 export type Backup = z.infer<typeof BackupSchema>;
