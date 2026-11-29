@@ -1,5 +1,5 @@
 import type { SettingsValues } from '@visor/shared/settings';
-import type { ModelLogin, SetupTool } from '@visor/shared/setup';
+import type { ModelLogin, PermissionCheck, SetupTool } from '@visor/shared/setup';
 
 import { memoPromise } from '~/server/cache/promises';
 import { refreshBackendEnvironment } from '~/server/local-backend/launch';
@@ -19,6 +19,8 @@ export type SetupOptions = {
   modelLogin?: ModelLogin;
   toolRunner?: ToolRunner;
   refreshEnvironment?: () => Promise<number>;
+  /** What macOS lets Visor do; without it, asked of this Mac, its router included. */
+  permissions?: () => Promise<PermissionCheck[]>;
 };
 
 /** What Visor does around a sign-in beyond Pi's own flow. */
@@ -71,7 +73,7 @@ export const createSetup = (
       }
     },
     skills: async () => checkSkills((await readSettings()).skillsRoot, bundle.skills),
-    permissions: () => checkPermissions(),
+    permissions: () => (options.permissions ?? checkPermissions)(),
     installSkills: async (names: string[]) =>
       installSkills((await readSettings()).skillsRoot, bundle.skills, names),
     /**

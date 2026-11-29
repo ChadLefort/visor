@@ -1,7 +1,14 @@
 import { PROVIDER_USAGE_LABELS as NAMES } from '@visor/shared/models/provider-usage';
-import type { LoginMethod, ModelLogin, ModelLoginState, ModelProvider } from '@visor/shared/setup';
+import type {
+  LoginMethod,
+  ModelLogin,
+  ModelLoginState,
+  ModelProvider,
+  PermissionCheck,
+} from '@visor/shared/setup';
 import type { ModelOption } from '@visor/shared/types';
 
+import type { SetupOptions } from '~/server/setup/setup';
 import type { ToolRunner } from '~/server/setup/tool-check';
 
 import { DEMO_MODEL } from './models';
@@ -70,7 +77,7 @@ const waiting = (provider: string, method: LoginMethod, siteOrigin: string): Mod
 };
 
 /** Setup's model sign-in for the demo: no browser page, code or key ever leaves the machine. */
-export const createDemoModelLogin = (siteOrigin: string): ModelLogin => {
+const createDemoModelLogin = (siteOrigin: string): ModelLogin => {
   const configured = new Set<string>();
   let state: ModelLoginState | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -115,10 +122,30 @@ export const createDemoModelLogin = (siteOrigin: string): ModelLogin => {
 };
 
 // Git and gh are ready, gh needs a sign-in, Jira is missing and visor is there: every state shows.
-export const demoToolRunner: ToolRunner = async (command, args) => {
+const demoToolRunner: ToolRunner = async (command, args) => {
   if (command === 'jira') return { ok: false, output: '' };
 
   if (command === 'gh' && args[0] === 'auth') return { ok: false, output: '' };
 
   return { ok: true, output: `${command} version 1.0.0 (demo)` };
 };
+
+// Granted but for Accessibility, so a missing permission shows too.
+const DEMO_PERMISSIONS: PermissionCheck[] = [
+  { permission: 'app-management', granted: true },
+  { permission: 'local-network', granted: true },
+  { permission: 'full-disk', granted: true },
+  { permission: 'accessibility', granted: false },
+];
+
+/**
+ * Setup for the demo. Reading the login shell again would find the owner's real home and run his
+ * profile, so a refresh reads nothing. Its permissions are fixed, since checking them asks macOS and
+ * knocks on the router.
+ */
+export const createDemoSetup = (siteOrigin: string): SetupOptions => ({
+  modelLogin: createDemoModelLogin(siteOrigin),
+  toolRunner: demoToolRunner,
+  refreshEnvironment: async () => 0,
+  permissions: async () => DEMO_PERMISSIONS,
+});

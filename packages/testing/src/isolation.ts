@@ -438,11 +438,21 @@ const targetProblem = (target: Target, what: string) => {
     : undefined;
 };
 
-const guardConnections = (refuse: Refuse) => {
-  const check = (target: Target | undefined, what: string) => {
-    const problem = target && targetProblem(target, what);
+/** Why a connection to `target` by `what` is refused, as a whole sentence, or undefined. */
+type TargetRule = (target: Target, what: string) => string | undefined;
 
-    if (problem) refuse([`Test isolation: ${problem}.`]);
+const isolationRule: TargetRule = (target, what) => {
+  const problem = targetProblem(target, what);
+
+  return problem && `Test isolation: ${problem}.`;
+};
+
+// Gives back what puts the four as they were.
+const guardConnections = (refuse: Refuse, rule: TargetRule) => {
+  const check = (target: Target | undefined, what: string) => {
+    const problem = target && rule(target, what);
+
+    if (problem) refuse([problem]);
   };
 
   const connect = Bun.connect;
@@ -485,7 +495,35 @@ const guardConnections = (refuse: Refuse) => {
       return socketConnect.apply(this, args);
     },
   });
+
+  return () => {
+    Object.assign(Bun, { connect });
+    globalThis.fetch = fetch;
+    globalThis.WebSocket = WebSocket;
+    Object.assign(net.Socket.prototype, { connect: socketConnect });
+  };
 };
+
+/**
+ * Holds this process's fetch, WebSocket, `Bun.connect` and Node sockets (`net`, `tls`, `http`) to
+ * 127.0.0.1 on `ports`, for a process another device drives, like the bench's sealed demo:
+ * another host, another port on this machine or a Unix socket, as a request could name, is refused.
+ * Gives back what lifts it.
+ */
+export const sealConnections = (ports: () => Iterable<number>) =>
+  guardConnections(
+    (messages) => {
+      if (messages.length) throw new Error(messages.join('\n'));
+    },
+    (target, what) => {
+      if ('unix' in target)
+        return `${what} reached the Unix socket ${target.unix}; this process reaches only its own servers.`;
+
+      return target.host === '127.0.0.1' && new Set(ports()).has(target.port)
+        ? undefined
+        : `${what} reached ${target.host}:${target.port}; this process reaches only its own servers.`;
+    },
+  );
 
 const pathOf = (value: unknown) => {
   if (typeof value === 'string') return value;
@@ -581,7 +619,7 @@ const installGuard = (onViolation?: (message: string) => void): Isolation => {
   };
 
   guardSpawns(refuse, home);
-  guardConnections(refuse);
+  guardConnections(refuse, isolationRule);
   guardBunFiles(checkPath, refuse);
 
   return { takeViolations: () => violations.splice(0), checkPath };

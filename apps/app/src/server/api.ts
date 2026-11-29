@@ -40,7 +40,6 @@ import { createEditDiffRoutes } from '~/server/code/edit-diff';
 import { createHighlightRoutes } from '~/server/code/highlight';
 import { createCopilotServerRoutes } from '~/server/code/lsp/copilot-route';
 import { createLspRoutes } from '~/server/code/lsp/route';
-import { languageServer } from '~/server/code/lsp/servers';
 import { createCodeRoutes } from '~/server/code/route';
 import { knownKey, TICKET } from '~/server/conversations/paths';
 import { createCouncilListRoutes } from '~/server/council/route';
@@ -293,12 +292,7 @@ const workRoutes = (app: Application, hooks: Hooks) =>
 // Code's editor routes live under their shared root, which its client builds paths from.
 const codeRoutes = (app: Application, hooks: Hooks) =>
   new Hono<ApiEnv>()
-    .route(
-      '/',
-      createLspRoutes(app.code, app.lspSessions, hooks, (language) =>
-        languageServer(language, undefined, app.copilot.binary),
-      ),
-    )
+    .route('/', createLspRoutes(app.code, app.lspSessions, hooks, app.languageServer))
     .route('/', createCodeChangeRoutes(app.code, hooks))
     .route(
       '/',
@@ -394,7 +388,7 @@ const createApi = (context: ApiContext) => {
   mountPublic(api, context);
 
   api.use(signedIn(context));
-  api.route('/api', createDashboardRoutes(app.dashboard, events));
+  api.route('/api', createDashboardRoutes(app, events));
   api.route(
     '/api',
     createNeedsRoutes(app.needs, { commits: () => app.commits.settled, ...streamed }),

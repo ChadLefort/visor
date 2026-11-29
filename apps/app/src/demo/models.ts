@@ -7,6 +7,7 @@ import {
 import { type ProviderUsageAccount, usageResetLabel } from '@visor/shared/models/provider-usage';
 
 import type { ApplicationModelsOptions } from '~/server/models/model-runtime';
+import { usageAccountsPath } from '~/server/models/usage/copilot-source';
 
 const IMAGES: FauxModelDefinition['input'] = ['text', 'image'];
 
@@ -167,6 +168,11 @@ export const createDemoModels = (respond: FauxResponseFactory, tokensPerSecond =
       Object.assign(models, { registerNativeProvider: models.setProvider.bind(models) }),
     readGlobalSettings: () => ({ defaultProvider: 'anthropic', defaultModel: DEMO_MODEL }),
     providerUsage: { transport: demoUsage(), ttlMs: 30_000 },
+    // No Copilot seat to find, so choosing whose pool Copilot's usage comes from never runs gh.
+    usageAccounts: {
+      file: usageAccountsPath(),
+      github: async () => new Response(null, { status: 404 }),
+    },
   };
 
   return options;

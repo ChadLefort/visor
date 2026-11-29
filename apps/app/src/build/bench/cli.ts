@@ -170,7 +170,10 @@ const measureIosGroup = async (
   // Set first, so a run that fails before measuring is still recorded as the iPhone's.
   result.machine = { ...result.machine, platform: iosPlatform(device) };
 
-  const demo = await step('demo start', () => startDemo(demoLog, { longChat: true }));
+  // A phone reaches the demo over the LAN, so for one it's sealed.
+  const demo = await step('demo start', () =>
+    startDemo(demoLog, { longChat: true, sealed: device !== undefined }),
+  );
 
   try {
     await step('demo settling', () => settle(demo.origin));

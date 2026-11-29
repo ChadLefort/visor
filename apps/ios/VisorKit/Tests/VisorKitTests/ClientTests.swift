@@ -62,3 +62,26 @@ func refusesPlainHttpOffThisIPhone(address: String) throws {
   #expect(Server.parse(address) == nil)
   #expect(!Server(origin: try #require(URL(string: address))).staysPrivate)
 }
+
+// Link-local counts as this network too, since it can't route off it.
+@Test(arguments: [
+  "http://192.168.1.20:3141", "http://10.0.0.4:3141", "http://172.16.0.9:3141", "http://169.254.1.2:3141",
+  "http://visor-mac.local:3141",
+])
+func takesPlainHttpOnThisNetworkOnlyInDemoMode(address: String) {
+  #expect(Server.parseDemo(address)?.origin.absoluteString == address)
+  #expect(Server.parse(address) == nil)
+}
+
+@Test(arguments: [
+  "http://visor.example.com", "http://8.8.8.8:3141", "http://172.32.0.1:3141", "http://100.64.0.1:3141",
+  "http://mac.tail1234.ts.net:3141", "http://visor-mac:3141",
+])
+func refusesPlainHttpOffThisNetworkInDemoMode(address: String) {
+  #expect(Server.parseDemo(address) == nil)
+}
+
+@Test func takesInDemoModeWhatItTakesElsewhere() {
+  #expect(Server.parseDemo("http://127.0.0.1:3142")?.origin.absoluteString == "http://127.0.0.1:3142")
+  #expect(Server.parseDemo("visor.example.com")?.origin.absoluteString == "https://visor.example.com")
+}

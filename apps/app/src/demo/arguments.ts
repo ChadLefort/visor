@@ -30,6 +30,8 @@ Options:
   --long-chat    Add a chat with 300 turns of history, as the iPhone bench opens.
   --slow-sites MS
                  Answer the phone's site list MS milliseconds late, to see it load.
+  --sealed       Start no shell, project tool or Chrome for a request, and keep every folder
+                 in the demo's own, for a demo another device reaches.
   -h, --help     Show this help.`;
 
 const isoTime = (value: string | undefined) => {
@@ -56,6 +58,7 @@ export const demoArguments = (args: string[]) => {
       'no-chrome': { type: 'boolean' },
       'long-chat': { type: 'boolean' },
       'slow-sites': { type: 'string' },
+      sealed: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
     invalid: 'Invalid demo options.',
@@ -83,6 +86,7 @@ export const demoArguments = (args: string[]) => {
     jira: !values['no-jira'],
     chrome: !values['no-chrome'],
     longChat: Boolean(values['long-chat']),
+    sealed: Boolean(values.sealed),
     port,
     now: isoTime(values.now),
     clock: isoTime(values.clock),

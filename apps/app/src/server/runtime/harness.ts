@@ -16,6 +16,7 @@ import {
   type TaskRuntime,
   type Tx,
 } from '@earendil-works/pi-durable';
+import type { ExecutionEnv } from '@earendil-works/pi-durable/env';
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
 import { getLogger } from '@logtape/logtape';
 
@@ -72,7 +73,13 @@ export const openHarness = async (
     setUp,
     now,
     runStats = createRunStats(errorReporter),
-  }: { setUp: ProfileSetup; now?: (() => number) | undefined; runStats?: RunStats },
+    shell = chatShell,
+  }: {
+    setUp: ProfileSetup;
+    now?: (() => number) | undefined;
+    runStats?: RunStats;
+    shell?: ((cwd: string) => ExecutionEnv) | undefined;
+  },
 ) => {
   const harness = await Harness.open(
     storage,
@@ -90,7 +97,7 @@ export const openHarness = async (
         progress: { partialIntervalMs: 80 },
         compaction: { enabled: true },
       },
-      env: async ({ cwd }) => chatShell(await folderOrHome(cwd)),
+      env: async ({ cwd }) => shell(await folderOrHome(cwd)),
       now,
       onReport: (report) => logDurableReport(report, runStats),
     },

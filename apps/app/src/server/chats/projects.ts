@@ -158,7 +158,7 @@ const allowedPaths = async (paths: readonly string[], rules: FolderRules) => {
 // A folder may be scanned wherever it is, but only what could be added is offered.
 // A folder that is a repository itself comes first, so picking the repository there still offers it.
 const offeredRepositories = async (folder: string, rules: FolderRules) => {
-  const real = await realFolder(folder, rules.home);
+  const real = await realFolder(folder, rules);
   const refusal = await folderRefusals(rules);
   const itself = (await ownsRepository(real)) ? [{ path: real, name: basename(real) }] : [];
 

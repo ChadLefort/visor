@@ -41,6 +41,7 @@ import {
 import { createChangeHub } from '../folder-changes';
 import { folderIdentity } from '../folders';
 import { blameHeadLine, readHeadText } from '../git';
+import { formatCodeText } from '../lint-and-format/format';
 import { lintCodeText } from '../lint-and-format/lint';
 import {
   type CodeIndex,
@@ -412,16 +413,29 @@ const largeListed = async (entry: Indexed, folder: string, path: string) => {
   return readLargeCodeFile(folder, path);
 };
 
-const lintListed = async (entry: Indexed, folder: string, path: string, text: string) => {
+/** A project's own linter and formatter, which run its config as code. */
+type ProjectTools = { lint: typeof lintCodeText; format: typeof formatCodeText };
+
+const lintListed = async (
+  entry: Indexed,
+  folder: string,
+  { path, text }: { path: string; text: string },
+  lint: ProjectTools['lint'],
+) => {
   await requireListed(entry, folder, path);
 
-  return lintCodeText(folder, path, text);
+  return lint(folder, path, text);
 };
 
-const saveListed = async (entry: Indexed, folder: string, save: CodeFileSave) => {
+const saveListed = async (
+  entry: Indexed,
+  folder: string,
+  save: CodeFileSave,
+  format: ProjectTools['format'],
+) => {
   await requireListed(entry, folder, save.path);
 
-  return writeCodeFile(folder, save);
+  return writeCodeFile(folder, save, format);
 };
 
 const isOrHolds = (entry: string, path: string) => entry === path || entry.startsWith(`${path}/`);
@@ -451,10 +465,15 @@ const reindexed = async (entry: Indexed, landed?: Landed) => {
   entry.walking = undefined;
 };
 
-const replaceListed = async (entry: Indexed, folder: string, files: readonly CodeReplaceFile[]) => {
+const replaceListed = async (
+  entry: Indexed,
+  folder: string,
+  files: readonly CodeReplaceFile[],
+  format: ProjectTools['format'],
+) => {
   const results = await replaceCodeFiles(files, {
     read: (path) => readListed(entry, folder, path),
-    save: (save) => saveListed(entry, folder, save),
+    save: (save) => saveListed(entry, folder, save, format),
   });
 
   // FFF reads a file up to the size it last knew, and the search that follows would miss what's now
@@ -486,6 +505,10 @@ export type CodeFinderOptions = {
   open?: OpenCodeIndex;
   /** The clock a tree's Git status refresh goes by. */
   now?: () => number;
+  /** The project's own linter and formatter unless stood in for. */
+  tools?: ProjectTools;
+  /** Where trashed files go, in its `Trash` folder; without it, the system's Trash. */
+  trashHome?: string;
 };
 
 /** One FFF index per folder, shared by the Code view and the agent. The least recently used close first. */
@@ -494,6 +517,8 @@ export const createCodeFinders = ({
   timing = WATCH_TIMING,
   open = openFinder,
   now = Date.now,
+  tools = { lint: lintCodeText, format: formatCodeText },
+  trashHome,
 }: CodeFinderOptions = {}) => {
   const options: IndexOptions = { timing, open };
   const indexes: OpenIndexes = new LRUCache({ max: limit, dispose: closeIndex });
@@ -532,11 +557,11 @@ export const createCodeFinders = ({
       blameListed(await index(folder), folder, path, line),
     listed: async (folder: string, path: string) => isListed(await index(folder), path),
     lint: async (folder: string, path: string, text: string) =>
-      lintListed(await index(folder), folder, path, text),
+      lintListed(await index(folder), folder, { path, text }, tools.lint),
     save: async (folder: string, save: CodeFileSave) =>
-      saveListed(await index(folder), folder, save),
+      saveListed(await index(folder), folder, save, tools.format),
     replace: async (folder: string, files: readonly CodeReplaceFile[]) =>
-      replaceListed(await index(folder), folder, files),
+      replaceListed(await index(folder), folder, files, tools.format),
     create: async (folder: string, path: string) => {
       const [entry, file] = await Promise.all([index(folder), createCodeFile(folder, path)]);
 
@@ -578,7 +603,7 @@ export const createCodeFinders = ({
       await requireEntry(entry, path);
 
       const files = holdsListed(entry, path);
-      const done = await trashCodeEntry(folder, path);
+      const done = await trashCodeEntry(folder, path, trashHome);
 
       await reindexed(entry, files ? { gone: [path] } : {});
 
@@ -589,7 +614,7 @@ export const createCodeFinders = ({
 
       await requireEntry(entry, path);
 
-      const done = await trashEmptyEntry(folder, path);
+      const done = await trashEmptyEntry(folder, path, trashHome);
 
       await reindexed(entry);
 
@@ -598,7 +623,7 @@ export const createCodeFinders = ({
     restore: async (folder: string, path: string, name: string) => {
       const entry = await index(folder);
 
-      await restoreCodeEntry(folder, path, name);
+      await restoreCodeEntry(folder, path, name, trashHome);
       await reindexed(entry);
     },
     /**

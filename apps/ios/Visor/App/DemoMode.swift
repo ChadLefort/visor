@@ -5,7 +5,15 @@
   enum DemoMode {
     private static let defaults = UserDefaults.standard
 
-    static var server: Server? { defaults.string(forKey: "VisorServer").flatMap { Server.parse($0) } }
+    static var server: Server? { defaults.string(forKey: "VisorServer").flatMap { Server.parseDemo($0) } }
+
+    /// A header to send with each request, `-VisorHeader "Name: value"`, as the bench's gate in front
+    /// of its demo on the Mac's LAN address asks.
+    static var header: [String: String] {
+      guard let line = defaults.string(forKey: "VisorHeader"), let colon = line.firstIndex(of: ":") else { return [:] }
+
+      return [String(line[..<colon]): line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)]
+    }
 
     static var link: URL? { defaults.string(forKey: "VisorOpen").flatMap(URL.init(string:)) }
 
@@ -54,6 +62,8 @@
 
     static var configuration: URLSessionConfiguration {
       let configuration = URLSessionConfiguration.default
+
+      configuration.httpAdditionalHeaders = header
 
       if hold > 0 { configuration.protocolClasses = [HeldLoading.self] }
 

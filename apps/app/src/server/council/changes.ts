@@ -35,6 +35,7 @@ const makeWorktrees = async (
   { setupFrom, scratch, signal }: Place,
 ) => {
   const { managedSetupFiles = [] } = await dependencies.readSettings();
+  const install = dependencies.install ?? installDependencies;
   const made: Made[] = [];
 
   for (const entry of planned) {
@@ -56,7 +57,7 @@ const makeWorktrees = async (
 
   return Promise.all(
     made.map(async (entry) =>
-      entry.base && !(await installDependencies(entry.worktree, signal))
+      entry.base && !(await install(entry.worktree, signal))
         ? { ...entry, error: "Its dependencies didn't install." }
         : entry,
     ),

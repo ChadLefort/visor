@@ -12,6 +12,9 @@ enum Demo {
   /// `VISOR_SLOW_SITES=1` says the demo answers the site list late, with `--slow-sites`.
   static let slowSites = environment["VISOR_SLOW_SITES"] == "1"
   static let shots = environment["VISOR_SHOTS"]
+  /// `VISOR_DEMO_HEADER`, `Name: value`, is the header the bench's gate in front of a demo on the
+  /// Mac's LAN address lets in.
+  static let header = environment["VISOR_DEMO_HEADER"].map { ["-VisorHeader", $0] } ?? []
 }
 
 @MainActor
@@ -64,7 +67,7 @@ class DemoTestCase: XCTestCase {
     continueAfterFailure = false
     app = XCUIApplication()
     // Each test starts on this Visor, not one a test before it switched to.
-    app.launchArguments = ["-VisorServer", Demo.server, "-shownInstance", ""]
+    app.launchArguments = ["-VisorServer", Demo.server, "-shownInstance", ""] + Demo.header
     addUIInterruptionMonitor(withDescription: "Permissions") { alert in
       alert.buttons["Allow"].firstMatch.tap()
 
@@ -74,7 +77,8 @@ class DemoTestCase: XCTestCase {
 
   func visit(_ link: String, _ arguments: [String] = []) {
     app.terminate()
-    app.launchArguments = ["-VisorServer", Demo.server, "-shownInstance", "", "-VisorOpen", link] + arguments
+    app.launchArguments =
+      ["-VisorServer", Demo.server, "-shownInstance", "", "-VisorOpen", link] + Demo.header + arguments
     app.launch()
   }
 

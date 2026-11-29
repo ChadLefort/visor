@@ -425,7 +425,7 @@ const windowOf = async (query: string) => {
 
   cleanups.push(async () => abort.abort());
 
-  await createDashboardRoutes(app.dashboard, events).request(
+  await createDashboardRoutes(app, events).request(
     new Request(`http://localhost/events${query}`, { signal: abort.signal }),
   );
 
@@ -490,7 +490,7 @@ test('the dashboard stream tells a page what each open shell runs, then each cha
 
   const leave = new AbortController();
 
-  const response = await createDashboardRoutes(app.dashboard, events).request(
+  const response = await createDashboardRoutes(app, events).request(
     new Request('http://localhost/events', { signal: leave.signal }),
   );
 

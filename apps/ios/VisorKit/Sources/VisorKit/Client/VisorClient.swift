@@ -52,6 +52,20 @@ public struct Server: Codable, Sendable, Hashable {
   /// Reads a typed address, adding https:// when there's no scheme. Plain HTTP is only for a Visor
   /// on this iPhone itself, so a password never crosses the network in the clear.
   public static func parse(_ text: String, authority: Data? = nil) -> Server? {
+    read(text, authority: authority).flatMap { $0.staysPrivate ? $0 : nil }
+  }
+
+  #if DEBUG
+    /// Reads the address a demo-mode launch names, which may also be plain HTTP to this network, as
+    /// a phone reaching the bench's demo on a Mac needs. The demo holds only fixture data.
+    public static func parseDemo(_ text: String) -> Server? {
+      read(text, authority: nil).flatMap { server in
+        server.staysPrivate || SiteLoadFailure.isLocal(server.origin.host() ?? "") ? server : nil
+      }
+    }
+  #endif
+
+  private static func read(_ text: String, authority: Data?) -> Server? {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     let withScheme = trimmed.contains("://") ? trimmed : "https://\(trimmed)"
 
@@ -64,11 +78,7 @@ public struct Server: Codable, Sendable, Hashable {
     parts.query = nil
     parts.fragment = nil
 
-    guard let server = parts.url.map({ Server(origin: $0, authority: authority) }), server.staysPrivate else {
-      return nil
-    }
-
-    return server
+    return parts.url.map { Server(origin: $0, authority: authority) }
   }
 
   /// Whether what's sent here stays private: HTTPS, or plain HTTP that never leaves this iPhone.

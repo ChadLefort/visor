@@ -4,7 +4,7 @@ Native iPhone app in SwiftUI for iOS 27.0+ (Xcode 27.2). It connects to the same
 
 ## Working on it
 
-Open `apps/ios/Visor.xcodeproj`. Set `VISOR_DEVELOPMENT_TEAM = ...` in git-ignored `apps/ios/Local.xcconfig` before deploying to hardware. Xcode syncs folders automatically, so files added to `Visor`, `VisorWidgets`, `VisorShare`, `VisorNotifications`, or `Shared` join their targets without project edits. Keep Xcode DerivedData outside the checkout while the demo runs or the dev server will reload on every build.
+Open `apps/ios/Visor.xcodeproj`. Set `VISOR_DEVELOPMENT_TEAM = ...` in git-ignored `apps/ios/Local.xcconfig` before deploying to hardware. Xcode syncs folders automatically, so files added to `Visor`, `VisorWidgets`, `VisorShare`, `VisorNotifications`, or `Shared` join their targets without project edits. Keep Xcode DerivedData outside the checkout while the demo runs or the dev server will reload on every build. The bench builds Visor Bench with `apps/ios/Bench.xcconfig`, its own bundle id, app group, Keychain and URL scheme, so it installs beside your Visor ([the bench](bench.md#iphone)).
 
 | Command                | Does                                                                    |
 | ---------------------- | ----------------------------------------------------------------------- |
@@ -17,6 +17,7 @@ The pre-commit hook formats staged Swift, and `bun run test:affected` runs Swift
 Debug launch arguments for simulator states and screenshots:
 
 - `-VisorServer http://127.0.0.1:3142` auto-signs in to `bun run dev:demo`; `-VisorOpen visor://chat/TEST-428` deep-links to a screen.
+- Only `-VisorServer` (`Server.parseDemo`) also takes `http://` to this network (`10/8`, `172.16/12`, `192.168/16`, link-local `169.254/16` or `.local`), so a phone reaches the bench's demo on the Mac. `-VisorHeader "Name: value"` sends that header with each demo request, as the bench's gate asks. Release builds have neither.
 - `-VisorOffline YES` simulates offline mode; `-VisorHold 600` delays non-session requests to show skeletons; `-VisorHoldLaunch YES` holds the session too.
 - `-VisorActivityDemo working|chat|many|crowd|needs` shows sample Live Activities; `-VisorStandByDemo YES` renders StandBy full screen.
 - `-VisorNotifyDemo TEST-428` sends that chat's reply notice once the app is in the background, so tapping it opens the chat as a real notification does.
@@ -27,7 +28,7 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 - `TEST_RUNNER_VISOR_SHOTS=<folder>` saves test screenshots and runs `ScreenshotWalk`.
 - `TEST_RUNNER_VISOR_SIRI_TOUR=1` runs `SiriTour` (requires writable demo and iOS 27.2 `AppIntentsTesting`, weak-linked so older simulators skip it).
 - `LinkedInstanceTests` requires the demo started with `--linked`.
-- `PerformanceTests` runs only from `bun run bench --only ios`, which names the long chat it opens in `TEST_RUNNER_VISOR_BENCH_CHAT` (see [the bench](bench.md#iphone)).
+- `PerformanceTests` runs only from `bun run bench --only ios`, which names the long chat it opens in `TEST_RUNNER_VISOR_BENCH_CHAT` (see [the bench](bench.md#iphone)). `TEST_RUNNER_VISOR_DEMO_HEADER` becomes `-VisorHeader`.
 - Share sheet tests require opening a Safari page (`xcrun simctl openurl`) and adding a photo (`xcrun simctl addmedia`) first. `OnDevice` runs only on physical hardware against the owner's Visor.
 
 ## How the app is built
@@ -54,7 +55,7 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 - **Origin header.** Every non-GET request sends `Origin`; `request-policy.ts` and the LAN proxy reject POSTs without it.
 - **Certificates.** Trusts phone-trusted certs, plus the Visor CA from `visor://pair` or a nearby advert, but only for Visor's own hosts: each `VisorClient` anchors it for its own origin (linked instances get their own client with the group CA), the editor for the Visor origin, and Browser for that origin, the linked members and the hosts `/api/sites` mirrors (`ServerTrust.anchor`). Every other host gets system trust only.
 - **Pairing.** A `visor://pair` link only offers its Visor: `AppModel.trustOffer` asks the owner first, naming the origin and the CA's SHA-256 fingerprint in Apple's pairs, and warns when it would replace the certificate trusted for this phone's own origin (`PairingLink.offer`). Nothing is fetched before that, the CA comes only from `caUrl` on the origin's own host (otherwise the phone signs in with system trust and adopts the CA after sign-in), and a signed-in phone shows sign-in over the app (`changingServer`), keeping the old session until the new sign-in works. Links in the app's own text (`openLink`) never pair; the scanner and links opened from outside do, after the question. Nearby adverts show the same question, and adverts that claim one id with different addresses or CAs list as conflicts (`NearbyVisor.grouped`).
-- **Cleartext.** `Server.parse` takes `http://` only for loopback (the demo), and a saved `http://` sign-in to anywhere else signs in again.
+- **Cleartext.** `Server.parse` takes `http://` only for loopback (the demo), and a saved `http://` sign-in to anywhere else signs in again. Debug demo mode alone widens it to this network (see the launch arguments above).
 - **Requests.** `VisorClient.request` refuses an absolute address off its origin and any `.` or `..` path segment, escaped or not, so the cookie never leaves its Visor.
 - **Sign-out.** `AppModel.signOut` posts `/api/auth/sign-out` (`AUTH_ENDPOINTS.signOut`) best effort, then clears local state, drafts included. Signing in to another Visor through pairing does the same for the one before, once the new sign-in works.
 - **SSE streams.** Uses `/api/events` and `/api/tickets/:key/events` with UTF-16 patch offsets; revision gaps drop state and reconnect (no resume). Reconnects match `apps/app/src/web/data/event-stream.ts` (30 s max backoff, 15 s silence timeout, reopen on foreground or network change).

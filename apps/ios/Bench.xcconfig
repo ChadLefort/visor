@@ -1,0 +1,7 @@
+// What `bun run bench --only ios` builds, passed with `-xcconfig`, so it installs beside Visor instead
+// of over it. Every target's bundle id and app group, and with them its Keychain items, follow
+// VISOR_BUNDLE_ID, and `$(inherited)` is the one Visor.xcconfig and Local.xcconfig set.
+VISOR_BUNDLE_ID = $(inherited).bench
+INFOPLIST_KEY_CFBundleDisplayName = Visor Bench
+// iOS picks either app for a scheme two of them claim. The bench opens its links with -VisorOpen.
+VISOR_URL_SCHEME = visor-bench

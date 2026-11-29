@@ -5,8 +5,10 @@ import { join } from 'node:path';
 import * as z from 'zod/mini';
 
 import { LONG_CHAT_TITLE, LONG_CHAT_TURNS, longChatReply } from '~/demo/long-chat';
+import { discoverLanAddress } from '~/server/sharing/lan-address';
 
 import { root } from './build';
+import { forwardOnLan } from './lan-forward';
 import { type Kind, measured, median, type Metric } from './metrics';
 import { runChild } from './process';
 
@@ -186,8 +188,12 @@ export const buildIos = async (device?: string) => {
   await runIosBench(['build'], device);
 };
 
-/** PerformanceTests against the demo at `origin`, which must have its long chat. */
+/**
+ * PerformanceTests against the demo at `origin`, which must have its long chat. A phone can't reach
+ * this Mac's loopback, so a device run reaches the demo through a gate on the LAN.
+ */
 export const measureIos = async (origin: string, device?: string) => {
+  const lan = device ? forwardOnLan(origin, await discoverLanAddress()) : undefined;
   const directory = await mkdtemp(join(tmpdir(), 'visor-ios-bench-'));
   const out = join(directory, 'measurements.json');
 
@@ -196,7 +202,8 @@ export const measureIos = async (origin: string, device?: string) => {
       [
         'test',
         '--server',
-        origin,
+        lan?.origin ?? origin,
+        ...(lan ? ['--header', lan.header] : []),
         '--chat',
         LONG_CHAT_TITLE,
         '--reply',
@@ -212,6 +219,7 @@ export const measureIos = async (origin: string, device?: string) => {
 
     return iosMetrics(await Bun.file(out).json());
   } finally {
+    await lan?.stop();
     await rm(directory, { recursive: true, force: true });
   }
 };

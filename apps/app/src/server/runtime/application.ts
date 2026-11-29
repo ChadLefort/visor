@@ -12,6 +12,7 @@ import { DEFAULT_APNS_RELAY_URL } from '@visor/shared/push';
 import { type CreateTicket, type Message } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 
+import { localImage } from '~/lib/http/response.server';
 import { createAntigravity } from '~/server/antigravity/antigravity';
 import { removeOwnEntry } from '~/server/antigravity/own-config';
 import { moveAppearanceToFile } from '~/server/appearance/appearance';
@@ -48,6 +49,7 @@ import { repositoryIdentity } from '~/server/chats/repository-identity';
 import { createChatScopes } from '~/server/chats/scope';
 import { ensureChatPruner, relinkGeneralChats } from '~/server/chats/startup';
 import { createCopilotServer } from '~/server/code/lsp/copilot';
+import { languageServer } from '~/server/code/lsp/servers';
 import { createLspSessions } from '~/server/code/lsp/sessions';
 import { createCodeView } from '~/server/code/view';
 import { createShellTask } from '~/server/conversation-shell/task';
@@ -294,6 +296,7 @@ const createLocalServices = (options: ApplicationOptions, store: FeatureContext)
   const vault = createVault({
     config: vaultConfig.read,
     folder: profilePaths(config.database).vault,
+    binary: options.bitwarden,
   });
 
   return {
@@ -442,7 +445,13 @@ const createBackgroundMonitors = (
     instructions,
     heartbeatTask,
     chatPruner,
-    council: createCouncils({ late, readSettings, modelState, database: options.config.database }),
+    council: createCouncils({
+      late,
+      readSettings,
+      modelState,
+      database: options.config.database,
+      install: options.councilInstall,
+    }),
   };
 };
 
@@ -683,7 +692,12 @@ const openRuntime = async (
       harnessModels(modelState, services.fast, services.sandbox.nativeTools),
       services.tools.registry,
       services.promptCache.retention,
-      { setUp: setUpProfile, now: options.now, runStats: services.runStats },
+      {
+        setUp: setUpProfile,
+        now: options.now,
+        runStats: services.runStats,
+        shell: options.chatShell,
+      },
     ),
   );
 
@@ -856,6 +870,7 @@ const createSharingParts = (
     certificates: core.secrets('sharing-tls'),
     control: core.options.sharing,
     tools: core.options.mdnsTools,
+    security: core.options.keychain,
     root: profilePaths(core.options.config.database).root,
     own: async () => {
       const settings = await core.readSettings();
@@ -990,6 +1005,7 @@ const createInstanceServices = (
 const ownerFolderRules = (options: ApplicationOptions) => () => ({
   home: options.home ?? homeDirectory(),
   profile: profilePaths(options.config.database).root,
+  within: options.confineTo,
 });
 
 const sitesOf = (core: ApplicationCore, dashboard: () => Promise<Dashboard>) =>
@@ -1051,7 +1067,11 @@ const createDeveloperServices = (
   projects: ReturnType<typeof createProfileProjects>,
   usage: ReturnType<typeof createUsageReader>,
 ) => {
-  const terminals = createTerminals();
+  const terminals = core.options.terminals ?? createTerminals();
+
+  const copilot = createCopilotServer({
+    folder: profilePaths(core.options.config.database).copilotServer,
+  });
 
   return {
     terminals,
@@ -1071,9 +1091,10 @@ const createDeveloperServices = (
       providerUsage: usage.read,
     }),
     lspSessions: createLspSessions(),
-    copilot: createCopilotServer({
-      folder: profilePaths(core.options.config.database).copilotServer,
-    }),
+    copilot,
+    languageServer:
+      core.options.languageServer ??
+      ((language: string) => languageServer(language, undefined, copilot.binary)),
   };
 };
 
@@ -1600,6 +1621,8 @@ export const openApplication = async (options: ApplicationOptions) => {
       frame,
       lentPanes: parts.lentPanes,
       terminalChat: parts.terminalChat,
+      languageServer: parts.languageServer,
+      localImage: (path: string) => localImage(path, options.confineTo),
       errorReports: core.errorReports,
       needs,
       git,

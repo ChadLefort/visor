@@ -34,13 +34,20 @@ type CouncilOptions = {
   modelState: ApplicationModelState;
   /** The profile's database, beside which its `agents` and `councils` folders are. */
   database: string;
+  install?: CouncilDependencies['install'];
 };
 
 /**
  * Councils: several workers take the same request on their own, then reviewers weigh what they
  * returned. The tasks that run them, the tool that proposes one, and the owner's hand on the card.
  */
-export const createCouncils = ({ late, readSettings, modelState, database }: CouncilOptions) => {
+export const createCouncils = ({
+  late,
+  readSettings,
+  modelState,
+  database,
+  install,
+}: CouncilOptions) => {
   const profile = profilePaths(database);
 
   const dependencies: CouncilDependencies = {
@@ -51,6 +58,7 @@ export const createCouncils = ({ late, readSettings, modelState, database }: Cou
     profileAgents: profile.agents,
     patches: join(profile.root, 'council'),
     pushPasses: profile.pushPasses,
+    install,
     models: async () => {
       await modelState.initialize();
 

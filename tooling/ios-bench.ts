@@ -1,7 +1,8 @@
 // The iPhone app's side of `bun run bench --only ios`, which runs it twice: `build` builds the UI
 // tests and a Release app for its size, and `test` runs PerformanceTests against the bench's demo
 // and prints one line of Apple's measurements, which the bench reads. A simulator run makes its own
-// iPhone 17 and deletes it after. `--device <udid>` builds and runs on that phone instead.
+// iPhone 17 and deletes it after. `--device <udid>` builds and runs on that phone instead. Both
+// install Visor Bench (`apps/ios/Bench.xcconfig`), never over the Visor on the phone.
 import { mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -41,6 +42,8 @@ const xcodebuild = (args: string[], extra: Record<string, string> = {}) => {
   }
 };
 
+const BENCH_APP = ['-xcconfig', `${IOS}/Bench.xcconfig`];
+
 // The UI tests drive the demo through launch arguments only a Debug build reads, so the tests build
 // Debug with Release's optimization, which leaves DEBUG set.
 const OPTIMIZED = ['SWIFT_OPTIMIZATION_LEVEL=-O', 'SWIFT_COMPILATION_MODE=wholemodule'];
@@ -52,6 +55,7 @@ const build = (device: string | undefined) => {
     device ? `id=${device}` : 'generic/platform=iOS Simulator',
     '-derivedDataPath',
     join(DERIVED, 'test'),
+    ...BENCH_APP,
     ...(device ? ['-allowProvisioningUpdates'] : ['ARCHS=arm64']),
     ...OPTIMIZED,
   ]);
@@ -77,9 +81,16 @@ const bytesIn = (path: string): number =>
     return total + (entry.isFile() ? statSync(inner).size : 0);
   }, 0);
 
-type Run = { server: string; chat: string; reply: string; out: string; device?: string };
+type Run = {
+  server: string;
+  chat: string;
+  reply: string;
+  out: string;
+  device?: string;
+  header?: string;
+};
 
-const measure = ({ server, chat, reply }: Run, destination: string, results: string) => {
+const measure = ({ server, chat, reply, header }: Run, destination: string, results: string) => {
   xcodebuild(
     [
       'test-without-building',
@@ -88,6 +99,7 @@ const measure = ({ server, chat, reply }: Run, destination: string, results: str
       '-derivedDataPath',
       join(DERIVED, 'test'),
       '-only-testing:VisorUITests/PerformanceTests',
+      ...BENCH_APP,
       '-resultBundlePath',
       results,
       '-parallel-testing-enabled',
@@ -99,6 +111,7 @@ const measure = ({ server, chat, reply }: Run, destination: string, results: str
       TEST_RUNNER_VISOR_WRITABLE_DEMO: '1',
       TEST_RUNNER_VISOR_BENCH_CHAT: chat,
       TEST_RUNNER_VISOR_BENCH_REPLY: reply,
+      ...(header ? { TEST_RUNNER_VISOR_DEMO_HEADER: header } : {}),
     },
   );
 
@@ -162,7 +175,7 @@ const test = (run: Run) => {
 };
 
 const USAGE = `Usage: bun tooling/ios-bench.ts build [--device udid]
-       bun tooling/ios-bench.ts test --server origin --chat title --reply text --out file [--device udid]`;
+       bun tooling/ios-bench.ts test --server origin --chat title --reply text --out file [--device udid] [--header 'Name: value']`;
 
 const { positionals, values } = parseArgs({
   args: process.argv.slice(2),
@@ -173,6 +186,7 @@ const { positionals, values } = parseArgs({
     chat: { type: 'string' },
     reply: { type: 'string' },
     out: { type: 'string' },
+    header: { type: 'string' },
   },
 });
 
@@ -193,6 +207,7 @@ else if (
     reply: values.reply,
     out: values.out,
     device: values.device,
+    header: values.header,
   });
 else {
   console.error(USAGE);

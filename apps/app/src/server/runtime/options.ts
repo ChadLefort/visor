@@ -1,4 +1,5 @@
 import { type Storage } from '@earendil-works/pi-durable';
+import type { ExecutionEnv } from '@earendil-works/pi-durable/env';
 import type { TurnParts } from '@visor/antigravity/turn-tool';
 import type { VoiceId } from '@visor/shared/speech';
 
@@ -7,6 +8,7 @@ import { type DesktopBrowsers } from '~/server/browser/desktop';
 import type { DevServer } from '~/server/browser/dev-servers';
 import { type CliCapabilitiesReader } from '~/server/cli/capabilities';
 import { type CliInUse } from '~/server/cli/executable';
+import type { LanguageServer } from '~/server/code/lsp/sessions';
 import { type CodeFinderOptions } from '~/server/code/search/finders';
 import { type SecretRows } from '~/server/database/secret-rows';
 import { type DeployJson } from '~/server/deploy/deploy';
@@ -30,10 +32,12 @@ import { type RepositoryProvider } from '~/server/repositories/repositories';
 import type { Config } from '~/server/runtime/config';
 import { type SettingsRepository } from '~/server/settings/repository';
 import { type SetupOptions } from '~/server/setup/setup';
+import type { Security } from '~/server/sharing/keychain';
 import { type SharingControl } from '~/server/sharing/listener';
 import { type MdnsTools } from '~/server/sharing/mdns';
 import type { SiteHost } from '~/server/sites/mirror';
 import { type Speech } from '~/server/speech/speech';
+import type { Terminals } from '~/server/terminals/sessions';
 import type { ManagedCli } from '~/server/workspaces/managed-cli';
 
 /** Everything Visor opens with: the profile's stores and, for tests and the demo, stand-ins. */
@@ -80,6 +84,8 @@ export type ApplicationOptions = {
   desktopBrowsers?: DesktopBrowsers;
   /** The owner's home, which the folder rules read; the account's by default. Tests pass their own. */
   home?: string;
+  /** The one folder that chats, projects and pictures by path may be in; anywhere by default. */
+  confineTo?: string;
   /** FFF's indexes; tests pass ones whose watchers they control. */
   codeFinders?: CodeFinderOptions;
   // Runs git and gh for CI views; the demo swaps in fixture output.
@@ -118,6 +124,18 @@ export type ApplicationOptions = {
   speech?: (chosenVoice: () => Promise<VoiceId>) => Speech;
   /** Model sign-in and the tool check; the demo and tests pass fixtures. */
   setup?: SetupOptions;
+  /** The shells behind terminals; without it, login shells on this machine. */
+  terminals?: Terminals;
+  /** Where a chat's commands run, the agent's and the owner's; without it, a shell on this machine. */
+  chatShell?: (cwd: string) => ExecutionEnv;
+  /** Finds the editor's language server for a language; without it, the one installed here. */
+  languageServer?: (language: string) => Promise<LanguageServer | undefined>;
+  /** Runs macOS `security` for LAN sharing's certificates; without it, the real one. */
+  keychain?: Security;
+  /** The Bitwarden CLI, or '' for none; without it, the `bw` on PATH. */
+  bitwarden?: string;
+  /** Installs a council worker's dependencies, saying whether that worked; without it, its lockfile's installer. */
+  councilInstall?: (worktree: string, signal?: AbortSignal) => Promise<boolean>;
   /** Simulators and emulators; tests pass one with fixture tools. */
   devices?: Devices;
   devServers?: (signal: AbortSignal) => Promise<DevServer[]>;

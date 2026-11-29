@@ -13,7 +13,7 @@
 			<string>Visor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>visor</string>
+				<string>$(VISOR_URL_SCHEME)</string>
 			</array>
 		</dict>
 	</array>

@@ -1,7 +1,9 @@
+import { realpath } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 
 import { BoundedBodyError, readBounded } from '@visor/shared/bounded-body';
 import { imageType } from '@visor/shared/images/local-images';
+import { contains } from '@visor/shared/paths.node';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 import type * as z from 'zod';
 
@@ -58,12 +60,22 @@ export const json = (status: number, value: unknown, extra?: HeadersInit) => {
   return Response.json(value, { status, headers });
 };
 
-/** A picture on this Mac that a reply shows by its path, up to 10 MB. */
-export const localImage = async (path: string) => {
+// Real paths, so a link inside the folder can't lead out of it.
+const outside = async (path: string, within: string) =>
+  !contains(await realpath(within).catch(() => within), await realpath(path).catch(() => path));
+
+/** A picture on this Mac that a reply shows by its path, up to 10 MB, inside `within` if given. */
+export const localImage = async (path: string, within?: string) => {
   const type = imageType(path);
   const file = Bun.file(path);
 
-  if (!type || !isAbsolute(path) || !(await file.exists()) || file.size > 10 * 1024 * 1024)
+  if (
+    !type ||
+    !isAbsolute(path) ||
+    (within !== undefined && (await outside(path, within))) ||
+    !(await file.exists()) ||
+    file.size > 10 * 1024 * 1024
+  )
     return json(404, { error: 'That picture isn’t on this Mac.' });
 
   // A reply's picture can be rewritten in place, like each morning's doorbell frame.

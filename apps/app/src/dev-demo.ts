@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
-import { forgetOwnerEnvironment } from '@visor/testing/isolation';
+import { forgetOwnerEnvironment, sealConnections } from '@visor/testing/isolation';
 
 import { freePort } from '~/lib/ports.server';
 import { bundleEnvironment } from '~/server/runtime/app-bundle';
@@ -47,7 +47,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const)
 try {
   const home = join(root, 'home');
   // With --desktop, the desktop app's inline browser replaces the demo Chrome.
-  const { open, fresh, desktop, linked, jira, longChat } = options;
+  const { open, fresh, desktop, linked, jira, longChat, sealed } = options;
 
   // `--port 0` takes a free port from the system, held until the server binds it, so nothing else
   // can take it meanwhile; the origin has to be known before then, for the profile.
@@ -72,7 +72,8 @@ try {
     ([name]) => name === 'DEMO_PRODUCTION_BUILD' || name.startsWith('VISOR_SENTRY_DSN_'),
   );
 
-  const rex = process.env.DEMO_REX_SERVER;
+  // A sealed demo reaches no Rex, whose terminals are shells on this Mac.
+  const rex = sealed ? undefined : process.env.DEMO_REX_SERVER;
 
   forgetOwnerEnvironment();
   Object.assign(process.env, Object.fromEntries(own), rex ? { REX_SERVER: rex } : {});
@@ -91,6 +92,12 @@ try {
     // The skills a release build carries, for setup's Skills step.
     ...bundleEnvironment({ skills: join(root, 'bundled-skills') }),
   });
+
+  // The demo's own fixture servers, the only ones a sealed demo reaches, added as each starts.
+  const fixturePorts = new Set<number>();
+
+  // Before anything else loads, so nothing holds the unsealed fetch.
+  if (sealed) sealConnections(() => fixturePorts);
 
   // Imported after HOME changes so nothing resolves the owner's real profile.
   const runtime = await import('./lib/runtime.server');
@@ -122,11 +129,12 @@ try {
     { startDemoSite },
     { startDemoSites },
     { createDemoRepository, demoManagedCli, demoRepositoryProvider, shareChamberMockup },
-    { createDemoModelLogin, demoToolRunner },
+    { createDemoSetup },
     { createDemoDevices },
     { answerAsGlados, demoLinkedSecrets },
     { demoMdnsTools },
     { seedLongChat },
+    { sealedOverrides, sealedSettings },
     { CHROME },
   ] = await Promise.all([
     import('vite'),
@@ -158,6 +166,7 @@ try {
     import('./demo/linked'),
     import('./demo/nearby'),
     import('./demo/long-chat'),
+    import('./demo/sealed'),
     import('@visor/testing/chrome'),
   ]);
 
@@ -220,7 +229,11 @@ try {
 
   stopSite = () => Promise.all([site.stop(true), sites.stop()]);
 
-  const chrome = desktop || !options.chrome ? undefined : await startChrome();
+  for (const port of [site.port, ...sites.servers.map((server) => server.port)])
+    if (port) fixturePorts.add(port);
+
+  // A sealed demo's Chrome would open any page, a file on this Mac included, for whoever reaches it.
+  const chrome = desktop || !options.chrome || sealed ? undefined : await startChrome();
   // The repository sits in the demo HOME, as the owner's would, outside its hidden folders, where
   // Visor's data and Pi's fork storage live, so it can be a project.
   const repository = join(home, 'development', 'test-chambers');
@@ -297,6 +310,8 @@ try {
       authSource: 'trusted-local',
     };
 
+  if (sealed) profile.settings = sealedSettings(profile.settings);
+
   const scenarios = demoScenarios(site.url.origin);
   const demoHome = createDemoHome(startedAt);
   const demoGoogle = createDemoGoogle(startedAt);
@@ -340,11 +355,8 @@ try {
       },
       mdnsTools: demoMdnsTools,
       ...(linked ? { secrets: demoLinkedSecrets(profile.store) } : {}),
-      setup: {
-        modelLogin: createDemoModelLogin(site.url.origin),
-        toolRunner: demoToolRunner,
-        // The demo says which pane it would open rather than opening the owner's System Settings.
-      },
+      setup: createDemoSetup(site.url.origin),
+      ...(sealed ? sealedOverrides({ root, home, database }) : {}),
     },
   });
 

@@ -29,6 +29,8 @@ export type CouncilDependencies = FeatureContext & {
   profileAgents: string;
   /** This instance's models, ready to read. */
   models: () => Promise<Models>;
+  /** Installs a worker's dependencies; without it, `installDependencies`. */
+  install?: ((worktree: string, signal?: AbortSignal) => Promise<boolean>) | undefined;
 };
 
 // A subagent folder with a mistake leaves councils with no subagents to name, not with no list.
