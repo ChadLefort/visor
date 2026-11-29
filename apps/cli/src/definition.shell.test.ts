@@ -30,6 +30,10 @@ const colorOf = (runs: Runs | undefined, row: string, text: string) =>
     )
     ?.find((run) => run.text.includes(text))?.fg;
 
+// A provider's heading: its name alone in the pane, after its icon and any rail beside it.
+const providerRow = (line: string, name: string) =>
+  new RegExp(`^\\W*${name}\\s*$`).test(line.split('│').at(-1) ?? '');
+
 const focusedRow = (frame: string) =>
   frame.split('\n').find((line) => line.includes(`${icons.arrow} `)) ?? '';
 
@@ -53,13 +57,8 @@ describe('visor shell', () => {
           const frame = frames.at(-1) ?? '';
           const lines = frame.split('\n');
 
-          const codex = lines.findIndex(
-            (line) => line.includes('Codex') && line.includes('Updated'),
-          );
-
-          const copilot = lines.findIndex(
-            (line) => line.includes('GitHub Copilot') && line.includes('Updated'),
-          );
+          const codex = lines.findIndex((line) => providerRow(line, 'Codex'));
+          const copilot = lines.findIndex((line) => providerRow(line, 'GitHub Copilot'));
 
           const between = lines.slice(codex + 1, copilot);
           const divider = between.findIndex((line) => line.includes('────'));
