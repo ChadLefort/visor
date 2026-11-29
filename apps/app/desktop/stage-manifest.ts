@@ -50,7 +50,7 @@ export const LANGUAGE_SERVER = `@typescript/typescript-${process.platform}-${pro
 
 // Pi Durable (@opentelemetry/api), discord.js (zlib-sync) and the proxy agents' Negotiate auth
 // (kerberos) catch these missing optional integrations themselves, and unzipper loads its S3 source
-// (@aws-sdk/client-s3) only when asked to open one, which Antigravity never does.
+// (@aws-sdk/client-s3) only when asked to open one, which Visor never does.
 export const OPTIONAL_RUNTIME_IMPORTS = new Set([
   '@opentelemetry/api',
   'zlib-sync',
@@ -64,7 +64,6 @@ export const stageRelease = () => ({
   manifest: AppManifestSchema.parse(release),
 });
 
-/** An npm package name, scoped or not, as package.json and import specifiers spell it. */
 export const PACKAGE_NAME = /^(@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i;
 
 export const workspacePackages = async (project: string) => {
@@ -89,11 +88,7 @@ export const workspacePackages = async (project: string) => {
 
 export const APP = 'apps/app';
 
-/**
- * What the stage copies from the repository root, at the same paths: the workspace's own files, the
- * app's sources and config, and every other workspace whole. The app's folder also holds its build
- * output and local data, so only these parts of it go.
- */
+// The app's folder also holds its build output and local data, so only these paths are staged.
 export const stageInputs = async (repository: string) => [
   ...new Set([
     `${APP}/src`,
@@ -113,7 +108,6 @@ export const stageInputs = async (repository: string) => [
   ]),
 ];
 
-/** What the desktop app loads from node_modules, declared across the workspace at `repository`. */
 export const runtimePackages = async (repository: string) => {
   const locations = ['', ...(await workspacePackages(repository)).values()];
 

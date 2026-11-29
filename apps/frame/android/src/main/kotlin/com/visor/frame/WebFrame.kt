@@ -31,12 +31,6 @@ import java.security.cert.CertificateEncodingException
 import okhttp3.Cookie
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-/**
- * The web version: one full-screen WebView on Visor's frame page, `<origin>/frame/`, as the Java
- * kiosk was, trusting only Visor's certificates (see [Trust]) and only Visor's origin. The owner menu switches
- * to it; the native screens are the default. Nothing here runs while the page is idle: the only
- * timer is the retry after a failed load.
- */
 class WebFrame(
   private val activity: Activity,
   private val cookies: FrameCookies,
@@ -53,7 +47,6 @@ class WebFrame(
   // The loaded page still carries the one-time pairing code in its fragment.
   private var pairing = false
   private var failed = false
-  // Whether a failed load retries by itself; a refused certificate waits for the owner.
   private var autoRetry = false
   private var retryMs = RETRY_MIN_MS
   private var resumed = false
@@ -66,7 +59,6 @@ class WebFrame(
     root.addView(message.view, FrameLayout.LayoutParams(-1, -1))
   }
 
-  /** Opens the frame page for the saved pairing, or the pair screen without one. */
   fun open() {
     pairing = false
     val current = origin()
@@ -76,7 +68,6 @@ class WebFrame(
     } else showPairing(null)
   }
 
-  /** Opens the page once with a setup's pairing code; the page trades it for the cookie. */
   fun pair(setup: FrameSetup) {
     load(setup.pairUrl())
     pairing = true
@@ -171,7 +162,6 @@ class WebFrame(
       setAcceptCookie(true)
       setAcceptThirdPartyCookies(view, false)
     }
-    // Keep the renderer alive when memory runs low while the page is on screen.
     if (Build.VERSION.SDK_INT >= 26) view.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true)
     view.webViewClient = Client()
     root.addView(view, 0, FrameLayout.LayoutParams(-1, -1))
@@ -189,7 +179,6 @@ class WebFrame(
 
   private fun onOrigin(url: String?) = FrameSetup.sameOrigin(origin(), url)
 
-  /** Shows why the page didn't load and retries after 5 s, doubling to 60 s until a load succeeds. */
   private fun loadFailed(title: String, body: String) {
     Log.w(MainActivity.TAG, "$title, retrying in $retryMs ms")
     failed = true
@@ -200,7 +189,6 @@ class WebFrame(
     retryMs = (retryMs * 2).coerceAtMost(RETRY_MAX_MS)
   }
 
-  /** A certificate that isn't the pinned one won't change by retrying, so wait for the owner. */
   private fun certificateRefused() {
     failed = true
     autoRetry = false
@@ -213,7 +201,6 @@ class WebFrame(
     )
   }
 
-  /** The page's address for the screen, never with the pairing code. */
   private fun currentPage() = origin()?.let(FrameSetup::pageUrl)
 
   private fun showPairing(problem: String?) = message.show(
@@ -308,14 +295,12 @@ class WebFrame(
     cancel.recycle()
   }
 
-  /** Hands the native side's frame cookie to the WebView, so the page is paired too. */
   private fun shareNativeCookie(origin: String) {
     val manager = CookieManager.getInstance()
     for (cookie in cookies.all()) manager.setCookie("$origin${cookie.path}", cookie.toString())
     manager.flush()
   }
 
-  /** Takes the page's frame cookie for the native side, when the page has one. */
   private fun takeWebCookie(origin: String) = importCookie(origin, cookies)
 
   companion object {
@@ -325,7 +310,6 @@ class WebFrame(
     private const val CANCEL_POINTER_IDS = 10
     const val FRAME_COOKIE = FrameWire.COOKIE
 
-    /** Clears the WebView's cookies and storage, as forgetting the pairing does. */
     fun clearWebData() {
       CookieManager.getInstance().removeAllCookies(null)
       CookieManager.getInstance().flush()

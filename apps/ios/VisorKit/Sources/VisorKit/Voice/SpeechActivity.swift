@@ -1,8 +1,5 @@
 import Foundation
 
-/// Adaptive mic-level voice activity detector for hands-off Whisper turns (such as the Action button),
-/// tracking room noise so steady background hum doesn't hold a turn open while brief clicks don't
-/// false-trigger speech.
 public struct SpeechActivity: Sendable {
   public enum Outcome: Equatable, Sendable {
     case waiting
@@ -28,7 +25,6 @@ public struct SpeechActivity: Sendable {
   private static let minThreshold: Float = 0.02
   private static let floorMultiplier: Float = 2.6
   private static let minSpeech: TimeInterval = 0.12
-  /// How long speech can dip below the threshold between syllables and still be one stretch.
   private static let dipTolerance: TimeInterval = 0.2
   private static let maxAmbientLevel: Float = 0.22
   private static let steadyTolerance: Float = 0.025

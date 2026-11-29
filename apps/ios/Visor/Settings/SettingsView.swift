@@ -256,7 +256,6 @@ private struct SettingsRow: Identifiable {
   let value: String
   let terms: [String]
   let destination: () -> AnyView
-  /// A web page the row opens instead of a screen.
   var page: URL?
 
   var id: String { title }
@@ -360,7 +359,6 @@ struct ActionButtonView: View {
 struct NotificationsView: View {
   @Environment(AppModel.self) private var app
   @State private var status: UNAuthorizationStatus = .notDetermined
-  /// Whether this Visor sends through a push relay, once it has said.
   @State private var relayed: Bool?
   @Environment(\.openURL) private var openURL
 
@@ -562,7 +560,6 @@ struct ProjectsView: View {
 
   var body: some View {
     List(app.dashboard?.projects ?? []) { project in
-      // A project opens to its files, as the web's Projects open in Code.
       NavigationLink(value: Route.folder(CodeFolder(path: project.path, name: project.name, detail: "Project"))) {
         HStack(spacing: 12) {
           TintedIcon(symbol: "folder", tint: Palette.orange)

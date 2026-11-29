@@ -37,7 +37,6 @@ private func envelopes() throws -> EnvelopeFixtures {
 private func opensAnAlertTheServerSealed(_ test: EnvelopeFixtures.Case) throws {
   let pushKey = try envelopes().pushKey
 
-  // What APNs delivers: the relay's placeholder, and the sealed text beside it.
   let delivered: [AnyHashable: Any] = ["aps": ["alert": ["title": "Visor"], "mutable-content": 1], "enc": test.enc]
 
   #expect(try PushEnvelope.open(delivered, pushKey: pushKey, now: test.beforeExpiry) == test.plaintext)

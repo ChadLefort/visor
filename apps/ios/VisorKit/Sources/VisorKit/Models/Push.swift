@@ -24,14 +24,12 @@ extension VisorClient {
     return answer.attest == true ? try await register(credential(true)).pushKey : answer.pushKey
   }
 
-  /// The push relay this Visor sends through, or nil when it sends no iPhone notifications.
   public func pushRelay() async throws -> URL? {
     nonisolated struct Answer: Decodable { let relayUrl: URL? }
 
     return try await get("/api/push", as: Answer.self).relayUrl
   }
 
-  /// Signing out: the server stops sending to this phone.
   public func unregisterPush(_ token: String) async throws {
     try await send("/api/push/apns/unregister", ["token": token])
   }

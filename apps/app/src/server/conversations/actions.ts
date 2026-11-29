@@ -28,7 +28,6 @@ export const createConversationActions = (core: ConversationActionDependencies) 
   return {
     message: async (...[key, content, ...rest]: Parameters<typeof engine.reply>) =>
       engine.reply(key, expandSkillCommand(content, (await readSettings()).skillsRoot), ...rest),
-    /** Acts on a workflow the owner's message names, and gives what its note says about it. */
     workflowMention: (key: string, text: string) =>
       applyWorkflowMention({ engine, harness: core.harness, readSettings, context }, key, text),
     ...createShellActions({
@@ -46,7 +45,6 @@ export const createConversationActions = (core: ConversationActionDependencies) 
     }),
     approve: engine.approve,
     setMode: engine.setMode,
-    /** The owner's answer to a question the chat's agent asked; false when nothing waits on it. */
     answerPermission: async (
       key: string,
       { id, optionId }: z.infer<typeof PermissionAnswerSchema>,

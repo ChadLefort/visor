@@ -2,7 +2,6 @@ import CryptoKit
 import Foundation
 import Security
 
-/// Auth API paths shared between server and iOS via `contract.json`.
 struct AuthEndpoints: Decodable, Sendable {
   let authMethods: String
   let signIn: String
@@ -13,7 +12,6 @@ struct AuthEndpoints: Decodable, Sendable {
   let signOut: String
 }
 
-/// Built-in OIDC identity provider presets shared with the server via `contract.json`.
 public enum OidcPreset: String, Codable, Sendable, Hashable, CaseIterable {
   case authentik
   case authelia
@@ -27,7 +25,6 @@ public enum OidcPreset: String, Codable, Sendable, Hashable, CaseIterable {
   case custom
 }
 
-/// Public SSO button details returned by `GET /api/auth/methods`.
 public struct OidcMethod: Decodable, Sendable, Hashable {
   public let preset: String
   public let displayName: String
@@ -44,7 +41,6 @@ public struct OidcMethod: Decodable, Sendable, Hashable {
   }
 }
 
-/// The sign-in methods `GET /api/auth/methods` offers beyond the password, which the app always asks for.
 public struct AuthMethods: Decodable, Sendable, Hashable {
   public let oidc: OidcMethod?
 
@@ -55,7 +51,6 @@ public struct AuthMethods: Decodable, Sendable, Hashable {
   }
 }
 
-/// Second-factor methods the server accepts for a pending sign-in challenge.
 public enum TwoFactorMethod: String, Codable, Sendable, Hashable, CaseIterable {
   case totp
   case backupCode = "backup-code"
@@ -65,18 +60,15 @@ public enum TwoFactorMethod: String, Codable, Sendable, Hashable, CaseIterable {
   public static var trustDeviceDays: Int { Contract.shared.trustDeviceDays }
 }
 
-/// Outcome of a username/password sign-in attempt.
 public enum SignInResult: Sendable, Hashable {
   case signedIn(session: SessionCookie, trustDevice: SessionCookie?)
   case twoFactorRequired(pendingCookie: SessionCookie, methods: [TwoFactorMethod])
 }
 
-/// A single-use PKCE S256 verifier and challenge pair binding a mobile OIDC start to its redemption.
 public struct PkceChallenge: Sendable, Hashable {
   public let verifier: String
   public let challenge: String
 
-  /// Generates a fresh 32-byte random verifier (43 base64url chars) and its S256 challenge.
   public init() throws {
     var bytes = [UInt8](repeating: 0, count: 32)
     let status = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
@@ -88,7 +80,6 @@ public struct PkceChallenge: Sendable, Hashable {
     self.init(verifier: Self.base64URL(Data(bytes)))
   }
 
-  /// Builds a pair from an existing verifier using RFC 7636 S256.
   public init(verifier: String) {
     self.verifier = verifier
     challenge = Self.base64URL(Data(SHA256.hash(data: Data(verifier.utf8))))
@@ -109,7 +100,6 @@ public enum MobileAuthCallback: Sendable, Hashable {
   case claim(String)
   case error(String)
 
-  /// The host and path `ASWebAuthenticationSession` waits for, from `contract.json`.
   public static var host: String { Contract.shared.mobileSsoCallback.host }
   public static var path: String { Contract.shared.mobileSsoCallback.path }
 
@@ -130,7 +120,6 @@ public enum MobileAuthCallback: Sendable, Hashable {
     }
   }
 
-  /// Human-readable message for a mobile OIDC error code returned by Visor or the identity provider.
   public static func errorMessage(for code: String) -> String {
     let codes = Contract.shared.mobileOidcErrorCodes
 
@@ -152,7 +141,6 @@ public enum MobileAuthCallback: Sendable, Hashable {
 }
 
 extension VisorClient {
-  /// Browser entry point for OIDC mobile sign-in (`ASWebAuthenticationSession`), bound to a PKCE S256 challenge.
   public func oidcMobileStartURL(codeChallenge: String) -> URL? {
     let path = VisorClient.path(
       Contract.shared.authEndpoints.oidcMobileStart,
@@ -170,8 +158,6 @@ extension VisorClient {
     }
   }
 
-  /// Signs in with username and password, sending `rememberMe: true` and any saved `trust_device`
-  /// cookie so trusted devices skip 2FA.
   public func signIn(
     username: String, password: String, trustDeviceCookie: SessionCookie? = nil
   ) async throws -> SignInResult {
@@ -210,7 +196,6 @@ extension VisorClient {
     )
   }
 
-  /// Completes a pending two-factor challenge with a TOTP or backup code.
   public func verifyTwoFactor(
     code: String, isBackupCode: Bool, trustDevice: Bool, pendingCookie: SessionCookie
   ) async throws -> (session: SessionCookie, trustDevice: SessionCookie?) {
@@ -232,12 +217,10 @@ extension VisorClient {
     )
   }
 
-  /// Ends this session on the server, as the web's Sign out does, so its cookie stops working.
   public func signOut() async throws {
     try await send(Contract.shared.authEndpoints.signOut)
   }
 
-  /// Redeems a one-time OIDC mobile sign-in claim and its PKCE verifier for a session cookie.
   public func redeemMobileAuth(claim: String, codeVerifier: String) async throws -> SessionCookie {
     struct RedeemBody: Encodable {
       let claim: String

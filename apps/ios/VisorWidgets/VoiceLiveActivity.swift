@@ -3,10 +3,6 @@ import SwiftUI
 import VisorKit
 import WidgetKit
 
-/// Asking Visor from the Action button: the mascot with its glow and its bars in the Dynamic Island,
-/// in the phases and colors of the app's mascot screen, with what was heard or said under them.
-/// The eye looks at the bars while the owner talks, scans while Visor thinks and glows while it
-/// speaks. A tap opens the mascot.
 struct VoiceLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: VoiceActivityAttributes.self) { context in
@@ -64,8 +60,6 @@ struct VoiceLiveActivity: Widget {
   }
 }
 
-/// The mascot where the content says it looks, glowing brighter while it speaks. With Reduce Motion
-/// it doesn't scan.
 private struct VoiceMark: View {
   let state: VoiceActivityAttributes.ContentState
   var glow: Color = SurfaceColors.onBlack.accent

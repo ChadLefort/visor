@@ -7,12 +7,9 @@ import VisorKit
 struct MascotMark: View {
   var glow: Color = Palette.accent
   var look: CGPoint = .zero
-  /// Whether the eye glows; off, the lens shows empty.
   var lit = true
-  /// How strong the glow is: 1 as on Home, more where the mark sits on black or speaks.
   var halo: Double = 1
 
-  /// The eye turned toward what sits to the mark's right, as the Live Activity draws it beside its runs.
   nonisolated static let lookingRight = CGPoint(x: 3, y: 0)
 
   var body: some View {
@@ -91,7 +88,6 @@ extension MascotLayer {
 
   private static let lensTones: Set<String> = ["void", "glowdim", "glow"]
 
-  /// The parts that move apart: the body with the eye's bezel, the dark lens, the pupil and the glint.
   static let body = all.filter { !lensTones.contains($0.tone) && $0.tone != "spec" }
   static let pupil = all.filter { $0.tone == "glow" || $0.tone == "glowdim" }
   static let glint = all.filter { $0.tone == "spec" }

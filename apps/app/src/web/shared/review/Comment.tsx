@@ -15,10 +15,8 @@ type ReviewCommentEditorProps = {
   initialText: string;
   saveLabel?: string;
   compact?: boolean;
-  /** Each change, for keeping what's typed past this box closing. */
   onChange?: (text: string) => void;
   onSave: (text: string) => void;
-  /** Sends it right away, for where comments can also wait for the next message. */
   send?: { label: string; onSend: (text: string) => void; target?: ReactNode };
   onCancel: () => void;
 };
@@ -48,7 +46,6 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
         <form
           {...domProps}
           onKeyDown={(event) => {
-            // Esc only closes a box with nothing to lose; Cancel does it for one that has.
             if (event.key === 'Escape') {
               event.stopPropagation();
 
@@ -98,14 +95,10 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
 type ReviewCommentCardProps = {
   label: string;
   text: string;
-  /** Beside the label, for a comment that's past being a draft. */
   status?: string;
   agent?: boolean;
-  /** Dealt with, so it fades back until it's dismissed. */
   resolved?: boolean;
-  /** Buttons of its own, before Delete. */
   actions?: ReactNode;
-  /** Its thread, under the text. */
   children?: ReactNode;
   onEdit?: () => void;
   onDelete: () => void;

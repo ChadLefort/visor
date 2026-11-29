@@ -42,7 +42,6 @@ export const useNameCheck = (name: string, current: string | undefined) =>
     retry: false,
   });
 
-/** Whether the name field's own check found `name` taken. Unknown counts as not, and setName checks again. */
 export const checkedTaken = (client: QueryClient, name: string) =>
   client.getQueryData(nameCheckOptions(name).queryKey)?.available === false;
 
@@ -72,7 +71,6 @@ export const useSetOwnAddress = () =>
 export const useTrustOnThisMac = () =>
   useSharingChange(() => call(sharing.trust.$post()), "Couldn't trust Visor on this Mac");
 
-/** The owner compared the changed group authority's SHA-256 and takes it. */
 export const useConfirmAuthority = () =>
   useSharingChange(
     (json: { fingerprint: string }) => call(sharing.authority.confirm.$post({ json })),

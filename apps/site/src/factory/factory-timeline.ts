@@ -18,7 +18,6 @@ export type StageState = 'waiting' | 'running' | 'approval' | 'skipped' | 'block
 export const PACE = 1.6;
 const at = (seconds: number) => seconds * PACE;
 
-/** One run of the factory, in seconds: each stage's changes, then the run holds and starts again. */
 export const FACTORY_LOOP = at(15);
 
 const CHANGES: (readonly [number, StageState])[][] = [
@@ -56,18 +55,14 @@ const CHANGES: (readonly [number, StageState])[][] = [
   ],
 ];
 
-/** Manual until the switch flips to Auto at this second. */
 export const AUTO_AT = at(2.6);
-/** When the agent asks its question in Review, and when your answer goes back. */
 export const ASKED_AT = at(7.0);
 export const ANSWERED_AT = at(8.2);
 export const FINISHED_AT = at(12.0);
 
-/** Each stage's state at second `t` of the run. */
 export const stageStates = (t: number) =>
   CHANGES.map((changes) => changes.filter(([when]) => t >= when).at(-1)?.[1] ?? 'waiting');
 
-/** The lines over the rail, each with the second it starts. */
 export const CAPTION_LINES: [number, string][] = [
   [at(0), 'Eight stages per ticket'],
   [at(1.4), 'Manual waits for your approval'],
@@ -77,14 +72,12 @@ export const CAPTION_LINES: [number, string][] = [
   [at(9.0), 'Your answer, then on to a pull request'],
 ];
 
-/** The line over the rail at second `t`, and the second it started, so it can type out. */
 export const factoryCaption = (t: number) => {
   const [start, text] = CAPTION_LINES.filter(([when]) => t >= when).at(-1) ?? CAPTION_LINES[0]!;
 
   return { start, text };
 };
 
-/** The stage the mascot works on: the first one not finished, or the last once all are. */
 export const currentStage = (states: StageState[]) => {
   const index = states.findIndex((state) => state !== 'done' && state !== 'skipped');
 

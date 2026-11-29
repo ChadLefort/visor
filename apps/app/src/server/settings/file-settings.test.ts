@@ -47,7 +47,6 @@ const fixture = async () => {
   return { ...f, root, path, open, json, contents: () => readFile(path, 'utf8') };
 };
 
-// A dotfiles repository outside the profile, with config.json stowed into the profile as a link.
 const stow = async (path: string, text: string) => {
   const dotfiles = await mkdtemp(join(tmpdir(), 'visor-dotfiles-'));
   const target = join(dotfiles, 'config.json');

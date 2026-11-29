@@ -16,7 +16,6 @@ export const InstanceColorSchema = z.string().check(z.regex(/^#[\da-f]{6}$/i));
 
 export type InstanceColor = z.infer<typeof InstanceColorSchema>;
 
-/** What a badge can show instead of the name's first letter: the machine or its system. */
 export const INSTANCE_ICONS = [
   'laptop',
   'desktop',
@@ -44,7 +43,6 @@ export const RECOVERY_KEY = 'visor:instances:recovery';
 
 const NAME = /^[^\p{Cc}]{1,40}$/u;
 
-/** The URL as a bare HTTP(S) origin without credentials, or undefined. */
 export const instanceOrigin = (url: string) => (isWebOrigin(url) ? url : undefined);
 
 export const InstanceNameSchema = z.string().check(
@@ -52,7 +50,6 @@ export const InstanceNameSchema = z.string().check(
   z.refine((value) => value.trim() === value),
 );
 
-/** Another Visor instance to switch to, like an always-on one on a home server. */
 export const InstanceSchema = z.strictObject({
   name: InstanceNameSchema,
   url: z.string().check(z.refine((url) => instanceOrigin(url) !== undefined)),
@@ -62,7 +59,6 @@ export const InstanceSchema = z.strictObject({
 
 export type Instance = z.infer<typeof InstanceSchema>;
 
-/** What a switcher lists: this instance's name and badge as Settings gives them, and the others. */
 export const InstanceListSchema = z.object({
   name: z.optional(InstanceNameSchema),
   color: z.optional(InstanceColorSchema),
@@ -72,7 +68,6 @@ export const InstanceListSchema = z.object({
 
 export type InstanceList = z.infer<typeof InstanceListSchema>;
 
-/** Sent on the dashboard's stream when the instance list changes, as one joins or leaves the group. */
 export const INSTANCES_EVENT = 'instances';
 
 export const InstanceStatusSchema = z.record(z.string(), z.boolean());

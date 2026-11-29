@@ -31,7 +31,6 @@ export type RefMap = {
 export const checkedOutElsewhere = (worktree: string | undefined) =>
   worktree ? `It's checked out in ${worktree}.` : undefined;
 
-// Limit to these three namespaces so refs/visor/deleted and refs/stash stay excluded.
 const FORMAT =
   '%(objectname)%00%(*objectname)%00%(refname)%00%(symref)%00%(creatordate:unix)%00%(HEAD)%00%(worktreepath)';
 
@@ -40,6 +39,7 @@ const sameFolder = async (a: string, b: string) =>
 
 export const readRefs = async (git: Git): Promise<RefMap> => {
   const [listed, head] = await Promise.all([
+    // Limit to these three namespaces so refs/visor/deleted and refs/stash stay excluded.
     git.read(['for-each-ref', `--format=${FORMAT}`, 'refs/heads', 'refs/remotes', 'refs/tags']),
     git.run(['rev-parse', '--verify', '--quiet', 'HEAD'], { timeout: READ_TIMEOUT_MS }),
   ]);

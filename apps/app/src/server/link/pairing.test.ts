@@ -25,19 +25,14 @@ const ROW = {
 
 type Wire = {
   to?: ReturnType<typeof createPairing>;
-  /** Changes a step on its way there, as a device in between could. */
   rewrite?: (step: Record<string, unknown>) => unknown;
   tamper?: (body: unknown) => unknown;
   down?: boolean;
-  /** Takes each step and answers it went well, as a peer that never passes it on would. */
   drop?: boolean;
-  /** Each step sent, with the TLS it was sent under. */
   sent?: { step: unknown; tls: BunFetchRequestInit['tls'] }[];
-  /** Where each step went. */
   urls?: string[];
 };
 
-// Calls go straight to the other side's handler, as its keyed route would pass them on.
 const wired = (wire: Wire, client: string): typeof fetch =>
   (async (to: string, init?: BunFetchRequestInit) => {
     if (wire.down) throw new TypeError('fetch failed');
@@ -112,14 +107,12 @@ const pair = () => {
   return { lab, studio, toStudio, toLab };
 };
 
-// Lab Mac answers Studio's note that it was answered at once and settles after, as over HTTP.
 const settled = async (done: () => boolean) => {
   for (let turn = 0; turn < 100 && !done(); turn += 1) await Bun.sleep(1);
 
   expect(done()).toBe(true);
 };
 
-// The request the owner approves: the one showing the code the Visor they picked shows.
 const shown = (pairing: ReturnType<typeof createPairing>, code: string | undefined) =>
   pairing.view().incoming.find((item) => item.code === code)?.id ?? '';
 
@@ -156,7 +149,6 @@ test("a Visor behind its owner's own address is asked at its .local name and joi
   await settled(() => studio.calls.joined.length > 0);
 
   expect(studio.calls.joined).toEqual([[inviteCode(LAB, TOKEN), PROXY, labCa]]);
-  // Every step went to the name its authority vouches for, all but the first pinned to it.
   expect(new Set(toStudio.urls)).toEqual(new Set([STUDIO]));
   expect(toStudio.sent?.slice(1).map((step) => step.tls)).toEqual(
     toStudio.sent?.slice(1).map(() => ({ ca: [studioCa] })),
@@ -164,7 +156,6 @@ test("a Visor behind its owner's own address is asked at its .local name and joi
   lab.members.push({ url: PROXY });
   expect(lab.pairing.view().outgoing?.state).toBe('linked');
 
-  // An advert naming an address the Visor doesn't go by shows a code that Visor never shows.
   const forged = linking(STUDIO);
   const shown = await forged.lab.pairing.start(row);
 
@@ -194,7 +185,6 @@ test('two Visors behind their own addresses link by those, and the asker hears o
 
   expect(studio.calls.joined).toEqual([[inviteCode(LAB_PROXY, TOKEN), STUDIO_PROXY, labCa]]);
   expect(new Set(toStudio.urls)).toEqual(new Set([STUDIO]));
-  // A proxy's certificate is from no authority of Visor's, so the note to it can't be pinned.
   expect(toLab.urls).toEqual([LAB_PROXY]);
   expect(toLab.sent).toEqual([{ step: 'answered', tls: { rejectUnauthorized: false } }]);
 });
@@ -206,7 +196,6 @@ test('Studio joins Lab Mac once its owner confirms the code both show on both, S
   const id = started.outgoing?.id ?? '';
 
   expect(code).toMatch(/^\d{6}$/);
-  // Each side shows the other's badge, as its Nearby row does, and the same code.
   expect(started.outgoing).toMatchObject({ name: 'Studio', icon: 'linux', state: 'confirm' });
   expect(studio.pairing.view().incoming).toEqual([
     { id, name: 'Lab Mac', icon: 'apple', url: LAB, code, state: 'confirm' },
@@ -218,7 +207,6 @@ test('Studio joins Lab Mac once its owner confirms the code both show on both, S
     },
   ]);
 
-  // Approved on Studio alone, nothing goes out: Lab Mac's owner hasn't confirmed the code.
   expect((await studio.pairing.approve(id)).incoming[0]?.state).toBe('waiting');
   await settled(() => toStudio.sent?.at(-1)?.step === 'check');
   expect(lab.pairing.view().outgoing?.state).toBe('confirm');
@@ -233,7 +221,6 @@ test('Studio joins Lab Mac once its owner confirms the code both show on both, S
   lab.members.push({ url: STUDIO });
   expect(lab.pairing.view().outgoing?.state).toBe('linked');
 
-  // Only the first step goes out unpinned; every later one trusts only the authority it answered.
   expect(toStudio.sent).toEqual([
     { step: 'request', tls: { rejectUnauthorized: false } },
     { step: 'reveal', tls: { ca: [studioCa] } },
@@ -274,7 +261,6 @@ test("Lab Mac takes only Studio's own word that it was approved, asked pinned to
   const started = await lab.pairing.start(ROW);
   const id = started.outgoing?.id ?? '';
 
-  // Anyone may say it was answered; Lab Mac asks Studio, which hasn't been, so no invite goes out.
   expect((await lab.pairing.receive({ step: 'answered', id }, 'mallory')).status).toBe(200);
   await settled(() => toStudio.sent?.at(-1)?.step === 'check');
   await Bun.sleep(5);
@@ -437,7 +423,6 @@ test('a request whose from.url was rewritten yields a different code on each sid
   expect(asking?.url).toBe('https://mallory.example.com');
   expect(asking?.code).not.toBe(started.outgoing?.code);
 
-  // Owners confirming anyway still send nobody to Mallory: Lab Mac's invite isn't from there.
   await studio.pairing.approve(asking?.id ?? '');
   await lab.pairing.match(started.outgoing?.id ?? '');
   await settled(() => studio.pairing.view().incoming[0]?.state === 'failed');
@@ -540,7 +525,6 @@ test('one request waits at a time: another Visor is turned away, and the same on
   ]);
   await expect(lab.pairing.start(ROW)).rejects.toThrow('Another Visor is asking to link.');
 
-  // Once the owner turns it down, the real one gets its turn.
   await studio.pairing.deny(studio.pairing.view().incoming[0]?.id ?? '');
 
   const started = await lab.pairing.start(ROW);
@@ -548,7 +532,6 @@ test('one request waits at a time: another Visor is turned away, and the same on
   expect(
     (await studio.pairing.approve(shown(studio.pairing, started.outgoing?.code))).incoming,
   ).toMatchObject([{ url: LAB, state: 'waiting' }]);
-  // Three revealed within the minute, and the owner was told twice, under one tag.
   expect(studio.calls.notes.map((note) => note.tag)).toEqual(['link request', 'link request']);
 });
 

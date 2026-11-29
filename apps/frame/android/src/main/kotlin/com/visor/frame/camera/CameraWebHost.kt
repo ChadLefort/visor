@@ -28,12 +28,6 @@ import com.visor.frame.net.Scheduler
 import com.visor.frame.ui.CameraHost
 import java.io.ByteArrayInputStream
 
-/**
- * Plays cameras for the native frame: one WebView on Visor's camera page, made only while a camera
- * is on screen and destroyed 10 seconds after the last one goes. It trusts only Visor's
- * certificates (see [Trust]) and only Visor's origin, as the web version does, and carries the frame's cookie.
- * Cards get it while their tab shows; the doorbell's full-screen view, [ringSlot], comes first.
- */
 class CameraWebHost(
   private val activity: Activity,
   private val origin: String,
@@ -44,11 +38,8 @@ class CameraWebHost(
   private val handler = Handler(Looper.getMainLooper())
   private var web: WebView? = null
   private var loaded: String? = null
-  // Whether the page fits the whole picture, for the doorbell's view, rather than covering a card.
   private var ringFit = false
 
-  // A camera page that failed to load, as when the network dropped: it's loaded again while a
-  // camera still shows, from 5 seconds apart up to a minute, never left on WebView's error page.
   private var failed: String? = null
   private var retryMs = FIRST_RETRY_MS
   private val retry = Runnable {
@@ -57,10 +48,8 @@ class CameraWebHost(
     if (view != null && entity != null && view.parent != null) load(view, entity)
   }
 
-  /** The doorbell's full-screen view, where the camera goes while it rings. */
   var ringSlot: FrameLayout? = null
 
-  /** Hears whether a camera is on screen, so the frame can rest everything behind it. */
   var onStreaming: (Boolean) -> Unit = {}
 
   private val lifecycle = CameraLifecycle<FrameLayout>(
@@ -85,10 +74,8 @@ class CameraWebHost(
 
   override fun hide(slot: FrameLayout) = lifecycle.hide(slot)
 
-  /** The doorbell's camera fills [ringSlot], or with null, goes back to the cards. */
   fun ring(entity: String?) = lifecycle.ring(entity)
 
-  /** The frame left the screen: no camera streams behind it. */
   fun stop() = lifecycle.stop()
 
   private fun place(placement: Placement<FrameLayout>?) {
@@ -166,7 +153,6 @@ class CameraWebHost(
     view.destroy()
   }
 
-  /** The native side's frame cookie, for the page's requests to Visor's camera routes. */
   private fun shareCookie() {
     val manager = CookieManager.getInstance()
     manager.setAcceptCookie(true)

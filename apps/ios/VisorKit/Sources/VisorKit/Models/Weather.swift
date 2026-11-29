@@ -1,20 +1,16 @@
 import Foundation
 
-/// The weather now, from Home Assistant through `GET /api/home-assistant/weather`.
 public struct HomeWeather: Decodable, Sendable, Hashable {
   public let temperature: Double
   public let unit: String
-  /// Home Assistant's condition, like `rainy` or `partlycloudy`.
   public let condition: String
 
-  /// "66° and rainy", as Home's greeting says it.
   public var line: String {
     "\(Int(temperature.rounded()))° and \(words)"
   }
 
   public var words: String { Self.words(condition) }
 
-  /// As the web's `weatherWords` says it: a condition Home Assistant added since reads as it's spelled.
   public static func words(_ condition: String) -> String {
     Contract.shared.weatherWords[condition] ?? condition.replacingOccurrences(of: "-", with: " ")
   }
@@ -40,7 +36,6 @@ public struct HomeWeather: Decodable, Sendable, Hashable {
 }
 
 extension VisorClient {
-  /// Nil while Home Assistant isn't set up.
   public func weather() async throws -> HomeWeather? {
     nonisolated struct Reading: Decodable { let weather: HomeWeather? }
 

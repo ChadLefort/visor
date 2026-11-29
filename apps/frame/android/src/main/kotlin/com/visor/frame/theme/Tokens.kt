@@ -6,12 +6,6 @@ import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-/**
- * The theme's colors as ARGB ints, by token name: One Dark's built in, the stream's `theme` section
- * over them, and what the frame works out from them (its grounds over photos, the dialog tint,
- * The mascot's glow and the night clock), as the web page's `theme/derived.ts`. Only `#rrggbb` and
- * `rgba()` values pass, since they come over the wire.
- */
 class Tokens private constructor(private val colors: Map<String, Int>, val dark: Boolean) {
   operator fun get(name: String): Int = colors[name] ?: colors["text"] ?: FALLBACK
 
@@ -23,7 +17,6 @@ class Tokens private constructor(private val colors: Map<String, Int>, val dark:
 
     val DEFAULT: Tokens = of(null)
 
-    /** The theme's tokens over One Dark's, with the frame's own worked out from them. */
     fun of(theme: Theme?): Tokens {
       val merged = LinkedHashMap<String, Int>()
       for ((name, value) in DefaultTokens.COLORS) parse(value)?.let { merged[name] = it }
@@ -34,7 +27,6 @@ class Tokens private constructor(private val colors: Map<String, Int>, val dark:
       return Tokens(merged, theme?.dark ?: true)
     }
 
-    /** `#rrggbb` or `rgba(r, g, b, a)` as ARGB, or null for anything else. */
     fun parse(value: String): Int? {
       HEX.matchEntire(value.trim())?.let { return (0xff shl 24) or it.groupValues[1].toInt(16) }
       val match = RGBA.matchEntire(value.trim()) ?: return null
@@ -51,10 +43,8 @@ class Tokens private constructor(private val colors: Map<String, Int>, val dark:
     fun blue(color: Int) = color and 0xff
     fun alpha(color: Int) = (color ushr 24) and 0xff
 
-    /** A color at `alpha` (0 to 1), its own channels kept. */
     fun withAlpha(color: Int, alpha: Double) = argb((alpha * 255).roundToInt().coerceIn(0, 255), red(color), green(color), blue(color))
 
-    /** Each channel times `share`, rounded down: toward black below 1. */
     fun scaled(color: Int, share: Double) =
       argb(0xff, floor(red(color) * share).toInt(), floor(green(color) * share).toInt(), floor(blue(color) * share).toInt())
 
@@ -65,7 +55,6 @@ class Tokens private constructor(private val colors: Map<String, Int>, val dark:
 
     private fun luminance(color: Int) = (0.2126 * red(color) + 0.7152 * green(color) + 0.0722 * blue(color)) / 255
 
-    /** WCAG's relative luminance, for contrast. */
     private fun relative(color: Int): Double {
       fun linear(value: Int): Double {
         val share = value / 255.0
@@ -74,7 +63,6 @@ class Tokens private constructor(private val colors: Map<String, Int>, val dark:
       return 0.2126 * linear(red(color)) + 0.7152 * linear(green(color)) + 0.0722 * linear(blue(color))
     }
 
-    /** A color lifted toward white just enough to read at 4.5:1 on black. */
     fun readableOnBlack(color: Int): Int {
       var share = 0.0
       while (share < 1) {
@@ -85,16 +73,11 @@ class Tokens private constructor(private val colors: Map<String, Int>, val dark:
       return 0xffffffff.toInt()
     }
 
-    /** How two opaque colors contrast, by WCAG's ratio. */
     fun contrast(a: Int, b: Int): Double {
       val (light, dark) = listOf(relative(a), relative(b)).sortedDescending()
       return (light + 0.05) / (dark + 0.05)
     }
 
-    /**
-     * `color` lifted toward `toward` just enough to read at `ratio` on `surface`, as the night
-     * clock lifts its colors: the theme's palette stays, only made legible where it isn't.
-     */
     fun readableOn(color: Int, surface: Int, toward: Int, ratio: Double = 3.0): Int {
       var share = 0.0
       while (share <= 1.0) {
@@ -112,10 +95,6 @@ class Tokens private constructor(private val colors: Map<String, Int>, val dark:
 
     private fun opaque(colors: Map<String, Int>, name: String) = colors[name]?.takeIf { alpha(it) == 0xff }
 
-    /**
-     * What the frame needs beyond a theme's tokens. The night clock stays black in every theme,
-     * its text in the theme's `dim` and `accent` lifted to read on black.
-     */
     fun derived(colors: Map<String, Int>): Map<String, Int> {
       val out = LinkedHashMap<String, Int>()
       out["night"] = 0xff000000.toInt()
@@ -150,7 +129,6 @@ class Tokens private constructor(private val colors: Map<String, Int>, val dark:
       return (share * 255).roundToInt().coerceIn(0, 255)
     }
 
-    // A color's OKLab hue, in radians.
     private fun hue(color: Int): Double {
       val r = linear(red(color))
       val g = linear(green(color))

@@ -38,7 +38,6 @@ beforeAll(() => {
 
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
-/** What the guard refused since the last call, each matched in turn. */
 const expectRefused = (...parts: string[]) =>
   expect(isolation.takeViolations()).toEqual(parts.map((part) => expect.stringContaining(part)));
 
@@ -276,7 +275,6 @@ describe("the Playwright runner's home", () => {
 });
 
 describe("the owner's environment", () => {
-  // What the owner's shell exports, made up: none of it may reach a test or what it starts.
   const owner = {
     REX_SERVER: 'unix:///owner/rex/server.sock',
     REX_BLOCK: 'owner-pane',
@@ -302,7 +300,6 @@ describe("the owner's environment", () => {
 
   const ownerBin = () => join(realHome, '.local/bin');
 
-  /** Each name of the owner's that a list of `NAME=value` lines still has. */
   const leaked = (lines: string[]) =>
     Object.keys(owner).filter((name) => lines.some((line) => line.startsWith(`${name}=`)));
 

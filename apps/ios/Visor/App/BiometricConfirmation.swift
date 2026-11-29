@@ -1,7 +1,6 @@
 import Foundation
 import LocalAuthentication
 
-/// Confirms widget-initiated approvals with Face ID or the device passcode.
 enum BiometricConfirmation {
   struct Cancelled: LocalizedError {
     var errorDescription: String? { "Approval wasn't confirmed." }

@@ -158,7 +158,6 @@ it('formats SDK arrays, nested outcomes, ticket ADF, errors and malformed live o
 
   expect(report.note).toBe('Reported outcome: blocked · Tests failed');
   expect(report.label).toBe('Stage report');
-  // A stage tool names the ticket's stage as the ticket does, else as its id reads.
   expect(report.subject).toBe('Validate');
 
   const stages = [{ id: 'stage-k3x9', name: 'Look around' }];
@@ -193,7 +192,6 @@ it('stays quiet about a successful call and names the error at the end of a fail
   );
   expect(toolPresentation('bash', '{"command":"ls"}', '', true).note).toBe('Failed');
 
-  // A folded call reads its output only to name a failure.
   const folded = (output: string, error: boolean) =>
     toolPresentation('bash', '{"command":"ls"}', output, error, undefined, undefined, false);
 
@@ -393,7 +391,6 @@ it('offers only the latest turn’s suggested replies, until anyone sends a mess
     id: 'first',
     replies: ['Keep it small', 'Refactor it'],
   });
-  // The question heads them; an offer from before it was asked for has none.
   expect(
     suggestedReplies([
       {
@@ -434,24 +431,19 @@ it("says so under the owner's message when a finished or stopped turn wrote noth
 
   const unanswered = ['The model ended without writing a reply. Ask again.'];
 
-  // Tool calls, a stop or the buttons alone leave the owner without an answer.
   expect(notices([asked])).toEqual(unanswered);
   expect(notices([answer, asked, shell, offer])).toEqual(unanswered);
-  // A failed question is no answer either.
   expect(notices([asked, { ...shell, toolName: 'ask_question', error: true }])).toEqual(unanswered);
-  // Nor is the model's thinking, which shows apart from its reply.
   expect(
     notices([asked, { id: 'thought', role: 'assistant', text: '', thinking: 'Maybe.' }]),
   ).toEqual(unanswered);
 
   expect(notices([asked, shell, answer, offer])).toEqual([]);
   expect(notices([asked, { ...shell, toolName: 'ask_question' }])).toEqual([]);
-  // A proposed split ends the turn, and its card above the composer is the answer.
   expect(notices([asked, { ...shell, toolName: 'propose_split' }])).toEqual([]);
   expect(notices([asked, { ...shell, toolName: 'propose_split', error: true }])).toEqual(
     unanswered,
   );
-  // Not while the turn runs, and not for work the owner didn't ask for.
   expect(notices([asked, shell], false)).toEqual([]);
   expect(notices([{ ...asked, source: 'workflow' }, shell])).toEqual([]);
 });
@@ -542,8 +534,6 @@ it("moves a voice note made before Visor's reply under that reply too", () => {
   expect(order).toEqual(['ask', 'reply', 'note']);
 });
 
-// One tool as the catalog names it, then the cases the catalog doesn't decide: names saved before a
-// rename, a tool with no entry, and tools from other servers.
 const TOOL_PRESENTATIONS = [
   ['read', 'Read', 'file', 'Read a file'],
   ['todo', 'Update checklist', 'other', 'Used a tool'],
@@ -675,7 +665,6 @@ it('recognizes historical stage instructions without inventing reviewer stages',
     stage: 'workflow',
     ticket: 'Stage instructions',
   });
-  // A stage of the ticket's own pipeline, by its hyphenated id, takes the name the ticket gives it.
   expect(
     stageContext({ ...message, text: '## Stage: code-review' }, [
       { id: 'code-review', name: 'Code review' },

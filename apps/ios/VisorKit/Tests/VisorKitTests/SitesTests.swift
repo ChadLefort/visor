@@ -14,7 +14,6 @@ import Testing
   #expect(list.apis.contains("api.proj-12.shop.localhost"))
 }
 
-// An API opened before Visor knew it as one, saved as the list then had it: by its host, untitled.
 @Test func recentsLeaveOutWhatVisorNowKnowsAsAnAPI() throws {
   let list = try sharedFixture("packages/shared/src/sites.fixtures.json", as: SiteList.self)
   let api = Site(
@@ -27,7 +26,6 @@ import Testing
 
   #expect(!stopped.map(\.id).contains(api.id))
   #expect(stopped.first?.id == docs.id)
-  // Untitled, a row names it by its host, as the page's title would.
   #expect(docs.shownTitle == "localhost")
   #expect(docs.titled("Aperture docs").shownTitle == "Aperture docs")
 }
@@ -196,8 +194,6 @@ private struct SiteRules: Decodable {
   }
 }
 
-// What an iPhone saved before kinds: an API opened by its address, as a link opens one Visor doesn't
-// list, two agents' demos, and two sites.
 private let savedBeforeKinds = #"""
   [
     {"id":"http://api.proj-12.shop.localhost/","title":"api.proj-12.shop.localhost","address":"http://api.proj-12.shop.localhost/","localUrl":"http://api.proj-12.shop.localhost/","running":false},
@@ -214,7 +210,6 @@ private let savedBeforeKinds = #"""
 
     defaults.set(Data(savedBeforeKinds.utf8), forKey: "recents")
 
-    // Read, and none known yet, so a failed answer lists all but the other Visors.
     #expect(recents.load().count == 5)
     #expect(
       recents.load().apps.map(\.id) == [
@@ -255,7 +250,6 @@ private let savedBeforeKinds = #"""
     let docs = try #require(Site.typed("localhost:4400"))
     let qa = try #require(Site.typed("qa.example.com"))
 
-    // Off this computer's network a site can't be one of its APIs, so it's known at once.
     #expect(SiteKind.of(qa, in: nil) == .app)
     #expect(SiteKind.of(docs, in: nil) == nil)
 
@@ -263,7 +257,6 @@ private let savedBeforeKinds = #"""
     recents.remember(docs, as: SiteKind.of(docs, in: nil))
     #expect(recents.load().apps == [docs, qa])
 
-    // A title arriving without an answer keeps what an earlier answer said.
     recents.classify(with: list)
     recents.remember(docs.titled("Aperture docs"), as: nil)
 

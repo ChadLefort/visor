@@ -24,17 +24,12 @@ type ModelPickerProps = {
   hidden?: ModelOption[];
   selected?: Pick<ModelOption, 'provider' | 'id' | 'name'>;
   context?: 'conversation' | 'defaults';
-  /** What a default is for, when it isn't new tasks. */
   purpose?: string;
-  /** What it reads with no model selected, when that isn't Pi's default. */
   placeholder?: string;
-  /** What the picker sets, when it isn't the conversation's model or a default, like a run's. */
   label?: string;
   onClear?: () => void;
   preferences?: ModelPickerPreferences;
-  /** Why the selected model can't run, when it can't. */
   unavailable?: Unavailable;
-  /** Models known not to run, which the list marks. */
   marks?: readonly ModelMark[];
   /** Replaces the Visor settings link in the footer, e.g. opening a terminal harness's `/model`. */
   footerAction?: { label: string; onPress: () => void };
@@ -204,7 +199,6 @@ const ModelPickerPopover: React.FC<ModelPickerPopoverProps> = ({
   return (
     <ResponsivePopover
       title={label ?? (context === 'defaults' ? 'Default model' : 'Model')}
-      // Opened because the model can't run, it reads why first.
       describedBy={selected && unavailable ? `${alertIds.title} ${alertIds.reason}` : undefined}
       className="runtime-options model-picker-popover"
       dialogClassName="model-picker-dialog"

@@ -10,7 +10,6 @@ export const BRIEF_CALL_MS = 2500;
 
 export type PeerFetch = (url: string, init: BunFetchRequestInit) => Promise<Response>;
 
-/** Why another instance couldn't be reached: a certificate this one doesn't trust, or no answer. */
 export const unreachable = (url: string, error: unknown) => {
   const host = new URL(url).host;
   const code = certificateError(error);

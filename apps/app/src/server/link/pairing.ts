@@ -40,7 +40,6 @@ export const PAIRING_BODY_BYTES = 32_768;
 type NearbyRow = z.infer<typeof PairingStartSchema>;
 
 export type PairingOptions = {
-  /** Where others reach this instance, and the authority its certificate is from. */
   self: () => Promise<{ url: string; ca: string } | undefined>;
   own: () => Promise<Omit<LinkMember, 'url'>>;
   /** Who holds the group's authority, when it isn't this instance. */
@@ -64,7 +63,6 @@ export type PairingOptions = {
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest();
 
-/** Everything both sides must agree on before either trusts the other. */
 type Transcript = {
   responderCa: string;
   initiatorCa: string;
@@ -72,15 +70,13 @@ type Transcript = {
   responderNonce: string;
   initiator: string;
   responder: string;
-  /** Who holds the initiator's group's authority, when that isn't the initiator. */
   holder?: string;
 };
 
 /**
- * The six digits both sides show for the owner to compare, worked out from both authorities, both
- * nonces, both addresses and the holder of the group's authority. Each side commits to its nonce
- * before seeing the other's, so a device in between can't pick its own to make the codes match,
- * and one that changes an address or authority on the way changes the code.
+ * The initiator commits to its nonce before seeing the responder's, and the responder picks its
+ * nonce before seeing the initiator's, so a device in between can't pick a nonce to force matching
+ * codes, and altering an address or authority changes the code.
  */
 export const matchingCode = (transcript: Transcript) =>
   String(
@@ -127,7 +123,6 @@ const StepSchema = z.discriminatedUnion('step', [
 
 type Step = z.infer<typeof StepSchema>;
 
-// The asked side introduces itself as the asking one does, so each shows the other's badge.
 const RequestAnswerSchema = z.object({
   id: PairingIdSchema,
   ca: AuthoritySchema,
@@ -145,9 +140,7 @@ type Incoming = PairingSide & {
   holder?: string;
   client: string;
   until: number;
-  /** The digits both owners see, once it revealed its nonce. */
   expected?: string;
-  /** What this instance's owner said, having compared the digits. */
   answer?: 'approved' | 'denied';
 };
 
@@ -156,17 +149,12 @@ type Outgoing = PairingSide & {
   ca: string;
   at: string;
   until: number;
-  /** This instance's owner pressed Codes match. */
   matched?: boolean;
-  /** The invite went out, once both owners confirmed. */
   invited?: boolean;
-  /** Asking the other side what its owner said, so two notes that they answered ask once. */
   settling?: boolean;
-  /** Another note came while asking. */
   again?: boolean;
 };
 
-/** What another instance's step gets back. */
 type Answer = { status: 200 | 400 | 403 | 404 | 409 | 429; body: object };
 
 type PairingState = {
@@ -202,7 +190,6 @@ const sideOf = ({ id, name, url, color, icon, code, state, error }: PairingSide)
 const live = <T extends { until: number }>(state: PairingState, side: T | undefined) =>
   side && side.until > state.now() ? side : undefined;
 
-// The most clients counted at once; past it the one seen longest ago is forgotten.
 const MAX_CLIENTS = 256;
 
 const createClientLimit = (perMinute: number, now: () => number) => {
@@ -327,10 +314,7 @@ const settled = async (state: PairingState, outgoing: Outgoing, origin: string) 
   outgoing.invited = true;
 };
 
-// Anyone can say the other side's owner answered, so it only prompts this one to ask that side
-// itself, pinned to its authority. The invite goes out once that side says it was approved and
-// this one's owner pressed Codes match, whichever came first. A word that comes while it's asking
-// gets it asked again, so an answer between the two is never missed.
+// Anyone can send `answered`, so it only prompts a pinned `check` against the peer's authority.
 const settle = async (state: PairingState, outgoing: Outgoing) => {
   const self = await state.options.self();
 
@@ -348,7 +332,6 @@ const settle = async (state: PairingState, outgoing: Outgoing) => {
     do {
       outgoing.again = false;
       await settled(state, outgoing, self.url);
-      // Turned down there, it ends with why.
     } while (outgoing.again && !outgoing.invited && !outgoing.error);
   } catch (error) {
     outgoing.state = 'failed';
@@ -391,7 +374,6 @@ const join = async (state: PairingState, incoming: Incoming, invite: string) => 
   }
 };
 
-// Linked once the other instance is in the group, which joining it puts it in.
 const outgoingState = (state: PairingState, outgoing: Outgoing) =>
   outgoing.state === 'waiting' &&
   state.options.link.view().members?.some((member) => member.url === outgoing.url)
@@ -406,7 +388,6 @@ const view = (state: PairingState): PairingView => {
     ...(outgoing
       ? { outgoing: sideOf({ ...outgoing, state: outgoingState(state, outgoing) }) }
       : {}),
-    // Shown only once the other side revealed its nonce, with the digits it shows too.
     incoming:
       incoming?.expected && incoming.answer !== 'denied'
         ? [sideOf({ ...incoming, code: incoming.expected })]
@@ -421,7 +402,6 @@ const requested = async (
 ): Promise<Answer> => {
   const own = await state.options.own();
 
-  // Its version says which side is behind, so the owner hears which Visor to update.
   if ((step.version ?? 0) < LINK_VERSION)
     return { status: 409, body: { error: `Update this Visor to link with ${own.name}.` } };
 
@@ -499,7 +479,6 @@ const revealed = async (
     ...(incoming.holder ? { holder: incoming.holder } : {}),
   });
 
-  // Under one tag and at most twice a minute, with the digits to compare.
   if (state.allowNotice())
     state.options.notify({
       title: `${incoming.name} wants to link`,
@@ -511,7 +490,6 @@ const revealed = async (
   return { status: 200, body: { ok: true } };
 };
 
-/** Another instance's step, unauthenticated, so it's limited and checked before anything else. */
 const receive = async (state: PairingState, input: unknown, client: string): Promise<Answer> => {
   if (!state.allowClient(client) || !state.allow())
     return { status: 429, body: { error: 'Too many link requests. Try again in a minute.' } };
@@ -562,8 +540,6 @@ const receive = async (state: PairingState, input: unknown, client: string): Pro
   return { status: 200, body: { ok: true } };
 };
 
-// The owner compared the digits each side shows and answered. The side that asked hears it was
-// answered and asks which way.
 const answered = async (state: PairingState, id: string, answer: 'approved' | 'denied') => {
   const incoming = live(state, state.incoming);
 
@@ -579,7 +555,6 @@ const answered = async (state: PairingState, id: string, answer: 'approved' | 'd
   try {
     await send(state, incoming.url, { step: 'answered', id });
   } catch {
-    // It still finishes once its owner presses Codes match there, which asks this one.
     if (incoming.state === 'waiting')
       incoming.error = `${incoming.name} couldn't be reached yet. Press Codes match on it to finish.`;
   }
@@ -587,13 +562,6 @@ const answered = async (state: PairingState, id: string, answer: 'approved' | 'd
   return view(state);
 };
 
-/**
- * Linking with a matching code. The owner picks a Visor from Nearby, and both show the same six
- * digits; the owner presses Codes match here and Approve on the one picked, in either order, and
- * it then joins this one's group through the usual invite, with each side's certificate authority
- * pinned rather than installed. One request waits at a time, for the owner to answer from any
- * signed-in tab or the notification.
- */
 export const createPairing = (options: PairingOptions) => {
   const now = options.now ?? Date.now;
 
@@ -609,9 +577,7 @@ export const createPairing = (options: PairingOptions) => {
     view: () => view(state),
     start: (row: NearbyRow) => start(state, row),
     receive: (input: unknown, client: string) => receive(state, input, client),
-    /** The owner saw the same digits on both, on the Visor that asked. */
     match: (id: string) => matchOutgoing(state, id),
-    /** The owner saw the same digits on the Visor that asked, and approved. */
     approve: (id: string) => answered(state, id, 'approved'),
     deny: (id: string) => answered(state, id, 'denied'),
     cancel: async (id: string) => {

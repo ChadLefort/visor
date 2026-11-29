@@ -1,6 +1,5 @@
 import Foundation
 
-/// The greeting rules and lines shared with the web app (`GREETINGS`).
 struct GreetingRules: Decodable, Sendable {
   struct Hours: Decodable, Sendable {
     let earlyMorning: Int

@@ -21,10 +21,6 @@ const LeafSchema = KeyedSchema.extend({ hostname: z.string() });
 const StoredSchema = z.object({
   authority: KeyedSchema,
   leaf: LeafSchema.optional().catch(undefined),
-  /**
-   * The linked group's authority, held by another instance, and the certificate it issued this
-   * one, which phones that trust the group's authority trust too.
-   */
   group: z
     .object({ authority: z.string(), holder: z.string(), leaf: LeafSchema })
     .optional()
@@ -38,10 +34,6 @@ const StoredSchema = z.object({
 
 type Stored = z.infer<typeof StoredSchema>;
 
-/**
- * The profile has certificate data this build can't read. Visor never makes a new authority over
- * it, since phones, Macs, frames and linked instances trust the one it holds.
- */
 export class UnreadableCertificatesError extends Error {
   constructor() {
     super(
@@ -51,7 +43,6 @@ export class UnreadableCertificatesError extends Error {
   }
 }
 
-/** The authority's certificate as phones and keychains take it, with its SHA-256 to show and pin. */
 export const publicAuthority = (certificate: string) => ({
   certificate,
   fingerprint: certificateFingerprint(certificate),
@@ -150,20 +141,12 @@ const leaveGroup = async ({ row, read }: Store) => {
   if (stored?.group) await row.write({ ...stored, group: undefined });
 };
 
-/**
- * Visor's own certificate authority and the certificate this server holds, kept in the profile's
- * secrets. The authority is made once, the first time it's needed, and the server's certificate is
- * issued again when its name changes or it nears its end. A linked instance holds one from the
- * group's authority instead, as long as it serves. Adopting or leaving the group's calls `restart`,
- * since the listener serves the certificate it had until then.
- */
 export const createCertificates = (
   row: SecretRow,
   { restart, now = Date.now }: { restart: () => Promise<void>; now?: () => number },
 ) => {
   const serial = createSerial();
 
-  // Nothing saved is no authority yet; something saved that doesn't parse is never written over.
   const read = async (): Promise<Stored | undefined> => {
     const saved = await row.read();
 
@@ -194,7 +177,6 @@ export const createCertificates = (
     },
     authority: async (label: string) =>
       publicAuthority((await serial(() => ownAuthority(store, label))).certificate),
-    /** The authority behind the certificate this server holds for `hostname`, and who holds it. */
     issuing: async (hostname: string) => {
       const stored = await peek();
       const group = groupServes(stored, hostname, now());
@@ -203,19 +185,14 @@ export const createCertificates = (
 
       return stored ? { certificate: stored.authority.certificate } : undefined;
     },
-    /** The group's authority and who holds it, while this one has a certificate from it. */
     held: async () => {
       const group = (await peek())?.group;
 
       return group ? { authority: group.authority, holder: group.holder } : undefined;
     },
-    /** Whether the group's certificate for `hostname` is missing or nearing its end. */
     groupDue: async (hostname: string) => !groupServes(await peek(), hostname, now()),
-    /** A certificate for `hostname`, the group's if it serves, else issued here as needed. */
     server: (hostname: string, label: string) => serial(() => serverFor(store, hostname, label)),
-    /** The key this server's certificates are for, made now if there's none yet. */
     serverKey: () => serial(() => keepKey(store)),
-    /** Signs another linked instance's certificate with this instance's own authority. */
     sign: (publicKey: Uint8Array, hostname: string) =>
       serial(() => signMember(store, publicKey, hostname)),
     take: (group: Parameters<typeof adoptGroup>[1]) => serial(() => adoptGroup(store, group)),

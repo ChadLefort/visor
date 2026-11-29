@@ -2,7 +2,6 @@ import * as z from 'zod/mini';
 
 import { SidebarWidthsSchema } from './sidebar-widths';
 
-/** The colors a theme sets. Every other color in the app, hovers and tints included, comes from these. */
 export const PALETTE_KEYS = [
   'bg',
   'sidebar',
@@ -122,7 +121,6 @@ const theme = (
   terminal?: Partial<TerminalPalette>,
 ) => ({ id, name, scheme, syntax, palette, ...(terminal ? { terminal } : {}) }) satisfies Theme;
 
-// Dark+ Pro, as a terminal set up for Dark Plus draws it.
 const DARK_PLUS_TERMINAL: Partial<TerminalPalette> = {
   foreground: '#cccccc',
   cursor: '#ffffff',
@@ -174,7 +172,6 @@ export const ONE_DARK: Palette = {
   string: '#ce9178',
 };
 
-/** One Dark is the app's own look; the rest are popular editor themes, as close as the app allows. */
 export const BUILT_IN_THEMES: readonly Theme[] = [
   theme('one-dark', 'One Dark', 'dark', 'dark-plus', ONE_DARK, DARK_PLUS_TERMINAL),
   theme('dracula', 'Dracula', 'dark', 'dracula', {
@@ -406,7 +403,6 @@ export const MAX_THEME_NAME = 40;
 
 const SYNTAX_IDS = SYNTAX_THEMES.map(([id]) => id);
 
-/** A theme the owner made: a fresh id, a short name and a full palette. */
 export const CustomThemeSchema = z.object({
   id: z.string().check(z.regex(/^custom-[a-z0-9-]{1,40}$/)),
   name: z.string().check(
@@ -435,10 +431,6 @@ const copyTheme = ({
 const known = ({ theme, custom }: { theme: string; custom: { id: string }[] }) =>
   custom.some((item) => item.id === theme) || BUILT_IN_THEMES.some((item) => item.id === theme);
 
-/**
- * The owner's themes, sidebar layout and which side their messages sit on, shared by every device
- * and linked instance.
- */
 export const AppearanceSchema = z.pipe(
   z
     .object({
@@ -466,24 +458,20 @@ export type Appearance = z.infer<typeof AppearanceSchema>;
 
 export const DEFAULT_APPEARANCE: Appearance = { theme: DEFAULT_THEME_ID, custom: [] };
 
-/** The owner's appearance, checked: known or custom theme ids only, and well-formed themes. */
 export const parseAppearance = (value: unknown): Appearance | undefined => {
   const parsed = AppearanceSchema.safeParse(value);
 
   return parsed.success ? parsed.data : undefined;
 };
 
-/** The theme to draw with: the chosen one, or One Dark when it's gone. */
 export const resolveTheme = ({ theme: chosen, custom }: Appearance): Theme =>
   custom.find((item) => item.id === chosen) ??
   BUILT_IN_THEMES.find((item) => item.id === chosen) ??
   (BUILT_IN_THEMES[0] as Theme);
 
-/** A `#rrggbb` color's red, green and blue, 0 to 255. */
 export const channels = (hex: string) =>
   [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
 
-/** A `#rrggbb` color's WCAG relative luminance, 0 for black to 1 for white. */
 export const luminance = (hex: string) => {
   const [r = 0, g = 0, b = 0] = channels(hex).map((value) => {
     const channel = value / 255;
@@ -494,27 +482,23 @@ export const luminance = (hex: string) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 
-/** WCAG's contrast ratio between two hex colors. */
 export const contrast = (a: string, b: string) => {
   const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
 
   return (light + 0.05) / (dark + 0.05);
 };
 
-/** A badge's text: `dark` on a badge lighter than `lightest`, `light` on a darker one, whatever the theme. */
 export const BADGE_INK = { lightest: 0.18, dark: ONE_DARK.bg, light: '#ffffff' };
 
 export const badgeInk = (hex: string) =>
   luminance(hex) > BADGE_INK.lightest ? BADGE_INK.dark : BADGE_INK.light;
 
-/** `from` moved `share` of the way to `to`, as `#rrggbb`. */
 export const mixHex = (from: string, to: string, share: number) =>
   `#${channels(from)
     .map((value, index) => Math.round(value + ((channels(to)[index] ?? 0) - value) * share))
     .map((value) => value.toString(16).padStart(2, '0'))
     .join('')}`;
 
-// Colors drawn as text, which must read on every surface they sit on.
 const TEXT_KEYS = [
   'text',
   'muted',
@@ -559,10 +543,6 @@ export const readableColor = (
   return adjusted;
 };
 
-/**
- * The palette as it draws: each text color made readable on every surface, so a theme's mid-tone
- * yellows and blues stay readable.
- */
 export const readablePalette = (theme: Pick<Theme, 'palette' | 'scheme'>) => {
   const adjusted = { ...theme.palette };
 
@@ -571,7 +551,6 @@ export const readablePalette = (theme: Pick<Theme, 'palette' | 'scheme'>) => {
   return adjusted;
 };
 
-/** A theme's terminal colors: its own, with the rest built from its readable palette. */
 export const terminalPalette = (
   { terminal }: Pick<Theme, 'terminal'>,
   palette: Palette,
@@ -601,11 +580,9 @@ export const terminalPalette = (
   ...terminal,
 });
 
-/** The CSS variable a terminal color is drawn from, like `--terminal-bright-red`. */
 export const terminalVariable = (key: keyof TerminalPalette) =>
   `--terminal-${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
 
-/** Text on the accent: whichever of the background, the text color and white reads best on it. */
 export const onAccent = (palette: Palette) =>
   [palette.bg, palette.text, '#ffffff'].reduce((best, color) =>
     contrast(color, palette.accent) > contrast(best, palette.accent) ? color : best,

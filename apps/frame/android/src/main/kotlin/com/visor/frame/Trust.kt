@@ -15,10 +15,8 @@ import java.security.cert.X509Certificate
  */
 class Trusted(val authorities: List<X509Certificate>, val keys: List<String>?)
 
-/** Visor's answer at `/api/frame/authorities`: its authorities as PEM, and the keys it serves with. */
 class Handed(val authorities: List<String>, val keys: List<String>?)
 
-/** What the frame keeps of [Handed]: the authorities as PEM text and the keys, comma separated. */
 data class Kept(val pem: String, val keys: String)
 
 /**
@@ -47,18 +45,11 @@ class Trust(private val pin: String?, private val trusted: Trusted) {
   companion object {
     private val BLOCK = Regex("-----BEGIN CERTIFICATE-----[A-Za-z0-9+/=\\s]{1,${FrameWire.PEM_MAX}}?-----END CERTIFICATE-----")
 
-    /** The certificate authorities in PEM text, at most `FrameWire.AUTHORITIES_MAX`; anything else in it is left out. */
     fun authorities(pem: String?): List<X509Certificate> =
       if (pem == null) emptyList() else BLOCK.findAll(pem).take(FrameWire.AUTHORITIES_MAX).mapNotNull { authority(it.value) }.toList()
 
-    /** The keys as the frame keeps them, or null for none kept yet; anything that isn't one is left out. */
     fun keys(kept: String?): List<String>? = kept?.split(',')?.filter { FrameSetup.isFingerprint(it) }
 
-    /**
-     * What to keep of Visor's answer: its authorities, when each one is a certificate authority and,
-     * if the setup code named one, that one is among them, and the keys it serves with, at least one
-     * and each a SHA-256. Null keeps what's kept.
-     */
     fun keep(answer: Handed, ca: String?): Kept? {
       val listed = answer.authorities
       val keys = answer.keys ?: return null
@@ -70,7 +61,6 @@ class Trust(private val pin: String?, private val trusted: Trusted) {
       return Kept(blocks.joinToString("\n"), keys.joinToString(","))
     }
 
-    /** Each authority's SHA-256, as the frame tells Visor in `x-visor-frame-ca`. */
     fun fingerprints(authorities: List<X509Certificate>) = authorities.map { Pin.fingerprint(it.encoded) }
 
     private fun authority(pem: String) = certificate(pem.toByteArray(Charsets.US_ASCII))?.takeIf { it.basicConstraints >= 0 }

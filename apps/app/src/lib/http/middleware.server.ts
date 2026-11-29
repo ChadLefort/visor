@@ -14,20 +14,16 @@ import { body, json, readBody, securityHeaders } from './response.server';
 
 const logger = getLogger(['visor', 'http']);
 
-/** Every request: the client's transport address, which only sign-in's attempt count reads. */
 export type PublicEnv = { Bindings: { address: string } };
 
-/** A signed-in request: its session, and a recheck that the same session is still signed in. */
 export type ApiEnv = PublicEnv & {
   Variables: { session: OwnerSession; authorized: () => Promise<boolean> };
 };
 
 export const requestLog = createMiddleware(logRequest);
 
-/** The context a route's work runs in, cancelled when its request is. */
 export const requestContext = (c: Context) => withAbortSignal(c.req.raw.signal, BACKGROUND_CONTEXT);
 
-/** The app's security headers on every answer, and nothing stored, unless the route set its own. */
 export const apiHeaders = createMiddleware(async (c, next) => {
   await next();
 
@@ -39,11 +35,6 @@ export const apiHeaders = createMiddleware(async (c, next) => {
   if (!headers.has('Cache-Control')) headers.set('Cache-Control', 'no-store');
 });
 
-/**
- * Expected route errors return their public status and message. An unexpected one answers a fixed
- * message and logs only its kind and origin, since its message can hold query parameters; a native
- * failure names itself by code and call.
- */
 export const failure: ErrorHandler = (error, c) => {
   const { status, ...response } = publicFailure(error);
 
@@ -82,9 +73,7 @@ export const failure: ErrorHandler = (error, c) => {
 };
 
 type BodyOptions = {
-  /** Read for any problem whose schema has no message of its own; see `parseRequest`. */
   message?: string;
-  /** Bytes read before the request is refused as too large. */
   limit?: number;
 };
 
@@ -109,7 +98,6 @@ export const jsonBody = <S extends z.core.$ZodType<object>>(
     await next();
   });
 
-/** Like `jsonBody`, checked by a feature's `parseX` built on `parseRequest`. */
 export const parsedBody = <T extends object>(
   parse: (input: Record<string, unknown>) => T,
   limit?: number,
@@ -129,7 +117,6 @@ export const afterWrites =
     }
   };
 
-/** A body that's read, and bounded, like any other, for an action that takes no input. */
 export const anyBody = createMiddleware(async (c, next) => {
   await readBody(c.req.raw);
   await next();
@@ -144,10 +131,6 @@ export const stillSignedIn = (message: string) =>
     await next();
   });
 
-/**
- * Path parameters checked against `schema`. A path whose don't fit isn't one of this route's, so
- * it's answered like any unknown path, or by `refused` where the feature says so itself.
- */
 export const paramOf = <S extends z.core.$ZodType>(
   schema: S,
   refused: (c: Context) => Response | Promise<Response> = (c) => c.notFound(),
@@ -163,7 +146,6 @@ export const noQuery = (message: string) =>
     await next();
   });
 
-/** Query parameters checked against `schema`, answering 400 with its first problem's message. */
 export const queryOf = <S extends z.core.$ZodType>(schema: S) =>
   sValidator('query', schema, (result) => {
     if (!result.success)

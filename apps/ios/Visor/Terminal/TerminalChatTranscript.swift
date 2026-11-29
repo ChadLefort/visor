@@ -72,7 +72,6 @@ struct TerminalChatTranscript: View {
     .id(model.snapshot == nil)
     .defaultScrollAnchor(.bottom, for: .initialOffset)
     .defaultScrollAnchor(.bottom, for: .alignment)
-    // Pinned to the end only while following it, so output arriving doesn't move a reader further up.
     .defaultScrollAnchor(place.atLatest ? .bottom : .top, for: .sizeChanges)
     .scrollDismissesKeyboard(.immediately)
     .simultaneousGesture(TapGesture().onEnded { onTap() })
@@ -171,7 +170,6 @@ struct TerminalChatTranscript: View {
 /// changes it only at those edges rather than on every frame.
 private struct TerminalChatPlace: Equatable {
   private(set) var atLatest = true
-  /// Within a few screens of the start, so the page before it lands before the reader gets there.
   private(set) var nearStart = false
   /// A page landing changes it, so one that leaves the reader still near the start asks for the next.
   private var contentHeight: CGFloat = 0
@@ -187,12 +185,10 @@ private struct TerminalChatPlace: Equatable {
   }
 }
 
-/// One entry of the transcript. Equatable, so a snapshot that leaves an entry as it was never draws it again.
 private struct TerminalChatRow: View, Equatable {
   let item: TimelineItem
   let assistantName: String
   let program: String?
-  /// The last batch while the agent works, which stays open.
   let working: Bool
   let onAsk: (String) -> Void
 

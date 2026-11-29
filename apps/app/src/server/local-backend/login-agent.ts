@@ -124,10 +124,6 @@ const unitQuoted = (text: string) =>
 // The command line also reads $ as a variable.
 const unitWord = (text: string) => unitQuoted(text).replaceAll('$', () => '$$');
 
-/**
- * The Linux app's agent, a systemd user service that starts the backend at login as the LaunchAgent
- * does on a Mac: the same command, clean environment and private log, back after a crash only.
- */
 export const loginServiceUnit = (launch: DaemonLaunch, environment: Record<string, string>) => {
   const { executable, script, root, resources } = launch;
   const log = unitValue(join(root, 'backend.log'));
@@ -168,7 +164,6 @@ const userSystemctl: Systemctl = async (args) => {
 
 type AgentFormat = {
   path: (account: OwnerAccount) => string;
-  /** The file's text; `runner` is the program that starts the backend, where the format uses one. */
   contents: (launch: DaemonLaunch, environment: Record<string, string>, runner: string) => string;
   enable?: () => Promise<void>;
   disable?: () => Promise<void>;
@@ -209,7 +204,6 @@ const writeAgent = async (format: AgentFormat, account: OwnerAccount, launch: Da
   const named = join(dirname(launch.executable), DESKTOP_RUNTIME.helpers.background);
   const runner = (await exists(named)) ? named : launch.executable;
 
-  // The manifest, bundled CLIs and skills, as when the app starts the backend itself.
   const environment = backendEnvironment(
     account,
     launch.executable,
@@ -243,7 +237,6 @@ export const createLoginAgent = ({
 }: LoginAgentOptions = {}) => {
   const format = agentFormat(platform, systemctl ?? userSystemctl);
 
-  // A container can't start anything on the host.
   const usable = () => (contained ? undefined : own);
 
   const status = async (): Promise<BackgroundStatus> => {

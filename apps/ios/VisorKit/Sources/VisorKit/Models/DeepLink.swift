@@ -1,23 +1,17 @@
 import Foundation
 
-/// A place in the app a `visor://` link names. Widgets, intents, notifications and the tours build
-/// links from it, and the app reads them back through it.
 public enum DeepLink: Codable, Sendable, Hashable {
   case home, needs, chats, terminals, settings, todos, calendar, code, work, github, servers, browser, search, mascot
-  /// Home's composer, open for a new chat.
   case newChat
   case chat(String)
   /// A conversation with its composer open, as a Live Activity's Reply opens it, since an intent
   /// there can't take text.
   case reply(String)
-  /// A shell Visor runs, by its terminal id.
   case terminal(String)
   case rex(session: String, block: String)
-  /// The Jira board, or one of its issues.
   case jira(String?)
   case pull(repository: String, number: Int)
   case run(repository: String, id: Int)
-  /// A file in the web app's editor.
   case editor(folder: String, file: String)
 
   private static var scheme: String { Contract.shared.appUrlScheme }
@@ -29,7 +23,6 @@ public enum DeepLink: Codable, Sendable, Hashable {
     "mascot": .mascot, "new-chat": .newChat,
   ]
 
-  /// Reads a server-relative path like `/rex/<session>/<block>` or `/chat/<key>`.
   public static func fromPath(_ path: String) -> DeepLink? {
     guard path.hasPrefix("/"), !path.hasPrefix("//") else { return nil }
 
@@ -58,7 +51,6 @@ public enum DeepLink: Codable, Sendable, Hashable {
       self = .rex(session: parts[0], block: parts[1])
     case "jira": self = .jira(parts.first)
     case "github":
-      // As the web's paths name them: <owner>/<repo>/pull/<number> or …/runs/<id>.
       if parts.count == 4, let number = Int(parts[3]) {
         let repository = "\(parts[0])/\(parts[1])"
 

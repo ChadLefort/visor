@@ -63,7 +63,6 @@ export type FollowPaneTarget = {
   subscribeStatus?: (cb: (status: RexStatus) => void) => () => void;
   readScreen?: ScreenTextReader;
   sessionId?: string;
-  /** The subagent of the session to show; none shows the session's own transcript. */
   agentId?: string;
   limit?: number;
 };
@@ -74,7 +73,6 @@ export type TerminalChatStreamQuery = {
   limit: number;
 };
 
-/** A query's id, undefined when it names none, or null when what it names isn't one. */
 const queryId = (params: URLSearchParams, name: string) => {
   const raw = params.get(name);
 
@@ -309,7 +307,6 @@ const createEmitter = (
   };
 };
 
-// The id of what a blocked pane asks, as respond reads it, and any question only its screen shows.
 const blockedPrompt = async (
   state: PaneRefreshState,
   parsed: Pick<ParsedTranscript, 'question' | 'tools'>,
@@ -359,7 +356,6 @@ type PaneRefreshState = {
 
 const providerOf = (model?: string) => parseModelReferenceParts(model)?.provider;
 
-// Where each harness's account usage is filed.
 const USAGE_PROVIDERS: Record<TerminalChatHarness, (model?: string) => string | undefined> = {
   claude: () => 'claude-code',
   codex: () => 'openai-codex',
@@ -696,7 +692,6 @@ const readPeekTranscript = async (
   return { parsed: adapter.parse(initial.text, PEEK_LIMIT), raw: initial.text };
 };
 
-// What a pane's agent last asked or wants to run, without holding its session as a viewer does.
 const peekTranscript = async (
   matcher: ReturnType<typeof createSessionMatcher>,
   currentHome: string,

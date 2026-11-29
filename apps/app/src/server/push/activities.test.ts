@@ -32,7 +32,6 @@ for (const item of cases)
 
     expect(activityContent(input) ?? null).toEqual(item.expected as LiveActivityContent | null);
 
-    // The relay forwards only what the shared schema takes.
     if (item.expected) z.parse(LiveActivityContentSchema, item.expected);
 
     if ('ended' in item) {
@@ -97,7 +96,6 @@ it('names the waiting run in the start alert, or else the first', () => {
 
   expect(startMessage(content, at(one.now)).payload).toEqual({
     aps: {
-      // APNs takes a start only with a timestamp in seconds and the attributes, empty or not.
       timestamp: Math.floor(at(one.now) / 1000),
       attributes: {},
       event: 'start',

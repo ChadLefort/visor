@@ -23,14 +23,12 @@ import type { AgentLauncher } from '~/server/terminals/agents';
 import { writeKeySteps } from '~/server/terminals/key-steps';
 import type { Terminals } from '~/server/terminals/sessions';
 
-/** Output a slow client hasn't read yet; past this the stream ends and the client reconnects. */
 const MAX_BACKLOG_BYTES = 1024 * 1024;
 const MAX_CHAT_BACKLOG_BYTES = 4 * 1024 * 1024;
 
 // Named, because the page reopens a stream it hears nothing from.
 const PAGE_PING = `event: ${SSE_EVENTS.ping}\ndata:\n\n`;
 
-/** Where Code and conversation terminals start, as those features decide. */
 type TerminalFolders = {
   code: { terminalFolder: (terminal: string) => Promise<string | undefined> };
   conversations: { workingDirectory: (key: string) => Promise<string> };
@@ -66,7 +64,6 @@ const directory = async (
   }
 };
 
-/** A terminal's output as it comes, until it exits, the page stops reading or falls behind. */
 export const terminalEvents = (
   terminals: Terminals,
   request: Request,
@@ -132,7 +129,6 @@ const guardKnownId = async (c: Context<ApiEnv>, next: () => Promise<void>) => {
   await next();
 };
 
-/** The home, Code and conversation terminals: opened, typed in, resized, closed and streamed. */
 export const createTerminalRoutes = (
   folders: TerminalFolders,
   terminals: Terminals,
@@ -142,7 +138,6 @@ export const createTerminalRoutes = (
   new Hono<ApiEnv>()
     .basePath('/terminals')
     .get('/agents', (c) => c.json({ agents: folders.agents.installed() }))
-    // A new shell that starts an agent: the phone then opens it by its id, as it opens any shell.
     .post(
       '/agents',
       jsonBody(StartAgentSchema, { message: "That isn't an agent to start." }),

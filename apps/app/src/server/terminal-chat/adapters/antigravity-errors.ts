@@ -94,7 +94,6 @@ const formatAntigravityError = (userMessage: string, shortError: string, errorId
   return parts.join('\n');
 };
 
-/** Decodes an Antigravity `ERROR_MESSAGE` (`step_type = 17`) protobuf payload into readable text. */
 export const decodeAntigravityErrorPayload = (payload: Uint8Array): string | undefined => {
   const errorStep = readLengthFields(payload).get(24)?.[0];
 

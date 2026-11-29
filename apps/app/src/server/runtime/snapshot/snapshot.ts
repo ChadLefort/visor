@@ -32,7 +32,6 @@ import { snapshotMessages, TRANSCRIPT_PAGE, type TranscriptOptions } from './sna
 
 const PAGE = TRANSCRIPT_PAGE;
 
-// The messages of `pages` pages of entries before the latest `skip`, and whether any are older.
 const readMessages = async (
   tx: Tx,
   id: ConversationId,
@@ -70,7 +69,6 @@ const readMessages = async (
   };
 };
 
-/** Older messages than the latest page shows, `pages` pages of them, for a reader scrolling up. */
 export const readEarlier = async (
   tx: Tx,
   id: ConversationId,
@@ -82,20 +80,17 @@ export const readEarlier = async (
   return earlier;
 };
 
-/** The text of the reply streaming in, as far as it has come. */
 export const liveText = (live: Readonly<LiveState>) =>
   live.generation?.message?.content
     .flatMap((block) => (block.type === 'text' ? [block.text] : []))
     .join('') ?? '';
 
-// The thinking streaming in, as far as it has come; a redacted block has none to show.
 const liveThinking = (live: Readonly<LiveState>) =>
   live.generation?.message?.content
     .flatMap((block) => (block.type === 'thinking' && !block.redacted ? [block.thinking] : []))
     .join('\n\n')
     .trim() ?? '';
 
-// The latest visible messages and in-flight output of one conversation, primary or subagent.
 export const readTranscript = async (
   tx: Tx,
   id: ConversationId,
@@ -130,7 +125,6 @@ export const readTranscript = async (
   };
 };
 
-// What the turn is doing while nothing shows yet: since when, or waiting to retry.
 const responseActivity = async (tx: Tx, live: LiveState) => {
   const run = live.run;
 
@@ -146,7 +140,6 @@ const responseActivity = async (tx: Tx, live: LiveState) => {
   };
 };
 
-// A message waiting for the next boundary, as the owner wrote it.
 const pendingMessage = (item: Exclude<InboxItem, { mode: 'write' }>): PendingMessage => {
   const { content } = item;
 
@@ -171,13 +164,10 @@ export const readSnapshot = async (
     thinking,
   }: {
     models: Models;
-    /** Names the ticket's stages from the workflow it follows. */
     workflowOf: WorkflowOf;
     contextTokens: number;
     providerUsage?: (selection?: ProviderUsageSelection) => ProviderUsageSnapshot;
-    /** Marks the ticket archived while it is, as the dashboard no longer lists it then. */
     archived: (tx: Tx, ticket: Ticket) => Promise<Ticket>;
-    /** Whether the owner turned on thinking in Settings. */
     thinking: boolean;
   },
 ): Promise<ConversationSnapshot> => {

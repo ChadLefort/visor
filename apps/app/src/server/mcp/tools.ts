@@ -42,7 +42,6 @@ type Dependencies = {
   chatFor: (identity: McpIdentity) => Promise<ConversationId>;
 };
 
-/** What a token's tier lets out of its chat's own tools, each run through the chat's tool gate. */
 export const visorTools = ({ gate, chatFor }: Dependencies): McpSession => ({
   tools: async (identity) => {
     const chat = await chatFor(identity);

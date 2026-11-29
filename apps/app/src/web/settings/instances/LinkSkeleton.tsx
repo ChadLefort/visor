@@ -10,7 +10,6 @@ import { SYNC_NOTE, SYNC_SWITCHES } from './link-sync';
 type MemberBonesProps = {
   count: number;
   label: string;
-  /** The usual line under a member's name, so its bones wrap onto the lines it will. */
   detail?: string;
 };
 

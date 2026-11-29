@@ -33,7 +33,6 @@ export type McpTool = {
   run: (args: Record<string, unknown>, signal: AbortSignal) => Promise<McpToolResult>;
 };
 
-/** The tools one caller gets, which its token decides. */
 export type McpSession = { tools: (identity: McpIdentity) => Promise<McpTool[]> };
 
 const INSTRUCTIONS =

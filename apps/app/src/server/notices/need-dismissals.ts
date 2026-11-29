@@ -15,7 +15,6 @@ export const readNeedDismissals = async (
 export const parseNeedDismissals = (input: unknown) =>
   parseRequest(NeedDismissalsRequestSchema, input, 'Provide the Needs you rows to change.');
 
-/** Where this instance keeps its Needs you dismissals: the notices document. */
 export const noticeDismissals = ({ harness, root, context }: FeatureContext): DismissalStore => ({
   read: async () => (await harness().snapshot(ClearedNoticesDoc, root().id, context)) ?? {},
   update: (change) => {

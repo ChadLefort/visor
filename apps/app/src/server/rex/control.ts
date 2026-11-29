@@ -4,7 +4,6 @@ import { API_REVISION, CLIENT, CONTROL, TERMINAL } from './protocol';
 
 const WELCOME_MS = 5_000;
 
-/** A call Rex refused, with its code, like `not_found` or `conflict`. */
 export class RexError extends Error {
   constructor(
     readonly code: string,
@@ -14,13 +13,11 @@ export class RexError extends Error {
   }
 }
 
-/** What a failed use of Rex says: Rex's own code and message, or that it didn't answer. */
 export const rexFailure = (error: unknown) =>
   error instanceof RexError
     ? { code: error.code, message: error.message }
     : { code: 'unreachable', message: "Rex didn't answer." };
 
-/** For a call whose answer doesn't matter, only that Rex took it. */
 export const AnySchema = z.unknown();
 
 const MessageSchema = z.object({
@@ -38,7 +35,6 @@ type Listener = { event: (event: unknown) => void; closed: () => void };
 export type RexControl = {
   call: <T>(method: string, payload: unknown, schema: z.ZodMiniType<T>) => Promise<T>;
   attach: (session: string) => Promise<unknown>;
-  /** Hands the connection's events, which come once it's attached, to one reader. */
   listen: (listener: Listener) => void;
   close: () => void;
 };

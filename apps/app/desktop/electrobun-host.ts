@@ -79,12 +79,10 @@ const eventData = (event: unknown): Record<string, unknown> | undefined => {
 };
 
 type HostState = {
-  /** The platform the window is made for, whose page scripts and window chrome differ. */
   platform: NodeJS.Platform;
   quit: () => void;
   menu: (action: DesktopMenuAction) => void;
   switchTo: (url: string) => void;
-  /** The instances the window lists now, which its menu, links, rules and page all follow. */
   instances: WindowOptions['instances'];
   escape: () => void;
   toggle: () => void;
@@ -98,7 +96,6 @@ type HostState = {
 
 type WindowOptions = Parameters<DesktopHost['createWindow']>[0];
 
-// The owner's keys for the menus and the views it offers, as the page in the window last sent them.
 let menuKeys: MenuKeys = {};
 let menuViews: ViewId[] | undefined;
 
@@ -209,7 +206,6 @@ const openVisorWindow = (
     sandbox: false,
     frame: { width: 1440, height: 960 },
     allowedProtocols: { views: false, appData: false },
-    // The launch page's own until the backend answers, when the window narrows them to the app's.
     navigationRules: launchNavigationRules(
       origin,
       instances.map((instance) => instance.url),
@@ -308,7 +304,6 @@ const isOwnPage = (url: unknown, origin: string) => {
 type Listed = {
   instances: () => WindowOptions['instances'];
   preload: () => string;
-  /** Whether the window's preload gives an origin's pages the bridge. */
   bridges: (url: string) => boolean;
 };
 
@@ -351,7 +346,6 @@ const loadWithSession = (
   let appShown = false;
   const launchShown = once(options.onLaunchShown);
 
-  // The launch page draws first; only the app's page gets the session.
   const loaded = (url: unknown) => {
     if (!current()) return;
 
@@ -379,7 +373,6 @@ const loadWithSession = (
   }
 
   view.loadHTML(options.launchPage);
-  // The backend answers for the origin, so the window narrows its rules to the app's and loads it.
   options.opened.then(
     () => {
       if (!current()) return;
@@ -457,7 +450,6 @@ const blockedOrigin = (detail: unknown) => {
   }
 };
 
-// The rules stop a plain link to an instance the window doesn't bridge; the owner hears why.
 const noticeBlocked = (
   view: HostView,
   { instances, bridges }: Listed,
@@ -470,7 +462,6 @@ const noticeBlocked = (
     if (instance && !bridges(instance.url)) unbridged(instance);
   });
 
-// One notice at a time, however often the page or the menu asks.
 const reopenNotice = () => {
   let showing = false;
 
@@ -499,10 +490,8 @@ const reopenNotice = () => {
   };
 };
 
-// A slider sends a look per step; the latest is saved once it settles.
 const LOOK_SAVE_MS = 400;
 
-// The window's look: the page draws the opacity, the window server blurs what's behind.
 const windowLook = (window: HostWindow, { look, saveLook }: WindowOptions) => {
   let current = look;
   let saving: ReturnType<typeof setTimeout> | undefined;
@@ -653,7 +642,6 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
   state.menu = (action) => run(desktopMenuDelivery(action));
   state.switchTo = interactions.switchTo;
   setVisorMenu(state.instances);
-  // The page's own history, as a browser's Back and Forward would walk it.
   state.travel = (direction) => run(`history.${direction}()`);
 
   const hostMessageEvent = `host-message-${view.id}`;
@@ -735,7 +723,6 @@ const quitNatively = (state: HostState) => {
 const REOPEN_SCRIPT =
   'for _ in $(seq 150); do kill -0 "$1" 2>/dev/null || kill -0 "$2" 2>/dev/null || break; sleep 0.2; done; shift 2; exec "$@"';
 
-// What opens the app again: the bundle on a Mac, the launcher beside the runtime on Linux.
 const reopenCommand = () => {
   if (process.platform === 'darwin') {
     const bundle = /^(.+?\.app)\//.exec(process.execPath)?.[1];
@@ -748,8 +735,6 @@ const reopenCommand = () => {
   return existsSync(launcher) ? [launcher] : undefined;
 };
 
-// Opens the app again once this process and its launcher have exited. The new window starts a
-// fresh backend, as any launch does when none is running.
 const relaunch = () => {
   const command = reopenCommand();
 
@@ -801,7 +786,6 @@ export const createElectrobunHost = (platform = process.platform): DesktopHost =
   };
 
   setVisorMenu();
-  // A click on the Dock icon, with the window closed or not.
   Electrobun.events.on('reopen', () => state.reveal());
   ApplicationMenu.on('application-menu-clicked', (event) => {
     handleMenuAction(state, eventData(event)?.action);

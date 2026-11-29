@@ -63,12 +63,10 @@ test('a browser lists an instance that joined the group as soon as its server sa
     },
   });
 
-  // Settings are read once as the page opens, and again as the stream does, for anything missed.
   await waitFor(() => expect(reads).toBe(1));
   open.resolve();
   await waitFor(() => expect(reads).toBe(2));
 
-  // Linking saves the new list in Settings, which the page reads again only once the server says.
   instances = [tower];
   say(INSTANCES_EVENT);
   await screen.findByRole('button', { name: /^Instance: .+\. Switch$/ });

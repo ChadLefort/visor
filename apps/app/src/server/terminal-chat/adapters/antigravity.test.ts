@@ -430,7 +430,6 @@ describe('Antigravity error steps and live settings model', () => {
       { id: 'agy-error-15', role: 'system', text: 'Still rate limited.', error: true },
     ]);
 
-    // An older settings.json does not override a newer PLANNER_RESPONSE model.
     const olderSettings = parseAntigravityTranscript(raw, 60, {
       settingsModel: {
         model: 'Gemini 4 Neon (XHigh)',

@@ -2,11 +2,9 @@ import { useSyncExternalStore } from 'react';
 
 import type { DesktopBrowserBridge } from '~/desktop/interactions';
 
-/** The desktop app's bridge, which its preload adds before the page runs; none in a browser. */
 export const desktopBridge = (): DesktopBrowserBridge | undefined =>
   typeof window === 'undefined' ? undefined : window.visorDesktop;
 
-/** Whether this page is in the desktop app, its own or another instance's page framed inside it. */
 export const inDesktopApp = () => desktopBridge() !== undefined;
 
 // Every version of the app gives the backend controls to this computer's own pages only.
@@ -32,7 +30,6 @@ const followInstances = (changed: () => void) =>
 
 const windowInstances = () => desktopBridge()?.instances;
 
-/** The instances the desktop window switches to, as instances join or leave; none in a browser. */
 export const useDesktopInstances = () =>
   useSyncExternalStore(followInstances, windowInstances, windowInstances);
 

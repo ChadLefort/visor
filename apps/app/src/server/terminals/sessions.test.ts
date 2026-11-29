@@ -7,7 +7,6 @@ import type { TerminalChatStatus } from '@visor/shared/terminal-harness';
 
 import { createTerminals, type Terminals } from './sessions';
 
-// A viewer of the shell, which can wait for text to show and for the shell to exit.
 const view = (terminals: Terminals, id: string) => {
   let output = '';
   let shown = () => {};
@@ -77,7 +76,6 @@ test('opening again reuses the running shell, and exiting tells viewers', async 
 
     terminals.write('home', 'MARK=kept\n');
 
-    // A worktree made since keeps the running shell where it started.
     expect(terminals.open('home', join(directory, 'worktree'), { cols: 100, rows: 30 })).toBe(
       directory,
     );
@@ -120,7 +118,6 @@ test('a watcher hears what each open shell runs, now and as it changes, and none
     terminals.open('home', directory, { cols: 80, rows: 24 });
     await hears(1);
 
-    // A page that loads later is told what runs now.
     const later: [string, TerminalChatStatus['harness']][] = [];
 
     terminals.watchHarnesses((id, status) => later.push([id, status.harness]))();

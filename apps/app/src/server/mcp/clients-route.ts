@@ -10,7 +10,6 @@ import type { McpTokens } from './tokens';
 const RevokeSchema = z.object({ name: McpClientNameSchema });
 const signedIn = stillSignedIn('Sign in to manage MCP clients.');
 
-/** The refusal when the password is wrong, or nothing once it was right. */
 type ConfirmPassword = (
   password: string,
   address: string,
@@ -31,7 +30,6 @@ const passwordConfirmed = (confirmPassword: ConfirmPassword) =>
     await next();
   });
 
-/** The MCP clients the owner let in: listed, made with the token shown this once, and taken out. */
 export const createMcpClientRoutes = (
   clients: McpTokens['clients'],
   confirmPassword: ConfirmPassword,

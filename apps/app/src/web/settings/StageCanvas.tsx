@@ -50,7 +50,6 @@ const FIT: FitViewOptions = {
 // than shrinking the text. Fit to view, pressed by hand, may zoom out.
 const FIT_FULL_SIZE: FitViewOptions = { ...FIT, minZoom: 1 };
 
-// React Flow's screen reader text, in Visor's words.
 const ARIA_LABELS: Partial<AriaLabelConfig> = {
   // React Flow reads the "keyboard disabled" text when its keyboard support is on, and the other
   // when it's off.
@@ -82,8 +81,6 @@ const VIEWPORT = {
   proOptions: { hideAttribution: true },
 } satisfies Partial<ReactFlowProps<CanvasNode, CanvasEdge>>;
 
-// On a touch screen a swipe scrolls the page: the background doesn't pan and stages don't drag.
-// The arrow keys, the form and Tidy up still move them, and the handles still draw connections.
 const TOUCH = { panOnDrag: false, nodesDraggable: false } satisfies Partial<
   ReactFlowProps<CanvasNode, CanvasEdge>
 >;
@@ -107,7 +104,6 @@ const useCoarsePointer = () =>
 
 type PipelineProps = {
   stages: readonly StageDraft[];
-  /** The stage the form below shows. */
   picked: string | undefined;
   onPick: (id: string) => void;
   setStages: (stages: StageDraft[]) => void;
@@ -119,7 +115,6 @@ type FlowProps = PipelineProps & {
   places: ReadonlyMap<string, XYPosition>;
   fitRequest: number;
   width: number;
-  /** A touch screen, where a swipe scrolls the page rather than pans or drags. */
   coarse: boolean;
 };
 
@@ -135,8 +130,6 @@ const canvasElement = (flow: Element | null | undefined, id: string) =>
       : `:is(.react-flow__node, .react-flow__edge)[data-id="${id}"]`,
   );
 
-// The canvas's own keys: Tab through the stages with the picked one's ways back after it, and
-// Delete or Backspace on a focused way back to remove it.
 const useCanvasKeys = ({ stages, picked, edges, editable, setStages }: KeysOptions) => {
   const lines = edges.filter((edge) => edge.data?.kind === 'back').map((edge) => edge.id);
 
@@ -180,8 +173,6 @@ const useCanvasKeys = ({ stages, picked, edges, editable, setStages }: KeysOptio
   return { onKeyDown, onKeyDownCapture };
 };
 
-// Nodes and lines come from the form's stages; only a node being dragged, the chosen line, and
-// the sizes React Flow measures live here.
 const useFlowGraph = ({
   stages,
   picked,
@@ -219,8 +210,6 @@ const useFlowGraph = ({
     new Map(nodes.map((node) => [node.id, node.position])),
   ).map((edge) => (edge.id === chosenLine ? { ...edge, selected: true } : edge));
 
-  // A drag that ends keeps the stage there, and every other stage where it's drawn, so the layout
-  // the owner sees is the one that saves.
   const keep = (moved: ReadonlyMap<string, XYPosition>) => {
     setStages(placeStages(stages, new Map([...places, ...moved])));
     setDragged(new Map());
@@ -251,7 +240,6 @@ const Flow: FC<FlowProps> = (props) => {
   const { nodes, edges, editable, onNodesChange, onEdgesChange } = useFlowGraph(props);
   const order = stages.map((stage) => stage.id).join(' ');
 
-  // Fitted on load, when the stages or the width change, and after Tidy up; never after a drag.
   useEffect(() => {
     void fitView(FIT_FULL_SIZE);
   }, [fitView, width, order, fitRequest]);
@@ -288,7 +276,6 @@ const Flow: FC<FlowProps> = (props) => {
 
 type SectionProps = PipelineProps & { width: number; error?: string };
 
-// The canvas with its hint, Tidy up and fit above, and the legend below.
 const CanvasSection: FC<SectionProps> = ({ width, error, ...props }) => {
   const { stages, setStages, disabled } = props;
   const { fitView } = useReactFlow();
@@ -327,17 +314,10 @@ const CanvasSection: FC<SectionProps> = ({ width, error, ...props }) => {
 };
 
 type StageCanvasProps = PipelineProps & {
-  /** Why the stages as a whole can't save, like none of them running. */
   error?: string;
-  /** The frame's width, which the stages are laid out in; it's wide enough for six to a row. */
   width: number;
 };
 
-/**
- * The stages as connected circles in the order they run, following the width as the window or the
- * Settings sidebar changes. Picking, connecting by drag and moving a stage all edit the form's
- * stages, so Save, Discard and the form's own errors work as they do for the list.
- */
 export const StageCanvas: FC<StageCanvasProps> = (props) => (
   <ReactFlowProvider>
     <CanvasSection {...props} />

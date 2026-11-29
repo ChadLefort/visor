@@ -133,9 +133,7 @@ export const useTextFieldVim = (enabled = true) => {
   };
 
   return {
-    /** The mode while Vim has the field, for a `VimMode` beside it. */
     mode: on ? mode : undefined,
-    /** For the field's input, which shows its mode the way Vim navigation reads a Vim box's. */
     inputProps: {
       ...(on
         ? {
@@ -148,7 +146,6 @@ export const useTextFieldVim = (enabled = true) => {
       onKeyDownCapture,
       onFocus,
     },
-    /** Back to typing at the end, like the composer after sending. */
     insert: (input: HTMLInputElement | null) => {
       if (on && input)
         show(input, {

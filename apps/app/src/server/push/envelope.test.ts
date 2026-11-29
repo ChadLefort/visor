@@ -50,7 +50,6 @@ it('gives up the end of a long body so the sealed alert still fits the relay', (
   const sealed = sealAlert(content, vectors.pushKey);
   const opened = z.parse(ApnsAlertContentSchema, openEnvelope(sealed, encKey));
 
-  // It fills what the relay takes, and keeps as much of the body as fits.
   expect(sealed.length).toBeLessThanOrEqual(APNS_ENVELOPE_MAX);
   expect(sealed.length).toBeGreaterThan(APNS_ENVELOPE_MAX - 16);
   expect(opened.body.length).toBeGreaterThan(300);

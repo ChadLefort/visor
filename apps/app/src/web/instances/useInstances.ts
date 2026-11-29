@@ -36,7 +36,6 @@ export const useLinkedNowErrors = () =>
 
 export type InstanceChoice = Instance & { current: boolean; local: boolean };
 
-// Only a loopback address proves the instance runs on this computer, like the desktop app's own.
 const choice = (instance: Instance, here: string) => ({
   ...instance,
   current: instance.url === here,
@@ -91,7 +90,6 @@ export const useListedInstances = (): InstanceChoice[] => {
   return listed.length ? choices : [];
 };
 
-/** An instance that doesn't answer would leave the window on a page that never loads. */
 export const useInstanceAvailability = () => {
   const listed = useListedInstances();
   const client = useQueryClient();
@@ -127,7 +125,7 @@ export const useInstanceAvailability = () => {
   };
 };
 
-// Asked again right before leaving, so one that went down since the last check isn't opened. This computer's own, the current one and a framed page skip it.
+// Re-check before switching in case it went down; the host frame checks for framed pages.
 const answers = async (url: string) => {
   if (url === window.location.origin || isLoopbackHost(new URL(url).hostname)) return true;
 
@@ -183,7 +181,6 @@ export const desktopInstanceUrl = (
   return home && home.name === name ? home.url : undefined;
 };
 
-/** From a frame, `openHere` opens `next`, which reloads the app unless the caller can route in place. */
 export const switchInstance = async (
   address: string,
   next = '/',
@@ -195,7 +192,6 @@ export const switchInstance = async (
   const listed = desktopBridge()?.instances;
   const url = listed ? desktopInstanceUrl(listed, address, name) : address;
 
-  // One the window doesn't know opens in the browser, since the window only shows its own.
   if (!url) {
     window.open(`${address}${next}`, '_blank', 'noopener');
 
@@ -204,7 +200,6 @@ export const switchInstance = async (
 
   if (!(await answers(url))) return false;
 
-  // A framed page leaves the switch, and signing in, to the app around it.
   if (!desktopBridge() && inInstanceFrame()) {
     askFrameToSwitch(url, next);
 
@@ -216,7 +211,6 @@ export const switchInstance = async (
 
   if (desktop) desktop.switchInstance(url, page === '/' ? undefined : page);
   else if (framesInstance(url, elsewhere)) {
-    // An unanswered frame keeps recovery controls available, as when the app reopens.
     if (url === window.location.origin) {
       showInstance(null);
 

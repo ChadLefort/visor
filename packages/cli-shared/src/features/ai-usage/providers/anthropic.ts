@@ -31,7 +31,6 @@ import {
 } from '../results';
 import type { KeychainCredentials, ProviderResult, UsageLimit } from '../types';
 
-// Anthropic's buckets in the order they're listed, with what each is called and how long it runs.
 const BUCKETS: { key: string; label: string; windowMinutes?: number }[] = [
   { key: 'five_minute', label: '5-min limit', windowMinutes: 5 },
   { key: 'session', label: 'Session limit' },
@@ -90,7 +89,6 @@ const extraUsageAmount = (
   };
 };
 
-// A share of a limit from its amounts, when Anthropic gives none of its own.
 const amountShare = (amount?: ProviderUsageLimitAmount) =>
   amount?.used !== undefined && amount.limit !== undefined && amount.limit > 0
     ? (amount.used / amount.limit) * 100
@@ -120,10 +118,6 @@ const utilizationOf = (bucket: Record<string, unknown>) =>
     ? bucket.utilization
     : null;
 
-/**
- * The plan's windows, and extra usage while it's on, whose cost gives its share when Anthropic
- * leaves that out.
- */
 const extractAnthropicBuckets = (data: Record<string, unknown>) => {
   const buckets: AnthropicBucket[] = [];
 
@@ -168,10 +162,6 @@ const scopedModel = (scope: unknown) => {
   return typeof name === 'string' && MODEL_NAME.test(name.trim()) ? name.trim() : null;
 };
 
-/**
- * A model's own weekly window, such as Fable's, from the newer `limits` list, named after the
- * model and listed right after the account's weekly window. Absent when the account has none.
- */
 const extractScopedBuckets = (data: Record<string, unknown>) =>
   (Array.isArray(data.limits) ? data.limits : []).flatMap((entry): AnthropicBucket[] => {
     if (!isRecord(entry) || entry.kind !== 'weekly_scoped') return [];
@@ -270,7 +260,6 @@ export const fetchAnthropicUsage = async (
 
     return { ...STATIC_USAGE_PROVIDERS.anthropic, status: 'success', limits };
   } catch (error) {
-    // Nothing came back: the provider wasn't reached, or didn't answer in time.
     const timedOut = error instanceof Error && /timeout|abort/i.test(error.name);
 
     return {
@@ -289,8 +278,6 @@ type AuthenticatedUsage = {
 
 const isExpired = (credentials: { expiresAt: number }) => Date.now() >= credentials.expiresAt;
 
-// Which Anthropic account a sign-in is, by its email or else its organization, as Claude Code's
-// profile endpoint gives them. Nothing when it can't say.
 const anthropicAccountName = async (token: string, options: UsageRequestOptions = {}) => {
   try {
     const response = await anthropicGet(token, 'profile', options);
@@ -299,7 +286,6 @@ const anthropicAccountName = async (token: string, options: UsageRequestOptions 
 
     return accountNameOf(await response.json());
   } catch {
-    // A profile that can't be read leaves the account named by its provider alone.
     return undefined;
   }
 };
@@ -381,7 +367,6 @@ const claudeCodeSignInRequired = (): ProviderResult => ({
   signInRequired: true,
 });
 
-// Refreshes Claude Code's file login before it expires or after the usage API turns it away.
 const fetchClaudeCodeFileUsage = async (
   login: KeychainCredentials,
   options: UsageRequestOptions = {},
@@ -410,14 +395,12 @@ const fetchClaudeCodeFileUsage = async (
 
 type ReadOnlyOptions = UsageRequestOptions & { signal: AbortSignal };
 
-// Claude Code's reading, named by the account Claude Code says it's signed in to.
 const named = (result: ProviderResult): ProviderResult => {
   const accountName = claudeCodeAccountName();
 
   return accountName ? { ...result, accountName } : result;
 };
 
-/** Anthropic through Pi's own sign-in, refreshed by Pi as it would be for a chat. */
 export const fetchReadOnlyAnthropicUsage = async (
   options: ReadOnlyOptions,
 ): Promise<ProviderResult | null> => {

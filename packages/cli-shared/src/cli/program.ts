@@ -39,7 +39,6 @@ export type CommandContext<Config extends CliConfig> = {
   definition: AppDefinition;
   /** Loaded on first use, so `config` and `completions` still work while the config file is broken. */
   config: () => Config;
-  /** The config, or null while the file is broken. */
   tryConfig: () => Config | null;
   /** Opens the TUI on a view and exits when it closes, opening any worktree the TUI created. */
   openView: (view?: View) => Promise<never>;
@@ -421,7 +420,6 @@ const forwardedCommands = () =>
   );
 
 const allCommands = async <Config extends CliConfig>(options: VisorCli<Config>) => {
-  // What a workspace maintains comes from the provider that manages it.
   const definition = {
     ...(await options.definition()),
     maintenance: providerMaintenance(options.providers),

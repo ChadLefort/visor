@@ -157,13 +157,10 @@ export const fakeLink = async () => {
 
   return {
     link,
-    /** A member as the pane routes hand it to the host: its address and the key it signs with. */
     caller: (url: string) => ({ url, signer: links.signer(url).signing.publicKey }),
-    /** The headers a member signs a call to the Mac with. */
     signed: (url: string, path: string, body: string) =>
       new Headers(signedPost(links.signer(url), MAC, path, body)),
     remove: (url: string) => link.remove({ url }),
-    /** A member that was removed links again, under the key it had. */
     rejoin: async (url: string) => {
       const { code } = await link.invite({ origin: MAC });
       const { token } = JSON.parse(Buffer.from(code, 'base64url').toString()) as { token: string };

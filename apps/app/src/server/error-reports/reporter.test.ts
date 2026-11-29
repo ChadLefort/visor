@@ -10,7 +10,6 @@ type Options = {
   integrations: unknown[];
 } & Record<string, unknown>;
 
-// Stands in for @sentry/bun, which loading is what these tests count.
 const fakeSentry = () => {
   const sent: { error?: Error; message?: string; tags: Record<string, string> }[] = [];
   const calls = { loads: 0, closes: 0, inits: [] as Options[] };
@@ -50,7 +49,6 @@ const report = { category: 'visor.test', level: 'error', template: 'It broke: {w
 const ENV = { VISOR_SENTRY_DSN_SERVER: DSN };
 const build = { name: 'x', release: false };
 
-// What the backend would apply for these settings, with the given stand-in for Sentry's code.
 const reportingFor = (
   enabled: boolean,
   env: NodeJS.ProcessEnv,

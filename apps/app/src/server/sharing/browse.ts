@@ -46,19 +46,11 @@ export const avahiFound = (output: string) =>
     return found ? [found] : [];
   });
 
-/** A Visor nearby that linking with a code can reach: where it is and its authority's SHA-256. */
 export type Linkable = Found & { ca: string };
 
-// Linking with a code pins the authority behind a `.local` name, so a Visor counts when it has
-// one: its address, or the one it names beside its owner's own address.
 const pinnable = (item: Found) => isLocalHostname(new URL(item.url).hostname) || item.local;
 
-/**
- * Visors advertising on this network now, asked for a moment, this one left out. Anyone on the
- * network can advertise anything, so each distinct id, authority and address is its own row: one
- * copying another's id never replaces it. Only one with an authority and a `.local` address to
- * pin it at counts.
- */
+/** Key by nearbyKey (id, authority and address), not id alone, so a spoofed advert cannot shadow a real Visor. */
 export const browseVisors = async (
   mdns: { browse: () => Promise<(Found | undefined)[]> },
   self: string,

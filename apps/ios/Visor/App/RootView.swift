@@ -241,8 +241,6 @@ private struct AppTabs: View {
 }
 
 extension UIImage {
-  /// The mascot's mark in its own colours, at a tab icon's size.
-  /// Drawn once for each theme, since its eye glows in the theme's accent.
   @MainActor static var mascotTab: UIImage {
     let theme = ThemeStore.shared.theme.id
 

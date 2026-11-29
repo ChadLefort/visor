@@ -102,7 +102,6 @@ class MainActivity : Activity() {
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
-    // A plain launch (the Home button, the boot receiver) keeps the screens as they are.
     applyLaunch(intent, false)
   }
 
@@ -142,7 +141,6 @@ class MainActivity : Activity() {
   @Deprecated("A kiosk: Back stays on Visor.")
   override fun onBackPressed() = Unit
 
-  /** Builds the chosen version for the saved pairing: native by default, or the web version. */
   private fun openMode() {
     closeMode()
     if (prefs.web) {
@@ -175,11 +173,6 @@ class MainActivity : Activity() {
     backlight(null)
   }
 
-  /**
-   * Applies a launch's extras, once, and only from the adb-only `.Setup` entry. A launch from Recents
-   * or a restored activity replays the original extras, so those are ignored. Every launch turns
-   * remote debugging off unless it asks for it.
-   */
   private fun applyLaunch(intent: Intent?, restored: Boolean) {
     // Every launch turns remote debugging off unless it asks for it. Touching WebView loads
     // Chromium into the process, so the native screens leave it alone: there it's never on.
@@ -239,7 +232,6 @@ class MainActivity : Activity() {
     }
   }
 
-  /** A new address for the same Visor, still trusting the same certificates. */
   private fun moveTo(url: String) {
     val next = FrameSetup.origin(url)
     val pin = prefs.fingerprint
@@ -262,12 +254,6 @@ class MainActivity : Activity() {
     prefs.save(origin, fingerprint, ca)
   }
 
-  /**
-   * Asks Visor for its certificate authorities and the keys it serves with, over the connection the
-   * frame already trusts, and keeps them, so a renewed or reissued certificate keeps working without
-   * pairing again. Then again every six hours, or in five minutes when Visor didn't answer. Off the
-   * main thread; nothing waits.
-   */
   private fun refreshTrust() {
     handler.removeCallbacks(refreshTrust)
     val origin = prefs.origin ?: return
@@ -298,10 +284,6 @@ class MainActivity : Activity() {
     handler.postDelayed(refreshTrust, if (answer != null) TRUST_EVERY_MS else TRUST_RETRY_MS)
   }
 
-  /**
-   * The screen's backlight, as the owner's brightness has it: a level in whole percent, or null to
-   * keep the system's brightness. The web version dims its own page instead.
-   */
   private fun backlight(level: Int?) {
     val attributes = window.attributes
     val brightness = level?.let { it / 100f } ?: WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
@@ -328,7 +310,6 @@ class MainActivity : Activity() {
       .show()
   }
 
-  /** Switches between the native screens and the web version, and remembers the choice. */
   fun useWeb(on: Boolean) {
     if (prefs.web == on) return
     Log.i(TAG, if (on) "Switching to the web version" else "Switching to the native version")
@@ -388,7 +369,6 @@ class MainActivity : Activity() {
     Log.i(TAG, "Home alias ${if (home) "on" else "off"}")
   }
 
-  /** Watches for two fingers held still; every touch still reaches the screens. */
   override fun dispatchTouchEvent(e: MotionEvent): Boolean {
     if (Fades.DETAIL_FADE && (e.actionMasked == MotionEvent.ACTION_DOWN || e.actionMasked == MotionEvent.ACTION_UP)) {
       logTouch(window.decorView, if (e.actionMasked == MotionEvent.ACTION_DOWN) "down" else "up", e.rawX, e.rawY)

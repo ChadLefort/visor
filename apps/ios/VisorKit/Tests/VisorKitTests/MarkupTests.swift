@@ -15,7 +15,6 @@ private func context(width: Int, height: Int, data: UnsafeMutableRawPointer? = n
       space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
 }
 
-// A plain white picture, as a photo the composer attached.
 private func blank() throws -> ImageAttachment {
   let white = try context(width: Int(size.width), height: Int(size.height))
 
@@ -27,7 +26,6 @@ private func blank() throws -> ImageAttachment {
   return try #require(ImageAttachment.encoded(image))
 }
 
-/// Where the sent picture is red, by pixel measured from its top left as marks are.
 private func redPixels(_ attachment: ImageAttachment) throws -> Set<[Int]> {
   let image = try #require(attachment.picture())
   var pixels = [UInt8](repeating: 0, count: image.width * image.height * 4)
@@ -86,7 +84,6 @@ private func redPixels(_ attachment: ImageAttachment) throws -> Set<[Int]> {
   #expect(red.contains([70, 80]))
   #expect(!red.contains([70, 50]))
   #expect(red.contains([280, 150]))
-  // The head spreads back from the tip on both sides.
   #expect(red.contains([340, 146]))
   #expect(red.contains([340, 154]))
   #expect(!red.contains([280, 30]))
@@ -108,7 +105,6 @@ private func redPixels(_ attachment: ImageAttachment) throws -> Set<[Int]> {
   // A T's bar is at its top, so upright it's widest there.
   #expect(topCount > bottomCount)
 
-  // A label placed right on the corner stays inside the picture instead of clipping off.
   let edged = try #require(try blank().markedUp([.label("EDGE", at: CGPoint(x: 398, y: 2))]))
   let corner = try redPixels(edged)
 

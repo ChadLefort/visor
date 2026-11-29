@@ -34,7 +34,6 @@ import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
 const GITHUB_FETCH_TIMEOUT_MS = 10_000;
 const SYNTHETIC_EMAIL_SUFFIX = '@oidc.visor.invalid';
 
-/** What a flow is for, as Visor set it at the start and Better Auth carried it through the provider. */
 type OidcFlow = {
   isLink: boolean;
   rememberMe: boolean;
@@ -44,9 +43,7 @@ type OidcFlow = {
 type OidcStart = Pick<OidcFlow, 'rememberMe' | 'mobileCodeChallenge'>;
 
 type OidcCallbackContext = {
-  /** Set while a sign-in starts, for the state Better Auth is about to save. */
   start?: OidcStart;
-  /** Set once Better Auth has read a callback's state. */
   flow?: OidcFlow;
   capturedEmail?: string | null;
   createdSessionId?: string;
@@ -347,7 +344,6 @@ const buildOidcAuth = async (
   context: AsyncLocalStorage<OidcCallbackContext>,
   runDb: RunDb,
 ) => {
-  // Dynamically loaded only when OIDC is configured and an /api/auth/oidc/* request arrives.
   const { genericOAuth } = await import('better-auth/plugins/generic-oauth');
 
   return betterAuth({
@@ -465,8 +461,8 @@ const finalizeCallbackResponse = async (
 
 type BuiltOidcEngine = Awaited<ReturnType<typeof buildOidcAuth>>;
 
-// Better Auth fetches discovery when the engine initializes and retries it on the next request if
-// the IdP was unreachable, so one engine per saved config revision is enough.
+// Better Auth fetches discovery on init and retries on the next request if the IdP was unreachable,
+// so caching one engine per saved config revision and origin is safe.
 const createOidcEngineLoader = (
   input: OidcEngineInput,
   context: AsyncLocalStorage<OidcCallbackContext>,

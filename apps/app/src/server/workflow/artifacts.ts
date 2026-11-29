@@ -26,7 +26,6 @@ const slug = (title: string) =>
 
 type ArtifactArgs = { title: string; kind: ArtifactKind; id?: string };
 
-// Publishes content as the artifact's next version, or its first, and lists it first.
 const saveVersion = async (
   tx: Tx,
   owner: ConversationId,
@@ -141,7 +140,6 @@ const forget = async (tx: Tx, conversation: ConversationId, id: string, versions
   }
 };
 
-/** Deletes an artifact and all its versions, or every artifact when no id is given. */
 export const removeArtifacts = async (tx: Tx, conversation: ConversationId, id?: string) => {
   const artifacts = await tx.doc(ArtifactsDoc, conversation);
   const removed = artifacts.items.filter((item) => id === undefined || item.id === id);
@@ -176,7 +174,6 @@ const artifactPolicy = (instances: readonly string[], scripts?: string) =>
     'sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads',
   ].join('; ');
 
-/** A page's body and type, and any script sources it needs beside the web's. */
 type Body = { body: string; type: string; scripts?: string };
 
 const artifactHeaders = (
@@ -219,10 +216,6 @@ const BODIES: Record<ArtifactKind, (title: string, content: string) => Body> = {
   markdown: (_title, content) => ({ body: content, type: 'text/markdown; charset=utf-8' }),
 };
 
-/**
- * The artifact as its own sandboxed document, for the viewer's frame or a new tab. `instances` are
- * the other instances' addresses, as the app's own pages allow them to frame it.
- */
 export const artifactResponse = (
   artifact: { kind: ArtifactKind; title: string; content: string },
   instances: readonly string[],

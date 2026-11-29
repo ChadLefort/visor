@@ -130,7 +130,6 @@ const useChatScroll = ({ canLoadEarlier, loadingEarlier, onLoadEarlier }: ChatSc
   const leadRows = useRef<{ row: HTMLElement; top: number }[]>([]);
   const [atBottom, setAtBottom] = useState(true);
 
-  // Before paint, so neither following the end nor a page landing shows a frame out of place.
   useLayoutEffect(() => {
     const element = viewport.current;
     const kept = leadRows.current.find(({ row }) => row.isConnected);
@@ -200,11 +199,9 @@ type TerminalThinkingProps = {
   harness: TerminalChatHarness;
   level?: TerminalChatSnapshot['thinkingLevel'];
   isDisabled: boolean;
-  /** Types `/thinking` with a level, or with none to open the agent's own picker. */
   onThinking: (argument: string) => void;
 };
 
-// The agent's own levels where it takes one after its command, else a way into its own menu.
 const TerminalThinking: FC<TerminalThinkingProps> = ({
   harness,
   level,
@@ -317,7 +314,6 @@ type ChatEmptyStateProps = {
   name: string;
   state?: TerminalChatSnapshot['state'];
   hasCandidates: boolean;
-  /** A subagent's transcript, which the chat only reads. */
   readOnly: boolean;
   error?: string;
   onSwitchToTerminal: () => void;
@@ -375,7 +371,6 @@ type ChatTranscriptProps = {
   name: string;
   snapshot?: TerminalChatSnapshot;
   error?: string;
-  /** The control that switches between the session and its subagents, over the messages. */
   agents: ReactNode;
   loadingEarlier: boolean;
   viewport: RefObject<HTMLDivElement | null>;
@@ -493,9 +488,7 @@ type ChatFooterProps = {
   terminalId: string;
   name: string;
   question?: TerminalChatSnapshot['question'];
-  /** A subagent's transcript, which has no composer; hidden, so the session's draft waits. */
   readOnly: boolean;
-  /** What the box runs itself rather than typing into the agent. */
   commands: SlashCommand[];
   showJumpToLatest: boolean;
   onJumpToLatest: () => void;
@@ -689,7 +682,6 @@ const useTerminalChatSession = (
     onSwitchToTerminal();
   };
 
-  // The chat follows the session the terminal runs, so it switches only when the terminal can.
   const selectSession = (nextId: string) => {
     if (nextId === snapshot?.sessionId) return;
 

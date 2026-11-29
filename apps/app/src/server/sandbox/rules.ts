@@ -5,10 +5,6 @@ import { contains } from '@visor/shared/paths.node';
 import { profileFolders } from '~/server/database/profile-paths';
 import { canonicalPath } from '~/server/files/access';
 
-/**
- * A path the sandbox hides from a conversation's tools, opens again inside a hidden one, or opens
- * only to read.
- */
 export type SandboxRule = { path: string; access: 'hidden' | 'open' | 'read' };
 
 type RuleInputs = {
@@ -27,7 +23,6 @@ type RuleInputs = {
   configHome?: string;
   /** `ZDOTDIR`, where zsh reads its startup files from when it's set. */
   shellFolder?: string;
-  /** The folders the backend finds its commands in, like git and gh. */
   searchFolders?: readonly string[];
   /** The SSH agent's socket, where `SSH_AUTH_SOCK` puts it. */
   agentSocket?: string;
@@ -203,7 +198,6 @@ export const compileSandboxRules = (rules: readonly SandboxRule[]) =>
     [...new Set([resolve(rule.path), realPlace(rule)])].map((path) => ({ ...rule, path })),
   );
 
-// Where each rule's path has really been, for as long as the app runs.
 const places = new WeakMap<readonly SandboxRule[], Set<string>[]>();
 
 /**
@@ -225,7 +219,6 @@ export const everCompiled = (rules: readonly SandboxRule[]) => {
   });
 };
 
-/** What the last rule covering `target` allows; a path no rule covers stays open. */
 export const accessTo = (rules: readonly SandboxRule[], target: string) => {
   let access: SandboxRule['access'] = 'open';
 

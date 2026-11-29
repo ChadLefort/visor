@@ -35,7 +35,6 @@ final class TerminalTests: DemoTestCase {
     let send = app.buttons["Send"].firstMatch
 
     send.tap()
-    // Send pastes the text into the terminal and empties the composer, which has nothing more to send.
     XCTAssertTrue(waitUntil(send, "isEnabled == false"), "The composer kept its text")
     shot("terminal-composer-sent")
 
@@ -57,7 +56,6 @@ final class TerminalTests: DemoTestCase {
 
     for _ in 0..<3 where !escape.isHittable { app.swipeDown() }
 
-    // A key moves to a part that may be empty, as dragging into one couldn't.
     XCTAssertTrue(waitUntil(escape, "value == 'Scrolls'"))
     escape.tap()
     app.buttons["Pin left"].firstMatch.tap()
@@ -98,7 +96,6 @@ final class TerminalTests: DemoTestCase {
 
     XCTAssertTrue(pad.waitForExistence(timeout: 5))
 
-    // A hold steers the arrows instead of opening the pad.
     let key = pad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
 
     key.press(forDuration: 0.6, thenDragTo: key.withOffset(CGVector(dx: 0, dy: -40)))
@@ -161,9 +158,7 @@ final class TerminalTests: DemoTestCase {
     XCTAssertTrue(panes(2).waitForExistence(timeout: 10))
   }
 
-  /// The +, against a Visor whose Rex server starts with no sessions: `VISOR_REX_EMPTY=1` says the
-  /// demo was started with `DEMO_REX_SERVER` naming a throwaway one. From the list it starts a session,
-  /// then in that session's terminal opens a window, and from the list again another.
+  /// Expects `VISOR_REX_EMPTY=1` against a demo started with a throwaway `DEMO_REX_SERVER`.
   func testNewRexTerminals() throws {
     guard ProcessInfo.processInfo.environment["VISOR_REX_EMPTY"] == "1" else {
       throw XCTSkip("VISOR_REX_EMPTY says no Rex server of the test's own.")
@@ -204,9 +199,6 @@ final class TerminalTests: DemoTestCase {
     XCTAssertTrue(waitUntil(title, "label CONTAINS 'tab 3'", timeout: 15))
   }
 
-  /// An agent from the terminal list's + runs where it's asked to: a new window in a Rex session, on a
-  /// demo whose `DEMO_REX_SERVER` is a throwaway Rex (`VISOR_REX_EMPTY=1`). It starts the session, doesn't
-  /// type to the agent, and closes the session after, leaving Rex as empty as it found it.
   func testAgentInRexWindow() throws {
     guard ProcessInfo.processInfo.environment["VISOR_REX_EMPTY"] == "1" else {
       throw XCTSkip("VISOR_REX_EMPTY says no Rex server of the test's own.")
@@ -242,8 +234,6 @@ final class TerminalTests: DemoTestCase {
     closeRexSession(name)
   }
 
-  /// A Rex session's long-press menu in the terminal list closes it after saying how many windows go,
-  /// on a demo whose `DEMO_REX_SERVER` is a throwaway Rex (`VISOR_REX_EMPTY=1`).
   func testCloseRexSession() throws {
     guard ProcessInfo.processInfo.environment["VISOR_REX_EMPTY"] == "1" else {
       throw XCTSkip("VISOR_REX_EMPTY says no Rex server of the test's own.")
@@ -256,8 +246,6 @@ final class TerminalTests: DemoTestCase {
     app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Rex:'")).firstMatch
   }
 
-  /// Starts a Rex session from the terminal list's + and gives its name, from the title of the
-  /// terminal it opens, like "Rex: quiet-meadow · tab 1 · shell".
   private func startRexSession() -> String {
     visit("visor://terminals")
 
@@ -271,7 +259,6 @@ final class TerminalTests: DemoTestCase {
     return rexTitle.label.dropFirst("Rex: ".count).components(separatedBy: " · ")[0]
   }
 
-  /// Closes a session from its row's long-press menu in the terminal list, and checks it's gone.
   private func closeRexSession(_ name: String, shots: Bool = false) {
     let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
 
@@ -293,8 +280,6 @@ final class TerminalTests: DemoTestCase {
     XCTAssertTrue(waitUntil(timeout: 10) { !row.exists }, "The closed session is still listed")
   }
 
-  /// New agent terminals: the Agents group's tiles and the terminal list's +. It starts the first agent
-  /// at home, without typing to it, and ends that shell after its screenshot.
   func testAgents() throws {
     visit("visor://terminals")
 

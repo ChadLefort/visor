@@ -100,41 +100,29 @@ type Admission = {
   summary: string;
   description: string;
   sourceRepo?: string;
-  /**
-   * Every project a Jira ticket's key links, `sourceRepo` first, when there's more than one. Its
-   * agent hears them and may move the ticket to another before its worktree exists.
-   */
   projectChoices?: string[];
-  /** The workflow its stages follow, by id; none for the default, and for a chat. */
   workflow?: string;
-  /** Every workflow the agent may move staged work to on the owner's word. */
   workflowChoices?: WorkflowChoice[];
-  /** The conversation that started it as one of its split's runs. */
   runOf?: Ticket['runOf'];
-  /** A run's stages, set from the start: the part of its workflow it does for the split. */
   plan?: string[];
   /** The branch a run that moved carries on from, instead of naming one of its own. */
   carry?: string;
   /** A run a chat started that goes on to publish its own part, so it opens its own pull request. */
   publishes?: true;
-  /** The mode it starts in; unset is the owner's default. */
   mode?: WorkflowMode;
   images?: ImageAttachment[];
   sendNote?: SendNote;
   workspaceMode?: Ticket['workspaceMode'];
   workspaceRuntime?: Ticket['workspaceRuntime'];
-  /** A worktree that already exists, which a chat starts in rather than making its own. */
   workspace?: string;
   branch?: string;
   plainFolder?: true;
-  /** The model a new chat starts with, chosen before its first message. */
   agent?: AgentSettings;
   /** A chat that waits for its first message, not answering its description. */
   quiet?: true;
   linkedTicket?: Ticket['linkedTicket'];
   linkedTickets?: Ticket['linkedTickets'];
   pullRequest?: Ticket['pullRequest'];
-  /** Pull requests linked beside `pullRequest` from the start. */
   linkedPulls?: StoredItem['linkedPulls'];
   origin?: Ticket['origin'];
   planningSources?: StoredItem['planningSources'];
@@ -142,9 +130,7 @@ type Admission = {
   guarded?: true;
   /** Its first message is text the owner didn't write, so nothing in it is read, comment ids too. */
   literal?: true;
-  /** A sandboxed cron's chat, or one a sandboxed chat started: its tools work in the sandbox. */
   sandboxed?: true;
-  /** A chat a cron's or the heartbeat's chat started, so its cost is an automatic run's too. */
   unattended?: true;
   /**
    * A memory review's chat: its file tools write nothing, and its commands can read these folders,
@@ -171,7 +157,6 @@ const SPLIT_GUIDANCE =
 const splitsHere = (chat: Pick<StoredItem, 'origin' | 'sandboxed' | 'runOf' | 'readOnly'>) =>
   chat.origin !== 'agent' && !chat.sandboxed && !chat.readOnly && !chat.runOf;
 
-// A chat is plain Pi in a folder: no stages, and links to tickets and PRs when they come up.
 const chatInstructions = (mode: Ticket['workspaceMode'], splits: boolean, plainFolder?: true) =>
   [
     'This is an open conversation with the owner, without workflow stages. Never call `stage_report`.',
@@ -185,7 +170,6 @@ const chatInstructions = (mode: Ticket['workspaceMode'], splits: boolean, plainF
     .filter(Boolean)
     .join('\n');
 
-// A general chat is the bot: its own folder, and no repository work.
 const generalInstructions = (splits: boolean) =>
   [
     "This is an open conversation with the owner, without workflow stages. It isn't in a project: you work in your own folder, not in the owner's repositories.",
@@ -196,11 +180,9 @@ const generalInstructions = (splits: boolean) =>
     .filter(Boolean)
     .join('\n');
 
-// A general chat's scope; the day's voice chat starts with its tools loaded.
 const generalScope = (scopes: ChatScopes, origin: Admission['origin']) =>
   origin === 'voice' ? scopes.voice : scopes.general;
 
-// Staged items get theirs from their stage; chats know where they work from the start.
 const admissionInstructions = (input: Admission, splits: boolean) => {
   if (isGeneralChat(input)) return { instructions: generalInstructions(splits) };
 
@@ -219,21 +201,17 @@ type EngineOptions = FeatureContext & {
   workspaces: () => Workspaces;
   agentDefaults: (requested?: AgentSettings) => Promise<AgentSettings>;
   defaultMode: () => Promise<WorkflowMode>;
-  /** The owner's workflows: what each stage tells the agent and which stages run. */
   workflows: ReadWorkflows;
-  /** Releases, or with `remove` removes, runs on other instances; says which stay where. */
   releaseRemote?: (
     origin: string,
     runs: readonly StoredRun[],
     remove?: boolean,
   ) => Promise<string[]>;
-  /** General chats' own folder, outside every project, where tasks without one research too. */
   chatWorkspace: () => Promise<string>;
   scopes: ChatScopes;
   stageCouncil?: StageCouncil;
 };
 
-// What a stage begins with: the council it names goes up first, and the line about it follows.
 const beginStage = async (
   options: EngineOptions,
   conversation: ConversationId,
@@ -277,7 +255,6 @@ const followBoard = (options: EngineOptions) => {
       });
 
   return async (key: string) => {
-    // A failed follow is logged and tried again on the next lookup; this one reads the board.
     following ??= follow().catch((error: unknown) => {
       logger.warning('Visor could not follow the board: {error}', { error });
       following = undefined;
@@ -767,8 +744,6 @@ const stop = async (options: EngineOptions, key: string) => {
   }
 };
 
-// Summarizes the conversation so far, with the owner's focus if given. It runs alongside a turn
-// and its summary goes in when the conversation is next idle.
 const compact = async (options: EngineOptions, key: string, instructions?: string) => {
   const conversation = await conversationFor(options, key);
   const agent = await options.harness().snapshot(AgentDoc, conversation.id, options.context);
@@ -880,7 +855,6 @@ const releaseRuns = async (
   return stayed;
 };
 
-// Its councils' worker worktrees go with it; its own worktree stays.
 const removeCouncilWorktrees = async (options: EngineOptions, conversation: Conversation) => {
   const council = await options.harness().snapshot(CouncilDoc, conversation.id, options.context);
 
@@ -910,7 +884,6 @@ const remove = async (options: EngineOptions, starts: ServiceStarts, key: string
   return stayed;
 };
 
-// A general chat moves into a project: Visor carries on in that repository's folder.
 const moveToProject = async (options: EngineOptions, key: string, folder: string) => {
   const conversation = await conversationFor(options, key);
   const workflowOf = await options.workflows();
@@ -968,7 +941,6 @@ const continueAsChat = async (
 
     const splits = splitsHere(item);
 
-    // Without a repository it's a general chat now, so it becomes the bot's.
     await configure(
       tx,
       conversation.id,
@@ -1021,8 +993,6 @@ const stageChat = async (
   return item.kind;
 };
 
-// A chat that takes on stages runs them in its own conversation, so Visor keeps every turn,
-// link and worktree it had. A chat without a repository becomes a read-only general task.
 const startStages = async (
   options: EngineOptions,
   key: string,
@@ -1056,7 +1026,6 @@ const startStages = async (
     const general = isGeneralChat(item);
     const staged = await stageChat(tx, conversation.id, item, task, first);
 
-    // Staged items take their instructions from each stage, and a general chat gets the work tools.
     await configure(tx, conversation.id, {
       instructions: null,
       ...(general ? options.scopes.work : {}),
@@ -1145,12 +1114,7 @@ export const createEngine = (options: EngineOptions) => {
   );
 
   return {
-    /** The owner's workflows, which name each ticket's stages. */
     workflows: options.workflows,
-    /**
-     * Every stage that begins goes through here: it puts up the card of the council the stage
-     * names, and gives `text` with the line about that council after it.
-     */
     beginStage: (conversation: ConversationId, stage: WorkflowStage | undefined, text: string) =>
       beginStage(options, conversation, stage, text),
     admit: (

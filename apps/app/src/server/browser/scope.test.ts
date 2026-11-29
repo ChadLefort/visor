@@ -105,7 +105,6 @@ test('a conversation whose pane never appears tries the pane again while configu
   );
   expect((await resolver(api, BACKGROUND_CONTEXT)).chromeEndpoint).toBe('http://127.0.0.1:9333');
 
-  // Without Chrome there's nothing to fall back to, so the agent hears what to do.
   const desktopOnly = resolverFor(desktopBrowsers, panes, async () => ({}), vault);
   const scope = await desktopOnly(api, BACKGROUND_CONTEXT);
 
@@ -236,8 +235,6 @@ test('a chat whose pane never appeared on the other computer stays in Chrome unt
   expect(inChrome.chromeEndpoint).toBe(chrome.endpoint);
   expect(inChrome.relay).toBeUndefined();
 
-  // The globe ignores the Chrome the tools fell back to, so the owner opens the pane with it, and
-  // the chat's tools go back to the pane.
   missing.current = false;
   await createChatPanes(noWindow, panes).open('1');
   expect((await resolver(api, BACKGROUND_CONTEXT)).relay?.host.url).toBe(MAC);

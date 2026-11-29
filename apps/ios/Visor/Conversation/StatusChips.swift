@@ -117,7 +117,6 @@ struct StatusChips: View {
 }
 
 struct ModelChipLabel: View {
-  /// The model's provider and short name, or nil before one is chosen.
   let model: (provider: String, name: String)?
   let thinking: String?
 

@@ -52,7 +52,6 @@ const anthropic = account('Anthropic', [
   ['Extra usage', 49.4, null, 'extra'],
 ]);
 
-// A Claude Code subscription, which counts Fable's use in a weekly window of its own.
 const claudeCode = account('Claude Code', [
   ['5-hour limit', 58, '10-16 5:42 PM'],
   ['Weekly limit', 89.5, '10-19 3:25 PM'],
@@ -60,8 +59,6 @@ const claudeCode = account('Claude Code', [
   ['Extra usage', 49.4, null, 'extra'],
 ]);
 
-// Accounts with long names and many windows, as a phone has to fit them: an email beside each
-// name, an amount under a bar, and Antigravity's four windows with their long group names.
 const crowdedAccounts = (): ProviderUsageSnapshot[] => {
   const windows = (
     label: ProviderUsageAccount['label'],
@@ -111,7 +108,6 @@ const crowdedAccounts = (): ProviderUsageSnapshot[] => {
   ];
 };
 
-/** Anthropic's three windows and OpenAI's two, as the demo has them; `banked`, `fable`, `crowded` and `none` change the accounts, `held` and `codexRead` delay the reads. */
 export const usageBackend = ({
   held,
   banked = false,

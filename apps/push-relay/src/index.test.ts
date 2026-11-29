@@ -194,7 +194,6 @@ it('signs ES256 provider tokens, routes by environment, and forwards Apple respo
 
   expect(verified).toBe(true);
 
-  // Live Activities use the liveactivity topic suffix and hash long collapse IDs.
   time += 10_000;
   nextResponse = () =>
     new Response(JSON.stringify({ reason: 'ExpiredProviderToken' }), { status: 403 });
@@ -210,7 +209,6 @@ it('signs ES256 provider tokens, routes by environment, and forwards Apple respo
   expect(sent[1]?.headers.get('apns-collapse-id')).toMatch(/^[\da-f]{64}$/);
   expect(sent[1]?.headers.get('authorization')).toBe(`bearer ${bearer}`);
 
-  // ExpiredProviderToken clears the cached JWT so the next request signs a fresh one.
   time += 1000;
   nextResponse = () => new Response('', { status: 200 });
   await handler.fetch(pushRequest(await alertTo(token)), env);
@@ -245,7 +243,6 @@ it('rejects invalid payloads, reports health, and returns 503 when secrets are m
 
   const token = 'ab'.repeat(32);
 
-  // Without its secret, or the app it attests for, the relay can't tell a phone from anyone.
   for (const missing of [{}, { ...env, RELAY_SECRET: '' }, { ...env, APP_ID: undefined }])
     expect((await handler.fetch(pushRequest(await alertTo(token)), missing)).status).toBe(503);
 
@@ -320,7 +317,6 @@ it('refuses a body with no declared size, one declared too large, or one that is
     [rawRequest(text, { 'content-length': '' }), 411],
     [rawRequest(text, { 'content-length': 'many' }), 411],
     [rawRequest(text, { 'content-length': String(8 * 1024 + 1) }), 413],
-    // A page in someone's browser can post text or a form without asking first, but not JSON.
     [rawRequest(text, { 'content-type': 'text/plain' }), 415],
   ] as const;
 
@@ -329,7 +325,6 @@ it('refuses a body with no declared size, one declared too large, or one that is
     expect(request.bodyUsed).toBe(false);
   }
 
-  // A body longer than it said is still refused.
   const longer = await alertTo('ab'.repeat(32), { collapseId: 'x'.repeat(8 * 1024) });
 
   expect(
@@ -380,7 +375,6 @@ it('limits pushes by the caller’s address and by device token, before Apple he
   expect(flooding.bodyUsed).toBe(false);
   expect(apple.sent).toHaveLength(2);
 
-  // Without both limiters the relay isn't ready to face the internet.
   const { IP_LIMIT: _ip, ...unlimited } = env;
   const health = await handler.fetch(
     new Request(`https://visor.chadlefort.com${APNS_RELAY_PUSH_PATH}/health`),
@@ -402,7 +396,6 @@ it('sends Apple only its own placeholder and the sealed alert, and takes nothing
   expect((await handler.fetch(pushRequest(await alertTo(token)), env)).status).toBe(200);
   expect(apple.sent.map(({ body }) => body)).toEqual([{ ...placeholder, enc: ENC }]);
 
-  // The longest sealed alert it takes still makes a payload within the 4 KB APNs takes.
   const longest = 'A'.repeat(APNS_ENVELOPE_MAX);
 
   expect(
@@ -442,7 +435,6 @@ it('refuses a push without a credential this relay gave that phone, before Apple
       }),
       401,
     ],
-    // A Live Activity carries its phone's credential, not one for its own token.
     [{ ...(await activityTo(other, token)), credential: await credential(other) }, 401],
     [{ ...(await activityTo(other, token)), device: other }, 401],
   ] as const;
@@ -578,14 +570,12 @@ it('gives a phone that proves it is Visor a credential for its token, which its 
     await attested(tampered),
     await attested(theirs.challenge),
     await attested(fresh, { appId: 'N4VK8ABGJL.com.someone.else' }),
-    // Attested for another phone's token, then presented for this one.
     await attested(fresh, { token: 'cd'.repeat(32) }),
     { ...(await attested(fresh)), environment: 'production' },
     { ...(await attested(fresh)), keyId: Buffer.alloc(32).toString('base64') },
   ])
     expect((await handler.fetch(registerRequest(body), env)).status).toBe(401);
 
-  // A challenge is good for five minutes.
   const late = await attested(await askChallenge());
 
   time += 5 * 60_000 + 1000;
@@ -602,8 +592,6 @@ it('gives a phone that proves it is Visor a credential for its token, which its 
   expect(apple.sent).toHaveLength(1);
 });
 
-// A Release build signed with a Development profile attests in production but gets development
-// tokens, and the other way round; rpIdHash, not the AAGUID, says the key is Visor's.
 it('takes either App Attest environment for a token and binds the credential to its APNs one', async () => {
   const { env } = await makeSigningEnv();
   const authority = await createTestAuthority();

@@ -58,15 +58,10 @@ afterEach(async () => {
   resetComponentTest();
 });
 
-// A test that gave itself a memory localStorage gets the real one back, or none.
 afterEach(restoreStorage);
 
-// A test process starts from the few variables a run needs, not the owner's shell, so his
-// credentials, Rex, Herdr, SSH agent and own visor reach neither it nor anything it starts.
 forgetOwnerEnvironment();
 
-// Refusing stand-ins for every real workplace, keychain and provider tool come first on PATH, so no
-// lookup by name reaches one. A test that needs one passes its own stand-in's path.
 const refusing = makeHome();
 
 // Child Bun processes get homes of their own too, but share one transpiler cache, so each doesn't
@@ -79,9 +74,6 @@ Object.assign(process.env, {
   CLAUDE_CONFIG_DIR: join(home, '.claude'),
 });
 
-// From here a real CLI, a child with the real home or Git config, a connection past loopback, to
-// the owner's Visor or to a socket no test made, the keychain, or a file in the real home throws
-// where it happens and fails the test, even when the code under test catches it.
 guardIsolation();
 
 // Bun's named imports of node:fs are copies the guard can't reach, so it's mocked in whole.
@@ -96,7 +88,6 @@ await mock.module('node:fs/promises', () => files.promises);
 afterEach(failIfTouched);
 afterAll(failIfTouched);
 
-// Server loggers print only errors in tests.
 await configureLogging();
 
 // Bun reads the home once, as it starts, and ignores HOME changing after. App, CLI and package
@@ -108,7 +99,6 @@ const homedir = () => process.env.HOME!;
 
 const userInfo = () => ({ ...os.userInfo(), homedir: homedir() });
 
-// A default import reads the same answer as a named one.
 await mock.module('node:os', () => ({
   ...os,
   homedir,

@@ -3,12 +3,6 @@ package com.visor.frame.logic
 import com.visor.frame.data.Phase
 import com.visor.frame.data.Voice
 
-/**
- * When the mascot shows: while a Home Assistant voice satellite listens, thinks or speaks, and with
- * the reply for a while after it goes quiet, timed from when the frame saw that. A reply already
- * quiet when the frame starts stays down. Closing it hides that exchange until the satellite
- * starts another. As the web page's VoiceGate.
- */
 class VoiceGate(private val lingerMs: Long = LINGER_MS) {
   private var seen: Phase? = null
   private var started = false
@@ -16,11 +10,9 @@ class VoiceGate(private val lingerMs: Long = LINGER_MS) {
   private var lingering: String? = null
   private var lingerUntil = 0L
 
-  /** When the current phase began, for the motion's clock. */
   var phaseStart = 0L
     private set
 
-  /** Takes a new voice section, seen at `now`. */
   fun update(voice: Voice?, now: Long) {
     val phase = voice?.phase
     if (!started) {
@@ -44,7 +36,6 @@ class VoiceGate(private val lingerMs: Long = LINGER_MS) {
     return voice.phase != Phase.IDLE || (lingering == voice.at && now < lingerUntil)
   }
 
-  /** When a lingering reply goes, or null when none is up. */
   fun lingersUntil(voice: Voice?): Long? = lingerUntil.takeIf { voice != null && lingering == voice.at }
 
   fun close(voice: Voice?) {
@@ -52,7 +43,6 @@ class VoiceGate(private val lingerMs: Long = LINGER_MS) {
   }
 
   companion object {
-    /** How long the reply stays up after the satellite goes quiet. */
     const val LINGER_MS = 8000L
   }
 }

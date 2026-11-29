@@ -13,7 +13,6 @@ import { CiStatusIcon } from '~/web/github/CiStatusIcon';
 import { ciViewOptions } from './queries';
 import './assets/ci.css';
 
-// The checks dialog pulls in logs and re-run actions, so load it only once opened.
 const ChecksModal = lazy(() =>
   import('./ChecksModal').then((module) => ({ default: module.ChecksModal })),
 );

@@ -8,8 +8,6 @@ import { parseSharingOverrides, type SharingOptions } from '~/server/sharing/sha
 
 import { strictArguments } from '../cli/arguments';
 
-// The backend's arguments, which its CLI, its daemon and the login agent that starts it all read.
-
 const BACKEND_COMMANDS = [
   'start',
   'status',
@@ -60,7 +58,6 @@ const MCP_OPTIONS = {
 const MCP_USAGE =
   'Expected mcp token create NAME [--tier read|act|automation] [--json], mcp token list [--json], mcp token revoke NAME, or mcp status [--json]. Use --help for accepted arguments.';
 
-// `mcp token <create|list|revoke> [NAME]` and `mcp status`, checked like every other command.
 const mcpArguments = (rest: string[]) => {
   const { values, positionals } = strictArguments({
     args: rest,

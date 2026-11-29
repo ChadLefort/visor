@@ -189,7 +189,6 @@ it('guards metadata-only global model catalog and favorite writes before touchin
     (await request('/api/model-favorites', cookie, 'POST', { ...input, unknown: true })).status,
   ).toBe(400);
 
-  // A model the picker doesn't know is the owner's mistake, said plainly, not a server failure.
   const unknown = await request('/api/model-favorites', cookie, 'POST', {
     ...input,
     modelId: 'invented',
@@ -364,7 +363,6 @@ const ticketActionGuardTests = () => {
     expect(setMode).not.toHaveBeenCalled();
     expect(message).not.toHaveBeenCalled();
 
-    // An approval names the stage it saw, so it can't start whichever waits by the time it lands.
     for (const body of [{}, { stage: 7 }])
       expect((await request('/api/tickets/PROJ-1234/approve', cookie, 'POST', body)).status).toBe(
         400,
@@ -495,7 +493,6 @@ const ticketSettingsAccessTests = () => {
     const response = await request('/api/tickets/PROJ-1234/settings', cookie, 'POST', settings);
 
     expect(response.status).toBe(200);
-    // Just the conversation's new choice: the rest of it is unchanged and isn't read again.
     expect(await response.json()).toEqual({
       model: expect.objectContaining({ provider: 'route-fixture', id: 'fixture' }),
       thinkingLevel: 'off',

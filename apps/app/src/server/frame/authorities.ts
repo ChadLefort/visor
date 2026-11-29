@@ -6,7 +6,6 @@ import { certificateFingerprint } from '~/server/sharing/authority';
 
 import type { FrameAppReport } from './presence';
 
-/** What a frame trusts beside its pinned certificate (sharing/service.ts). */
 export type FrameAuthoritiesSource = () => Promise<FrameAuthorities>;
 
 /** SHA-256 of a certificate's DER bytes, lowercase hex without separators, as the frame has it. */

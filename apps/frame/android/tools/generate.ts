@@ -77,16 +77,6 @@ import {
   FRAME_WEATHER_GLYPHS,
 } from '@visor/shared/frame-weather-glyphs';
 
-/**
- * Writes the native frame's generated Kotlin, run by Gradle before every compile: the mascot's pixel
- * layers from `@visor/brand`, so the app draws the same mark as the page; One Dark's colors from
- * the design system, which the app shows before the stream names a theme; and from
- * `@visor/shared`, the owner's icons and the frame's own, the weather's conditions, colors and
- * backdrops, the layout's limits and default, the cards' rules' data, the API's paths, and the
- * cases the native ports of the shared rules are tested against, so the frame draws what Settings
- * previews and the web frame draws; and the web frame's markdown cases, for the native parser.
- * Usage: `bun tools/generate.ts <output folder>`.
- */
 const out = process.argv[2];
 
 if (!out) throw new Error('Usage: bun tools/generate.ts <output folder>');
@@ -94,7 +84,6 @@ if (!out) throw new Error('Usage: bun tools/generate.ts <output folder>');
 const TONES = [...Object.keys(MASCOT_STEEL), 'glow', 'glowdim'];
 const RUN = /M(\d+) (\d+)h(\d+)/g;
 
-/** A layer of runs as a 64 by 64 grid, one character per pixel: a tone's letter, or `.` if clear. */
 const grid = (layers: readonly { tone: string; d: string }[]) => {
   const rows = Array.from({ length: MASCOT_SIZE }, () => Array<string>(MASCOT_SIZE).fill('.'));
 
@@ -157,7 +146,6 @@ const number = (value: string | undefined, fallback = 0) => {
   return value === undefined ? fallback : parsed;
 };
 
-/** An SVG element as path data, which the app's `SvgPath` draws: circles and rectangles as arcs and lines. */
 const pathOf = ([tag, a]: FrameIconElement): string => {
   if (tag === 'path') return a.d ?? '';
 
@@ -195,7 +183,6 @@ const pathOf = ([tag, a]: FrameIconElement): string => {
   throw new Error(`An icon has a ${tag}, which the frame doesn't draw.`);
 };
 
-/** A CSS color, `#rrggbb` or `rgba(r, g, b, a)`, as a Kotlin ARGB literal. */
 const argb = (color: string) => {
   const hex = /^#([0-9a-f]{6})$/i.exec(color);
   const rgba = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(color);

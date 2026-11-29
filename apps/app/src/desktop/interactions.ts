@@ -30,7 +30,6 @@ export type DesktopNotificationPermission = 'granted' | 'denied' | 'not-requeste
 
 export type DesktopInstance = Readonly<Instance>;
 
-/** Where the window's buttons sit: the sidebar's heading, or the top bar beside the collapsed rail. */
 export const FrameButtonsSchema = z.enum(['heading', 'rail']);
 
 export type DesktopFrameButtons = z.infer<typeof FrameButtonsSchema>;
@@ -42,55 +41,33 @@ export type DesktopFrameButtons = z.infer<typeof FrameButtonsSchema>;
 export const FRAME_BUTTONS = { heading: { x: 20, y: 28 }, rail: { x: 81, y: 19 } } as const;
 
 export type DesktopBrowserBridge = {
-  /** What this window can do: notifications, and a see-through, blurred window (macOS only). */
   /**
    * `frame`: the window has no title bar of its own, so the page draws its top edge under the
    * window's buttons, as on macOS; Linux keeps the system's title bar.
    */
   capabilities: Readonly<{ notifications: boolean; windowLook: boolean; frame: boolean }>;
-  /** This Mac's backend first, then the other instances the window can switch to. */
   instances: readonly DesktopInstance[];
-  /**
-   * Hears the instances again each time they change, as one joins or leaves the group. An older
-   * Mac app's bridge, around a newer instance's page, has none.
-   */
+  /** Optional because an older desktop app bridge around a newer instance's page has none. */
   onInstances?: (listener: (instances: readonly DesktopInstance[]) => void) => () => void;
-  /** Opens another instance, at a linked sign-in when one is given. */
   switchInstance: (url: string, page?: string) => void;
   notify: (notification: DesktopNotification) => boolean;
   requestNotificationPermission: () => Promise<DesktopNotificationPermission>;
   /** Read-only OS status; never prompts or changes the notification preference. */
   notificationPermission?: () => Promise<DesktopNotificationPermission>;
-  /** Guided permission actions, only on this Mac's own page in the Mac app. */
   macPermission?: (action: MacPermissionAction) => Promise<void>;
   dismissNotification: (id: string) => void;
   onNavigate: (listener: (target: DesktopNavigationTarget) => void) => () => void;
-  /** Items picked from the native menus. */
   onMenu: (listener: (action: DesktopMenuAction) => void) => () => void;
   placeButtons: (spot: DesktopFrameButtons) => void;
   setMenuKeys: (keys: MenuKeys) => void;
-  /** Sets the views the Go menu lists. */
   setMenuViews: (views: ViewId[]) => void;
-  /** Asks for the window's look, which arrives through `onWindowLook`. */
   requestWindowLook: () => void;
   onWindowLook: (listener: (look: WindowLook) => void) => () => void;
-  /** Changes and saves the window's look. Only this Mac's pages have it. */
   setWindowLook?: (look: WindowLook) => void;
-  /** Keeps the drawn theme's colors for the window's next launch. Only this Mac's pages have it. */
   setLaunchColors?: (colors: LaunchColors) => void;
-  /**
-   * Restarts this Mac's backend once the owner confirms, or straight away for a step they already
-   * chose, like finishing setup. Only this Mac's pages have it.
-   */
   restartBackend?: (options?: { confirm?: boolean }) => void;
-  /** Asks to stop this Mac's backend, after the owner confirms. Only this Mac's pages have it. */
   stopBackend?: () => void;
-  /** Clears a removed ticket's browser profile: its sign-ins and storage. */
   clearBrowser: (partition: string) => void;
-  /**
-   * Asks the owner for a folder in the system's dialog, for a chat to work in; nothing when they
-   * cancel. The backend still checks it. Only this Mac's pages have it.
-   */
   chooseFolder?: () => Promise<string | undefined>;
   paneHost?: () => Promise<string | undefined>;
 };

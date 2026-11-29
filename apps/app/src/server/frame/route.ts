@@ -50,16 +50,10 @@ import type { Frame } from './service';
 
 type FrameEnv = PublicEnv & { Variables: { device: string } };
 
-/**
- * The signed-in owner's session id for a request, if it has one, by the same check the owner's
- * routes use; the owner's browser opens the frame without pairing.
- */
 export type FrameOwnerSession = (request: Request) => Promise<string | undefined>;
 
-// Who a request is: a paired frame by its device id, or the owner's browser by its session.
 const OWNER = 'owner:';
 
-/** What a frame's stream is tied to: the API's open streams and its request's release. */
 export type FrameStreamHooks = (
   request: Request,
   authorized: () => Promise<boolean>,
@@ -67,7 +61,6 @@ export type FrameStreamHooks = (
 
 // Chrome keeps a cookie at most 400 days; each stream renews it, so a frame on the wall keeps it.
 const COOKIE_SECONDS = 400 * 24 * 60 * 60;
-// Bytes a frame may leave unread before its stream ends and it reconnects.
 const STREAM_BACKLOG = 1024 * 1024;
 const MAX_IN_FLIGHT = 32;
 
@@ -100,7 +93,6 @@ const frameCookie = (token: string) =>
 
 type Streams = Map<string, Set<() => void>>;
 
-// A version like `0.3.0`, or `dev` for a frame built by hand; anything else isn't kept.
 const appVersion = (header: string | undefined) =>
   header && /^[0-9A-Za-z.+-]{1,20}$/.test(header) ? header : undefined;
 
@@ -116,8 +108,6 @@ const authoritiesReport = (header: string | undefined) => {
     : {};
 };
 
-// What the native app says of its build: its version code, its signing certificate's SHA-256 and
-// the certificate authorities it trusts.
 const appReport = (c: Context<FrameEnv>) => {
   const app = appVersion(c.req.header(FRAME_APP_HEADER));
   const build = c.req.header(FRAME_BUILD_HEADER);
@@ -133,8 +123,6 @@ const appReport = (c: Context<FrameEnv>) => {
   };
 };
 
-// A paired frame's stream of every section, ended at once if the frame is revoked. Each one renews
-// the frame's cookie.
 const frameStream =
   (frame: Frame, hooks: FrameStreamHooks, streams: Streams, active: Active) =>
   (c: Context<FrameEnv>) => {
@@ -191,7 +179,6 @@ const frameStream =
     return response;
   };
 
-// At most this many frame requests at once, so a frame retrying in a loop can't crowd Visor out.
 const admission = () => {
   let inFlight = 0;
 
@@ -208,7 +195,6 @@ const admission = () => {
   });
 };
 
-/** Whether who a request came as may still see the frame: a paired frame, or the same session. */
 type Active = (request: Request, device: string) => Promise<boolean>;
 
 const pairedOnly = (frame: Frame, ownerSession: FrameOwnerSession) =>
@@ -223,11 +209,6 @@ const pairedOnly = (frame: Frame, ownerSession: FrameOwnerSession) =>
     await next();
   });
 
-/**
- * What a frame reaches before it has a cookie: pairing, which trades a setup code for it, and the
- * authorities and server keys it trusts, public material it fetches over the connection it
- * already trusts.
- */
 const createFramePublicRoutes = (frame: Frame) =>
   new Hono<FrameEnv>()
     .post(FRAME_ROUTES.pair, jsonBody(FramePairSchema, { limit: 1024 }), async (c) => {
@@ -336,7 +317,6 @@ const frameOnly = createMiddleware<FrameEnv>(async (c, next) => {
   await next();
 });
 
-/** A frame's side of an update: the APK, for its own pairing only, and how the update went. */
 const createFrameUpdateRoutes = (frame: Frame, paired: MiddlewareHandler<FrameEnv>) =>
   new Hono<FrameEnv>()
     .use('*', paired, frameOnly)
@@ -347,7 +327,6 @@ const createFrameUpdateRoutes = (frame: Frame, paired: MiddlewareHandler<FrameEn
       return c.json({ ok: true as const });
     });
 
-/** A frame's quick controls: the photo sources to choose from, and the one chosen. */
 const createFramePhotoSourceRoutes = (frame: Frame, paired: MiddlewareHandler<FrameEnv>) =>
   new Hono<FrameEnv>()
     .use('*', paired)
@@ -358,12 +337,10 @@ const createFramePhotoSourceRoutes = (frame: Frame, paired: MiddlewareHandler<Fr
       return c.json({ ok: true as const });
     });
 
-// A chat here, or one on a linked instance by the key Today gives it (`linkedChatKey`).
 const FRAME_CHAT = new RegExp(`^(?:linked~[\\da-z]{1,13}~)?${CHAT_ID.source.slice(1)}`);
 
 const chatKey = paramOf(z.object({ key: z.string().check(z.regex(FRAME_CHAT)) }), notFound);
 
-/** A chat Today lists, read-only, and a voice satellite listening to answer it. */
 const createFrameChatRoutes = (frame: Frame, paired: MiddlewareHandler<FrameEnv>) =>
   new Hono<FrameEnv>()
     .use('*', paired)
@@ -377,10 +354,6 @@ const createFrameChatRoutes = (frame: Frame, paired: MiddlewareHandler<FrameEnv>
       return c.json({ ok: true as const });
     });
 
-/**
- * Home Assistant for a paired frame: a call to a pinned entity, a pinned vacuum's map and upkeep,
- * a pinned sensor's longer range, and a pinned speaker's queue and artwork.
- */
 const createFrameHomeRoutes = (frame: Frame, paired: MiddlewareHandler<FrameEnv>) =>
   new Hono<FrameEnv>()
     .use('*', paired)
@@ -446,7 +419,6 @@ const createFrameHomeRoutes = (frame: Frame, paired: MiddlewareHandler<FrameEnv>
 
 const signedOut = 'Sign in before managing the frame.';
 
-/** Settings, Frame: the owner's choices, setup codes and paired frames. */
 export const createFrameOwnerRoutes = (frame: Frame) =>
   new Hono<ApiEnv>()
     .basePath('/frame-settings')
@@ -484,7 +456,6 @@ export const createFrameOwnerRoutes = (frame: Frame) =>
       },
     )
     .post('/app', async (c) =>
-      // The APK's bytes as the body, streamed to disk: a browser's file or a build machine's curl.
       c.json(await frame.owner.uploadApp(c.req.raw.body, c.req.raw.signal, c.var.authorized)),
     )
     .post(

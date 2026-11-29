@@ -21,24 +21,17 @@ import {
   unlistedDismissedTodos,
 } from './rows';
 
-/** What Needs you reads, each the app's own. */
 export type NeedsDependencies = {
   dashboard: () => Promise<Dashboard>;
   linked: () => Promise<LinkedNeedsNow>;
-  /** The GitHub view's read of the owner's pull requests and review requests. */
   pulls: () => Promise<GithubPulls>;
-  /** The Jira view's read of the default board's issues. */
   issues: () => Promise<JiraIssue[]>;
-  /** The default board, from Settings. */
   board: () => Promise<JiraBoard>;
-  /** Whether gh is installed, which the GitHub view needs. */
   gh: () => boolean;
   /** The todos with these ids, done ones included. */
   todos: (ids: string[]) => Promise<Pick<Todo, 'id'>[]>;
   messages: (key: string) => Promise<readonly Message[]>;
-  /** The server's time zone, for a client that doesn't say its own. */
   timeZone: () => string;
-  /** This instance's address while it's linked. */
   self: () => string | undefined;
   now?: () => number;
   /** How long a request waits on a read before answering with the last one, or as loading. */
@@ -128,12 +121,9 @@ type Reads = {
   issues: () => Promise<Read<JiraIssue[]>>;
 };
 
-// Each has answered, with every source its own rows come from.
 const peersAnswered = (peers: Read<LinkedNeedsNow>) =>
   peers.value !== undefined && peers.value.every((entry) => !entry.error && entry.complete);
 
-// What Needs you reads beside the dashboard and linked instances: the default board, and GitHub and
-// Jira only where the rail offers their views.
 const readSources = async (dependencies: NeedsDependencies, reads: Reads, dashboard: Dashboard) => {
   const views = {
     off: sidebarLayout(dashboard.sidebar).off,
@@ -206,7 +196,6 @@ const sharedRows = (dependencies: NeedsDependencies, reads: OwnReads, now: numbe
     undefined,
   );
 
-/** Needs you for any client, read from the server's own sources. */
 export const createNeeds = (dependencies: NeedsDependencies) => {
   const now = dependencies.now ?? Date.now;
   const timing = { now, waitMs: dependencies.waitMs ?? WAIT_MS };
@@ -229,7 +218,6 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
   };
 
   return {
-    /** Needs you in the client's time zone, or the server's when it names none or no real one. */
     read: async (timeZone?: string): Promise<Needs> => {
       const dashboard = await dependencies.dashboard();
       const clock = { now: now(), timeZone: zoneOr(timeZone, dependencies.timeZone) };
@@ -275,9 +263,7 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
         revision: needsRevision(dashboard, input.linked, clock.now),
       };
     },
-    /** This instance's own rows for its linked instances: none it has from them, after its own dismissals. */
     shared: () => sharedRows(dependencies, { pulls, issues }, now()),
-    /** Reads GitHub's or Jira's rows again on the next request, after Visor wrote to it. */
     forget: (source: 'pulls' | 'issues') => {
       (source === 'pulls' ? pulls : issues).forget();
     },

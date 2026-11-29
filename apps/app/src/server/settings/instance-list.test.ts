@@ -54,7 +54,6 @@ test('asking for the next list answers at once for an old tag, then waits for a 
 
   ended.abort();
   expect(await unchanged).toEqual(first);
-  // Nor does one that has already ended wait.
   expect(await list.next(first.tag, ended.signal)).toEqual(first);
 
   const waiting = list.next(first.tag, new AbortController().signal);

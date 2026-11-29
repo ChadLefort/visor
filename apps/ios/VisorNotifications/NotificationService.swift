@@ -2,9 +2,8 @@ import Foundation
 import UserNotifications
 import VisorKit
 
-/// Opens each alert's sealed text with the key this phone's own Visor gave it, before iOS shows the
-/// alert. APNs, the relay and the lock screen only ever see the placeholder. An alert this can't
-/// open, or one that has expired, shows that it couldn't be read and carries nothing the app acts on.
+/// Decrypts each push alert with the phone's push key before iOS displays it, so APNs and the relay
+/// only ever see the placeholder. Unreadable or expired alerts are cleared of action metadata.
 nonisolated final class NotificationService: UNNotificationServiceExtension {
   override func didReceive(
     _ request: UNNotificationRequest, withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void

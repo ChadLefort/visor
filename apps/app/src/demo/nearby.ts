@@ -5,11 +5,8 @@ import type { MdnsTools } from '~/server/sharing/mdns';
 
 import { PEER } from './linked';
 
-// GLaDOS is the one Visor the demo finds sharing on its network, whatever the real network holds.
-// The demo answers for its address itself, so nothing here reaches the network.
 const { hostname: HOST, port: PORT } = new URL(PEER.url);
 
-/** The SHA-256 GLaDOS advertises for its certificate authority, which nothing ever checks here. */
 const PEER_AUTHORITY = '676c61646f73'.padEnd(64, '0');
 
 const TXT = Object.entries({

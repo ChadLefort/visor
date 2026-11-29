@@ -79,27 +79,20 @@ type FormModalProps = {
   canSave: boolean;
   saveLabel: string;
   onClose: () => void;
-  /** The save's error, shown above the actions while the draft stays open. */
   error?: unknown;
-  /** Why the draft can't be saved yet. */
   problem?: string;
-  /** Server field errors, keyed by each field's `name`. */
   validationErrors?: Record<string, string | string[]>;
   /**
    * The header's content in place of the title, like a todo's checkbox and editable title. The
    * title still names the dialog.
    */
   heading?: ReactNode;
-  /** Before the actions, like Delete. */
   footer?: ReactNode;
-  /** Header buttons before Close, like the todo dialog's Focus. */
   actions?: ReactNode;
-  /** Sizes and lays out the body, as `.todo-editor .form-modal-body`. */
   className?: string;
   children: ReactNode;
 };
 
-// Closing plays the dialog's way out first, then tells the page, which takes it away.
 const useAnimatedClose = (onClose: () => void) => {
   const [closing, setClosing] = useState(false);
   const overlay = useRef<HTMLDivElement>(null);
@@ -118,11 +111,6 @@ const useAnimatedClose = (onClose: () => void) => {
   return { closing, overlay, close };
 };
 
-/**
- * A create or edit form over the page, full screen on phones. It can't be dismissed while saving,
- * the save shortcut works from any field, and the header and actions stay put as the body scrolls.
- * Close and Escape leave without saving.
- */
 export const FormModal: FC<FormModalProps> = ({
   title,
   form,

@@ -72,13 +72,11 @@ export const ensureWorkFolder = () => {
   return WORK_FOLDER;
 };
 
-// The file agy leaves in a session's folder, and the folders it makes for it, innermost first.
 const strayPaths = (cwd: string) => ({
   file: join(cwd, ...STRAY_SKILLS, 'SKILL.md'),
   folders: STRAY_SKILLS.map((_, index) => join(cwd, ...STRAY_SKILLS.slice(0, index + 1))).reverse(),
 });
 
-/** Takes back what agy wrote into the chat's folder, and nothing that was there before the turn. */
 const strayCleanup = (cwd: string) => {
   const { file, folders } = strayPaths(cwd);
 

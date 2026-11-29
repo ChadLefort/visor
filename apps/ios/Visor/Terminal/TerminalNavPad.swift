@@ -174,7 +174,6 @@ extension PadKey where Glyph == Image {
   }
 }
 
-/// Presses a held key again and again, slowly at first and then faster, as a hardware key repeats.
 @MainActor
 enum KeyRepeat {
   static func start(

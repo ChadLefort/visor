@@ -24,14 +24,11 @@ import {
 type LocationProps = {
   path: string;
   target?: string;
-  /** Keeps how tall it is under this name, for the bones a path that wraps gets next time. */
   remember?: string;
   children?: ReactNode;
-  /** After the path, on a line of its own. */
   after?: ReactNode;
 };
 
-/** Where a file is, and where it links to when it's a link. */
 export const Location: FC<LocationProps> = ({ path, target, remember, children, after }) => {
   const [location, setLocation] = useState<HTMLParagraphElement | null>(null);
 
@@ -107,7 +104,6 @@ const useSaveInstructions = (
       );
       onSaved();
     },
-    // The text stays in the editor, so Save is there for another go.
     onError: (error) => toast.error(`Couldn't save ${file.name}`, { error }),
   });
 
@@ -121,18 +117,15 @@ const useSaveInstructions = (
 type FileEditorProps = {
   file: InstructionsFile;
   project?: Project;
-  /** Its unsaved text, kept above so it outlives a look at another file. */
   draft: string | undefined;
   onDraft: (text: string | undefined) => void;
 };
 
-/** One instructions file: the AGENTS.md every project gets, or a project's own. */
 export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft }) => {
   const title = useId();
   const about = aboutInstructions(file.name, Boolean(project));
   const problem = problemOf(file);
   const text = draft ?? file.text;
-  // Saved text opens on Preview; a missing or empty file, or unsaved text, on Write.
   const [preview] = useState(() => draft === undefined && Boolean(file.text.trim()));
 
   const saving = useSaveInstructions(file, project, text, draft !== undefined && !problem, () =>

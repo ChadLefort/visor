@@ -3,7 +3,6 @@ import { afterAll, expect, test } from 'bun:test';
 const realFetch = globalThis.fetch;
 const sent: string[] = [];
 
-// The real SDK with the reporter's own options; only the network is a list of what it would send.
 globalThis.fetch = Object.assign(
   async (_input: unknown, init?: RequestInit) => {
     sent.push(String(init?.body ?? ''));

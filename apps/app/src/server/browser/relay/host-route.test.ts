@@ -85,7 +85,6 @@ const routes = async () => {
     .onError(failure)
     .route(PANE_LINK_PATH, createPaneLinkedRoutes(host, links.link));
 
-  // Signed by Cake as it would sign it, unless the test brings headers of its own.
   const call = (
     operation: PaneOperation | string,
     body: unknown,

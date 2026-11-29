@@ -24,9 +24,7 @@ import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
 
 type ModelMessage = NonNullable<EntryRecord['model']>[number];
 
-/** What a transcript's messages carry beyond what every reader gets. */
 export type TranscriptOptions = {
-  /** The model's thinking, as the owner turned it on in Settings. */
   thinking?: boolean;
 };
 
@@ -90,7 +88,6 @@ const messageImages = (message: ModelMessage) =>
       })
     : [];
 
-/** How many entries a transcript's latest page holds, and what reading its latest state reads. */
 export const TRANSCRIPT_PAGE = 200;
 
 // Snapshots go to every open page, so a patch bigger than this falls back to the call's own text.
@@ -114,7 +111,6 @@ const toolEdit = (message: Extract<ModelMessage, { role: 'toolResult' }>) => {
 
 type Origin = Pick<Message, 'source' | 'agent' | 'workflow' | 'instance' | 'run' | 'council'>;
 
-// What a run's report entry keeps about the run, as the watcher writes it.
 const RunReportDataSchema = z.object({
   run: z.string(),
   title: z.string(),
@@ -133,9 +129,6 @@ const instanceOf = (agent: unknown) => {
   return at > 0 ? { instance: agent.slice(0, at) } : {};
 };
 
-// Who an input came from, when it wasn't the owner: the app's stage instructions, or a background
-// subagent or linked instance whose report starts with a line for the model that the transcript
-// leaves out.
 const originOf = (entry: EntryRecord): Origin | undefined => {
   if (entry.kind === WORKFLOW_ENTRY) {
     const parsed = WorkflowContextSchema.safeParse(entry.data);
@@ -143,7 +136,6 @@ const originOf = (entry: EntryRecord): Origin | undefined => {
     return { source: 'workflow', ...(parsed.success ? { workflow: parsed.data } : {}) };
   }
 
-  // A run's report shows under its title, like a subagent's under its name, and says which run.
   if (entry.kind === RUN_REPORT_ENTRY) {
     const data = RunReportDataSchema.safeParse(entry.data);
 
@@ -154,7 +146,6 @@ const originOf = (entry: EntryRecord): Origin | undefined => {
     return { source: 'agent', agent: run.title, run: { key, ...run } };
   }
 
-  // A council's report shows under the council's name, and says which run it closes.
   if (entry.kind === COUNCIL_REPORT_ENTRY) {
     const data = CouncilReportSchema.safeParse(entry.data);
 

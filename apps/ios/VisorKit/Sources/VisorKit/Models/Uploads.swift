@@ -1,13 +1,11 @@
 import Foundation
 
-/// A file kept for a message by `POST /api/uploads`, under the profile's uploads folder.
 public struct UploadedFile: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
   public let size: Double
   public let path: String
 
-  /// Bytes as the web shows them, like "1.2 MB".
   public static func formatSize(_ bytes: Double) -> String {
     if bytes < 1024 { return "\(Int(bytes)) B" }
 
@@ -24,7 +22,6 @@ public struct UploadedFile: Decodable, Sendable, Hashable, Identifiable {
     return [text, lines].filter { !$0.isEmpty }.joined(separator: "\n\n")
   }
 
-  /// A file a message lists, as `messageFiles` in `packages/shared/src/uploads.ts` reads it back.
   public struct Listed: Sendable, Hashable, Identifiable {
     public let id: String
     public let name: String
@@ -32,7 +29,6 @@ public struct UploadedFile: Decodable, Sendable, Hashable, Identifiable {
     public let path: String
   }
 
-  /// The files a message lists, and its text without them.
   public static func messageFiles(_ text: String) -> (text: String, files: [Listed]) {
     var files: [Listed] = []
 
@@ -73,7 +69,6 @@ public struct UploadedFile: Decodable, Sendable, Hashable, Identifiable {
     return Listed(id: id, name: file, size: size, path: path)
   }
 
-  /// Why a file can't go with a message: it's larger than the server takes.
   public static func tooLarge(_ name: String) -> String {
     "\(name) is over \(formatSize(Double(AttachmentLimits.server.fileBytes)))."
   }
@@ -118,8 +113,6 @@ public struct UploadedFile: Decodable, Sendable, Hashable, Identifiable {
 }
 
 extension VisorClient {
-  /// Keeps a file for a message with `POST /api/uploads`, sending its body from a file written beside
-  /// it a piece at a time.
   /// A terminal's upload belongs to no conversation, so Visor keeps it apart for Settings to clear.
   public func upload(_ file: URL, name: String, terminal: Bool = false) async throws -> UploadedFile {
     let body = FileManager.default.temporaryDirectory.appending(path: "upload-\(UUID().uuidString).json")
@@ -136,7 +129,6 @@ extension VisorClient {
   public func clearTerminalUploads() async throws { try await send("/api/uploads/terminal/clear") }
 }
 
-/// What the terminals' photos and videos hold on Visor's Mac.
 public struct TerminalUploads: Decodable, Sendable, Equatable {
   public let files: Int
   public let bytes: Int

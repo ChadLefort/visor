@@ -1,7 +1,6 @@
 import { TERMINAL_CHAT_LIMITS, type TerminalChatSnapshot } from '@visor/shared/terminal-chat';
 import { useState } from 'react';
 
-/** What a terminal's chat view shows of its agent's session or a subagent, oldest first. */
 type ChatHistory = Pick<TerminalChatSnapshot, 'sessionId' | 'agentId' | 'messages'>;
 
 /**
@@ -30,7 +29,6 @@ export const joinChatHistory = (
   };
 };
 
-/** How many messages to ask for to show a page before those shown, or none once they reach `max`. */
 export const earlierChatLimit = (
   limit: number,
   shown: number,
@@ -39,7 +37,6 @@ export const earlierChatLimit = (
 
 type Kept = { from?: TerminalChatSnapshot; shown?: ChatHistory };
 
-/** The snapshot with the messages its window has let go of still at its start. */
 export const useChatHistory = (snapshot: TerminalChatSnapshot | undefined) => {
   const [kept, setKept] = useState<Kept>({});
 

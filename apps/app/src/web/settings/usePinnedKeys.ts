@@ -1,11 +1,5 @@
 import { type RefObject, useEffect } from 'react';
 
-/**
- * Keeps the Keys panel's pinned filter bar and group headings flush however tall they get, as the
- * bar wraps or the text grows. Sets on the panel, from measured heights: `--keys-pinned-above`, a
- * phone's sticky page title, which the bar pins under; `--keys-pinned-bar`, the bar while it pins
- * in the same scrolling view as the rows; and `--keys-pinned-heading`.
- */
 export const usePinnedKeys = (list: RefObject<HTMLElement | null>) => {
   useEffect(() => {
     const panel = list.current?.closest<HTMLElement>('.settings-panel');

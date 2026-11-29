@@ -14,12 +14,7 @@ const unchanging = () => () => {};
 // The server can't tell a switch from a launch, so the first render is the launch's.
 const useSwitchedHere = () => useSyncExternalStore(unchanging, switchedHere, () => false);
 
-/**
- * The workspace while it loads. A launch shows the mascot. A switch from another instance draws the
- * workspace's rail, this view's lists as they last showed and an empty top bar, so the page fills
- * in where it already stands rather than flashing a splash. It asks the server nothing: a request
- * refused before the switch has signed in would read as signed out.
- */
+/** Must make no server requests: a request refused before a switch finishes signing in would read as signed out. */
 export const WorkspaceLoading: FC<{ label: string }> = ({ label }) => {
   const switched = useSwitchedHere();
   const [view] = useDashboardView();

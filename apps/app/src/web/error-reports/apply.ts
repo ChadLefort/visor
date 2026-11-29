@@ -40,7 +40,6 @@ const apply = async (
 
     const on = status?.state === 'on';
 
-    // Lazy-load the Sentry chunk so pages with reports off never fetch it.
     if (on) reporter ??= import('./reporter');
 
     const loaded = await reporter;

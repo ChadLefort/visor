@@ -30,7 +30,6 @@ import { isThisComputer, reachedHosts, type ResolveHost } from './local-address'
 import { BrowserRefusal } from './refusal';
 import { changedLines, formatTree, MAX_LINES, type Numbering } from './snapshot';
 
-// The pages an item owns: its desktop browser pane, or its private context in configured Chrome.
 export type OwnedPages = {
   list: () => Promise<Set<string>>;
   open: (url: string, signal?: AbortSignal) => Promise<string>;
@@ -44,7 +43,6 @@ export type BrowserConfig = Pick<Config, 'chromeEndpoint'> & {
   relayed?: true;
   /** Resolves a lent pane's addresses on the computer lending it, so no name leads back to it. */
   resolve?: ResolveHost;
-  /** The agent's Vaultwarden logins, in chats without a project. */
   vault?: Vault;
 };
 
@@ -65,7 +63,6 @@ export const newPageMemory = (): PageMemory => ({
 });
 
 export type ScopeState = PageMemory & {
-  /** This machine's simulators and emulators, which open after the tools register. */
   devices?: () => DeviceScreens;
   /** The size each device's last screenshot was shown at, which its clicks and swipes point into. */
   shown: Map<string, ShownSize>;
@@ -81,7 +78,6 @@ const MAX_AX_NODES = 60000;
 // Room for a large window's PNG before it's shrunk to what the model takes.
 export const SCREENSHOT_BYTES = 24_000_000;
 
-// Chrome sends the whole tree whatever the view, so only the other tool reads a page past these.
 const TOO_MANY_NODES =
   'The page has more than 60,000 accessibility nodes, too many to snapshot, and interactive and within only filter the tree after Chrome sends all of it. See the page with screen_screenshot instead.';
 
@@ -302,7 +298,6 @@ export const output = (
   ],
 });
 
-// Any web page is allowed; what a conversation may fill and where is decided per action.
 export const browserEndpoint = (config: BrowserConfig) => {
   if (!config.chromeEndpoint) throw new Error('Browser tools are disabled without a browser.');
 
@@ -346,8 +341,6 @@ export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promis
         debuggerUrl: debuggerUrl(text(page.webSocketDebuggerUrl, 8192), endpoint, id),
       });
     } catch {
-      // Skip targets whose metadata cannot identify a usable page endpoint.
-
       continue;
     }
   }
@@ -394,7 +387,6 @@ export const safeUrl = (value: string) => {
   return url.href;
 };
 
-// What a navigation that went wrong did, at the address without its query, and what to try next.
 const navigationError = (error: unknown, url: string) => {
   const page = `The page at ${safeUrl(url)}`;
 
@@ -723,7 +715,6 @@ const painted = async (cdp: Cdp, frameId: string) => {
   }
 };
 
-// A page still loading after the wait is captured as it stands.
 export const capture = async (cdp: Cdp, current: Frame) => {
   await painted(cdp, current.id);
 
@@ -734,7 +725,6 @@ export const capture = async (cdp: Cdp, current: Frame) => {
   return shot.data;
 };
 
-// The full-size PNG, where the agent's own file tools would write it.
 export const saveScreenshot = async (
   path: string,
   data: string,
@@ -764,7 +754,6 @@ export const screenParameter = str({
 
 export const nodeParameter = str({ minLength: 1, maxLength: 100 });
 
-// The page a screen names; a device has no page, so the tools for pages say what works on it.
 export const pageOf = (screen: string) => {
   const named = parseScreen(screen);
 

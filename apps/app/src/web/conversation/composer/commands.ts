@@ -25,32 +25,24 @@ type CommandActions = {
   stop: () => void;
   compact: (instructions: string) => void;
   addTodo: (subject: string) => void;
-  /** Asks a side question in a side chat about this conversation, which carries on undisturbed. */
   btw: (question: string) => void;
   send: (message: string) => void;
   setThinking: (level: ThinkingLevel) => void;
-  /** Whether Visor's chats show thinking, which `/thinking` on its own flips. */
   thinkingShown: { on: boolean; set: (on: boolean) => void };
   newChat?: () => void;
-  /** Left out on narrow screens, where Vim is off. */
   toggleVim?: () => void;
-  /** Left out until this machine can speak. */
   voice?: { on: boolean; toggle: () => void };
-  /** Sends `/skill:name request`, which the backend expands into the skill's text. */
   runSkill: (name: string, request: string) => void;
   models: ModelOption[];
   setModel: (model: ModelOption) => void;
-  /** Left out for a model without a fast mode. */
   toggleFast?: () => void;
   copyReply: () => void;
-  /** Each left out where there's nothing to open, like a chat with no folder or pull request. */
   openCode?: () => void;
   openPullRequest?: () => void;
   openJira?: () => void;
   resume: () => void;
 };
 
-// Stage commands only apply to tickets; chats get workspace commands instead.
 const workflowCommands = (ticket: Ticket, actions: CommandActions): SlashCommand[] => {
   if (isChat(ticket))
     return ticket.repository && !ticket.workspace
@@ -172,8 +164,6 @@ const openCommands = (ticket: Ticket, actions: CommandActions): SlashCommand[] =
 
 const SECTIONS = ['todos', 'agents', 'review'] as const;
 
-// A section closed with its X comes back here; with none named, every closed one does, or, when
-// none is closed, they all go.
 const progressCommand = (): SlashCommand => ({
   name: 'progress',
   argument: SECTIONS.join('|'),

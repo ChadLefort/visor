@@ -26,8 +26,6 @@ afterEach(() => {
 
 type Copies = Record<RecordKind, Map<string, SyncRecord>>;
 
-// Each instance's todos and events, kept the way the real stores keep them: newest edit wins, and
-// one that doesn't read is refused.
 const memoryStore = (copies: Map<string, SyncRecord>): RecordStore => ({
   read: async () => [...copies.values()],
   write: async (records) => {
@@ -53,7 +51,6 @@ type Node = {
 
 const group = () => {
   const nodes = new Map<string, Node>();
-  // What the records route answers with, as a newer leader might change it.
   const replies = { rewrite: (reply: unknown) => reply };
   let clock = 1_000;
 
@@ -140,7 +137,6 @@ const titles = (node: Node, kind: RecordKind = 'todos') =>
     ]),
   );
 
-// Followers trade with the leader in turn; two passes carry a change from one follower to another.
 const settle = async (...nodes: Node[]) => {
   for (let pass = 0; pass < 2; pass += 1) for (const node of nodes) await node.service.fire();
 };
@@ -198,7 +194,6 @@ test('the newest edit wins everywhere, and a deletion stays deleted against a st
   for (const node of [tower, macbook, imac])
     expect(titles(node, 'events')).toEqual({ 'event-a': 'Standup, moved' });
 
-  // iMac is away with its copy when MacBook deletes it, and edited it offline before the deletion.
   imac.online = false;
   macbook.copies.events.set('event-a', { id: 'event-a', at: 9, deleted: true });
   imac.copies.events.set('event-a', todo('event-a', 7, 'Edited offline'));
@@ -242,7 +237,6 @@ test('only the leader fires synced reminders, held here while it’s away, until
   await macbook.service.fire();
   expect(macbook.service.heldReminders()).toEqual({ todos: true, events: false, away: true });
 
-  // Only the leader hands the lead on, so it has to be back to do it.
   await expect(macbook.service.setMaster({ url: macbookUrl })).rejects.toThrow('isn’t answering');
   tower.online = true;
   await macbook.service.setMaster({ url: macbookUrl });
@@ -254,7 +248,6 @@ test('records the other side refuses are skipped, so they never hold up the rest
 
   await tower.service.setSync({ todos: true });
 
-  // A full batch's worth each way that the other side can't read, ahead of one it can.
   for (let index = 0; index < 120; index += 1) {
     macbook.copies.todos.set(
       `unreadable-macbook-${index}`,
@@ -280,7 +273,6 @@ test('large records travel a few at a time, each message within its size', async
 
   await tower.service.setSync({ todos: true });
 
-  // About a mebibyte each, so a round can't carry them all.
   for (let index = 0; index < 12; index += 1)
     tower.copies.todos.set(`todo-${index}`, todo(`todo-${index}`, 1, 'x'.repeat(1024 * 1024)));
 

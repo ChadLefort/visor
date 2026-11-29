@@ -14,10 +14,6 @@ type Dependencies = {
   owner?: OwnerPrincipal;
 };
 
-/**
- * The chat a caller's tools act in, which only its token decides: an Antigravity turn's own chat,
- * or the one chat a client has, made on its first call and again if the owner removed it.
- */
 export const createMcpChats =
   ({ engine, harness, clients, owner }: Dependencies) =>
   async (identity: McpIdentity): Promise<ConversationId> => {

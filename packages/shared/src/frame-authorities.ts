@@ -2,10 +2,8 @@ import * as z from 'zod/mini';
 
 import { PEM_MAX } from './certificates';
 
-/** The most authorities Visor hands a frame to trust at once. */
 export const FRAME_AUTHORITIES_MAX = 4;
 
-/** The most server keys Visor hands a frame to pin at once. */
 export const FRAME_KEYS_MAX = 4;
 
 /**

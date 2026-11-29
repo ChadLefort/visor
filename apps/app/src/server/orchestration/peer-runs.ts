@@ -56,16 +56,12 @@ export type PeerRunDependencies = {
   root: () => Conversation;
   context: Context;
   readSettings: () => Promise<SettingsValues>;
-  /** This instance's checkout of a repository, by its origin remote. */
   projectFor: (repository: string) => Promise<string | undefined>;
   agentFor: (model: ModelChoice) => Promise<AgentSettings>;
   startChat: StartChat;
   readRun: (key: string) => Promise<RunRead | null>;
-  /** Saves a run's branch from another instance to a file, for a run that moved here. */
   fetchBundle: FetchBundle;
-  /** Where a run's branch is written while it travels between instances. */
   temp: string;
-  /** Removes a conversation as the owner's Remove does. */
   removeConversation?: (key: string) => Promise<unknown>;
   owner?: OwnerPrincipal;
 };
@@ -207,7 +203,6 @@ const start = async (
 
   if (found && isOwn(found.item, caller)) return { key: found.key };
 
-  // Released, it's the owner's own conversation now, which no start may take back.
   if (found)
     return refused(
       `"${found.item.summary}" stands on its own here now, so it doesn't start again as a run. Start the split again for a new run.`,
@@ -243,7 +238,6 @@ const startNow = (
     throw error;
   });
 
-// The conversation a run this caller started would be here, whoever it answers to now.
 const runHere = async (
   dependencies: PeerRunDependencies,
   caller: Peer,
@@ -264,7 +258,6 @@ const runHere = async (
 
 const isOwn = (item: StoredItem, caller: Peer) => item.runOf?.instance?.url === caller.url;
 
-// The run this caller started, by the key it re-derives, or nothing when it isn't one.
 const ownRun = async (
   dependencies: PeerRunDependencies,
   caller: Peer,
@@ -275,7 +268,6 @@ const ownRun = async (
   return found && isOwn(found.item, caller) ? found : undefined;
 };
 
-// The commit at the tip of the run's branch, which the caller fetches only when it moves.
 const headOf = async (item: StoredItem) => {
   if (!item.branch || !item.workspace) return undefined;
 
@@ -287,7 +279,6 @@ const headOf = async (item: StoredItem) => {
   return code === 0 ? stdout.trim() : undefined;
 };
 
-// Keeps the run's own record of where it stands in step with what the caller hears.
 const noteState = async (dependencies: PeerRunDependencies, key: string, state: RunState) => {
   const conversation = await dependencies.engine().conversationFor(key);
 
@@ -298,7 +289,6 @@ const noteState = async (dependencies: PeerRunDependencies, key: string, state: 
   }, dependencies.context);
 };
 
-// Changes in the run's worktree not committed, which a move would leave behind.
 const dirtyAt = async (item: StoredItem) => {
   if (!item.workspace) return false;
 
@@ -337,8 +327,6 @@ const look = async (dependencies: PeerRunDependencies, key: string, item: Stored
   return { key, look: answer };
 };
 
-// The conversation that started the run is gone: a run still working stops, and every one
-// stands on its own here from then on, or goes too when the owner removed it with its runs.
 const release = async (
   dependencies: PeerRunDependencies,
   key: string,
@@ -361,8 +349,6 @@ const release = async (
   return { key, removed: true };
 };
 
-// A run still waiting to start isn't a conversation yet: a look says how it stands, and stopping
-// or releasing it calls its start off.
 const actPending = async (
   starts: PeerStarts,
   key: string,
@@ -387,7 +373,6 @@ const act = async (
   const found = await runHere(dependencies, caller, request);
   const own = found && isOwn(found.item, caller) ? found : undefined;
 
-  // One it released is the owner's own conversation now, which it neither stops nor removes.
   if (found && !own) return refused(`That isn't a run ${caller.name} started here.`);
 
   const pending = !own && (await actPending(starts, peerRunKey(caller, request), request));
@@ -420,8 +405,6 @@ const act = async (
   return { key: own.key };
 };
 
-// A run's branch for the instance that started it, from the checkout it works in, and only when
-// both mean the same repository.
 const bundleFor = async (
   dependencies: PeerRunDependencies,
   caller: Peer,
@@ -441,7 +424,6 @@ const bundleFor = async (
   return bundleReply(repository, own.item.branch, Boolean(request.full), dependencies.temp);
 };
 
-// A run's page here, so the instance that started it links to it without building the route.
 const withPage = (reply: LinkedRunReply, request: LinkedRunRequest): LinkedRunReply =>
   'key' in reply
     ? {
@@ -454,10 +436,6 @@ const withPage = (reply: LinkedRunReply, request: LinkedRunRequest): LinkedRunRe
       }
     : reply;
 
-/**
- * Runs other linked instances start here as parts of their splits. Each is a conversation of this
- * instance's own, which only the instance that started it can look at, message or stop.
- */
 export const createPeerRuns = (dependencies: CloneDependencies) => {
   const starts = createPeerStarts(dependencies, {
     start: (caller, request, project) => startNow(dependencies, caller, request, project),
@@ -467,9 +445,7 @@ export const createPeerRuns = (dependencies: CloneDependencies) => {
   });
 
   return {
-    /** The task that gets a run ready here, cloning or bringing its branch, and starts it. */
     cloneTask: starts.task,
-    /** Answers a linked instance's run request. */
     runFor: async (caller: LinkMember, input: unknown) => {
       const request = parseRequest(LinkedRunRequestSchema, input, 'Name the run and what to do.');
 
@@ -484,14 +460,12 @@ export const createPeerRuns = (dependencies: CloneDependencies) => {
 
       return withPage(reply, request);
     },
-    /** A run's branch as a Git bundle, for the linked instance it ran for. */
     bundleFor: async (caller: LinkMember, input: unknown) =>
       bundleFor(
         dependencies,
         caller,
         parseRequest(LinkedRunBundleRequestSchema, input, 'Name the run and its repository.'),
       ),
-    /** Whether this instance has a repository, or could clone it. */
     repositoryFor: async (input: unknown) =>
       repositoryAnswer(
         dependencies,

@@ -76,7 +76,6 @@ class BackendCliError extends Error {}
 type ShareOptions = Pick<CliDependencies, 'discoverAddress' | 'checkFile'> & {
   root: string;
   overrides?: Partial<SharingOptions>;
-  /** Leave sharing that is already advertised alone instead of restarting it. */
   keepAdvertised?: boolean;
 };
 

@@ -26,7 +26,6 @@ import './frame-stage.css';
 const WIDTH = FRAME_GRID.columns * FRAME_GRID.cell;
 const HEIGHT = FRAME_GRID.rows * FRAME_GRID.cell;
 
-// The largest scale at which the frame's 1280 by 800 fits the box it's given.
 const useFit = () => {
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
@@ -57,38 +56,23 @@ const useFit = () => {
   return { box, scale };
 };
 
-/** A room as its chip shows it. */
 export type AreaChip = { id: string; name: string; icon?: FrameIconName };
 
-/** A tab as the header names it. */
 export type StageTab = { id: string; title: string; icon?: FrameIconName; on: boolean };
 
 type StageProps = {
-  /** Draws the photo behind the cards, as the idle screen does. */
   photo?: string;
-  /** How see-through the cards over the photo are and how far it blurs behind them. */
   panel?: Pick<FrameLayout, 'panelOpacity' | 'panelBlur'>;
-  /** The tab names the header row shows; none for the idle screen, which has no header. */
   tabs?: StageTab[];
-  /** The weather now, for the header's second line. */
   weather?: FrameWeatherNow;
-  /** Night's dim clock instead of anything else. */
   night?: boolean;
-  /** A tab's area chips under the header, All first. */
   chips?: AreaChip[];
-  /** The picked chip's area; none is All. */
   area?: string | undefined;
-  /** Makes the chips pickable. */
   onArea?: (area: string | undefined) => void;
   children?: ReactNode;
   stageRef?: Ref<HTMLDivElement>;
 };
 
-/**
- * The frame's screen at its real size, 1280 by 800 with 80 pixel cells and its own type sizes,
- * scaled as a whole with one transform to the largest 16:10 that fits, so text and graphics keep
- * the frame's proportions.
- */
 export const FrameStage: FC<StageProps> = ({
   photo,
   panel,
@@ -104,8 +88,6 @@ export const FrameStage: FC<StageProps> = ({
   const { box, scale } = useFit();
   const blur = panel?.panelBlur ?? FRAME_PANEL.blur.default;
 
-  // The cards over the photo as the frame draws them: the theme's background at the owner's
-  // opacity, the photo behind blurred as far as they chose.
   const look = {
     '--fc-panel-opacity': `${panel?.panelOpacity ?? FRAME_PANEL.opacity.default}%`,
     '--fc-panel-blur': `${blur}px`,
@@ -142,8 +124,6 @@ export const FrameStage: FC<StageProps> = ({
 
 const ALL_AREA = '__all__';
 
-// The tab's rooms as the frame draws them under its header: All, then each room. With `onArea`,
-// picking one shows that room's cards as the frame packs them.
 const AreaChips: FC<{
   rooms: AreaChip[];
   area?: string | undefined;
@@ -195,8 +175,6 @@ const AreaChips: FC<{
 
 const NightClock: FC = () => <span className="frame-stage-night">{clockFace(useNow())}</span>;
 
-// The frame's header row, as the frame draws it: the mascot, the time, the day and the weather,
-// and the tabs with the shown one on.
 const FrameHeader: FC<{ tabs: StageTab[]; weather?: FrameWeatherNow }> = ({ tabs, weather }) => {
   const now = useNow();
 

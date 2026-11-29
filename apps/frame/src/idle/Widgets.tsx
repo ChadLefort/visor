@@ -32,11 +32,9 @@ type CardProps = {
   size: CardSize;
   label: CardLabel;
   style: CSSProperties;
-  /** How opaque the owner's panels are, from 0 to 1. */
   opacity: number;
 };
 
-/** The weather line: the icon, the temperature and the day's summary. */
 const WeatherLine = () => {
   const weather = useFrame('today')?.weather;
 
@@ -54,10 +52,6 @@ const WeatherLine = () => {
   );
 };
 
-/**
- * The time as large as the card allows, the date under it (short in a narrow card), and from three
- * rows high the weather line, as it always was.
- */
 const ClockCard = ({ size, style }: CardProps) => {
   const minute = useMinute();
   const now = new Date(minute);
@@ -74,10 +68,6 @@ const ClockCard = ({ size, style }: CardProps) => {
   );
 };
 
-/**
- * The weather now as the tab's card draws it at this size, its sky as see-through as the panels;
- * under a full card's sky the panel's ground holds the readings.
- */
 const WeatherCard = ({ size, style, opacity }: CardProps) => {
   const forecast = useForecast();
   const minute = useMinute();
@@ -86,7 +76,6 @@ const WeatherCard = ({ size, style, opacity }: CardProps) => {
 
   const variant = weatherNowVariant(size);
 
-  // The panel's own ground starts under the sky, which is the whole of a medium card.
   const ground =
     variant === 'small'
       ? '0px'
@@ -104,7 +93,6 @@ const WeatherCard = ({ size, style, opacity }: CardProps) => {
   );
 };
 
-/** A list card over the photos: its title from two rows high, then as many whole rows as fit. */
 const ListCard = ({
   size,
   label,
@@ -142,10 +130,6 @@ const ListCard = ({
   );
 };
 
-/**
- * Today's events still to come, as the tab's card shows them at this size: the next one big with
- * the day as a line under it from 8 by 4, else a list of them.
- */
 const EventsCard = ({ size, label, style }: CardProps) => {
   const minute = useMinute();
   const now = new Date(minute);
@@ -173,7 +157,6 @@ const EventsCard = ({ size, label, style }: CardProps) => {
   );
 };
 
-/** The open todos in Visor's order, overdue first and undated last, each with when it's due under it. */
 const TodosCard = ({ size, label, style }: CardProps) => {
   const minute = useMinute();
   const todos = (useFrame('today')?.todos ?? []).filter(({ done }) => !done);
@@ -218,10 +201,6 @@ const NeedRow = ({ need }: { need: Need }) => (
   </div>
 );
 
-/**
- * What needs the owner: a pill with the mascot and how many, or from 4 by 3 their titles as the
- * tab's rows, without the buttons, since a tap here wakes the frame.
- */
 const NeedsCard = ({ size, label, style }: CardProps) => {
   const today = useFrame('today');
   const count = today?.needsCount ?? 0;
@@ -260,12 +239,6 @@ const IDLE_CARDS: Partial<Record<FrameCard['kind'], (props: CardProps) => ReactN
   needs: NeedsCard,
 };
 
-/**
- * The owner's cards over the photos, each at its place on the 16 by 10 grid and drawing what its
- * size allows, as the tabs' cards do: the time, the weather, what's next, the todos and what
- * needs the owner. Each sits on a panel of the theme's background, as see-through as the owner
- * chose, the photo behind it blurred when they asked; one with nothing to show steps aside.
- */
 export const Widgets = () => {
   const layout = useLayout();
   const look = usePanelLook();

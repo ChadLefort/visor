@@ -42,11 +42,6 @@ const logger = getLogger(['visor', 'snapshot']);
 const namedStages = (ids: readonly string[], workflow: WorkflowConfig): TicketStage[] =>
   ids.map((id) => ({ id, name: findStage(workflow, id)?.name ?? fallbackStageName(id) }));
 
-/**
- * The stages a client shows for the item, named as the workflow names them now: what its plan was
- * made from, or before the first stage plans it, what the workflow would plan. A general task has
- * only its first stage, and a chat none.
- */
 export const itemStages = (item: StoredItem, workflow: WorkflowConfig): TicketStage[] => {
   const kind = TICKET_KINDS[item.kind].stages;
 
@@ -112,8 +107,6 @@ const readQuestion = async (tx: Tx, id: ConversationId) => {
   return ownerQuestion(snapshotMessages(items));
 };
 
-// Work that split keeps working while a run does, and waits on the owner while its proposal does,
-// as a chat does while the runs it proposed wait for Start.
 const splitState = async (
   tx: Tx,
   id: ConversationId,
@@ -141,8 +134,6 @@ const withCompletion = async (tx: Tx, id: ConversationId, item: StoredItem) => {
   const idle = await isIdle(tx, id, hasStages(ticket));
   const split = await splitState(tx, id, item);
 
-  // A running item whose agent went quiet without reporting is waiting on the owner, unless runs
-  // it started are still at work.
   if (ticket.status === 'running' && idle && !split.runsWork) ticket.status = 'waiting';
 
   const {
@@ -201,11 +192,9 @@ const requireTicket = async (tx: Tx, id: ConversationId) => {
   return { item, ticket };
 };
 
-/** The ticket's state, for Visor's own checks, like whether it's running. */
 export const readTicketState = async (tx: Tx, id: ConversationId): Promise<TicketState> =>
   (await requireTicket(tx, id)).ticket;
 
-/** The ticket as a client sees it, its stages named by the workflow it follows. */
 export const readTicket = async (
   tx: Tx,
   id: ConversationId,

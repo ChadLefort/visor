@@ -10,7 +10,6 @@ type IconProps = {
 
 type BrandIconProps = IconProps & { colored?: boolean };
 
-/** What a nav entry, a palette entry or a connector draws: a Lucide icon or a brand one. */
 export type IconComponent = ComponentType<IconProps>;
 
 // Simple Icons (CC0) marks fill their whole 24px box, so the padded view box keeps them the
@@ -324,7 +323,7 @@ export const OpenRouterIcon = brandIcon(
   '#94a3b8',
 );
 
-// LobeHub icons (MIT). Both brands are black, which disappears on a dark theme, so they take the
+// LobeHub icon (MIT). xAI's brand color is black, which disappears on a dark theme, so it takes the
 // text color.
 export const XaiIcon = brandIcon(
   'Xai',
@@ -430,19 +429,16 @@ export const PROVIDER_MARKS = PROVIDER_ICONS.map(({ match, name, sample }) => ({
 const iconIndex = (provider: string) =>
   PROVIDER_ICONS.findIndex(({ match }) => match.test(provider));
 
-/** Whether two providers look the same in a list, so their marks can't tell them apart. */
 export const sharesProviderIcon = (first: string, second: string) =>
   iconIndex(first) === iconIndex(second);
 
 export const providerColor = (provider: string) =>
   PROVIDER_ICONS[iconIndex(provider)]?.Icon.brandColor;
 
-/** Whether a model provider has a mark of its own. */
 export const hasProviderMark = (provider: string) => iconIndex(provider) >= 0;
 
 type ProviderIconProps = { provider: string; size?: number; colored?: boolean };
 
-/** A model provider's mark in its own color, or the text's, with a chip for one without a mark. */
 export const ProviderIcon = ({ provider, size = 16, colored = true }: ProviderIconProps) => {
   const Icon = PROVIDER_ICONS[iconIndex(provider)]?.Icon;
 

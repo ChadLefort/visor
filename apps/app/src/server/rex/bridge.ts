@@ -115,7 +115,6 @@ export type RexListener = {
 
 export type RexStatusListener = {
   status: (block: string, status: RexStatus, session: string) => void;
-  /** A pane started or left a program, as when a shell runs an agent CLI. */
   program?: (block: string, session: string) => void;
   ended: () => void;
 };

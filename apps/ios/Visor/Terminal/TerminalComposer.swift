@@ -142,7 +142,6 @@ struct TerminalComposer: View {
   }
 }
 
-/// Keeps unsent terminal photo and video attachments per pane across pane switches and composer toggles.
 @MainActor
 final class TerminalAttachmentStore {
   static let shared = TerminalAttachmentStore()
@@ -178,7 +177,6 @@ final class TerminalAttachmentStore {
     set(attachments(for: key) + additions, for: key)
   }
 
-  /// Takes what was sent out of a pane's draft, leaving what the owner added while it went.
   func clear(sent message: String, attachments sent: Set<UUID>, for key: String) {
     DraftStore.shared.set(DraftText.remaining(after: message, in: DraftStore.shared.draft(for: key)), for: key)
     set(attachments(for: key).filter { !sent.contains($0.id) }, for: key)
@@ -205,7 +203,6 @@ private struct TerminalDraftSync: ViewModifier {
   }
 }
 
-/// Uploads terminal attachments, then has the server paste each path and the prompt and press Return.
 enum TerminalPromptSender {
   static func send(
     text: String, attachments: [TerminalAttachment], to session: TerminalSession, app: AppModel,

@@ -33,27 +33,18 @@ type NativeInteractionAdapter = {
   notificationPermission?: () => Promise<DesktopNotificationPermission>;
   macPermission?: (action: MacPermissionAction) => Promise<void>;
   dismiss?: (id: string) => void;
-  /** Loads a page, like another instance's home, in the window. */
   open?: (url: string) => void;
-  /** Opens a link to another site in the default browser. */
   openExternal?: (url: string) => void;
-  /** Tells the owner the window can't show a listed instance whose page it doesn't bridge. */
   unbridged?: (instance: DesktopInstance) => void;
   placeButtons?: (spot: DesktopFrameButtons) => void;
   setMenuKeys?: (keys: MenuKeys) => void;
-  /** Sets the views the Go menu lists. */
   setMenuViews?: (views: ViewId[]) => void;
-  /** Restarts the backend, asking the owner first unless `now`. */
   restartBackend?: (now: boolean) => void;
-  /** Asks the owner whether to stop the backend, and does. */
   stopBackend?: () => void;
   windowLook?: () => WindowLook;
-  /** Applies a new look to the window and saves it. */
   setWindowLook?: (look: WindowLook) => void;
   setLaunchColors?: (colors: LaunchColors) => void;
-  /** Clears a browser pane's partition: its cookies and storage. */
   clearBrowser?: (partition: string) => void;
-  /** The system's folder dialog: the folder the owner picked, or nothing. */
   chooseFolder?: () => Promise<string | undefined>;
   paneHost?: () => Promise<string | undefined>;
 };
@@ -64,35 +55,28 @@ type InteractionOptions = {
   adapter: NativeInteractionAdapter;
   execute: (script: string) => void;
   isOwnedView: () => boolean;
-  /** The instances the window switches to, as it lists them now. */
   instances?: () => readonly DesktopInstance[];
-  /** Whether the window's preload gives an origin's pages the bridge, as only the host decides. */
   bridges?: (origin: string) => boolean;
 };
 
 type InteractionContext = {
   adapter: NativeInteractionAdapter;
-  /** What each notification still on screen opens. */
   tickets: Map<string, DesktopNavigationTarget>;
   deliver: (message: unknown) => void;
   deliverTo: (origin: string, message: unknown) => void;
-  /** Tells the page the window shows, whichever instance it is, how see-through to draw. */
   deliverLook: (look: WindowLook) => void;
-  /** Tells that page the instances the window lists now. */
   deliverInstances: () => void;
   instances: () => readonly DesktopInstance[];
   bridges: (origin: string) => boolean;
-  /** The instance the window shows; only this Mac's own, at home, takes this Mac's messages. */
+  /** The instance the window shows; only the home instance receives local host messages. */
   view: { shown: string; home: string };
 };
 
-// The page names an instance by its address, with the page to open there when it has one.
 const SwitchSchema = z.union([
   z.string().transform((url) => ({ url, page: undefined })),
   z.object({ url: z.string(), page: z.string().optional() }),
 ]);
 
-// Opens one of the owner's instances in the window; anything else the page names is ignored.
 const switchInstance = (
   {
     adapter,
@@ -124,7 +108,6 @@ const switchInstance = (
   view.shown = url;
 };
 
-// Saves a new see-through look and tells the page, taking only its opacity and blur.
 const applyLook = (
   adapter: InteractionContext['adapter'],
   deliverLook: InteractionContext['deliverLook'],
@@ -193,7 +176,6 @@ const openMacPermission = (
   );
 };
 
-// The page waits on its own id, so each dialog's answer reaches the request that opened it.
 const chooseFolder = (
   adapter: InteractionContext['adapter'],
   deliver: InteractionContext['deliver'],
@@ -385,7 +367,6 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
       tickets.delete(id);
       adapter.activate();
 
-      // Another instance in the window: come home, opening the ticket or page as it loads.
       if (view.shown !== view.home && adapter.open) {
         adapter.open(homePage(view.home, target));
         view.shown = view.home;
@@ -395,7 +376,6 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
 
       deliver({ kind: 'navigate', target });
     },
-    /** Shows another instance, or this Mac again, as the page's switcher would. */
     switchTo: (url: string) => {
       if (options.isOwnedView()) handleInteraction(context, 'switch', url);
     },
@@ -414,7 +394,6 @@ export const createDesktopInteractions = (options: InteractionOptions) => {
       adapter.open(`${home}/`);
       view.shown = home;
     },
-    /** Follows what the window loaded, whether a switch, a link or the page itself took it there. */
     navigated: (url: unknown) => {
       const shown = originOf(url);
 

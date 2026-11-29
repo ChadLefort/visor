@@ -31,7 +31,6 @@ const result = (id: string, text: string, isError = false, details?: unknown): M
     timestamp: 0,
   }) as Message;
 
-// An owner message the turn was asked to answer: its call, its result and the reply that follows.
 const turn = (id: string, message: string, reply: string, sent = true): Message[] => [
   user(message),
   {
@@ -138,7 +137,6 @@ it('says the reply a message sent mid-turn overtook, and asks for the next turn 
     }),
   ]);
 
-  // The session it continues is the one that answered "one", and the reply is kept with its turn.
   const { history } = (next.content[1] as { arguments: { history: { before: string } } }).arguments;
   const plain = await argumentsOf([...turn('a', 'one', 'Reply one'), user('two')]);
 

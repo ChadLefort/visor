@@ -98,7 +98,6 @@ enum SlashCommands {
     return commands
   }
 
-  /// Shows or hides thinking in every chat, through the server setting Appearance in Settings switches; nil flips it.
   @MainActor
   private static func showThinking(_ on: Bool?, app: AppModel) {
     guard let client = app.client else { return }

@@ -408,7 +408,6 @@ test('reads the thinking level Pi last set, from its changes and its replies', (
     { type: 'thinking_level_change', id: 't3', parentId: 't2', thinkingLevel: 'galaxy-brain' },
   );
 
-  // A level Visor doesn't know reads as unknown rather than the one before it.
   expect(parsePiTranscript(raw, 60).thinkingLevel).toBeUndefined();
   expect(parsePiTranscript(raw.split('\n').slice(0, 2).join('\n'), 60).thinkingLevel).toBe('low');
   expect(parsePiTranscript(jsonl({ type: 'session', id: 's' }), 60).thinkingLevel).toBeUndefined();

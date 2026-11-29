@@ -36,7 +36,6 @@ test("this server's certificates keep one key through renewals and renames, whic
 
   const first = await certificates.server('visor-lab.local', 'Lab Mac');
 
-  // Within a month of its end, so it's issued again.
   now += 380 * DAY_MS;
 
   const renewed = await certificates.server('visor-lab.local', 'Lab Mac');
@@ -49,7 +48,6 @@ test("this server's certificates keep one key through renewals and renames, whic
   );
   expect(await certificates.serverKey()).toBe(first.privateKey);
 
-  // What a frame hashes: the served certificate's key, as SPKI DER.
   const spki = new X509Certificate(renamed.certificate).publicKey.export({
     type: 'spki',
     format: 'der',

@@ -1,10 +1,8 @@
 import SwiftUI
 import VisorKit
 
-/// The launch screen's picture drawn again as the app's first frame, then playing the mascot's intro as
-/// the installed web app and the desktop window do: its eye flickers on, looks around once, and the
-/// intro fades into the app. iOS draws the launch screen itself from a still image, so this is where
-/// its motion can start. A tap skips it.
+/// iOS draws the launch screen itself from a still image, so this redraws it as the first frame and
+/// plays the mascot intro from there.
 struct LaunchHandoff: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var shown = true

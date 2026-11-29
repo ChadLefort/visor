@@ -23,7 +23,6 @@ const terminal = (block_id: string, label = 'shell') => ({
 
 const leaf = (block_id: string, rect: number[]) => ({ rect, block_id });
 
-// Two tabs: a shell beside another at 70 and 30, with a tunnel that isn't a terminal, and one shell.
 const VIEW = {
   session_id: SESSION,
   label: 'fixture',
@@ -78,7 +77,6 @@ const NEW_VIEW = {
   ],
 };
 
-// Some of the owner's bindings, as client.keymap gives them, with the line each comes from.
 const KEYMAP = {
   bindings: [
     { keys: ['cmd+n'], action: 'pane.split', args: { direction: 'right' }, source: 'init.lua:2' },
@@ -107,7 +105,6 @@ type Socket = ServerWebSocket<{ path: string; attached: Set<string> }>;
 
 type StatusRecords = { id?: string; state: string }[];
 
-/** A long scrollback, far past what a card reads, with each line numbered. */
 const OUTPUT = Array.from(
   { length: 20_000 },
   (_, line) => `line ${line} of what the program printed`,
@@ -120,7 +117,6 @@ const STATUSES = new Map<string, StatusRecords>([
   [TAB, [{ state: 'sleeping' }]],
 ]);
 
-/** A request the fake Rex answered, for tests to check what the bridge asked of it. */
 type Call = { method: string; payload: Record<string, unknown> };
 
 const welcome = () => {
@@ -185,7 +181,6 @@ const respond = (
         return { foreground, ...(home ? { home } : {}) };
       }
 
-      // The lone tab runs an agent CLI under node, which Rex names by its script.
       return payload.block_id === TAB
         ? {
             foreground: {
@@ -419,12 +414,10 @@ export const rexFixture = async ({
       statuses.records.set(block, records);
       blockEvent(watchers, block, 'program_status_changed');
     },
-    /** The pane now runs `foreground`, and Rex says something about the pane, as a new title. */
     runs: (block: string, foreground: ForegroundOverride) => {
       processes[block] = foreground;
       blockEvent(watchers, block, 'title_changed');
     },
-    /** The calls to one method, in order. */
     called: (method: string) =>
       calls.filter((call) => call.method === method).map((call) => call.payload),
     [Symbol.asyncDispose]: async () => {

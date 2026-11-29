@@ -188,7 +188,6 @@ const desktopBrowserTag = () =>
 export const desktopBrowserSupport = (elsewhere: boolean, paneHost: string | undefined) =>
   desktopBrowserTag() && (!elsewhere || paneHost !== undefined);
 
-/** Linked-partition chats draw on another instance's page, every other on this computer's. */
 export const drawsHere = (browser: Ticket['browser'], elsewhere: boolean) =>
   (browser?.partition !== undefined && LINKED_PARTITION.test(browser.partition)) === elsewhere;
 
@@ -624,7 +623,6 @@ export const syncDesktopBrowsers = (
 
   for (const [key, ticket] of views) free(key, ticket, wanted.get(key));
 
-  // Another instance's keys and projects aren't this computer's to clear.
   if (!elsewhere) dropBrowserProfiles(gone, new Set(wanted.keys()), folders);
 };
 
@@ -638,7 +636,6 @@ export const signOutDesktopBrowser = (key: string) => {
   for (const slot of allSlots()) if (slot.profile === profile && slot.tab) slot.element.reload();
 };
 
-/** A new tab's view, shown at once while the backend learns about it. */
 export const openDesktopTab = (
   key: string,
   browserId: string,
@@ -661,16 +658,13 @@ export const openDesktopTab = (
   return tab;
 };
 
-/** How many of the ticket's tabs pages opened themselves, counting ones still being added. */
 export const pageOpenedTabs = (key: string) =>
   views.get(key)?.slots.filter((slot) => slot.tab !== undefined && slot.opened).length ?? 0;
 
-/** A new tab the backend turned down: the next sync frees its view. */
 export const forgetDesktopTab = (key: string, tab: string) => {
   ticketViews(key).pending.delete(tab);
 };
 
-/** The ticket's open browser, for a tab opened from outside its pane. */
 export const desktopBrowserId = (key: string) => views.get(key)?.browserId;
 
 const activeSlot = (key: string) => {

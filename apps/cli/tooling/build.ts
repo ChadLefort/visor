@@ -169,7 +169,6 @@ export const duplicatePackages = (inputs: readonly string[]) => {
 
 const root = resolve(import.meta.dir, '../../..');
 
-/** Folders the React Compiler preflight lints, from the folder whose lint config applies. */
 type Preflight = { folders: string[]; cwd: string };
 
 type CliTarget = { entrypoint: string; outfile: string; preflight: Preflight[] };
@@ -180,11 +179,6 @@ const absoluteFile = (name: string, path: string) => {
   return path;
 };
 
-/**
- * What `cli:build` builds: the entry VISOR_CLI_ENTRY names, a visor whose source lives outside
- * this repository, or else this repository's visor. It writes the outfile argument, or
- * VISOR_CLI_OUT, or else this checkout's apps/cli/dist/visor, which an outside entry never may.
- */
 export const cliTarget = (env: NodeJS.ProcessEnv, outArgument?: string): CliTarget => {
   const checkout = resolve(root, 'apps/cli/dist/visor');
 
@@ -222,7 +216,6 @@ export const cliTarget = (env: NodeJS.ProcessEnv, outArgument?: string): CliTarg
   };
 };
 
-/** What a build bundled, from its metafile; without one the duplicate check would see nothing. */
 export const bundledInputs = (result: Pick<Bun.BuildOutput, 'metafile'>) => {
   if (!result.metafile) throw new Error('Build failed: Bun returned no metafile to check.');
 

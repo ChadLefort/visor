@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// An attached picture opened full screen to mark up in red before it's sent: arrows, boxes, circles,
-/// a pen and labels. Done hands back the marked picture; Cancel leaves the attachment as it was.
 struct ImageMarkupView: View {
   @Environment(\.dismiss) private var dismiss
   let attachment: ImageAttachment

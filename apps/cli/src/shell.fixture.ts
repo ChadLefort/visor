@@ -57,14 +57,12 @@ const usage: ProviderResult[] = [
   { ...STATIC_USAGE_PROVIDERS.anthropic, status: 'not-configured', limits: [] },
 ];
 
-/** Fills Home's reads with made-up data, and keeps them from reading anything real. */
 export const seedHome = (client: QueryClient) => {
   for (const key of [['home'], ['ai-usage']])
     client.setQueryDefaults(key, { enabled: false, staleTime: Infinity });
 
   // No running Visor, so the TUI lists the accounts it reads itself.
   client.setQueryData(['ai-usage', 'visor'], null);
-  // Pi's signed-in providers, which list beside visor's own readers.
   client.setQueryData(['ai-usage', 'signed-in'], ['openai-codex', 'github-copilot']);
 
   for (const result of usage) client.setQueryData(['ai-usage', result.id], result);

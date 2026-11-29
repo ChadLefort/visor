@@ -389,7 +389,6 @@ const readOpenCodeSession = async (
   }
 };
 
-/** Parses OpenCode's `~/.local/state/opencode/model.json` into unique `provider/model` entries. */
 export const parseOpenCodeModelState = (raw: string): TerminalChatModel[] => {
   const parsed = parseJsonRecord(raw);
   const models: TerminalChatModel[] = [];

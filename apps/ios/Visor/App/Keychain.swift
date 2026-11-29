@@ -4,11 +4,8 @@ import OSLog
 import Security
 import VisorKit
 
-/// The app's own Keychain items: the Face ID-protected owner password and device-only items
-/// (username and 2FA trusted-device cookie) used for seamless session renewal.
 enum Keychain {
   enum Protection {
-    /// Requires Face ID / passcode presence on this device.
     case biometry
     /// Device-only without biometric prompts, so reading during sign-in or renewal never asks twice.
     case afterFirstUnlockThisDeviceOnly

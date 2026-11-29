@@ -79,10 +79,6 @@ const LABELS = {
   speaking: 'Visor is speaking',
 } as const;
 
-/**
- * The mascot with what the satellite heard and what Visor said. Its loops run only during a phase:
- * the pupil steps a mark pixel at a time, the halo's opacity follows, and the bars meter the voice.
- */
 export const VoiceOverlay = ({
   voice,
   full,
@@ -93,14 +89,12 @@ export const VoiceOverlay = ({
   onClose: () => void;
 }) => {
   const nightClock = useNightClock();
-  // Docked over the night clock, the panel stays dark in a light theme too.
   const dark = !full && nightClock;
   const panel = usePanelLook();
 
   return (
     <section
       className={`voice ${full ? 'is-full' : 'is-docked'} is-${voice.phase}${dark ? ' is-night' : ''}`}
-      // Over the photos, the idle cards' panel: as see-through, and blurred when theirs are.
       style={full || dark ? undefined : { ...panel.vars, ...panel.blur }}
       aria-label={
         voice.satellite ? `${LABELS[voice.phase]}, ${voice.satellite}` : LABELS[voice.phase]

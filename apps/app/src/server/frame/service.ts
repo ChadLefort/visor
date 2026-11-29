@@ -70,7 +70,6 @@ const logSettingsReadFailure = (error: unknown) => {
   logger.warning('Initial frame settings could not be read: {error}', { error });
 };
 
-/** Home Assistant's pinned entities for the frame, kept live (home-assistant/frame/home.ts). */
 export type FrameHomeSource = {
   snapshot: () => FrameHome;
   subscribe: (listener: () => void) => () => void;
@@ -88,7 +87,6 @@ export type FrameHomeSource = {
   close?: () => void;
 };
 
-/** What Home Assistant's voice satellites are doing (home-assistant/frame/voice.ts). */
 export type FrameVoiceSource = {
   snapshot: () => FrameVoice;
   satellites?: () => string[];
@@ -96,23 +94,19 @@ export type FrameVoiceSource = {
   close?: () => void;
 };
 
-/** The last day of the cards' numeric sensors and thermostats (home-assistant/frame/history.ts). */
 export type FrameHistorySource = {
   snapshot: () => FrameHistory;
   subscribe: (listener: () => void) => () => void;
-  /** The cards may have changed what's graphed. */
   refresh: () => void;
   close?: () => void;
 };
 
-/** The home's weather and forecasts, kept live (home-assistant/frame/forecast.ts). */
 export type FrameForecastSource = {
   snapshot: () => FrameForecast;
   subscribe: (listener: () => void) => () => void;
   close?: () => void;
 };
 
-/** Beszel's systems, read every minute (beszel/service.ts). */
 export type FrameServersSource = {
   snapshot: () => FrameServers;
   subscribe: (listener: () => void) => () => void;
@@ -120,15 +114,12 @@ export type FrameServersSource = {
 
 type FramePhotoList = { id: string; focus?: [number, number] }[];
 
-/** Immich's albums and newest photos, resized for the frame (immich/). */
 export type FramePhotoLibrary = {
   configured: () => Promise<boolean>;
   albums: (signal?: AbortSignal) => Promise<FrameAlbum[]>;
   /** In album order; `focus` is where the photo's faces are, when Immich found any. */
   assets: (albumId: string, signal?: AbortSignal) => Promise<FramePhotoList>;
-  /** The library's newest photos on its timeline, newest first. */
   recent: (signal?: AbortSignal) => Promise<FramePhotoList>;
-  /** The JPEG with its ETag and caching, or a 304 when `ifNoneMatch` names it. */
   photo: (assetId: string, signal?: AbortSignal, ifNoneMatch?: string | null) => Promise<Response>;
   /** Whether Immich refused to say where faces are, since its key lacks `face.read`. */
   facesRefused?: () => boolean;
@@ -140,27 +131,18 @@ export type AreaIcons = Readonly<Record<string, FrameIconName>>;
 
 export type FrameDependencies = {
   secrets: SecretRows;
-  /** Where frames reach Visor, while LAN sharing is on. */
   lan: () => FrameLan | undefined;
-  /** The certificate authorities frames trust, while LAN sharing is on. */
   authorities: FrameAuthoritiesSource;
   dashboard: () => Promise<Dashboard>;
-  /** How many commits the Harness has settled, which changes whenever the dashboard may. */
   commits: () => number;
   weather: () => Promise<FrameWeather | null>;
-  /** What the linked instances have on now, for Today's Needs you and Working. */
   linked?: () => Promise<LinkedNow>;
-  /** A linked instance's chat, as that instance's frame would show it. */
   linkedChat?: (url: string, key: string) => Promise<FrameChat | undefined>;
-  /** Archived conversations by key, which the dashboard leaves out, for todos' links. */
   archived?: (keys: string[]) => Promise<readonly Ticket[]>;
   messages: (key: string) => Promise<readonly Message[]>;
-  /** The other linked instances, whose badges their reports show in a chat. */
   instances?: () => readonly LinkMember[];
   operations: FrameOperations;
-  /** Starts a voice satellite listening, its next request going to `chat` (home-assistant/frame/runtime.ts). */
   listen?: (chat: string) => Promise<FrameListening>;
-  /** Sends what a satellite hears next back to the day's chat. */
   unlisten?: (chat: string) => void;
   home?: (
     pinned: () => string[],
@@ -169,18 +151,14 @@ export type FrameDependencies = {
   ) => FrameHomeSource;
   voice?: () => FrameVoiceSource;
   forecast?: () => FrameForecastSource;
-  /** Graphs for the entities the cards show, which it reads through `entities`. */
   history?: (entities: () => string[]) => FrameHistorySource;
   photos?: FramePhotoLibrary;
   servers?: FrameServersSource;
-  /** Home Assistant's cameras, for the frame's live views. */
   camera?: FrameCameraSource;
-  /** The camera cards' cameras: their last ring and motion, and each doorbell press. */
   cameraEvents?: (cards: () => Promise<CameraCard[]>) => FrameCameraEventsSource;
   theme: { read: () => Promise<FrameTheme>; watch: (changed: () => void) => () => void };
   timeZone: () => string;
   now?: () => number;
-  /** The profile's folder for the frame app's APK that Visor sends frames. */
   appFolder?: string;
 };
 
@@ -220,7 +198,6 @@ const every = (ms: number, changed: () => void) => {
   return () => clearInterval(timer);
 };
 
-// The same source, for telling whether the one read last is still the one shown.
 const sourceKey = (source: FramePhotoSource) =>
   source.kind === 'album' ? `album:${source.id}` : source.kind;
 
@@ -255,7 +232,6 @@ const createPhotoReader = (library: FramePhotoLibrary | undefined, now: () => nu
 
   return {
     read,
-    /** Whether a photo is among the source's the frame shows, as last read. */
     shows: async (source: FramePhotoSource | undefined, id: string) =>
       (await read(source).catch(() => ({ photos: [] }))).photos.some((photo) => photo.id === id),
   };
@@ -290,11 +266,9 @@ const createLinkedReader = (linked: FrameDependencies['linked']) => {
 
   return {
     latest: () => latest,
-    /** Asks the linked instances again; true when what they have on changed. */
     refresh: async () => {
       if (!linked) return false;
 
-      // One that didn't answer has nothing to list; a failed ask keeps the last answer.
       latest = await linked().then(
         (now) => now.filter(({ error }) => !error),
         () => latest,
@@ -383,7 +357,6 @@ const todaySource = (parts: Parts): FrameSources['today'] => ({
   },
 });
 
-// A section that is one of the owner's settings, sent again when they save.
 const fromSettings = <K extends 'night' | 'brightness' | 'layout'>(
   settings: Parts['settings'],
   key: K,
@@ -437,7 +410,6 @@ const createSources = (parts: Parts): FrameSources => {
     night: fromSettings(settings, 'night'),
     brightness: fromSettings(settings, 'brightness'),
     theme: parts.dependencies.theme,
-    // Sent again only when the owner's layout changed, since the hub compares each reading.
     layout: fromSettings(settings, 'layout'),
     weather: {
       read: () => forecast?.snapshot() ?? NO_FORECAST,
@@ -534,7 +506,6 @@ const settingsView = async (
 
 const unavailable = (message: string) => new WorkflowControlError('unavailable', message);
 
-// Settings, Frame's side: the settings view and saving, setup codes, revoking, and what to pick.
 const ownerActions = (
   parts: Parts,
   pairings: ReturnType<typeof createFramePairings>,
@@ -582,16 +553,11 @@ const ownerActions = (
   };
 };
 
-/** A frame's photos: one of the source it shows, and its quick controls' choice of source. */
 const photoActions = (
   library: FramePhotoLibrary | undefined,
   settings: FrameSettingsStore,
   photos: ReturnType<typeof createPhotoReader>,
 ) => ({
-  /**
-   * A frame serves only photos from the chosen source, and a paired frame may change that source,
-   * as Settings can.
-   */
   photo: async (id: string, signal?: AbortSignal, ifNoneMatch?: string | null) => {
     if (!library) throw unavailable('Connect Immich in Connectors first.');
 
@@ -600,7 +566,6 @@ const photoActions = (
 
     return library.photo(id, signal, ifNoneMatch);
   },
-  /** The source and order shown now, and the albums to choose from while Immich is connected. */
   photoChoices: async (signal?: AbortSignal): Promise<FramePhotoChoices> => {
     const [current, connected] = await Promise.all([
       settings.read(),
@@ -616,7 +581,6 @@ const photoActions = (
       albums: albums.slice(0, FRAME_ALBUMS_MAX),
     };
   },
-  /** A paired frame may change the source every frame shows, as Settings, Frame can. */
   choosePhotos: async ({ source, order }: FramePhotoChoice) => {
     await settings.save({
       ...(source ? { source } : {}),
@@ -625,10 +589,6 @@ const photoActions = (
   },
 });
 
-/**
- * Home Assistant for the frame: calls to its pinned entities, a vacuum's map and upkeep, a sensor's
- * longer range, and a speaker's queue and artwork.
- */
 const homeActions = (home: FrameHomeSource | undefined) => {
   const connected = () => {
     if (!home) throw unavailable(NO_HOME_ASSISTANT);
@@ -648,7 +608,6 @@ const homeActions = (home: FrameHomeSource | undefined) => {
   };
 };
 
-/** A camera's view beside its video: today's rings and motion, and its doorbell's settings. */
 const cameraActions = (
   settings: ReturnType<typeof createFrameSettings>,
   cameraEvents: FrameCameraEventsSource | undefined,
@@ -665,14 +624,12 @@ const cameraActions = (
   };
 
   return {
-    /** A camera card's camera's rings and motion since midnight, in the owner's time zone. */
     cameraToday: (entity: string) => {
       const events = onFrame(entity);
       const timeZone = dependencies.timeZone();
 
       return events.today(entity, dayStart(dayOf(now(), timeZone), timeZone));
     },
-    /** A camera view's change: its cards' ring setting, saved as Settings, Frame saves it, or quiet. */
     changeCamera: async (entity: string, change: FrameCameraChange) => {
       const events = onFrame(entity);
 
@@ -683,9 +640,7 @@ const cameraActions = (
   };
 };
 
-/** The conversation view: a chat Today lists, read-only, and a voice satellite to answer it by. */
 const chatActions = (dependencies: FrameDependencies, now: () => number) => {
-  // A chat the frame may show, or a 404 that says no more than that.
   const shownChat = async (key: string) => {
     const ticket = frameChat(await dependencies.dashboard(), now(), key);
 
@@ -694,7 +649,6 @@ const chatActions = (dependencies: FrameDependencies, now: () => number) => {
     return ticket;
   };
 
-  // A linked instance's chat, read from that instance, by the instance it's on.
   const linkedChat = async (key: string) => {
     const now = await (dependencies.linked?.() ?? Promise.resolve([]));
 
@@ -715,7 +669,6 @@ const chatActions = (dependencies: FrameDependencies, now: () => number) => {
   };
 
   return {
-    /** Its latest messages as plain text. */
     chat: async (key: string) => {
       if (key.startsWith('linked~')) return linkedChat(key);
 
@@ -725,7 +678,6 @@ const chatActions = (dependencies: FrameDependencies, now: () => number) => {
 
       return chat;
     },
-    /** Starts a voice satellite listening; what it hears next goes to that chat. */
     listen: async (key: string) => {
       await shownChat(key);
 
@@ -733,7 +685,6 @@ const chatActions = (dependencies: FrameDependencies, now: () => number) => {
 
       return dependencies.listen(key);
     },
-    /** Takes a listen back: what a satellite hears next goes to the day's chat again. */
     unlisten: async (key: string) => {
       await shownChat(key);
       dependencies.unlisten?.(key);
@@ -796,10 +747,6 @@ const createDeviceServices = (
   return { cameras, presence, appUpdates };
 };
 
-/**
- * The frame: its pairings, the owner's settings for it, its one shared stream and what it may do.
- * Home Assistant, Immich and Beszel come from their own features; without them the frame shows none.
- */
 export const createFrame = (dependencies: FrameDependencies) => {
   const now = dependencies.now ?? Date.now;
   const parts = createFrameParts(dependencies, now);
@@ -829,13 +776,11 @@ export const createFrame = (dependencies: FrameDependencies) => {
     presence,
     hub,
     cameras,
-    /** Hears each doorbell press of a camera card that rings, from now on. */
     rings: (listener: (ring: FrameRing) => void) =>
       parts.cameraEvents?.onRing(listener) ?? (() => {}),
     ...cameraActions(parts.settings, parts.cameraEvents, dependencies, now),
     todo: (id: string, done: boolean) => afterAction(actions.todo(id, done)),
     need: (id: string, action: string) => afterAction(actions.need(id, action)),
-    /** A frame's quick controls set the brightness every frame follows, as Settings, Frame does. */
     brightness: async (brightness: FrameBrightness) => {
       await parts.settings.save({ brightness });
     },

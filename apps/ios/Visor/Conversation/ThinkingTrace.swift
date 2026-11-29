@@ -1,10 +1,8 @@
 import SwiftUI
 import VisorKit
 
-/// The model's thinking, in ghost text under the reply's avatar column, folded to a few lines when long.
 struct ThinkingTrace: View {
   let text: String
-  /// Still coming in, so it shows its latest lines rather than folding.
   var streaming = false
   @State private var open = false
 

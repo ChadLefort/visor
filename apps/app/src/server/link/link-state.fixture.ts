@@ -10,7 +10,6 @@ import type { LinkState } from './trade';
 export const LOCAL = 'https://local.example';
 export const REMOTE = 'https://remote.example';
 
-/** A group of instances by name, the first leading, each with keys made here, sealed as version 1. */
 export const sealedGroup = (members: { url: string; name: string }[]) => {
   const keys = new Map(members.map((member) => [member.url, newSigningKeys()]));
   const [leader] = members;
@@ -36,10 +35,6 @@ export const sealedGroup = (members: { url: string; name: string }[]) => {
   };
 };
 
-/**
- * One sealed group, and each member's link as its row keeps it, for instances that open already
- * linked to each other.
- */
 export const savedLinks = (members: { url: string; name: string }[]) => {
   const { group, signing } = sealedGroup(members);
   const signer = (self: string) => ({ self, signing: signing(self) });
@@ -51,7 +46,6 @@ export const savedLinks = (members: { url: string; name: string }[]) => {
   };
 };
 
-/** The headers `self` signs a POST of `body` to `origin` with, at `now`. */
 export const signedPost = (
   signer: { self: string; signing: SigningKeys },
   origin: string,
@@ -60,10 +54,6 @@ export const signedPost = (
   now = Date.now(),
 ) => signedHeaders(signer, { method: 'POST', origin, path, body }, now);
 
-/**
- * A call as a keyed route takes it: its signature checked once against the body's exact bytes, then
- * the body read, with the member it came from when it checks out.
- */
 export const receivedCall = (
   service: Pick<LinkService, 'claimed' | 'verified'>,
   input: string | URL | Request,

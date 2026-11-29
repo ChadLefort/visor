@@ -6,7 +6,6 @@ func needCountText(_ count: Int) -> String {
 }
 
 extension RunsActivity {
-  /// Whether the island turns to a run waiting on the owner, as it does until they answer.
   var asksOwner: Bool { lead?.status.needsOwner == true }
 
   var islandMarkSize: CGFloat { runs.count > 1 && !asksOwner ? 30 : 44 }
@@ -18,7 +17,6 @@ extension RunsActivity.Run {
   /// "TEST-428 · Implement", or a chat's "Working", since its generated key means nothing to read.
   var line: String { isChat ? stage : "\(key) · \(stage)" }
 
-  /// What the island says a run waiting on the owner is ready for, like "TEST-429 is ready for Review".
   var ask: String {
     let name = isChat ? title : key
 
@@ -34,7 +32,6 @@ extension RunsActivity.Run {
   var ringSymbol: String? { isChat ? "bubble.left.fill" : nil }
 }
 
-/// A run's ring, filled stage by stage, with the stage it's in, or a chat's bubble, when there's room.
 struct StageRing: View {
   let progress: Double
   let color: Color
@@ -64,7 +61,6 @@ struct StageRing: View {
   }
 }
 
-/// A run's stages as segments: those done full, the one it's in dimmed, the rest empty.
 struct StageBar: View {
   let run: RunsActivity.Run
   let color: Color
@@ -83,7 +79,6 @@ struct StageBar: View {
   }
 }
 
-/// How long a run has gone, ticking on its own between pushes.
 struct RunTime: View {
   let run: RunsActivity.Run
   let color: Color
@@ -99,7 +94,6 @@ struct RunTime: View {
   }
 }
 
-/// The quiet line under the rows when there are more runs than rows, like "and 2 more".
 struct MoreRuns: View {
   let count: Int
   let color: Color
@@ -112,7 +106,6 @@ struct MoreRuns: View {
   }
 }
 
-/// A Live Activity's button: filled for the one to press, quiet for the rest.
 struct ActivityButtonLabel: View {
   let title: String
   var tint: Color = SurfaceColors.onBlack.text
@@ -126,9 +119,7 @@ struct ActivityButtonLabel: View {
   }
 }
 
-/// The runs in StandBy, when the phone charges on its side: the mascot big with what waits on the
-/// owner under it, then the time and each run with its ring. It's sized like the Lock Screen
-/// presentation, which StandBy scales up to fill the screen; the system dims it, red at night.
+/// Sized like the Lock Screen presentation, which iOS StandBy scales up to fill the screen.
 struct StandByActivity: View {
   let state: RunsActivity
 

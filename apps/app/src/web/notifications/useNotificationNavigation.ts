@@ -10,7 +10,6 @@ import { type InstanceChoice, useListedInstances } from '~/web/instances/useInst
 import { useSelectedTicket } from '~/web/router/workspace-state';
 import { desktopBridge } from '~/web/shared/desktop-bridge';
 
-// Another instance's page from one of its notices: inside this app, or in its place.
 const openInstancePage = (href: string, instances: InstanceChoice[]) => {
   const target = URL.canParse(href) ? new URL(href) : undefined;
 
@@ -41,7 +40,6 @@ const messageField = (event: MessageEvent<unknown>, type: string, field: string)
   return typeof value === 'string' ? value : undefined;
 };
 
-// A ticket or a reminder's page the service worker asks the open app to show.
 const workerTarget = (event: MessageEvent<unknown>): NoticeTarget | undefined => {
   const ticket = messageField(event, WORKER_MESSAGE.ticket, 'ticket');
   const path = messageField(event, WORKER_MESSAGE.page, 'path');
@@ -51,8 +49,6 @@ const workerTarget = (event: MessageEvent<unknown>): NoticeTarget | undefined =>
   return path ? { path } : undefined;
 };
 
-// Opens a ticket, or a reminder's event or todo, from the notification list, a service worker
-// click or a native notification, closing another instance shown in front of this one first.
 export const useOpenNotification = () => {
   const [, select] = useSelectedTicket();
   const router = useRouter();

@@ -111,7 +111,6 @@ const TEST_FOLDERS = new Set(['test', 'tests', '__tests__']);
 const DECLARATION = /\.d\.[cm]?ts$/;
 const PACKAGE_DOC = /^(?:readme|changelog|history)(?:[.-].*)?\.(?:md|markdown)$/i;
 
-// Type declarations, the package's own docs and its tests, which no import reaches.
 const unused = (local: string) => {
   const parts = local.split(sep);
   const name = parts.at(-1) ?? '';
@@ -236,13 +235,9 @@ type ResourcePackage = (typeof RESOURCE_PACKAGES)[number];
 const isResourcePackage = (name: string): name is ResourcePackage =>
   RESOURCE_PACKAGES.some((resource) => resource === name);
 
-/** What a resource package needs that no tracer finds, by paths from node_modules. */
 type Untraceable = {
-  /** Scripts started by path. */
   scripts?: string[];
-  /** Modules imported by a computed path. */
   imports?: string[];
-  /** Files found by a computed path, copied as they are (globs). */
   files?: string[];
 };
 
@@ -317,7 +312,6 @@ const SHARED_PACKAGES = [
 // Native addons, which load their library from beside their JavaScript.
 const NATIVE_PACKAGES = ['node-datachannel'];
 
-/** The package a bare specifier names; undefined for a relative path or the runtime's own module. */
 export const packageOf = (specifier: string) =>
   /^[./]/.test(specifier) || isRuntimeModule(specifier.replace(/\/$/, ''))
     ? undefined
@@ -383,10 +377,6 @@ const spellStarExports = async (text: string, path: string) => {
   return text.replace(STAR_EXPORT, (statement) => spelled.get(statement) ?? statement);
 };
 
-/**
- * Points every bundled module's own location back at its place in node_modules, and spells out its
- * star exports of other packages.
- */
 const rewrites = (modules: string, loaded: Set<string>): BunPlugin => ({
   name: 'visor-package-rewrites',
   setup(build) {
@@ -487,10 +477,8 @@ type BundleContext = {
   modules: string;
   destination: string;
   name: ResourcePackage;
-  /** Dependencies that ship whole instead, so every bundle shares one copy. */
   shared: Set<string>;
   folded: Map<string, Set<string>>;
-  /** Every module the package's builds took in, from node_modules. */
   loaded: Set<string>;
 };
 
@@ -503,7 +491,6 @@ const externalsOf = ({ name, shared }: BundleContext) =>
     ...NATIVE_PACKAGES,
   ].filter((external) => external !== name);
 
-/** A path as the top of node_modules has it, which is how the tracer and Bun both name files. */
 const fromModules = (path: string) => path.split('node_modules/').at(-1) ?? path;
 
 const bundle = async (
@@ -547,8 +534,6 @@ const bundle = async (
   );
 };
 
-// The modules Visor imports from the package, bundled together so they share every module; a
-// CommonJS one goes alone behind its facade.
 const bundleImports = async (context: BundleContext, entries: string[]) => {
   const separate = await Promise.all(entries.map(isCommonJs));
   const modules = entries.filter((_, index) => !separate[index]);
@@ -593,7 +578,6 @@ const copyFiles = async (modules: string, destination: string, patterns: string[
   }
 };
 
-// A bundled package answers only to what Visor imports from it, at its bundled modules.
 const writeManifest = async (context: BundleContext, entries: Map<string, string>) => {
   const { modules, destination, name } = context;
   const data: unknown = await Bun.file(join(modules, name, 'package.json')).json();
@@ -620,7 +604,6 @@ const writeManifest = async (context: BundleContext, entries: Map<string, string
   );
 };
 
-/** The resource packages in an order where each comes after every package that imports it. */
 const consumersFirst = async (modules: string) => {
   const uses = new Map(
     await Promise.all(
@@ -665,7 +648,6 @@ const readSource = async (path: string) => {
     : text;
 };
 
-/** The folders of the package and of its dependencies. */
 const closureOf = async (
   context: BundleContext,
   directory: string,
@@ -692,7 +674,6 @@ const closureOf = async (
   return folders;
 };
 
-/** Every file the entries reach by imports, by paths they build and as workers, with what reached it. */
 const trace = async (context: BundleContext, entries: string[]) => {
   const { modules, name } = context;
   const folders = [...(await closureOf(context, join(modules, name)))];
@@ -714,11 +695,6 @@ const trace = async (context: BundleContext, entries: string[]) => {
 
 const SCRIPT = /\.[cm]?[jt]sx?$/;
 
-/**
- * Bundles the package's imports and the scripts it starts, traces them until every module the
- * trace reaches is bundled, copies the other files it reaches and returns what the bundles load
- * from outside.
- */
 const bundlePackage = async (context: BundleContext, imported: string[], scripts: string[]) => {
   const { modules, destination, name, loaded } = context;
   const externals = await bundleImports(context, imported);
@@ -790,8 +766,6 @@ const bundlePackage = async (context: BundleContext, imported: string[], scripts
 
   await copyFiles(modules, destination, [...files, ...manifests]);
 
-  // A traced file in a package outside the bundles, like a native addon required by name, means
-  // that package ships.
   return [
     ...externals,
     ...reached.filter(isExternal).map((path) => packageOf(fromModules(path)) ?? path),
@@ -853,7 +827,6 @@ const bundlePass = async ({ modules, imports, destination, shared }: Pass) => {
     await copyFiles(modules, destination, extra.files ?? []);
     await writeManifest(context, entries);
 
-    // Platform builds it picks when it runs, like its native library.
     for (const optional of (await packageData(join(modules, name))).optional)
       if (await Bun.file(join(modules, optional, 'package.json')).exists()) runtime.add(optional);
 
@@ -878,7 +851,6 @@ const importsUnder = async (sources: string[]) => {
   return imports;
 };
 
-/** Bundles into `target`, once no dependency is folded into two bundles. */
 const bundleShared = async (
   modules: string,
   imports: string[],
@@ -907,11 +879,6 @@ const bundleShared = async (
   }
 };
 
-/**
- * Stages the node_modules the app ships into `destination`: what the JavaScript under `sources`
- * imports from each resource package, bundled at the place each module had, with the files it
- * reads beside it, and whole every package those bundles and `roots` load when they run.
- */
 export const stageNodeModules = async (
   repository: string,
   sources: string[],
@@ -944,7 +911,6 @@ export const stageNodeModules = async (
       bundled,
     );
 
-    // Likewise one a bundle folds in that also ships whole for a package that isn't bundled.
     const twin = copied
       .map((path) => packageOf(path.split('node_modules/').at(-1) ?? ''))
       .filter((name): name is string => name !== undefined && folded.has(name));

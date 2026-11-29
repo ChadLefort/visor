@@ -152,7 +152,6 @@ test('sharing shows its network name, checks a new one and offers the next free 
   await expect(share.getByText('Taken by another device, try visor-tower-2')).toBeVisible();
   await share.getByRole('textbox', { name: 'Network name' }).blur();
 
-  // A typed name waits for Save, and a taken one can't be saved.
   const bar = page.getByRole('region', { name: 'Save settings' });
 
   await expect(bar.getByText('Unsaved: Network name')).toBeVisible();
@@ -298,7 +297,6 @@ for (const [device, width] of [
 
     if (!name || !button || !box) throw new Error('The Nearby row isn’t laid out.');
 
-    // Under the text on a phone, beside it on a desktop, and never past the row's edges.
     if (width === 390) expect(Math.round(button.x)).toBe(Math.round(name.x));
     else expect(button.y).toBeLessThan(name.y + name.height);
 

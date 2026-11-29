@@ -27,13 +27,6 @@ import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-run
 
 import { checkInstances } from './check';
 
-// Five backends in this process, each behind real TLS on a Unix socket of its own, so every call
-// between them is checked as on a home network. Studio leads, holds the group's authority and
-// serves the owner's own certificate files; Studio, Lab Mac and Den are reached through a stand-in
-// for a reverse proxy's public address, set as their own; Mac Mini and Annex go by their
-// visor-<name>.local names. All but Studio share with Visor's own certificates and find each
-// other by what they advertise.
-
 type Node = {
   name: string;
   url: string;
@@ -45,25 +38,19 @@ type Node = {
   values: Record<string, unknown>;
   heard: { path: string; from?: string; body: unknown }[];
   dismissals: ReturnType<typeof createDismissalSync>;
-  /** Dismissal trades its reads of what the others have on now started. */
   trades: Promise<void>[];
   restarts: number;
-  /** What serves each of its host names. */
   servers: Map<string, ReturnType<typeof Bun.serve>>;
 };
 
 const world = {
   dir: '',
-  /** Where each host name answers: its socket. */
   sockets: new Map<string, string>(),
-  /** Stand-ins for the public authorities reverse proxies' certificates are from. */
   publicRoots: [] as string[],
   nodes: new Map<string, Node>(),
-  /** What each instance advertises as `_visor._tcp` now: its Avahi publisher's arguments. */
   adverts: new Map<string, string[]>(),
 };
 
-// What `avahi-browse -rpt` prints for the adverts on the network, one resolved row each.
 const browsed = () =>
   [...world.adverts.values()]
     .map(([, , , hostname, name, , port, ...txt]) =>
@@ -82,7 +69,6 @@ const browsed = () =>
 
 const openssl = (args: string[]) => execFileSync('openssl', args, { stdio: 'ignore' });
 
-// A self-signed certificate for `host`, as a hand-made or a public one stands in here.
 const selfSigned = (folder: string, host: string) => {
   const certificate = join(folder, 'visor.pem');
   const key = join(folder, 'visor-key.pem');
@@ -113,10 +99,6 @@ const selfSigned = (folder: string, host: string) => {
   return { certificate, key };
 };
 
-/**
- * Every call goes to the socket for its host, with the TLS the product chose. One that chose none
- * trusts the system's authorities, which the public stand-in is here.
- */
 const transport = (async (input: string | URL | Request, init?: BunFetchRequestInit) => {
   const url = new URL(String(input));
   const unix = world.sockets.get(url.hostname);
@@ -146,7 +128,6 @@ const handle = (node: Node) => {
   return (request: Request) => routes.fetch(request, { address: '127.0.0.1' });
 };
 
-// Serves `host` on a socket of its own with this certificate, replacing what served it before.
 const serve = async (node: Node, host: string, tls: { cert: string; key: string }) => {
   const unix = join(world.dir, `${host}.sock`);
 
@@ -156,7 +137,6 @@ const serve = async (node: Node, host: string, tls: { cert: string; key: string 
   world.sockets.set(host, unix);
 };
 
-// The backend's LAN listener: it serves the owner's files when sharing names them, else Visor's.
 const lanControl = (node: Node): SharingControl => {
   let current: SharingOptions | undefined;
 
@@ -299,8 +279,6 @@ const instance = async (name: string, url: string, hostname: string) => {
   return node;
 };
 
-// A reverse proxy's public address for an instance, with a certificate the system trusts, which
-// its owner set as its own.
 const publicAddress = async (node: Node, host: string) => {
   const folder = join(world.dir, host);
 
@@ -347,7 +325,6 @@ beforeAll(async () => {
   nodes.lab = await proxiedInstance('Lab Mac', 'lab.example.test', 'visor-lab-mac.local');
   nodes.mini = await instance('Mac Mini', 'https://visor-mini.local:3141', 'visor-mini.local');
   nodes.annex = await instance('Annex', 'https://visor-annex.local:3141', 'visor-annex.local');
-  // A proxy's name may hold `.local` without being a network name.
   nodes.den = await proxiedInstance('Den', 'visor-den.local.example.test', 'visor-den.local');
 
   for (const node of Object.values(nodes)) await node.sharing.setEnabled(true);
@@ -376,7 +353,6 @@ const servedCertificate = async (host: string, ca: string) => {
 const nearby = async (from: Node, name: string) =>
   (await from.sharing.nearby()).find((item) => item.name === name);
 
-// The owner picks `other` from Nearby on `from`, and confirms on both the code they show.
 const linkFromNearby = async (from: Node, other: Node) => {
   const row = await nearby(from, other.name);
 
@@ -391,7 +367,6 @@ const linkFromNearby = async (from: Node, other: Node) => {
   await other.pairing.approve(id);
   await from.pairing.match(id);
 
-  // `from` answers the note that it was approved at once and finishes linking it after.
   for (let turn = 0; turn < 200 && other.pairing.view().incoming[0]?.state === 'waiting'; turn += 1)
     await Bun.sleep(5);
 
@@ -498,7 +473,6 @@ test('reading what another instance has on now trades Needs you dismissals with 
 
   expect(await held()).toEqual([mute.key]);
 
-  // The link keeps what the others have on now for a few seconds, so this asks straight away.
   await studio.dismissals.change({ remove: [mute.key] });
   await mini.dismissals.heard(studio.url, await studio.dismissals.nowFields());
 
@@ -508,13 +482,11 @@ test('reading what another instance has on now trades Needs you dismissals with 
 test('Mac Mini links a .local Visor and one behind its own address from Nearby, and every instance signs the owner in on every other', async () => {
   const { studio, lab, mini, annex, den } = nodes;
 
-  // Den is listed by its own address, with the network name linking pins its authority at.
   expect(await nearby(mini, 'Den')).toMatchObject({
     url: den.url,
     local: 'https://visor-den.local:3141',
     linked: false,
   });
-  // Studio's own certificate is from no authority linking with a code could pin.
   expect(await nearby(mini, 'Studio')).toBeUndefined();
 
   await linkFromNearby(mini, annex);
@@ -527,17 +499,13 @@ test('Mac Mini links a .local Visor and one behind its own address from Nearby, 
   const group = studio.link.groupAuthority()?.certificate ?? '';
   const view = den.link.view();
 
-  // The group knows each by the address it goes by, a proxy's or its network name.
   expect(view.linked && view.members.map((member) => member.url)).toEqual(
     all.map((node) => node.url),
   );
   expect(view).toMatchObject({ self: den.url, master: studio.url });
-  // Den's network name still gets the group's certificate, for phones and the next one linking it.
   expect(await servedCertificate('visor-den.local', group)).toBe(true);
   expect(await servedCertificate('visor-annex.local', group)).toBe(true);
 
-  // Each signed call goes to the address the group has, trusted as that address is: a network
-  // name by the group's authority, a proxy's by the system's.
   for (const from of all)
     for (const to of all.filter((node) => node !== from))
       expect(await from.link.signIn({ url: to.url })).toMatchObject({
@@ -549,7 +517,6 @@ test('Mac Mini links a .local Visor and one behind its own address from Nearby, 
   expect(await nearby(den, 'Lab Mac')).toMatchObject({ url: lab.url, linked: true });
   expect(await nearby(den, 'Mac Mini')).toMatchObject({ url: mini.url, linked: true });
 
-  // Its own address set once linked, Mac Mini is still the member its network name says it is.
   await mini.sharing.setOwnAddress('https://visor-mini.local.example.test');
   expect(await nearby(annex, 'Mac Mini')).toMatchObject({
     url: 'https://visor-mini.local.example.test',
@@ -594,8 +561,6 @@ test("a .local server with a certificate from outside the group isn't trusted", 
   );
 });
 
-// The frame checks who issued the certificate, its signature and its key, never its name, since it
-// reaches Visor by address.
 const frameAccepts = (certificate: string, authority: string, keys: readonly string[]) => {
   const leaf = new X509Certificate(certificate);
   const issuer = new X509Certificate(authority);
@@ -628,11 +593,9 @@ test("a frame pinned to the group's authority accepts Studio's certificate once 
   const served = await studio.sharing.serverCertificate('visor-studio.local');
 
   expect((await studio.sharing.view()).certificate).toBe('visor');
-  // Listed while the owner's files still served, before Visor issued it.
   expect(frameAccepts(served.cert, group, keys)).toBe(true);
   expect(await servedCertificate('visor-studio.local', group)).toBe(true);
 
-  // A member's, from the same authority, never passes for Studio, as a removed member's wouldn't.
   const member = await nodes.mini.sharing.serverCertificate('visor-mini.local');
 
   expect(new X509Certificate(member.cert).checkIssued(new X509Certificate(group))).toBe(true);

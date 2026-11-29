@@ -59,12 +59,9 @@ const SCANNING_CHECK_MS = 2_000;
 
 type EditorTabsProps = {
   folder: string;
-  /** The file showing, which is a tab's unless it's only the README shown by default. */
   file?: string;
-  /** What the other pane is showing, with a split. */
   beside?: string;
   onOpen: (path: string) => void;
-  /** After closing the one showing: the tab to show next, if there's one. */
   onClosed: (next: string | undefined) => void;
   onReveal: (path: string) => void;
 };
@@ -85,8 +82,6 @@ const goneFiles = async (client: QueryClient, folder: string, paths: string[]) =
   return read.flat();
 };
 
-// The tabs look at the list again whenever the folder's watch hears a removal or a rescan, whether
-// or not a file is showing.
 const useTabsTree = (folder: string) => {
   const client = useQueryClient();
   const { watchFolderChanges } = useEditorHost();
@@ -113,7 +108,6 @@ const useTabsTree = (folder: string) => {
   return check.data;
 };
 
-// A file that's gone closes its tab, and the tree catches up then too.
 const useRemovedFiles = ({ folder, file, onClosed }: EditorTabsProps) => {
   const client = useQueryClient();
   const tree = codeTreeOptions(folder).queryKey;
@@ -323,7 +317,6 @@ const DiscardChanges: FC<DiscardProps> = ({ path, onCancel, onDiscard }) => (
   </ConfirmDialog>
 );
 
-// Closing a file for good, which can be undone from the closed tabs' list.
 const forgetTab = (folder: string, path: string) => {
   noteClosedTab(folder, path);
 
@@ -334,7 +327,6 @@ const forgetTab = (folder: string, path: string) => {
   return next;
 };
 
-// A tab with unsaved changes asks first, or when several are closing just stays with its dot.
 const useTabClosing = ({ folder, file, onClosed }: EditorTabsProps) => {
   const dirty = useDirtyDrafts();
   // The tabs with unsaved changes still to ask about, the first one showing.
@@ -370,7 +362,6 @@ const useTabClosing = ({ folder, file, onClosed }: EditorTabsProps) => {
 
 type TabProblemProps = { text?: string; onDismiss: () => void };
 
-// What didn't save stays until it's dealt with, whatever's showing.
 const TabProblem: FC<TabProblemProps> = ({ text, onDismiss }) =>
   text ? (
     <div className="code-tree-notice" role="status">
@@ -446,7 +437,6 @@ type TabDialogsProps = {
   onListed: () => void;
 };
 
-// Asking before unsaved changes go, and the list of open tabs, with or without the row.
 const TabDialogs: FC<TabDialogsProps> = ({ folder, paths, onOpen, closing, listing, onListed }) => {
   const { asking, setAsking, closeNow } = closing;
 

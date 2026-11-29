@@ -32,7 +32,6 @@ const readLinkedPassword = (store: OwnedStore, ownerId: string) => {
   return hash ? { hash, ...(changed === undefined ? {} : { changed }) } : undefined;
 };
 
-/** The owner's name, photo and password as linked instances share them. */
 export const linkedProfileFields = ({ store, principal, rename, photo }: LinkedProfileInput) => ({
   name: {
     read: async () => principal.name,

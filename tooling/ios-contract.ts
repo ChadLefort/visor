@@ -150,13 +150,11 @@ export const IOS_CONTRACT = 'apps/ios/VisorKit/Sources/VisorKit/Resources/contra
 export const MONO_FONT = 'packages/ui/src/assets/fonts/jetbrains-mono.woff2';
 export const IOS_MONO_FONT = 'apps/ios/Visor/Fonts/jetbrains-mono.woff2';
 
-/** The web terminal's Nerd Font glyphs, prompt icons and powerline, and the copy the terminal falls back to. */
 export const GLYPH_FONT = 'packages/ui/src/assets/fonts/nerd-glyphs.woff2';
 export const IOS_GLYPH_FONT = 'apps/ios/Visor/Fonts/nerd-glyphs.woff2';
 export const GLYPH_LICENSE = 'packages/ui/src/assets/fonts/NerdFonts-LICENSE.txt';
 export const IOS_GLYPH_LICENSE = 'apps/ios/Visor/Fonts/NerdFonts-LICENSE.txt';
 
-// The mark's runs as [x, y, width] in its 64 pixel grid; the glow tones follow the accent.
 const mascot = () =>
   MASCOT_LAYERS.map(({ tone, d }) => ({
     tone,
@@ -164,7 +162,6 @@ const mascot = () =>
     runs: [...d.matchAll(/M(\d+) (\d+)h(\d+)v1h-\d+z/g)].map((run) => run.slice(1).map(Number)),
   }));
 
-// Which palette color each terminal color takes, for a theme the owner made without its own.
 const terminalFromPalette = () =>
   terminalPalette({}, Object.fromEntries(PALETTE_KEYS.map((key) => [key, key])) as Palette);
 
@@ -185,7 +182,6 @@ const jiraInterval = () => {
   return { defaultMs: SETTINGS.jiraIntervalMs.default, minMs: minimum, maxMs: maximum };
 };
 
-// The launch intro as the moments its frame changes, which the app plays in order.
 const introSteps = () =>
   Array.from({ length: INTRO_MS + 1 }, (_, ms) => ({ ms, ...introFrame(ms) })).filter(
     (step, ms, all) => ms === 0 || step.lit !== all[ms - 1]?.lit || step.eye !== all[ms - 1]?.eye,
@@ -302,7 +298,6 @@ const authContract = () => ({
   serverApiLevel: SERVER_API_LEVEL,
 });
 
-// Notification buttons, how an alert is sealed and shown, and the relay the app proves itself to.
 const notificationsContract = () => ({
   actions: APNS_ACTIONS,
   categories: APNS_CATEGORIES,

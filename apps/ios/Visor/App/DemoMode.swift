@@ -27,20 +27,14 @@
     /// `-VisorMascotDemo speaking`, `listening` or `thinking`.
     static var mascot: String? { defaults.string(forKey: "VisorMascotDemo") }
 
-    /// Holds dictation in its recording state with live levels on the simulator, which has no
-    /// microphone: `-VisorDictatingDemo YES`.
     static var dictating: Bool { defaults.bool(forKey: "VisorDictatingDemo") }
 
-    /// Pre-attaches an image from disk into the terminal composer on launch:
-    /// `-VisorTerminalPhoto /path/to/image.png`.
     static var terminalPhoto: String? { defaults.string(forKey: "VisorTerminalPhoto") }
 
     static var demoVoiceLevels: [Float] {
       (0..<VoiceLevels.count).map { Float(0.22 + 0.68 * abs(sin(Double($0) * 0.85 + 0.4))) }
     }
 
-    /// Draws the runs' StandBy layout full screen, which the simulator can't show itself:
-    /// `-VisorStandByDemo YES`.
     static var standBy: Bool { defaults.bool(forKey: "VisorStandByDemo") }
 
     /// Types into a conversation's composer, from the environment since arguments would mangle its
@@ -49,13 +43,10 @@
 
     static var panel: String? { defaults.string(forKey: "VisorShow") }
 
-    /// Says the phone is offline, which the simulator can't be: `-VisorOffline YES`.
     static var offline: Bool { defaults.bool(forKey: "VisorOffline") }
 
     static var fakeLinked: Bool { defaults.bool(forKey: "VisorFakeLinked") }
 
-    /// Holds every request but the session back this many seconds, so each screen shows its loading
-    /// ghosts: `-VisorHold 600`. With `-VisorHoldLaunch YES` the session waits too, for the launch loader.
     nonisolated static var hold: Double { UserDefaults.standard.double(forKey: "VisorHold") }
 
     nonisolated static var holdLaunch: Bool { UserDefaults.standard.bool(forKey: "VisorHoldLaunch") }
@@ -70,8 +61,6 @@
       return configuration
     }
 
-    /// A forecast for the weather cards without Home Assistant, from this hour on:
-    /// `-VisorFakeForecast YES`.
     static var forecast: Forecast? { defaults.bool(forKey: "VisorFakeForecast") ? sampleForecast() : nil }
 
     private static func sampleForecast() -> Forecast? {

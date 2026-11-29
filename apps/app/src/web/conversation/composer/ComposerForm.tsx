@@ -79,7 +79,6 @@ type ComposerFormProps = {
   authenticated: boolean;
   pending: boolean;
   sendDisabled: boolean;
-  /** Says why Send won't send, like a model that can't run, in place of "Send message". */
   sendLabel?: string;
   error?: unknown;
   placeholder?: string;
@@ -94,13 +93,10 @@ type ComposerFormProps = {
     count: number;
   };
   fileMentions?: ComposerMentions;
-  /** Linked instances and models that `@` can mention, beside the project's files. */
   mentionSources?: MentionSources;
   commands?: SlashCommand[];
-  /** Vim's Ctrl+D and Ctrl+U scroll the conversation rather than the short composer. */
   onScroll?: (action: ScrollAction) => void;
   working?: Working;
-  /** Sends a voice message from any conversation; Visor only answers out loud in bot chats. */
   onVoice?: (content: string) => void;
   onStash?: () => void;
   field?: RefObject<ComposerField | null>;
@@ -605,7 +601,6 @@ const chipSources = ({ fileMentions, mentionSources }: ComposerInputProps) =>
       }
     : undefined;
 
-// Vim's own keys come after these, in the editor.
 const composerKeyDown = (composer: ComposerState, event: KeyboardEvent) => {
   const { menu, mentions, vim } = composer;
 

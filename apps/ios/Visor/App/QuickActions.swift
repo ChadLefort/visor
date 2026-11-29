@@ -1,7 +1,6 @@
 import UIKit
 import VisorKit
 
-/// The app icon's long-press actions, each a `visor://` screen, opened as a widget's link is.
 enum QuickActions {
   static let items = [
     item("New chat", symbol: "square.and.pencil", link: .newChat),

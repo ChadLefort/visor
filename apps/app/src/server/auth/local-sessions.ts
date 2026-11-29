@@ -42,7 +42,6 @@ export const revokeSessionsBySource = (
     .run();
 };
 
-/** Revokes every signed-in session except trusted-local sessions (and an optional current session). */
 export const revokeNonLocalSessions = (
   store: Pick<OwnedStore, 'db'>,
   ownerId: string,
@@ -70,7 +69,6 @@ export const revokeNonLocalSessions = (
     .run();
 };
 
-/** Forgets every browser and phone that asked to skip two-factor codes. */
 export const forgetTrustedBrowsers = (store: Pick<OwnedStore, 'db'>, ownerId: string) => {
   store.db
     .delete(verification)
@@ -78,10 +76,6 @@ export const forgetTrustedBrowsers = (store: Pick<OwnedStore, 'db'>, ownerId: st
     .run();
 };
 
-/**
- * What a new password ends: sessions other than this machine's, browsers trusted to skip codes,
- * and every MCP client's token, which a stolen session could have made.
- */
 export const endPasswordTrust = (
   store: Pick<OwnedStore, 'db'>,
   ownerId: string,
@@ -89,13 +83,10 @@ export const endPasswordTrust = (
 ) => {
   revokeNonLocalSessions(store, ownerId, currentSessionId);
   forgetTrustedBrowsers(store, ownerId);
+  // A stolen session could have created MCP client tokens, so revoke them too.
   store.db.delete(mcpClients).run();
 };
 
-/**
- * Ends every trusted-local session and turns off every device binding the owner has. Offline
- * enrollment and online revocation both call it inside their profile transaction.
- */
 export const disableLocalTrust = (store: Pick<OwnedStore, 'db'>, ownerId: string) => {
   revokeSessionsBySource(store, ownerId, 'trusted-local');
   store.db

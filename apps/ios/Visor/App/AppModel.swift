@@ -30,8 +30,6 @@ final class AppModel {
   private(set) var pendingTwoFactor: PendingTwoFactor?
   private(set) var signInServer: Server?
   var pairing: Server?
-  /// A Visor's certificate waiting on the owner, from a pairing link or a nearby advert, before the
-  /// phone fetches or trusts anything it names.
   var trustOffer: TrustOffer?
   /// Whether sign-in shows over this signed-in Visor, for another one the owner chose to pair with.
   /// This one stays signed in until that sign-in works.
@@ -49,7 +47,6 @@ final class AppModel {
   private(set) var wakes = 0
 
   private(set) var viewing: LinkMember?
-  /// Set once the app has come back to the last shown Visor, or a link chose where to go instead.
   var returnedToInstance = false
   private(set) var homeName: String?
   /// This phone's own Visor while another is shown: its sign-in, push and presence stay there.
@@ -104,8 +101,6 @@ final class AppModel {
     set { paths[shownTab] = newValue }
   }
 
-  /// Opens screens as a link names them from Home. One that starts at a tab's place opens in that
-  /// tab; anything else opens in the tab on screen, in place of what it had open. None is Home.
   func show(_ routes: [Route]) {
     sidebarOpen = false
 
@@ -199,7 +194,6 @@ final class AppModel {
       signedOut: { [weak self] in await self?.streamSignedOut() })
     homeSources.attach(client)
     catalog.attach(client)
-    // What the last Visor was still loading would land in this one's place.
     loading?.cancel()
 
     guard let client else {
@@ -322,8 +316,6 @@ final class AppModel {
     await returnToShownInstance()
   }
 
-  /// Comes back to the linked Visor that was on screen last time, as the web does, once the group is
-  /// known. A launch that opened a page, like a notification's, stays on this Visor.
   private func returnToShownInstance() async {
     guard !returnedToInstance, let link = group.link else { return }
 
@@ -337,8 +329,6 @@ final class AppModel {
     await switchTo(member)
   }
 
-  /// Runs a write the owner asked for on the Visor shown and says what went wrong instead of throwing; nil
-  /// when it failed.
   @discardableResult
   func attempt<T>(_ what: String, _ action: (VisorClient) async throws -> T) async -> T? {
     guard let client else { return nil }
@@ -539,7 +529,6 @@ extension AppModel {
   }
 
   private func completeSignIn(server: Server, cookie: SessionCookie?) {
-    // Signed in somewhere new while signed in here: the Visor before ends only now that this worked.
     if !signedOut { leave(homeClient) }
 
     changingServer = false
@@ -574,7 +563,6 @@ extension AppModel {
       try? await client?.signOut()
     }
     AppGroup.save(.empty)
-    // A linked Visor being looked at, and the sign-ins to the others, belong to who's signing out.
     viewing = nil
     UserDefaults.standard.removeObject(forKey: AppPreferences.shownInstance)
     ownVisor = nil
@@ -624,7 +612,6 @@ extension AppModel {
     do {
       let result = try await SavedSession.signIn(server: server, username: username, password: password)
 
-      // The owner signed out or went to another Visor meanwhile, which this sign-in no longer belongs to.
       guard self.server == server else { return }
 
       switch result {
@@ -637,9 +624,6 @@ extension AppModel {
           rememberServer: server)
       }
     } catch {
-      // Only Visor turning the password down, or the account being gone, ends the sign-in. One cut
-      // short, or that couldn't reach Visor, keeps the saved password and signs in again the next
-      // time the session is found gone, as on waking or reconnecting.
       guard self.server == server, let problem = VisorError.reaching(server.origin.host() ?? "Visor", failed: error)
       else { return }
 
@@ -665,8 +649,6 @@ struct NewChatRequest: Equatable {
   var folder: Project?
 }
 
-/// A Reply on a conversation. Each is its own, so another while the conversation shows opens its
-/// composer again.
 struct ReplyRequest: Equatable {
   let key: String
   // swiftlint:disable:next unused_declaration - the synthesized == compares it, so each request is a new one

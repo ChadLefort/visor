@@ -1,22 +1,15 @@
 import Foundation
 
-/// When the owner's turn to talk ends: a pause after words, or nothing said for a while. The mascot's
-/// conversation and the Action button's question each wait their own way, and their tunables live here.
 public struct VoiceTurn: Sendable, Hashable {
   public enum Outcome: Sendable, Hashable {
     case waiting, said, quiet
   }
 
-  /// How long a pause after words ends the turn.
   public let pause: TimeInterval
-  /// How long it listens with nothing said before giving up.
   public let patience: TimeInterval
-  /// How often the mic's words are looked at.
   public let check: Duration
 
-  /// The mascot's conversation, which rests after ten quiet seconds.
   public static let conversation = VoiceTurn(pause: 1.3, patience: 10, check: .milliseconds(150))
-  /// One question from the Action button.
   public static let question = VoiceTurn(pause: 1.3, patience: 8, check: .milliseconds(150))
 
   public func outcome(heard: String, sinceWords: TimeInterval, listening: TimeInterval) -> Outcome {
@@ -33,7 +26,6 @@ public struct VoiceTurn: Sendable, Hashable {
 
     guard said.count >= 2, !spoken.isEmpty else { return false }
 
-    // The longest run of the reply's words, in order, that the heard words follow.
     var row = Array(repeating: 0, count: spoken.count + 1)
 
     for word in said {
@@ -54,25 +46,20 @@ public struct VoiceTurn: Sendable, Hashable {
     text.lowercased().split { !$0.isLetter && !$0.isNumber && $0 != "'" }.map(String.init)
   }
 
-  /// Words dictated after what was already typed, with a space between unless one's there.
   public static func typing(_ heard: String, after typed: String) -> String {
     typed.isEmpty || typed.hasSuffix(" ") || typed.hasSuffix("\n") ? typed + heard : typed + " " + heard
   }
 }
 
-/// The mascot's level bars on the voice screen.
 public enum VoiceLevels {
   public static let count = 13
   public static let resting: [Float] = Array(repeating: 0.1, count: count)
-  /// The flat dashes while Visor thinks.
   public static let thinking: [Float] = Array(repeating: 0.05, count: count)
 
-  /// The bars after the mic's latest level, the oldest dropping off the front.
   public static func pushing(_ level: Float, onto levels: [Float]) -> [Float] {
     Array(levels.dropFirst()) + [max(0.08, level)]
   }
 
-  /// The clip's bars moving while it plays, `at` seconds in.
   public static func pulse(_ bars: [Float], at: TimeInterval) -> [Float] {
     bars.enumerated().map { index, bar in bar * Float(0.6 + 0.4 * abs(sin(at * 9 + Double(index)))) }
   }

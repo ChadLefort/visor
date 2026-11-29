@@ -1,8 +1,6 @@
 import AVFAudio
 import Foundation
 
-/// The one owner of the app's shared audio session: the mascot's voice chat, a voice note playing, or a
-/// video. Each use sets it up as it needs, and only the use that set it last lets it go.
 nonisolated enum AudioSession {
   enum Use {
     case voiceChat
@@ -34,7 +32,6 @@ nonisolated enum AudioSession {
     lock.withLock { current = use }
   }
 
-  /// Lets the session go, unless another use has taken it since.
   static func end(_ use: Use) {
     let mine = lock.withLock {
       guard current == use else { return false }

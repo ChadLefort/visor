@@ -72,24 +72,18 @@ export type BackendClient = {
   sharingStatus: () => Promise<SharingStatus>;
   appearance: () => Promise<Appearance>;
   chooseTheme: (theme: string) => Promise<Appearance>;
-  /** Checks this instance and the linked ones from the backend, changing nothing. */
   instances: () => Promise<InstancesReport>;
   /**
    * The instance list once its tag is other than `tag`; the backend holds the call a few seconds
    * for a change before it answers with the list unchanged.
    */
   instanceList: (tag?: string) => Promise<TaggedInstanceList>;
-  /** Each signed-in account's usage, as the Usage page reads it. */
   usage: () => Promise<ProviderUsageSnapshot[]>;
-  /** Hands the desktop launcher's times to the backend's log. */
   reportLaunch: (timing: LaunchTiming) => Promise<void>;
   paneHost: () => Promise<string | undefined>;
   paneSeen: (seen: PaneSeen) => Promise<void>;
-  /** The MCP clients the owner let in, as Settings lists them. */
   mcpClients: () => Promise<McpClient[]>;
-  /** Lets a client in; its token comes back this once. */
   createMcpClient: (client: Pick<McpClient, 'name' | 'tier'>) => Promise<CreatedMcpClient>;
-  /** False when no client has the name. */
   revokeMcpClient: (name: string) => Promise<boolean>;
 };
 
@@ -107,24 +101,18 @@ type OwnerInput = {
     unshare: () => Promise<SharingStatus>;
     status: () => SharingStatus;
   };
-  /** The owner's appearance, for the CLI, which has no session; choosing saves as `POST /appearance` does. */
   appearance?: {
     read: () => Promise<Appearance>;
     choose: (theme: string) => Promise<Appearance>;
   };
-  /** Logs the desktop launcher's times, which it has no log of its own for. */
   launchTiming?: (timing: LaunchTiming) => void;
-  /** Checks this instance and the linked ones, for `backend-cli instances`. */
   instances?: () => Promise<InstancesReport>;
-  /** The instance list, which the Mac app's window follows. */
   instanceList?: {
     next: (tag: string | undefined, signal: AbortSignal) => Promise<TaggedInstanceList>;
   };
-  /** Each signed-in account's usage, for `backend-cli usage`, which visor's TUI shows. */
   usage?: () => Promise<ProviderUsageSnapshot[]>;
   paneHost?: () => Promise<string | undefined>;
   paneSeen?: (seen: PaneSeen) => void;
-  /** The owner's MCP clients, for `backend-cli mcp`, as Settings manages them. */
   mcpClients?: {
     list: () => Promise<McpClient[]>;
     create: (client: Pick<McpClient, 'name' | 'tier'>) => Promise<CreatedMcpClient>;
@@ -160,13 +148,10 @@ export const daemonFile = async (path: string): Promise<DaemonFile | undefined> 
 
     return { path: real, file: `${file.ino}:${file.size}:${Math.trunc(file.mtimeMs)}` };
   } catch {
-    // An unresolved runtime cannot establish the identity of a backend executable.
-
     return undefined;
   }
 };
 
-// Whatever crosses the control socket is a JSON object first.
 const ObjectSchema = z.record(z.string(), z.unknown());
 
 const HexSchema = z.string().regex(/^[a-f0-9]{64}$/);
@@ -198,8 +183,6 @@ const localOrigin = (origin: string) => {
       !url.password
     );
   } catch {
-    // A malformed origin cannot authorize a local backend request.
-
     return false;
   }
 };
@@ -237,14 +220,8 @@ const parseDescriptor = (text: string, database: string): Descriptor => {
 const socketPath = (paths: ControlPaths, descriptor: Descriptor) =>
   join(paths.runtime, `${descriptor.instanceId.slice(0, 24)}.sock`);
 
-// A control message is a few hundred bytes; one that's larger or still arriving after 3 seconds is refused.
 const CONTROL_BODY = { limit: 8192, deadline: 3000 };
-
-// Except the appearance, which carries up to twenty custom themes back.
 const APPEARANCE_REPLY = { ...CONTROL_BODY, limit: 65_536 };
-
-// And the instances check, with a line or two for each linked instance and each one nearby, the
-// instance list, and the usage, with every signed-in account's limits.
 const INSTANCES_REPLY = { ...CONTROL_BODY, limit: 262_144 };
 
 const replyLimit = (action: ControlAction) => {
@@ -257,8 +234,6 @@ const replyLimit = (action: ControlAction) => {
 // Bun ends a connection that has sent nothing for ten seconds, so a wait for the list answers first.
 const LIST_HOLD_MS = 8000;
 
-// Sharing waits as long as it takes; the instances check asks each linked one for a few seconds,
-// and the instance list waits for a change.
 const controlSignal = (action: ControlAction) => {
   if (action === 'instances') return AbortSignal.timeout(60_000);
 
@@ -267,7 +242,6 @@ const controlSignal = (action: ControlAction) => {
   return ['shutdown', 'share', 'unshare'].includes(action) ? undefined : AbortSignal.timeout(3000);
 };
 
-// A theme id, which the appearance check then has to know.
 const themeId = (value: unknown) => {
   const parsed = z.string().min(1).max(64).safeParse(value);
 
@@ -291,7 +265,6 @@ const matches = (value: Record<string, unknown>, descriptor: Descriptor) =>
   value.database === descriptor.database &&
   value.origin === descriptor.origin;
 
-// What an action sends beside the identity: share's options, the theme to choose or launch times.
 type ControlExtra = {
   options?: SharingOptions;
   atLaunch?: boolean;
@@ -613,7 +586,7 @@ const closeControl = async (
 
   state.held.abort();
 
-  // Bun.stop unlinks its original pathname even if somebody replaced the socket.
+  // Bun's server.stop unlinks its original pathname even if somebody replaced the socket.
   paths.assertCurrent();
 
   if (!sameFile(lstatSync(state.socket), socketIdentity)) {

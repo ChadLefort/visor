@@ -95,7 +95,6 @@ body::before {
   height: 34px;
 }`;
 
-/** App Store Universal Creative Asset (5244 by 2950 at 2x), centered in Apple's safe area. */
 export const appStoreHeaderHtml = () => `<!doctype html>
 <html lang="en">
 <head>

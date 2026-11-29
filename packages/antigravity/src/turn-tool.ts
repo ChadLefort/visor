@@ -17,10 +17,8 @@ const logger = getLogger(['visor', 'antigravity']);
 
 export type TurnHost = {
   settings: (api: ToolExecutionApi, context: Context) => Promise<{ cwd?: string }>;
-  /** The server entry a chat's newly opened Antigravity server is handed. */
   mcp: (api: ToolExecutionApi) => McpServer | undefined;
   answer: (api: ToolExecutionApi, id: string, signal: AbortSignal) => Promise<string | undefined>;
-  /** Runs the turn, so the host knows which tool call its chat's turn is while it lasts. */
   during: <T>(api: ToolExecutionApi, context: Context, turn: () => Promise<T>) => Promise<T>;
 };
 

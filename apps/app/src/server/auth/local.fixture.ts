@@ -9,7 +9,6 @@ import { bootstrapLocalProfile } from './profiles/local-profile';
 import { transportHeaders } from './request-policy';
 import { openProfileAuthentication } from './service';
 
-/** Headers as the API hands on a request that came from this machine. */
 export const fromThisMachine = (init?: HeadersInit) =>
   transportHeaders(new Headers(init), '127.0.0.1');
 

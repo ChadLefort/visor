@@ -52,14 +52,12 @@ export const createLinkedServerRoutes = (
 
       return c.json(body, status);
     })
-    // Another linked instance asks this one, which holds the group's authority, for its certificate.
     .post(LINK_CERTIFICATE_PATH, linked(app.link, 8192), async (c) =>
       c.json(await app.sharing.signForMember(c.var.caller.url, await readBody(c.req.raw, 8192))),
     )
     .post(LINK_SYNC_PATH, linked(app.link, LINK_BODY_BYTES), async (c) =>
       known(c, await app.link.receive(c.var.caller, await readBody(c.req.raw, LINK_BODY_BYTES))),
     )
-    // A member asks this instance, which leads, to add or remove one or to hand the lead on.
     .post(LINK_MEMBERSHIP_PATH, linked(app.link), async (c) =>
       known(c, await app.link.change(c.var.caller, await readBody(c.req.raw))),
     )
@@ -71,15 +69,12 @@ export const createLinkedServerRoutes = (
       c.json(await app.link.backendFor(await readBody(c.req.raw))),
     )
     .post(LINK_CLAIM_PATH, linked(app.link), (c) => known(c, app.link.claim()))
-    // Another linked instance's agent hands work here as a chat, or carries one on, asks how they
-    // are, and hears back how each went.
     .post(LINK_CHAT_PATH, linked(app.link), async (c) =>
       c.json(await app.linkedChats.chatFor(c.var.caller, await readBody(c.req.raw))),
     )
     .post(LINK_CHATS_PATH, linked(app.link), async (c) =>
       c.json(await app.linkedChats.chatsFor(c.var.caller, await readBody(c.req.raw))),
     )
-    // Another linked instance's wall frame reads a chat here, as this one's frame would show it.
     .post(LINK_FRAME_CHAT_PATH, linked(app.link), async (c) => {
       const answer = await app.link.frameChatFor(await readBody(c.req.raw));
 
@@ -90,8 +85,6 @@ export const createLinkedServerRoutes = (
     .post(LINK_REPORT_PATH, linked(app.link), async (c) =>
       c.json(await app.linkedChats.reportFor(c.var.caller, await readBody(c.req.raw))),
     )
-    // Another linked instance runs a part of its split here, looks at it, tells it something,
-    // stops it, and takes its branch home.
     .post(LINK_RUN_PATH, linked(app.link), async (c) =>
       c.json(await app.peerRuns.runFor(c.var.caller, await readBody(c.req.raw))),
     )
@@ -101,11 +94,9 @@ export const createLinkedServerRoutes = (
     .post(LINK_REPOSITORY_PATH, linked(app.link), async (c) =>
       c.json(await app.peerRuns.repositoryFor(await readBody(c.req.raw))),
     )
-    // Another linked instance's owner pressed Start on a todo both hold, to run it here.
     .post(LINK_TODO_PATH, linked(app.link), async (c) =>
       c.json(await app.todos.fromPeer(c.var.caller, await readBody(c.req.raw))),
     )
-    // The owner dismissed or restored Needs you rows on another linked instance.
     .post(LINK_DISMISSALS_PATH, linked(app.link, RECORDS_BODY_BYTES), async (c) =>
       c.json(await app.notices.dismissals.receive(await readBody(c.req.raw, RECORDS_BODY_BYTES))),
     );

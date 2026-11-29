@@ -19,10 +19,8 @@ import {
 } from './views';
 import { defineFakeWebview } from './webview.fixture';
 
-// Each view's page, by the scripts the pane ran in it.
 const scripts = new Map<HTMLElement, string[]>();
 
-// The next view made gets no browser, as the first in a saved profile can't.
 let deadNext = false;
 
 // Views outlive a page by design, so this file defines the tag once and gives each test a ticket.
@@ -67,7 +65,6 @@ const open = () => {
     frameMessage: (_key, message, signal) => {
       frames.push(message);
 
-      // A request the pane cancels fails, as fetch does.
       return new Promise((resolve, reject) => {
         answers.push(() => resolve({ status: 'done' }));
         signal.addEventListener('abort', () => reject(signal.reason));
@@ -100,7 +97,6 @@ it("keeps a ticket's profile when its browser closes, and clears it once the tic
 
   const key = `${generalTicket.key}-${++tickets}`;
   const { handlers } = open();
-  // A chat in a folder, like a ticket, has a profile of its own.
   const closed = { ...generalTicket, kind: 'chat' as const, key, workspace: '/work/project' };
   const shown = { ...closed, browser: { id: 'tab', url: 'https://example.test/' } };
   const profile = `persist:visor-${key.toLowerCase()}`;
@@ -108,7 +104,6 @@ it("keeps a ticket's profile when its browser closes, and clears it once the tic
   syncDesktopBrowsers([shown], [], handlers, [], gone(), false);
   expect(viewOf(key, 'tab').getAttribute('partition')).toBe(profile);
 
-  // Closed with the toolbar's X: the ticket stays, without a browser.
   syncDesktopBrowsers([closed], [], handlers, [], gone(), false);
   expect(cleared).not.toContain(profile);
 
@@ -133,17 +128,12 @@ it("clears a chat's own profile only once the board says it's gone, never on the
   const shown = { ...chat, browser: { id: 'tab', url: 'https://example.test/' } };
   const profile = `persist:visor-${key.toLowerCase()}`;
 
-  // An answer asked before the view was made says nothing about it.
   const asked = Date.now() - 1;
 
   syncDesktopBrowsers([shown], [], handlers, [], gone(), false);
-  // Off the dashboard, archived or brought back elsewhere, while the board still has it.
   syncDesktopBrowsers([], [], handlers, [], gone(), false);
-  // Before the board has answered, as on the first launch after an upgrade.
   syncDesktopBrowsers([], [], handlers, [], undefined, false);
-  // An old answer, from before its view was made.
   syncDesktopBrowsers([], [], handlers, [], { asked, of: 1, keys: new Set([key]) }, false);
-  // Gone by the board, but its browser is open here again.
   syncDesktopBrowsers([shown], [], handlers, [], gone(key), false);
   expect(cleared).not.toContain(profile);
 
@@ -162,7 +152,6 @@ it("keeps every sign-in when one answer says too many of this device's conversat
 
   for (const key of keys) keepBrowserProfile(key, `persist:visor-${key}`);
 
-  // A backend serving another profile, or an older database, knows none of them.
   syncDesktopBrowsers([], [], handlers, [], { ...gone(...keys), of: 10 }, false);
   expect(cleared).toEqual([]);
 
@@ -280,7 +269,6 @@ it("signs out of a browser by clearing its profile and reloading the project's p
     return vi.spyOn(view, 'reload');
   });
 
-  // Only what signing out clears, not the profile of the ticket this sync left behind.
   cleared.length = 0;
   signOutDesktopBrowser(first.key);
 
@@ -309,7 +297,6 @@ it('closes a tab a page opened when its page calls window.close(), and ignores i
 
   const ask = (tab: string, detail: unknown) => viewOf(key, tab).receive(detail);
 
-  // The view's preload turns the page's window.close() into a message for the pane.
   const sent: unknown[] = [];
   const close = window.close;
 
@@ -353,7 +340,6 @@ const openPopup = () => {
 
   const popup = viewOf(key, popups[0] ?? '');
 
-  // What the pane asks the popup's page to confirm, answered as the preload does.
   const confirm = () => {
     const token = /confirm\("[0-9a-f]{32}", "([0-9a-f]{32})"/.exec(
       scripts.get(popup)?.at(-1) ?? '',
@@ -384,7 +370,6 @@ it("builds the opener's frames at the popup's origin into its view, and reuses i
     `[{"href":"${FRAME}","origin":"${AUTH}"},null,null]`,
   );
 
-  // Freed, the popup's view waits for a popup with the same frames; a plain tab gets another.
   forgetDesktopTab(key, popups[0] ?? '');
   sync();
   expect(viewOf(key, openDesktopTab(key, 'tab', handlers, false))).not.toBe(popup);
@@ -413,7 +398,6 @@ it('keeps a page opening popups with new frames each time to a few views', () =>
     views.add(viewOf(key, popups.at(-1) ?? ''));
   }
 
-  // Four with frames, then one with none, where messages to frames go nowhere.
   expect(views.size).toBe(5);
   expect(viewOf(key, popups.at(-1) ?? '').getAttribute('preload')).toContain(
     'Object.freeze([].map',
@@ -469,13 +453,11 @@ it("refuses a frame message to another origin's frame, from a page that isn't a 
   const { key, popup, post, frames } = openPopup();
   const opener = viewOf(key, 'tab');
 
-  // A frame of another origin, even claiming that origin, or a target that isn't the frame's.
   post({ frame: 1 });
   post({ origin: 'https://elsewhere.test', targetOrigin: '*', frame: 1 });
   post({ targetOrigin: 'https://elsewhere.test' });
   post({ data: 'x'.repeat(60_001) });
 
-  // The opener's own page, which no page opened.
   opener.receive({
     type: 'visor:frame-message',
     doc: DOC,
@@ -489,7 +471,6 @@ it("refuses a frame message to another origin's frame, from a page that isn't a 
   const ran = (view: HTMLElement, text: string) =>
     scripts.get(view)?.filter((script) => script.includes(text)).length ?? 0;
 
-  // Each refusal lets the sender's port go, and none asks the page to confirm.
   expect(ran(popup, 'frameReply')).toBe(3);
   expect(ran(opener, 'frameReply')).toBe(1);
   expect(ran(popup, '.confirm(')).toBe(0);
@@ -514,7 +495,6 @@ it('swaps a view that never gets a browser for a new one in its place', () => {
   expect(fresh.style.left).toBe('40px');
   expect(made()).toBe(before + 2);
 
-  // The new view loaded, so nothing more is made.
   vi.advanceTimersByTime(5000);
   expect(made()).toBe(before + 2);
 });
@@ -548,7 +528,6 @@ it("lets Firebase's retry through when an answer is late, counting from the prel
 
   const { popup, confirm, post, frames } = openPopup();
 
-  // The preload acknowledged as the message left; the page takes a second to confirm it.
   post({});
   vi.advanceTimersByTime(1000);
   confirm();
@@ -707,7 +686,6 @@ it("cuts a rounded overlay's shape out of the view, so the page shows through it
 
   showOverlay(['data-placement', 'bottom'], box, `border-radius: ${radius}px`);
 
-  // Each corner's arc is centred `radius` in from both of its sides.
   const centres = [
     [box.left + radius, box.top + radius],
     [box.left + box.width - radius, box.top + radius],

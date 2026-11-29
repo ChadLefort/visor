@@ -17,10 +17,6 @@ type SplashProps = {
   onDone: () => void;
 };
 
-/**
- * The app's launch intro in the terminal: the mascot builds, its eye flickers on and looks around
- * once. Any key skips it, and Ctrl-C still quits.
- */
 export const Splash = ({ onDone }: SplashProps) => {
   const hex = useHex();
 

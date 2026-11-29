@@ -22,10 +22,6 @@ const frame = createStore<{ shown: Shown | null; opened: number }>()(() => ({
 // rather than the store's first state.
 const current = { ...frame, getInitialState: frame.getState };
 
-/**
- * The instance this app shows inside itself and the page it opened there, like a chat a
- * notification points at, or null while the app shows its own.
- */
 export const useFramedInstance = () => useStore(current, (state) => state.shown);
 
 const show = (url: string | null, page: string) =>
@@ -39,7 +35,6 @@ export const showInstance = (url: string | null, page = '/') => {
   rememberInstance(url, page);
 };
 
-/** A slow or unreachable frame must leave recovery controls available. */
 const ANSWER_MS = 12_000;
 
 const frameState = (url: string, state: 'ready' | 'offline', opening?: number) => {
@@ -56,13 +51,11 @@ const frameState = (url: string, state: 'ready' | 'offline', opening?: number) =
   frame.setState({ shown: { ...shown, state } });
 };
 
-/** The framed instance has loaded far enough to talk. */
 export const heardFrom = (url: string) => frameState(url, 'ready');
 
 export const frameUnavailable = (url: string, opening?: number) =>
   frameState(url, 'offline', opening);
 
-/** Keeps the destination available for Retry rather than silently abandoning an offline frame. */
 export const resumeInstance = (url: string, page: string) => {
   showInstance(url, page);
 
@@ -73,13 +66,10 @@ export const resumeInstance = (url: string, page: string) => {
   }, ANSWER_MS);
 };
 
-// iOS starts an installed app over at its home page whenever it's been closed, and opens any other
-// site from it in a Safari sheet.
 export const installedApp = () =>
   window.matchMedia('(display-mode: standalone)').matches ||
   ('standalone' in navigator && navigator.standalone === true);
 
-// The last two labels of a name, and an address whole: what two hosts of one site share.
 const siteOf = (hostname: string) =>
   /^[\d.]+$|:/.test(hostname) ? hostname : hostname.split('.').slice(-2).join('.');
 
@@ -105,7 +95,6 @@ export const framable = (url: string) => {
 export const framesInstance = (url: string, elsewhere?: boolean) =>
   framable(url) && (elsewhere === undefined ? installedApp() : !elsewhere);
 
-/** Shown inside another instance's app, which then does the switching. */
 export const inInstanceFrame = () => typeof window !== 'undefined' && window.parent !== window;
 
 // Only instances listed in Settings may frame a page, by its CSP, and the app checks the sender.
@@ -127,7 +116,6 @@ const SwitchSchema = z.object({ type: z.literal(SWITCH), url: z.string() });
 const SwitchPageSchema = z.object({ next: z.string().check(z.refine(isSafeNext)) });
 const PageSchema = z.object({ type: z.literal(PAGE), page: z.string() });
 
-/** This app's insets, in pixels, from an element padded by them. */
 export const measureInsets = (element: Element): Insets => {
   const style = getComputedStyle(element);
 
@@ -158,14 +146,12 @@ export const switchRequest = (data: unknown) => {
   return message.success ? message.data.url : undefined;
 };
 
-/** The page a switch request asks to land on there, home unless it names one of the app's own. */
 export const switchPage = (data: unknown) => {
   const message = SwitchPageSchema.safeParse(data);
 
   return message.success ? message.data.next : '/';
 };
 
-/** Tells the app framing this page where it is now, so reopening the app comes back here. */
 export const tellFramePage = (page: string) => window.parent.postMessage({ type: PAGE, page }, '*');
 
 export const framedPage = (data: unknown) => {

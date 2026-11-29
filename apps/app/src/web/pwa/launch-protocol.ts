@@ -19,11 +19,9 @@ export const LOADED_KEY = 'visor:loaded';
  */
 export const QUIET_START = 'quietStart';
 
-/** The preload's line telling the page it launched with when the launch intro began. */
 export const launchShownScript = (shown: number) =>
   `Object.defineProperty(window, ${JSON.stringify(LAUNCH_SHOWN)}, { value: ${Math.trunc(shown)} });`;
 
-/** Whether this page was switched to, or back to, as the head script marked it. */
 export const switchedHere = () => QUIET_START in document.documentElement.dataset;
 
 export const markSwitched = () => {

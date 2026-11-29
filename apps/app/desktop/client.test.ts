@@ -202,7 +202,6 @@ test('stopping a backend that was already stopped outside the app just finishes'
 
   await stale.stopBackend();
 
-  // Restarted outside the app: the backend running now is the one stopped.
   const restarted = await startDesktopClient(
     options,
     async () => ({
@@ -257,7 +256,6 @@ test('the window follows the instance list from whichever backend answers, until
   const held = Promise.withResolvers<{ list: InstanceList; tag: string }>();
   let found = 0;
 
-  // The backend the window started with answers once, then stops as a restart does.
   const first = {
     ...(await backend()()),
     instanceList: async (tag?: string) => {
@@ -293,7 +291,6 @@ test('the window follows the instance list from whichever backend answers, until
 
   application.followInstances?.((list) => heard.push(list));
   await Bun.sleep(100);
-  // It waits before looking for another backend, rather than asking again at once.
   expect([heard, asked, found]).toEqual([[tower], [undefined, 'tower'], 0]);
 
   await Bun.sleep(1100);
@@ -303,7 +300,6 @@ test('the window follows the instance list from whichever backend answers, until
     1,
   ]);
 
-  // A list that arrives once the window has detached goes nowhere, and nothing is asked again.
   await application.close();
   held.resolve({ list: tower, tag: 'tower' });
   await Bun.sleep(0);

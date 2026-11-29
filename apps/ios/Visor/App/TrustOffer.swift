@@ -1,7 +1,6 @@
 import Foundation
 import VisorKit
 
-/// A Visor and the certificate it would have this phone trust, for the owner to confirm first.
 struct TrustOffer: Identifiable {
   enum Source {
     case link(PairingLink)

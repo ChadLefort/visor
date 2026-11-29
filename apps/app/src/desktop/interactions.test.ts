@@ -9,7 +9,6 @@ const origin = 'http://127.0.0.1:54231';
 const token = 'isolated-window-token';
 const tokens = { home: token, switching: 'other-instance-token' };
 
-// Every bridge asks, as it installs, for the instances the window lists now, with its page's token.
 const askedForInstances = (messages: unknown[], sender = token) =>
   expect(messages.splice(0)).toEqual([
     { token: sender, kind: 'instances-request', payload: undefined },
@@ -286,7 +285,6 @@ test('another instance gets the bridge to switch back, but no notifications', as
 
   expect(bridge?.instances.map((instance) => instance.name)).toEqual(['This Mac', 'Tower']);
   expect(bridge?.capabilities.notifications).toBe(false);
-  // Another instance's page still sits under the Mac window's buttons.
   expect(bridge?.capabilities.frame).toBe(true);
   expect(bridge?.restartBackend).toBeUndefined();
   expect(bridge?.stopBackend).toBeUndefined();
@@ -325,7 +323,6 @@ test('the host opens only listed instances', () => {
 
   host.receive({ token: 'forged', kind: 'switch', payload: 'https://visor-tower.example.com' });
 
-  // A linked sign-in's claim goes along, and nothing else does.
   const tower = 'https://visor-tower.example.com';
   const claim = 'c'.repeat(43);
 
@@ -639,7 +636,6 @@ test("any listed instance's page learns the window's look, and only this Mac's p
   expect(looks).toEqual([{ opacity: 0.8, blur: 20 }]);
   expect(scripts).toHaveLength(2);
   expect(scripts[0]).toContain('"look":{"opacity":1,"blur":0}');
-  // Whichever instance the window shows hears it, not only this Mac's origin.
   expect(scripts[1]).toContain('if (window === window.top) window.__durableDesktopReceive');
   expect(scripts[1]).toContain('"look":{"opacity":0.8,"blur":20}');
 });
@@ -662,7 +658,6 @@ test("a window that can't be see-through, like Linux's, offers no window look", 
   );
 
   expect(window.visorDesktop?.capabilities.windowLook).toBe(false);
-  // Linux's window keeps its title bar, so the page leaves no room for Mac buttons.
   expect(window.visorDesktop?.capabilities.frame).toBe(false);
   expect(window.visorDesktop?.setWindowLook).toBeUndefined();
   expect(window.visorDesktop?.restartBackend).toBeDefined();
@@ -750,7 +745,6 @@ test("only this Mac's page can ask to restart or stop its backend", () => {
   host.receive({ token: 'forged', kind: 'restart', payload: 'now' });
   host.receive({ token: tokens.switching, kind: 'stop' });
   expect([restarts, stops]).toEqual([[], 0]);
-  // Only an explicit `now` skips asking; anything else asks first.
   host.receive({ token, kind: 'restart', payload: 'ask' });
   host.receive({ token, kind: 'restart', payload: 'NOW' });
   host.receive({ token, kind: 'restart', payload: 'now' });
@@ -1042,7 +1036,6 @@ test("the page follows the instances the host lists now, and the host's own list
   const bridge = window.visorDesktop;
   const names = () => bridge?.instances.map((instance) => instance.name);
 
-  // The window had heard of Tower since it opened, so the page asked and was told.
   expect(names()).toEqual(['This Mac', 'Tower']);
   bridge?.onInstances?.((instances) => heard.push(instances.map((instance) => instance.name)));
 
@@ -1050,13 +1043,11 @@ test("the page follows the instances the host lists now, and the host's own list
   host.instancesChanged();
   expect(heard).toEqual([['This Mac', 'Tower', 'Mac M1']]);
   expect(opened).toEqual([]);
-  // A link to the instance that joined loads in the window rather than the browser.
   (window.open as (url: string) => unknown)(`${joined.url}/chat`);
   expect(pageOpened).toEqual([`${joined.url}/chat`]);
   bridge?.switchInstance(joined.url);
   expect(opened).toEqual([`${joined.url}/`]);
 
-  // A page can hand itself any list, but only switches the host lists go anywhere.
   (window.__durableDesktopReceive as (message: unknown) => void)({
     kind: 'instances',
     instances: [...listed, evil],
@@ -1065,8 +1056,6 @@ test("the page follows the instances the host lists now, and the host's own list
   bridge?.switchInstance(evil.url);
   expect(opened).toEqual([`${joined.url}/`]);
 
-  // The instance the window shows leaves the group, so the window comes home, and switching back
-  // to it does nothing.
   listed = listed.filter((instance) => instance !== joined);
   host.instancesChanged();
   expect(names()).toEqual(['This Mac', 'Tower']);
@@ -1074,7 +1063,6 @@ test("the page follows the instances the host lists now, and the host's own list
   host.receive({ token, kind: 'switch', payload: joined.url });
   expect(opened).toHaveLength(2);
 
-  // Another leaving while the window is home stays home.
   listed = listed.filter((instance) => instance !== tower);
   host.instancesChanged();
   expect(opened).toHaveLength(2);
@@ -1127,7 +1115,6 @@ test('the window comes home from an instance it reached by navigating, not only 
   host.instancesChanged();
   expect(opened).toEqual([`${origin}/`]);
 
-  // Back home, or on a page that names no instance, like the launch page, it stays.
   listed = [{ name: 'This Mac', url: origin }, tower];
   host.navigated('about:blank');
   listed = [{ name: 'This Mac', url: origin }];

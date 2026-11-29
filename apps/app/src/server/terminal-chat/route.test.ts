@@ -369,7 +369,6 @@ describe('Rex & Terminals terminal chat routes', () => {
         'They live in server.',
       ]);
 
-      // An agent the session no longer has leaves the chat on the session's own transcript.
       expect((await chat('?agentId=gone'))?.agentId).toBeNull();
       expect(
         (await app.request(`/api/rex/blocks/${rex.session}/${rex.block}/chat/events?agentId=..`))

@@ -187,14 +187,12 @@ const homeAssistantTool = (client: HomeAssistantClient) =>
     },
   });
 
-// Home Assistant waits on every reply, often out loud, so these chats keep it short and quick.
 const ASSIST = [
   "You're talking through the owner's Home Assistant assistant, by voice or typed in Assist, and your replies may be read aloud.",
   'Answer in one or two short, plain sentences: no Markdown, lists, links, code or emoji.',
   'Act on clear requests right away without asking to confirm, except for locks, garage doors and alarms, and say briefly what you did.',
 ].join(' ');
 
-// A voice chat starts with home_assistant loaded; other chats load it with tool_search.
 const home = (voice: boolean) =>
   [
     `The owner's home runs on Home Assistant. Look at it and control it with home_assistant${voice ? '' : ', loaded with tool_search'}.`,

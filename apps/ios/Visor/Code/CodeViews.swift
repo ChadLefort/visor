@@ -381,7 +381,6 @@ struct CodeLine: View {
       Text(marker).frame(width: 10).foregroundStyle(tint)
       Text(highlighted.flatMap { $0.characters.isEmpty ? nil : $0 } ?? AttributedString(text.isEmpty ? " " : text))
         .foregroundStyle(kind == .removed ? Palette.muted : Palette.text)
-        // A removed line keeps its colors, a little faded, so the line that replaced it leads.
         .opacity(kind == .removed && highlighted != nil ? 0.7 : 1)
         .fixedSize(horizontal: true, vertical: false)
         .textSelection(.enabled)
@@ -437,7 +436,6 @@ struct FileTypeIcon: View {
     .flatMap { try? Data(contentsOf: $0) }
     .flatMap { try? JSONDecoder().decode(Table.self, from: $0) }
 
-  /// By its whole name first, then its extensions from the longest, like `d.ts` before `ts`.
   static func token(_ path: String) -> String {
     let name = (path as NSString).lastPathComponent.lowercased()
 

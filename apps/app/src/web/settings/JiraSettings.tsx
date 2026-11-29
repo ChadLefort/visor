@@ -35,8 +35,6 @@ import type { SectionProps } from './sections';
 import { InlineBone } from './SettingsBones';
 import './assets/jira-settings.css';
 
-// The site and the account while they load: the site's name, the account's picture, name and
-// email, and whether it's connected, each a bone.
 const ConnectionBones: FC = () => (
   <dl className="jira-connection" {...skeleton('Loading the Jira connection')}>
     <div>
@@ -112,7 +110,6 @@ const Connection: FC = () => {
   );
 };
 
-// Picking the default saves straight away, so it waits while the page has unsaved changes.
 const DefaultBoard: FC<SectionProps> = ({ value, unsaved, disabled }) => {
   const list = useBoardList();
   const setDefault = useDefaultBoard();
@@ -201,7 +198,6 @@ const RefreshBoards: FC<{ unsaved: boolean }> = ({ unsaved }) => {
   );
 };
 
-// Map it is for the default board, so it puts the workflow back on that board.
 const BoardSection: FC<SectionProps & { onMap: () => void }> = ({ onMap, ...props }) => {
   const { value } = props;
   const keys = linkedProjectKeys([value.jiraBoard, ...(value.jiraBoards ?? [])]);
@@ -251,8 +247,6 @@ type MappedBoardProps = {
   onPick: (id: number | null) => void;
 };
 
-// The default board or one opened on a device, so an opened board's guessed mapping can change
-// without making it the default.
 const MappedBoard: FC<MappedBoardProps> = ({ value, mapped, onPick }) => {
   const others = value.jiraBoards ?? [];
 
@@ -290,12 +284,10 @@ const MappedBoard: FC<MappedBoardProps> = ({ value, mapped, onPick }) => {
 };
 
 type WorkflowSectionProps = SectionProps & {
-  /** The opened board being mapped, or null for the default. */
   picked: number | null;
   onPick: (id: number | null) => void;
 };
 
-// Maps the default board's columns, or another opened board's, which saves with the page.
 const WorkflowSection: FC<WorkflowSectionProps> = ({
   value,
   onChange,
@@ -329,7 +321,6 @@ const WorkflowSection: FC<WorkflowSectionProps> = ({
   );
 };
 
-/** Settings, Jira: the connection, the default board and the boards' workflow mappings. */
 export const JiraSettings: FC<SectionProps> = (props) => {
   const [picked, setPicked] = useState<number | null>(null);
 

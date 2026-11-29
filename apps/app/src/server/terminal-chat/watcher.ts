@@ -100,10 +100,6 @@ const createWatcherPool = (
   return { attach, close };
 };
 
-/**
- * Watches a bound transcript file and its parent directory with `fs.watch` plus a stat-polling
- * fallback so newly created transcripts attach automatically and appended lines stream smoothly.
- */
 export const watchTranscript = ({
   dir,
   filePath,

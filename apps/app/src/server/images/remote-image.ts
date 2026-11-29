@@ -12,7 +12,6 @@ const MAX_REDIRECTS = 3;
 
 export type RemoteImage = { bytes: ArrayBuffer; type: string };
 
-/** Reads an image without buffering more than the caller allows. */
 export const readImageResponse = async (
   response: Response | undefined,
   maxBytes = MAX_BYTES,
@@ -28,10 +27,7 @@ export const readImageResponse = async (
     return undefined;
   }
 
-  // Stops reading as soon as the image is too big, so a huge answer never sits in memory.
-  const bytes = await readBounded(response.body, { limit: maxBytes }).catch(
-    () => /* A failed or oversized image read leaves the optional image unavailable. */ undefined,
-  );
+  const bytes = await readBounded(response.body, { limit: maxBytes }).catch(() => undefined);
 
   return bytes && { bytes: bytes.buffer, type };
 };
@@ -48,7 +44,6 @@ export const remoteImageResponse = (image: RemoteImage | undefined) =>
       })
     : new Response(null, { status: 404 });
 
-/** The image at an address, when it answers quickly with a reasonably small one. */
 export const fetchImage = async (
   url: string,
   signal: AbortSignal,
@@ -56,9 +51,7 @@ export const fetchImage = async (
   const response = await fetch(url, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(FETCH_MS)]),
     headers: { accept: 'image/*' },
-  }).catch(
-    () => /* An unreachable image is omitted rather than breaking its containing view. */ undefined,
-  );
+  }).catch(() => undefined);
 
   return readImageResponse(response);
 };
@@ -115,8 +108,7 @@ export const fetchPageIcon = async (
 
   const response = await fetchVetted(icon, vet, (url) =>
     fetch(url, { signal: timeout, redirect: 'manual', headers: { accept: 'image/*' } }).catch(
-      () =>
-        /* An unreachable icon is omitted rather than breaking its containing view. */ undefined,
+      () => undefined,
     ),
   );
 

@@ -23,7 +23,6 @@ mock.module('./TerminalView', () => ({
 
 const { TerminalPanel } = await import('./TerminalPanel');
 
-// What the app's event stream last said the shell runs, as the panel finds it in the cache.
 const shellRuns = (status: TerminalChatStatus, client = testQueryClient()) => {
   client.setQueryData(terminalHarnessKey('home'), { terminalId: 'home', status });
 
@@ -125,7 +124,6 @@ const jsonResponse = (data: unknown) =>
     headers: { 'Content-Type': 'application/json' },
   });
 
-// Each step as `paste:<text>` or the key's name, in the order the page sent them.
 const recordKeys = async (request: Request, inputs: string[]) => {
   const { steps } = TerminalChatKeyStepsSchema.parse(await request.json());
 
@@ -156,7 +154,6 @@ test('hides the harness toggle button for a plain shell, which the page never po
 
   await waitFor(() => expect(screen.getByText('Terminal emulator')).toBeTruthy());
   expect(screen.queryByRole('button', { name: /chat view/i })).toBeNull();
-  // The harness comes on the app's own stream, so the panel opens none of its own.
   expect(FakeEventSource.instances).toHaveLength(0);
   expect(requested).toEqual([]);
 });
@@ -216,7 +213,6 @@ test('toggles into chat view, streams messages and tools, sends prompts, and swi
   );
   expect(screen.getByRole('button', { name: /Session/i })).toBeTruthy();
 
-  // The terminal view stays mounted underneath so toggling back loses nothing.
   expect(screen.getByText('Terminal emulator')).toBeTruthy();
 
   act(() => {
@@ -258,7 +254,6 @@ test('toggles into chat view, streams messages and tools, sends prompts, and swi
   fireEvent.click(screen.getByRole('button', { name: 'Open Claude Code chat view' }));
   await screen.findByRole('region', { name: 'Claude Code chat messages' });
 
-  // The agent quits, so the server says the shell runs no harness now.
   act(() => void shellRuns({ harness: null }, view.queryClient));
 
   await waitFor(() => expect(screen.queryByRole('region', { name: /chat messages/i })).toBeNull());
@@ -834,7 +829,6 @@ test('keeps the reader on the same messages when a page of earlier ones lands ab
   );
 
   act(() => {
-    // The page ends in a call that joins the first batch, and pushes the reply down by its height.
     reply4Top = 760;
     latestStream()?.pushSnapshot(
       claudeSnapshot({

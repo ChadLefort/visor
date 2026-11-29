@@ -7,7 +7,6 @@ const CAMO_IMAGE = /^\/[\da-f]{40,64}\/[\da-f]+$/i;
 /** In UTF-16 units. */
 export const MAX_GITHUB_IMAGE_URL = 8192;
 
-/** The paths GitHub serves pictures at, by host. */
 export const GITHUB_IMAGE_PATHS = new Map([
   ['github.com', ATTACHMENT],
   ['user-images.githubusercontent.com', UPLOADED_IMAGE],

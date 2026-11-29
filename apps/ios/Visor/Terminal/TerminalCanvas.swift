@@ -59,7 +59,6 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
   // MARK: Layout
 
-  // JetBrains Mono with Nerd Font glyph fallback to match the web terminal.
   private static func monoFace(size: CGFloat) -> UIFont? {
     let glyphs = UIFontDescriptor(fontAttributes: [.family: Fonts.glyphs])
 
@@ -148,7 +147,6 @@ final class TerminalCanvas: UIView, UIKeyInput {
       context.translateBy(x: -offsetX, y: -offsetY)
     }
 
-    // The rect to redraw in the grid's own place, which a grid taller than the canvas moves up.
     let shown = rect.offsetBy(dx: offsetX, dy: offsetY)
 
     for (row, cells) in frame.rows.enumerated() {
@@ -686,7 +684,6 @@ extension TerminalCanvas {
 
 extension TerminalCanvas {
   struct Preview {
-    /// The columns this phone's own terminal fits, or nil before it has laid out.
     let phoneColumns: Int?
   }
 }

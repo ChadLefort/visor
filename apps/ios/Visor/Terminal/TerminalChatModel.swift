@@ -12,11 +12,8 @@ final class TerminalChatModel {
   private(set) var error: String?
   private(set) var status: StreamStatus = .connecting
   private(set) var loadingEarlier = false
-  /// How many pages of earlier messages have landed above the reader, which the transcript counts
-  /// to keep its place as each one does.
   private(set) var earlierPages = 0
   private(set) var selectedSessionId: String?
-  /// The subagent of the session the chat asks for, or nil for the session's own transcript.
   private(set) var selectedAgentId: String?
   private var history = TerminalChatHistory()
 
@@ -85,7 +82,6 @@ final class TerminalChatModel {
     startOver()
   }
 
-  /// Shows a subagent of the session, or the session's own transcript with nil.
   func selectAgent(_ agentId: String?) {
     guard selectedAgentId != agentId else { return }
 
@@ -122,7 +118,6 @@ final class TerminalChatModel {
     Task { await session.send(steps: [.key(key)]) }
   }
 
-  /// Answers the prompt the chat shows; false when the pane has since moved on from it.
   func respond(_ action: RexRespondAction) async throws -> Bool {
     guard let target, let promptId = serverSnapshot?.promptId else { return false }
 

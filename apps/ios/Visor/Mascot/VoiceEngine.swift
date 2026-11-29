@@ -29,13 +29,9 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
   private var lastWords = Date.distantPast
   private var reached = CMTime.zero
   private var taken = CMTime.zero
-  /// How much audio the transcriber has been handed, in its own frames.
   private var fed = CMTime.zero
-  /// How far the transcriber's results are final, as far as the results loop has read them.
   private var finalThrough = CMTime.zero
-  /// How far `finalize` has been asked to finish and has returned.
   private var finalized = CMTime.zero
-  /// The host time the mic's audio has come through the tap up to.
   private var heardThrough: UInt64 = 0
   private var transcribing: Error?
   private var sounded = false
@@ -58,7 +54,6 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
 
   var failure: Error? { lock.withLock { transcribing } }
 
-  /// The loudest buffer since the last ask, so a check between buffers doesn't miss a syllable.
   func takePeakLevel() -> Float {
     lock.withLock {
       let peak = peakLevel
@@ -310,7 +305,6 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     await Self.wait(atMost: .milliseconds(300)) { lock.withLock { !tapped || heardThrough >= now } }
   }
 
-  /// Ends a held turn but keeps the transcriber running for the next.
   func finishTurn() async -> String {
     await catchUp()
 
@@ -350,7 +344,6 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     }
   }
 
-  /// Keeps the pre-roll already buffered and appends every sample after once speech starts.
   func lockCapture() {
     lock.withLock { preRollSamples = nil }
   }
@@ -403,7 +396,6 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     return take()
   }
 
-  /// Closes what was heard so far, so earlier words, like Visor's own, don't run on into the next turn.
   func take(skippingEcho: Bool = false) -> String {
     let (said, through) = lock.withLock {
       let said = (finished + volatile).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -423,8 +415,6 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
   // The tail of Visor's own voice lands a moment after it stops.
   private static let echoTail = CMTime(seconds: 0.4, preferredTimescale: 1000)
 
-  /// Plays Visor's voice through the engine, so the echo canceller knows it; returns when it ends or
-  /// stops, and throws when the clip can't be read.
   func play(_ audio: Data) async throws {
     let file = FileManager.default.temporaryDirectory.appending(path: "visor-voice-\(UUID().uuidString)")
 
@@ -526,7 +516,6 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
 }
 
 private nonisolated enum PCM {
-  /// The host time a tapped buffer's audio runs to, or now when the tap doesn't say when it began.
   static func end(of buffer: AVAudioPCMBuffer, at time: AVAudioTime) -> UInt64 {
     guard time.isHostTimeValid else { return mach_absolute_time() }
 

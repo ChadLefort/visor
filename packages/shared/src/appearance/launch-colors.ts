@@ -16,7 +16,6 @@ export const LaunchColorsSchema = z.object({
 
 export type LaunchColors = z.infer<typeof LaunchColorsSchema>;
 
-/** Until a theme has drawn: One Dark's, the default theme's, as the launch image has. */
 export const DEFAULT_LAUNCH_COLORS: LaunchColors = {
   background: ONE_DARK.panel,
   accent: ONE_DARK.accent,

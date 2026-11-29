@@ -26,7 +26,6 @@ import './assets/instances.css';
 
 type Instances = ReturnType<typeof useListedInstances>;
 
-// Talks with the framed page: it asks for this app's insets and to switch to another instance.
 const useFrameMessages = (url: string | undefined, instances: Instances) => {
   const frame = useRef<HTMLIFrameElement>(null);
   const insets = useRef<HTMLDivElement>(null);
@@ -62,8 +61,6 @@ const useFrameMessages = (url: string | undefined, instances: Instances) => {
 
     if (target && instances.some((instance) => instance.url === target)) {
       const page = switchPage(event.data);
-      // This instance is still loaded behind the frame, so it opens the page in place rather than
-      // loading the whole app again.
       const openHere = (here: string) => void router.navigate({ href: here });
 
       // The framed page already said yes, so one that doesn't answer gets the recovery screen.
@@ -92,8 +89,6 @@ const useFrameMessages = (url: string | undefined, instances: Instances) => {
   return { frame, insets };
 };
 
-// Opened fresh, the app goes back to the instance it last showed, once the instance list says it's
-// still one of the owner's.
 const useResumeInstance = (instances: Instances) => {
   const resumed = useRef(false);
 
@@ -102,7 +97,6 @@ const useResumeInstance = (instances: Instances) => {
 
     const { instance } = readResume();
 
-    // One remembered before it moved to another site would only refuse the frame.
     if (!instance || !framable(instance.url)) {
       resumed.current = true;
 
@@ -116,7 +110,6 @@ const useResumeInstance = (instances: Instances) => {
   }, [instances]);
 };
 
-// The app behind the frame stays out of reach, so Tab and its keys can't act on a hidden page.
 const useHostOutOfReach = (frame: RefObject<HTMLIFrameElement | null>, opened?: number) => {
   useEffect(() => {
     if (opened === undefined) return;
@@ -133,7 +126,6 @@ const useHostOutOfReach = (frame: RefObject<HTMLIFrameElement | null>, opened?: 
   }, [frame, opened]);
 };
 
-/** Another instance, full screen inside this app, until its switcher comes back here. */
 export const InstanceFrame: FC = () => {
   const framed = useFramedInstance();
   const url = framed?.url;
@@ -142,13 +134,13 @@ export const InstanceFrame: FC = () => {
 
   useResumeInstance(instances);
 
-  // A phone's sidebar is a modal above everything, the frame included, so it closes as the other
-  // instance shows; left open, the next tap would land on it instead.
   const opened = framed?.opened;
   // Which opening has loaded: until then the frame holds a blank light page, which a dark app
   // shows as a white flash, so the app's own background shows instead.
   const [loaded, setLoaded] = useState<number>();
 
+  // A phone's sidebar is a modal above everything, the frame included, so it closes as the other
+  // instance shows; left open, the next tap would land on it instead.
   useEffect(() => {
     if (opened !== undefined) closeOpenSheets();
   }, [opened]);

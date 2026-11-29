@@ -13,7 +13,6 @@ import type { ApnsDevice } from './config';
 import { sealAlert } from './envelope';
 import { chatNoticePath } from './notices';
 
-/** An alert before it's sealed for one phone: what it shows, and what a tap or button acts on. */
 export type Alert = {
   collapseId: string;
   content: Omit<ApnsAlertContent, 'exp'>;
@@ -23,10 +22,7 @@ export const noticeConversation = (dashboard: Dashboard, path: string) =>
   dashboard.tickets.find((ticket) => notificationUrl({ ticket: ticket.key }) === path) ??
   dashboard.chats?.find((chat) => chatNoticePath(chat.key) === path);
 
-/**
- * Which actions fit what the conversation needs now. A wait in one of its runs has none, since an
- * action here would reach the conversation and not the run.
- */
+/** A wait in one of a conversation's runs omits actions, since they would target the conversation and not the run. */
 export const categoryOf = (ticket: Ticket): ApnsCategory | undefined => {
   if (ticket.runsWaiting?.length && !needsOwnerDecision(ticket)) return undefined;
 
@@ -39,11 +35,7 @@ export const categoryOf = (ticket: Ticket): ApnsCategory | undefined => {
   return 'VISOR_FINISHED';
 };
 
-/**
- * A notice as an APNs alert: grouped by conversation, with the actions its state allows, and the
- * conversation's key and the notice's path so a tap opens it. An approval names the stage it asks
- * for, so its button can't start a later one. Reminders and model notices carry only the path.
- */
+/** Approvals include `stage` so a stale notification action cannot advance a later stage. */
 export const alertMessage = (notice: PushNotice, conversation?: Ticket): Alert => {
   const category = conversation ? categoryOf(conversation) : notice.category;
 
@@ -79,10 +71,6 @@ export const relayedMessage = (notice: PushNotice, url: string, tag: string): Al
   },
 });
 
-/**
- * An alert as the relay takes it for one phone: sealed with that phone's key, so only it can read
- * what it says or act on it, and with the credential the relay gave that phone.
- */
 export const alertRequest = (
   { collapseId, content }: Alert,
   phone: ApnsDevice,

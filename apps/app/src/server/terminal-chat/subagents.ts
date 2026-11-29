@@ -5,7 +5,6 @@ import type { TranscriptAdapter, TranscriptCandidate, TranscriptSubagent } from 
 
 const startedAt = (agent: TranscriptSubagent) => agent.createdAt ?? agent.updatedAt;
 
-/** What a subagent is doing, as a chat's status says it. */
 export const agentStatus = (state: TerminalChatAgentState): RexStatus =>
   state === 'running' ? 'working' : 'done';
 
@@ -16,10 +15,6 @@ const toChatAgent = ({ id, name, description, state }: TranscriptSubagent): Term
   state,
 });
 
-/**
- * What the chat shows of a session: the subagent it asks for, while the session has it, else the
- * session's own transcript, with the session's subagents, newest first.
- */
 export const shownTranscript = async (
   adapter: TranscriptAdapter,
   session: TranscriptCandidate,

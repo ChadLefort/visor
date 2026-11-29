@@ -111,7 +111,6 @@ const useAlternativeSignIn = (rememberMe: boolean, onSession: (session: Session)
 const completeSignIn = (client: ReturnType<typeof useQueryClient>, session: Session) => {
   void replaceSession(client, session);
 
-  // Sent here from the frame's page: back to it, and only to it.
   const back = frameReturnPath(window.location.search, window.location.origin);
 
   if (back) window.location.assign(back);
@@ -205,7 +204,6 @@ const useLoginFlow = () => {
   };
 };
 
-// The mascot reads its name as it types out, like the launch video's end card.
 const NAME = 'Visor';
 
 const readName = (brand: HTMLDivElement | null) =>

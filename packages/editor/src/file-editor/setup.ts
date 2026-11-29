@@ -58,10 +58,8 @@ const vimCompartment = new Compartment();
 const historyCompartment = new Compartment();
 const readOnlyCompartment = new Compartment();
 
-/** A change that came from the disk, which even a read-only file has to show. */
 export const fromDisk = Annotation.define<boolean>();
 
-/** An edit made in the other pane showing this file. */
 export const fromTwin = Annotation.define<boolean>();
 
 /**
@@ -94,7 +92,6 @@ export const wakeOnEdit = (wake: () => void) =>
     if (update.docChanged && !update.transactions.every((tr) => tr.annotation(fromDisk))) wake();
   });
 
-// The close button of CodeMirror's dialogs, said as the app says it.
 const dialogPhrases = EditorState.phrases.of({ close: 'Close' });
 
 const PLUS = {
@@ -147,7 +144,6 @@ const editorTheme = EditorView.theme({
     backgroundColor: 'color-mix(in srgb, var(--orange) 35%, var(--panel-solid))',
     color: 'var(--text)',
   },
-  // A thread's marker, for an app that draws its comments itself: the whole cell takes the tap.
   '.cm-thread-gutter .cm-gutterElement': {
     display: 'flex',
     alignItems: 'center',
@@ -233,7 +229,6 @@ export const viewHandlers = new WeakMap<
     /** Opens a comment on these lines, counting from one. */
     comment: (first: number, last: number) => void;
     walk: (direction: JumpDirection) => void;
-    /** Shows these comment threads, in the app that draws them. */
     openThreads: (ids: readonly string[]) => void;
   }
 >();
@@ -304,14 +299,12 @@ export const languageOf = (path: string) => {
 type FileStateOptions = {
   path: string;
   text: string;
-  /** The lines already made from the text, which a big file doesn't split twice. */
   doc?: Text;
   theme: SyntaxTheme;
   vim: boolean;
   readOnly: boolean;
   /** Too big for Shiki's worker, which would have the whole file to color each time. */
   plain?: boolean;
-  /** The text's colors from the server, so it opens in them. */
   seed?: SyntaxSeed;
 };
 
@@ -398,14 +391,12 @@ const VIEW_OPTIONS = [
   },
 ];
 
-// Wrapping can differ by language, and the rest are the same for every file.
 const chosenOption = ({ preference, on, off }: (typeof VIEW_OPTIONS)[number], path: string) => {
   const chosen = preference === 'wordWrap' ? wrapsIn(path) : viewPreference(preference);
 
   return chosen ? on : off;
 };
 
-/** Keeps an editor showing what Settings say, including one kept from before they changed. */
 export const followViewOptions = (view: EditorView, path: string) => {
   const apply = () => {
     const effects = VIEW_OPTIONS.filter(

@@ -213,7 +213,6 @@ type TerminalSessionPickerProps = {
   onOpenTerminalResume: () => void;
 };
 
-/** Searchable session switcher matching the shared ModelPicker popover styling. */
 export const TerminalSessionPicker: FC<TerminalSessionPickerProps> = ({
   harness,
   candidates,

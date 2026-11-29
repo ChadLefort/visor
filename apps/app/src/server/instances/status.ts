@@ -11,26 +11,17 @@ type InstanceStatus = Record<string, boolean>;
 
 const FRESH_MS = 15_000;
 
-// Why it doesn't answer, or nothing when it does. Any answer below 500 is the instance itself; a
-// proxy in front of one that's down says 502 or 504.
+// Any answer below 500 is the instance itself; a reverse proxy in front of a down instance returns 502 or 504.
 const missing = async (url: string, fetcher: PeerFetch) => {
   try {
     const { status } = await knock(fetcher, url, BRIEF_CALL_MS);
 
     return status < 500 ? undefined : `HTTP ${status}`;
   } catch (error) {
-    // A failed probe marks the instance offline without trusting the address.
-
     return unreachableReason(error);
   }
 };
 
-/**
- * Checks the other instances from the server, since a page may only reach its own. One check
- * serves every caller for a few seconds, so the switcher can ask often. One that didn't answer is
- * offline without being waited on again, and is checked on its own every so often until it's back,
- * whether anyone polls or not; the owner asking again, or switching to it, checks it at once.
- */
 export const createInstanceStatus = (
   instances: () => Promise<readonly Instance[]>,
   fetcher: PeerFetch = fetch,
@@ -40,7 +31,6 @@ export const createInstanceStatus = (
     cacheErrors: true,
   });
 
-  // The list as last read, which the log names an instance by its place in.
   let listed: readonly Instance[] = [];
 
   const read = async () => {
@@ -83,7 +73,6 @@ export const createInstanceStatus = (
     return !reason;
   };
 
-  // Every listed one is asked when the owner asks again; otherwise one that's away isn't.
   const all = (refresh = false) =>
     cache.read(
       undefined,
@@ -99,8 +88,7 @@ export const createInstanceStatus = (
       refresh,
     );
 
-  // Right before switching, one listed instance is asked again, so one that just went down isn't
-  // opened. Only listed ones, so the server never fetches an address a page made up.
+  // Only probe listed instances so the server never fetches an arbitrary URL from the client.
   const check = async (url: string) => {
     const online = (await read()).some((instance) => instance.url === url) && (await probe(url));
 

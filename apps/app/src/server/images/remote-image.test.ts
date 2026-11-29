@@ -49,7 +49,6 @@ test('a huge image is cancelled once it passes the limit', async () => {
 
 const PNG = { 'content-type': 'image/png' };
 
-// Answers each address from a table and records what was asked, redirects included.
 const serveAll = (answers: Record<string, () => Response>) => {
   const asked: string[] = [];
 

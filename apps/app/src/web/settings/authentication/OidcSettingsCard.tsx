@@ -70,7 +70,6 @@ type OidcDraft = {
   clearClientSecret: boolean;
   scopes: string;
   enabled: boolean;
-  /** The owner's current password, which saving and linking both ask for again. */
   password: string;
 };
 
@@ -575,7 +574,6 @@ const OidcCredentialFields: FC<OidcCredentialFieldsProps> = ({
   </>
 );
 
-// Saving or linking a provider plants a way to sign in, so it asks for the password again.
 const OidcPasswordField: FC<Pick<OidcCredentialFieldsProps, 'form' | 'disabled'>> = ({
   form,
   disabled,
@@ -602,7 +600,6 @@ type OidcActionsRowProps = {
   unlinking: boolean;
   canSave: boolean;
   disabled: boolean;
-  /** Set when this page is open somewhere other than the address the provider returns to. */
   linkAt?: string;
   onLink: () => void;
   onUnlink: () => void;

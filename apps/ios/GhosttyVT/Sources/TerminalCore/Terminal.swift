@@ -1,7 +1,6 @@
 import Foundation
 import GhosttyVt
 
-/// An sRGB color as the terminal draws it.
 public struct TerminalColor: Hashable, Sendable {
   public var red: UInt8
   public var green: UInt8
@@ -18,12 +17,10 @@ public struct TerminalColor: Hashable, Sendable {
   var rgb: GhosttyColorRgb { GhosttyColorRgb(r: red, g: green, b: blue) }
 }
 
-/// The colors a terminal starts with. Programs can still change them while they run.
 public struct TerminalPalette: Hashable, Sendable {
   public var foreground: TerminalColor
   public var background: TerminalColor
   public var cursor: TerminalColor
-  /// The 16 ANSI colors: black, red, green, yellow, blue, magenta, cyan, white, then the bright ones.
   public var ansi: [TerminalColor]
 
   public init(foreground: TerminalColor, background: TerminalColor, cursor: TerminalColor, ansi: [TerminalColor]) {
@@ -34,10 +31,8 @@ public struct TerminalPalette: Hashable, Sendable {
   }
 }
 
-/// One cell of a frame: what it shows and how.
 public struct TerminalCell: Hashable, Sendable {
   public var text: String
-  /// The cell's own colors, or none for the terminal's default.
   public var foreground: TerminalColor?
   public var background: TerminalColor?
   public var bold = false
@@ -58,17 +53,14 @@ public struct TerminalCursor: Hashable, Sendable {
   public var shape: Shape
 }
 
-/// Everything needed to draw the viewport once.
 public struct TerminalFrame: Sendable {
   public var columns: Int
   public var rows: [[TerminalCell]]
   public var foreground: TerminalColor
   public var background: TerminalColor
   public var cursorColor: TerminalColor?
-  /// Where the cursor is, when it's showing in the viewport.
   public var cursor: TerminalCursor?
 
-  /// The lowest row with text, a coloured or reversed cell or the cursor in it, or 0 on a blank screen.
   public var lastUsedRow: Int {
     let drawn = rows.lastIndex { row in
       row.contains { $0.background != nil || $0.inverse || (!$0.invisible && !$0.text.allSatisfy(\.isWhitespace)) }
@@ -78,12 +70,10 @@ public struct TerminalFrame: Sendable {
   }
 }
 
-/// A key the terminal encodes for the program, following the program's modes.
 public enum TerminalKey: Hashable, Sendable {
   case escape, tab, enter, backspace, delete
   case up, down, left, right
   case home, end, pageUp, pageDown
-  /// A character key, like the c in Ctrl-C.
   case character(Character)
 }
 
@@ -103,9 +93,7 @@ public struct TerminalError: Error, Hashable, Sendable {
   public let code: Int32?
 }
 
-/// A terminal emulator on libghostty-vt: it reads what a program prints, keeps the screen and
-/// scrollback, and encodes keys and pastes for the program. libghostty-vt isn't thread-safe, so it
-/// lives on the main actor.
+/// libghostty-vt isn't thread-safe, so `Terminal` lives on the main actor.
 @MainActor
 public final class Terminal {
   let handle: GhosttyTerminal
@@ -211,7 +199,6 @@ public final class Terminal {
     guard result == GHOSTTY_SUCCESS else { throw TerminalError(operation: operation, code: result.rawValue) }
   }
 
-  /// Reads what the program printed.
   public func write(_ bytes: some Collection<UInt8>) {
     let written: Void? = bytes.withContiguousStorageIfAvailable { buffer in
       ghostty_terminal_vt_write(handle, buffer.baseAddress, buffer.count)
@@ -226,10 +213,8 @@ public final class Terminal {
 
   public func write(_ text: String) { write(Array(text.utf8)) }
 
-  /// Back to a blank screen with no scrollback, as before a replay is written again.
   public func reset() { ghostty_terminal_reset(handle) }
 
-  /// Resizes the grid, keeping the cell's size in pixels unless given a new one.
   public func resize(columns: Int, rows: Int, cellWidth: Int? = nil, cellHeight: Int? = nil) {
     cellSize = (cellWidth ?? cellSize.width, cellHeight ?? cellSize.height)
     ghostty_terminal_resize(
@@ -255,7 +240,6 @@ public final class Terminal {
     return ghostty_terminal_get(handle, data, pointer) == GHOSTTY_SUCCESS ? pointer.pointee : nil
   }
 
-  /// Draws with these colors where a program hasn't set its own.
   public func setPalette(_ palette: TerminalPalette) {
     var foreground = palette.foreground.rgb
     var background = palette.background.rgb
@@ -355,10 +339,8 @@ public final class Terminal {
     return Array(buffer.prefix(written))
   }
 
-  /// Whether the viewport follows new output, rather than showing scrollback.
   public var atBottom: Bool { value(GHOSTTY_TERMINAL_DATA_VIEWPORT_ACTIVE, as: Bool.self) ?? true }
 
-  /// The bytes a key sends the program, in the program's cursor-key and keyboard modes.
   public func encode(_ key: TerminalKey, modifiers: TerminalModifiers = []) -> [UInt8] {
     var altPrefix = true
 
@@ -442,7 +424,6 @@ public final class Terminal {
     return encode(.enter, modifiers: kitty != 0 ? .shift : .alt)
   }
 
-  /// What pasting text sends: bracketed when the program asked for it, and stripped of control bytes.
   public func paste(_ text: String) -> [UInt8] {
     let bracketed = mode(2004)
     var data = Array(text.utf8CString.dropLast())
@@ -458,7 +439,6 @@ public final class Terminal {
     return Array(buffer.prefix(written))
   }
 
-  /// Selects from one viewport cell to another, both included.
   public func select(from start: (column: Int, row: Int), to end: (column: Int, row: Int)) {
     var selection = GhosttySelection()
 
@@ -485,7 +465,6 @@ public final class Terminal {
     return ghostty_terminal_grid_ref(handle, point, &ref) == GHOSTTY_SUCCESS ? ref : nil
   }
 
-  /// The selection as plain text, or nil when nothing is selected.
   public func selectedText() -> String? {
     var selection = GhosttySelection()
 
@@ -496,7 +475,6 @@ public final class Terminal {
     return format { formatter in ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_SELECTION, &selection) }
   }
 
-  /// The whole screen and scrollback as plain text, without trailing blank lines.
   func text() -> String { format { _ in } ?? "" }
 
   private func format(_ configure: (GhosttyFormatter?) -> Void) -> String? {
@@ -524,7 +502,6 @@ public final class Terminal {
     return String(decoding: UnsafeBufferPointer(start: pointer, count: length), as: UTF8.self)
   }
 
-  /// The viewport as it should be drawn now.
   public func frame() -> TerminalFrame {
     ghostty_render_state_update(renderState, handle)
 

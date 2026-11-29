@@ -15,7 +15,6 @@ import { boardIssuesOptions } from '~/web/jira/queries';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { browserTimeZone } from '~/web/shared/time-zone';
 
-/** What a fixture's Needs you is made from; anything left out answers with nothing. */
 export type NeedsSources = {
   dashboard: Dashboard;
   /** While pending, the answer says it's still loading, as the server's does. */
@@ -120,7 +119,6 @@ export const seedNeeds = async (client: QueryClient, sources: NeedsSources) =>
 
 type SettingsData = { settings: { jiraBoard?: JiraBoard } };
 
-/** Needs you's sources as a test's query cache holds them, the way the page would have read them. */
 export const cachedNeedsSources = (client: QueryClient): NeedsSources => {
   const dashboard = client.getQueryData<Dashboard>(DASHBOARD_KEY);
 
@@ -128,7 +126,6 @@ export const cachedNeedsSources = (client: QueryClient): NeedsSources => {
 
   return {
     dashboard,
-    // Each answered with every source its own rows come from read.
     linked: client
       .getQueryData<LinkedNow>(['instances', 'now'])
       ?.map((entry) => ({ ...entry, complete: true })),

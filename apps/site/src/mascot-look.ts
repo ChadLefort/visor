@@ -2,7 +2,6 @@ import { MASCOT_REACH } from '@visor/brand/intro';
 
 export type Look = { x: number; y: number };
 
-/** Where the pupil sits to look from `from` toward `to`: whole pixels, inside the lens. */
 export const lookToward = (from: Look, to: Look): Look => {
   const dx = to.x - from.x;
   const dy = to.y - from.y;

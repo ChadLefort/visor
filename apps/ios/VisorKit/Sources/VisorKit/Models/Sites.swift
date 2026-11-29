@@ -30,7 +30,6 @@ public struct Site: Codable, Sendable, Hashable, Identifiable {
 
   public var name: String { owner?.service ?? title }
 
-  /// `SITE_TICKET_PARAM` in packages/shared/src/sites.ts.
   static var ticket: String { Contract.shared.siteTicketParam }
 
   public func shareable(_ page: URL) -> URL {
@@ -267,7 +266,6 @@ public struct SiteRecents {
     self.key = key
   }
 
-  // Unreadable stored data resets to empty on the next save.
   public func load() -> [RecentSite] {
     defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([RecentSite].self, from: $0) } ?? []
   }

@@ -107,7 +107,6 @@ it('answers a current instance list unchanged once nothing changed for a while',
   expect(await client.instanceList(first.tag)).toEqual(first);
 }, 15_000);
 
-// The backend's close waits for the calls it's answering, so one waiting for a change ends first.
 it('lets a call waiting for the instance list go as the backend closes', async () => {
   const client = await fixture({
     instanceList: createInstanceList(

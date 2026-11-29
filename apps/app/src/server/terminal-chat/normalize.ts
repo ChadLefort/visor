@@ -57,7 +57,6 @@ const TOOL_NAME_MAP: Record<string, string> = {
   question: TOOL_NAMES.ask_question,
 };
 
-/** Maps external harness tool names onto Visor's tool catalog while preserving MCP and unknown names. */
 export const normalizeToolName = (name: string): string =>
   Object.hasOwn(TOOL_NAME_MAP, name) ? TOOL_NAME_MAP[name]! : name;
 
@@ -81,8 +80,6 @@ const HARNESS_WRAPPER_TAGS = [
 // Claude Code wraps pasted text as `<pasted_content id="…">…</pasted_content id="…">`, with the id
 // on both tags.
 const PASTED_CONTENT_TAG = /<\/?pasted_content\b[^>]*>\n?/g;
-
-/** Strips XML prompt wrappers injected by agent CLIs (`<USER_REQUEST>`, `<ADDITIONAL_METADATA>`, etc.). */
 export const cleanUserText = (raw: string): string => {
   const trimmed = raw.trim();
 
@@ -292,7 +289,6 @@ const parseQuestionItem = (entry: unknown): TerminalChatQuestionItem | undefined
   };
 };
 
-/** Parses `ask_question`, `AskUserQuestion`, and `request_user_input` tool inputs into one shape. */
 export const parseQuestionInput = (
   callId: string,
   rawArgs: unknown,
@@ -361,7 +357,6 @@ export const parseJsonLines = (raw: string): Raw[] => {
   return entries;
 };
 
-/** Reads the first `maxBytes` of a JSONL file as parsed records for fast discovery metadata checks. */
 export const readHeadLines = async (filePath: string, maxBytes = 16_384): Promise<Raw[]> => {
   const handle = await open(filePath, 'r');
 

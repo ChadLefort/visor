@@ -83,10 +83,8 @@ test('a row copying another id stays beside it, and only one with an authority a
     run: async () =>
       [
         row('Studio', studio),
-        // The same id under another authority, and under another address.
         row('Studio', [`ca=${'d'.repeat(64)}`, ...studio.slice(1)]),
         row('Studio', [`ca=${CA}`, 'url=https://visor-mallory.local:3141', 'v=1', `id=${STUDIO}`]),
-        // Its owner's own address, with the network name its authority vouches for.
         row('Proxied', [
           `ca=${CA}`,
           'url=https://proxied.home.example',
@@ -94,7 +92,6 @@ test('a row copying another id stays beside it, and only one with an authority a
           'v=1',
           `id=${'a'.repeat(15)}b`,
         ]),
-        // The same row under another network name stays beside it too.
         row('Proxied', [
           `ca=${CA}`,
           'url=https://proxied.home.example',
@@ -102,7 +99,6 @@ test('a row copying another id stays beside it, and only one with an authority a
           'v=1',
           `id=${'a'.repeat(15)}b`,
         ]),
-        // Nothing linking with a code could pin: a public address alone, and no authority.
         row('Elsewhere', [
           `ca=${CA}`,
           'url=https://visor.example.com',

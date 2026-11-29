@@ -4,8 +4,6 @@ import { linkedSignInPage } from '@visor/shared/link';
 
 import type { DesktopApplication } from '../src/desktop/host';
 
-// A stand-in for Electrobun's native side: what the window loads, the rules it navigates by, and
-// the events the page and native code send it.
 type FakeView = {
   id: number;
   isRemoved: boolean;
@@ -116,7 +114,6 @@ const application = (): DesktopApplication => ({
   close: async () => {},
 });
 
-// The page's bridge token, as the preload hands it to this computer's page.
 const homeToken = (options: Record<string, unknown>) => {
   const preload = String(options.preload);
   const token = /home \? "([a-f0-9]{64})"/.exec(preload)?.[1];
@@ -137,8 +134,6 @@ const switchTo = (view: FakeView, token: string, url: string) =>
     data: { detail: { token, kind: 'switch', payload: url } },
   });
 
-// The ways the window comes up: a cold start shows the launch page before the backend answers;
-// with the backend already running, it can answer before the launch page has even loaded.
 const launches = {
   'a cold start': async (view: FakeView, start: () => void) => {
     loaded(view, 'about:blank');
@@ -147,7 +142,6 @@ const launches = {
   'a backend already running': async (_view: FakeView, start: () => void) => {
     start();
   },
-  // The window hidden and shown again from the Dock, then the page reloaded, keep what it had.
   'a reopen from the Dock and a reload': async (view: FakeView, start: () => void) => {
     start();
     await Promise.resolve();
@@ -181,7 +175,6 @@ test.each(Object.entries(launches))(
     switchTo(webview, token, server.url);
 
     expect(webview.loads).toEqual([`${origin}/`, `${tower.url}/`, `${server.url}/`]);
-    // The rules the app's page navigates by name every instance.
     expect(webview.rules.at(-1)).toEqual([
       '^*',
       `${origin}/*`,
@@ -252,7 +245,6 @@ test("a switch to an instance's one-time sign-in loads in the window, and no oth
       },
     });
 
-  // An artifact named as the page to open is dropped for the instance's home, never shown here.
   expect(webview.loads.slice(before)).toEqual([`${tower.url}${signIn}`, `${tower.url}/`]);
   expect(external).toEqual([]);
 });
@@ -303,13 +295,11 @@ test('a view that tries a check address reaches the backend with the partition i
   expect(seen).toHaveLength(2);
 });
 
-// The labels the Go menu lists after its pages: This Mac, then each instance.
 const menuInstances = () =>
   [...JSON.stringify(menus.at(-1)).matchAll(/"label":"([^"]+)","action":"instance:/g)].map(
     ([, label]) => label,
   );
 
-// A window that opened with `instances` on `platform`, and what tells it the group changed.
 const openFollowing = async (instances: (typeof tower)[], platform: NodeJS.Platform) => {
   let follow: (list: { name?: string; instances: (typeof tower)[] }) => void = () => {};
 
@@ -359,7 +349,6 @@ test('on macOS an instance that joins is listed, but the window asks to reopen r
   await Bun.sleep(0);
 
   expect(menuInstances()).toEqual(['Studio', 'Tower', 'Mac M1']);
-  // The window's preload on macOS bridges only the instances it opened with.
   expect(webview.rules.at(-1)).toEqual(['^*', `${origin}/*`, `${tower.url}/*`]);
 
   const before = webview.loads.length;
@@ -369,7 +358,6 @@ test('on macOS an instance that joins is listed, but the window asks to reopen r
 
   expect(webview.loads.slice(before)).toEqual([]);
   expect(external).toEqual([]);
-  // One notice at a time, however often the owner asks.
   expect(messageBoxes).toEqual([reopenNotice]);
 });
 
@@ -399,7 +387,6 @@ test('on macOS a plain link to an instance that joined, which the rules stop, ge
   follow({ instances: [tower, joined] });
   await Bun.sleep(0);
 
-  // Allowed navigations, unlisted sites and instances the window bridges stay as they were.
   for (const [url, allowed] of [
     [`${joined.url}/chat/abc`, true],
     ['https://evil.invalid/', false],

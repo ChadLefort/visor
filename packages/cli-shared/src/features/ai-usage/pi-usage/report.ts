@@ -57,7 +57,6 @@ type Report = z.infer<typeof ReportSchema>;
 /** Why a sign-in couldn't be used: it has to be renewed, or it couldn't be refreshed just now. */
 export type AuthProblem = 'sign-in' | 'transient';
 
-/** How Pi holds a provider's credential: a sign-in that can expire, a key, or none at all. */
 export type PiSignIn = 'oauth' | 'key' | null;
 
 // A group that isn't the account's main one is one model's, like Codex's separate limits for it.
@@ -141,7 +140,6 @@ const UNAVAILABLE: Record<string, string> = {
   timeout: 'The provider took too long to answer.',
 };
 
-// Failures a later read may get past, by why they happened.
 const REASONS: Record<string, ProviderUsageErrorReason> = {
   timeout: 'timeout',
   'query-failed': 'provider-error',
@@ -176,10 +174,6 @@ const readyResult = (
   };
 };
 
-/**
- * One provider's account from pi-usage's answer. A provider pi-usage can't read, or one with no
- * credential in Pi, has none. A sign-in pi-usage can't use any more has to be signed in again.
- */
 export const toProviderResult = (
   family: PiUsageFamily,
   answer: unknown,

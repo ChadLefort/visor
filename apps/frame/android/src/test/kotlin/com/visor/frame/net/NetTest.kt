@@ -23,7 +23,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
-/** The stream's callbacks, run on the test's thread; delays are virtual and run when the test says. */
 class TestScheduler : Scheduler {
   val queue = LinkedBlockingQueue<Runnable>()
   val delayed = mutableListOf<Pair<Runnable, Long>>()
@@ -40,7 +39,6 @@ class TestScheduler : Scheduler {
     synchronized(delayed) { delayed.removeAll { it.first === run } }
   }
 
-  /** Runs posted callbacks until `done`, or fails after five seconds. */
   fun until(done: () -> Boolean) {
     val end = System.currentTimeMillis() + 5000
     while (!done()) {
@@ -49,7 +47,6 @@ class TestScheduler : Scheduler {
     }
   }
 
-  /** Runs every delayed callback now, as if their time came. */
   fun fire() {
     val due = synchronized(delayed) { delayed.toList().also { delayed.clear() } }
     due.forEach { it.first.run() }
@@ -81,10 +78,8 @@ class NetTest {
   fun pairsWithTheDeviceModel() {
     repeat(3) { server.enqueue(MockResponse().setBody("""{"id":"frame-1","name":"PF1007L"}""")) }
     val api = VisorApi(origin(), client())
-    // The model, trimmed, names the frame; no `name`, which Visor would take over it.
     api.pair("fixture-setup-code-0001", "  PF1007L ")
     assertJson("""{"code":"fixture-setup-code-0001","device":"PF1007L"}""", server.takeRequest().body.readUtf8())
-    // At most 60 characters; a blank model is left out.
     api.pair("fixture-setup-code-0001", "M".repeat(80))
     assertJson("""{"code":"fixture-setup-code-0001","device":"${"M".repeat(60)}"}""", server.takeRequest().body.readUtf8())
     api.pair("fixture-setup-code-0001", "   ")
@@ -100,7 +95,6 @@ class NetTest {
     val pair = server.takeRequest()
     assertEquals("/api/frame/pair", pair.path)
     assertJson("""{"code":"fixture-setup-code-0001"}""", pair.body.readUtf8())
-    // A new jar over the same storage, as after a restart, still sends the cookie, and only under /api/frame.
     val restarted = FrameCookies(text)
     VisorApi(origin(), client(restarted)).setTodoDone("a b", true)
     val todo = server.takeRequest()
@@ -125,7 +119,6 @@ class NetTest {
     assertEquals(listOf("secret"), jar.loadForRequest(stream).map { it.value })
     assertEquals(listOf("secret"), FrameCookies(text).loadForRequest(stream).map { it.value })
     assertTrue(jar.loadForRequest(stream).single().httpOnly)
-    // Visor deleting it does end it.
     jar.saveFromResponse(url, listOfNotNull(okhttp3.Cookie.parse(url, "visor_frame=gone; Path=/api/frame; Max-Age=0")))
     assertTrue(jar.loadForRequest(stream).isEmpty())
     assertNull(text.value)
@@ -133,7 +126,6 @@ class NetTest {
 
   @Test
   fun givesUpOnAStreamThatNeverAnswers() {
-    // The server takes the connection and sends nothing, not even headers.
     server.enqueue(MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.NO_RESPONSE))
     val scheduler = TestScheduler()
     val states = mutableListOf<Connection>()
@@ -173,7 +165,6 @@ class NetTest {
     assertEquals("20007", showing.getHeader("x-visor-frame-build"))
     assertEquals(signer, showing.getHeader("x-visor-frame-signer"))
     assertJson("""{"screen":"tab-1"}""", showing.body.readUtf8())
-    // A version, code or signer Visor wouldn't take isn't sent at all.
     val odd = AppBuild("2.0 beta", 0, "C".repeat(64))
     VisorApi(origin(), VisorHttp.client(origin(), "0".repeat(64), FrameCookies(MemoryText()), null, odd)).setTodoDone("a", true)
     val refused = server.takeRequest()
@@ -191,19 +182,16 @@ class NetTest {
       sent += screen
       done(answer)
     }
-    // A run of swipes says only where it stopped.
     showing.show("today")
     showing.show("home")
     showing.show("weather")
     scheduler.fire()
     assertEquals(listOf("weather"), sent)
-    // The same screen again says nothing; a new one does.
     showing.show("weather")
     scheduler.fire()
     showing.show("idle")
     scheduler.fire()
     assertEquals(listOf("weather", "idle"), sent)
-    // A failed send is tried again at the next change, even to the same screen.
     answer = false
     showing.show("night")
     scheduler.fire()
@@ -211,7 +199,6 @@ class NetTest {
     showing.show("night")
     scheduler.fire()
     assertEquals(listOf("weather", "idle", "night", "night"), sent)
-    // After the stream reconnects, Visor hears it again.
     showing.resend()
     scheduler.fire()
     assertEquals("night", sent.last())
@@ -304,7 +291,6 @@ class NetTest {
   @Test
   fun trustsWhatVisorsAuthoritySignedForItsKeyUnderAnyName() {
     val authority = HeldCertificate.Builder().certificateAuthority(0).build()
-    // Like Visor's, it names a .local name and not the address the frame reaches it by.
     val visor = HeldCertificate.Builder().signedBy(authority).addSubjectAlternativeName("visor-cake.local").build()
     server.useHttps(HandshakeCertificates.Builder().heldCertificate(visor).build().sslSocketFactory(), false)
     server.enqueue(MockResponse().setBody("ok"))
@@ -315,9 +301,7 @@ class NetTest {
       Trusted(listOf(authority.certificate), listOf(key))
     }
     assertEquals("ok", trusted.newCall(Request.Builder().url(url).build()).execute().body?.string())
-    // Each request says which authorities the frame trusts, for Visor's Settings, Frame.
     assertEquals(Pin.fingerprint(authority.certificate.encoded), server.takeRequest().getHeader("x-visor-frame-ca"))
-    // The same authority's signature on a key Visor doesn't serve with, like a removed member's.
     val otherKey = VisorHttp.client(origin, "1".repeat(64), FrameCookies(MemoryText()), null) {
       Trusted(listOf(authority.certificate), listOf("2".repeat(64)))
     }
@@ -342,7 +326,6 @@ class NetTest {
     assertEquals(listOf("one", "two"), handed.authorities)
     assertEquals(listOf("k"), handed.keys)
     assertEquals("/api/frame/authorities", server.takeRequest().path)
-    // A Visor from before it named its keys.
     assertNull(api.authorities().keys)
     try {
       api.authorities()
@@ -369,7 +352,6 @@ class NetTest {
     val sections = mutableListOf<Pair<Section, String>>()
     val states = mutableListOf<Connection>()
     val api = VisorApi(origin(), client())
-    // Each section is read on the stream's own thread, and a repeat isn't read at all.
     val reads = java.util.Collections.synchronizedList(mutableListOf<Pair<String, Boolean>>())
     val test = Thread.currentThread()
     val read = { _: Section, data: String -> data.also { reads += it to (Thread.currentThread() === test) } }
@@ -380,17 +362,14 @@ class NetTest {
     assertTrue(reads.none { it.second })
     val firstReads = reads.size
     assertEquals(Connection.Live(null), states.first())
-    // The server ended the stream: offline, with what came last, then a retry after a second.
     assertEquals(Connection.Offline(1000L), states.last())
     assertEquals(1000L, scheduler.delayed.single().second)
     scheduler.fire()
     scheduler.until { states.count { it is Connection.Offline } == 2 }
     assertEquals(Section.TODAY to "{\"a\":2}", sections.last())
     assertEquals(4, sections.size)
-    // The reconnect's first copy of today was the same as before, so only the new one was read.
     assertEquals(listOf("{\"a\":2}"), reads.drop(firstReads).map { it.first })
     assertTrue(reads.none { it.second })
-    // A revoked frame: 401 is unpaired, and it keeps trying, doubling from the last good connection.
     scheduler.fire()
     scheduler.until { states.last() == Connection.Unpaired }
     assertEquals(2000L, scheduler.delayed.single().second)
@@ -411,7 +390,6 @@ class NetTest {
     )
     stream.start()
     scheduler.until { states.any { it is Connection.Offline } }
-    // A ring is an event, not a section: a repeat is a new press.
     assertEquals(listOf("{\"camera\":\"camera.door\"}", "{\"camera\":\"camera.door\"}"), rings)
     assertEquals(listOf(Section.TODAY), sections)
     stream.stop()
@@ -435,7 +413,6 @@ class NetTest {
     stream.stop()
     server.takeRequest()
 
-    // The download and the reports go to Visor's update routes, on the same client as everything else.
     server.enqueue(MockResponse().setHeader("Content-Type", "application/vnd.android.package-archive").setBody("apk"))
     server.enqueue(MockResponse().setBody("""{"ok":true}"""))
     server.enqueue(MockResponse().setResponseCode(404).setBody("""{"error":"none"}"""))

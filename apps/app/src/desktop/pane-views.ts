@@ -53,7 +53,6 @@ const createBurned = (now: () => number) => {
   };
 };
 
-// Reports don't wait for each other, since the host has already picked the first view.
 const createReporter = (report: (seen: PaneSeen) => Promise<void>) => {
   let reporting = 0;
 
@@ -70,10 +69,6 @@ const createReporter = (report: (seen: PaneSeen) => Promise<void>) => {
   };
 };
 
-/**
- * The views the window has made and the check addresses they try; only the first view a nonce is
- * seen from is reported.
- */
 export const createPaneViews = ({
   home,
   report,

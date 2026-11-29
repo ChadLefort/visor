@@ -48,7 +48,6 @@ const toHex = (color: RGBA) =>
     .map((value) => value.toString(16).padStart(2, '0'))
     .join('')}`;
 
-// The picker on its own, as `Space t t` opens it, with Visor answering from a fixture.
 const openPicker = async (appearance?: AppearanceClient, shown = definition) => {
   let setup!: Awaited<ReturnType<typeof testRender>>;
 
@@ -78,7 +77,6 @@ const openPicker = async (appearance?: AppearanceClient, shown = definition) => 
     return setup.captureCharFrame();
   };
 
-  // The colour a line containing `text` draws it in.
   const colorOf = (text: string) =>
     setup
       .captureSpans()

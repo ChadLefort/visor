@@ -70,7 +70,6 @@ type PasskeyRoute = {
   origins: ResolvePasskeyOrigins;
 };
 
-// Registering is the signed-in owner's, on an origin passkeys work at.
 const registrationOrigin = async (
   request: Request,
   { auth, origins }: PasskeyRoute,

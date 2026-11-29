@@ -3,10 +3,6 @@ import { json } from '~/lib/http/response.server';
 import { type Attempts, passwordAttempt, tooManyAttempts } from './attempts';
 import type { ProfileAuthentication } from './service';
 
-/**
- * A session alone cannot add a way to sign in: the owner types the current password again. Answers
- * with the refusal, or nothing once the password was right.
- */
 export const confirmPassword = async (
   auth: Pick<ProfileAuthentication, 'checkPassword'>,
   attempts: Attempts,

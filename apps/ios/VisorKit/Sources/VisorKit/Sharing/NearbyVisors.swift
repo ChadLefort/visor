@@ -13,10 +13,8 @@ public struct NearbyVisor: Sendable, Hashable, Identifiable {
   public let url: URL
   public let color: String?
   public let icon: String?
-  /// Its certificate authority's SHA-256, as hex.
   public let caHash: String?
 
-  /// The DNS-SD service Visors advertise.
   public static var service: String { Contract.shared.visorService }
 
   public init?(service: String, txt: [String: String]) {
@@ -42,7 +40,6 @@ public struct NearbyVisor: Sendable, Hashable, Identifiable {
     port != 443 && address == "https://\(host.lowercased())\(port.map { ":\($0)" } ?? "")"
   }
 
-  // One to 40 characters with no control characters and nothing to trim, as `InstanceNameSchema` takes.
   private static func validName(_ name: String) -> String? {
     let scalars = name.unicodeScalars
 
@@ -129,12 +126,10 @@ extension NearbyVisor {
   }
 }
 
-/// Why a browse for nearby Visors stopped.
 enum BrowseTrouble: Equatable {
   /// The connection to mDNSResponder died, as iOS does to an app left in the background. A new
   /// browser gets a new one.
   case defunct
-  /// Local Network access is off for the app.
   case denied
   case failed(String)
 
@@ -155,20 +150,14 @@ enum BrowseTrouble: Equatable {
   }
 }
 
-/// Browses for Visors sharing on this network while something shows them.
 @MainActor
 @Observable
 public final class NearbyBrowser {
   public private(set) var found: [NearbyVisor] = []
-  /// Adverts that claim one id with different addresses or certificates, which only one can own.
   public private(set) var conflicts: [[NearbyVisor]] = []
-  /// Why browsing can't go on, like Local Network access turned off for the app.
   public private(set) var problem: String?
   private var browser: NWBrowser?
-  /// Whether the browser has stopped short, so waking looks again.
   private var stuck = false
-  /// Whether this browser replaced one whose connection died, so one that dies too waits for a wake
-  /// rather than starting over and over.
   private var recovering = false
 
   public init() {}

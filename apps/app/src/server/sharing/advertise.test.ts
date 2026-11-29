@@ -80,7 +80,6 @@ test('Linux also gives the name an IPv6 address from the same interface, so a Ma
   expect(addresses({ wlan0: wifi.slice(0, 2) })).toEqual(['10.0.1.30', '2001:db8::30']);
   expect(addresses({ wlan0: wifi.slice(0, 1), eth0: [ipv6('fe80::99')] })).toEqual(['10.0.1.30']);
 
-  // A new IPv6 address on the next check is published in place of the old one.
   const interfaces = { wlan0: wifi };
   const spawned: string[][] = [];
 

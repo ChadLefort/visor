@@ -62,7 +62,6 @@ const TOWER = 'https://visor-tower.example.test';
 const MAC = 'https://pi-mac.example.test';
 const STUDIO = 'https://visor-studio.example.test';
 const BRIEF = 'Run the migration audit.';
-// What the owner asks the agent here to do with an answer once it's back.
 const THEN = 'then add a todo for each table';
 
 type Transcript = {
@@ -86,7 +85,6 @@ const said = (message: Transcript['messages'][number] | undefined) => {
     : '';
 };
 
-// Tower is this instance; Mac and Studio are linked ones, answered by `answer` as fakes.
 const linkedGroup = () => {
   const links = savedLinks([
     { url: TOWER, name: 'Tower' },
@@ -94,7 +92,6 @@ const linkedGroup = () => {
     { url: STUDIO, name: 'Studio' },
   ]);
 
-  // What each of the others signs a call to Tower with.
   const signing = (from: string) => (path: string, body: string) =>
     signedPost(links.signer(from), TOWER, path, body);
 
@@ -105,13 +102,8 @@ type Sent = { url: string; headers: Headers; body: unknown };
 
 type ModelRequest = { said: string } & ReturnType<typeof offeredIn>;
 
-// A report that wakes the agent, as the model reads it.
 const WAKE = /^The chat you handed \S+, ".*" \(\S+\), reports below\. (.+)$/m;
 
-// The agent hands work to an instance when told to, answers a brief it was handed, and notes the
-// rest. A report that wakes it gets nothing more unless the owner asked for something done with
-// it. Each tool result it sees is kept in `results`, each wake in `woken`, and each request's last
-// word with the tools it offers in `requests`.
 const scriptModel = (results: string[], woken: string[], requests: ModelRequest[]) => {
   const { options, faux } = createFixtureModels();
 
@@ -177,7 +169,6 @@ const scriptModel = (results: string[], woken: string[], requests: ModelRequest[
   return options;
 };
 
-// A peer answers with JSON, a Response of its own, or nothing at all when it's offline.
 const fixture = async (answer: (url: string, body: unknown) => unknown, remote?: string) => {
   const sent: Sent[] = [];
   const clock = createTaskClock();
@@ -210,7 +201,6 @@ const fixture = async (answer: (url: string, body: unknown) => unknown, remote?:
   const { saved, signed, studio } = linkedGroup();
   const settings = await createSettingsRepository(local.store);
 
-  // A checkout of `remote`, which the app can add as a project.
   const workspace = remote
     ? await realpath(await mkdtemp(join(tmpdir(), 'pi-linked-project-')))
     : undefined;
@@ -252,7 +242,6 @@ const fixture = async (answer: (url: string, body: unknown) => unknown, remote?:
 
   cleanups.push(api.close);
 
-  // From Mac, signed as it signs, unless another member or the owner's own headers are given.
   const request = (
     path: string,
     body: unknown,
@@ -274,7 +263,6 @@ const fixture = async (answer: (url: string, body: unknown) => unknown, remote?:
     );
   };
 
-  // As the owner, signed in, for the conversation's own routes.
   const owned = async (path: string, body: unknown) =>
     request(path, body, Object.fromEntries((await local.login()).headers));
 
@@ -316,7 +304,6 @@ test("a linked instance's agent hands work here, and the chat's answer goes back
   expect(snapshot.ticket.origin).toBe('agent');
   expect(snapshot.agent.thinkingLevel).toBe('high');
 
-  // The chat shows the brief as it was handed; where it came from is for the model.
   expect(snapshot.messages.find((message) => message.role === 'user')?.text).toBe(BRIEF);
 
   await eventually(() => sent.some((item) => item.url === `${MAC}${LINK_REPORT_PATH}`), {
@@ -328,7 +315,6 @@ test("a linked instance's agent hands work here, and the chat's answer goes back
   expect(brief).toStartWith(
     `${BRIEF}\n\nMac handed you this from "Plan the release" (${MAC}/chat/chat-origin).`,
   );
-  // Its answer is the report, shown there as it is, so it isn't asked to sum it up for there too.
   expect(brief).toContain('Your last answer is shown there to the owner as it is');
   expect(brief).toContain("Don't add a summary of it or a note to that conversation.");
   expect(brief).not.toContain('end with what that conversation needs to know');
@@ -343,7 +329,6 @@ test("a linked instance's agent hands work here, and the chat's answer goes back
   });
   expect(reports()[0]?.headers.get(LINK_INSTANCE_HEADER)).toBe(TOWER);
 
-  // A shell command the owner runs there isn't a turn, so nothing new goes back for it.
   const id = await app.conversations.conversationId(chat.key);
 
   await app.harness.commit(
@@ -365,7 +350,6 @@ test("a linked instance's agent hands work here, and the chat's answer goes back
     BACKGROUND_CONTEXT,
   );
 
-  // The owner carries on there; that turn's answer goes back too, and nothing goes twice.
   await app.conversations.message(chat.key, 'And the views?', 'followUp', 'request-views');
   await eventually(() => reports().length >= 2, {
     message: 'Timed out waiting for the second report.',
@@ -445,7 +429,6 @@ test("a hand-off names the asking conversation's repository by its remote, not i
   });
 });
 
-// What the agent here wrote after the first report came in, which should add to it, not repeat it.
 const afterReports = ({ messages }: Pick<ConversationSnapshot, 'messages'>) =>
   messages
     .slice(messages.findIndex((message) => message.source === 'agent'))
@@ -485,13 +468,11 @@ test('a report from a linked instance lands once in the conversation that asked,
   expect(reports[0]?.text).toBe(
     `Audit done: 3 tables need indexes.\n\n[Open it on Mac](${MAC}/chat/chat-remote)`,
   );
-  // Woken once, told the owner reads it already, it ends its turn with nothing to show.
   expect(woken).toHaveLength(1);
   expect(woken[0]).toContain('No other chat this conversation handed off is still working.');
   expect(woken[0]).toContain("so don't restate, summarize, introduce or link to one");
   expect(woken[0]).toContain(`Otherwise call ${TOOL_NAMES.nothing_to_add} and write nothing.`);
   expect(afterReports(snapshot)).toEqual([]);
-  // The turn it woke for still finishes, so the owner hears the chat replied.
   expect(await completion()).not.toBe(before);
 });
 
@@ -521,7 +502,6 @@ test('a message to two instances shows each report once, and wakes the agent onc
     report: text,
   });
 
-  // The first is in context and on screen, while the agent waits for the other.
   await request(LINK_REPORT_PATH, report('chat-mac', 'Audit done: 3 tables need indexes.'));
   await settleChat(app, chat.key);
   expect(woken).toEqual([]);
@@ -549,7 +529,6 @@ test('a message to two instances shows each report once, and wakes the agent onc
   expect(woken[0]).toContain('add something across them, like where they disagree');
   expect(afterReports(snapshot)).toEqual([]);
 
-  // The wall frame shows both under their instances' names, and nothing for the agent's quiet turn.
   const shown = frameChatView(chat, snapshot.messages).messages;
 
   expect(
@@ -623,7 +602,6 @@ test('start_chat hands work to a linked instance by name, with the mentioned mod
 const offersNothingToAdd = (request: ModelRequest | undefined) =>
   request?.tools.has(TOOL_NAMES.nothing_to_add);
 
-// The report that wakes the agent, as its request has it.
 const wakeRequest = (requests: readonly ModelRequest[]) =>
   requests.find((item) => WAKE.test(item.said));
 
@@ -644,7 +622,6 @@ test('nothing_to_add is offered from the first hand-off on, and the report that 
   await settleChat(app, chat.key);
   expect(requests.length).toBeGreaterThan(0);
   expect(requests.some(offersNothingToAdd)).toBe(false);
-  // Starting a chat here is still offered to every conversation.
   expect(requests.every((item) => item.tools.has(TOOL_NAMES.start_chat))).toBe(true);
 
   const before = requests.length;
@@ -656,7 +633,6 @@ test('nothing_to_add is offered from the first hand-off on, and the report that 
 
   const after = requests.slice(before);
 
-  // The request that asked for the hand-off didn't have it; every one since does.
   expect(after.map(({ said }) => said)).toEqual([
     'Hand it to mac',
     expect.stringMatching(/^Started the chat/),
@@ -696,7 +672,6 @@ test('a conversation handed off before nothing_to_add was held back gets it as t
   expect(afterReports(await app.conversations.snapshot(chat.key))).toEqual([]);
 });
 
-// What a request says about other instances: the hand-off's parameters, and any text naming them.
 const HAND_OFF_PARAMETERS = new Set(['instance', 'chat']);
 
 const aboutInstances = ({ tools, prompt }: ModelRequest) => {
@@ -764,7 +739,6 @@ test('unlinking takes the hand-off away once, refuses one asked for anyway, and 
   await settleChat(app, chat.key);
   expect(results[0]).toContain('on Mac');
 
-  // The last other member leaves, so this instance stands alone.
   await app.link.remove({ url: MAC });
   await app.link.remove({ url: STUDIO });
 
@@ -808,10 +782,8 @@ test('a message that mentions an instance starts the chat there as it is sent, o
   };
 
   expect((await owned(`/api/tickets/${chat.key}/messages`, message)).status).toBe(202);
-  // The same message sent again, as after a dropped answer, starts nothing more.
   expect((await owned(`/api/tickets/${chat.key}/messages`, message)).status).toBe(202);
   expect(asked()).toHaveLength(1);
-  // Without a model, the other instance starts it on its own default.
   expect(asked()[0]?.body).toEqual({
     idempotencyKey: 'request-audit-0',
     prompt: 'run the migration audit.',
@@ -876,7 +848,6 @@ test("a model the other instance can't use fails clearly, and a retry on its def
       : { key: 'chat-remote', summary: BRIEF };
   });
 
-  // This instance says so plainly when another asks it for a model it can't use.
   const refused = await request(LINK_CHAT_PATH, {
     prompt: BRIEF,
     model: { provider: 'anthropic', modelId: 'claude-opus-5-5' },
@@ -907,7 +878,6 @@ test("a model the other instance can't use fails clearly, and a retry on its def
     error: "anthropic/claude-opus-5-5 isn't signed in on this instance.",
   });
 
-  // Trying the same model again fails the same way; the instance's default starts it.
   const again = await owned(`/api/tickets/${chat.key}/hand-offs/retry`, { id: 'request-opus-0' });
 
   expect(await again.json()).toMatchObject({ status: 'failed' });
@@ -953,7 +923,6 @@ test('a hand-off retry after a lost response admits one remote chat, even concur
 
 const HOUR = 60 * 60_000;
 
-// The report watcher alone, on a clock the test moves, with the chat and the asking instance faked.
 const watchReports = async () => {
   const context = BACKGROUND_CONTEXT;
   const chat: { read: () => ChatTurn; refuse?: Error } = { read: () => answered('first') };
@@ -1001,7 +970,6 @@ const watchReports = async () => {
     context,
   );
 
-  // Moves the clock and lets the watcher look once more.
   const step = async (ms: number) => {
     const before = reads;
 
@@ -1048,7 +1016,6 @@ test("a linked report keeps waiting through a chat it can't read yet, and ends o
   chat.read = () => {
     throw new RequestError('not-found', 'Ticket not found.');
   };
-  // Gone, it tells the asking instance so nothing there waits on it, once that instance answers.
   chat.refuse = new WorkflowControlError('unavailable', 'Mac is asleep.');
   await step(HOUR);
   chat.refuse = undefined;
@@ -1164,7 +1131,6 @@ test('a chat a linked conversation started here carries on when it asks: revived
   await settleChat(app, chat.key);
   await setArchived(app.context, { key: chat.key, archived: true });
 
-  // Another conversation there can't carry it on, and neither can a model this instance can't run.
   const carry = (body: object) =>
     request(LINK_CHAT_PATH, {
       prompt: 'And the views?',
@@ -1181,7 +1147,6 @@ test('a chat a linked conversation started here carries on when it asks: revived
   const again = { idempotencyKey: 'send-2-0', model: { ...model, thinkingLevel: 'low' } };
 
   expect(await (await carry(again)).json()).toEqual(chat);
-  // Sent again after a lost answer, it goes in once.
   expect(await (await carry(again)).json()).toEqual(chat);
   await settleChat(app, chat.key);
 
@@ -1193,7 +1158,6 @@ test('a chat a linked conversation started here carries on when it asks: revived
 
   const [listed] = (await app.dashboard()).chats ?? [];
 
-  // Marked with where it came from, out of Needs you here, and back from the archive.
   expect(listed).toMatchObject({
     key: chat.key,
     linkedFrom: { instance: { url: MAC, name: 'Mac' }, chat: ORIGIN },
@@ -1305,7 +1269,6 @@ test('a chat carries on a chat it started on another instance, which lists them 
   const send = (content: string, requestId: string, handOff: object) =>
     owned(`/api/tickets/${chat.key}/messages`, { content, requestId, handOff });
 
-  // Each mention of the instance starts another chat there.
   await send('@mac run the audit', 'request-audit', { instances: [MAC], prompt: 'run the audit' });
   await send('@mac check the views', 'request-views', {
     instances: [MAC],
@@ -1327,7 +1290,6 @@ test('a chat carries on a chat it started on another instance, which lists them 
 
   const instance = { url: MAC, name: 'Mac' };
 
-  // Most recently active first, numbered in the order they started there.
   expect(await app.remoteChats.list(chat.key)).toEqual([
     {
       instance,
@@ -1345,7 +1307,6 @@ test('a chat carries on a chat it started on another instance, which lists them 
     },
   ]);
 
-  // Deleted there, it drops out; while Mac is offline, each shows as it was.
   states.chats = states.chats.slice(0, 1);
   expect((await app.remoteChats.list(chat.key)).map(({ key }) => key)).toEqual(['chat-remote-1']);
   offline = true;
@@ -1415,11 +1376,9 @@ test("a report that a chat on another instance waits on the owner makes the aski
 
   expect(waiting && needsOwner(waiting)).toBe(true);
 
-  // Answered there, its next report clears it.
   await report('waiting:2');
   expect((await asking())?.remoteWaiting).toBeUndefined();
 
-  // Removed there, as the prune does to a failed chat, it clears without a message to read.
   await report('failed:3', 'failure');
   expect((await asking())?.remoteWaiting?.kind).toBe('failure');
 
@@ -1439,7 +1398,6 @@ test("a report that a chat on another instance waits on the owner makes the aski
   expect((await asking())?.remoteWaiting).toBeUndefined();
   expect((await app.conversations.snapshot(chat.key)).messages).toHaveLength(messages);
 
-  // A wait whose report never came, as when the link was removed, clears once Mac answers without it.
   await report('failed:4', 'failure');
   expect((await asking())?.remoteWaiting?.kind).toBe('failure');
   expect(await app.remoteChats.list(chat.key)).toEqual([]);

@@ -33,7 +33,6 @@ const imagesOf = (content: Content) =>
         block.type === 'image' ? [{ mimeType: block.mimeType, data: block.data }] : [],
       );
 
-// What the owner wrote, less the notes and file contents Visor adds to a message.
 const ownerText = (content: Content) => readSendMessage(textOf(content)).text;
 
 const fingerprint = (texts: string[]) =>
@@ -118,7 +117,6 @@ const answer = (model: Model<'antigravity-acp'>, text: string) => {
   return stream;
 };
 
-/** Asks for a turn, first saying the last turn's reply when a message arrived before it was said. */
 const callTurn = (model: Model<'antigravity-acp'>, args: TurnArguments, unsaid?: string) => {
   const stream = createAssistantMessageEventStream();
 
@@ -183,7 +181,6 @@ export const relayRequest =
       return fail(model, 'Antigravity only answers a message you send in its chat.');
 
     const unsaid = unsaidTurn(messages);
-    // Everything sent during that turn is one message to the next.
     const asked = unsaid?.since ?? [last];
     const message = asked.map(({ content }) => ownerText(content)).join('\n\n');
     const images = asked.flatMap(({ content }) => imagesOf(content));

@@ -19,10 +19,8 @@ import type { GoneDismissal } from '~/server/notices/dismissal-sync';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { BoardDoc, ticketId } from '~/server/workflow/documents';
 
-/** Notices the owner cleared. A ticket that needs them again gets a new notice id and shows. */
 export const ClearedNoticesDoc = defineDoc<{
   ids: string[];
-  /** Needs you rows dismissed or not to be suggested, on every device. */
   needs?: NeedDismissal[];
   /** Dismissals taken back, by `dismissalId`, so a linked instance's older copy can't return. */
   gone?: Record<string, GoneDismissal>;
@@ -93,10 +91,6 @@ export const parseSnooze = (input: unknown) => {
   return request;
 };
 
-/**
- * Snoozes a conversation or wakes it, and answers with `snoozedUntil` as the dashboard shows it, so
- * the page can show the change without reading the dashboard again.
- */
 export const snoozeConversation = async (
   { root, context }: FeatureContext,
   request: SnoozeRequest,
@@ -166,7 +160,6 @@ export const readSnoozedTickets = async <Item extends TicketState>(
   });
 };
 
-/** Whether a conversation is snoozed at `now`, for checks outside a board read. */
 export const readActiveSnoozes = async (
   { harness, root, context }: FeatureContext,
   now: number,

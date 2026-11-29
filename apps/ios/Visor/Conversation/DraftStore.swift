@@ -1,7 +1,6 @@
 import Foundation
 import VisorKit
 
-/// Bounded least-recently-used map shared by text and attachment draft stores.
 struct DraftCache<Value> {
   private(set) var storage: [String: Value]
   private var order: [String]
@@ -38,7 +37,6 @@ struct DraftCache<Value> {
   }
 }
 
-/// Keeps unsent text drafts (persisted across relaunches) and chat image drafts per conversation or terminal pane.
 @MainActor
 final class DraftStore {
   static let shared = DraftStore()

@@ -52,7 +52,6 @@ export const parseLsofPaths = (output: string, canonicalRoot: string): string[] 
   return matched;
 };
 
-/** Inspects open files for `pid` via `lsof` with a 250ms timeout, confined strictly under `rootDir`. */
 const lsofOpenFiles: OpenFilesReader = async (pid, rootDir) => {
   if (!Number.isSafeInteger(pid) || pid <= 0) return [];
 
@@ -65,7 +64,6 @@ const lsofOpenFiles: OpenFilesReader = async (pid, rootDir) => {
   return output ? parseLsofPaths(output, canonicalRoot) : [];
 };
 
-/** Parses `ps -o lstart=,args= -p <pid>` into a start timestamp and whether a resume flag was passed. */
 export const parsePsLaunchOutput = (output: string): ProcessLaunchInfo | undefined => {
   const line = output
     .split('\n')
@@ -167,7 +165,6 @@ const createdAfterLaunch = (candidate: TranscriptCandidate, startedAtMs: number)
   return true;
 };
 
-/** Strips ANSI escape codes and normalizes whitespace for terminal-to-transcript matching. */
 export const stripAnsiForMatch = (raw: string): string => {
   const tail = raw.length > SCREEN_TAIL_BYTES ? raw.slice(-SCREEN_TAIL_BYTES) : raw;
 
@@ -180,7 +177,6 @@ export const stripAnsiForMatch = (raw: string): string => {
     .trim();
 };
 
-/** Extracts distinctive plain-text snippets from a transcript message for screen matching. */
 export const extractScreenSnippets = (text: string): string[] => {
   const snippets: string[] = [];
 
@@ -241,7 +237,6 @@ const readCandidateSnippets = async (
   return snippets;
 };
 
-// A candidate's recent messages change only when its transcript does, and a waiting pane asks each second.
 const candidateSnippets = async (
   cache: SnippetCache,
   adapter: TranscriptAdapter,
@@ -332,7 +327,6 @@ const matchResumedActivity = (
   return undefined;
 };
 
-// A process's launch never changes, so each pid's is read once.
 const launchReader = (processLaunch: ProcessLaunchReader) => {
   const launchCache = new Map<number, ProcessLaunchInfo | null>();
 
@@ -358,8 +352,6 @@ type MatcherState = {
   readLaunch: (pid: number | undefined) => Promise<ProcessLaunchInfo | undefined>;
 };
 
-// A pane with no binding of its own: the newest transcript nobody else holds that its CLI could
-// have written, or one it resumed inside the TUI.
 const pickUnbound = async (
   { bindings, waitingSeen, snippets, readLaunch }: MatcherState,
   {
@@ -398,7 +390,6 @@ const pickUnbound = async (
   return { selected: newest, state: unclaimed.length > 1 ? 'ambiguous' : 'ready' };
 };
 
-/** Layered transcript matcher with sticky per-pane bindings and cross-pane collision avoidance. */
 export const createSessionMatcher = ({
   openFiles = lsofOpenFiles,
   processLaunch = psProcessLaunch,
@@ -481,7 +472,6 @@ export const createSessionMatcher = ({
         ? bind(unbound.selected, candidates, unbound.state)
         : { state: 'waiting', candidates };
     },
-    /** Holds a pane's binding for one viewer, until that viewer's `release`. */
     retain: (paneKey: string) => {
       owners.set(paneKey, (owners.get(paneKey) ?? 0) + 1);
     },

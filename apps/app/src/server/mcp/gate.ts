@@ -149,7 +149,6 @@ const MCP_CALL_TIMEOUT_MS = 10 * 60_000;
 
 type Dependencies = {
   harness: () => Harness;
-  /** The turn running in an Antigravity chat, whose tool call its MCP calls run under. */
   turn: (chat: ConversationId) => RunningTurn | undefined;
   timeoutMs?: number;
 };
@@ -212,7 +211,6 @@ export const createMcpGate = ({
   turn,
   timeoutMs = MCP_CALL_TIMEOUT_MS,
 }: Dependencies) => ({
-  /** The chat's own tools, which a call resolves among whatever its token's tier. */
   callable: async (chat: ConversationId) => {
     const conversation = await harness().conversation(chat, BACKGROUND_CONTEXT);
 

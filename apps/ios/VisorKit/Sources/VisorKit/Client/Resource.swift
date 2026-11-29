@@ -1,9 +1,6 @@
 import Foundation
 import Observation
 
-/// What a screen reads from Visor: the value, why it couldn't, and reading again after a typing
-/// pause or on an interval. A failed read keeps what was shown, a cancelled one changes nothing,
-/// and problems show on the screen, never as an alert.
 @MainActor
 @Observable
 public final class Resource<Value> {
@@ -27,7 +24,6 @@ public final class Resource<Value> {
     }
   }
 
-  /// Reads once typing pauses; a read asked for again before then, as `.task(id:)` does, replaces it.
   public func load(after pause: Duration, _ client: VisorClient?, _ read: (VisorClient) async throws -> Value) async {
     do { try await Task.sleep(for: pause) } catch { return }
 

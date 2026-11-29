@@ -24,65 +24,48 @@ export type DesktopApplication = DesktopLifetime & {
   reportLaunch?: (timing: LaunchTiming) => Promise<void>;
   paneHost?: () => Promise<string | undefined>;
   paneSeen?: (seen: PaneSeen) => Promise<void>;
-  /** Hands `changed` the backend's instance list, and again each time it changes. */
   followInstances?: (changed: (list: InstanceList) => void) => void;
 };
 
-/** What the window needs to open, read from the profile's own files before the backend answers. */
 export type DesktopWindowSetup = {
-  /** Where the app's page will be, which its preload and navigation rules are bound to. */
   origin: string;
-  /** Other instances saved in Settings, which the window can switch to. */
   instances?: readonly Instance[];
-  /** What Settings calls this instance; the window says This Mac without one. */
   name?: string;
   color?: InstanceColor;
   icon?: InstanceIcon;
-  /** How see-through the window draws, as last saved. */
   windowLook?: WindowLook;
   saveWindowLook?: (look: WindowLook) => Promise<void>;
-  /** The colors the window opens in, as this Mac's page last drew its theme. */
   launchColors?: LaunchColors;
   saveLaunchColors?: (colors: LaunchColors) => Promise<void>;
   editorPreferences?: EditorPreferences;
   saveEditorPreferences?: (preferences: EditorPreferences) => Promise<void>;
 };
 
-/** A launch: the window opens at once and shows the app once the backend's application is ready. */
 export type DesktopLaunch = {
   setup: DesktopWindowSetup;
-  /** Settles once the backend answers for `setup.origin`; the window shows its launch page until then. */
   application: Promise<DesktopApplication>;
-  /** When the window has drawn its launch page. */
   shown?: () => void;
-  /** When the app's page has loaded. */
   loaded?: (application: DesktopApplication) => void;
 };
 
 export type DesktopWindow = {
   setFullScreen: (enabled: boolean) => void;
   isFullScreen: () => boolean;
-  /** The instances the window switches to from now on. */
   setInstances: (instances: readonly DesktopInstance[]) => void;
 };
 
 export type DesktopHost = {
   createWindow: (options: {
     origin: string;
-    /** What the window shows until `opened` settles: a page that runs no script and loads nothing. */
     launchPage: string;
-    /** When the launch page began, in milliseconds since the epoch, for the app page's intro. */
+    /** Epoch milliseconds when the launch page began, for the app page's intro. */
     launchShown: number;
-    /** The window loads `origin` once this resolves, and nothing if it rejects. */
     opened: Promise<unknown>;
     claimSession: () => Promise<{ claim: string }>;
     instances: readonly DesktopInstance[];
     look: WindowLook;
-    /** Keeps a changed look for the next launch. */
     saveLook: (look: WindowLook) => void;
-    /** What the window fills with before the launch page paints. */
     launchColors: LaunchColors;
-    /** Keeps the colors this Mac's page last drew its theme in, for the next launch. */
     saveLaunchColors: (colors: LaunchColors) => void;
     editorPreferences: EditorPreferences;
     saveEditorPreferences: (preferences: EditorPreferences) => Promise<void>;
@@ -93,9 +76,7 @@ export type DesktopHost = {
   }) => DesktopWindow;
   onBeforeQuit: (callback: (event: { response?: { allow: boolean } }) => void) => void;
   onQuit: (callback: () => void) => void;
-  /** `restart` opens Visor again once the backend has stopped, so it starts a fresh one. */
   onStopBackend?: (callback: (restart?: boolean) => Promise<void>) => void;
-  /** Opens Visor again after this process exits. */
   relaunch?: () => void;
   onEscape: (callback: () => void) => void;
   onToggleFullScreen: (callback: () => void) => void;
@@ -104,10 +85,6 @@ export type DesktopHost = {
   reportShutdownFailure: () => void;
 };
 
-/**
- * The application as far as the window's lifetime goes, before and after the backend answers.
- * Closing only detaches the window, so a quit before then has nothing to wait for.
- */
 const followApplication = (pending: Promise<DesktopApplication>) => {
   let current: DesktopApplication | undefined;
   let detached = false;
@@ -200,7 +177,6 @@ const launchColorsOf = (setup: DesktopWindowSetup) => {
   };
 };
 
-// The window asks before the backend has answered, so each call waits for it.
 const paneBridge = (application: Promise<DesktopApplication>) => ({
   paneHost: async () => (await application).paneHost?.(),
   paneSeen: async (seen: PaneSeen) => {
@@ -245,7 +221,6 @@ export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
     },
   });
 
-  // Instances join and leave the group while the window is open, and the backend says when.
   void launch.application.then(
     (application) =>
       application.followInstances?.((list) =>

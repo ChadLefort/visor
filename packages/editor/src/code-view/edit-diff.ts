@@ -1,7 +1,6 @@
 import { parsePatchFiles } from '@pierre/diffs';
 import type { EditDiffInput } from '@visor/shared/code/edit-diff';
 
-// Highlighted for the file's language with changed words marked, like the review diffs.
 const OPTIONS = {
   preferredHighlighter: 'shiki-js',
   diffStyle: 'unified',
@@ -31,11 +30,6 @@ const readablePatch = (patch: string | undefined) => {
 // A snippet seldom ends a line, which a diff would flag as a missing newline at the end of the file.
 const lines = (text: string) => (text.endsWith('\n') ? text : `${text}\n`);
 
-/**
- * The diffs an edit draws, the same on the server that colors them and in the page that shows
- * them: the tool's patch, or each replacement's text for failed edits and calls made before
- * patches were kept.
- */
 export const editDiffViews = ({ path, edits, patch, theme, themeType }: EditDiffInput) => {
   const syntax = { theme, themeType };
   const readable = readablePatch(patch);

@@ -3,7 +3,6 @@ import CoreText
 import Foundation
 import ImageIO
 
-/// What the owner marks a picture with before sending it.
 public enum MarkupTool: String, CaseIterable, Sendable {
   case arrow, rectangle, ellipse, pen, label
 }
@@ -14,11 +13,8 @@ public enum MarkupShape: Sendable, Equatable {
   case rectangle(CGRect)
   case ellipse(CGRect)
   case pen([CGPoint])
-  /// Text centered on `at`, clamped inside the picture's edges when drawn.
   case label(String, at: CGPoint)
 
-  /// The mark a drag with `tool` makes along `points`, or none for one shorter than `minimum` or a
-  /// label, which a tap places instead.
   public static func dragged(_ tool: MarkupTool, along points: [CGPoint], minimum: CGFloat) -> MarkupShape? {
     guard let first = points.first, let last = points.last, hypot(last.x - first.x, last.y - first.y) >= minimum
     else { return tool == .pen && points.count > 1 ? .pen(points) : nil }
@@ -34,8 +30,6 @@ public enum MarkupShape: Sendable, Equatable {
     }
   }
 
-  /// The red outline it's drawn with, the same on screen and in the sent picture. A label is text
-  /// and has none.
   func path(_ style: MarkupStyle) -> CGPath? {
     switch self {
     case .arrow(let from, let to): return Self.arrow(from, to, head: style.lineWidth * 4)
@@ -68,8 +62,6 @@ public enum MarkupShape: Sendable, Equatable {
   }
 }
 
-/// How marks look on a picture: red, with lines and text sized to the picture so they read the same on
-/// a screenshot and a camera photo.
 public struct MarkupStyle: Sendable {
   public let lineWidth: CGFloat
   let fontSize: CGFloat
@@ -139,14 +131,12 @@ public struct MarkupStyle: Sendable {
 }
 
 extension ImageAttachment {
-  /// The picture as marks are drawn over it, turned the way its camera held it.
   public func picture() -> CGImage? {
     bytes.flatMap { CGImageSourceCreateWithData($0 as CFData, nil) }.flatMap {
       Self.thumbnail($0, side: Self.longestSide)
     }
   }
 
-  /// This picture with `marks` drawn over it, encoded as any sent picture is.
   public func markedUp(_ marks: [MarkupShape]) -> ImageAttachment? {
     guard let image = picture(), let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
 

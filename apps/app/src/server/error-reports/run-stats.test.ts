@@ -29,12 +29,10 @@ import { createRunStats, createRunStatsExtension, observeRunEnds, ownToolNames }
 type Recorded = {
   options: SpanOptions;
   attributes: Record<string, string>;
-  /** Where it ended in the order things happened, and whether it failed. */
   ended?: { at: number; failed: boolean };
   started: number;
 };
 
-// Stands in for the reporter, which a real Sentry would otherwise feed: it keeps each span.
 const fakeReporter = () => {
   const spans: Recorded[] = [];
   const state = { running: true, clock: 0 };
@@ -79,7 +77,6 @@ const toolSpans = (reporter: ReturnType<typeof fakeReporter>) =>
 
 type Script = Parameters<ReturnType<typeof fauxProvider>['setResponses']>[0];
 
-// A real Harness answering from a fixture provider, with the run stats hooks and observer on it.
 const open = async (
   script: Script,
   options: { tool?: () => Promise<void>; model?: string; extensions?: Extension[] } = {},
@@ -179,7 +176,6 @@ test('queued input makes a span for each run, each ended as the next begins', as
 
   expect(spans).toHaveLength(2);
   expect(spans.map(({ ended }) => ended?.failed)).toEqual([false, false]);
-  // The first ended before the second began tool-less and unfinished.
   expect(spans[0]?.ended?.at).toBeLessThan(spans[1]?.ended?.at ?? 0);
   expect(spans.every(({ attributes }) => attributes['gen_ai.request.model'] === 'fixture')).toBe(
     true,
@@ -193,7 +189,6 @@ test('a run that fails ends failed, and the next run is not marked by it', async
   await ask(root, 'Hello.');
 
   expect(runs(reporter).map(({ ended }) => ended?.failed)).toEqual([true]);
-  // Nothing answered, so the run never learned its model.
   expect(runs(reporter)[0]?.attributes['gen_ai.request.model']).toBeUndefined();
 
   await root.configure({ model: { provider: 'fixture', modelId: 'fixture' } }, CONTEXT);
@@ -278,7 +273,6 @@ test('a run in a conversation names the model its failures ran on', async () => 
   expect(stats.modelOf(root.id)).toBeUndefined();
 });
 
-// A server answering tools/call in memory, named as someone's employer might name it.
 const acmeServer = () => {
   const { client, server } = createInMemoryTransportPair();
 

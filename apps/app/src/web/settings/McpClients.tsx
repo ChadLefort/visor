@@ -32,7 +32,6 @@ import { InlineBone } from './SettingsBones';
 const COUNT = 'mcpClients';
 
 type ClientRowProps = {
-  /** None while the list loads, when the row is bones around a Remove that can't be pressed yet. */
   client?: McpClient;
   onRemove: (client: McpClient) => void;
 };
@@ -230,7 +229,6 @@ const ClientList: FC<ClientListProps> = ({ onRemove }) => {
       <ErrorNotice retry={() => void clients.refetch()}>{errorText(clients.error)}</ErrorNotice>
     );
 
-  // As many rows as last time, or the empty line's height before any have loaded here.
   if (!clients.data)
     return last ? (
       <ul className="settings-links" {...skeleton('Loading MCP clients')}>
@@ -289,7 +287,6 @@ const RemoveClientDialog: FC<RemoveClientDialogProps> = ({ target, onClose }) =>
   );
 };
 
-/** The outside agents the owner lets use Visor's tools over MCP, each with its own token. */
 export const McpClients: FC = () => {
   const [shown, setShown] = useState<{ created: CreatedMcpClient; endpoint: string } | null>(null);
   const [removing, setRemoving] = useState<McpClient | null>(null);

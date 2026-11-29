@@ -33,7 +33,6 @@ export const MAC = 'https://visor-mac.example.test';
 const ORIGIN = 'git@github.com:acme/site.git';
 const cleanups: (() => Promise<void>)[] = [];
 
-/** Closes what a test opened, and puts `fetch` back; each peer test calls it after each test. */
 export const closePeers = async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
 
@@ -75,7 +74,6 @@ const stageOf = ({ messages }: Transcript) =>
 const call = (name: string, args: JsonObject) =>
   fauxAssistantMessage(fauxToolCall(name, args), { stopReason: 'toolUse' });
 
-// The run on Mac asks the owner once, then reports each of its stages.
 const macAgent = (transcript: Transcript) => {
   const last = lastOf(transcript);
 
@@ -97,7 +95,6 @@ const macAgent = (transcript: Transcript) => {
     : fauxAssistantMessage('Done.');
 };
 
-/** The part Tower splits off by default: to Mac. */
 const LINES: readonly JsonObject[] = [
   { title: 'API part', brief: 'Change the API.', instance: 'Mac' },
 ];
@@ -120,7 +117,6 @@ const askedToMove = (transcript: Transcript) => {
   return last?.role === 'user' && said(last).includes('\nMove: ');
 };
 
-/** Runs on either instance ask once and report; Tower's ticket splits as `lines` say. */
 const agentFor = (lines?: readonly JsonObject[]) => async (transcript: Transcript) => {
   if (!isRun(transcript)) return towerAgent(transcript, lines);
 
@@ -132,8 +128,6 @@ const agentFor = (lines?: readonly JsonObject[]) => async (transcript: Transcrip
   return macAgent(transcript);
 };
 
-// The ticket on Tower splits one part off to Mac, passes the owner's "Tell API part: …" to it,
-// and reports the Run stage whenever a report wakes it.
 const towerAgent = (transcript: Transcript, lines: readonly JsonObject[] = LINES) => {
   const last = lastOf(transcript);
   const text = said(last);
@@ -182,19 +176,15 @@ const LINKS = savedLinks([
   { url: MAC, name: 'Mac' },
 ]);
 
-/** What Tower signs a call to Mac with, for a test that sends Mac one of its own making. */
 export const towerSigned = (path: string, body: string) =>
   signedPost(LINKS.signer(TOWER), MAC, path, body);
 
-// Each instance's API by its link address; one left out, or answering for itself, is offline.
-/** What a test may set on an instance beyond its settings. */
 type Extra = { cloneRepository?: CloneRepository; moveWaitMs?: number; now?: () => number };
 
 export const peers = new Map<string, (request: Request) => Promise<Response> | Response>();
 
 const owners = new Map<string, (path: string, init?: RequestInit) => Promise<Response>>();
 
-/** A request to an instance's API as its signed-in owner, as its own web app makes one. */
 export const asOwner = (self: string, path: string, init: RequestInit = {}) => {
   const request = owners.get(self);
 
@@ -259,7 +249,6 @@ const openInstance = async (
     }),
     jiraReader: async () => [],
     runPollMs: 50,
-    // Branches travel through this instance's own folder, never the machine's temp folder.
     transferFolder: local.root,
     ...extra,
   });
@@ -286,7 +275,6 @@ const openInstance = async (
     );
   });
 
-  // Tower calls it at its link address; it answers as it would at its own.
   const serve = (request: Request) =>
     api.fetch(
       new Request(request.url.replace(self, config.origin), {
@@ -311,7 +299,6 @@ export const git = (cwd: string, ...args: string[]) => {
   return ran.stdout.toString().trim();
 };
 
-// Tower's checkout of the site, and Mac's own clone of it, both with the same origin remote.
 export const checkouts = async () => {
   routePeers();
 
@@ -339,7 +326,6 @@ export const MAC_FLOW: NamedWorkflow = {
   stages: DEFAULT_WORKFLOW.stages.filter((stage) => ['research', 'implement'].includes(stage.id)),
 };
 
-// Mac with Orchestrator off, whose project follows a workflow Tower doesn't have.
 export const openMac = async (
   repository: string | undefined,
   change: Partial<SettingsValues> = {},
@@ -396,7 +382,6 @@ export const settle = async (app: Application, key: string) => {
   return app.conversations.snapshot(key);
 };
 
-/** Whether every start this instance began for another's run has finished, run or not. */
 export const startsSettled = async (app: Application) => {
   const starts = (await app.harness.snapshot(PeerStartsDoc, app.root.id, context))?.clones ?? {};
 

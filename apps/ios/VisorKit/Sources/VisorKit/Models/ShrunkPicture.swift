@@ -14,7 +14,6 @@ extension ImageAttachment {
     thumbnail(source, side: longestSide).flatMap(encoded)
   }
 
-  /// A drawn picture as a JPEG whose base64 fits the server's limit, the quality stepping down until it does.
   static func encoded(_ image: CGImage) -> ImageAttachment? {
     let limit = AttachmentLimits.server.imageLength
 
@@ -33,12 +32,10 @@ extension ImageAttachment {
     return nil
   }
 
-  /// A picture's encoded bytes, like a photo the library hands over, shrunk the same way.
   public static func shrunk(_ data: Data) -> ImageAttachment? {
     CGImageSourceCreateWithData(data as CFData, nil).flatMap(shrunk)
   }
 
-  /// A picture no larger than `side` on its longest edge, turned the way its camera held it.
   public static func thumbnail(_ source: CGImageSource, side: Int) -> CGImage? {
     CGImageSourceCreateThumbnailAtIndex(
       source, 0,

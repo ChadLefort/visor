@@ -32,7 +32,6 @@ export type RelayEnv = {
   APNS_TOPIC?: string;
   /** The app's team and bundle identifiers, which an attested key must have been made for. */
   APP_ID?: string;
-  /** Keys the challenges and credentials the relay gives out, so it remembers nothing itself. */
   RELAY_SECRET?: string;
   IP_LIMIT?: RateLimit;
   TOKEN_LIMIT?: RateLimit;
@@ -41,7 +40,6 @@ export type RelayEnv = {
 type RelayOptions = {
   fetch?: typeof fetch;
   now?: () => number;
-  /** The CA App Attest chains end at, as PEM; tests pass their own. */
   appAttestRoot?: string;
 };
 
@@ -236,7 +234,6 @@ type Context = {
   now: () => number;
   send: typeof fetch;
   tokens: ReturnType<typeof createTokenCache>;
-  /** The CA App Attest chains end at. */
   root: string;
 };
 

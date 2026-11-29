@@ -52,7 +52,6 @@ export type FinderControlProps = {
   onGrep: (mode: GrepMode) => void;
   choices: GrepChoices;
   onChoices: (choices: GrepChoices) => void;
-  /** Whether the Replace field is showing, which needs editing on. */
   replacing: boolean;
   onReplacing: (replacing: boolean) => void;
   canReplace: boolean;
@@ -61,7 +60,6 @@ export type FinderControlProps = {
 
 type FinderProps = Omit<FinderControlProps, 'isOpen' | 'picker'> & {
   picker: Picker;
-  /** The folder the owner is in, and the others to pick from. */
   folder: string | undefined;
   folders: CodeFolder[] | undefined;
   openCode: (folder: string, file?: string, line?: number) => void;
@@ -144,7 +142,6 @@ const useFinder = (options: FinderProps) => {
 
 type Finding = ReturnType<typeof useFinder>;
 
-// The keys and fields that act on the results, wherever in the finder focus is.
 const useFinderFields = (props: FinderProps, { active, replace }: Finding) => {
   const { picker, grep, choices, onChoices, replacing, onClose } = props;
   const preview = useRef<HTMLDivElement>(null);
@@ -181,7 +178,6 @@ type FinderBodyProps = {
   replacing: boolean;
 };
 
-// The results beside the highlighted result's file.
 const FinderBody: FC<FinderBodyProps> = ({ finder, preview, picker, replacing }) => {
   const { folder, query, results, rows, active, replace } = finder;
   const body = useKeepFieldFocus();
@@ -263,7 +259,6 @@ const Finder: FC<FinderProps> = (props) => {
 };
 
 type FinderDialogProps = FinderControlProps & {
-  /** The folder the owner is in, and the others to pick from. */
   folder: string | undefined;
   folders: CodeFolder[] | undefined;
   openCode: (folder: string, file?: string, line?: number) => void;

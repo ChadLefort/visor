@@ -30,9 +30,7 @@ const SHARED_READ_MS = 750;
 
 type EventsContext = ViewStreams & {
   app: Application;
-  /** Whether a stream's request still has a session; checked before each send. */
   authenticated: (request: Request) => Promise<boolean>;
-  /** Releases a request's admission once its stream ends. */
   finish: (request: Request) => (() => void) | undefined;
 };
 
@@ -154,7 +152,6 @@ const snapshotStream =
       // Each message comes from a stored entry, which never changes, but for a shell command's,
       // which shows how it ended once it has; its output streams in `shells` meanwhile.
       stable: (item) => !runningShell(item),
-      // The heading's Chrome chip reads its tabs again when one is granted or let go.
       notices: (notify) =>
         app.browserExtension.control.subscribe((changed) => {
           if (changed === key) notify(VIEW_STREAMS.snapshot.notice, { key });
@@ -165,7 +162,6 @@ const snapshotStream =
 export const createEvents = (context: EventsContext) => {
   const { app, authenticated, finish } = context;
 
-  /** The latest dashboard read, shared by every stream reading at the same commit count. */
   const dashboardReads = createPromiseCache<number, Awaited<ReturnType<Application['dashboard']>>>({
     ttlMs: SHARED_READ_MS,
   });
@@ -186,9 +182,6 @@ export const createEvents = (context: EventsContext) => {
       intervalMs: 750,
       // A reply's streaming text shows only in its conversation, so it doesn't wake the dashboard.
       commits: () => app.commits.settled,
-      // Desktop windows listen for the extension's captures once one is paired, and every page for
-      // the agents its terminals run, starting with what each open one runs now, and for instances
-      // joining or leaving the switcher.
       notices: (notify) => {
         const pairings = app.browserExtension.pairings.subscribe(() =>
           notify(VIEW_STREAMS.dashboard.notice, {}),

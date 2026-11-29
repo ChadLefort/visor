@@ -30,8 +30,6 @@ viewport.name = 'viewport';
 viewport.content = 'width=device-width, initial-scale=1';
 document.head.append(viewport);
 
-// The desktop window loads another instance in its place; a phone shows it in its frame, in the
-// installed app and in a browser tab alike.
 if (params.has('desktop'))
   window.visorDesktop = fakeDesktopBridge({
     instances: [

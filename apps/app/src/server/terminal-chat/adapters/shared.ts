@@ -39,7 +39,6 @@ export type TranscriptParseState = {
   contextWindow?: number;
 };
 
-/** What a harness's own settings file sets, as of when it last changed. */
 export type LiveSettings = { model?: string; thinkingLevel?: ThinkingLevel; mtimeMs: number };
 
 type SettingsFields = { model?: string; thinkingLevel?: unknown };
@@ -92,7 +91,6 @@ export const openReadonlySqlite = (dbPath: string): Database | undefined => {
   }
 };
 
-/** A harness's settings file, read once; a missing one, or one caught mid-write, reads as unset. */
 export const readLiveSettings = async (
   filePath: string,
   extract: (raw: string) => SettingsFields,
@@ -113,7 +111,6 @@ export const readLiveSettings = async (
   }
 };
 
-/** A JSON settings file's `model`, and its thinking level under `levelField` where it keeps one. */
 export const jsonSettings =
   (levelField?: string) =>
   (raw: string): SettingsFields => {
@@ -127,11 +124,6 @@ export const jsonSettings =
     };
   };
 
-/**
- * The settings' model stands in when the transcript names none, or replaces it when the settings
- * changed after the transcript's last timed model. The settings' level is the one a session starts
- * at, until the session sets its own.
- */
 export const applyLiveSettings = (
   parsed: ParsedTranscript,
   live: LiveSettings | undefined,
@@ -146,13 +138,11 @@ export const applyLiveSettings = (
   return { ...parsed, ...(model ? { model } : {}), ...(thinkingLevel ? { thinkingLevel } : {}) };
 };
 
-/** A thought the agent showed, kept in its place in the transcript and as its latest. */
 export const recordThought = (state: TranscriptParseState, id: string, thought: string) => {
   state.thinking = thought;
   state.messages.push({ id, role: 'assistant', text: '', thinking: thought });
 };
 
-/** A thinking level the transcript names; one Visor doesn't know, like `auto`, reads as unknown. */
 export const recordThinkingLevel = (state: TranscriptParseState, value: unknown) => {
   if (typeof value !== 'string') return;
 
@@ -303,10 +293,6 @@ const readDirSafe = (dir: string) => readdir(dir, { withFileTypes: true }).catch
 
 const META_CACHE_LIMIT = 2_048;
 
-/**
- * Reads a transcript's metadata again only once the file has changed, since discovery runs on
- * every refresh and a waiting pane refreshes each second.
- */
 export const metaByModification = <T>(read: (filePath: string) => Promise<T>) => {
   const cache = new Map<string, { mtimeMs: number; meta: T }>();
 
@@ -373,7 +359,6 @@ type ProjectDiscoveryOptions = {
   root: string;
   cwd: string | undefined;
   encodeFolder: (normalizedCwd: string) => string;
-  /** From `metaByModification`, so unchanged transcripts aren't read again. */
   readMeta: CandidateMetaReader;
 };
 

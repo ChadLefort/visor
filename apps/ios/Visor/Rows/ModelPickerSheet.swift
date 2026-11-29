@@ -31,7 +31,6 @@ struct ModelPickerSheet: View {
     useDefault = nil
   }
 
-  /// Model-only picker with an optional "Use default model" choice.
   init(
     title: String = "Model", selected: ModelReference?,
     useDefault: (() -> Void)? = nil,
@@ -129,7 +128,6 @@ struct ModelPickerSheet: View {
   }
 }
 
-/// The sheet a model chip opens, in Visor's chats and in agents' chat views alike.
 struct ModelSheet<Content: View>: View {
   @Environment(\.dismiss) private var dismiss
   let title: String
@@ -152,7 +150,6 @@ struct ModelSheet<Content: View>: View {
   }
 }
 
-/// The thinking levels at the top of a model sheet, none picked while the level isn't known.
 struct ThinkingLevelsSection: View {
   let levels: [String]
   let selected: String?
@@ -169,7 +166,6 @@ struct ThinkingLevelsSection: View {
   }
 }
 
-/// A model in a model sheet, under its provider.
 struct ModelRow: View {
   let provider: String
   let name: String

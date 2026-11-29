@@ -140,7 +140,6 @@ struct TerminalChatView: View {
     }
   }
 
-  // A level goes in after the agent's own command; none, or an agent that takes none, opens its menu.
   private func setThinking(_ argument: String) {
     switch TerminalChatSnapshot.thinkingCommand(harness: model.snapshot?.harness, argument: argument) {
     case .command(let command)?:
@@ -164,7 +163,6 @@ struct TerminalChatView: View {
     onOpenTerminal()
   }
 
-  // The chat follows the session the terminal runs, so it switches only when the terminal can.
   private func selectSession(_ sessionId: String) {
     let snapshot = model.snapshot
 

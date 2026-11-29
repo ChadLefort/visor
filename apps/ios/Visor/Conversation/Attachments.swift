@@ -8,7 +8,6 @@ struct AttachmentSheet: View {
 
   var choices: Set<Choice> = [.camera, .photos, .file, .link]
   var videos = false
-  /// The folder a new chat starts in, for a sheet that offers to change it.
   var folder: String?
   let choose: (Choice) -> Void
 
@@ -370,8 +369,6 @@ enum Uploads {
 }
 
 extension View {
-  /// What a composer's + offers: a photo from the camera or library and files, which it adds to
-  /// `images` and `files`, then calls `added`; a link, which `link` opens.
   func attachmentPickers(
     _ attaching: Binding<Bool>, images: Binding<[ImageAttachment]>, files: Binding<[UploadedFile]>,
     client: VisorClient?, link: @escaping () -> Void, folder: (name: String?, pick: () -> Void)? = nil,

@@ -28,7 +28,6 @@ const tool = (name: string, run: McpTool['run']): McpTool => ({
   run,
 });
 
-// What each caller is: the tools answer with it, so a test sees whose call ran.
 const who = (identity: McpIdentity) =>
   identity.kind === 'chat' ? `chat ${String(identity.conversationId)}` : identity.client.name;
 

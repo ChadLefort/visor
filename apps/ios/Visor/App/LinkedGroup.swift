@@ -37,12 +37,10 @@ final class LinkedGroup {
 
   var link: LinkView? { linkRead.value }
 
-  /// The linked instances' hosts, which the group's CA signs.
   var hosts: Set<String> { Set(link?.members.compactMap { URL(string: $0.url)?.host()?.lowercased() } ?? []) }
 
   var now: [LinkedNow] { nowRead.value ?? [] }
 
-  /// A failed read keeps what the group showed, with its problem, until one works again.
   func load() async {
     guard let client else { return }
 
@@ -59,8 +57,6 @@ final class LinkedGroup {
 
   func now(on instance: LinkMember) -> LinkedNow? { now.first { $0.instance.url == instance.url } }
 
-  /// A session on a linked instance: this phone's own Visor asks it for a one-time sign-in, which the
-  /// phone redeems there for its own cookie, as the web does when it switches instance.
   func session(on instance: LinkMember, through home: VisorClient) async throws -> VisorClient {
     if let known = sessions[instance.url] { return known }
 

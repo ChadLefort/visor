@@ -17,10 +17,6 @@ import com.visor.frame.logic.Panel
 import com.visor.frame.logic.WeatherText
 import com.visor.frame.theme.Tokens
 
-/**
- * What every card reads and does: the toolkit at the owner's scale, the store, formats, actions,
- * the owner's panels over the photos, and the way to a detail screen.
- */
 class CardDeps(
   val ui: Ui,
   val store: Store,
@@ -30,22 +26,11 @@ class CardDeps(
   val onScreen: (Screen) -> Unit,
 )
 
-/**
- * A card's panel over the photos: the theme's background at the owner's opacity (`strong`, a step
- * more, for the small Needs pill), rounded as the idle cards are. The photo behind it is blurred,
- * when the owner asked, by the photo layers themselves ([PhotosView.panels]).
- */
 fun CardDeps.overPhoto(view: View, strong: Boolean = false, radius: Float = OVER_PHOTO_RADIUS) =
   ui.bind(view) { view.background = ui.shape(Tokens.withAlpha(it["bg-solid"], if (strong) panel.strong else panel.alpha), radius) }
 
-/** The corner of a card over the photos. */
 const val OVER_PHOTO_RADIUS = 24f
 
-/**
- * A card on a tab: a panel with a muted title. Over the idle photos the same card on the owner's
- * see-through panel, its title only from two rows high, nothing in it to tap. Its rows go in
- * [body], which shows as many as fit.
- */
 abstract class ListCard(
   protected val deps: CardDeps,
   title: String,
@@ -57,7 +42,6 @@ abstract class ListCard(
   private val frame = Card(ui, if (idle && !titled) null else title, icon)
   protected val body = FitColumn(ui.context, ui, 4f)
   override val view: View get() = frame.view
-  // What the rows were made from last, with the theme: they're made again only when it changes.
   private var rowsFrom: Any? = null
 
   init {
@@ -67,13 +51,8 @@ abstract class ListCard(
 
   override fun retitle(title: String?, icon: String?) = frame.retitle(title, icon)
 
-  /** The card's title row, for a count beside it. */
   protected val heading get() = frame.heading
 
-  /**
-   * Whether what the rows show changed since they were made, remembering it if so. `inputs` holds
-   * everything they read, words that change with the time ("in 5 m", when it's due) included.
-   */
   protected fun changed(inputs: Any): Boolean {
     val next = listOf(inputs, ui.tokens)
     if (next == rowsFrom) return false
@@ -83,13 +62,11 @@ abstract class ListCard(
 
   protected fun empty(text: String) = ui.text(17f, "muted", lines = 0).apply { this.text = text }
 
-  /** Its empty state, centered where the rows would be, or its rows from the top. */
   protected fun showEmpty(view: View?) {
     body.gravity = if (view != null) Gravity.CENTER else Gravity.TOP
     view?.let(body::addView)
   }
 
-  /** A row under a hairline, but the first. */
   protected fun ruled(content: View, first: Boolean): View {
     if (first) return content
     val wrap = ui.column()
@@ -98,7 +75,6 @@ abstract class ListCard(
     return wrap
   }
 
-  /** Makes a row open a detail screen on a tap, pressed in `surface-active` while held. */
   protected fun opens(row: View, label: String, detail: () -> Detail) {
     row.isClickable = true
     row.contentDescription = label
@@ -106,16 +82,13 @@ abstract class ListCard(
     row.setOnClickListener { deps.onScreen(Screen(detail = detail())) }
   }
 
-  /** On the photos an empty card steps aside rather than saying so. */
   protected fun hideWhenEmpty(empty: Boolean) {
     if (idle) view.shown(!empty)
   }
 }
 
-/** What needs the owner, each a row with its buttons; over the photos, without them. */
 class NeedsCard(deps: CardDeps, idle: Boolean = false, titled: Boolean = true) : ListCard(deps, "Needs you", null, idle, titled) {
   private val count = ui.text(14f, "warning", 500, mono = true)
-  /** Needs with an action on the way, by id, so their buttons wait. */
   private val busy = HashSet<String>()
 
   init {
@@ -140,10 +113,6 @@ class NeedsCard(deps: CardDeps, idle: Boolean = false, titled: Boolean = true) :
     list.forEachIndexed { index, need -> body.addView(ruled(needRow(need), index == 0)) }
   }
 
-  /**
-   * A need as a row of its own, as the web frame's: its title and what it is, its one button beside
-   * them or its buttons under them, with no box around it.
-   */
   private fun needRow(need: Need): View {
     val side = need.actions.size == 1
     val row = if (side) ui.row(16f) else ui.column(12f)
@@ -154,26 +123,21 @@ class NeedsCard(deps: CardDeps, idle: Boolean = false, titled: Boolean = true) :
       setLineSpacing(0f, 1.2f)
     })
     if (need.ref != null || need.detail != null) {
-      // The ticket and what happened wrap onto more lines in a narrow card.
       val meta = FlowRow(ui.context, ui, 10f)
-      // One waiting on a linked instance, under that instance's badge beside its name.
       need.instance?.let { meta.addView(ui.instanceBadge(it, small = true)) }
       need.ref?.let { meta.addView(ui.text(15f, "muted", mono = true).name().apply { text = it }) }
       need.detail?.let { meta.addView(ui.text(15f, "muted", lines = 0).apply { text = it }) }
       words.addView(meta)
     }
-    // A chat the frame may show opens from its words, as Working's do; its buttons stay its own.
     if (!idle) {
       need.chat?.let { chat ->
         opens(words, need.title) { Detail(DetailKind.CHAT, chat) }
-        // A full tap's height, with one line of words.
         words.minimumHeight = ui.touch(48f)
         words.gravity = Gravity.CENTER_VERTICAL
       }
     }
     row.addView(words, if (side) ui.linear(0, ui.wrap(), 1f) else ui.linear(ui.match(), ui.wrap()))
     if (need.actions.isNotEmpty() && !idle) {
-      // One button sits beside the words at its own width; more wrap under them.
       val buttons = if (side) ui.row() else FlowRow(ui.context, ui, 10f)
       for (action in need.actions) {
         val button = ui.button(action.label, action.primary)
@@ -195,7 +159,6 @@ class NeedsCard(deps: CardDeps, idle: Boolean = false, titled: Boolean = true) :
   }
 }
 
-/** Over the photos, the needs are a pill: the mascot, a warning dot and how many need the owner. */
 class NeedsPill(deps: CardDeps) : CardView {
   private val ui = deps.ui
   private val store = deps.store
@@ -234,7 +197,6 @@ class EventsCard(deps: CardDeps, idle: Boolean, titled: Boolean = true) : ListCa
 
   private fun row(event: com.visor.frame.data.Event, now: Long): View {
     val row = FitRow(ui.context, ui, 14f)
-    // A tap target on a tab, so never under 48 px at the compact scale.
     row.minimumHeight = ui.touch(52f)
     if (!idle) opens(row, event.title) { Detail(DetailKind.EVENT, event.id) }
     row.addView(ui.text(15f, "muted", mono = true).apply {
@@ -248,12 +210,10 @@ class EventsCard(deps: CardDeps, idle: Boolean, titled: Boolean = true) : ListCa
 
   private fun starts(event: com.visor.frame.data.Event, now: Long) = if (event.allDay) "All day" else deps.formats.time(event.start, now)
 
-  /** How soon it starts, when that's soon. */
   private fun soon(event: com.visor.frame.data.Event, now: Long) = if (Agenda.startsSoon(event, now)) Formats.until(event.start - now) else null
 }
 
 class WorkingCard(deps: CardDeps) : ListCard(deps, "Working", null, false) {
-  /** The runs by the day they're next on, as the web frame's: today's first, then each later day under its name. */
   override fun bind(now: Long) {
     val list = deps.store.today?.working ?: emptyList()
     if (!changed(list.map { work -> dayOf(work, now).let { day -> listOf(work, day, end(work, now, day == TODAY)) } })) return
@@ -270,34 +230,27 @@ class WorkingCard(deps: CardDeps) : ListCard(deps, "Working", null, false) {
     }
   }
 
-  /** A run: within the hour, how soon in the accent; else its time. */
   private fun row(work: com.visor.frame.data.Work, now: Long, today: Boolean): View {
     val row = FitRow(ui.context, ui, 12f)
     row.minimumHeight = ui.touch(48f)
-    // Only a chat outside every project opens, as its conversation.
     work.chat?.let { chat -> opens(row, work.title) { Detail(DetailKind.CHAT, chat) } }
     val soon = isSoon(work, now)
     row.addView(if (work.running) ui.dot("accent") else ui.icon("clock", 20f, if (soon) "accent" else "dim"))
     work.ref?.let { row.addView(ui.text(15f, "muted", mono = true).optional(2).apply { text = it }) }
     row.addView(ui.text(18f).name().apply { text = work.stage ?: work.title }, ui.linear(0, ui.wrap(), 1f))
     end(work, now, today)?.let { end ->
-      // What runs on a linked instance, under that instance's badge beside its name; the two step
-      // aside together in a narrow card.
       if (work.running) work.instance?.let { row.addView(ui.instanceBadge(it, small = true).optional(1)) }
       row.addView(ui.text(15f, if (soon) "accent" else "muted").optional(1).apply { text = end })
     }
     return row
   }
 
-  /** The day it's next on, by name, or Today while it runs or comes today. */
   private fun dayOf(work: com.visor.frame.data.Work, now: Long) =
     work.next?.takeUnless { work.running }?.let { deps.formats.dayName(it, now) } ?: TODAY
 
-  /** Whether it's next on within the hour. */
   private fun isSoon(work: com.visor.frame.data.Work, now: Long) =
     !work.running && work.next != null && work.next > now && work.next - now < Instants.HOUR
 
-  /** What the row ends with: how it's going while it runs, else how soon or when it's next. */
   private fun end(work: com.visor.frame.data.Work, now: Long, today: Boolean): String? {
     val next = work.next
     return when {
@@ -315,12 +268,10 @@ class WorkingCard(deps: CardDeps) : ListCard(deps, "Working", null, false) {
 }
 
 class TodosCard(deps: CardDeps, idle: Boolean, titled: Boolean = true) : ListCard(deps, "To-dos", "check", idle, titled) {
-  /** Ticks shown ahead of Visor: the to-do's id to the done it was set to, and from. */
   private val ticks = HashMap<String, Pair<Boolean, Boolean>>()
 
   override fun bind(now: Long) {
     val all = deps.store.today?.todos ?: emptyList()
-    // Over the photos, only the open ones; Visor sends them overdue first, then by day, then undated.
     val list = if (idle) all.filter { !it.done } else all
     hideWhenEmpty(list.isEmpty())
     val inputs = list.map { todo -> listOf(todo, tickOf(todo), deps.formats.dueLine(todo.due, todo.overdue, now)) }
@@ -330,7 +281,6 @@ class TodosCard(deps: CardDeps, idle: Boolean, titled: Boolean = true) : ListCar
     for (todo in list) body.addView(if (idle) dueRow(todo, now) else todoRow(todo, now))
   }
 
-  /** Over the photos: its box, in warning when it's overdue, and its title with when it's due under it. */
   private fun dueRow(todo: Todo, now: Long): View {
     val row = ui.row(14f)
     row.minimumHeight = ui.px(60)
@@ -346,7 +296,6 @@ class TodosCard(deps: CardDeps, idle: Boolean, titled: Boolean = true) : ListCar
     return row
   }
 
-  /** A tick shown ahead of Visor that Visor hasn't caught up with yet. */
   private fun tickOf(todo: Todo) = ticks[todo.id]?.takeIf { it.second == todo.done }
 
   private fun todoRow(todo: Todo, now: Long): View {
@@ -355,7 +304,6 @@ class TodosCard(deps: CardDeps, idle: Boolean, titled: Boolean = true) : ListCar
     val done = tick?.first ?: todo.done
     val row = ui.row(4f)
     row.minimumHeight = ui.touch(48f)
-    // The box's 48 px ticks it; the rest of the row opens the to-do.
     val boxTarget = ui.layer()
     boxTarget.isClickable = true
     boxTarget.contentDescription = "Done: ${todo.title}"
@@ -368,7 +316,6 @@ class TodosCard(deps: CardDeps, idle: Boolean, titled: Boolean = true) : ListCar
     open.minimumHeight = ui.touch(48f)
     open.pad(ui, 8f, 0f)
     opens(open, todo.title) { Detail(DetailKind.TODO, todo.id) }
-    // Its title, and when it's due under it.
     val words = ui.column(2f)
     words.addView(ui.text(18f, if (done) "dim" else "text").name().apply {
       text = todo.title
@@ -392,12 +339,6 @@ class TodosCard(deps: CardDeps, idle: Boolean, titled: Boolean = true) : ListCar
   }
 }
 
-/**
- * The time and date, sized to the card; over the photos with the weather line and, while Visor
- * can't be reached, how old what shows is, at the panel's lower left. The time is as big as the
- * card allows, 28 to 112 px; the date and the weather say less in a narrow card, and step aside
- * before the time gets small.
- */
 class ClockCard(private val deps: CardDeps, private val card: LayoutCard, private val idle: Boolean) : CardView {
   private val ui = deps.ui
   private val column = ui.column(4f)
@@ -430,7 +371,6 @@ class ClockCard(private val deps: CardDeps, private val card: LayoutCard, privat
     weatherRow.addView(words)
     column.addView(weatherRow, ui.linear(ui.wrap(), ui.wrap()))
     column.addView(stale, ui.linear(ui.wrap(), ui.wrap()))
-    // It fills its place, on a tab and over the photos alike.
     (view as android.widget.FrameLayout).addView(column, ui.frame(ui.match(), ui.match()))
   }
 
@@ -468,7 +408,6 @@ class ClockCard(private val deps: CardDeps, private val card: LayoutCard, privat
     sizeTime(inner)
   }
 
-  /** The time as big as what's left allows; the weather, then the date, step aside before it goes under 28 px. */
   private fun sizeTime(inner: Int) {
     val room = height - column.paddingTop - column.paddingBottom
     val perText = time.widthOf(time.text) / time.textSize / FILL
@@ -485,7 +424,6 @@ class ClockCard(private val deps: CardDeps, private val card: LayoutCard, privat
   }
 }
 
-/** A to-do's 28 px box, ticked in the accent. */
 class CheckView(context: android.content.Context, private val ui: Ui) : View(context) {
   private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
   private val rect = android.graphics.RectF()

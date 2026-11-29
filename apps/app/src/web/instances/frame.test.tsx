@@ -49,7 +49,6 @@ const render = () =>
 
 const realFetch = globalThis.fetch;
 
-// The server's answer to the check right before switching.
 const answer = (online: boolean) => {
   globalThis.fetch = (async () => Response.json({ online })) as unknown as typeof fetch;
 };
@@ -123,7 +122,6 @@ it('keeps an unanswered destination and ignores obsolete attempt timers', () => 
   showInstance(mac, '/chat/chat-1');
   timers[0]?.();
   expect(render()).toContain(`<iframe src="${mac}/chat/chat-1"`);
-  // Switching back to the Mac later waits for a new answer, so a Mac asleep by then falls back.
   clock.setTimeout = (run: () => void) => timers.push(run);
   resumeInstance(mac, '/chat/chat-1');
   clock.setTimeout = realTimeout;
@@ -153,7 +151,6 @@ it('leaves the installed app for an instance on another site, which would refuse
           from: stub.location.origin,
         })) as typeof fetch;
 
-  // Two `.local` names are two sites, as two subdomains of one domain aren't.
   expect(await switchInstance(local)).toBe(true);
   expect(stub.location.assign).toHaveBeenCalledWith(`${local}/api/auth/linked?claim=abc`);
   expect(render()).toBe('');
@@ -163,7 +160,6 @@ it('leaves the installed app for an instance on another site, which would refuse
   expect(stub.location.assign).toHaveBeenCalledTimes(2);
   expect(render()).toBe('');
 
-  // The same address on another port is the same site.
   stub.location.origin = 'https://10.0.1.20:3141';
   await switchInstance('https://10.0.1.20:3142');
   expect(render()).toContain('<iframe src="https://10.0.1.20:3142/"');
@@ -173,7 +169,6 @@ const cake = 'https://visor-cake.local.home.example';
 const m3 = 'https://visor-mac-m3.local.home.example';
 const m1 = 'https://visor-mac-m1.local:3141';
 
-// Every instance answers, and signs the owner in for the one the group knows by `from`.
 const signsInFrom = (from: string) => {
   globalThis.fetch = (async (path, init) =>
     String(path).startsWith('/api/instances/status')
@@ -241,7 +236,6 @@ it('asks the app it is shown in to do the switching', async () => {
     '*',
   );
 
-  // The app around it checks, so the framed page doesn't hold the switch up with its own.
   answer(false);
   await switchInstance(mac, '/chat/chat-1');
   expect(postMessage).toHaveBeenCalledWith(

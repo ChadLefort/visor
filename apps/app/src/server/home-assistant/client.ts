@@ -9,7 +9,6 @@ export type EntityState = {
   last_changed?: string;
 };
 
-/** The parts of Home Assistant's config Visor reads. */
 export type HomeInfo = {
   location_name?: string;
   version?: string;
@@ -18,7 +17,6 @@ export type HomeInfo = {
   unit_system?: { temperature?: string };
 };
 
-/** A Home Assistant service call: its service name and the data beside `entity_id`. */
 export type HomeServiceCall = { domain: string; service: string; data: Record<string, unknown> };
 
 type ServiceDomain = {
@@ -167,9 +165,7 @@ export const createHomeAssistantClient = (
     states: () => call<EntityState[]>('/api/states'),
     state: (entityId: string) => call<EntityState>(`/api/states/${encodeURIComponent(entityId)}`),
     services: () => call<ServiceDomain[]>('/api/services'),
-    /** Every calendar entity, unchecked; the calendar sources read checks it. */
     calendars: () => call<unknown>('/api/calendars'),
-    /** A calendar's events between two times, unchecked, as Home Assistant's calendar API lists them. */
     events: (entityId: string, start: Date, end: Date) =>
       call<unknown>(
         `/api/calendars/${encodeURIComponent(entityId)}?start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`,

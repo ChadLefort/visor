@@ -89,7 +89,6 @@ const useWorkspaceCommands = ({
   ]);
 };
 
-/** The dashboard, as its stream keeps it, and what else the stream says has changed. */
 export const useDashboardStream = (
   paused: boolean,
   { desktop, paneHost }: Pick<DesktopBrowser, 'desktop' | 'paneHost'>,
@@ -131,7 +130,6 @@ export const useWorkspace = () => {
   useArchivedRefresh(dashboard.data?.archivedCount);
   useTodosRefresh(dashboard.data?.doneTodos);
 
-  // An archived chat with a ticket's key, which the dashboard doesn't list, is looked up by it.
   const [archived] = useArchivedLookup(
     dashboard.data,
     requestedKey && !CHAT_ID.test(requestedKey) ? [requestedKey] : [],

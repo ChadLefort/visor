@@ -85,7 +85,6 @@ export const createAntigravity = ({ url, tokens, parts }: Dependencies) => {
       name: 'durable.antigravity',
       tools: [createTurnTool(host, live, parts)],
     }),
-    /** The turn running in a chat, which Antigravity's calls to Visor's tools run under. */
     turn: (chat: ConversationId) => turns.get(chat),
     answer: (conversationId: string, id: string, optionId?: string) => {
       const settle = waiting.get(key(conversationId, id));

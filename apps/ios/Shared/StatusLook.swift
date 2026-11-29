@@ -12,9 +12,7 @@ struct SurfaceColors {
   let blue: Color
   let yellow: Color
   let red: Color
-  /// What completed draws in, as the app and the web do.
   let teal: Color
-  /// The empty part of a ring or a stage bar.
   let track: Color
   let button: Color
   let onAccent: Color
@@ -91,7 +89,6 @@ extension ActivityStatus {
     }
   }
 
-  /// The word the island shows for what the owner's asked to do.
   var word: String {
     switch self {
     case .approval: "Approve"

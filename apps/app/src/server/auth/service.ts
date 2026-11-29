@@ -55,7 +55,6 @@ type LoadedOwnerSession = VerifiedOwnerSession & {
   deviceId: string | null;
 };
 
-/** Visor answers beyond this machine only at an HTTPS address, and only once a password is set. */
 export const assertSafeBinding = (
   binding: { host: string; origin: string },
   metadata: AuthenticationMetadata,
@@ -314,8 +313,7 @@ const ownerSessionIds = ({ store, principal }: AuthContext) =>
 
 const codeAlreadyUsed = () => Response.json({ code: 'CODE_ALREADY_USED' }, { status: 401 });
 
-// A code signs in once. The one that turns two-factor on also ends every other browser's session,
-// which signed in before a second factor was asked for.
+// Enabling 2FA revokes prior non-local sessions that signed in without a second factor.
 const verifyTotpOnce = async (
   context: AuthContext,
   headers: Headers,
@@ -563,7 +561,6 @@ const issuePrivateClaim = (context: AuthContext) =>
     return context.claims.issue(deviceId);
   });
 
-/** How long one device check answers again while its proof hasn't changed. */
 const VERIFIED_MS = 1000;
 
 const credentialStamp = (path: string) =>
@@ -585,7 +582,6 @@ const deviceVerifier = (store: OwnedStore, ownerId: string, device?: DeviceOptio
   const verify = async () => {
     if (!device) return null;
 
-    // Missing proof fails before the identity provider is asked.
     const stamp = await credentialStamp(device.credential);
 
     if (!stamp) return null;
@@ -608,7 +604,6 @@ const deviceVerifier = (store: OwnedStore, ownerId: string, device?: DeviceOptio
   return { verify, verifyNow };
 };
 
-// Privileged actions read the session with a fresh device check.
 const privileged = (context: AuthContext): AuthContext => ({
   ...context,
   verify: context.verifyNow,

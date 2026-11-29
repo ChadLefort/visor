@@ -65,13 +65,11 @@ class SvgPathTest {
 
   @Test
   fun drawsEveryIconTheOwnerCanPick() {
-    // A card's `icon` is a name from the shared list; each draws on the 24 by 24 grid.
     for ((name, paths) in com.visor.frame.generated.FrameIcons.SHAPES) {
       val points = paths.flatMap { record(it).points }
       assertTrue(name, points.isNotEmpty())
       assertTrue(name, points.all { (x, y) -> x in -0.5f..24.5f && y in -0.5f..24.5f })
     }
-    // The thermostat's own case, as the owner picked it in Settings, reaches the card's model.
     val card = com.visor.frame.data.Layout.parse(
       """{"tabs":[{"id":"home","title":"Home","areaChips":false,"pages":[{"cards":[{"id":"t","kind":"entity","entity":"climate.thermostat","x":0,"y":1,"w":7,"h":6,"icon":"flame"}]}]}]}""",
     )!!.tabs[0].cards[0]

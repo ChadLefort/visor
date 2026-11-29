@@ -180,7 +180,6 @@ const signedIn = (context: ApiContext) =>
 
 type Hooks = (c: Context<ApiEnv>) => StreamHooks;
 
-/** Every conversation's routes: tickets, local tasks and chats alike, by their key. */
 const conversationRoutes = (app: Application, events: Events) =>
   new Hono<ApiEnv>()
     .route('/', createAssignedRoutes(app.jira))
@@ -289,7 +288,6 @@ const workRoutes = (app: Application, hooks: Hooks) =>
       createJiraRoutes(app.panels, () => app.needs.forget('issues')),
     );
 
-// Code's editor routes live under their shared root, which its client builds paths from.
 const codeRoutes = (app: Application, hooks: Hooks) =>
   new Hono<ApiEnv>()
     .route('/', createLspRoutes(app.code, app.lspSessions, hooks, app.languageServer))
@@ -301,7 +299,6 @@ const codeRoutes = (app: Application, hooks: Hooks) =>
     .route('/', createEditDiffRoutes())
     .route('/', createCodeRoutes(app.code));
 
-// Requests from servers bringing a key, the extension and sign-in, each past its own checks.
 const mountPublic = (api: Hono<ApiEnv>, context: ApiContext) => {
   const { app, auth, config } = context;
 
@@ -375,7 +372,6 @@ const createApi = (context: ApiContext) => {
 
   const events = createEvents({ app, ...streamed });
 
-  // A stream ends when its session does, and its request is released once it has.
   const hooks: Hooks = (c) => {
     kept.add(c.req.raw);
 
@@ -410,7 +406,6 @@ const handle = async (context: ApiContext, api: Api, request: Request, address: 
   return api.fetch(request, { address: clientAddress(request, address) });
 };
 
-// The request the handler sees, aborted on close, and the cleanup that releases it.
 const admitRequest = ({ controllers, finishes }: ApiContext, request: Request, address: string) => {
   const controller = new AbortController();
   const abort = () => controller.abort();

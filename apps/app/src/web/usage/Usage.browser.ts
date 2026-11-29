@@ -3,8 +3,6 @@ import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
 import { usageBackend } from './usage-backend.fixture';
 
-// The Usage page's load: the closest limit and the cards hold their places while the usage reads.
-
 type Options = NonNullable<Parameters<typeof usageBackend>[0]>;
 
 const openHeld = async (
@@ -22,7 +20,6 @@ const openHeld = async (
   return release;
 };
 
-// The heading, the closest limit, the cards and each card, to the pixel.
 const boxes = (page: Page) =>
   page.evaluate(() =>
     ['.usage-heading', '.usage-tightest', '.usage-cards:not(:empty)', '.usage-card'].map(
@@ -56,7 +53,6 @@ for (const [width, isMobile] of [
       try {
         const loading = await boxes(page);
 
-        // Its windows, as many as the accounts have.
         await expect(page.locator('.usage-card .limits-window')).toHaveCount(5);
         release();
         await loaded(page);
@@ -178,7 +174,6 @@ test.describe('on a phone', () => {
         const edge = card.getBoundingClientRect();
         const provider = card.querySelector('.limits-provider');
 
-        // A provider's name on one line, not broken into pieces of a word.
         if (provider && provider.getClientRects().length !== 1)
           found.push(`${provider.textContent} wraps`);
 

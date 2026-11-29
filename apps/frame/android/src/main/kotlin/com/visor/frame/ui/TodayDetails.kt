@@ -23,18 +23,12 @@ import com.visor.frame.logic.Markdown
 import com.visor.frame.logic.Qr
 import com.visor.frame.logic.QrCode
 
-/**
- * An event's or a to-do's card over the tab, which stays in view behind the scrim's tint: 640 px
- * wide near the top, growing with what it holds, its notes scrolling in place. A tap
- * outside or Close closes it, as going idle does. The web frame's `ItemModal` is the same card.
- */
 class ItemModal(
   private val ui: Ui,
   private val store: Store,
   private val formats: Formats,
   private val actions: Actions,
   private val onClose: () -> Unit,
-  /** Opens a chat's conversation in place of the card, from a to-do's links. */
   private val onChat: (String) -> Unit = {},
 ) :
   TabView {
@@ -53,7 +47,6 @@ class ItemModal(
   // to-do leaves the list.
   private var lastEvent: Event? = null
   private var lastTodo: Todo? = null
-  // What the owner set here, ahead of Visor.
   private var marked: Boolean? = null
   private var busy = false
   private var shown: Any? = null
@@ -77,7 +70,6 @@ class ItemModal(
     card.addView(footer, ui.linear(ui.match(), ui.wrap()))
   }
 
-  /** Opens the card for an event or a to-do by its id. */
   fun open(kind: DetailKind, id: String) {
     if (this.kind != kind || this.id != id) {
       lastEvent = null
@@ -158,7 +150,6 @@ class ItemModal(
     modal.subtitle.say(whenLine)
   }
 
-  /** The status pill: accent for a coming event, warning for a late to-do, else neutral. */
   private fun pill(text: String?, tone: String) {
     pills.shown(text != null)
     pill.say(text)
@@ -175,7 +166,6 @@ class ItemModal(
     }
   }
 
-  /** Each fact under a divider, its label 96 px wide, then the notes as plain text that scrolls in place. */
   private fun facts(key: Any, rows: List<Pair<String, String>>, notes: String?, links: List<com.visor.frame.data.TodoLink> = emptyList()) {
     if (shown == key) return
     shown = key
@@ -204,10 +194,6 @@ class ItemModal(
     setPadding(0, ui.px(2), 0, 0)
   }
 
-  /**
-   * A to-do's links, as the web frame's: a chat the frame can show opens its conversation; the
-   * rest, web pages by their sites and chats it can't show, are named only.
-   */
   private fun linkRows(links: List<com.visor.frame.data.TodoLink>): View {
     val row = ui.row(16f, center = false)
     row.addView(factLabel("Links"), ui.linear(ui.px(96), ui.wrap()))
@@ -230,7 +216,6 @@ class ItemModal(
     return row
   }
 
-  /** A frame that grows with what it holds up to `most` pixels, so the notes scroll past it. */
   private inner class Capped(private val most: Int) : FrameLayout(ui.context) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) =
       super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(most, MeasureSpec.AT_MOST))
@@ -250,11 +235,6 @@ class ItemModal(
   }
 }
 
-/**
- * A chat Today lists, read-only: the owner's messages in bubbles on the right, Visor's beside its
- * mark and linked instances' reports under their names and badges, read again every few seconds while it shows, and in place of a composer a bar that starts
- * a voice satellite listening, whose request goes to this chat.
- */
 class ChatDetail(private val ui: Ui, private val store: Store, private val actions: Actions, onBack: () -> Unit) : TabView {
   override val view: FrameLayout = ui.layer()
   private val screen = ui.column()
@@ -263,7 +243,6 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
   // poll that brings a new message makes its row, and the rest go back as they were.
   private val rows = HashMap<String, Pair<ChatMessage, View>>()
   private val header = DetailHeader(ui, onBack, "Back to Today")
-  // The badge of the linked instance the chat is on, before its title.
   private val on = ui.layer()
   private var onShown: LinkedInstance? = null
   private val working = ui.row(8f)
@@ -284,7 +263,6 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
   private var failed = false
   private var reading = false
   private var shown: Any? = null
-  // The satellite listening for this chat, and the voice section's `at` when it started.
   private var listening: Pair<String, String?>? = null
   private var listeningSince = 0L
   private var breathing: ValueAnimator? = null
@@ -324,7 +302,6 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     bar.pad(ui, 24f, 0f, 16f, 0f)
     val lead = ui.layer()
     lead.addView(lock, ui.frame(ui.wrap(), ui.wrap(), Gravity.CENTER))
-    // The mascot in a ring that breathes while the satellite listens.
     val mark = MascotView(ui.context, ui.px(40))
     ui.bind(mark) { mark.theme(it) }
     ring.addView(mark, ui.frame(ui.px(40), ui.px(40), Gravity.CENTER))
@@ -344,7 +321,6 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     return bar
   }
 
-  /** Shows a chat and reads it at once, then every few seconds while it's on screen. */
   fun open(key: String) {
     if (this.key != key) {
       chat = null
@@ -406,7 +382,6 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
 
   override fun render(now: Long) {
     val current = chat
-    // Listening ends once Home Assistant's exchange does, or after a minute without one.
     val voice = store.voice
     listening?.let { (_, at) ->
       if ((voice != null && voice.phase == Phase.IDLE && voice.at != at) || now - listeningSince > LISTEN_MS) listening = null
@@ -445,7 +420,6 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     rows.keys.retainAll(messages.mapTo(HashSet()) { it.id })
     for (message in messages) list.addView(rowOf(message), place(message.fromOwner))
     if (listening != null) list.addView(listeningBubble(), place(true))
-    // The latest message in view, as the conversation grows.
     scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
   }
 
@@ -480,7 +454,6 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     breathe(satellite != null)
   }
 
-  /** The ring breathes while listening; with the system's animations off it holds still. */
   private fun breathe(on: Boolean) {
     if (!on) {
       breathing?.cancel()
@@ -505,14 +478,12 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     }
   }
 
-  /** The owner's message in its bubble, from its markdown as the app shows it, its code on the background. */
   private fun owner(text: String): View = ui.layer().apply {
     pad(ui, 18f, 14f)
     ui.surface(this, "border-subtle", 18f)
     addView(ReplyView(ui, Markdown.parse(text), "bg", ui.px(OWNER_WIDTH), ::openLink), ui.frame(ui.wrap(), ui.wrap()))
   }
 
-  /** Where the owner's words will go, while a satellite listens for them. */
   private fun listeningBubble(): TextView = ui.text(19f, "accent", lines = 0).apply {
     text = "Listening…"
     setLineSpacing(0f, 1.5f)
@@ -537,7 +508,6 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     return row
   }
 
-  /** A linked instance's report, as the app shows it: its badge where Visor's mark goes, its name over its words. */
   private fun report(text: String, instance: LinkedInstance): View {
     val row = ui.row(14f, center = false)
     row.addView(ui.instanceBadge(instance), ui.linear(ui.px(36), ui.px(36)))
@@ -557,14 +527,8 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     return row
   }
 
-  /**
-   * What a tapped link in a reply does: the frame has no browser and opens nothing, so its address
-   * shows on a card. The one place to change it, say to send the link to Visor for the owner's
-   * other devices.
-   */
   private fun openLink(href: String, words: String) = linkCard.show(href, words)
 
-  // The owner's on the right.
   private fun place(owner: Boolean) = LinearLayout.LayoutParams(ui.wrap(), ui.wrap()).apply {
     gravity = if (owner) Gravity.END else Gravity.START
   }
@@ -573,18 +537,10 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     const val POLL_MS = 5000L
     const val LISTEN_MS = 60_000L
     const val BREATH_MS = 1300L
-    /** The owner's bubble at its widest, as the web frame's, less its padding. */
     const val OWNER_WIDTH = 720 - 2 * 18
   }
 }
 
-/**
- * A link tapped in a chat, as a modal in the middle of the screen: the link's words, a QR code of
- * its address for a phone to open, since the frame has no browser, and the address under it. A tap
- * outside or Close closes it. The code is made off the main thread as the card opens, and kept for
- * the next time the same link opens; an address too long for a code shows on its own. The web
- * frame's `LinkCard` is the same card.
- */
 class LinkCard(private val ui: Ui) {
   private val modal = ModalFrame(ui, centered = true, subtitleLines = 2) { close() }
   val view: FrameLayout get() = modal.view
@@ -592,7 +548,6 @@ class LinkCard(private val ui: Ui) {
   private val address = ui.text(18f, "muted", lines = 3)
   private val main = Handler(Looper.getMainLooper())
   private var href: String? = null
-  // The last address encoded and its code.
   private var kept: Pair<String, QrCode?>? = null
 
   init {
@@ -610,7 +565,6 @@ class LinkCard(private val ui: Ui) {
     modal.card.addView(dismiss, ui.linear(ui.match(), ui.touch(60f)))
   }
 
-  /** Shows `href`, titled by the link's words unless they're only the address again. */
   fun show(href: String, words: String) {
     this.href = href
     val title = if (words.isNotBlank() && words != href) words else "Link"
@@ -643,22 +597,16 @@ class LinkCard(private val ui: Ui) {
   }
 
   private companion object {
-    /** Words longer than this end in an ellipsis, so the code keeps its room. */
     const val TITLE_MAX = 90
   }
 }
 
-/**
- * Today's, Weather's and the servers' details: the chat, the weather and a server's hour as
- * screens, events and to-dos as a card.
- */
 class TodayScreens(ui: Ui, store: Store, formats: Formats, actions: Actions, onChat: (String) -> Unit = {}, onBack: () -> Unit) {
   private val chat = ChatDetail(ui, store, actions, onBack)
   private val weather = WeatherDetail(ui, store, formats, onBack)
   private val server = ServerDetail(ui, store, formats, onBack)
   val modal = ItemModal(ui, store, formats, actions, onBack, onChat)
 
-  /** The full screens, in place of the tab. */
   val screens: List<TabView> = listOf(chat, weather, server)
 
   fun of(kind: DetailKind?): TabView? = when (kind) {
@@ -669,7 +617,6 @@ class TodayScreens(ui: Ui, store: Store, formats: Formats, actions: Actions, onC
     else -> null
   }
 
-  /** Shows the one `detail` names, if it's one of these, its way back naming `tab`. */
   fun show(detail: Detail?, tab: String) {
     for (screen in screens) screen.view.shown(screen === of(detail?.kind))
     modal.view.shown(isModal(detail?.kind))
@@ -683,7 +630,6 @@ class TodayScreens(ui: Ui, store: Store, formats: Formats, actions: Actions, onC
   }
 
   companion object {
-    /** An event's or a to-do's card lies over the tab rather than in its place. */
     fun isModal(kind: DetailKind?) = kind == DetailKind.EVENT || kind == DetailKind.TODO
   }
 }

@@ -13,7 +13,6 @@ afterEach(async () => {
   );
 });
 
-// A stand-in `sentry` that logs each call with the project it was pointed at, and signs in or not.
 const fakeCli = async (signedIn: boolean, failing?: string) => {
   const folder = await mkdtemp(join(tmpdir(), 'visor-sentry-'));
 

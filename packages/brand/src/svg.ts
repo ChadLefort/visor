@@ -15,17 +15,14 @@ import { LAUNCH_BACKGROUND } from './palette';
 const paint = (color: string) =>
   color.startsWith('#') ? `fill="${color}"` : `style="fill:${color}"`;
 
-/** The mascot's paths in its 64 pixel grid, the eye in `glow` and its edge in `glowdim`. */
 export const mascotPaths = (glow: string = ONE_DARK.accent, glowdim?: string) =>
   MASCOT_LAYERS.map(
     ({ tone, d }) => `<path ${paint(toneColor(tone, glow, glowdim))} d="${d}"/>`,
   ).join('');
 
-/** The bare mark, for any background. */
 export const mascotSvg = () =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${MASCOT_VIEW_BOX}" shape-rendering="crispEdges">${mascotPaths()}</svg>\n`;
 
-/** The mark on a rounded panel tile, as the favicon and the README draw it. */
 export const mascotIconSvg = () => {
   const [centreX, centreY] = mascotCentre();
   const { mark, radius } = MASCOT_TILE;

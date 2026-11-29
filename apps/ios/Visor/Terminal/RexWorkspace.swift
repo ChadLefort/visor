@@ -3,10 +3,6 @@ import SwiftUI
 import TerminalCore
 import VisorKit
 
-/// A Rex session on the phone as it is on the Mac: its tabs and panes, the one pane on screen, and
-/// the owner's keys acting on it through Visor. Switching panes has the host put that pane's
-/// terminal on screen; an action that moves Rex's focus, like a split or a new tab, takes the phone
-/// along.
 @Observable
 final class RexWorkspace {
   private(set) var session: String
@@ -40,7 +36,6 @@ final class RexWorkspace {
     window.panes.contains(where: { $0.id == block }) ? block : list.highlighted(in: window)
   }
 
-  /// The owner's key for an action, written short, like `^b,%`.
   func keys(_ action: RexAction) -> String? {
     rex?.keys[action.keyName].map(RexKeys.display)
   }
@@ -49,7 +44,6 @@ final class RexWorkspace {
     await list.load(client)
   }
 
-  /// Puts a pane on screen, keeping the bar as it was.
   func show(session: String, block: String, keepSwitching: Bool = false) {
     if !keepSwitching { switching = false }
 
@@ -67,8 +61,6 @@ final class RexWorkspace {
     list.noteActive(block)
   }
 
-  /// After a menu action closes the active pane or session, retargets the terminal to a surviving
-  /// pane without dismissing the quick menu. Returns false when no Rex panes remain.
   func reconcileAfterChange() -> Bool {
     if rex?.locate(block) != nil { return true }
 
@@ -139,8 +131,6 @@ final class RexWorkspace {
   }
 }
 
-/// The Rex sessions on Visor's machine, read for the terminal list and every Rex pane alike, so
-/// they show the same layout.
 @Observable
 final class RexList {
   private(set) var sessions: RexSessions?

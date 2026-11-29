@@ -11,7 +11,6 @@ import { frameTokensCss } from './build/tokens.ts';
 const TOKENS = 'virtual:frame-tokens.css';
 const FONTS = resolve(import.meta.dirname, '../../packages/ui/src/assets/fonts');
 
-/** One Dark's tokens as `:root` custom properties, made from the design system at build time. */
 const tokens = (): Plugin => ({
   name: 'visor-frame-tokens',
   resolveId: (id) => (id === TOKENS ? `\0${TOKENS}` : undefined),
@@ -33,7 +32,6 @@ const scale = (): Plugin => ({
       : undefined,
 });
 
-/** The fonts' licenses go with the fonts. */
 const licenses = (): Plugin => ({
   name: 'visor-frame-licenses',
   async generateBundle() {

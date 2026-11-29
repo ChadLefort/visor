@@ -14,11 +14,9 @@ export const BOOTSTRAP_PORT = 3140;
 const CODE_MS = 10 * 60_000;
 const REQUESTS_PER_MINUTE = 120;
 
-/** What a phone gets: only public material, the authority's certificate and where Visor is. */
 export type PhoneMaterial = {
   name: string;
   label: string;
-  /** Visor's HTTPS address. */
   url: string;
   hostname: string;
   address: string;
@@ -39,7 +37,6 @@ type Listen = (options: {
 type BootstrapOptions = {
   listen?: Listen;
   now?: () => number;
-  /** A phone downloaded the profile or certificate with a code, once per code. */
   onSetUp: () => void;
 };
 
@@ -133,7 +130,6 @@ type BootstrapState = {
   running?: { key: string; listener: Listener; material: PhoneMaterial };
 };
 
-// A code works for ten minutes, for whichever device uses it first.
 const take = (state: BootstrapState, code: string | null, client: string | undefined) => {
   for (const [key, entry] of state.codes) if (entry.until <= state.now()) state.codes.delete(key);
 
@@ -177,11 +173,6 @@ const handle = (state: BootstrapState, request: Request, client: string | undefi
   return route(material, code, request);
 };
 
-/**
- * The small plain HTTP server Add a phone's QR opens, on the LAN address beside sharing. It answers
- * only its four routes, only with a code made in the last ten minutes, and only to the one device
- * that used the code first.
- */
 export const createBootstrap = ({ listen, now = Date.now, onSetUp }: BootstrapOptions) => {
   const state: BootstrapState = {
     codes: new Map(),
@@ -196,7 +187,6 @@ export const createBootstrap = ({ listen, now = Date.now, onSetUp }: BootstrapOp
   };
 
   return {
-    /** Serves for this material, at its address, or stops when there's none. */
     update: (material: PhoneMaterial | undefined) => {
       const key = material ? `${material.address} ${material.hostname}` : '';
 
@@ -220,7 +210,6 @@ export const createBootstrap = ({ listen, now = Date.now, onSetUp }: BootstrapOp
         }),
       };
     },
-    /** A new one-time setup address for a phone, good for ten minutes. */
     issue: () => {
       if (!state.running) return undefined;
 

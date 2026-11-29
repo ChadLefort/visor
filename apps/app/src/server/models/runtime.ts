@@ -63,7 +63,6 @@ type ModelReadDependencies = {
 // each one again soon after its wait is over.
 const BACKGROUND_REFRESH_MS = USAGE_TTL_MS / 5;
 
-// Usage comes through Visor's own CLI; tests pass a stand-in.
 export const createUsageReader = (config: Config, modelOptions?: ApplicationModelsOptions) => {
   const providerUsage = createProviderUsage({
     cacheFile: profilePaths(config.database).providerUsage,
@@ -93,8 +92,6 @@ export const createUsageReader = (config: Config, modelOptions?: ApplicationMode
   const accounts = modelOptions?.usageAccounts?.file ?? usageAccountsPath();
   const github = modelOptions?.usageAccounts?.github ?? createGithubFetch();
 
-  // Every provider read so far is read again every few minutes, whether or not a page is open, so
-  // the usage shown is never older than that. Each provider's own wait between reads still applies.
   const timer = setInterval(providerUsage.readAgain, BACKGROUND_REFRESH_MS);
 
   timer.unref?.();
@@ -103,7 +100,6 @@ export const createUsageReader = (config: Config, modelOptions?: ApplicationMode
     read: (selection?: ProviderUsageSelection) => providerUsage.readSnapshot(selection),
     refresh: () => providerUsage.refresh(),
     copilotSources: (signal?: AbortSignal) => copilotUsageSources(accounts, github, signal),
-    /** Reads Copilot's usage from another pool from now on, in Visor and every visor. */
     setCopilotOrganization: async (organization: string | null) => {
       await saveCopilotOrganization(accounts, organization);
       providerUsage.forget('github-copilot');
@@ -135,7 +131,6 @@ const usageProviders = async (modelState: ApplicationModelState) => {
   ];
 };
 
-// Account limits for every signed-in provider, for the Usage view and iPhone Home ring.
 const readUsageView = async (usage: UsageReader, modelState: ApplicationModelState) => {
   const [providers, defaults] = await Promise.all([
     usageProviders(modelState),
@@ -150,7 +145,6 @@ const readUsageView = async (usage: UsageReader, modelState: ApplicationModelSta
   );
 };
 
-// The model a new chat starts with, and that provider's account limits.
 const readChatAgent = async (
   modelState: ApplicationModelState,
   usage: UsageReader,
@@ -197,7 +191,6 @@ const readAgentDefinitions = async (
   );
 };
 
-// A chat's next message goes to its model only while that model can run.
 const checkConversationModel = async (
   { harness, engine, modelState, modelAvailability }: ModelReadDependencies,
   key: string,
@@ -252,7 +245,6 @@ export const createModelReads = (core: ModelReadDependencies, usage: UsageReader
     modelVisibility: models.modelVisibility,
     setProviderModels: models.setProviderModels,
     checkConversationModel: (key: string) => checkConversationModel(core, key),
-    /** The owner thinks a refused model works again: its mark goes, and the next run tries it. */
     retryModel: (model: { provider: string; modelId: string }) =>
       core.modelAvailability.clear(model),
   };

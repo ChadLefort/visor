@@ -60,7 +60,6 @@ const failureTitle = (command: TicketAction) => {
   }
 };
 
-/** Stops a conversation and takes it out of the list, for the sidebar's selection to do in bulk. */
 export const removeConversation = (key: string) => call(send(key, { action: 'remove' }));
 
 /**
@@ -94,7 +93,6 @@ export const useWithdrawMessage = (key: string, restore: (message: RestoredMessa
         await call(conversation.withdraw.$post({ ...keyed(key), json: { id } })),
       ),
     onSuccess: restore,
-    // The message stays pending, so its Cancel is still there for another go.
     onError: (error) => toast.error("Couldn't take the message back", { error }),
     onSettled: () => {
       void refreshDashboard(client, { conversation: key, streamed: true });

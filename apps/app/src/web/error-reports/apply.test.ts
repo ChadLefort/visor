@@ -38,7 +38,6 @@ const on = {
   environment: 'production',
 } as const;
 
-// What the page's router does with the options it's given.
 type RouterOptions = { defaultOnCatch?: (error: unknown) => void };
 
 const fakeRouter = () => {

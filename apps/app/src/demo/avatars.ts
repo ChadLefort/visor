@@ -17,7 +17,6 @@ const ACCOUNTS = {
 
 const SIZE = 64;
 
-// Each account's background; its face is the same colour lightened.
 const BACKGROUNDS = [
   [52, 95, 141],
   [41, 125, 84],
@@ -71,10 +70,6 @@ const facePng = (account: number) => {
   ]);
 };
 
-/**
- * The Git panel's author pictures for the demo, which never reaches GitHub: GitHub's answers, a
- * secret to hash emails under, and a drawn face for any avatar-host account.
- */
 export const demoGitAvatars = () => ({
   secret: createMemorySecretRows({ 'git-avatars': SECRET })('git-avatars'),
   rows: createMemoryAvatarRows(

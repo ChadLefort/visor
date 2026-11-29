@@ -76,8 +76,6 @@ type TwoFactorRoute = {
   closeStreams: () => void;
 };
 
-// Counts a guess at a password or a code, and forgets the count once one was right. Answers
-// `limited` with the refusal when the address has none left.
 const counted = async (attempts: Attempts, key: string, check: () => Promise<Response>) => {
   if (!attempts.take(key)) return { limited: tooManyAttempts() };
 

@@ -50,9 +50,7 @@ const startingModel = async (
 
   if (chosen.provider && chosen.modelId) return chosen;
 
-  const available = await availableModels(chosen.provider).catch(
-    () => /* Logins that can't be checked offer no model, so the caller asks for one. */ [],
-  );
+  const available = await availableModels(chosen.provider).catch(() => []);
 
   const [first] = available;
 
@@ -142,10 +140,6 @@ const unloaded = (): LoadedModels => ({ models: createModels() });
 const phaseList = (phases: Map<ModelLoadPhase, number>) =>
   [...phases].map(([phase, ms]) => `${phase} ${Math.round(ms)} ms`).join(', ');
 
-/**
- * Pi's models as the backend starts, and how long each part took, in the backend's log beside its
- * startup line: they load after the backend listens, so the line says when they were ready too.
- */
 const loadModels = async (
   config: Config,
   modelOptions: ApplicationModelsOptions | undefined,
@@ -187,10 +181,6 @@ const loadModels = async (
 
 type Current = { loaded: LoadedModels; initialized: boolean };
 
-/**
- * Loads Pi's models into `current` once `after` settles or a reader asks, and again whenever a
- * reader asks after `pi install` has changed Pi's packages.
- */
 const modelLoading = (
   config: Config,
   modelOptions: ApplicationModelsOptions | undefined,
@@ -217,7 +207,6 @@ const modelLoading = (
   const ready = Promise.race([after.catch(() => {}), asked]).then(load);
   let latest = ready;
 
-  // Asks for them now, for a reader that can't wait for the window.
   const whenLoaded = () => {
     ask();
     latest = latest.then(() => {
@@ -233,7 +222,6 @@ const modelLoading = (
     return latest;
   };
 
-  // Loads them again after anything already loading, as a restart would.
   const reload = () => {
     latest = latest.then(load);
 
@@ -288,15 +276,10 @@ export const createApplicationModelState = (
     ready,
     /** Asks for Pi's models now and settles once they have loaded. */
     whenLoaded,
-    /** Loads Pi's models again, for sign-ins and settings setup just made. */
     reload,
     runtimeModels,
     initialize,
     availableModels,
-    /**
-     * The default model's provider and id, whether or not it can run, or without a default, the
-     * model a new chat starts on.
-     */
     defaultModel: async () => {
       await whenLoaded();
 
@@ -323,7 +306,6 @@ export const createApplicationModelState = (
     get initialized() {
       return current.initialized;
     },
-    /** Pi's own `enabledModels`, the pickers' starting choice until the owner makes one. */
     get enabledModels() {
       return current.loaded.globalDefaults?.enabledModels;
     },

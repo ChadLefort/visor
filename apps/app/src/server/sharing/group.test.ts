@@ -36,11 +36,9 @@ const instance = async ({
   ownFiles?: boolean;
   authority?: () => GroupAuthority | undefined;
   ask?: (holder: string, body: unknown) => Promise<unknown>;
-  /** The `.local` name each member behind another address registered with the group. */
   hosts?: Record<string, string>;
   confirmed?: () => string | undefined;
   now?: () => number;
-  /** What the group hears when this one tells it a new name. */
   announce?: (hostname: string) => Promise<void>;
 }): Promise<Instance> => {
   const restarts: string[] = [];
@@ -109,7 +107,6 @@ test('a member behind a proxy takes its certificate from the holder, which serve
     ask: (_holder, body) => studio.group.sign(LAB, body),
   });
 
-  // Its first certificate is from its own authority, until it asks the group's.
   expect((await lab.group.issuing())?.holder).toBeUndefined();
 
   const own = await lab.certificates.server('visor-lab.local', 'Visor on Lab Mac');
@@ -119,14 +116,12 @@ test('a member behind a proxy takes its certificate from the holder, which serve
   const issuing = await lab.group.issuing();
   const served = await lab.certificates.server('visor-lab.local', 'Visor on Lab Mac');
 
-  // For the key it served with, so a frame that pinned it still reaches it.
   expect(served.privateKey).toBe(own.privateKey);
 
   expect(issuing).toEqual({ certificate: authority()?.certificate ?? '', holder: STUDIO });
   expect(issuedBy(served.certificate, issuing?.certificate ?? '')).toBe(true);
   expect(lab.restarts).toEqual(['visor-lab.local']);
 
-  // Kept until it nears its end.
   await lab.group.keep();
   expect(lab.restarts).toHaveLength(1);
 });
@@ -153,7 +148,6 @@ test('a member renames by telling the group first, so the holder signs the new n
     certificate: authority()?.certificate ?? '',
     holder: STUDIO,
   });
-  // Nothing served the old name with another authority on the way.
   expect(lab.restarts).toEqual(['visor-lab.local']);
 });
 
@@ -203,8 +197,6 @@ test('the holder signs only names that are the member’s own', async () => {
   const ask = (hostname: string, member = LAB) =>
     studio.group.sign(member, { publicKey: 'AAAA', hostname });
 
-  // Another member's address, the holder's own name, another name for a .local member, and any
-  // name but the one a member behind another address registered, like a NAS on the same network.
   await expect(ask('visor-den.local')).rejects.toThrow('your own');
   await expect(ask('visor-studio.local')).rejects.toThrow('your own');
   await expect(ask('visor-other.local', DEN)).rejects.toThrow('your own');
@@ -303,7 +295,6 @@ test('a changed group authority is neither asked for nor served until the owner 
     },
   });
 
-  // The first certificate, taken as the owner links, waits on nobody.
   await lab.group.keep();
   expect(await lab.group.awaitingOwner()).toBeUndefined();
   expect(asked).toBe(1);

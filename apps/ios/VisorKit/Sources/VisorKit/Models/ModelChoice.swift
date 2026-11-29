@@ -1,13 +1,9 @@
 import Foundation
 
-/// The models a new chat can start on, and the one it starts on unless the owner picks another: the
-/// default saved in Settings, or else the first offered.
 public struct ModelChoice: Sendable {
   public let models: [ModelOption]
   public let defaultModel: ModelOption?
 
-  /// Reads `/api/models/available`, which throws when it fails, and the saved default from
-  /// `/api/settings`, which leaves the first model the default when it can't be read.
   public static func load(_ client: VisorClient) async throws -> ModelChoice {
     async let saved = try? client.settings().settings
 
@@ -27,8 +23,6 @@ public struct ModelChoice: Sendable {
 }
 
 extension ModelOption {
-  /// What a chat runs on with this model, as the web's `settingsForModel` picks it: the thinking level
-  /// asked for while this model offers it, or else its first, and nothing for a model that offers none.
   public func settings(thinking: ThinkingLevel, fast: Bool? = nil) -> AgentSettings? {
     guard let level = thinkingLevels.contains(thinking) ? thinking : thinkingLevels.first else { return nil }
 
@@ -36,7 +30,6 @@ extension ModelOption {
   }
 }
 
-/// `provider/modelId`, as persisted model settings like `gitCommitModel` name a model.
 public struct ModelReference: Hashable, Sendable, RawRepresentable, Codable {
   public let provider: String
   public let modelId: String

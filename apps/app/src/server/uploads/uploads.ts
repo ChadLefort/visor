@@ -15,7 +15,6 @@ import {
 
 export const UPLOAD_ERROR = 'Attach a file up to 25 MB.';
 
-// Just a file name: no folders, control characters or names that mean a folder.
 const safeName = (name: string) => {
   const plain = basename(name.replaceAll('\\', '/'))
     .replace(/\p{Cc}/gu, '')
@@ -55,8 +54,6 @@ export const createUploads = (folder: string) => {
 
         return name ? join(folder, id, name) : undefined;
       } catch {
-        // A missing or unreadable upload has no file to serve.
-
         return undefined;
       }
     },
@@ -82,7 +79,6 @@ export const createUploads = (folder: string) => {
 
 export type Uploads = ReturnType<typeof createUploads>;
 
-/** Removes the files a conversation's messages carried, once the conversation goes. */
 export const removeMessageUploads = async (
   uploads: Uploads,
   messages: readonly { role: string; text: string }[],

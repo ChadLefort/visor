@@ -24,7 +24,6 @@ const keyframes = (name: string, rule: (frame: IntroFrame) => string) => {
 
 const eye = ({ lit, eye: across }: IntroFrame) => `opacity:${lit ? 1 : 0};translate:${across}px`;
 
-// The eye's look and the fade, each started `delay` in: a negative one carries on part way through.
 const shown = (
   fadeDelay = `${INTRO_MS}ms`,
   eyeDelay = '',
@@ -32,11 +31,8 @@ const shown = (
 .launch-intro{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:var(--panel,${LAUNCH_BACKGROUND});animation:launch-intro-out ${INTRO_FADE_MS}ms ease-out ${fadeDelay} forwards}
 .launch-intro .mascot-pupil{animation:launch-intro-eye ${INTRO_MS}ms step-end${eyeDelay ? ` ${eyeDelay}` : ''} both}}`;
 
-/** The eye's look, a step wherever the timeline changes; the desktop window's launch page plays it too. */
 export const introEyeKeyframes = (name: string) => keyframes(name, eye);
 
-// Only an installed app or the desktop window launches, so only they play the intro; a tab just
-// opens the page.
 export const launchIntroCss = `.launch-intro{display:none}
 @media (display-mode: standalone){${shown()}}
 @keyframes launch-intro-out{to{opacity:0;visibility:hidden}}

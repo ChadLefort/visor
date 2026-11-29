@@ -3,9 +3,6 @@ import Foundation
 import UIKit
 import VisorKit
 
-/// One go at talking: the mic and Visor's voice for as long as it runs, when the owner's turn ends,
-/// asking Visor and saying its answer. The mascot's screen, Ask Visor and dictation each run one, and
-/// stop it when they're done, however they finish.
 final class VoiceSession {
   enum Ending: Equatable {
     case said(String)
@@ -38,7 +35,6 @@ final class VoiceSession {
     }
   }
 
-  /// Waits for the owner's turn to end, or nil when it's cancelled first.
   func turn(_ turn: VoiceTurn) async -> Ending? {
     let started = Date()
 
@@ -69,8 +65,6 @@ final class VoiceSession {
 
   func takeSamples() -> [Float] { engine.takeSamples() }
 
-  /// Captures 16 kHz PCM with a short pre-roll until adaptive voice activity detects a pause after
-  /// speech, or until patience runs out with no speech. Returns nil when cancelled first.
   func captureUntilPause(_ turn: VoiceTurn) async -> CaptureEnding? {
     var activity = SpeechActivity(pause: turn.pause, patience: turn.patience)
     var locked = false
@@ -111,10 +105,6 @@ final class VoiceSession {
 
   func take(skippingEcho: Bool = false) -> String { engine.take(skippingEcho: skippingEcho) }
 
-  /// Says `text` in Visor's own voice, which the server reads with Piper, handing the clip's bars to
-  /// `show` as they move. The answer matters more than the voice, so the phone's own says it when
-  /// the clip can't be had or played, and nothing does once the owner has cut in. Returns false when
-  /// it said nothing: with Speak replies off, or when the phone's own voice couldn't play either.
   @discardableResult
   func speak(
     _ text: String, client: VisorClient, every: Duration, show: @escaping @MainActor ([Float]) -> Void

@@ -1,7 +1,6 @@
 import Foundation
 import Synchronization
 
-/// How a stream is doing, for the app to show while it reconnects.
 public enum StreamStatus: Sendable, Equatable {
   case connecting, connected
   /// The last try got nowhere, which is worth showing. A stream that drops and opens again at once
@@ -15,12 +14,10 @@ public enum StreamStatus: Sendable, Equatable {
   }
 }
 
-/// Why a stream can't connect, and when it tries again.
 public struct StreamTrouble: Sendable, Equatable {
   public let problem: VisorError
   /// When it tries again, or nil while it's trying.
   public let retry: Date?
-  /// When it last heard from Visor, so a screen can say how old what it shows is.
   public let heard: Date?
 
   public init(problem: VisorError, retry: Date?, heard: Date?) {
@@ -30,9 +27,6 @@ public struct StreamTrouble: Sendable, Equatable {
   }
 }
 
-/// Keeps a server-sent event stream open: reconnecting after its `Backoff`, and calling
-/// it dead once it goes quiet without a word, not even a ping, as the web app's streams do. It stops
-/// for good when Visor refuses the stream, as when the owner signed out.
 public final class LiveStream: Sendable {
   public typealias Handler = @Sendable (ServerSentEvent) async -> Void
   public typealias StatusHandler = @Sendable (StreamStatus) async -> Void
@@ -75,8 +69,6 @@ public final class LiveStream: Sendable {
 
   deinit { stop() }
 
-  /// Starts reading. Each connection calls `onOpen` before its first event, and `refused` hears why
-  /// Visor won't serve the stream, after which it stays closed until started again.
   public func start(
     onOpen: @escaping @Sendable () async -> Void = {}, status: @escaping StatusHandler = { _ in },
     refused: @escaping RefusalHandler = { _ in }, handle: @escaping Handler
@@ -84,7 +76,6 @@ public final class LiveStream: Sendable {
     start(Handlers(onOpen: onOpen, status: status, refused: refused, handle: handle))
   }
 
-  /// Drops the connection and opens a new one, which starts with a whole snapshot again.
   public func restart() {
     guard let handlers = handlers.value else { return }
 

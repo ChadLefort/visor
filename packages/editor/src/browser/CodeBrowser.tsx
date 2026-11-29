@@ -74,13 +74,11 @@ const README = /^readme(?:\.md|\.markdown|\.txt)?$/i;
 type CodeToolbarProps = {
   showTree: boolean;
   onToggleTree: () => void;
-  /** The folder picker and what acts on the folder, or their bones while the folders load. */
   children: ReactNode;
 };
 
 const CodeToolbar: FC<CodeToolbarProps> = ({ showTree, onToggleTree, children }) => (
   <div className="code-toolbar">
-    {/* The sidebar slides in from here, as everywhere else; leaving Code goes through it too. */}
     {useNavigationSheet()}
     <Button
       className="button button-quiet diff-tree-toggle"
@@ -135,8 +133,6 @@ const FolderControls: FC<FolderControlsProps> = ({ folders, folder, onFolder, gi
   );
 };
 
-// The panel's tab is in the address, so a link opens Code with Git showing. A phone shows it in
-// the code's place, as it does the tree.
 const useGitPanel = (search: CodeViewSearch, navigate: (change: CodeViewSearch) => void) => {
   const host = useEditorHost();
   const git = host.git;
@@ -188,7 +184,6 @@ const useTreeToggle = (isMobile: boolean, linkedFile?: string) => {
 };
 
 const usePaneFocus = () => {
-  // Like Vim windows: opening a file moves to the code, Ctrl+H and Ctrl+L move between panes.
   const [pane, setPane] = useState<'tree' | 'code'>('code');
   const treePane = useRef<HTMLDivElement>(null);
   const codePane = useRef<HTMLDivElement>(null);
@@ -243,8 +238,6 @@ const handlePaneKeys = (
   // A shell keeps its own keys, Escape most of all.
   if (event.target instanceof Element && event.target.closest('[data-terminal-pane]')) return;
 
-  // Escape nothing inside wanted, like leaving visual mode or a menu, goes back to where Code
-  // opened from.
   if (event.key === 'Escape' && !event.defaultPrevented) {
     event.preventDefault();
     close();
@@ -284,7 +277,6 @@ const useOpenFile = (folder: string | undefined, linked: string | undefined, tre
   return { inApp, file };
 };
 
-// Lets the editor's go-to-definition open another file, if it's one Code shows.
 const useFileOpener = (
   folder: string | undefined,
   setPane: (pane: 'tree' | 'code') => void,
@@ -355,9 +347,7 @@ const useSymbolMapToggle = (isMobile: boolean) => {
 };
 
 type CodeBrowserProps = {
-  /** What's on show, as the page's address has it. */
   search: CodeViewSearch;
-  /** Changes what's on show, leaving the rest of the address alone. */
   navigate: (change: CodeViewSearch) => void;
   folder: string | undefined;
   folders: UseQueryResult<CodeFolder[]>;
@@ -463,7 +453,6 @@ const useCodeBrowser = (
 
 type CodeBrowserState = ReturnType<typeof useCodeBrowser>;
 
-// Any file of a project, repository or worktree, in a full-window editor.
 export const CodeBrowser: FC<CodeBrowserProps> = (props) => {
   const panes = usePaneFocus();
   const code = useCodeBrowser(props, panes);
@@ -494,7 +483,6 @@ type CodeBrowserBodyProps = {
 const CodeBrowserBody: FC<CodeBrowserBodyProps> = ({ code, panes }) => {
   const { folder, folders, showTree, show } = code;
 
-  // The toolbar is all there but the folder's name, and the tree or the file is where it will be.
   if (folders.isPending)
     return (
       <>
@@ -597,7 +585,6 @@ type FilePickersProps = {
   onOpen: (path: string) => void;
 };
 
-// Only their commands until they're asked for.
 const FilePickers: FC<FilePickersProps> = ({ folder, tree, file, editable, onOpen }) => (
   <>
     <RecentFiles folder={folder} tree={tree} onOpen={onOpen} />
@@ -690,7 +677,6 @@ const CodeContent: FC<CodeContentProps> = ({ code, folder, data, pane, treePane,
     <CodeTreeContext value={{ shown: showTree, toggle: () => code.toggleTree(!showTree) }}>
       <div
         ref={codeGrid}
-        // With the tree hidden the file takes the whole width, as the diff's does.
         className={`diff-content code-content${showTree ? '' : ' diff-tree-hidden'}`}
         data-tree={showTree ? 'open' : 'closed'}
         style={{ '--diff-tree-width': `${treeWidth}px` } as CSSProperties}

@@ -4,7 +4,6 @@ import * as Sentry from '@sentry/bun';
 
 import { createErrorReporter, type Reporting } from './reporter';
 
-// The real SDK with the reporter's own options, its network replaced by a list of what it would send.
 const running = async () => {
   const sent: unknown[] = [];
 

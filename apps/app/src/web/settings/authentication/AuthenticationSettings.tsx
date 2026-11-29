@@ -33,7 +33,6 @@ import './assets/authentication.css';
 
 type AuthenticationSettingsProps = {
   metadata?: AuthenticationMetadata | null;
-  /** While the sign-in details are read, when what they say is bones. */
   reading?: boolean;
   disallow?: readonly string[];
   oidcReturn?: OidcReturnState;
@@ -376,8 +375,6 @@ const SecurityDisclosure: FC<SecurityDisclosureProps> = ({
   );
 };
 
-// While the sign-in details are read, the password and device sign-in sections as they were last
-// time, their controls held until the details say what they can do.
 const ReadingSections: FC = () => {
   const configured = useRememberedCount('account:password', 0) > 0;
   const trusted = useRememberedCount('account:localTrust', 1) > 0;
@@ -478,7 +475,6 @@ const PasswordSection: FC<PasswordSectionProps> = ({
   );
 };
 
-// Setting or changing the password, and device sign-in when it's on, as the details allow.
 const LoadedSections: FC<LoadedSectionsProps> = ({
   details,
   operation,

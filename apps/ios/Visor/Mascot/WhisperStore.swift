@@ -5,7 +5,6 @@ import UIKit
 import VisorKit
 import WhisperCore
 
-/// Manages local Whisper model downloads, selection, and transcription for on-device dictation.
 @Observable
 final class WhisperStore {
   struct NotInstalled: LocalizedError {
@@ -155,8 +154,6 @@ final class WhisperStore {
   }
 }
 
-/// Streams a Whisper ggml model directly to disk without holding it in memory, verifying its SHA-256
-/// digest before installing it into Application Support.
 private final class ModelDownload: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
   private struct IntegrityFailure: LocalizedError {
     var errorDescription: String? { "The downloaded file didn't match the expected checksum." }

@@ -35,7 +35,6 @@ test('ChangesBar moves focus across its controls with arrow keys and toggles lay
   expect(list.getAttribute('aria-pressed')).toBe('true');
   expect(tree.getAttribute('aria-pressed')).toBe('false');
 
-  // Pressing the active toggle keeps single selection instead of clearing both.
   await user.click(list);
   expect(changesLayout.getState().layout).toBe('list');
   expect(list.getAttribute('aria-pressed')).toBe('true');

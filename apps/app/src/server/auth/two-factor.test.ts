@@ -363,8 +363,6 @@ const trustCookieOf = (response: Response) =>
     .find((cookie) => cookie.includes('trust_device='))
     ?.split(';')[0] ?? '';
 
-// Signing in with a trusted browser's cookie either skips the code and hands back a fresh cookie,
-// or asks for the code.
 const trustedSignIn = async (
   f: Awaited<ReturnType<typeof setupFixture>>,
   password: string,

@@ -1,7 +1,5 @@
 import Foundation
 
-/// One row of Needs you as `GET /api/needs` lists it, with the server's own wording and actions, so
-/// the app carries none of the rules that make it.
 public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
   public struct Action: Decodable, Sendable, Hashable {
     public static var approve: String { Contract.shared.needActions.ids.approve }
@@ -13,7 +11,6 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
     public let id: String
     public let label: String
     public let primary: Bool?
-    /// A reply's whole answer, sent as the owner's message.
     public let answer: String?
     /// What a dismiss stores, passed back as the server made it.
     public let dismissal: JSONValue?
@@ -24,7 +21,6 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
   }
 
   public let id: String
-  /// approval, question, review, event, todo, blocked or other.
   public let kind: String
   public let title: String
   public let ref: String?
@@ -33,7 +29,6 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
   public let conversation: String?
   /// The page anything else opens, as the web names it, like `/github/<owner>/<repo>/pull/<number>`.
   public let page: String?
-  /// The linked instance it waits on, or that listed it.
   public let instance: LinkMember?
   public let linkedKey: String?
   public let overdue: Bool?
@@ -43,11 +38,8 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
 
   public var subtitle: String { [ref, detail].compactMap { $0 }.joined(separator: " · ") }
 
-  /// The action that starts the stage its conversation waits on, which says the stage.
   public var approval: Action? { actions.first { $0.id == Action.approve } }
 
-  /// Where the row opens on the Visor that listed it: its conversation, or the page it names, like
-  /// a pull request or a Jira issue; nil for a page the app doesn't have.
   public var link: DeepLink? {
     if let conversation { return .chat(conversation) }
 
@@ -59,7 +51,6 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
   public var localLink: DeepLink? { instance == nil ? link : nil }
 }
 
-/// The ids of a Needs you row's actions and how long its Snooze lasts, as the server has them.
 struct NeedActions: Decodable, Sendable {
   struct Ids: Decodable, Sendable {
     let approve: String
@@ -82,7 +73,6 @@ public struct Needs: Decodable, Sendable, Hashable {
     self.loading = loading
   }
 
-  /// Needs you from an event of its stream, which carries the whole of it; nil for any other event.
   public init?(_ event: ServerSentEvent) throws {
     guard event.kind == .needs else { return nil }
 

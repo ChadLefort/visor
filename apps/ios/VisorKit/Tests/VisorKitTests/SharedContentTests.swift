@@ -129,7 +129,6 @@ import UniformTypeIdentifiers
   #expect(decoded["name"] == #"a "quoted" name.bin"#)
   #expect(decoded["data"].flatMap { Data(base64Encoded: $0) } == bytes)
 
-  // A terminal's upload says so, which the route reads to keep it apart.
   struct Marked: Decodable {
     let terminal: Bool?
     let data: String

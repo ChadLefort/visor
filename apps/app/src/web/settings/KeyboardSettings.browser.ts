@@ -1,5 +1,3 @@
-// In a real browser: rows scroll under the sticky headings, which the Mac app's see-through window
-// mustn't show through.
 import type { Page } from '@playwright/test';
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
@@ -25,7 +23,6 @@ const background = (page: Page, selector: string) =>
     .first()
     .evaluate((element) => getComputedStyle(element).backgroundColor);
 
-// What a color's three channels add up to, which tells a light theme's from a dark one's.
 const lightness = (color: string) =>
   (color.match(/\d+/g) ?? []).slice(0, 3).reduce((sum, channel) => sum + Number(channel), 0);
 
@@ -36,7 +33,6 @@ const THEMES = [
   ['light', 'github-light'],
 ] as const;
 
-// The heading pinned now: the one whose top sits flush under the bar.
 const pinned = async (page: Page) => {
   const index = await page.evaluate(() => {
     const bar = document.querySelector('.settings-keyboard .settings-panel-toolbar');
@@ -84,7 +80,6 @@ const expectFlush = async (page: Page) => {
   return { heading, bar: barBox, headingBox };
 };
 
-// Scrolls the rows' own view past a phone, and on a phone the page around them.
 const scrollKeys = (page: Page, by: number) =>
   page.evaluate((distance) => {
     let scroller = document.querySelector('.keybind-groups');
@@ -121,12 +116,10 @@ for (const [scheme, theme] of THEMES) {
     expect(await heading.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
       card,
     );
-    // The card itself still lets the window show through.
     expect(await background(page, '.settings-keyboard .settings-panel')).not.toBe(card);
   });
 }
 
-// Desktop, the 900-wide window between it and a phone the owner keeps, and a phone.
 for (const [name, width, height] of [
   ['desktop', 1280, 900],
   ['900', 900, 1020],
@@ -149,7 +142,6 @@ for (const [name, width, height] of [
 
     const { headingBox } = flushed;
 
-    // Scrolled past a row, Shift+Tab back to it lands it under the pinned heading, not behind it.
     const next = page.locator('.keybind-row').nth(31).locator('button').first();
 
     await next.focus();

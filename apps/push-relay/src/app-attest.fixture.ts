@@ -33,15 +33,12 @@ type Attest = {
   appId: string;
   environment: ApnsEnvironment;
   clientDataHash: Uint8Array;
-  /** What to change from what a genuine device would make. */
   forge?: {
     counter?: number;
     aaguid?: Uint8Array;
-    /** The client data hash the certificate's nonce covers. */
     nonceOver?: Uint8Array;
     credentialId?: Uint8Array;
     fmt?: string;
-    /** A CA that isn't the authority's own signs the device's certificate. */
     issuer?: { certificate: X509Certificate; key: CryptoKey };
   };
 };
@@ -67,10 +64,6 @@ const ca = async (name: string, issuer?: { certificate: X509Certificate; key: Cr
   return { certificate, key: pair.privateKey };
 };
 
-/**
- * A stand-in for Apple's App Attest service: its own root and intermediate CA, and attestations
- * built as a device builds them, valid through November and December 2026.
- */
 export const createTestAuthority = async () => {
   const root = await ca('CN=Test App Attestation Root CA');
   const intermediate = await ca('CN=Test App Attestation CA 1', root);

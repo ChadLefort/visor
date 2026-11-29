@@ -221,7 +221,6 @@ type LateServices = FeatureContext & {
   workspaces: () => Workspaces;
   discord: () => DiscordService;
   createTicket: (input: CreateTicket) => ReturnType<TicketAdmission>;
-  /** Removes a chat with its browser pane and Chrome context, as the owner's Remove does. */
   removeChat: ChatRemoval;
   link: () => LinkService;
   connectedTabs: () => ConnectedTabControl;
@@ -273,7 +272,6 @@ const createLocalServices = (options: ApplicationOptions, store: FeatureContext)
     google,
   );
 
-  // Whisper and Piper models live beside the database too, in the profile's voice folder.
   const chosenVoice = () => readVoice(store);
 
   const speech =
@@ -325,8 +323,6 @@ type BackgroundDependencies = {
   calendarSources: CalendarSourcesReader;
 };
 
-// The chats Visor starts beyond the owner's: on a schedule, for and on other linked instances, and
-// as the runs of a split.
 const createStartedChats = (
   { options, late, readSettings, modelState, local }: BackgroundDependencies,
   agent: ReturnType<typeof createUnattendedAgent>,
@@ -368,8 +364,6 @@ const createStartedChats = (
 
 type ReviewParts = Parameters<typeof createMemoryReview>;
 
-// The persona and memory files live beside the database, in the profile's own folder, and the
-// review checks the memories on its own schedule.
 const createMemory = (
   { options, late }: Pick<BackgroundDependencies, 'options' | 'late'>,
   agent: ReviewParts[0]['agent'],
@@ -461,7 +455,6 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
   const modelAvailability = createModelAvailability(late);
   const agent = createUnattendedAgent(modelState, modelAvailability);
 
-  // A ticket Jira hands over starts on the default model; when that can't run, the owner hears why.
   const jiraWatcher = createJiraWatcher(
     options.config.jiraIntervalMs,
     async (input) => {
@@ -516,12 +509,10 @@ const prepareSandbox = (config: ApplicationOptions['config']) => {
     // Where each path really is, found once: a link moved later still leaves what it led to covered.
     rules: timeStartup('sandbox rules', () => compileSandboxRules(profileRules(config))),
     sandbox: found ? withBlocked(found, blockedAddresses(config)) : null,
-    // Keeps what leaves the sandbox out of its conversations: providers with tools of their own.
     nativeTools: createNativeToolsGate(),
   };
 };
 
-// The owner's own shell commands in a chat, which the sandbox holds like the agent's.
 const createOwnerShell = (
   options: ApplicationOptions,
   sandbox: ReturnType<typeof prepareSandbox>,
@@ -535,7 +526,6 @@ const createOwnerShell = (
     }),
   );
 
-// Visor's tools over MCP, for every harness alike, and the one Antigravity is.
 const createAgentServices = (
   {
     config,
@@ -679,7 +669,6 @@ type OpenedWith = {
   late: LateServices;
 };
 
-// The Harness and the workflow built on it.
 const openRuntime = async (
   { options, readSettings, modelState, late }: OpenedWith,
   services: PreparedServices,
@@ -936,8 +925,6 @@ const createInstanceServices = (
     settings: core.settings,
     profile: core.options.linkedProfile,
     backendRestart: core.options.backendRestart,
-    // Its runs here open on this instance, which the asking one knows by its address and name.
-    // Its Needs you rows go too, once Needs you is open.
     nowItems: async () => {
       const view = link.view();
 
@@ -956,7 +943,6 @@ const createInstanceServices = (
       return { ...linkedItems(current, self), ...needs, ...fields };
     },
     heardNow: (url, answer) => void dismissals.heard(url, answer),
-    // As this instance's own frame would show it, read only.
     frameChat: (key) =>
       readFrameChat(
         {
@@ -1001,7 +987,6 @@ const createInstanceServices = (
   return { link, push, instanceStatus, sharing: shared, pairing, dismissals };
 };
 
-// What a folder the owner chooses, for a chat or a project, is checked against.
 const ownerFolderRules = (options: ApplicationOptions) => () => ({
   home: options.home ?? homeDirectory(),
   profile: profilePaths(options.config.database).root,
@@ -1210,7 +1195,6 @@ const closeApplication = async (
   await harness.close(context);
 };
 
-// The definitions Settings edits: the owner's global folders and their projects' own.
 const subagentFilesOf = (core: ApplicationCore, parts: ApplicationParts) =>
   createSubagentFiles({
     settings: core.readSettings,
@@ -1218,14 +1202,12 @@ const subagentFilesOf = (core: ApplicationCore, parts: ApplicationParts) =>
     projects: async () => (await parts.projects.readProjects()).map(({ path }) => path),
   });
 
-// The councils Settings edits: Pi's prompts and Visor's own, global and their projects'.
 const councilFilesOf = (core: ApplicationCore, parts: ApplicationParts) =>
   createCouncilFiles({
     folders: core.council.folders,
     projects: async () => (await parts.projects.readProjects()).map(({ path }) => path),
   });
 
-// Settings, Backups, which back up and restore through a restart of this backend.
 const backupsOf = (core: ApplicationCore) =>
   createBackupService({
     home: core.options.home ?? homeDirectory(),
@@ -1272,7 +1254,6 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
         },
         query,
       ),
-    /** What the Harness has committed, for readers to tell when nothing changed. */
     commits: parts.commits.counts,
     models,
     vault: core.vault,
@@ -1290,11 +1271,8 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
     linkedChats: core.linkedChats,
     remoteChats: core.remoteChats,
     handOffs: core.handOffs,
-    /** The splits conversations propose, which the owner edits and starts, and their runs. */
     split: core.orchestration.actions,
-    /** The councils a conversation runs: the card the owner starts, and its runs. */
     council: core.council.actions,
-    /** Runs other linked instances start here as parts of their splits. */
     peerRuns: core.orchestration.peerRuns,
     instances: parts.instanceStatus,
     homepage: parts.homepage,
@@ -1322,8 +1300,6 @@ const createApplicationReads = (core: ApplicationCore, parts: ApplicationParts) 
   };
 };
 
-// The owner's chat starter for a todo, linking the chat to it as it's made. It works only in a
-// project, never a folder that isn't one; one another instance asked for runs as its runs do.
 const todoChatStarter = (
   chatOptions: ReturnType<typeof ownerChatOptions>,
   link: AdmissionLink,
@@ -1340,14 +1316,12 @@ const todoChatStarter = (
     start(input, owner, peer ? 'agent' : undefined, peer ? { guarded: true } : {});
 };
 
-// The other linked instances' addresses, none while this one isn't linked.
 const otherMembers = (link: () => LinkService) => () => {
   const view = link().view();
 
   return view.linked ? view.members.flatMap(({ url }) => (url === view.self ? [] : [url])) : [];
 };
 
-// The other linked instances, as a todo's Start reaches them.
 const todoPeers = (core: ApplicationCore, parts: ApplicationParts): TodoPeers => ({
   self: () => {
     const view = parts.link.view();
@@ -1372,11 +1346,9 @@ const todoPeers = (core: ApplicationCore, parts: ApplicationParts): TodoPeers =>
   },
 });
 
-// This instance's synced todos, as a round of sync reads and writes them.
 const todoRecords = (core: ApplicationCore) =>
   createLinkedRecords({ ...core.late, owner: core.options.owner }).todos;
 
-// What the owner's own chat starters share, bar how a chat links to a todo or event.
 const ownerChatOptions = (
   core: ApplicationCore,
   parts: ApplicationParts,
@@ -1479,7 +1451,6 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
     chats: {
       remove: core.removeChat,
       removableRuns: createRemovableRuns(core.late),
-      // The owner's own new chats, the only ones that may work in any folder they choose.
       createChat: createChatStarter({
         ...chatOptions,
         linkAdmittedChat: core.planningActions.linkAdmittedChat,
@@ -1496,8 +1467,6 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
   };
 };
 
-// Older profiles' Projects folder becomes projects once, and stored ones are checked against the
-// folder rules; neither failing stops the start.
 const checkProjects = async (
   options: ApplicationOptions,
   core: ApplicationCore,
@@ -1546,7 +1515,6 @@ const startApplicationServices = async (
 
   // Before Home Assistant can ask again, as no wait survives a restart.
   await abandonVoiceWaits(core.late);
-  // Resume recovered runs only after Pi's models have loaded.
   void core.modelState.ready
     .then(() => core.harness.resume())
     .catch((error: unknown) => {

@@ -39,7 +39,6 @@ const BlockEventSchema = z.object({
 
 const STATUS_EVENTS = new Set(['program_status_changed', 'program_status_removed']);
 
-// Reads one pane's value again for each event, one read at a time, and says when it changed.
 const changes = <T>(
   read: (session: string, block: string) => Promise<T>,
   changed: (block: string, value: T, session: string) => void,
@@ -75,10 +74,6 @@ const changes = <T>(
   };
 };
 
-/**
- * Tells `listener` each pane's status as it changes, and that its program changed, once `control`
- * is attached to every session. Any event of a pane's may mean a new program, so each is checked.
- */
 export const followStatuses = async (
   control: RexControl,
   listener: Pick<RexStatusListener, 'status' | 'program'>,
@@ -103,6 +98,7 @@ export const followStatuses = async (
 
       if (STATUS_EVENTS.has(name)) void status(session, block);
 
+      // Rex has no dedicated program-change event, so any block event re-checks the foreground program.
       void programs?.(session, block);
     },
     closed: ended,

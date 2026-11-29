@@ -1,6 +1,5 @@
 import Foundation
 
-/// Who said it; an unknown role from a newer server shows as a system note rather than failing.
 public enum MessageRole: String, OpenEnum, Sendable {
   case user, assistant, tool, system
 
@@ -30,7 +29,6 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
   public let agent: String?
   public let error: Bool?
   public let images: [ImageAttachment]?
-  /// A command the owner ran from the composer, with what it printed.
   public let shell: ShellCommand?
   /// What the model thought at this point of its turn, as a message of its own with no `text`.
   public let thinking: String?
@@ -78,10 +76,8 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
     return message
   }
 
-  /// The stage whose instructions a workflow message carries.
   public var workflowStage: String? { workflow?.stage }
 
-  /// The stage instructions Visor sent the agent.
   public var isInstructions: Bool { source == "workflow" }
 
   /// A background subagent's report.
@@ -89,7 +85,6 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
 
   public var isToolCall: Bool { toolPhase == "call" }
 
-  /// What a stage reported, from its `stage_report` call.
   public var stageReport: StageReport? {
     guard toolName == "stage_report", let fields = JSONValue.parse(toolArguments ?? "") else { return nil }
 
@@ -98,7 +93,6 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
   }
 }
 
-/// A stage's `stage_report` call: how the stage went, in its own words.
 public struct StageReport: Sendable, Hashable {
   public let stage: String?
   public let outcome: String
@@ -107,7 +101,6 @@ public struct StageReport: Sendable, Hashable {
   public var blocked: Bool { outcome == "blocked" }
 }
 
-/// A tool call still running, with what it has printed so far.
 public struct LiveTool: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
@@ -115,7 +108,6 @@ public struct LiveTool: Decodable, Sendable, Hashable, Identifiable {
   public let output: String
 }
 
-/// A question the chat's agent puts to the owner before it goes on, with the answers it offers.
 public struct PermissionRequest: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let title: String
@@ -123,11 +115,9 @@ public struct PermissionRequest: Decodable, Sendable, Hashable, Identifiable {
 }
 
 extension PermissionRequest {
-  /// What the answer that turns the question down is called, beside the options the agent offered.
   public static var decline: String { Contract.shared.permission.decline }
 }
 
-/// One of the answers an agent offers to its question.
 public struct AgentChoice: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let label: String
@@ -138,7 +128,6 @@ public struct PendingMessage: Decodable, Sendable, Hashable, Identifiable {
   public let text: String
   public let mode: String
 
-  /// Steers the turn under way, rather than waiting for it to end.
   public var steers: Bool { mode == "steer" }
 }
 
@@ -157,7 +146,6 @@ public struct ModelOption: Decodable, Sendable, Hashable, Identifiable {
 
   public var reference: String { "\(provider)/\(id)" }
 
-  /// A short name for tight places, like "Opus 5.5" for "Claude Opus 5.5".
   public var shortName: String {
     name.hasPrefix("Claude ") ? String(name.dropFirst("Claude ".count)) : name
   }
@@ -169,7 +157,6 @@ public struct AgentStatus: Decodable, Sendable, Hashable {
     public let window: Double?
     /// Counted from the messages rather than reported by the provider.
     public let estimated: Bool?
-    /// Why the figures aren't known, when they aren't.
     public let reason: String?
   }
 
@@ -177,10 +164,8 @@ public struct AgentStatus: Decodable, Sendable, Hashable {
   public let thinkingLevel: ThinkingLevel
   public let fast: Bool
   public let context: Context?
-  /// The account's limits with the model's provider, when Visor can read them.
   public let providerUsage: ProviderUsage?
 
-  /// How full the context window is, from 0 to 100, when that's known.
   public var contextPercent: Double? {
     guard let tokens = context?.tokens, let window = context?.window, window > 0 else { return nil }
 
@@ -261,10 +246,8 @@ public struct Run: Decodable, Sendable, Hashable, Identifiable {
   public let stopsAfter: String?
 
   public var id: String { key }
-  /// Working, or waiting on something before it goes on.
   public var active: Bool { state == .working || state == .waiting }
 
-  /// How its state reads, as the web's `runStatus` words it: why it waits, like "Asks a question".
   public var stateLabel: String {
     let runs = Contract.shared.runs
 
@@ -276,7 +259,6 @@ public struct Run: Decodable, Sendable, Hashable, Identifiable {
   }
 }
 
-/// How each state of a run reads, and why one waits, from `packages/shared/src/orchestration.ts`.
 struct RunWords: Decodable, Sendable {
   let labels: [String: String]
   let waiting: [String: String]
@@ -290,11 +272,9 @@ public struct Split: Decodable, Sendable, Hashable {
 public struct ResponseActivity: Decodable, Sendable, Hashable {
   public let id: String
   public let since: String?
-  /// When a failed request to the model is tried again.
   public let retryAt: String?
 }
 
-/// A conversation as `GET /api/tickets/:key/events` streams it.
 public struct ConversationSnapshot: Decodable, Sendable, Hashable {
   public var responseActivity: ResponseActivity?
   public var agents: [StageAgent]?
@@ -305,18 +285,14 @@ public struct ConversationSnapshot: Decodable, Sendable, Hashable {
   public var messages: [Message]
   public var earlier: Bool?
   public var partial: String
-  /// The thinking streaming in, while Settings shows thinking.
   public var partialThinking: String?
   public var tools: [LiveTool]
-  /// What the chat's agent asks the owner before it goes on.
   public var permission: PermissionRequest?
   public var pending: [PendingMessage]
 
-  /// Whether a reply is under way.
   public var responding: Bool { responseActivity != nil || !partial.isEmpty || !tools.isEmpty }
 }
 
-/// An account's usage with a model provider, as the status line reads it.
 public struct ProviderUsage: Decodable, Sendable, Hashable {
   public struct Account: Decodable, Sendable, Hashable {
     public let label: String?
@@ -328,15 +304,12 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
   public struct Limit: Decodable, Sendable, Hashable, Identifiable {
     public let label: String
     public let percentage: Double?
-    /// When it resets as the server words it, like `↻ Nov 7, 5:00 AM`, when that's known.
     public let resetText: String?
-    /// Its amounts as the server words them, like `$6.00 of $10.00 used`, when it has any.
     public let amountLabel: String?
 
     public var id: String { label }
   }
 
-  /// Something an account reports beside its limits, with its value as the server words it.
   public struct Reading: Decodable, Sendable, Hashable {
     public let label: String
     public let valueLabel: String
@@ -353,9 +326,7 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
   /// None from a Visor too old to say.
   public let primary: Meter?
 
-  /// Whether Visor can read this provider's usage at all.
   public var available: Bool { state != "unavailable" }
 
-  /// Whether the account answered with its limits.
   public var answered: Bool { account?.status == "success" }
 }

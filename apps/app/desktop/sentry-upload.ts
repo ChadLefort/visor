@@ -10,10 +10,6 @@ type UploadOptions = {
   say?: Say;
 };
 
-/**
- * The sentry CLI pointed at one of the organization's projects, once it's installed and signed in
- * with its own login; otherwise `refuse` hears why not.
- */
 export const sentryCli = async (
   project: string,
   env: NodeJS.ProcessEnv,

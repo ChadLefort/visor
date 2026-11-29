@@ -7,15 +7,12 @@ import { type HomeSocket, openHomeSocket, text } from './socket';
 
 const logger = getLogger(['visor', 'home-assistant', 'live']);
 
-/** One entity as Home Assistant's websocket last described it. */
 export type LiveEntity = { state: string; attributes: Record<string, unknown>; changedAt?: number };
 
-/** What changed: these entities, the registries (areas), or whether Visor is connected. */
 export type LiveChange = { entities: ReadonlySet<string>; registries: boolean; connected: boolean };
 
 type Registries = {
   areas: Map<string, string>;
-  /** Each area's own icon in Home Assistant, like `mdi:sofa`, when it has one. */
   areaIcons: Map<string, string>;
   entityAreas: Map<string, string>;
 };
@@ -31,7 +28,6 @@ type Attached = { session: LiveSession; end: () => void };
 export type LiveOptions = {
   config: () => Promise<HomeAssistantConfig>;
   WebSocket?: typeof WebSocket;
-  /** Waits between attempts, doubling from `first` up to `max`. */
   backoff?: { first: number; max: number };
   /** How long the connection stays open after the last one needing it lets go. */
   idleMs?: number;
@@ -97,7 +93,6 @@ export const applyEntityEvent = (
   return changed;
 };
 
-/** Each entity's area: its own, or else its device's. */
 export const resolveAreas = (areaList: unknown, registry: Registry): Registries => {
   const areas = new Map<string, string>();
   const areaIcons = new Map<string, string>();
@@ -122,7 +117,6 @@ export const resolveAreas = (areaList: unknown, registry: Registry): Registries 
   return { areas, areaIcons, entityAreas };
 };
 
-// Starts a session, ending it as soon as it's ready if the connection went first.
 const runSession = (session: LiveSession, socket: HomeSocket) => {
   let ended = false;
   let end = () => {};
@@ -155,7 +149,6 @@ const createHomeState = () => {
     unit: undefined as string | undefined,
     connected: false,
     synced: Promise.withResolvers<void>(),
-    /** The connection whose states arrived, which sessions run on. */
     socket: undefined as HomeSocket | undefined,
     sessions,
     listeners,
@@ -206,7 +199,6 @@ const loadRegistries = async (socket: HomeSocket, home: HomeState) => {
   home.emit({ registries: true });
 };
 
-// Reads the home's unit and areas, then follows registry edits and every entity's state.
 const follow = async (socket: HomeSocket, home: HomeState) => {
   const config = record(await socket.command({ type: 'get_config' }));
 
@@ -315,7 +307,6 @@ const createBackoff = ({ first, max }: { first: number; max: number }, onRetry: 
   };
 };
 
-// One socket at a time while `wanted`, opened again with doubling waits whenever it drops.
 const createReconnecting = (options: LiveOptions, home: HomeState, wanted: () => boolean) => {
   let socket: HomeSocket | undefined;
   let stopFollowing = () => {};
@@ -353,7 +344,6 @@ const createReconnecting = (options: LiveOptions, home: HomeState, wanted: () =>
       .config()
       .catch(() => ({ url: undefined, token: undefined }));
 
-    // Not set up: there's nothing to follow until the owner saves a token.
     if (!url || !token || !wanted() || socket) return;
 
     socket = openFollowedSocket({ options, home, url, token, onFollowing, onClosed });
@@ -377,13 +367,11 @@ const createHomeView = (home: HomeState) => ({
   entities: (): ReadonlyMap<string, LiveEntity> => home.entities,
   areas: (): ReadonlyMap<string, string> => home.registries.areas,
   area: (entityId: string) => home.registries.entityAreas.get(entityId),
-  /** An area's own icon in Home Assistant, like `mdi:sofa`. */
   areaIcon: (areaId: string) => home.registries.areaIcons.get(areaId),
   temperatureUnit: () => home.unit,
   /** The device and entity registries, for what needs more than areas; replaced, never changed. */
   registry: (): Registry => home.registry,
   connected: () => home.connected,
-  /** One request on the open connection; refused while Home Assistant isn't connected. */
   command: (message: Record<string, unknown>) => {
     if (!home.socket) return Promise.reject(new Error('Home Assistant is not connected.'));
 
@@ -457,10 +445,6 @@ const createIdleRetainer = (idleMs: number) => {
   };
 };
 
-/**
- * Home Assistant's websocket API, open only while something retains it: every entity's state, the
- * area each one is in, and the home's temperature unit. It reconnects with backoff.
- */
 export const createHomeAssistantLive = (options: LiveOptions) => {
   const home = createHomeState();
   const retainer = createIdleRetainer(options.idleMs ?? 60_000);
@@ -473,9 +457,7 @@ export const createHomeAssistantLive = (options: LiveOptions) => {
 
   return {
     ...createHomeView(home),
-    /** Keeps the connection open until the returned function lets go, and a minute after. */
     retain,
-    /** Connects if needed and waits for the first states, or `timeoutMs`, whichever comes first. */
     ready: async (timeoutMs = 5000) => {
       const { url, token } = await options.config();
 
@@ -485,7 +467,6 @@ export const createHomeAssistantLive = (options: LiveOptions) => {
 
       await Promise.race([home.synced.promise, Bun.sleep(timeoutMs)]).finally(free);
     },
-    /** The address or token changed: start over with the saved ones. */
     reload: () => {
       stop();
       resetHomeState(home);

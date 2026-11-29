@@ -16,7 +16,6 @@ const WorkingPet = lazy(() =>
 type StatusIconProps = {
   status: TicketStatus;
   label?: string;
-  /** A running conversation's key and provider, which swap the spinner for its pet. */
   pet?: { key: string; provider?: string };
 };
 

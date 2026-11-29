@@ -373,8 +373,6 @@ struct TicketDetailsView: View {
   // Jira and GitHub pages open on this phone's Visor, so another instance's chat links out instead.
   private var inApp: Bool { model.instance == nil }
 
-  // The sites the ticket's worktree runs, as the Visor that runs them says; another instance's aren't
-  // on this one's list.
   private var sites: [Site] { inApp ? app.sites.running(for: ticket.key) : [] }
 
   private func pullPage(_ url: String) -> Route? {

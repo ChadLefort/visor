@@ -21,10 +21,6 @@ const pickModel = async (
   return modelState.defaultModel();
 };
 
-/**
- * Runs a single non-reasoning completion for short server-side tasks such as commit messages,
- * using the requested model, the saved `gitCommitModel` setting, or Visor's default model.
- */
 export const createCommitMessageCompleter =
   (modelState: ApplicationModelState, readSettings: ReadSettings): CommitMessageComplete =>
   async ({ systemPrompt, prompt, model, signal }) => {

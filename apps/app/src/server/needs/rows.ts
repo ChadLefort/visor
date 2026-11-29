@@ -26,7 +26,6 @@ import { clip } from '~/server/chats/text';
 
 export type Clock = { now: number; timeZone: string };
 
-/** What a Needs you row is about, before it's worded. */
 export type NeedEntry =
   | { kind: 'need'; need: NeedsYouItem }
   | { kind: 'item'; item: Ticket }
@@ -36,13 +35,9 @@ export type NeedsInput = {
   dashboard: Dashboard;
   clock: Clock;
   linked: LinkedNow;
-  /** The owner's pull requests, when the rail offers GitHub and they're read. */
   pulls?: GithubPulls;
-  /** Whether the rail offers Jira. */
   jira: boolean;
-  /** The board's issues, when the rail offers Jira and they're read. */
   issues?: JiraIssue[];
-  /** The default board, which names tickets and says what each lane means. */
   board: JiraBoard;
   /** Other linked instances' own rows, each with the instance that listed it. */
   shared?: NeedsYouItem[];
@@ -90,17 +85,12 @@ export const sharedNeeds = (input: OwnInput) => {
 
 const fromNeed = (need: NeedsYouItem): NeedEntry => ({ kind: 'need', need });
 
-// The same Jira issue or pull request, however each instance words its row.
 const sameNeed = (a: NeedsYouItem, b: NeedsYouItem) =>
   a.id === b.id ||
   needSubject(a) === needSubject(b) ||
   (a.key !== undefined && a.key === b.key) ||
   a.pulls.some((id) => b.pulls.includes(id));
 
-/**
- * Linked instances' rows, each once: one this instance lists too, or that an agent's row here or
- * there already stands for, is left to that one.
- */
 const fromPeers = (shared: NeedsYouItem[], own: NeedsYouItem[], shown: ReadonlySet<string>) => {
   const kept = [...own];
 
@@ -113,12 +103,6 @@ const fromPeers = (shared: NeedsYouItem[], own: NeedsYouItem[], shown: ReadonlyS
   return kept.slice(own.length);
 };
 
-/**
- * Needs you in the sidebar's order: what's starting or due, this instance's agents longest waiting
- * first, the linked instances' agents, then models that fell back, servers that are down or full,
- * Jira handoffs and pull requests, linked instances' among this one's. Rows the owner dismissed
- * here are left out.
- */
 export const needRows = (input: NeedsInput): NeedEntry[] => {
   const { dashboard, clock } = input;
   const here = priorityItems(dashboard, clock.now).waiting;
@@ -141,7 +125,6 @@ export const needRows = (input: NeedsInput): NeedEntry[] => {
   ];
 };
 
-/** The todos the owner's dismissals name that the dashboard doesn't carry, as one done long ago. */
 export const unlistedDismissedTodos = (dashboard: Dashboard) => {
   const carried = new Set((dashboard.todos ?? []).map(({ id }) => id));
 
@@ -157,7 +140,6 @@ export const unlistedDismissedTodos = (dashboard: Dashboard) => {
 type DismissalsInput = NeedsInput & {
   /** Whether every source the rail offers, and every linked instance's, has answered. */
   loaded: boolean;
-  /** This instance's address while it's linked. */
   self?: string;
   /** The dismissed todos `unlistedDismissedTodos` named, or undefined until they're looked up. */
   todos?: Pick<Todo, 'id'>[];
@@ -254,10 +236,6 @@ const linkedDetail = (item: RemoteItem) =>
 
 const offeredBy = (ticket: Ticket, answers: string[]) => (ticket.question ? answers : []);
 
-/**
- * A row in words, each clipped to `max`: an agent's by what it waits on, with what a tap may do
- * here; a linked instance's, answered there, by where it waits; anything else by what to do and why.
- */
 const needView = (source: NeedEntry, answers: string[], max: number): NeedView => {
   if (source.kind === 'item') {
     const ticket = source.item;
@@ -319,11 +297,6 @@ const rowId = (source: NeedEntry) => {
     : source.item.key;
 };
 
-/**
- * A row for clients that don't word Needs you themselves: what it's about, in words, with what
- * each action sends. A reply carries its whole answer and a dismiss what to store, in the client's
- * time zone.
- */
 export const needRow = (source: NeedEntry, answers: string[], clock: Clock): NeedRow => {
   const { actions, ...view } = needView(source, answers, TEXT_MAX);
   const offered = source.kind === 'item' ? offeredBy(source.item, answers) : [];

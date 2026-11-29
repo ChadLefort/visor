@@ -837,7 +837,6 @@ const apiOriginTests = () => {
         }),
       );
 
-    // With no Origin, a keyed route answers for its key, and every other write is refused.
     expect((await send(LINK_SYNC_PATH)).status).toBe(401);
     expect((await send(HOME_ASSISTANT_VOICE_PATH)).status).toBe(401);
     expect((await send('/api/auth/sign-in')).status).toBe(403);
@@ -849,7 +848,6 @@ const apiOriginTests = () => {
       { 'sec-fetch-site': 'cross-site' },
     ];
 
-    // Another site's page, or the wrong Host, is refused on keyed routes too.
     for (const headers of [
       ...elsewhere,
       { origin: 'https://untrusted.example' },
@@ -857,7 +855,6 @@ const apiOriginTests = () => {
     ])
       expect((await send(LINK_SYNC_PATH, headers)).status).toBe(403);
 
-    // A linked sign-in link is checked like a page.
     for (const headers of elsewhere)
       expect((await send(LINKED_SIGN_IN_PATH, headers, 'GET')).status).toBe(403);
   });
@@ -908,14 +905,12 @@ const proxyRateLimitTests = () => {
 
     for (let count = 0; count < 9; count++) await attempt('10.0.5.40', 'wrong');
 
-    // A sign-in that works starts the count over.
     expect((await attempt('10.0.5.40', credentials.password)).status).toBe(200);
 
     for (let count = 0; count < 10; count++) await attempt('10.0.5.40', 'wrong');
 
     expect((await attempt('10.0.5.40', credentials.password)).status).toBe(429);
     expect((await attempt('10.0.5.41', credentials.password)).status).toBe(200);
-    // Only the proxy, on loopback, can name a client.
     expect((await attempt('10.0.5.42', 'wrong', '10.0.5.40')).status).toBe(429);
 
     // A program on this machine sending its own name, without the proxy's secret, is just loopback.
@@ -1065,7 +1060,6 @@ describe('single-owner HTTP boundary', () => {
   settingsTests();
 });
 
-// Late joining with snapshots over 1 MiB, committed updates, and abort.
 const lateJoinStream = async () => {
   const fixture = await start();
   const { request, login, app } = fixture;
@@ -1119,7 +1113,6 @@ const lateJoinStream = async () => {
     if (update.includes('Committed update')) break;
   }
 
-  // Only the new message goes out, not the whole transcript again.
   expect(update).toStartWith('event: patch\n');
   expect(update).toContain('Committed update');
   expect(new TextEncoder().encode(update).byteLength).toBeLessThan(64 * 1024);
@@ -1157,7 +1150,6 @@ const streamAuthorizationTests = () => {
     await reader.read();
     expect((await request('/api/auth/sign-out', { method: 'POST' })).status).toBe(200);
 
-    // Something commits after the sign-out, and the stream still sends it.
     await app.root.commit(async (tx) => {
       (await tx.doc(JiraDoc, app.root.id)).lastPoll = new Date().toISOString();
     }, BACKGROUND_CONTEXT);
@@ -1193,7 +1185,6 @@ const streamAuthorizationTests = () => {
   });
 };
 
-// Holds every dashboard read until released, and keeps each session check the streams make.
 const holdDashboard = async ({ app, auth }: Fixture) => {
   const dashboard = await app.dashboard();
   const session = auth.session.bind(auth);
@@ -1220,7 +1211,6 @@ const holdDashboard = async ({ app, auth }: Fixture) => {
     return dashboard;
   });
 
-  // `reading` resolves once the first read is held.
   return { readDashboard, checks, reading: reading.promise, release: () => release?.() };
 };
 
@@ -1346,7 +1336,6 @@ const liveSnapshotTests = () => {
 
     if (!id) throw new Error('Missing fixture ticket.');
 
-    // Its first reply is in, so the messages hold still.
     await (await app.harness.conversation(id, BACKGROUND_CONTEXT))?.waitForIdle(BACKGROUND_CONTEXT);
 
     const reader = streamReader(
@@ -1368,7 +1357,6 @@ const liveSnapshotTests = () => {
     expect(patch).toContain('Check it');
     expect(patch).not.toContain('"append"');
 
-    // Removed while open: the stream ends instead of repeating an error every tick.
     await app.chats.remove('PROJ-1');
 
     let ended = false;
@@ -1379,7 +1367,6 @@ const liveSnapshotTests = () => {
   });
 };
 
-// Reads a conversation's stream in the background, rebuilding its value as a client would.
 const rebuildStream = (reader: ReturnType<typeof streamReader>) => {
   const state: { value?: Record<string, unknown>; events: string[] } = { events: [] };
   const decoder = new TextDecoder();
@@ -1503,7 +1490,6 @@ describe('linked instances over HTTP', () => {
   it('reaches instance-to-instance routes without an Origin, and keeps the owner routes signed in', async () => {
     const { api, config, request, login } = await start();
 
-    // Another server calls with a key and no Origin; the key decides, not the cross-origin check.
     const server = (path: string) =>
       api.fetch(
         new Request(`${config.origin}${path}`, {
@@ -1520,7 +1506,6 @@ describe('linked instances over HTTP', () => {
 
     expect((await request('/api/link')).status).toBe(401);
 
-    // Only a signed-in owner approves another Visor's request to link.
     const approve = (headers: Record<string, string>) =>
       request('/api/link/pairing/approve', {
         method: 'POST',
@@ -1540,7 +1525,6 @@ describe('linked instances over HTTP', () => {
       linked: false,
     });
 
-    // An invite needs this instance's HTTPS address, since the key mustn't cross in the clear.
     const invite = await request('/api/link/invite', {
       method: 'POST',
       headers: { Cookie: cookie, 'Content-Type': 'application/json' },

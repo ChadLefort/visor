@@ -191,8 +191,6 @@ export const ChecksModal: React.FC<ChecksModalProps> = ({
   </ModalOverlay>
 );
 
-// Opens on the first failing job, since that is what the owner came to read. A chosen job is read
-// from the latest jobs, so its status follows the polling.
 const pickJob = (all: Selection[], chosen: Selection | undefined) =>
   all.find(({ run, job }) => run.id === chosen?.run.id && job.id === chosen.job.id) ??
   all.find(({ run, job }) => run.id === chosen?.run.id && job.name === chosen.job.name) ??

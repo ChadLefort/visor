@@ -12,7 +12,6 @@ export const toBase64Url = (bytes: Uint8Array) => {
   return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 };
 
-/** Bytes from base64 or base64url, padded or not. */
 export const fromBase64 = (text: string): Uint8Array<ArrayBuffer> => {
   const binary = atob(text.replaceAll('-', '+').replaceAll('_', '/'));
   const bytes = new Uint8Array(new ArrayBuffer(binary.length));
@@ -51,10 +50,6 @@ const sameBytes = (left: Uint8Array, right: Uint8Array) =>
 const challengeMac = async (secret: string, stamp: Uint8Array, random: Uint8Array) =>
   (await mac(secret, encoder.encode('challenge'), stamp, random)).subarray(0, 16);
 
-/**
- * A challenge the phone attests its key over: when it was made, in big-endian seconds, 16 random
- * bytes and the first half of an HMAC over both. The relay keeps nothing; the HMAC is its memory.
- */
 export const createChallenge = async (secret: string, now: number) => {
   const stamp = new Uint8Array(8);
 
@@ -65,7 +60,6 @@ export const createChallenge = async (secret: string, now: number) => {
   return toBase64Url(joined(stamp, random, await challengeMac(secret, stamp, random)));
 };
 
-/** Whether this relay made the challenge, in the last five minutes. */
 export const challengeIsFresh = async (secret: string, challenge: string, now: number) => {
   const bytes = fromBase64(challenge);
 
@@ -84,7 +78,7 @@ export const challengeIsFresh = async (secret: string, challenge: string, now: n
 const credentialText = (token: string, environment: ApnsEnvironment) =>
   encoder.encode(`credential${token}${environment}`);
 
-/** What a phone that proved itself carries for its device token, in lowercase hex. */
+/** Expects `token` in lowercase hex. */
 export const credentialFor = async (secret: string, token: string, environment: ApnsEnvironment) =>
   toBase64Url(await mac(secret, credentialText(token, environment)));
 

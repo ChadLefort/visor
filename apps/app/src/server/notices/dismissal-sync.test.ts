@@ -54,17 +54,14 @@ const group = (names: string[], start = Date.parse('2026-11-20T15:00:00.000Z')) 
     at: (index: number) => all[index] as Instance,
     cut: (a: Instance, b: Instance) => cut.add(between(a.url, b.url)),
     heal: (a: Instance, b: Instance) => cut.delete(between(a.url, b.url)),
-    /** Waits for every change still crossing to land. */
     settle: async () => {
       while (going.size) await Promise.allSettled([...going]);
     },
-    /** `asker` asks `other` what it has on now, as a Needs you read does. */
     ask: async (asker: Instance, other: Instance) => {
       if (cut.has(between(asker.url, other.url))) return;
 
       await asker.sync.heard(other.url, await other.sync.nowFields());
     },
-    /** Links or unlinks every instance. */
     linked: (linked: boolean) => {
       state.linked = linked;
     },
@@ -288,8 +285,6 @@ const play = async (net: Group, last: Map<string, boolean>, step: Step) => {
   }
 };
 
-// Dismissals and restores on three instances with links cut and healed at random: once every link
-// is back and each has asked the others, all three hold what the last change to each row said.
 test.each([1, 2, 3, 4, 5, 6, 7, 8])(
   'seed %i: linked instances agree once they can talk',
   async (seed) => {

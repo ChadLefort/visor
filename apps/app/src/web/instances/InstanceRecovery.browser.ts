@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test as base } from '@visor/testing/browser.fixture';
 
-// The remote instance, which never answers but a 503, and the pages its frame asked it for.
 const remoteInstance = () => {
   const pages: string[] = [];
 
@@ -52,7 +51,6 @@ test.describe('on a phone', () => {
   }) => {
     await page.clock.install();
     await open(page, openFixture, remote, '&loading=1');
-    // A switch to another instance, so no mascot while it loads.
     await expect(page.locator('.full-loading')).toBeAttached();
     await expect(page.locator('.startup-mark')).toHaveCount(0);
     await expect(page.locator('.full-loading')).toHaveAttribute(

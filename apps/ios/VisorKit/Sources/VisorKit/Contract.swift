@@ -1,8 +1,6 @@
 import Foundation
 
-/// What the app shares with the web app, from `contract.json`, which `tooling/ios-contract.ts`
-/// writes: the tool catalog, the mascot mark, the themes, the provider marks, the file types each
-/// viewer takes, and the limits and patterns the server checks that the app mirrors.
+/// Shared values generated into `contract.json` by `tooling/ios-contract.ts`.
 struct Contract: Decodable, Sendable {
   let tools: [String: ToolInfo]
   let renamed: [String: String]
@@ -91,7 +89,6 @@ struct Contract: Decodable, Sendable {
   }()
 }
 
-/// Visor's public site (`SITE_ORIGIN`), for pages the app links out to.
 public enum VisorSite {
   public static func page(_ path: String) -> URL? { URL(string: Contract.shared.siteOrigin + path) }
 }
@@ -103,25 +100,21 @@ extension Contract {
   }
 }
 
-/// The words of the answers every chat's agent question has beside the ones the agent offers.
 struct PermissionWords: Decodable, Sendable {
   let decline: String
 }
 
-/// Timings shared with the web app's SSE client (`packages/shared/src/transport.ts`).
 struct EventStreamRules: Decodable, Sendable {
   let staleMs: Int
   let backoffFirstMs: Int
   let backoffMaxMs: Int
 }
 
-/// The stages Jira's common status names and its status categories stand for, as the web guesses them.
 struct JiraStages: Decodable, Sendable {
   let named: [String: String]
   let categories: [String: String]
 }
 
-/// The universal link an identity provider flow ends on (`MOBILE_SSO_CALLBACK`).
 struct MobileSsoCallback: Decodable, Sendable {
   let host: String
   let path: String
@@ -135,9 +128,7 @@ struct MobileOidcErrorCodes: Decodable, Sendable {
   let accessDenied: String
 }
 
-/// Per-harness slash command capabilities (`TERMINAL_CHAT_COMMANDS`).
 struct TerminalChatCommands: Decodable, Sendable {
-  /// The command that picks how hard the agent thinks, and the levels it takes after it.
   struct Thinking: Decodable, Sendable {
     let command: String
     let levels: [String]
@@ -161,12 +152,10 @@ public struct TerminalChatLimits: Decodable, Sendable {
   public static var server: TerminalChatLimits { Contract.shared.terminal.chatLimits }
 }
 
-/// The SSE event names for a terminal's chat view stream (`TERMINAL_CHAT_EVENTS`).
 struct TerminalChatEventNames: Decodable, Sendable {
   let snapshot: String
 }
 
-/// What the server takes from a terminal, and the actions Rex runs for the phone.
 struct TerminalContract: Decodable, Sendable {
   struct Limit: Decodable, Sendable {
     let min: Int
@@ -176,7 +165,6 @@ struct TerminalContract: Decodable, Sendable {
   let limits: [String: Limit]
   let rexActions: [String]
   let rexStatuses: [String]
-  /// Each agent CLI's command and the provider mark it shows, like `agy` and `antigravity`.
   let agentMarks: [AgentMark]
   let chatHarnesses: [String]
   let chatHarnessNames: [String]
@@ -191,8 +179,7 @@ struct TerminalContract: Decodable, Sendable {
     let command: String
     let mark: String
   }
-  /// The palette color each terminal color takes in a theme without its own, like `panel` for
-  /// `background`.
+
   let fromPalette: [String: String]
 
   func chatCommands(for harness: String?) -> TerminalChatCommands {
@@ -201,7 +188,6 @@ struct TerminalContract: Decodable, Sendable {
     return found
   }
 
-  /// A size kept within what the server takes for `cols` or `rows`.
   static func clamp(_ value: Int, _ key: String) -> Int {
     guard let limit = Contract.shared.terminal.limits[key] else { return value }
 
@@ -233,8 +219,6 @@ public struct MascotLook: Decodable, Sendable {
   public static var reach: Int { Contract.shared.look.reach }
 }
 
-/// The mascot's launch intro, as the installed web app and the desktop window play it: the moments its
-/// eye turns on or off or looks aside, then how long it holds before fading.
 public struct MascotIntro: Decodable, Sendable {
   public struct Step: Decodable, Sendable {
     public let ms: Int
@@ -261,29 +245,21 @@ public struct MascotLayer: Decodable, Sendable {
   public static var all: [MascotLayer] { Contract.shared.mascot }
 }
 
-/// A theme as the web app's appearance settings have it: built in, or one the owner made.
 public struct VisorTheme: Codable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
-  /// "dark" or "light".
   public let scheme: String
-  /// `#rrggbb` colors by palette key, like `bg`, `panel` and `accent`.
   public let palette: [String: String]
-  /// `#rrggbb` terminal colors by key, like `background` and `brightRed`: every one for a built-in
-  /// theme, and only those it sets for one the owner made.
   public let terminal: [String: String]?
 
   public var light: Bool { scheme == "light" }
 
-  /// The built-in themes, One Dark first.
   public static var builtIn: [VisorTheme] { Contract.shared.themes }
 
   public static var oneDark: VisorTheme {
     builtIn.first ?? VisorTheme(id: "one-dark", name: "One Dark", scheme: "dark", palette: [:])
   }
 
-  /// Every terminal color by key: the theme's own, then for one the owner made, the rest from its
-  /// palette as the web app's `terminalPalette` takes them, then One Dark's.
   public var terminalColors: [String: String] {
     let fromPalette = Contract.shared.terminal.fromPalette.compactMapValues { palette[$0] }
 
@@ -311,21 +287,16 @@ public struct BadgeInk: Decodable, Sendable {
   }
 }
 
-/// The palette colour each kind of work stage, context part and the like takes, by its palette key.
 public enum PaletteKeys {
   public static func stage(_ stage: String) -> String { Contract.shared.stageColors[stage] ?? "dim" }
 
-  /// A part of a conversation's context, by the label the server gives it.
   public static func burden(_ label: String) -> String? { Contract.shared.burdenTones[label] }
 }
 
-/// Which mark a model provider draws, by the rule the web app's `ProviderIcon` uses.
 public struct ProviderMarkRule: Decodable, Sendable {
   public let pattern: String
-  /// The mark's name, as the app's `Provider-<name>` image.
   public let name: String
 
-  /// The mark's image name for a provider, or nil for one without a mark.
   public static func image(for provider: String) -> String? {
     Contract.shared.providerMarks.first { provider.range(of: $0.pattern, options: .regularExpression) != nil }
       .map { "Provider-\($0.name)" }

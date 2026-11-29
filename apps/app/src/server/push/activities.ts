@@ -20,7 +20,6 @@ type ActivityRun = LiveActivityContent['runs'][number];
 
 type RunStatus = ActivityRun['status'];
 
-/** A Live Activity push before it's addressed to a token and the phone it's on. */
 type ActivityMessage = Pick<
   Extract<ApnsRelayRequest, { type: 'liveactivity' }>,
   'collapseId' | 'payload'
@@ -46,11 +45,9 @@ const finished = (status: RunStatus) => status === 'completed' || status === 'do
 const needsOwner = (status: RunStatus) =>
   status === 'approval' || status === 'blocked' || status === 'question';
 
-// A chat whose reply the owner hasn't opened yet, which stays until they do.
 const unreadReply = (ticket: Ticket) =>
   isChat(ticket) && finished(activityStatus(ticket)) && ticket.unseenCompletion === true;
 
-// A chat's line in the activity, where an unread reply says so rather than that it waits.
 const activityLine = (ticket: Ticket) => (unreadReply(ticket) ? 'New reply' : statusLine(ticket));
 
 // What it needs from the owner, or what it's doing, as `Ticket.activityDetail` in the iPhone app:
@@ -73,7 +70,6 @@ const shows = (ticket: Ticket, now: number) =>
   !isArchived(ticket) &&
   !(ticket.snoozedUntil && Date.parse(ticket.snoozedUntil) > now);
 
-// A chat has no stages, so its one stage is what it's doing, like "Working".
 const runOf = (ticket: Ticket, startedAt: number): ActivityRun => {
   const run = {
     key: ticket.key,
@@ -105,7 +101,6 @@ const runOf = (ticket: Ticket, startedAt: number): ActivityRun => {
 
 type ContentInput = {
   conversations: Ticket[];
-  /** What the activity shows now, so a run it showed stays while it waits on the owner. */
   previous: LiveActivityContent | undefined;
   /** When a run began, in seconds, for one the activity doesn't show yet. */
   startedAt: (key: string) => number;
@@ -117,11 +112,6 @@ type Row = { ticket: Ticket; run: ActivityRun };
 const byStart = (a: Row, b: Row) =>
   a.run.startedAt - b.run.startedAt || a.run.key.localeCompare(b.run.key);
 
-/**
- * The activity's content: the tickets and chats running, then those it showed that now wait on the owner,
- * each group in the order it began. Those waiting keep their rows first when there are more than it
- * has room for. None when there's nothing left to show, which ends it.
- */
 export const activityContent = ({
   conversations,
   previous,
@@ -160,10 +150,6 @@ export const activityContent = ({
   };
 };
 
-/**
- * The last content of an activity that ends: the runs it showed, each as it ended. A chat whose
- * reply was read has nothing left to show, so it goes, and one with only those goes at once.
- */
 export const endedContent = (
   previous: LiveActivityContent | undefined,
   conversations: Ticket[],
@@ -229,27 +215,21 @@ type Send = (activity: ApnsStartToken, message: ActivityMessage) => Promise<Apns
 type SyncInput = {
   dashboard: Dashboard;
   now: number;
-  /** Each phone's activity update token. */
   activities: ApnsStartToken[];
   starts: ApnsStartToken[];
-  /** Conversations the owner has in view or hears about elsewhere, as on Discord. */
   quiet: ReadonlySet<string>;
-  /** This instance's desktop app is in front, so the owner's at it. */
   focused: boolean;
   send: Send;
 };
 
 type Sync = {
   conversations: Ticket[];
-  /** The content each activity token was last sent, so an unchanged one sends nothing. */
   sent: Map<string, LiveActivityContent>;
   /** The content a start push sent each phone, until its activity's token arrives. */
   pending: Map<string, LiveActivityContent>;
   startedAt: (key: string) => number;
 };
 
-// Sends an activity its new content, or ends it once nothing's left to show. Whether the token is
-// still worth keeping.
 const updateActivity = async (activity: ApnsStartToken, input: SyncInput, sync: Sync) => {
   // A token that's new here shows what its start push sent, so a run waiting on the owner stays.
   const previous = sync.sent.get(activity.token) ?? sync.pending.get(activity.device);
@@ -279,13 +259,9 @@ const updateActivity = async (activity: ApnsStartToken, input: SyncInput, sync: 
   return result !== 'gone';
 };
 
-// A run that began starts the activity, only while the owner is away from it.
 const startsActivity = (ticket: Ticket, input: SyncInput, now: number) =>
   shows(ticket, now) && !input.focused && !input.quiet.has(ticket.key);
 
-// Starts the activity through push-to-start on each phone that has none, once a run began
-// running. A phone it was sent to gets no other start until its activity's token arrives. The
-// push-to-start tokens still worth keeping.
 const startActivities = async (began: Ticket[], input: SyncInput, sync: Sync) => {
   const { pending } = sync;
 
@@ -333,8 +309,6 @@ type Stock = {
   first: boolean;
 };
 
-// Takes stock of which conversations run, noting when each began, and gives those that began
-// running since the last look. The first look only takes stock.
 const takeStock = (stock: Stock, conversations: Map<string, Ticket>, now: number) => {
   const began: Ticket[] = [];
 
@@ -357,12 +331,6 @@ const takeStock = (stock: Stock, conversations: Map<string, Ticket>, now: number
   return began;
 };
 
-/**
- * Keeps each phone's Live Activity in step with the runs: an update when a run's stage or status
- * changes, an end once nothing runs or waits on the owner, and a start through push-to-start when
- * a ticket or a chat's turn begins running on a phone with none. The first look only takes stock. Returns the
- * tokens still worth keeping.
- */
 export const createActivitySync = () => {
   const stock: Stock = { statuses: new Map(), since: new Map(), first: true };
   const sent = new Map<string, LiveActivityContent>();

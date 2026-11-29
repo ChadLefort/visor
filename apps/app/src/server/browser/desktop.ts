@@ -12,7 +12,6 @@ const logger = getLogger(['visor', 'browser', 'desktop']);
 
 export const DESKTOP_ENDPOINT = 'http://127.0.0.1:9433';
 
-/** One page of a conversation's browser; the first tab's id is the browser's own. */
 type Tab = { id: string; url: string; title: string; favicon?: string };
 
 type DesktopBrowser = { id: string; url: string; tabs: Tab[]; active: string };
@@ -26,7 +25,6 @@ type Entry = { id: string; tabs: (Tab & { targetId?: string })[]; active: string
 // The desktop window renders a page titled with this marker, so the backend can find its CDP target.
 export const desktopBrowserMarker = (id: string) => `visor:${id}`;
 
-/** A tab the app opens beside the first: the browser's id and a short suffix of its own. */
 const TAB_ID = /^[0-9a-f-]{36}(?:-[0-9a-f]{8})?$/;
 
 /** Favicon addresses the browser reported, the only ones the backend fetches, with their tab's page. */
@@ -74,7 +72,6 @@ const listTargets = async (origin: URL, signal: AbortSignal): Promise<Target[]> 
   });
 };
 
-/** The window never rendered the pane, as when the chat isn't open in it. */
 export class PaneMissing extends BrowserRefusal {
   constructor(message: string, options?: ErrorOptions) {
     super(message, { code: 'pane-missing' }, options);
@@ -105,7 +102,6 @@ const startHistory = async (target: Target, signal: AbortSignal) => {
   }
 };
 
-// Waits for the desktop window to render the tab's marked page.
 const findTarget = async ({ origin }: Registry, tabId: string, signal: AbortSignal) => {
   const deadline = Date.now() + 15_000;
 
@@ -160,7 +156,6 @@ const shownTarget = async (
   }
 };
 
-// Which step of opening a pane failed, how long it took and why, never the address.
 const logged = async <T>(step: string, pane: 'new' | 'reused', work: () => Promise<T>) => {
   const started = performance.now();
 
@@ -204,7 +199,6 @@ const navigate = async (
 
 const activeTab = (entry: Entry) => entry.tabs.find((tab) => tab.id === entry.active);
 
-// Shows the item's browser pane if needed, then navigates its open tab to the URL when given.
 const openPane = async (
   registry: Registry,
   owner: string,
@@ -250,7 +244,6 @@ const openPane = async (
 
 type TabAction = { action: 'add' | 'select' | 'close'; tab: string };
 
-// The app opens, switches and closes tabs; the backend follows so tools and picks use the open one.
 const changeTab = async (
   registry: Registry,
   owner: string,
@@ -301,7 +294,6 @@ const changeTab = async (
   });
 };
 
-// The real origin of the page a target shows now, asked of the page itself.
 const targetOrigin = async (target: Target, signal: AbortSignal) => {
   const cdp = await connect(target.debuggerUrl, signal);
 
@@ -319,7 +311,6 @@ const targetOrigin = async (target: Target, signal: AbortSignal) => {
  */
 const DELIVERY_MS = 2500;
 
-/** A step of a delivery that failed or ran out of time, named for the debug log. */
 class Stopped extends Error {}
 
 const step = async <T>(name: string, deadline: AbortSignal, work: () => Promise<T>) => {
@@ -388,23 +379,17 @@ const frameMessage = async (
   } catch (error) {
     if (!(error instanceof Stopped)) throw error;
 
-    // The pane gave up on the request, so nothing waits for an answer.
     signal.throwIfAborted();
 
     return stopped(error.message);
   }
 };
 
-// Picks up navigation and titles the owner or page made since the last read.
 const refreshPanes = async ({ origin, browsers, favicons }: Registry, signal: AbortSignal) => {
   if (!browsers.size) return;
 
   const live = new Map(
-    (
-      await listTargets(origin, signal).catch(
-        () => /* An unavailable Chrome endpoint has no live panes to advertise. */ [],
-      )
-    ).map((target) => [target.id, target]),
+    (await listTargets(origin, signal).catch(() => [])).map((target) => [target.id, target]),
   );
 
   for (const [owner, entry] of browsers) {
@@ -460,7 +445,6 @@ export const createDesktopBrowsers = (
 
   return {
     endpoint,
-    // Called while a desktop window holds a live dashboard stream; returns the release.
     connect: () => {
       let open = true;
 
@@ -478,7 +462,6 @@ export const createDesktopBrowsers = (
 
       return entry && publicBrowser(entry);
     },
-    /** Every tab's page, so the agent can read and use any of them. */
     pages: (owner: string) =>
       new Set(
         (browsers.get(owner)?.tabs ?? []).flatMap((tab) => (tab.targetId ? [tab.targetId] : [])),
@@ -490,13 +473,11 @@ export const createDesktopBrowsers = (
     refresh: (signal: AbortSignal) => refreshPanes(registry, signal),
     frameMessage: (owner: string, input: BrowserFrameInput, signal: AbortSignal) =>
       frameMessage(registry, owner, input, signal),
-    /** A tab's icon, for an address the browser reported as one. */
     favicon: async (url: string, signal: AbortSignal) => {
       const page = registry.favicons.get(url);
 
       return page ? fetchPageIcon(url, page, signal) : undefined;
     },
-    /** Where to reach the item's open tab over CDP, while it's open. */
     debuggerUrl: async (owner: string, signal: AbortSignal) => {
       const entry = browsers.get(owner);
       const targetId = entry && activeTab(entry)?.targetId;

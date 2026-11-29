@@ -216,11 +216,6 @@ const inspectAndAnnounce = async (
   }
 };
 
-/**
- * Follows Rex's pane status stream and pushes a notification whenever a pane transitions into the
- * `blocked` state, enriched with the active agent's pending question or approval details. It
- * connects when Rex's socket is there or appears, and retries only while the socket stays.
- */
 export const createRexBlockedNotifier = (options: RexNotifierOptions) => {
   const { rex, debounceMs = DEFAULT_DEBOUNCE_MS, reconnectMs = DEFAULT_RECONNECT_MS } = options;
   const knownStatus = new Map<string, RexStatus>();

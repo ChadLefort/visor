@@ -88,7 +88,6 @@ const status = async () => {
   }
 };
 
-/** `visor mcp`: connect is the CLI's own; the rest is the backend's, which owns the clients. */
 export const runMcp = async (args: string[]) => {
   if (args.length === 0 || args.includes('--help')) {
     process.stdout.write(USAGE);

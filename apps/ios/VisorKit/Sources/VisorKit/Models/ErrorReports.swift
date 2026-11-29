@@ -74,7 +74,6 @@ struct ReportScrubRules: Decodable, Sendable {
   let contexts: [String]
 }
 
-/// What the error report settings promise, the same words the web shows.
 public struct ErrorReportFacts: Decodable, Sendable {
   public let has: [String]
   public let never: [String]

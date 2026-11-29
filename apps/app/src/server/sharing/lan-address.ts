@@ -43,7 +43,6 @@ const macAddress = async (run: typeof runCommand) => {
   return run('/usr/sbin/ipconfig', ['getifaddr', name]);
 };
 
-/** The Mac's default-route gateway on the LAN, the router; none while it isn't on a network. */
 export const macGateway = async (run = runCommand) => {
   // route fails with no default route, as before the network is up.
   const { gateway } = await readMacDefaultRoute(run).catch((): MacDefaultRoute => ({}));
@@ -82,10 +81,7 @@ export const discoverLanAddress = async (
   return address;
 };
 
-/**
- * An IPv6 address on the interface with this IPv4 one: its link-local address, or another when it
- * has none. A `.local` name with no IPv6 address keeps macOS waiting seconds for one on each lookup.
- */
+// A `.local` name with no IPv6 address keeps macOS waiting seconds for AAAA on each lookup.
 export const ipv6Beside = (
   ipv4: string,
   interfaces: Partial<Record<string, NetworkInterfaceInfo[]>>,

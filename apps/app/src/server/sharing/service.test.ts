@@ -186,11 +186,9 @@ test("a frame trusts Visor's own authority even while the owner's own files serv
   expect(rest).toEqual([]);
   expect(own).toBe(stored.authority.certificate);
   expect(new X509Certificate(own ?? '').ca).toBe(true);
-  // The key Visor's own certificate will be for, made before it serves one.
   expect(keys).toEqual([keyFingerprint(stored.key)]);
   expect(await service.frameAuthorities()).toEqual({ authorities: [own ?? ''], keys });
 
-  // A certificate from the group's authority puts that one first; this one's own stays trusted.
   const group = createAuthority('Visor on Den');
 
   const leaf = {
@@ -236,13 +234,10 @@ test('renaming shares again under the new name, and a linked instance keeps its 
   expect((await service.setName('tower')).hostname).toBe('visor-tower.local');
   expect(shared.at(-1)).toEqual({ address: '10.0.1.20', hostname: 'visor-tower.local' });
 
-  // The group knows this one by its network name, which it keeps.
   const named = fixture({ linked: true, linkedAddress: 'https://visor-lab-mac.local:3141' });
 
   await expect(named.service.setName('tower')).rejects.toThrow('knows this instance as');
-  // Settings says so before the owner types one.
   expect((await named.service.view()).nameLocked).toContain('visor-lab-mac.local');
-  // Its own address is where phones and sign-in go, which the group never reaches it by.
   expect((await named.service.setOwnAddress('https://lab.home.example')).url).toBe(
     'https://lab.home.example',
   );
@@ -254,7 +249,6 @@ test('the proxy address a group knew this instance by stays its own once the gro
   const linked = fixture({ rows, linked: true, linkedAddress: 'https://lab.home.example' });
 
   await linked.service.setEnabled(true);
-  // While that group reaches it there, Settings shows it as this one's own, and it stays.
   expect(await linked.service.view()).toMatchObject({
     url: 'https://lab.home.example',
     ownAddress: 'https://lab.home.example',
@@ -263,7 +257,6 @@ test('the proxy address a group knew this instance by stays its own once the gro
   await expect(linked.service.setOwnAddress(null)).rejects.toThrow("stays while it's linked");
   linked.service.close();
 
-  // Linked again from Nearby, the group knows it by its network name.
   const again = fixture({ rows, linked: true, linkedAddress: 'https://visor-lab-mac.local:3141' });
   const view = await again.service.setEnabled(true);
 
@@ -271,7 +264,6 @@ test('the proxy address a group knew this instance by stays its own once the gro
     url: 'https://lab.home.example',
     ownAddress: 'https://lab.home.example',
   });
-  // Cleared, it goes back to where this group reaches it.
   expect((await again.service.setOwnAddress(null)).url).toBe('https://visor-lab-mac.local:3141');
   await again.service.setOwnAddress('https://lab.home.example');
   expect(await again.service.trustedOrigins()).toEqual([
@@ -280,7 +272,6 @@ test('the proxy address a group knew this instance by stays its own once the gro
   ]);
   again.service.close();
 
-  // A network name is the group's to know, never the owner's own address.
   const named = fixture({ linked: true, linkedAddress: 'https://visor-lab-mac.local:3141' });
 
   expect((await named.service.setEnabled(true)).ownAddress).toBeUndefined();
@@ -308,7 +299,6 @@ test("a linked rename the group's holder won't sign is refused, and sharing stay
   await linked.service.setEnabled(true);
 
   await expect(linked.service.setName('tower')).rejects.toThrow('keeps its current name');
-  // It told the group the new name before asking for its certificate.
   expect(told).toEqual(['visor-tower.local']);
   expect((await linked.service.view()).name).toBe('lab-mac');
   expect(linked.shared.at(-1)).toEqual({ address: '10.0.1.20', hostname: 'visor-lab-mac.local' });
@@ -345,7 +335,6 @@ test('a linked instance the group knows by its proxy address can rename, and its
 
   expect(own.url).toBe('https://tower.home.example');
   expect(advertised()).toBe(own.url);
-  // Beside it goes the network name, where another Visor links it by code.
   expect(spawned.at(-1)).toContain('local=https://visor-tower.local:3141');
   service.close();
 });
@@ -368,7 +357,6 @@ test('a launch shares only what the owner left on; a share command turns it on',
   const files = { address: '10.0.1.20', certificateFile: '/a.pem', privateKeyFile: '/a-key.pem' };
   const launched = fixture();
 
-  // A profile with its own files shares at launch as it always has, until turned off.
   expect((await launched.service.fromControl(files, true)).state).toBe('advertising');
   await launched.service.setEnabled(false);
   expect((await launched.service.fromControl(files, true)).state).toBe('off');
@@ -397,7 +385,6 @@ test('resume shares again only when the owner left sharing on', async () => {
 
   await on.service.setEnabled(true);
 
-  // The next backend, on the same profile.
   const restarted = fixture({ rows: on.rows });
 
   await restarted.service.resume();
@@ -555,7 +542,6 @@ test('Add a phone makes a QR code for a one-time setup address once sharing is o
 
   const { authority } = await service.authority();
 
-  // The fingerprint rides in the QR, read off this screen, not only on the plain HTTP page.
   expect(phone.url).toMatch(
     /^http:\/\/visor-lab-mac\.local:3140\/phone\?code=[\w-]+&ca=[0-9a-f]{64}$/,
   );

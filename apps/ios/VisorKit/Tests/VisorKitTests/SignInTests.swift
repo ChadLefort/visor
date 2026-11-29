@@ -4,7 +4,6 @@ import Testing
 
 @testable import VisorKit
 
-/// Answers every request with what the test set, and keeps the last request it saw.
 final class StubProtocol: URLProtocol, @unchecked Sendable {
   typealias Answer = (status: Int, headers: [String: String], body: String)
 
@@ -400,7 +399,6 @@ private func seenJSON() throws -> [String: JSONValue] {
     #expect(try parsed(callback) == nil)
     #expect(try parsed("\(callback)?claim=") == nil)
     #expect(try parsed("\(callback)?error=") == nil)
-    // Only the app's own universal link carries a claim: no custom scheme, other host or other path.
     #expect(try parsed("visor://auth?claim=abc") == nil)
     #expect(try parsed("https://elsewhere.example\(MobileAuthCallback.path)?claim=abc") == nil)
     #expect(try parsed("https://\(MobileAuthCallback.host)/app/other?claim=abc") == nil)

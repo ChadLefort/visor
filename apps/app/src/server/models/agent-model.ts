@@ -59,7 +59,6 @@ const fitToModel = async (tx: Tx, id: ConversationId) => {
   keepCompactionOff(agent, turnTool !== undefined);
 };
 
-/** Sets a conversation's model, with what that model's provider needs of the conversation. */
 export const configureModel = async (
   tx: Tx,
   id: ConversationId,

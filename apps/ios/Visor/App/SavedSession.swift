@@ -2,7 +2,6 @@ import Foundation
 import OSLog
 import VisorKit
 
-/// A password sign-in waiting on a second factor before Visor issues a session cookie.
 struct PendingTwoFactor: Sendable, Equatable {
   let server: Server
   let username: String
@@ -49,9 +48,6 @@ enum SavedSession {
     return saved
   }
 
-  /// Checks the server, signing in with a password unless it trusts this device already, like the
-  /// demo on loopback, and keeps the server and what signs in to it again. Sends any saved
-  /// `trust_device` cookie so trusted iPhones skip 2FA and persists any rotated cookie.
   static func signIn(server: Server, username: String, password: String) async throws -> SavedSignIn {
     let probe = VisorClient(server: server, cookie: nil)
     let state = try await probe.session()
@@ -83,8 +79,6 @@ enum SavedSession {
     }
   }
 
-  /// Finishes a pending two-factor challenge, saving credentials and the returned `trust_device`
-  /// cookie in Keychain when trusted.
   static func completeTwoFactor(
     _ pending: PendingTwoFactor, code: String, isBackupCode: Bool, trustDevice: Bool
   ) async throws -> SessionCookie {
@@ -105,8 +99,6 @@ enum SavedSession {
     return cookie
   }
 
-  /// Redeems an OIDC mobile claim with its PKCE verifier for a session cookie and clears any old
-  /// password credentials.
   static func signInWithOidc(server: Server, claim: String, codeVerifier: String) async throws -> SessionCookie {
     let probe = VisorClient(server: server, cookie: nil)
     let cookie = try await probe.redeemMobileAuth(claim: claim, codeVerifier: codeVerifier)
@@ -178,8 +170,8 @@ enum SavedSession {
     }
   }
 
-  // Builds before the app group kept the sign-in kept the server in the app's defaults and the cookie
-  // in its own Keychain item. They move on the first launch that can write the app group.
+  // Builds before app-group storage kept the server in UserDefaults and the cookie in its own
+  // Keychain item; they migrate on the first launch that can write the app group.
   private static let oldCookieAccount = "session"
 
   private static func beforeAppGroup() -> (server: Server, cookie: SessionCookie?)? {

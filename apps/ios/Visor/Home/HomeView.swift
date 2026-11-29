@@ -115,7 +115,6 @@ struct HomeView: View {
       .buttonStyle(.plain)
       .accessibilityLabel("Talk to Visor")
 
-      // The mascot reads its greeting as it types out, which is once a launch.
       TypedText(text: salutation, size: 32)
         .task(id: salutation) {
           if !TypedText.typedOnce && !reduceMotion { await app.homeEye.readAlong(salutation.count) }

@@ -6,21 +6,17 @@ import { isWebOrigin } from './wire';
 
 export const ShortNameSchema = z.string().check(z.regex(SHORT_NAME));
 
-/** How the owner's own address, for a reverse proxy, must look: an HTTPS origin and nothing more. */
 export const isOwnAddress = (address: string) =>
   isWebOrigin(address) && address.startsWith('https://');
 
 export const SHARING_STATES = ['off', 'starting', 'advertising', 'failed', 'closed'] as const;
 
-/** LAN sharing as Settings shows it. Keys and certificates' private halves never leave the server. */
 export type SharingView = {
   /** Whether this backend can share at all; development servers can't. */
   available: boolean;
-  /** Whether the owner turned sharing on. */
   enabled: boolean;
   state: (typeof SHARING_STATES)[number];
   url?: string;
-  /** The short network name, and the `.local` name it makes. */
   name: string;
   hostname: string;
   ownAddress?: string;
@@ -28,17 +24,13 @@ export type SharingView = {
   usualHost: string;
   /** The own address is the one the linked group reaches this instance at, which stays while it's linked. */
   addressFromGroup?: true;
-  /** Why the network name can't change now, when it can't. */
   nameLocked?: string;
   /** Visor's own certificates, or the owner's from the profile's `credentials/tls`. */
   certificate: 'visor' | 'own';
-  /** How many phones have been set up with Add a phone. */
   phones: number;
-  /** How the name is advertised: Bonjour on macOS, Avahi on Linux, or not at all. */
   publishing: 'bonjour' | 'avahi' | 'none';
   /** Whether this Mac trusts Visor's certificates; other systems can't be asked. */
   macTrust: 'trusted' | 'untrusted' | 'unavailable';
-  /** Why sharing isn't on, when it failed to start. */
   problem?: string;
   /** The SHA-256 of the authority behind Visor's own certificate here, to compare on other devices. */
   authority?: string;
@@ -49,7 +41,6 @@ export type SharingView = {
   authorityChange?: AuthorityChange;
 };
 
-/** A new group authority waiting on the owner: who holds it, and both SHA-256s to compare. */
 export type AuthorityChange = { holder: string; fingerprint: string; previous: string };
 
 export const AuthorityConfirmSchema = z.strictObject({
@@ -63,7 +54,6 @@ export const AuthorityConfirmSchema = z.strictObject({
  */
 export type SharingAuthority = { authority: { der: string; sha256: string } | null };
 
-/** Whether a network name is free on this network, and the next one that is when it isn't. */
 export type NameCheck = { available: boolean; suggestion?: string };
 
 export const SharingSwitchSchema = z.strictObject({ enabled: z.boolean() });
@@ -88,7 +78,6 @@ export type Nearby = {
   local?: string;
   color?: InstanceColor;
   icon?: InstanceIcon;
-  /** Whether it's in this instance's linked group already. */
   linked: boolean;
 };
 

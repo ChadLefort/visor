@@ -64,7 +64,6 @@ type PushOptions = {
   /** Whether Home Assistant's or Google's calendars are read, which change without a commit. */
   externalCalendars?: () => Promise<boolean>;
   instances: () => Promise<Instance[]>;
-  /** Linked instances: where this one's notices go, and which one sent a notice here. */
   link?: {
     forward: () =>
       | {
@@ -73,15 +72,9 @@ type PushOptions = {
           tls?: { ca: string[] };
         }
       | undefined;
-    /**
-     * Synced reminders this instance leaves to the leader. The dashboard carries them; a change
-     * here, as when another instance is made lead, reads it again.
-     */
     held?: () => HeldReminders;
   };
-  /** The push services and other instances; tests pass a fake. */
   fetch?: typeof fetch;
-  /** Stateless Cloudflare Worker APNs relay URL for opted-in iPhone notifications. */
   apnsRelayUrl?: string;
 };
 
@@ -93,23 +86,15 @@ type PushState = {
   apnsRelay?: ReturnType<typeof createApnsRelaySender>;
   activities: ReturnType<typeof createActivitySync>;
   config: PushConfig;
-  /** How often each linked instance may still have a notice sent on, by its address. */
   relayLimits: Map<string, () => boolean>;
   polling: boolean;
-  /** Whether anything listened at the last poll; the first poll that has someone only takes stock. */
   listening: boolean;
-  /**
-   * The commit count and held reminders the last dashboard was read with, and when it could next
-   * say something new with neither changing: a snooze ending, an event or todo coming due, or
-   * another calendar changing.
-   */
   read?: { commits: number; held: string; until: number };
   startError?: string;
 };
 
 type DevicePayload = { title: string; body: string; url: string; tag: string };
 
-/** What one linked instance may have sent on to the leader's browsers and phones each minute. */
 const RELAYED_PER_MINUTE = 30;
 
 const apnsRelayOf = (state: PushState) => (state.config.apnsEnabled ? state.apnsRelay : undefined);
@@ -131,7 +116,6 @@ const save = async (state: PushState, next: PushConfig) => {
   await state.options.row.write(next);
 };
 
-// A phone that's gone takes its Live Activity and push-to-start tokens with it.
 const withoutPhones = (config: PushConfig, gone: ReadonlySet<string>): PushConfig => ({
   ...config,
   apnsDevices: config.apnsDevices.filter(({ token }) => !gone.has(token)),
@@ -170,8 +154,6 @@ const noteCredentials = async (
   await save(state, { ...state.config, apnsDevices: phones });
 };
 
-// What's already happened when someone starts listening is taken as seen, so only what comes after
-// is sent.
 const takeStock = async (state: PushState) => {
   if (state.listening) return;
 
@@ -322,8 +304,6 @@ const masked = <T extends { title: string; body: string }>(notice: T): T => ({
   body: maskSecrets(notice.body),
 });
 
-// A notice of Visor's own, like a link request, has no conversation and so no actions on the phone.
-// While this instance's desktop app is in front, the owner's at it, so nothing goes to a phone.
 const notify = async (state: PushState, said: PushNotice, dashboard?: Dashboard) => {
   if (state.presence.desktopFocused()) return;
 
@@ -407,7 +387,6 @@ const syncActivities = async (
     });
 };
 
-// A snoozed ticket's notice comes back when the snooze ends, with no commit to say so.
 const snoozeEnds = (dashboard: Dashboard, now: number) =>
   Math.min(
     ...dashboard.tickets.flatMap((ticket) => {
@@ -482,7 +461,6 @@ const poll = async (state: PushState) => {
 
     state.listening = true;
   } catch (error) {
-    // The next poll tries again; notifications never interrupt the app.
     logger.warning('Notifications could not read the dashboard: {error}', { error });
   } finally {
     state.polling = false;
@@ -635,10 +613,6 @@ const setApnsEnabled = async (state: PushState, enabled: boolean) => {
   return view(state);
 };
 
-/**
- * Phone notifications: this instance's notices go to the browsers that subscribed here, and, when
- * it's linked and doesn't lead, to the one that does, which sends them on to its own subscribers.
- */
 export const createPushService = (options: PushOptions) => {
   const relayUrl = options.apnsRelayUrl?.trim();
 
@@ -688,23 +662,15 @@ export const createPushService = (options: PushOptions) => {
     settings: () => view(state),
     subscribe: (input: PushSubscribe) => subscribe(state, input),
     unsubscribe: (input: { endpoint?: string }) => unsubscribe(state, input),
-    /** Stops sending to a browser or phone the owner removed in Settings. */
     removeDevice: (id: string) => removeDevice(state, id),
-    /** Takes a phone's token and relay credential, and answers the key its alerts are sealed with. */
     registerPhone: (input: ApnsRegister) => registerPhone(state, input),
     unregisterPhone: (token: string) => unregisterPhone(state, token),
-    /** A Live Activity's update token, which the conversation's changes are pushed to. */
     registerActivity: (input: ApnsActivity) => registerActivity(state, input),
-    /** The token that lets a run that begins while the app is closed start its Live Activity. */
     registerActivityStart: (input: ApnsActivityStart) => registerActivityStart(state, input),
     setApnsEnabled: (enabled: boolean) => setApnsEnabled(state, enabled),
-    /** What one open page is showing, which keeps notices about it, or all of them, off the phone. */
     presence: (report: PushPresence) => state.presence.report(report),
-    /** Whether any open client currently has `target` in view. */
     viewing: (target: string) => state.presence.viewing().has(target),
-    /** A notice of Visor's own, like another instance asking to link. */
     announce: (notice: PushNotice) => void notify(state, notice),
-    /** A notice from a linked instance, sent on with its name and a link back to it. */
     relay: (sender: string, input: unknown) => relay(state, sender, input),
   };
 };

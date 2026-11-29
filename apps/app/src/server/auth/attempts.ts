@@ -1,9 +1,5 @@
 import { json } from '~/lib/http/response.server';
 
-/**
- * Ten tries a minute for each key, counted by the transport address a route names in it. Routes
- * that check a secret forget the key once the secret was right.
- */
 export const createAttempts = () => {
   const attempts = new Map<string, { count: number; until: number }>();
 

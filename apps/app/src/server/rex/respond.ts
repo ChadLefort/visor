@@ -24,7 +24,6 @@ export const singleChoiceQuestion = (
     : undefined;
 };
 
-/** What a blocked pane asks: the agent's own words when its transcript has them, and the id of it. */
 export const readRexPrompt = async (
   rex: Pick<RexBridge, 'screen'>,
   terminalChat: Pick<TerminalChatService, 'peekPane'>,
@@ -70,10 +69,6 @@ const stepsFor = (
   }
 };
 
-/**
- * Answers a blocked Rex pane from a notification or the chat view, only while it still shows the
- * prompt the caller saw.
- */
 export const respondToRexPane = async (
   rex: Pick<RexBridge, 'paneInfo' | 'write' | 'screen'>,
   terminalChat: Pick<TerminalChatService, 'peekPane'>,

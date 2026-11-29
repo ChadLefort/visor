@@ -18,10 +18,6 @@ export const BODY_TIMEOUT = 'Request body took too long.';
  */
 export const bodyDeadline = (limit: number) => 10_000 + Math.ceil(limit / 128);
 
-/**
- * `instances` are the others whose installed app shows this one inside it, and the other way round.
- * `reports` is the one origin Sentry's error reports go to, while they're on.
- */
 export const securityHeaders = (
   nonce?: string,
   instances: readonly string[] = [],
@@ -32,7 +28,6 @@ export const securityHeaders = (
   'Content-Security-Policy': `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'${nonce ? ` 'nonce-${nonce}'` : ''}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'${reports ? ` ${reports}` : ''}; frame-src ${["'self'", ...instances].join(' ')}; frame-ancestors ${instances.length ? instances.join(' ') : "'none'"}; base-uri 'none'; form-action 'self'`,
 });
 
-/** Adds the page's security headers to a route's own; a route with its own policy keeps it. */
 export const pageHeaders = (
   source: Headers,
   nonce: string,
@@ -64,7 +59,6 @@ export const json = (status: number, value: unknown, extra?: HeadersInit) => {
 const outside = async (path: string, within: string) =>
   !contains(await realpath(within).catch(() => within), await realpath(path).catch(() => path));
 
-/** A picture on this Mac that a reply shows by its path, up to 10 MB, inside `within` if given. */
 export const localImage = async (path: string, within?: string) => {
   const type = imageType(path);
   const file = Bun.file(path);
@@ -109,10 +103,6 @@ const parseBody = (data: Uint8Array): Record<string, unknown> => {
   return value as Record<string, unknown>;
 };
 
-/**
- * A request's bytes, up to `limit`. A body that's still arriving at `deadline` is cancelled and
- * refused, as is one past the limit or one whose request is aborted.
- */
 export const readBodyBytes = (
   request: Request,
   limit = MAX_BODY_BYTES,
@@ -129,14 +119,12 @@ export const readBodyBytes = (
     throw new Error('Request cancelled.');
   });
 
-/** A request's JSON object, unchecked: for a route that checks it later, like after sign-in. */
 export const readBody = async (
   request: Request,
   limit = MAX_BODY_BYTES,
   deadline = bodyDeadline(limit),
 ): Promise<Record<string, unknown>> => parseBody(await readBodyBytes(request, limit, deadline));
 
-/** A request's JSON object, checked against its schema; see `parseRequest` for `message`. */
 export const body = async <S extends z.core.$ZodType>(
   request: Request,
   schema: S,
@@ -149,14 +137,9 @@ const EVENT_STREAM_HEADERS = {
   'X-Accel-Buffering': 'no',
 };
 
-/** A stream's bytes as server-sent events, kept out of proxies' buffers and caches. */
 export const eventStreamResponse = (body: ReadableStream<Uint8Array>) =>
   new Response(body, { headers: EVENT_STREAM_HEADERS });
 
-/**
- * Server-sent events. `open` starts sending and returns what stops it, which a client going away
- * calls too. Past `backlog` bytes unread, the stream stops asking for more.
- */
 const eventStream = (
   backlog: number,
   open: (controller: ReadableStreamDefaultController<Uint8Array>) => () => void,
@@ -190,14 +173,9 @@ export type StreamHooks = {
   streams: Set<() => void>;
   authorized: () => Promise<boolean>;
   finish?: () => void;
-  /** How often the session is checked, `HEARTBEAT_MS` unless a test needs it sooner. */
   heartbeat?: number;
 };
 
-/**
- * Ties a stream to the session that opened it: sign-out, the request going away or the session
- * expiring ends it, and `end` runs once when it does. `beat` runs on each check the session passes.
- */
 export const ownStream = (
   request: Request,
   { streams, authorized, finish, heartbeat = HEARTBEAT_MS }: StreamHooks,
@@ -232,26 +210,17 @@ export const ownStream = (
 };
 
 export type OwnedEvents = {
-  /** Sends one event; one that would put the unread backlog past its limit ends the stream. */
   send: (event: string, data: string) => void;
-  /** Sends text as it is, like a ping. */
   write: (text: string) => void;
   close: () => void;
 };
 
 type OwnedOptions = {
-  /** Bytes a slow client may leave unread before the stream ends and it starts over. */
   backlog: number;
-  /** What the heartbeat sends; a comment unless the page listens for a named event. */
   ping?: string;
-  /** A named ping sent in place of `ping` on every `every`th beat, for a page that listens for it. */
   namedPing?: { text: string; every: number };
 };
 
-/**
- * An owner's server-sent events, ended as `ownStream` ends them or past `backlog` bytes unread.
- * `open` starts the source and returns what stops it.
- */
 export const ownedEventStream = (
   request: Request,
   hooks: StreamHooks,

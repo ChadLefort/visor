@@ -20,14 +20,8 @@ const claimBackend = (backend: BackendClient, current: () => Promise<BackendClie
     return answering.claimSession();
   });
 
-// How long after the backend stops answering, as one restarting does, until whichever backend
-// answers for the profile is asked.
 const LIST_RETRY_MS = 1000;
 
-/**
- * Hands `changed` each list the backend keeps, from whichever backend answers for the profile,
- * until the window detaches. Each call names the list it has, so a change between calls isn't lost.
- */
 const followInstanceList = async (
   first: BackendClient,
   current: () => Promise<BackendClient | undefined>,
@@ -55,7 +49,6 @@ export const startDesktopClient = async (
   connect: (options: BackendLaunchOptions) => Promise<BackendClient> = ensureBackend,
   share: (backend: BackendClient) => Promise<unknown> = (backend) =>
     shareBackend(backend, { root: options.root, keepAdvertised: true }),
-  // Whichever backend answers for the profile now, without starting one.
   current: () => Promise<BackendClient | undefined> = async () => {
     const root = await realpath(options.root);
 

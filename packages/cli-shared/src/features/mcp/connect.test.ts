@@ -17,7 +17,6 @@ afterEach(async () => {
 
 const ENDPOINT = 'http://127.0.0.1:4310/api/mcp';
 
-// The backend's `mcp` command: clients by name, each made with a token of its own.
 const backend = () => {
   const clients = new Map<string, string>();
   let made = 0;
@@ -47,7 +46,6 @@ it("adds Visor to Claude Code through Claude Code's own CLI, with the client's t
   const log = join(folder, 'claude.log');
   const claude = join(folder, 'claude');
 
-  // A stand-in that records each call, one argument to a line.
   await writeFile(claude, `#!/bin/sh\nprintf '%s\\n' "$@" '--' >> '${log}'\n`, { mode: 0o700 });
 
   const { run, clients } = backend();
@@ -135,7 +133,6 @@ it("writes Codex's entry beside the rest of its config, replacing the one it wro
   expect(await readFile(file, 'utf8')).toContain('# my servers');
   expect((await stat(file)).mode & 0o777).toBe(0o640);
 
-  // Connecting again leaves one entry, with the new token, and one client.
   await connectHarness('codex', undefined, { backend: run, codexHome });
 
   const again = Bun.TOML.parse(await readFile(file, 'utf8')) as typeof config;

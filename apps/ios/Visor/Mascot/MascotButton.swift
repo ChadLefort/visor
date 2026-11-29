@@ -1,9 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The mascot's round button beside the tabs. A tap opens the new chat composer to type, and holding it
-/// talks: the mascot opens listening and sends what was said when it's let go.
-///
 /// A system tab can't report a long press, so this sits over the `.prominent` tab, which stays in the
 /// bar to hold its place: without it the bar stretches across the slot.
 struct MascotButton: View {

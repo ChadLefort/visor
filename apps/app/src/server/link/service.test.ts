@@ -35,12 +35,10 @@ type Node = {
   failing?: Set<string>;
   invalid?: Set<string>;
   rejections: number;
-  /** How many shared values were written here. */
   writes: number;
   hold?: Promise<void>;
   url: string;
   row: SecretRow;
-  /** The `.local` name it shares under, when it registers one. */
   host?: string;
   service: LinkService;
   tick: () => Promise<void>;
@@ -48,15 +46,11 @@ type Node = {
   instances: LinkMember[];
   online: boolean;
   items: LinkedItem[];
-  /** Its own Needs you rows; older instances share none. */
   needs?: NeedsYouItem[];
-  /** The chats its wall frame would show, by key. */
   chats: Record<string, FrameChat>;
   reads: number;
   restarts: number;
-  /** The signed calls that reached it, as sent. */
   received: { input: string; init?: RequestInit }[];
-  /** What it sends besides its name, like its short name; older instances send none. */
   badge?: Partial<Pick<LinkMember, 'color' | 'icon'>> & { shortName?: string };
 };
 
@@ -66,7 +60,6 @@ afterEach(() => {
   for (const close of cleanups.splice(0)) close();
 });
 
-// A route's refusal reaches the caller as an error response, as it does over HTTP.
 const answer = async (route: () => Promise<unknown> | unknown) => {
   try {
     const reply = await route();
@@ -82,7 +75,6 @@ const fetchFrom = (nodes: Map<string, Node>) =>
     const url = new URL(String(input));
     const node = nodes.get(url.origin);
 
-    // A peer that hangs is let go when the caller stops waiting, as a real request is.
     if (node?.hold)
       await Promise.race([
         node.hold,
@@ -233,7 +225,6 @@ test('a group with a member that doesn’t read is refused whole', () => {
     members: [tower, { ...macbook, key: 'x' }],
   });
 
-  // An authority that could vouch for any site is left out of the member that claims it.
   const loose = JSON.stringify({
     ...JSON.parse(group.signed.body),
     members: [tower, { ...macbook, ca: UNCONSTRAINED_AUTHORITY }],
@@ -286,8 +277,6 @@ test('a group from before calls were signed ends at startup, with a note to link
   expect(instances).toEqual([]);
   expect(await row.read()).toEqual(RELINK);
 
-  // The note in Settings outlasts a restart, which tells the owner nothing twice, and goes once
-  // they link again.
   const again = await start();
 
   expect(again.started).toEqual({ ended: false });
@@ -350,7 +339,6 @@ test('backend control requires linked identity and targets only current members'
   );
 });
 
-// Real owner profiles behind the password, so a password session there is one a change would end.
 const ownerProfile = async (password: string) => {
   const f = await createLocalFixture();
   const local = await f.login();
@@ -373,7 +361,6 @@ test('joining keeps password sessions signed in, and a password changed elsewher
   const cake = await ownerProfile('fixture-cake-password');
 
   try {
-    // Changed on the leader before Cake joins, so its password comes with a change already made.
     await mac.auth.changePassword(mac.local, 'fixture-mac-password', 'fixture-mac-changed');
 
     const lan = await cake.signIn('fixture-cake-password');
@@ -508,7 +495,6 @@ test('a change anywhere reaches the rest through the leader, and an invite works
   await tower.tick();
   expect(imac.values.keybindings).toEqual({ 'app.palette': ['Mod+k'] });
 
-  // Putting the defaults back is a change too.
   delete imac.values.keybindings;
   await imac.tick();
   await tower.tick();
@@ -572,7 +558,6 @@ test('a leader left alone in its group can leave it, though not while others rem
 test('a linked instance signs the owner in on another', async () => {
   const { macbook } = await linkedTrio();
 
-  // With the address the group knows it by, the one Tower lets frame it.
   expect(await macbook.service.signIn({ url: towerUrl })).toEqual({
     url: `${towerUrl}/api/auth/linked?claim=claim-for-Tower`,
     from: macbook.url,
@@ -658,18 +643,12 @@ test("a peer's own Needs you rows come with what it has on now, and an older one
 const NOW_MS = 10_000;
 const STEP_MS = 250;
 
-// Lets what the fake timers just started run to its next wait.
 const flush = async () => {
   for (let tick = 0; tick < 200; tick += 1) await Promise.resolve();
 };
 
 type Poll = { at: number; summary?: string; waited: boolean };
 
-/**
- * Polls the tower's items on now at `polls` (milliseconds from the start) while it answers when
- * `up` says so and otherwise never does, as one that's unreachable, and says what each poll found
- * and whether it had to wait out the call.
- */
 const drive = async (up: (at: number) => boolean, polls: number[]) => {
   const { tower, macbook, advance } = await linkedTrio();
 
@@ -679,7 +658,6 @@ const drive = async (up: (at: number) => boolean, polls: number[]) => {
   const never = new Promise<void>(() => {});
   const found: Poll[] = [];
 
-  // The tower answers as it is when it's asked.
   const step = async (ms: number) => {
     tower.hold = up(Date.now() - start) ? undefined : never;
     vi.advanceTimersByTime(ms);
@@ -724,8 +702,6 @@ const drive = async (up: (at: number) => boolean, polls: number[]) => {
 const every = (ms: number, until: number) =>
   Array.from({ length: Math.floor(until / ms) + 1 }, (_, index) => index * ms);
 
-// Whether `up` held the whole time a poll may lag it: one ask again after it came back, or the
-// cache before it went.
 const settled = (up: (at: number) => boolean, at: number) => {
   const lag = up(at) ? AWAY_RETRY_MS + BRIEF_CALL_MS : NOW_MS;
 
@@ -743,7 +719,6 @@ const expectRecovery = (up: (at: number) => boolean, found: Poll[], downs: numbe
         back: up(poll.at),
       });
 
-  // Only a poll that finds it newly away waits out the call, once each time it goes.
   expect(found.filter(({ waited }) => waited).length).toBeLessThanOrEqual(downs);
 };
 
@@ -764,7 +739,6 @@ test.each([
 );
 
 test('a peer that comes and goes is shown as it is, and a poll never waits on it twice', async () => {
-  // Away, back, away, then back for good.
   const flapping = (at: number) => (at >= 40_000 && at < 100_000) || at >= 170_000;
   const found = await drive(flapping, every(15_000, 360_000));
 
@@ -779,7 +753,6 @@ test('a linked peer reads a chat as its frame would show it', async () => {
 
   tower.chats = { 'chat-1': chat };
   expect(await macbook.service.frameChatOn(towerUrl, 'chat-1')).toEqual(chat);
-  // One its frame wouldn't show, and an instance that isn't linked.
   expect(await macbook.service.frameChatOn(towerUrl, 'chat-2')).toBeUndefined();
   expect(
     await macbook.service.frameChatOn('https://stranger.example.com', 'chat-1'),
@@ -811,7 +784,6 @@ test('a value that can’t be saved is tried again, and never undoes the newer c
   await macbook.tick();
   await macbook.tick();
   await tower.tick();
-  // macbook couldn't save it, and its old value didn't read as a fresh edit that goes everywhere.
   expect(tower.values.name).toBe('Newer name');
 
   macbook.failing = undefined;
@@ -868,13 +840,11 @@ test('a peer that hangs doesn’t hold up anything else on this instance', async
 
   const round = macbook.tick();
 
-  // Invited while the round still waits on the peer, which only the release below ends.
   expect(await macbook.service.invite({ origin: macbookUrl })).toBeDefined();
   release();
   await round;
 });
 
-// An instance's own keys and its copy of the group, as its row keeps them.
 const saved = async (node: Node) => {
   const row = (await node.row.read()) as { signing: SigningKeys; group: unknown };
   const group = readGroup(row.group);
@@ -912,14 +882,10 @@ test("a removed member's calls are refused, replayed or signed afresh, and it ca
   tower.values.password = 'hash-after-removal';
   await tower.service.remove({ url: imacUrl });
   expect(imac.service.view()).toEqual({ linked: false });
-  // It's told it is out, and nothing of what the rest share goes with the telling.
   expect(imac.writes).toBe(kept);
 
-  // What it sent while it was a member, sent again.
   expect(receivedCall(tower.service, replayed?.input ?? '', replayed?.init).caller).toBeUndefined();
 
-  // A new call under the key it still holds, carrying a group with itself back in it, to the
-  // leader and to another member.
   const forged = sealGroup(imacKeys.signing, { ...before.group, version: 99 });
   const body = JSON.stringify({ version: LINK_VERSION, group: forged.signed, shared: {} });
 

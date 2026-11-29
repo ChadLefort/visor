@@ -19,7 +19,6 @@ import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response
 
-/** Visor presented a certificate the frame doesn't trust: not the pinned one, nor one its authorities signed for its key. */
 class PinMismatch : CertificateException("Visor's certificate isn't one this frame trusts")
 
 /**
@@ -40,7 +39,6 @@ class VisorTrust(private val pin: String, private val trusted: () -> Trusted) : 
   override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
 }
 
-/** Whether a failure, or anything that caused it, is a refused pin. */
 fun Throwable.isPinMismatch(): Boolean = generateSequence(this) { it.cause }.take(10).any { it is PinMismatch }
 
 /**
@@ -59,7 +57,6 @@ class OriginLock(
   app: AppBuild? = null,
   private val trusted: () -> Trusted = { NONE },
 ) : Interceptor {
-  /** Each part of the app's build only if Visor would take it as it is. */
   private val version = app?.version?.takeIf { APP.matches(it) }
   private val code = app?.code?.takeIf { it in 1..2_100_000_000 }?.toString()
   private val signer = app?.signer?.takeIf { SIGNER.matches(it) }
@@ -81,7 +78,6 @@ class OriginLock(
   }
 }
 
-/** Nothing handed over yet: only the pin passes. */
 private val NONE = Trusted(emptyList(), emptyList())
 
 object VisorHttp {
@@ -119,11 +115,6 @@ object VisorHttp {
     }
   }
 
-  /**
-   * The one client for Visor's origin: TLS trusting the pin and Visor's keys and authorities for https (http
-   * only to loopback, for development, which FrameSetup already enforces), no redirects, the origin
-   * lock, the frame's cookie and a disk cache that keeps photos.
-   */
   fun client(
     origin: String,
     pin: String,

@@ -88,7 +88,6 @@ const resolveOptions = (): UserConfig['resolve'] => ({
 const D3_INTERACTION =
   /\/node_modules\/d3-(?:zoom|selection|drag|interpolate|transition|dispatch|timer|ease|color)\//;
 
-// TanStack Charts and the rest of the d3 modules it draws with.
 const CHARTS =
   /\/node_modules\/(?:@tanstack\/charts|d3-[a-z]+|internmap|delaunator|robust-predicates)\//;
 

@@ -6,7 +6,6 @@ import { Check, ChevronDown, Workflow } from 'lucide-react';
 import { type FC, useState } from 'react';
 import { DialogTrigger, Heading, ListBox, ListBoxItem } from 'react-aria-components';
 
-// The session's own row, under a key no agent id can take.
 const SESSION = ':session';
 
 type AgentRow = Pick<TerminalChatAgent, 'id' | 'name' | 'description'> & {
@@ -24,13 +23,10 @@ const AgentState: FC<{ state: AgentRow['state'] }> = ({ state }) =>
 
 type TerminalAgentSwitcherProps = {
   agents: readonly TerminalChatAgent[];
-  /** The subagent the chat shows, or null for the session's own transcript. */
   shownId: string | null;
-  /** Picks a subagent by its id, or the session's own transcript with none. */
   onSelect: (agentId: string | undefined) => void;
 };
 
-/** Switches the chat between the agent's session and the subagents it started. */
 export const TerminalAgentSwitcher: FC<TerminalAgentSwitcherProps> = ({
   agents,
   shownId,

@@ -14,7 +14,6 @@ extension View {
 
   func visorShellMenu(_ id: String) -> some View { modifier(VisorShellMenu(id: id)) }
 
-  /// A pane of a split tab: what its tab's menu offers, for this pane.
   func rexPaneMenu(
     _ pane: RexSessions.Pane, in session: RexSessions.Session, workspace: RexWorkspace? = nil
   ) -> some View {
@@ -23,8 +22,6 @@ extension View {
 }
 
 extension AppModel {
-  /// Runs a Rex action and reads the list again, whether it worked or not, so the UI shows what Rex
-  /// has now. With `open`, switches the active `workspace` (or pushes a route from the list).
   func rexAct(
     _ what: String, session: String, block: String? = nil, _ action: RexAction, open: Bool = false,
     workspace: RexWorkspace? = nil

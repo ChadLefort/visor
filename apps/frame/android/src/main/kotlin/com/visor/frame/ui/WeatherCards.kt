@@ -17,14 +17,6 @@ import com.visor.frame.logic.Formats
 import com.visor.frame.logic.WeatherText
 import com.visor.frame.theme.Tokens
 
-/**
- * The sky behind the weather's big temperature, from `FRAME_BACKDROP_ART`: its color across the
- * view, rounded at the card's top corners (and its bottom ones when it's the whole card), and its
- * flat shapes scaled to the view's height and kept to its right, clear of the words on it.
- * The paths are made when the backdrop or the size changes and drawn as they are; nothing moves.
- * Over the photos its card paints the sky instead, as see-through as the owner's panels, and this
- * draws only the shapes (`paintSky` false).
- */
 class BackdropView(
   context: Context,
   private val radius: Float,
@@ -41,7 +33,6 @@ class BackdropView(
   private var shapes: List<Pair<Path, FrameWeather.Shape>> = emptyList()
   private var scale = 1f
 
-  /** How much of the view's left the shapes keep clear of: the words on the sky and a margin. */
   var clear = 0f
     set(value) {
       if (field == value) return
@@ -50,7 +41,6 @@ class BackdropView(
       invalidate()
     }
 
-  /** The sky's color, once a backdrop is set. */
   val skyColor: Int? get() = art?.sky
 
   fun set(backdrop: String) {
@@ -71,7 +61,6 @@ class BackdropView(
     if (width == 0 || height == 0) return
     sky.reset()
     sky.addRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), floatArrayOf(radius, radius, radius, radius, bottom, bottom, bottom, bottom), Path.Direction.CW)
-    // As tall as the sky, unless that would reach the temperature.
     scale = minOf(height / FrameWeather.HEIGHT, (width - clear).coerceAtLeast(0f) / (FrameWeather.WIDTH - FrameWeather.ART_LEFT))
     val place = Matrix().apply {
       setScale(scale, scale)
@@ -106,13 +95,6 @@ class BackdropView(
   }
 }
 
-/**
- * The weather now, at the brief's three sizes. Small, its colored icon and the temperature. Medium
- * and large, on the condition's sky ([BackdropView]) as the full weather's Now card lays it out:
- * the Now label, the temperature and condition, rain to come, then what it feels like and the
- * day's range. A medium card is all sky; a large one gives the sky 45% and its readings the rest,
- * two to a row when it's wide enough, hairlines between the rows and no box around each.
- */
 class WeatherNowCard(private val deps: CardDeps, card: LayoutCard, private val idle: Boolean) : CardView {
   private val ui = deps.ui
   private val size = CardSizes.weatherNow(card.w, card.h)
@@ -141,7 +123,6 @@ class WeatherNowCard(private val deps: CardDeps, card: LayoutCard, private val i
   override val view: View get() = panel
 
   init {
-    // Over the photos the sky is the panel; under a large card's sky the readings sit on its ground.
     if (!idle) ui.surface(panel, "panel", 16f, "border-subtle") else if (small) deps.overPhoto(panel)
     temp.letterSpacing = -4f / 144f
     temp.contentDescription = "Temperature now"
@@ -216,13 +197,11 @@ class WeatherNowCard(private val deps: CardDeps, card: LayoutCard, private val i
     val today = forecast?.daily?.firstOrNull()
     feels.say(current.apparent?.let { "Feels like ${Formats.degrees(it)}" })
     range.say(WeatherText.range(current.high ?: today?.high, current.low ?: today?.low))
-    // 20 px between the two, none when the range stands alone.
     range.layoutParams = (range.layoutParams as LinearLayout.LayoutParams).apply { marginStart = if (current.apparent != null) ui.px(20) else 0 }
     rain.say(forecast?.let { WeatherText.rainHint(it.hourly, now, deps.formats) })
     if (width > 0) sizeSky()
   }
 
-  /** Over the photos, the sky as the ground of its words, as see-through as the owner's panels. */
   private fun paintIdleSky() {
     val color = backdrop.skyColor ?: return
     val r = ui.pxf(OVER_PHOTO_RADIUS)
@@ -233,7 +212,6 @@ class WeatherNowCard(private val deps: CardDeps, card: LayoutCard, private val i
     }
   }
 
-  /** Small: the temperature as big as the card allows, 28 to 72 px, its icon 0.85 of it. */
   private fun sizeSmall() {
     val inner = width - panel.paddingLeft - panel.paddingRight
     val room = height - panel.paddingTop - panel.paddingBottom
@@ -244,11 +222,6 @@ class WeatherNowCard(private val deps: CardDeps, card: LayoutCard, private val i
     icon.size = size * 0.85f
   }
 
-  /**
-   * Medium and large: the sky is the whole card, or 45% of a large one. On it the condition and the
-   * foot always show; the Now label and the rain hint when a 72 px temperature still fits with
-   * them; and the temperature as much of the sky's left half as the rest allows, 28 to 144 px.
-   */
   private fun sizeSky() {
     val band = if (large) (height * 0.45f).toInt() else height
     if (large) sky.layoutParams = (sky.layoutParams as LinearLayout.LayoutParams).apply { this.height = band }
@@ -264,12 +237,10 @@ class WeatherNowCard(private val deps: CardDeps, card: LayoutCard, private val i
     if (rain.text.isNotEmpty() && room - rainRoom >= least) room -= rainRoom else rain.shown(false)
     val perText = temp.widthOf(temp.text) / temp.textSize / FILL
     temp.sizePx(minOf(room / LINE, width * 0.5f / perText).coerceIn(ui.textPx(28f), ui.textPx(144f)))
-    // The shapes keep to the sky's top right, clear of the temperature and condition; the foot sits under them.
     backdrop.clear = pad + maxOf(temp.widthOf(temp.text), condition.widthOf(condition.text)) + ui.px(16)
     if (large) renderReadings(height - band - pad, pad)
   }
 
-  /** As many rows of readings as fit at 72 px, two to a row from 360 px across, at most six. */
   private fun renderReadings(room: Int, pad: Int) {
     val current = current ?: return
     val perRow = if (width - 2 * pad >= ui.px(360)) 2 else 1
@@ -287,7 +258,6 @@ class WeatherNowCard(private val deps: CardDeps, card: LayoutCard, private val i
     }
   }
 
-  /** One reading: its icon and what it is over its value, under a hairline past the first row. */
   private fun reading(icon: String, label: String, value: String, ruled: Boolean): View {
     val cell = ui.column()
     if (ruled) cell.addView(View(ui.context).also { line -> ui.bind(line) { line.setBackgroundColor(it["border-subtle"]) } }, ui.linear(ui.match(), ui.px(1)))
@@ -303,25 +273,17 @@ class WeatherNowCard(private val deps: CardDeps, card: LayoutCard, private val i
   }
 
   private companion object {
-    /** The board's words on a sky: the temperature and condition, the rest, and rain. */
     const val SKY_TEXT = 0xfff4f5f7.toInt()
     const val SKY_MUTED = 0xffe2e5ea.toInt()
     const val SKY_RAIN = 0xff9cdcfd.toInt()
   }
 }
 
-/** A weather card's whole face opens the full weather, coming back to the card's tab. */
 internal fun CardDeps.opensWeather(view: View) {
   view.isClickable = true
   view.setOnClickListener { onScreen(Screen(detail = Detail(DetailKind.WEATHER, "now"))) }
 }
 
-/**
- * The next hours, one a column up to twelve: its time, sky, temperature and chance of rain, as the
- * full weather lays them out, midway between the title and sunrise and sunset. The temperatures
- * always show; the icons, times, rain chances and the sun's line follow as room allows, and a card
- * too short for them all tightens first.
- */
 class HourlyCard(private val deps: CardDeps, card: LayoutCard, cell: Int) : CardView {
   private val ui = deps.ui
   private val hours = CardSizes.hours(card.w, cell)
@@ -330,11 +292,9 @@ class HourlyCard(private val deps: CardDeps, card: LayoutCard, cell: Int) : Card
   private val sun = ui.row(24f)
   private var parts = Parts()
   private var shown: Any? = null
-  // Measures lines of text for fitting, at each size in turn, rather than a new view for each.
   private val probe = ui.text(15f)
   override val view: View get() = frame.view
 
-  /** What fits under the title besides the temperatures, and whether they're tightened. */
   private data class Parts(
     val icons: Boolean = true,
     val times: Boolean = true,
@@ -355,15 +315,8 @@ class HourlyCard(private val deps: CardDeps, card: LayoutCard, cell: Int) : Card
     deps.opensWeather(frame.view)
   }
 
-  /**
-   * The temperatures always fit; then the icons, the times, the rain chances and the sun's line, as
-   * room allows. A card too short for the times over them tightens to 24 px icons and 17 px
-   * temperatures 4 px apart, as two rows high does on the web frame. Sunrise goes over sunset when
-   * they don't fit side by side.
-   */
   override fun fit(width: Int, height: Int) {
     val inner = width - frame.view.paddingLeft - frame.view.paddingRight
-    // Under the title, less the card's 4 px gaps around the two spacers and the columns.
     val free = height - frame.view.paddingTop - frame.view.paddingBottom - (frame.heading?.naturalHeight(inner) ?: 0) - ui.px(16)
     fun line(size: Float) = probe.apply { sizePx(ui.textPx(size)) }.lineHeight().toFloat()
     val time = line(15f)
@@ -411,7 +364,6 @@ class HourlyCard(private val deps: CardDeps, card: LayoutCard, cell: Int) : Card
   }
 }
 
-/** The week, its rows sharing the card's height: day, icon, rain, low, the week's range bar with now on today, high. */
 class DailyCard(private val deps: CardDeps) : CardView {
   private val ui = deps.ui
   private val frame = Card(ui, "7 days")
@@ -420,7 +372,6 @@ class DailyCard(private val deps: CardDeps) : CardView {
 
   private val days = FitColumn(ui.context, ui, 0f, spread = true)
   override val view: View get() = frame.view
-  // Measures the columns' widths, so they line up down the week.
   private val measure = ui.text(18f, "text", 500)
   private var shown: Any? = null
 
@@ -441,7 +392,6 @@ class DailyCard(private val deps: CardDeps) : CardView {
     days.removeAllViews()
     if (list == null || names == null) return
     val range = WeatherText.weekRange(list) ?: return
-    // The columns line up down the week: each as wide as its widest entry.
     val nameWidth = names.maxOf { measure.widthOf(it) }.toInt() + 1
     val degrees = list.flatMap { listOfNotNull(it.low, it.high) }.maxOfOrNull { measure.widthOf(Formats.degrees(it)) }?.toInt()?.plus(1) ?: 0
     list.forEachIndexed { index, day ->

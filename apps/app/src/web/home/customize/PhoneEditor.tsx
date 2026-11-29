@@ -11,7 +11,6 @@ import type { Editor } from './HomeEditor';
 
 type Row = { card: PlacedCard; on: boolean };
 
-// The cards turned off here, kept as rows until the page closes so a switch turns one back on.
 const useRows = (editor: Editor) => {
   const [off, setOff] = useState<PlacedCard[]>([]);
   const ids = new Set(editor.cards.map((card) => card.id));
@@ -65,7 +64,6 @@ const PhoneRow: FC<{ row: Row; name: string; onToggle: () => void }> = ({
 const usePhoneReorder = (editor: Editor) =>
   useDragAndDrop({
     getItems: (keys) => [...keys].map((key) => ({ 'text/plain': String(key) })),
-    // Where the card ends up once it's out of its old place; rows turned off don't move.
     onReorder: ({ keys, target }) => {
       const id = String([...keys][0]);
       const from = editor.cards.findIndex((card) => card.id === id);
@@ -110,11 +108,6 @@ const CardSettingsSheet: FC<CardSettingsSheetProps> = ({ editor, card, onClose, 
   </BottomSheet>
 );
 
-/**
- * Customize Home on a phone: Home's cards as a phone shows them, one per row in reading order.
- * Drag a row's handle to reorder them, which repacks the wide grid to read the same way; its
- * switch takes a card off Home or puts it back, and pressing it opens the card's settings.
- */
 export const PhoneEditor: FC<{ editor: Editor }> = ({ editor }) => {
   const { rows, toggle } = useRows(editor);
   const [open, setOpen] = useState<string>();
@@ -129,7 +122,6 @@ export const PhoneEditor: FC<{ editor: Editor }> = ({ editor }) => {
         aria-label="Cards on Home"
         items={rows.map((row) => ({ id: row.card.id, ...row }))}
         dragAndDropHooks={dragAndDropHooks}
-        // A row turned off has no settings to open.
         onAction={(key) => {
           if (editor.cards.some((card) => card.id === key)) setOpen(String(key));
         }}

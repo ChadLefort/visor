@@ -22,7 +22,6 @@ public struct PushAlert: Codable, Equatable, Sendable {
   /// and passes on no caller's fields, so nothing else can put it in a notification.
   private static var verified: String { NotificationButtons.server.verifiedKey }
 
-  /// The notification's `userInfo` once the notification service has opened it.
   public var userInfo: [AnyHashable: Any] {
     var info: [AnyHashable: Any] = [Self.verified: true]
 
@@ -35,8 +34,6 @@ public struct PushAlert: Codable, Equatable, Sendable {
     return info
   }
 
-  /// What a delivered notification says, when the notification service opened it and it hasn't
-  /// expired.
   public init?(verified userInfo: [AnyHashable: Any], now: Date = .now) {
     guard userInfo[Self.verified] as? Bool == true else { return nil }
 
@@ -62,12 +59,10 @@ public enum PushEnvelope {
     case badKey, noEnvelope, badEnvelope, expired
   }
 
-  /// What an alert that can't be opened shows instead, carrying nothing the app acts on.
   public static var unreadable: (title: String, body: String) {
     (NotificationButtons.server.placeholder.title, NotificationButtons.server.unreadableBody)
   }
 
-  /// The alert in a delivered notification's `userInfo`.
   public static func open(_ userInfo: [AnyHashable: Any], pushKey: String, now: Date = .now) throws -> PushAlert {
     guard let enc = userInfo[NotificationButtons.server.envelope.field] as? String else { throw Failure.noEnvelope }
 

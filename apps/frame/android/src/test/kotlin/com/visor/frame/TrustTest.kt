@@ -21,7 +21,6 @@ class TrustTest {
 
   private fun der(name: String) = certificate(name).encoded
 
-  /** The SHA-256 of a certificate's key, as Visor lists the keys it serves with. */
   private fun key(name: String) = Pin.fingerprint(certificate(name).publicKey.encoded)
 
   private fun trusting(authorities: List<X509Certificate>, vararg keys: String) = Trusted(authorities, keys.map(::key))
@@ -52,7 +51,6 @@ class TrustTest {
 
   @Test
   fun refusesWhatTheAuthoritySignedForAnyOtherKey() {
-    // Like a removed member's certificate from the group's authority: signed, but not for Visor's key.
     val trust = Trust(null, trusting(authority, "own"))
     assertTrue(trust.accepts(der("own")))
     assertFalse(trust.accepts(der("reissued")))
@@ -63,7 +61,6 @@ class TrustTest {
 
   @Test
   fun keepsThePinBesideTheAuthority() {
-    // A frame paired with the owner's own certificate keeps it while it trusts the authority too.
     val pin = Pin.fingerprint(der("other"))
     val trust = Trust(pin, trusting(authority, "own"))
     assertTrue(trust.accepts(der("other")))
@@ -91,7 +88,6 @@ class TrustTest {
     assertEquals(listOf(Pin.fingerprint(der("group-authority")), ca), Trust.fingerprints(Trust.authorities(kept?.pem)))
     assertEquals(keys, Trust.keys(kept?.keys))
     assertNull("none kept yet", Trust.keys(null))
-    // Without the one the setup code named, or with a code that named none.
     assertNull(Trust.keep(Handed(listOf(pem("group-authority")), keys), ca))
     assertEquals(pem("group-authority").trim(), Trust.keep(Handed(listOf(pem("group-authority")), keys), null)?.pem)
     assertNull("a server certificate", Trust.keep(Handed(listOf(pem("authority"), pem("own")), keys), null))
@@ -99,7 +95,6 @@ class TrustTest {
     assertNull("text around it", Trust.keep(Handed(listOf("x" + pem("authority")), keys), null))
     assertNull("none", Trust.keep(Handed(emptyList(), keys), null))
     assertNull("too many", Trust.keep(Handed(List(5) { pem("authority") }, keys), null))
-    // Visor names the keys it serves with, each a SHA-256, and no more than it hands out.
     assertNull("no keys named", Trust.keep(Handed(listOf(pem("authority")), null), null))
     assertNull("no keys", Trust.keep(Handed(listOf(pem("authority")), emptyList()), null))
     assertNull("not a key", Trust.keep(Handed(listOf(pem("authority")), listOf("AB:CD")), null))

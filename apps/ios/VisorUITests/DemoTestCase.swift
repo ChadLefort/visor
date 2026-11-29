@@ -7,7 +7,6 @@ enum Demo {
 
   /// `bun run dev:demo`, or the Visor `VISOR_SERVER` names.
   static let server = environment["VISOR_SERVER"] ?? "http://127.0.0.1:3142"
-  /// `VISOR_WRITABLE_DEMO=1` says the demo is the tests' own, so the tests that write may run.
   static let writable = environment["VISOR_WRITABLE_DEMO"] == "1"
   /// `VISOR_SLOW_SITES=1` says the demo answers the site list late, with `--slow-sites`.
   static let slowSites = environment["VISOR_SLOW_SITES"] == "1"
@@ -37,8 +36,7 @@ extension XCTestCase {
       Demo.writable, "It writes, so it runs only against a demo of its own, with TEST_RUNNER_VISOR_WRITABLE_DEMO=1.")
   }
 
-  /// Whether `element` exists and `format`, like `isSelected == true` or `label ENDSWITH '3 issues'`, holds
-  /// for it in time. Reading a property of an element that doesn't exist yet fails the test.
+  /// Prepends `exists == true` because reading a property on a nonexistent element fails the test.
   func waitUntil(_ element: XCUIElement, _ format: String, timeout: TimeInterval = 5) -> Bool {
     let holds = XCTNSPredicateExpectation(
       predicate: NSPredicate(format: "exists == true AND (\(format))"), object: element)

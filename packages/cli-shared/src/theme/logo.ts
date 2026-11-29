@@ -19,7 +19,6 @@ const accentPixel = (accent: string) => {
   return pixel;
 };
 
-/** The eye's glass, which an unlit eye shows where the accent would be. */
 const LENS = channels(MASCOT_STEEL.void);
 
 const glows = (grid: (MascotTone | undefined)[][], [left, top, right, bottom]: number[]) =>
@@ -63,7 +62,6 @@ const toHex = (pixel: readonly number[]) =>
 
 export type HalfBlock = { char: '▀' | '▄' | ' '; fg?: string; bg?: string };
 
-/** Pixels two rows to a line: the top one in the glyph's colour, the bottom one behind it. */
 export const halfBlocks = (pixels: Pixel[][]): HalfBlock[][] =>
   Array.from({ length: Math.ceil(pixels.length / 2) }, (_, line) =>
     (pixels[line * 2] ?? []).map((top, x) => {
@@ -81,14 +79,12 @@ export const FRAME_MS = 16;
 // scales those moves to its own pixels, a whole one at a time and at least one so the eye still looks.
 const eyeReach = (size: number, per16: number) => Math.max(1, Math.floor((size * per16) / 16));
 
-/** How far the eye of a mark `size` pixels across has looked to the side `ms` into its scan. */
 export const scanEye = (ms: number, size: number) => {
   const at = SCAN[Math.floor(((ms % SCAN_MS) / SCAN_MS) * SCAN.length)] ?? 0;
 
   return Math.round((at / MASCOT_REACH) * eyeReach(size, 3)) + 0;
 };
 
-/** The mascot at `size` pixels across, its eye in `accent`, `ms` into the launch intro the app plays too. */
 export const introPixels = (accent: string, ms: number, size: number): Pixel[][] => {
   const { lit, eye } = introFrame(ms);
   const eyeColor = accentPixel(accent);

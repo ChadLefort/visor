@@ -6,7 +6,6 @@ type Hole = { left: number; top: number; width: number; height: number };
 
 const SLICE = 'data-visor-slice';
 
-/** What a view's masks match in place of the overlays they trace. */
 export const SLICES = `[${SLICE}]`;
 
 const length = (value: string, size: number) =>
@@ -47,7 +46,6 @@ const inset = ({ x, y }: Corner, depth: number) => {
   return x - x * Math.sqrt(1 - rise * rise);
 };
 
-/** One rect per pixel row the corners round, plus one for the straight middle. */
 const roundedRows = (box: Box, corners: Corner[]) => {
   const [topLeft, topRight, bottomRight, bottomLeft] = fitted(corners, box);
 

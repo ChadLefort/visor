@@ -1,11 +1,8 @@
 import SwiftUI
 import VisorKit
 
-/// What the chat's agent asks before it goes on, with the answers it offers and a way to decline.
-/// It takes the composer's place until the owner answers.
 struct PermissionPrompt: View {
   let request: PermissionRequest
-  /// Whether an answer is on its way, which holds the rest until it's sent or comes back.
   let sending: Bool
   let answer: (String?) -> Void
 

@@ -16,13 +16,11 @@ it('names a chat by the token its Antigravity server was handed, until that serv
   expect(await tokens.identify(first)).toMatchObject({ kind: 'chat', conversationId: chat(7) });
   expect(await tokens.identify(other)).toMatchObject({ kind: 'chat', conversationId: chat(8) });
 
-  // A chat's next server gets a token of its own, and the last one stops working.
   const second = tokens.openChat(chat(7));
 
   expect(await tokens.identify(first)).toBeUndefined();
   expect(await tokens.identify(second)).toMatchObject({ conversationId: chat(7) });
 
-  // The first server closing late takes back its own token, not the one its chat has now.
   tokens.closeChat(first);
 
   expect(await tokens.identify(second)).toMatchObject({ conversationId: chat(7) });

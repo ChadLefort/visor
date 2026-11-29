@@ -37,12 +37,9 @@ test('flags disallowed owner terms, repeats, and sequences as weak', () => {
 });
 
 test('scores length and passphrases per NIST SP 800-63B without rewarding character-class mixing', () => {
-  // Character-class mixing alone does not promote a short password to Strong.
   expect(scorePassword('correcthorse1').level).toBe(2);
   expect(scorePassword('CorrectHorse1').level).toBe(2);
-  // Lowercase-only passwords are not penalized below Fair.
   expect(scorePassword('myvelvetgarden').level).toBe(2);
-  // Multi-word and long lowercase passphrases score Strong / Very strong without symbols.
   expect(scorePassword('amber velvet canyon').level).toBe(3);
   expect(scorePassword('longlowercasephrase').level).toBe(3);
   expect(scorePassword('correct horse battery staple').level).toBe(4);

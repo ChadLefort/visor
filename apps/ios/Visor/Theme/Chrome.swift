@@ -52,8 +52,6 @@ extension View {
 }
 
 enum Chrome {
-  /// Segmented pickers mark the chosen segment as the tab bar marks its tab: a dark pill with the
-  /// accent, instead of the system's light grey. The colors read the theme each time they draw.
   static func styleSegments() {
     let control = UISegmentedControl.appearance()
 

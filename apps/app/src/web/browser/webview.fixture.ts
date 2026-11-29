@@ -1,24 +1,15 @@
-/** What stands in for Electrobun's native side: a view's page loading and running the pane's scripts. */
 export type FakeHost = {
   load: (view: HTMLElement, url: string) => void;
   run: (view: HTMLElement, js: string) => void;
-  /** Whether a new view gets a browser and reports its first page loaded; it does unless told. */
   starts?: (view: HTMLElement) => boolean;
 };
 
-/**
- * Defines a stand-in for Electrobun's `electrobun-webview` tag in this page, noting where each
- * forced sync found a view and keeping the listeners the pane adds. Without a `host`, a view's
- * page never loads.
- */
 export const defineFakeWebview = (host?: FakeHost) => {
   const syncs: string[] = [];
 
   class FakeWebview extends HTMLElement {
     listeners = new Map<string, (event: CustomEvent) => void>();
-    // Whether this view got a browser, decided as it joins the page.
     started = false;
-    /** What Electrobun cut out of the view at its last forced sync: a box per element its masks match. */
     holes: DOMRect[] = [];
     connectedCallback() {
       this.started = host?.starts?.(this) ?? true;
@@ -32,7 +23,6 @@ export const defineFakeWebview = (host?: FakeHost) => {
     executeJavascript(js: string) {
       host?.run(this, js);
     }
-    /** Hands the pane what the view's page sent, parsed, as Electrobun's host bridge does. */
     receive(message: unknown) {
       this.listeners.get('host-message')?.(new CustomEvent('host-message', { detail: message }));
     }

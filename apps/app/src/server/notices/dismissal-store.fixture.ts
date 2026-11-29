@@ -1,6 +1,5 @@
 import type { DismissalState, DismissalStore } from './dismissal-sync';
 
-/** Dismissals kept in memory, each write replacing the state whole, as a document commit does. */
 export const memoryDismissals = (): DismissalStore => {
   let state: DismissalState = {};
 

@@ -59,7 +59,6 @@ it("lets a client in over the owner's control socket, shows its token once, and 
   });
   expect(await tokens.identify(created.token)).toMatchObject({ kind: 'client', tier: 'read' });
 
-  // Asked for plainly, the token comes with where and how to send it.
   const shown = await cli('token', 'create', 'Codex');
   const [, token] = /Authorization: Bearer (vmcp_\S+)/.exec(shown) ?? [];
 

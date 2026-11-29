@@ -6,11 +6,9 @@ import '../assets/thinking.css';
 
 type ThinkingTraceProps = {
   text: string;
-  /** Still coming in, so it shows its latest lines rather than folding. */
   streaming?: boolean;
 };
 
-/** The model's thinking, in ghost text above what it goes on to say, labelled apart from the reply. */
 export const ThinkingTrace = ({ text, streaming = false }: ThinkingTraceProps) => {
   const [open, setOpen] = useState(false);
   const folds = !streaming && foldsThinking(text);

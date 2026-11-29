@@ -1,7 +1,5 @@
 import XCTest
 
-/// A chat opened from outside the app shows its composer where the tab bar was, as one opened in the
-/// app does.
 final class OpenFromOutsideTests: DemoTestCase {
   func testANotificationOpensTheChatAlone() {
     app.launchArguments += ["-VisorNotifyDemo", "TEST-428"]

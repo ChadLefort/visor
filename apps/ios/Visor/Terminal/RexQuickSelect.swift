@@ -269,7 +269,6 @@ private struct RexCardScreen: View {
   }
 }
 
-/// The pane as this phone's terminal shows it, at the phone's columns and text size.
 private struct TerminalThumbnail: UIViewRepresentable {
   let terminal: Terminal
   let phoneColumns: Int?

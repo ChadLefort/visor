@@ -15,10 +15,7 @@ import {
 } from './group-document';
 import { type SigningKeys, SigningKeysSchema } from './signing';
 
-/**
- * What every linked instance shares, newest change winning field by field. `sync`, whether the group
- * syncs todos and calendars, lives only in the link, so it has no store of its own.
- */
+/** `sync` lives only in the link config and has no separate FieldStore. */
 export const FIELDS = [
   'name',
   'photo',
@@ -35,11 +32,6 @@ export type Field = (typeof FIELDS)[number];
 
 export type Shared = Partial<Record<Field, { value: unknown; at: number }>>;
 
-/**
- * This instance's link, kept in its secrets: its signing keys, the group as the leader signed it,
- * what it last said of itself, the invites it has open, and the certificate authorities it pinned
- * when it linked with a matching code.
- */
 export type LinkConfig = {
   self: string;
   signing: SigningKeys;
@@ -50,14 +42,12 @@ export type LinkConfig = {
   cas?: string[];
 };
 
-/** How many authorities pinned by linking with a code an instance keeps, newest last. */
 export const MAX_PINNED = 16;
 
 const TOKEN = /^pil_[\w-]{43}$/;
 
 export const newToken = () => `pil_${randomBytes(32).toString('base64url')}`;
 
-/** How far ahead of this instance's clock another's change may be stamped. */
 export const STAMP_SKEW_MS = 5 * 60_000;
 
 const SharedEntrySchema = z.object({ value: z.unknown(), at: z.number() });
@@ -115,15 +105,13 @@ const parseLinkConfig = (value: unknown): LinkConfig | undefined => {
   };
 };
 
-/** Left in place of a link Visor ended, until the owner links again or reads the notice. */
 export const RELINK = { relink: true } as const;
 
 const RelinkSchema = z.object({ relink: z.literal(true) });
 
 /**
- * What the link's row holds: this instance's link, the note that its group ended, or nothing. A
- * row that reads as neither is a group from before calls were signed, or one damaged since; it
- * can't be carried over, so it reads as `ended` for the caller to clear.
+ * A row that reads as neither a link config nor `RELINK` is a pre-signing group or damaged data;
+ * it can't be carried over, so it reads as `ended` for the caller to clear.
  */
 export const readLinkRow = (value: unknown) => {
   if (value === undefined || value === null) return {};
@@ -135,7 +123,6 @@ export const readLinkRow = (value: unknown) => {
   return config ? { config } : { relink: true as const, ended: true as const };
 };
 
-/** The link as its row keeps it: the group as signed, without the copy read from it. */
 export const savedConfig = (config: LinkConfig) => ({ ...config, group: config.group.signed });
 
 export const takeInvite = (config: LinkConfig, token: string | undefined, now: number) => {
@@ -149,7 +136,6 @@ export const takeInvite = (config: LinkConfig, token: string | undefined, now: n
   return Boolean(match);
 };
 
-/** What the owner copies from the instance they link to: where it is and a one-time token. */
 export const inviteCode = (url: string, token: string) =>
   Buffer.from(JSON.stringify({ url, token })).toString('base64url');
 
@@ -174,12 +160,7 @@ export const parseInviteCode = (code: string | undefined) => {
   );
 };
 
-/**
- * Takes each field from whichever side changed it last, and says which came from the other side.
- * Another instance's stamp counts for no later than a little past this one's clock, so one set far
- * ahead can't hold a field against every later change. A stamp alone, on a value already here, is
- * no change.
- */
+/** Clamps remote timestamps to `now + STAMP_SKEW_MS` so a fast clock can't pin a field against later edits. */
 export const mergeShared = (local: Shared, remote: Shared, now: number) => {
   const merged: Shared = { ...local };
   const changed: Field[] = [];

@@ -7,7 +7,6 @@ import * as z from 'zod';
 import type { SecretRow } from '~/server/database/secret-rows';
 
 const PrefsSchema = z.object({
-  /** Tells this instance apart from others on the network, whatever they're called. */
   id: z.string().regex(/^[0-9a-f]{16}$/),
   /** Unset until the owner first chooses, so a profile with its own certificate shares as before. */
   enabled: z.boolean().optional().catch(undefined),
@@ -16,7 +15,6 @@ const PrefsSchema = z.object({
   phones: z.number().int().nonnegative().catch(0),
   /** The SHA-256 of the authority this Mac's login keychain was asked to trust. */
   macTrusted: z.string().optional().catch(undefined),
-  /** Every authority put in this Mac's keychain and not yet taken out, so each one can be. */
   macAuthorities: z.array(z.string().max(PEM_MAX)).max(16).catch([]),
   /** The SHA-256 of a changed group authority the owner confirmed. */
   confirmedAuthority: z.string().optional().catch(undefined),
@@ -24,7 +22,6 @@ const PrefsSchema = z.object({
 
 export type Prefs = z.infer<typeof PrefsSchema>;
 
-/** How the owner set up sharing, kept in the profile's secrets beside Visor's certificates. */
 export const createPrefs = (row: SecretRow) => {
   // Reads that find nothing at once share one new id, rather than each saving its own.
   let making: Promise<Prefs> | undefined;

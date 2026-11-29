@@ -162,7 +162,6 @@ test("reads a pane's status from its program's own record, and an unknown state 
 
   expect(await statusOf(rex.block)).toBe('working');
 
-  // A background task, like a dev server, works on while the agent waits at its prompt.
   rex.report(rex.block, [{ state: 'idle' }, { id: 'task', state: 'working' }]);
   expect(await statusOf(rex.block)).toBe('idle');
 
@@ -192,7 +191,6 @@ test("says when a pane's program changes its status, and only when its status ch
   await eventually(() => changes.length === 1);
   expect(changes).toEqual([[rex.beside, 'working']]);
 
-  // A task starting changes a record but not the pane's status.
   rex.report(rex.beside, [{ state: 'working' }, { id: 'task', state: 'working' }]);
   rex.report(rex.beside, [{ state: 'done' }]);
   await eventually(() => changes.length === 2);

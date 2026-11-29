@@ -6,7 +6,6 @@ import { createMcpChats } from './chats';
 import { createMemoryMcpClientRows } from './client-rows';
 import { createMcpTokens } from './tokens';
 
-// A board where each admitted key gets the next chat, and the owner can remove one.
 const board = () => {
   const chats = new Map<string, number>();
   const removed = new Set<number>();
@@ -44,7 +43,6 @@ it('gives each client the one chat its token names, and a new one once the owner
   const first = await chatFor(await identity());
 
   expect(await chatFor(await identity())).toBe(first);
-  // A name that reads alike is still another client, with a chat of its own.
   expect(await chatFor(await identity(other.token))).not.toBe(first);
   expect(admitted()).toHaveLength(2);
 

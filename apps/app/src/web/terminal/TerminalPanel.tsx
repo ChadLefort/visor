@@ -184,7 +184,6 @@ const TerminalBody: FC<TerminalBodyProps> = ({
     <div className="terminal-surface" aria-hidden={chatOpen || undefined}>
       <Suspense
         fallback={
-          // A terminal starts as a prompt, so that's what it shows while its code loads.
           <div className="terminal-view terminal-skeleton" {...skeleton('Starting the terminal')}>
             <Bone width={180} />
           </div>
@@ -208,7 +207,6 @@ type TerminalPaneProps = {
   onClose: () => void;
 };
 
-/** The same shell as the docked panel's, in the place of a second editor beside the file. */
 export const TerminalPane: FC<TerminalPaneProps> = ({
   id,
   folder,
@@ -257,8 +255,6 @@ export const TerminalPane: FC<TerminalPaneProps> = ({
   );
 };
 
-// Docked under the workspace or covering the window; hiding it leaves the shell running, and the
-// shell ending closes it.
 export const TerminalPanel: FC<TerminalPanelProps> = ({
   id,
   folder,

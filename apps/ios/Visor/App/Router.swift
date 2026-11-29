@@ -41,7 +41,6 @@ enum Route: Hashable {
 }
 
 extension DeepLink {
-  /// The screens a link opens, from Home; nil for a link that isn't a screen, like Go to or the mascot.
   var routes: [Route]? {
     switch self {
     case .home: []
@@ -68,8 +67,6 @@ extension DeepLink {
 }
 
 extension AppModel {
-  /// Opens a link the app shows, like a chat's or a ticket's: in Browser when it's on one of the sites
-  /// Visor lists, through the address Visor gives it now, and as iOS would otherwise.
   func openLink(_ url: URL) -> OpenURLAction.Result {
     // Text in the app, like an agent's reply, never pairs: iOS would hand the link back as if opened from outside.
     if PairingLink(url) != nil { return .discarded }
@@ -89,9 +86,8 @@ extension AppModel {
     return .handled
   }
 
-  /// Opens what a `visor://` link names. Widgets, notifications, intents and the Action button open
-  /// the app through these. What they show is this phone's own Visor's, so a screen they name opens
-  /// there; the mascot, Go to and the editor stay with the Visor shown.
+  /// External `visor://` links from widgets, notifications and intents refer to this phone's own
+  /// Visor, so screen links switch there; overlay actions (mascot, Go to, new chat, editor) stay on the Visor shown.
   func open(_ url: URL) {
     // A link says where to go, so the app no longer comes back to the Visor it showed last.
     returnedToInstance = true

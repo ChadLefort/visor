@@ -48,7 +48,6 @@ type SharingInput = {
   privateOrigin: string;
   hostname: string;
   address: string;
-  /** The owner's own certificate files, or the certificate Visor issued itself as `tls`. */
   certificateFile?: string;
   privateKeyFile?: string;
   tls?: { cert: string; key: string };
@@ -82,7 +81,6 @@ export const sharingClientHeader = (client: string) => ({
   [SHARING_CLIENT_HEADER]: `${SHARING_PROOF} ${client}`,
 });
 
-/** The client this process's proxy named, if it did. */
 export const sharingClient = (headers: Headers) => {
   const [proof, client] = headers.get(SHARING_CLIENT_HEADER)?.split(' ') ?? [];
 
@@ -151,9 +149,6 @@ const requestHeaders = [
   'range',
 ];
 
-// What a frame's native app says of itself on its own API: its version and the authorities it
-// trusts, which Settings shows, and its build and signer, without which Visor offers it no update.
-// The frame's routes check each.
 const frameHeaders = [FRAME_APP_HEADER, FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER, FRAME_CA_HEADER];
 
 const responseHeaders = (source: Headers, privateOrigin: string, publicOrigin: string) => {

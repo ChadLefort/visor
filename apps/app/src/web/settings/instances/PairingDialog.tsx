@@ -21,7 +21,6 @@ const finished = (side: PairingSide) => side.state === 'linked' || side.state ==
 
 type PairingDialogProps = {
   side?: PairingSide;
-  /** Whether this instance asked to link, and confirms the codes match, or was asked, and approves. */
   asked: boolean;
   pending?: ReactNode;
   onClose: () => void;
@@ -68,7 +67,6 @@ const ShownCode: FC<{ side: PairingSide; children: ReactNode }> = ({ side, child
 type ActionsProps = {
   done: boolean;
   onClose: () => void;
-  /** Codes match or Cancel on the Visor that asked, Approve or Deny on the one asked. */
   confirm?: { label: string; dismiss: string; busy: boolean; onConfirm: () => void };
 };
 
@@ -98,8 +96,6 @@ const Actions: FC<ActionsProps> = ({ done, onClose, confirm }) => (
 
 type LinkingProps = { side: PairingSide; asked: boolean; onClose: () => void };
 
-// Both sides show the code, and the link finishes once the owner confirms it on both, in either
-// order: Codes match on the side that asked, Approve on the side asked. Closing either ends it.
 const Linking: FC<LinkingProps> = ({ side, asked, onClose }) => {
   const match = useMatchPairing();
   const approve = useApprovePairing();

@@ -9,10 +9,8 @@ import { MASCOT_LAYERS, MASCOT_STEEL } from './mascot-mark';
  */
 export const STARTUP_MARK_SIZE = 128;
 
-/** The mark's pixel grid is this many pixels on a side. */
 export const MASCOT_SIZE = 64;
 
-/** The `viewBox` every drawing of the mark uses: its pixel grid. */
 export const MASCOT_VIEW_BOX = `0 0 ${MASCOT_SIZE} ${MASCOT_SIZE}`;
 
 export type MascotTone = keyof typeof MASCOT_STEEL | 'glow' | 'glowdim';
@@ -45,10 +43,6 @@ type Layer = { tone: MascotTone; d: string };
 const LENS: readonly MascotTone[] = ['void', 'glowdim', 'glow'];
 const PUPIL: readonly MascotTone[] = ['glowdim', 'glow'];
 
-/**
- * The mascot in the parts that move apart: the body with the eye's bezel; the lens, the dark glass;
- * the pupil, which looks around inside the lens; and the glint, which stays on the glass.
- */
 export const MASCOT_PARTS = {
   body: MASCOT_LAYERS.filter(({ tone }) => !LENS.includes(tone) && tone !== 'spec'),
   lens: MASCOT_LAYERS.filter(({ tone }) => LENS.includes(tone))
@@ -65,11 +59,6 @@ const runs = (d: string) =>
     Array.from({ length: Number(width) }, (_, step) => [Number(x) + step, Number(y)] as const),
   );
 
-/**
- * The mark as a grid of tones, rows of columns, undefined where it's clear. The pupil can look
- * `pupilX` and `pupilY` whole pixels off centre, as the loader and the greeting move it, and shows
- * only through the lens.
- */
 export const mascotGrid = (pupilX = 0, pupilY = 0) => {
   const grid: (MascotTone | undefined)[][] = Array.from({ length: MASCOT_SIZE }, () =>
     Array.from({ length: MASCOT_SIZE }),
@@ -77,7 +66,6 @@ export const mascotGrid = (pupilX = 0, pupilY = 0) => {
 
   const lens = new Set(runs(MASCOT_PARTS.lens).map(([x, y]) => `${x},${y}`));
 
-  // The pupil shows only through the lens, so it clips to it.
   const paint = (layers: readonly Layer[], dx = 0, dy = 0) => {
     for (const { tone, d } of layers)
       for (const [x, y] of runs(d)) {
@@ -111,21 +99,11 @@ export const mascotCentre = () => {
   return [middle(0), middle(1)] as const;
 };
 
-/** The favicon's tile in grid pixels: the mark's width on it and its corners' radius. */
 export const MASCOT_TILE = { mark: 56, radius: 12 };
 
-/**
- * Where a mark `mark` pixels wide starts along a side `side` pixels long, so that the sphere's
- * centre, `centre` grid pixels in, lands in the side's middle.
- */
 export const markStart = (side: number, centre: number, mark: number) =>
   side / 2 - (centre * mark) / MASCOT_SIZE;
 
-/**
- * The mark's colour over a box of its grid, from (`left`, `top`) to (`right`, `bottom`) in mark
- * pixels: each covered pixel weighed by how much of it the box covers, with `alpha` the share that
- * isn't clear. Images draw the mark at any size through this, and the CLI shrinks it to a few cells.
- */
 export const mascotSample = (
   grid: (MascotTone | undefined)[][],
   accent: string,

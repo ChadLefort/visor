@@ -389,8 +389,6 @@ struct AskVisorWidgetView: View {
   }
 }
 
-/// Interactive pill control for widgets: solid accent for primary actions, Liquid Glass for
-/// secondary controls so content backgrounds stay flat.
 private struct WidgetControlPill: View {
   let title: String
   var systemImage: String?

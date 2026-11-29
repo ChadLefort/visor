@@ -5,7 +5,6 @@ export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 /** Upload bodies carry the file as base64, a third larger, plus its name. */
 export const MAX_UPLOAD_BODY_BYTES = Math.ceil((MAX_UPLOAD_BYTES * 4) / 3) + 4096;
 
-/** A file kept for a message, at `path` under the profile's uploads folder. */
 export const UploadedFileSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -25,7 +24,6 @@ export const UploadSchema = z.object({
   terminal: z.optional(z.boolean()),
 });
 
-/** How much the terminals' uploads hold. */
 export const TerminalUploadsSchema = z.object({ files: z.int(), bytes: z.int() });
 
 export type TerminalUploads = z.infer<typeof TerminalUploadsSchema>;
@@ -50,7 +48,6 @@ const FILE_LINE = new RegExp(
   'u',
 );
 
-/** A message with its files listed after the text. */
 export const withFiles = (text: string, files: UploadedFile[]) =>
   [text, files.map((file) => `📎 ${file.name} (${formatSize(file.size)}) ${file.path}`).join('\n')]
     .filter(Boolean)
@@ -58,7 +55,6 @@ export const withFiles = (text: string, files: UploadedFile[]) =>
 
 type MessageFile = { id: string; name: string; size: string; path: string };
 
-/** The files a message lists, and its text without them. */
 export const messageFiles = (text: string) => {
   const files: MessageFile[] = [];
 

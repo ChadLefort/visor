@@ -21,7 +21,6 @@ export const SPHERE = sphere();
 
 export const MASCOT_REACH = 3;
 
-/** How far the pupil looks either side, and down, as it reads typing, still inside the lens. */
 export const READ_REACH = 3;
 
 export const readingColumn = (across: number) =>
@@ -39,13 +38,11 @@ const swing = (side: -1 | 1) =>
 
 const LOOK = [0, ...swing(-1), 0, ...swing(1), 0];
 
-/** The loader's scan: a look around, then a rest, a step every tenth of a second. */
 export const SCAN = [...LOOK, 0, 0, 0, 0, 0];
 
 /** How long one scan takes; `loading.css`'s `mascot-scan` keyframes play it. */
 export const SCAN_MS = SCAN.length * 100;
 
-// When the eye turns on or off.
 const FLICKER = [
   [100, true],
   [160, false],
@@ -57,10 +54,8 @@ const FLICKER = [
 // A brisk look: the whole intro is under a second and a half, so it never holds the app back long.
 const SWEEP = { from: 450, step: 35 };
 
-/** When the intro has looked back to centre and held a moment. */
 export const INTRO_MS = SWEEP.from + LOOK.length * SWEEP.step + 100;
 
-/** How long the intro takes to fade into the app once it has played. */
 export const INTRO_FADE_MS = 200;
 
 export type IntroFrame = {

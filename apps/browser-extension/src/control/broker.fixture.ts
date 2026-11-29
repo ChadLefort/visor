@@ -18,7 +18,6 @@ const ENDPOINTS = ['control-grant', 'control-poll', 'control-result', 'control-r
 export const controlEndpoint = (path: string): Endpoint | undefined =>
   ENDPOINTS.find((endpoint) => path === EXTENSION_CLIENT_OPERATIONS[endpoint].path);
 
-// `at` is when it arrived, by the broker's clock.
 type Poll = { grantId: string; renew: boolean; command: string | null; at: number };
 
 type Result = ReturnType<typeof ExtensionControlResultSchema.parse> & { acknowledged: boolean };
@@ -32,14 +31,6 @@ export const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolv
 
 const refused = () => Response.json({ code: 'controlRefused' }, { status: 503 });
 
-/**
- * The backend's control routes for one pairing, answered by the app's own broker, so a fake backend
- * hands out, expires and accepts commands exactly as Visor does. The agent's side is `queue`, which
- * sends a command as the agent's tool does and returns what the agent gets back.
- *
- * `faults` make it misbehave as a broken backend or network would, for the extension's own checks.
- * `now` is the broker's clock.
- */
 export const controlBroker = ({ now = Date.now }: { now?: () => number } = {}) => {
   const broker = createExtensionControl({ now });
   const pairingId = crypto.randomUUID();
@@ -47,20 +38,16 @@ export const controlBroker = ({ now = Date.now }: { now?: () => number } = {}) =
   const faults = {
     beforeGrant: async () => {},
     beforePoll: async (_renew: boolean) => {},
-    /** Runs once the broker has answered a poll, as a slow response does before it arrives. */
     afterPoll: async () => {},
     beforeResult: async () => {},
     failGrant: false,
-    /** Hands the last command out again on a poll with nothing new, as a broker replaying it would. */
     duplicate: false,
-    /** Hands each command out under another grant's ID. */
     foreignGrant: false,
   };
 
   let current: { grantId: string; origin: string; key: string } | undefined;
   let latest: string | undefined;
   let last: Awaited<ReturnType<typeof broker.poll>>['command'] = null;
-  // Commands the agent sent before control was on, which go to the next grant.
   const early: (() => void)[] = [];
   const polls: Poll[] = [];
   const results: Result[] = [];
@@ -79,7 +66,6 @@ export const controlBroker = ({ now = Date.now }: { now?: () => number } = {}) =
       }
   };
 
-  /** Resolves once `endpoint` has answered its `count`th request since the broker started. */
   const arrived = (endpoint: Endpoint, count = 1) =>
     new Promise<void>((resolve) => {
       if ((counts.get(endpoint) ?? 0) >= count) resolve();
@@ -95,10 +81,6 @@ export const controlBroker = ({ now = Date.now }: { now?: () => number } = {}) =
     return outcome;
   };
 
-  /**
-   * Sends `action` to the extension as the agent does, and resolves once it's pending, with what
-   * the agent gets back. Before control is on, it goes as soon as it's granted.
-   */
   const queue = async (action: ExtensionControlAction) => {
     const grant = current;
 
@@ -225,7 +207,6 @@ export const controlBroker = ({ now = Date.now }: { now?: () => number } = {}) =
     faults,
     polls,
     results,
-    /** The last grant the broker made, which the agent's commands go to while it's on. */
     get grantId() {
       return latest;
     },

@@ -1,9 +1,8 @@
 import SwiftUI
 import VisorKit
 
-/// The terminals the phone can open: a shell in Visor's home folder, and the terminals in the Rex
-/// sessions on Visor's machine. Its sections are cards in a scroll view rather than a List, because a
-/// List row's drop destination never hears a dragged pane on iOS.
+/// Uses cards in a `ScrollView` rather than a `List` because a `List` row's drop destination never
+/// receives a dragged pane on iOS.
 struct TerminalsView: View {
   static let cardCorner: CGFloat = 22
 

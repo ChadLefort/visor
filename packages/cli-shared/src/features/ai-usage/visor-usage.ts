@@ -55,12 +55,10 @@ const snapshotsOf = (stdout: string) => {
 
     return parsed.success ? parsed.data : undefined;
   } catch {
-    // Anything but one line of JSON is not Visor's usage.
     return undefined;
   }
 };
 
-/** The running Visor's accounts, or undefined without one, which leaves the TUI to read its own. */
 export const readVisorUsage = async (
   toggles: AiUsageConfig,
   read = readDurableCli,

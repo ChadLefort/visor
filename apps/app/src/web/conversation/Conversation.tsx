@@ -83,7 +83,6 @@ type ConversationProps = {
 type Activity = ReturnType<typeof conversationMessages>;
 
 const scrollTimeline = (element: HTMLElement, action: Exclude<ScrollAction, 'bottom'>) => {
-  // { and } step through messages, [[ and ]] through the turns the outline lists.
   if (isJump(action)) {
     const selector = action.endsWith('section') ? `:scope > [${OUTLINE_ANCHOR}]` : ':scope > *';
 
@@ -120,7 +119,6 @@ const useScrollKeys = (
   return { onScrollKey, resetScrollKeys: readScrollKey.reset };
 };
 
-// Vim keys that take the transcript back to read, which stop it following.
 const BACK_ACTIONS: ScrollAction[] = [
   'scroll-half-up',
   'scroll-page-up',
@@ -179,7 +177,6 @@ export const Conversation = ({
   const { viewport, ...timeline } = useTimelineScroll();
   const earlier = useEarlierScroll(viewport, snapshot.messages[0]?.id, older);
   const heading = useHidingHeading(viewport, useIsMobile());
-  // A side chat's conversation can be open over another.
   const titleId = useId();
 
   // A SKILL.md read can arrive any time, so YAML follows once the conversation has painted rather
@@ -329,7 +326,6 @@ const ConversationHeading = ({
   const jump = usePaneJump({ leader: 'leader.go-conversation-toolbar', icon: SlidersHorizontal });
 
   return (
-    // One pane with the run's header above it, as Ctrl+J and Ctrl+K see it.
     <div className="panel-heading" {...runHeaderProps} {...jump} data-panel-heading>
       <div className="conversation-heading-title">
         {navigation ?? (!title && <MessageSquare size={18} />)}
@@ -507,7 +503,6 @@ const pendingText = ({ text, images }: PendingMessage) => {
   return images === 1 ? '1 image' : `${images} images`;
 };
 
-// Sent mid-turn, these go in at Visor's next tool boundary and can be taken back until then.
 const PendingMessages = ({ pending, agents, action, withdraw }: PendingMessagesProps) => {
   const busy = action.isPending || withdraw.isPending;
   const subagent = agents.find((agent) => agent.status === 'running' && !agent.background);
@@ -568,7 +563,6 @@ const PendingMessages = ({ pending, agents, action, withdraw }: PendingMessagesP
   );
 };
 
-// What the chat's agent waits on takes the composer's place: a question of Visor's, or its own.
 const AgentPrompt = ({
   ticketKey,
   question,
@@ -613,8 +607,7 @@ const ConversationBottom = ({
   const question = openQuestion(activity);
   const asking = Boolean(question ?? permission);
   const statusline = <RunStatusline ticket={ticket} agent={snapshot.agent} />;
-  // Here rather than in the list, which leaves once it empties: a cancel that lost the race to Visor
-  // still says so.
+  // Hoisted above PendingMessages so send-now and cancel still toast failures if the list unmounts mid-race.
   const pendingAction = useTicketAction(ticket.key, { toastFailures: true });
   const draft = useComposerDraft(ticket);
   const withdraw = useWithdrawMessage(ticket.key, draft.restore);

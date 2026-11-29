@@ -49,7 +49,6 @@ const claudeWindow = (model: string) => {
   return major > 4 || (major === 4 && minor >= 6) ? 1_000_000 : 200_000;
 };
 
-/** The context window a harness's model reads, when its transcript doesn't say. */
 export const contextWindowOf = (harness: TerminalChatHarness, model?: string): number | null => {
   const lower = (model ?? '').toLowerCase();
 
@@ -94,7 +93,6 @@ const parseCliModelLines = (
   return models;
 };
 
-/** Parses `agy models` table lines (`<id>   <Label>`) while discarding spinner frames. */
 export const parseAgyModelsOutput = (output: string): TerminalChatModel[] =>
   parseCliModelLines(output, (cleaned) => {
     if (cleaned.startsWith('Fetching ')) return undefined;
@@ -121,7 +119,6 @@ const runCliModels = async (command: string): Promise<string> => {
   return code === 0 ? output : '';
 };
 
-/** Parses `opencode models` lines (`<provider>/<model>`) while discarding ANSI and status noise. */
 export const parseOpenCodeModelsOutput = (output: string): TerminalChatModel[] =>
   parseCliModelLines(output, (cleaned) => {
     if (/\s/.test(cleaned)) return undefined;
@@ -296,7 +293,6 @@ export const createTerminalModelCatalog = ({
   const inflight = new Map<TerminalChatHarness, Promise<FetchResult>>();
   const sources = { runAgyModels, runOpenCodeModels, piModels };
 
-  /** Returns cached models immediately and refreshes asynchronously in the background when stale. */
   const peek = (
     harness: TerminalChatHarness,
     home: string,

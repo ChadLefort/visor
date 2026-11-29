@@ -12,10 +12,6 @@ import {
 } from './mascot';
 import { LAUNCH_BACKGROUND } from './palette';
 
-// Raster images of the mascot for places with no theme: launch images, app, web app and extension
-// icons, and the Home Assistant integration's. Each draws the eye in One Dark's accent on its panel.
-
-/** A tile behind the mark, `inset` pixels in from each edge with corners of `radius`. */
 type Tile = { inset: number; radius: number };
 
 type PngOptions = {
@@ -25,7 +21,6 @@ type PngOptions = {
   mark?: number;
   /** A rounded tile, clear outside it; without one, the whole image is the panel colour. */
   tile?: Tile;
-  /** The panel's colour; One Dark's panel unless it says. */
   background?: string;
 };
 
@@ -40,7 +35,6 @@ const chunk = (type: string, data: Uint8Array) => {
   return frame;
 };
 
-// How much of a pixel the rounded tile covers, from a 4 by 4 grid of samples in it.
 const tileCoverage = (x: number, y: number, size: number, { inset, radius }: Tile) => {
   let inside = 0;
 
@@ -108,7 +102,6 @@ export const mascotPng = ({
     for (let y = 0; y < height; y++)
       for (let x = 0; x < width; x++) pixel(x, y, tileCoverage(x, y, width, tile));
   } else {
-    // A launch image is mostly panel: fill it a row at a time, then draw the mark's square.
     const panel = Buffer.alloc(stride);
 
     for (let x = 0; x < width; x++) panel.set([...background, 255], 1 + x * 4);
@@ -153,7 +146,6 @@ export const TOUCH_ICON_MARK = 192;
 export const touchIconPng = () =>
   mascotPng({ width: 180, height: 180, mark: TOUCH_ICON_MARK, background: ONE_DARK.border });
 
-/** The favicon's tile as a PNG, for the browser extension's and Home Assistant's icons. */
 export const mascotIconPng = (size: number) =>
   mascotPng({
     width: size,
@@ -162,7 +154,6 @@ export const mascotIconPng = (size: number) =>
     tile: { inset: 0, radius: (size * MASCOT_TILE.radius) / MASCOT_SIZE },
   });
 
-/** Every image a macOS iconset holds, by file name: each size at one and two pixels to a point. */
 export const macIconset = () =>
   [16, 32, 128, 256, 512].flatMap((size) =>
     [1, 2].map((scale) => ({

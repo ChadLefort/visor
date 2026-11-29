@@ -13,11 +13,9 @@ export const McpTierSchema = z.enum(MCP_TIERS);
 
 export const DEFAULT_MCP_TIER: McpTier = 'act';
 
-/** Whether a token of tier `held` gets a tool that asks for `needed`. */
 export const tierAllows = (held: McpTier, needed: McpTier) =>
   MCP_TIERS.indexOf(needed) <= MCP_TIERS.indexOf(held);
 
-/** What each tier is for, as Settings and the CLI's help say it. */
 export const MCP_TIER_INFO: { readonly [Tier in McpTier]: { label: string; description: string } } =
   {
     read: { label: 'Read', description: 'Only tools that look things up.' },
@@ -58,7 +56,6 @@ export const CreateMcpClientSchema = z.object({
   tier: z._default(McpTierSchema, DEFAULT_MCP_TIER),
 });
 
-/** A client made over HTTP, which a session alone can't do: the owner types the password too. */
 export const NewMcpClientSchema = z.extend(CreateMcpClientSchema, {
   password: CurrentPasswordSchema,
 });
@@ -102,7 +99,6 @@ const humanized = (name: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-/** How a catalog tool goes out over MCP; a tool whose catalog entry names no tier never does. */
 export const mcpEntry = (name: string) => {
   const info = toolInfo(name);
 

@@ -15,7 +15,6 @@ export type LiveSession = {
   generation: string;
   fingerprint: string;
   handlers: { current: ConnectionHandlers };
-  /** The MCP server it was handed when it started, if its agent takes one. */
   mcp?: McpServer;
 };
 
@@ -25,11 +24,9 @@ const IDLE_MS = 5 * 60_000;
 
 type Options = {
   idleMs?: number;
-  /** Told each time one of a chat's servers has closed, whoever closed it, with that server. */
   onClosed?: (chat: string, closed: LiveSession) => void;
 };
 
-/** Every chat's Antigravity server: the one a turn is using, or the one kept warm for the next. */
 export const createLiveSessions = ({ idleMs = IDLE_MS, onClosed }: Options = {}) => {
   const idle = new Map<string, { live: LiveSession; timer: ReturnType<typeof setTimeout> }>();
   const active = new Map<string, LiveSession>();
@@ -71,7 +68,6 @@ export const createLiveSessions = ({ idleMs = IDLE_MS, onClosed }: Options = {})
 
   return {
     generation,
-    /** The chat's warm server, now this turn's. */
     take: (chat: string) => {
       const kept = idle.get(chat);
 
@@ -83,11 +79,9 @@ export const createLiveSessions = ({ idleMs = IDLE_MS, onClosed }: Options = {})
 
       return kept.live;
     },
-    /** A server a turn just opened. */
     begin: (chat: string, live: LiveSession) => {
       active.set(chat, live);
     },
-    /** Closes a server its turn can't go on with. */
     drop,
     keep: async (chat: string, live: LiveSession) => {
       if (live.generation !== generation(chat)) {
@@ -109,7 +103,6 @@ export const createLiveSessions = ({ idleMs = IDLE_MS, onClosed }: Options = {})
       timer.unref();
       idle.set(chat, { live, timer });
     },
-    /** Closes the chat's server, a running turn's too, which ends that turn. */
     close,
     closeAll: async () => {
       closings.all += 1;

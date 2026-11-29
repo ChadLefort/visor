@@ -30,7 +30,6 @@ import {
 } from './der';
 import { LOCAL_HOSTNAME } from './rules';
 
-/** A certificate authority Visor made, or a certificate it issued, with its private key, as PEM. */
 export type KeyedCertificate = { certificate: string; privateKey: string };
 
 const DAY_MS = 86_400_000;
@@ -188,11 +187,6 @@ export const certificateFingerprint = (pem: string) => new X509Certificate(pem).
 
 const newKeys = () => generateKeyPairSync('ec', { namedCurve: 'P-256' });
 
-/**
- * A new certificate authority, named for the instance it's on, like "Visor on Lab Mac", which phones
- * show when you trust it. It lasts ten years and may only vouch for `.local` names and private
- * addresses.
- */
 export const createAuthority = (label: string, now = Date.now()): KeyedCertificate => {
   const { publicKey, privateKey } = newKeys();
   const spki = spkiOf(publicKey);
@@ -220,7 +214,6 @@ export const createAuthority = (label: string, now = Date.now()): KeyedCertifica
   };
 };
 
-/** A new key for a server certificate, and its public half as SPKI DER to send for signing. */
 export const newServerKey = () => {
   const { publicKey, privateKey } = newKeys();
 
@@ -282,7 +275,6 @@ const isVisorAuthority = (certificate: string) => {
 // behind one that checks out.
 const ONE_CERTIFICATE = /^\s*-----BEGIN CERTIFICATE-----[^-]+-----END CERTIFICATE-----\s*$/;
 
-/** A certificate authority held to what Visor's own may vouch for; no other is taken from a peer. */
 export const AuthoritySchema = z
   .string()
   .max(PEM_MAX)
@@ -338,7 +330,6 @@ export const signServerCertificate = (
   });
 };
 
-/** A server certificate for one `.local` name, signed by `authority`. */
 export const issueLeaf = (authority: KeyedCertificate, request: LeafRequest) => {
   if (!LOCAL_HOSTNAME.test(request.hostname))
     throw new Error('A Visor certificate covers one .local name only.');
@@ -346,7 +337,6 @@ export const issueLeaf = (authority: KeyedCertificate, request: LeafRequest) => 
   return signServerCertificate(authority, request);
 };
 
-/** A server key's public half as SPKI DER, as a certificate request carries it. */
 export const publicKeyOf = (privateKey: string) =>
   spkiOf(createPublicKey(createPrivateKey(privateKey)));
 
@@ -354,7 +344,6 @@ export const publicKeyOf = (privateKey: string) =>
 export const keyFingerprint = (privateKey: string) =>
   createHash('sha256').update(publicKeyOf(privateKey)).digest('hex');
 
-/** A certificate for this server, signed here, for `privateKey` or a new key. */
 export const issueOwnLeaf = (
   authority: KeyedCertificate,
   request: Omit<LeafRequest, 'publicKey'>,
@@ -364,13 +353,8 @@ export const issueOwnLeaf = (
   privateKey,
 });
 
-/** A server certificate Visor holds, with the name it was issued for. */
 export type ServerCertificate = KeyedCertificate & { hostname: string };
 
-/**
- * Whether a certificate this server holds still serves: issued by `authority`, for this name, its
- * key matching, and not within a month of ending.
- */
 export const leafServes = (
   leaf: ServerCertificate | undefined,
   authority: string,

@@ -91,8 +91,6 @@ const IphoneNotificationsSwitch: FC<{
   );
 };
 
-// The system alerts, iPhone relay toggle, and reminder switches save as they go; the default
-// reminder is part of the draft.
 export const NotificationSettings: FC<SettingsGroupProps> = (group) => {
   const push = usePush();
   const draft = use(SettingsDraftContext);

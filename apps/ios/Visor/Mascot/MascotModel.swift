@@ -2,14 +2,9 @@ import Foundation
 import Observation
 import VisorKit
 
-/// The mascot's conversation. Held, the owner talks while holding the button and letting go sends it.
-/// Hands free, a pause ends their turn, Visor answers out loud, and it listens again on its own.
-/// Talking over Visor, or holding the button, while it thinks or speaks cuts it off, and a while of
-/// quiet puts it to rest until the owner taps to talk.
 @Observable
 final class MascotModel {
   enum Phase: Equatable {
-    /// The mic and the transcriber getting ready, before anything said can be heard.
     case starting
     case ready
     case listening, thinking, speaking
@@ -138,12 +133,10 @@ final class MascotModel {
 
     guard let session, phase != .resting, !isFailed else { return }
 
-    // What the mic heard before isn't the owner's turn: Visor's own voice, if it was speaking.
     _ = session.take(skippingEcho: phase == .speaking)
     listenHeld(session)
   }
 
-  /// Nothing's heard before the mic starts, so letting go before then leaves the mascot ready.
   func release() {
     if phase == .starting {
       if opening == .whileHeld { opening = .waiting }
@@ -246,8 +239,6 @@ final class MascotModel {
     session?.stop()
   }
 
-  // The mic stays on for the whole talk, so the owner can cut in. Hands-free it goes off however the
-  // talk ends, and held when the mascot rests or stops.
   private func talk(_ app: AppModel) async {
     let session = VoiceSession()
     let useWhisper = !handsFree && WhisperStore.shared.usesWhisper
@@ -267,7 +258,6 @@ final class MascotModel {
     } catch {
       session.stop()
 
-      // Stopped while starting, by a new start or rest, which say what the mascot shows.
       guard !Task.isCancelled else { return }
 
       phase = .failed("Listening stopped: \(error.localizedDescription)")
@@ -325,7 +315,6 @@ final class MascotModel {
     switch opening {
     case .waiting: break
     case .untilPause: listenUntilPause()
-    // Held since before the mic started, so all it has heard since is the owner's.
     case .whileHeld: listenHeld(session)
     }
   }

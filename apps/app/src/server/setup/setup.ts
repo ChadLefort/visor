@@ -14,7 +14,6 @@ import { checkTools, linkTool, type ToolRunner } from './tool-check';
 /** How long one round of tool checks answers, so a page's burst of requests runs each once. */
 const TOOLS_REUSE_MS = 3_000;
 
-/** What setup reaches outside Visor; the demo and tests swap in fixtures. */
 export type SetupOptions = {
   modelLogin?: ModelLogin;
   toolRunner?: ToolRunner;
@@ -23,11 +22,9 @@ export type SetupOptions = {
   permissions?: () => Promise<PermissionCheck[]>;
 };
 
-/** What Visor does around a sign-in beyond Pi's own flow. */
 type SetupHooks = {
   signedIn?: (provider: string) => void;
   signedOut?: (provider: string) => Promise<void>;
-  /** A line a signed-in provider's card shows, by provider id. */
   notes?: Readonly<Record<string, () => Promise<string | undefined>>>;
   reloadModels?: () => Promise<void>;
 };
@@ -57,7 +54,6 @@ export const createSetup = (
   return {
     models: {
       ...models,
-      // Its models leave the pickers at once.
       signOut: async (provider: string) => {
         await models.signOut(provider);
         await signedOut?.(provider);
@@ -76,10 +72,6 @@ export const createSetup = (
     permissions: () => (options.permissions ?? checkPermissions)(),
     installSkills: async (names: string[]) =>
       installSkills((await readSettings()).skillsRoot, bundle.skills, names),
-    /**
-     * What a restart would pick up, without one: the login shell read again, for a token or tool
-     * the owner added during setup, then Pi's models loaded again.
-     */
     refresh: async () => {
       await (options.refreshEnvironment ?? refreshBackendEnvironment)();
       tools.clear();

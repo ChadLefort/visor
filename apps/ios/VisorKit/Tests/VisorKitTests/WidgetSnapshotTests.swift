@@ -106,7 +106,6 @@ func makeNeeds(_ rows: [[String: Any]]) throws -> Needs {
   #expect(todo.destination == .todos)
   #expect(!todo.canAnswer)
 
-  // A linked instance's row opens Needs you on this phone rather than a local page.
   #expect(linked.link == nil)
   #expect(linked.destination == .needs)
   #expect(linked.approvalStage == nil)

@@ -5,7 +5,6 @@ import VisorKit
 enum ErrorReporting {
   private static var active: ReportingTarget?
 
-  /// What each signed-in client tells about a server failure, reported while reports are on.
   static let serverFailed: VisorClient.ServerFailed = { status, area in
     guard SentrySDK.isEnabled else { return }
 

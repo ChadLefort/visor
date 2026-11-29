@@ -1,8 +1,7 @@
 import SwiftUI
 import VisorKit
 
-/// The switch for sending crash and error reports to Sentry, and what a report has. Visor says whether
-/// reports can run at all, since a build without an address or a variable in its environment overrules the switch.
+/// Visor decides whether reports can run, since a missing DSN or environment variable overrides the toggle.
 struct ErrorReportsView: View {
   @Environment(AppModel.self) private var app
   let store: SettingsStore

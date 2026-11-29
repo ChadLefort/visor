@@ -9,17 +9,14 @@ import { isDateString } from './wire';
 import { fallbackStageName, StageIdSchema } from './workflow-config';
 import { WorkflowModeSchema } from './workflow-policy';
 
-/** A workflow stage, by its id. */
 export const StageSchema = StageIdSchema;
 
 export type Stage = z.infer<typeof StageSchema>;
 
-/** A stage as a client shows it, without having to know the workflow. */
 export const TicketStageSchema = z.object({ id: StageSchema, name: z.string() });
 
 export type TicketStage = z.infer<typeof TicketStageSchema>;
 
-/** What to call one of a ticket's stages, or one an old result names that its stages no longer list. */
 export const stageNameOf = (ticket: { stages: readonly TicketStage[] }, id: string) =>
   ticket.stages.find((stage) => stage.id === id)?.name ?? fallbackStageName(id);
 
@@ -45,7 +42,6 @@ export const StageResultSchema = z.object({
   summary: z.string(),
   blockers: z.optional(z.array(z.string())),
   recordedAt: z.string(),
-  /** For `returned`: the stage the work went back to. */
   returnedTo: z.optional(StageSchema),
   /** For a return that starts the next part: the part just finished. */
   part: z.optional(
@@ -132,7 +128,6 @@ export const LinkedFromSchema = z.object({
 
 export type LinkedFrom = z.infer<typeof LinkedFromSchema>;
 
-/** What a chat on another instance waits on the owner for there. */
 export const LinkedWaitingSchema = z.enum(['question', 'approval', 'blocked', 'failure']);
 
 export type LinkedWaiting = z.infer<typeof LinkedWaitingSchema>;
@@ -165,7 +160,6 @@ export const RunPeerSchema = z.object({
   path: z.optional(z.string()),
 });
 
-/** A run as lists show it, by the instance it works on. */
 export const RunRowSchema = z.object({
   key: z.string(),
   title: z.string(),
@@ -191,7 +185,6 @@ const WAITING_WORDS: Record<LinkedWaiting, string> = {
   failure: 'hit an error',
 };
 
-/** Who's waiting on the owner for a chat this one started there, like "GLaDOS asks a question". */
 export const remoteWaitingLabel = ({ instance, kind }: RemoteWaiting) =>
   `${instance.name} ${WAITING_WORDS[kind]}`;
 
@@ -229,7 +222,6 @@ export const TicketSchema = z.object({
   /** Presentation only: put away until the owner or something that needs them brings it back. */
   archivedAt: z.optional(z.string().check(z.refine(isDateString))),
   blocker: z.optional(z.string()),
-  /** The repository the item works in; its worktree is created from it. */
   repository: z.optional(z.string()),
   workspace: z.optional(z.string()),
   workspaceRuntime: z.optional(WorkspaceRuntimeSchema),
@@ -256,11 +248,9 @@ export const TicketSchema = z.object({
   linkedTickets: z.optional(
     z.array(z.object({ key: z.string(), summary: z.optional(z.string()) })),
   ),
-  /** Where a chat edits: the folder it started in, or its own worktree. */
   workspaceMode: z.optional(z.enum(['folder', 'worktree'])),
   /** A chat working in a folder the owner chose that isn't a git repository, so it has no worktrees. */
   plainFolder: z.optional(z.literal(true)),
-  /** The desktop app's browser pane: its open tab's address, and every tab when it has several. */
   browser: z.optional(
     z.object({
       id: z.string(),
@@ -273,24 +263,17 @@ export const TicketSchema = z.object({
       driven: z.optional(z.number()),
     }),
   ),
-  /** Code comments the agent, or the owner for one of the agent's, marked as dealt with. */
   resolvedComments: z.optional(z.array(ResolvedCommentSchema)),
   agentComments: z.optional(z.array(AgentCommentSchema)),
-  /** What the agent said in a comment's thread without resolving it. */
   commentReplies: z.optional(z.array(CommentReplySchema)),
   /** Left out for a chat the owner started in the app. */
   origin: z.optional(z.enum(CHAT_ORIGINS)),
-  /** The model provider the conversation is using, for its icon in lists. */
   provider: z.optional(z.string()),
-  /** A chat another linked instance's conversation started here, which answers to it. */
   linkedFrom: z.optional(LinkedFromSchema),
-  /** A chat this one started on another linked instance that's waiting on the owner there. */
   remoteWaiting: z.optional(RemoteWaitingSchema),
-  /** Its plan goes through its workflow's split lane: it started runs, or is about to. */
   lane: z.optional(z.literal('split')),
   /** Runs it proposed wait for the owner's Start, which its `question` says. */
   splitProposed: z.optional(z.literal(true)),
-  /** The conversation that started it as one of the runs of its split. */
   runOf: z.optional(
     z.object({
       key: z.string(),
@@ -317,7 +300,6 @@ export const TicketSchema = z.object({
         kind: LinkedWaitingSchema,
         /** When it started this wait, so each new one notifies once. */
         since: z.optional(z.string()),
-        /** The linked instance it works on, when it isn't this one. */
         instance: z.optional(RunPeerSchema),
       }),
     ),
@@ -390,7 +372,6 @@ export const repliedWhereAsked = (
 
 export const hasStages = (item: Kind) => TICKET_KINDS[item.kind].stages !== 'none';
 
-/** Whether its first stage plans the stages after it. */
 export const hasPlanningStep = (item: Kind) => TICKET_KINDS[item.kind].stages === 'all';
 
 export const supportsRepository = (item: Kind) => TICKET_KINDS[item.kind].repository !== 'none';
@@ -521,17 +502,12 @@ export const ModelChoiceSchema = z.object({
 
 export type ModelChoice = z.infer<typeof ModelChoiceSchema>;
 
-/**
- * How Visor names a model in settings, mentions and tools: `provider/model`, or
- * `provider/model:level` with a thinking level.
- */
 export const modelReference = (provider: string, modelId: string, thinkingLevel?: ThinkingLevel) =>
   `${provider}/${modelId}${thinkingLevel ? `:${thinkingLevel}` : ''}`;
 
 const isLevel = (value: string): value is ThinkingLevel =>
   THINKING_LEVELS.some((level) => level === value);
 
-/** A model reference, with or without a mention's `@`. */
 export const parseModelReference = (token: string) => {
   const text = token.replace(/^@/, '');
   const slash = text.indexOf('/');
@@ -561,17 +537,14 @@ export const WorkflowNoteSchema = z.object({
   outcome: z.enum(WORKFLOW_OUTCOMES),
 });
 
-/** What the page shows from the outcomes recorded as a message was sent. */
 export const SendOutcomeSchema = z.object({
   ids: z.array(z.string()),
   switched: z.optional(ModelChoiceSchema),
-  /** The workflow the message named, and what that did. */
   workflow: z.optional(WorkflowNoteSchema),
 });
 
 export type SendOutcome = z.infer<typeof SendOutcomeSchema>;
 
-/** What a council's report entry keeps: the run it closes, and the council's name. */
 export const CouncilReportSchema = z.object({ run: z.string(), name: z.string() });
 
 export type CouncilReport = z.infer<typeof CouncilReportSchema>;
@@ -594,9 +567,7 @@ export const MessageSchema = z.object({
   agent: z.optional(z.string()),
   /** The linked instance's address, for a report from a chat there rather than a subagent. */
   instance: z.optional(z.string()),
-  /** The run of this conversation's split a report came from, and where it stood then. */
   run: z.optional(RunRowSchema),
-  /** The council run a report came from, by its id, and the council's name. */
   council: z.optional(CouncilReportSchema),
   error: z.optional(z.boolean()),
   images: z.optional(ImageAttachmentsSchema),
@@ -640,7 +611,6 @@ export const SessionUsageSchema = z.object({
 
 export type SessionUsage = z.infer<typeof SessionUsageSchema>;
 
-/** Responses that had to send most of their prompt again, and what those responses cost. */
 export const CacheMissesSchema = z.object({ count: z.number(), cost: z.number() });
 
 export type CacheMisses = z.infer<typeof CacheMissesSchema>;
@@ -654,10 +624,6 @@ export const CreateTicketSchema = z.object({
 
 export type CreateTicket = z.infer<typeof CreateTicketSchema>;
 
-/**
- * A repository the owner added, which chats, tickets and local tasks work in. `worktreeFolder` is
- * where its worktrees go, when it doesn't use the default beside it.
- */
 export const ProjectSchema = z.object({
   path: z.string(),
   name: z.string(),
@@ -666,7 +632,6 @@ export const ProjectSchema = z.object({
   worktreeFolder: z.optional(z.string()),
   /** The workflow its chats and local tasks follow, by id; unset is the default. */
   workflow: z.optional(z.string()),
-  /** Why its own worktree folder isn't used, when the folder rules refuse it. */
   worktreeFolderRefused: z.optional(z.string()),
 });
 
@@ -702,7 +667,6 @@ export const WorkspaceDiffSchema = z.discriminatedUnion('available', [
     patch: z.string(),
     branch: z.string(),
     base: z.string(),
-    /** For `base`: the branch compared against. */
     baseBranch: z.optional(z.string()),
     untracked: z.array(z.string()),
     capturedAt: z.string(),

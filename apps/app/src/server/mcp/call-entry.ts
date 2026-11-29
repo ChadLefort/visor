@@ -12,7 +12,6 @@ const McpCallSchema = z.object({
   isError: z.boolean(),
 });
 
-/** The call as the tool cards a model's own call gets. */
 export const mcpCallMessages = (entry: EntryRecord): Message[] => {
   const call = McpCallSchema.safeParse(entry.data);
 

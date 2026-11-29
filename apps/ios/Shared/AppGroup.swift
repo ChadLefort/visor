@@ -25,7 +25,6 @@ nonisolated enum AppGroup {
 
   static var snapshot: WidgetSnapshot { read(widgetSnapshotKey) ?? .empty }
 
-  /// Whether the app wrote the snapshot recently enough for the widgets to show it as it is.
   static var snapshotIsRecent: Bool {
     defaults.map { Date.now.timeIntervalSince1970 - $0.double(forKey: widgetSnapshotSavedKey) < snapshotLasts } ?? false
   }

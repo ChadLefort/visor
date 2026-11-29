@@ -180,10 +180,6 @@ const openInstance = async (
   return { app, config, auth: local.auth, owner: local.owner };
 };
 
-/**
- * The Mac with its window's CEF and desktop host faked, and Cake, whose page is open in the Mac's
- * window. Nothing serves Cake's address, so it never hears the Mac remove it.
- */
 const setup = async ({ on = true, chrome = false } = {}) => {
   routePeers();
 
@@ -306,7 +302,6 @@ test("Cake's chat drives the Mac's pane with its own tools, until the Mac remove
     { tool: 'screen_click', error: true, text: refused },
   ]);
 
-  // Cake never heard it was removed, so it still asks, and the Mac turns each call down unsent.
   expect(cake.link.view()).toMatchObject({
     linked: true,
     members: expect.arrayContaining([expect.objectContaining({ url: MAC })]),

@@ -100,7 +100,6 @@ type MemberProps = {
   self: string;
   master: string;
   pending: boolean;
-  /** The only member, which may leave though it leads. */
   alone: boolean;
   status: string;
   canRestart: boolean;

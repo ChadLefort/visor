@@ -69,7 +69,6 @@ const useQuestionSteps = (
   return { step, item: items[step] ?? items[0]!, last, selected, commit, toggle };
 };
 
-// Takes the composer's place while an agent waits on an answer, one question at a time.
 export const QuestionForm: FC<QuestionFormProps> = ({
   items,
   disabled,

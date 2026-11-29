@@ -42,7 +42,6 @@ export const browserOrigin = () =>
     ? undefined
     : window.location.origin;
 
-// The page says where it is open, so the server offers only what works there.
 export const getAuthMethods = () => {
   const origin = browserOrigin();
 

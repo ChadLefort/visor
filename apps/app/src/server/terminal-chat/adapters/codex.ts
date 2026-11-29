@@ -48,7 +48,6 @@ const codexConfigPath = (home: string) => join(codexDir(home), 'config.toml');
 
 const QUOTED = /^(?:"([^"]+)"|'([^']+)')/;
 
-/** A top-level `key = "..."` setting from Codex's `config.toml`, before any section table. */
 const codexConfigValue = (raw: string, key: string): string | undefined => {
   for (const rawLine of raw.split('\n')) {
     const line = rawLine.trim();
@@ -178,7 +177,6 @@ const UNREAD_META: Awaited<ReturnType<typeof codexCandidateMeta>> = {
   spawn: undefined,
 };
 
-/** The recent rollouts, each as a candidate with how Codex started its thread. */
 const readRollouts = async (root: string) => {
   const read = await Promise.all(
     (await collectRolloutFiles(root)).map(async (filePath) => {
@@ -251,7 +249,6 @@ const listCodexSubagents = async (
     })),
   );
 
-  // A running thread's rollout changes as it works and when its turn ends.
   return {
     agents,
     watchPaths: agents.filter(({ state }) => state === 'running').map(({ filePath }) => filePath),
@@ -441,7 +438,6 @@ export const parseCodexTranscript = (raw: string, limit: number): ParsedTranscri
 
     if (entry.type === 'session_meta' || entry.type === 'turn_context') {
       recordModel(state, text(payload.model), entry.timestamp);
-      // Each turn names the reasoning effort it ran at.
       recordThinkingLevel(state, payload.effort);
 
       return;

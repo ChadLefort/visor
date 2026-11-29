@@ -12,18 +12,12 @@ import { LinkCard } from './ItemModal';
 import { type QrCode, qrFor } from './qr';
 import { type OpenLink, Reply, type TappedLink } from './Reply';
 
-/** How often an open conversation looks for new messages. */
 const POLL_MS = 5000;
 
-/** How long the bar says a satellite listens when Home Assistant never says it started. */
 const LISTEN_MS = 60_000;
 
 type Loaded = { chat?: FrameChat; gone?: boolean; failed?: boolean };
 
-/**
- * A chat as Visor sends it to the frame, read again every few seconds while it shows. Visor answers
- * 404 once Today no longer lists it, and the screen says so.
- */
 const useChat = (key: string) => {
   const [loaded, setLoaded] = useState<Loaded>({});
 
@@ -41,7 +35,6 @@ const useChat = (key: string) => {
           (error: unknown) => {
             if (abort.signal.aborted) return;
 
-            // Today no longer lists it: no point asking again.
             if (error instanceof FrameRequestError && error.status === 404) {
               clearInterval(timer);
               setLoaded((current) => ({ ...current, gone: true }));
@@ -72,10 +65,6 @@ const useChat = (key: string) => {
 
 type Listening = { satellite: string; voiceAt: string | undefined };
 
-/**
- * The voice satellite listening for this chat: from Talk until Home Assistant's exchange ends (the
- * voice section changes and comes back to idle), Stop listening, or a minute without either.
- */
 const useListen = (key: string) => {
   const voice = useFrame('voice');
   const [busy, setBusy] = useState(false);
@@ -115,7 +104,6 @@ const useListen = (key: string) => {
   return { busy, satellite: listening?.satellite, listen, stop };
 };
 
-/** Visor's mark beside its messages: the mascot, small. */
 const Mark = ({ size = 36 }: { size?: number }) => (
   <span className="chat-mark">
     <Mascot size={size} />
@@ -124,8 +112,6 @@ const Mark = ({ size = 36 }: { size?: number }) => (
 
 type Message = FrameChat['messages'][number];
 
-// The owner's on the right; Visor's answers beside its mark and a linked instance's report under its
-// name and badge, on the left. Each from its markdown, as the app shows them.
 const MessageRow = ({ message, onLink }: { message: Message; onLink: OpenLink }) => {
   if (message.from === 'owner')
     return (
@@ -165,7 +151,6 @@ const Messages = ({
   const list = useRef<HTMLOListElement>(null);
   const last = chat.messages.at(-1)?.id;
 
-  // The latest message in view, as the conversation grows.
   useEffect(() => {
     if (list.current) list.current.scrollTop = list.current.scrollHeight;
   }, [last, listening]);
@@ -181,7 +166,6 @@ const Messages = ({
   );
 };
 
-/** In place of a composer: the chat is read only here, and the Voice PE answers it. */
 const TalkBar = ({
   ready,
   busy,
@@ -221,10 +205,6 @@ const TalkBar = ({
     </div>
   );
 
-/**
- * What's under the conversation: that the chat is gone, that it's on a linked instance and only
- * read here, or the bar that talks to it.
- */
 const ChatFoot = ({
   chat,
   gone,
@@ -256,10 +236,6 @@ const ChatFoot = ({
   return <TalkBar {...talk} ready={chat !== undefined} />;
 };
 
-/**
- * A chat's header: its title, where it is and whether it waits, the badge of the linked instance
- * it's on before them, and Working while it runs.
- */
 const ChatHeader = ({
   chat,
   gone,
@@ -292,12 +268,6 @@ const ChatHeader = ({
   );
 };
 
-/**
- * A chat Today lists, read-only: its latest messages with their markdown, the owner's in bubbles on
- * the right, Visor's beside its mark and linked instances' reports under their badges, and a bar
- * that starts a voice satellite listening, whose request goes to this chat rather than the day's
- * Home Assistant chat.
- */
 export const ChatDetail = ({
   chat: key,
   back,
@@ -309,11 +279,8 @@ export const ChatDetail = ({
 }) => {
   const { chat, gone, failed } = useChat(key);
   const talk = useListen(key);
-  // What a tapped link in a reply does: a modal with its QR code and address. The one place to
-  // change it.
   const [link, setLink] = useState<TappedLink & { code: QrCode | undefined }>();
 
-  // Encoded as the card opens, not as the chat draws, and kept for the next time it opens.
   const openLink: OpenLink = (tapped) => setLink({ ...tapped, code: qrFor(tapped.href) });
 
   return (

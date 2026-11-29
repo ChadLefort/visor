@@ -5,10 +5,6 @@ import { SCHEMES, SYNTAX_THEMES } from '../appearance/themes';
 /** The most an edit's diffs may hold to come colored from the server; longer ones color themselves. */
 export const MAX_EDIT_DIFF_LENGTH = 100_000;
 
-/**
- * A Write or Edit call's diff, to draw in the viewer's theme: the tool's patch when it kept one,
- * else each replacement's text.
- */
 export const EditDiffInputSchema = z.object({
   path: z.string().check(z.maxLength(4096)),
   edits: z.array(z.object({ before: z.string(), after: z.string() })),

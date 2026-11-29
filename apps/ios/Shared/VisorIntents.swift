@@ -19,7 +19,6 @@ enum VisorIntents {
   static var handler: (any VisorIntentHandler)?
 }
 
-/// Opens the mascot and starts listening: the Action button, Control Center, the Lock Screen and Siri.
 /// A control's intent runs in the widget extension unless it opens the app, so this one does.
 struct TalkToVisorIntent: AppIntent {
   static let title: LocalizedStringResource = "Talk to Visor"
@@ -34,8 +33,6 @@ struct TalkToVisorIntent: AppIntent {
   }
 }
 
-/// Asks Visor without opening the app: it listens until the owner pauses, then answers out loud, with
-/// the mascot's bars in the Dynamic Island. Pressing it again while it runs stops it.
 // Pinned to the app, where the mic and its handler are; a control's intent may otherwise run in the widget.
 struct AskVisorIntent: AudioRecordingIntent, LiveActivityIntent {
   static let title: LocalizedStringResource = "Ask Visor"
@@ -71,7 +68,6 @@ struct OpenNewChatIntent: AppIntent {
   }
 }
 
-/// Stops the running item from its Live Activity or widget, in the app's process, signed in.
 struct StopRunIntent: LiveActivityIntent {
   static let title: LocalizedStringResource = "Stop"
   static let isDiscoverable = false

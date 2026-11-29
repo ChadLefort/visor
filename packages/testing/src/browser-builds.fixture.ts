@@ -11,10 +11,8 @@ export const BUILDS_ENV = 'VISOR_BROWSER_BUILDS';
 
 const ROOT = join(import.meta.dir, '../../..');
 
-/** A built page, as the fixture server serves it under `/build/`. */
 export type Built = { script: string; styles: string[] };
 
-// A page a browser test or its helpers names as a URL, rather than as a path to run.
 const PAGE = /new URL\(\s*'([^']+\.fixture\.tsx?)',\s*import\.meta\.url\s*\)(?!\.)/g;
 
 /**
@@ -92,7 +90,6 @@ const VITE_IMPORTS: BunPlugin = {
   },
 };
 
-/** Pierre's diff worker, bundled whole for a page to start from a blob. */
 const buildDiffWorker = async () => {
   const worker = await Bun.build({
     entrypoints: [Bun.resolveSync('@pierre/diffs/worker/worker.js', ROOT)],
@@ -130,7 +127,6 @@ const diffAssets = (worker: string): BunPlugin => ({
   },
 });
 
-// A page that needs stand-ins of its own names them in `Thing.plugins.fixture.ts` beside it.
 const pluginsBeside = (page: string) => page.replace(/\.fixture\.tsx?$/, '.plugins.fixture.ts');
 
 const buildPages = async (pages: string[], plugins: BunPlugin[], folder: string) => {
@@ -174,11 +170,6 @@ const buildPages = async (pages: string[], plugins: BunPlugin[], folder: string)
   );
 };
 
-/**
- * Builds the fixture pages into `folder`, before any test runs: the diff worker first, then every
- * page in one build, and those with stand-ins of their own each in a build of its own. Its manifest
- * says where each page's script and styles went.
- */
 export const buildFixturePages = async (folder: string, pages?: string[]) => {
   const all = pages ?? (await findFixturePages());
   const shared = [diffAssets(await buildDiffWorker()), VITE_IMPORTS, MEDIA_NAMES];
@@ -204,7 +195,6 @@ export const buildFixturePages = async (folder: string, pages?: string[]) => {
 
 let manifest: Record<string, Built> | undefined;
 
-/** The run's builds, which the global setup made. */
 export const buildsFolder = () => {
   const folder = process.env[BUILDS_ENV];
 
@@ -216,7 +206,6 @@ export const buildsFolder = () => {
   return folder;
 };
 
-/** A fixture page the global setup built, or an error saying why it isn't there. */
 export const builtPage = (entry: string): Built => {
   manifest ??= JSON.parse(readFileSync(join(buildsFolder(), 'manifest.json'), 'utf8')) as Record<
     string,

@@ -165,7 +165,6 @@ it('resets offline under the profile lock and keeps trusted-local sessions, not 
   ).toBe(200);
 });
 
-// A token a stolen session made would otherwise outlive the password that ends the session.
 const mcpToken = async (store: OwnedStore) =>
   (
     await createMcpTokens(createMcpClientRows(store)).clients.create({

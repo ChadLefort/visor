@@ -7,7 +7,6 @@ import type { McpTier } from '@visor/shared/tool-catalog';
 
 import type { McpClientRow, McpClientRows } from './client-rows';
 
-/** Who a token says is calling: an Antigravity turn's own chat, or a client the owner let in. */
 export type McpIdentity =
   | { kind: 'chat'; conversationId: ConversationId; tier: McpTier }
   | { kind: 'client'; client: McpClientRow; tier: McpTier };
@@ -24,7 +23,6 @@ export const bearerToken = (request: Request) =>
 // A chat's own tool set is what holds its turn, so its token asks for nothing less.
 const CHAT_TIER: McpTier = 'automation';
 
-// How stale a client's last-used time gets before a call writes it again.
 const USED_EVERY_MS = 60_000;
 
 const shown = ({ id, name, tier, createdAt, lastUsedAt }: McpClientRow): McpClient => ({
@@ -74,7 +72,6 @@ export const createMcpTokens = (rows: McpClientRows, now: () => number = Date.no
   };
 
   return {
-    /** A token that acts only in this chat, replacing the one it had. */
     openChat: (conversationId: ConversationId) => {
       const known = hashes.get(conversationId);
 

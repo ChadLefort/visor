@@ -26,7 +26,6 @@ const ERROR_CODES: Record<Exclude<Answer, 'answers'>, string> = {
   'refused-port': 'ECONNREFUSED',
 };
 
-/** A watch whose router answers each knock in turn as `answers` says, then as the last one does. */
 const watch = async (
   answers: Answer[],
   options: { root?: string; online?: () => boolean; boot?: string; signal?: AbortSignal } = {},
@@ -70,10 +69,8 @@ test('a router refused twice restarts the backend once a boot, and again after a
   expect(first.asked).toEqual([`http://${ROUTER}/`, `http://${ROUTER}/`]);
   expect(first.restarts).toBe(1);
 
-  // Still refused after the restart in the same boot, it leaves the backend running.
   expect((await watch(['refused'], { root: first.root })).restarts).toBe(0);
 
-  // A subsequent boot can restart again even though an earlier boot wrote the marker.
   expect(
     (await watch(['eperm', 'eacces'], { root: first.root, boot: '1795800000' })).restarts,
   ).toBe(1);

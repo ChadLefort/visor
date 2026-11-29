@@ -1,12 +1,9 @@
 import SwiftUI
 import VisorKit
 
-/// Switches the chat between the agent's session and the subagents it started.
 struct TerminalAgentSwitcher: View {
   let agents: [TerminalChatAgent]
-  /// The subagent the chat shows, or nil for the session's own transcript.
   let shownId: String?
-  /// Picks a subagent by its id, or the session's own transcript with nil.
   let onSelect: (String?) -> Void
 
   private static let session = "Main session"

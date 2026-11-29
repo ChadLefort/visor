@@ -14,7 +14,6 @@ import { readMachineSettings } from '~/server/settings/machine-settings';
 
 import type { DesktopInstance } from './interactions';
 
-// This machine's settings, read leniently: what isn't valid is left out.
 const SettingsSchema = z.object({
   instanceName: z.catch(z.optional(InstanceNameSchema), undefined),
   instanceColor: z.catch(z.optional(InstanceColorSchema), undefined),
@@ -22,10 +21,6 @@ const SettingsSchema = z.object({
   instances: z.catch(z.array(z.unknown()), []),
 });
 
-/**
- * This instance's name and the others saved in Settings, read when the window opens, before the
- * backend answers with its own.
- */
 export const readDesktopInstances = async (root: string): Promise<InstanceList> => {
   const { instanceName, instanceColor, instanceIcon, instances } = z.parse(
     SettingsSchema,
@@ -44,7 +39,6 @@ export const readDesktopInstances = async (root: string): Promise<InstanceList> 
   };
 };
 
-/** This Mac's backend first, so the window can always come home, then the others. */
 export const desktopInstances = (
   origin: string,
   others: readonly Instance[],

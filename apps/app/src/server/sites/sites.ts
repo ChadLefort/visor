@@ -134,7 +134,6 @@ export const createSites = ({
 
       return servers.get(id);
     },
-    /** Signs every device out of the mirrors, when the owner signs out of Visor. */
     endSessions: () => tickets.revoke(),
     close: () => {
       for (const id of [...mirrors.keys()]) stop(id);

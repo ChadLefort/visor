@@ -62,21 +62,17 @@ export const textSigned = (publicKey: string, text: string, signature: string) =
   }
 };
 
-/** How far a call's time may be from this instance's clock, either way. */
 const CALL_SKEW_MS = 60_000;
 
-/** How long a call's nonce is remembered, which outlasts the time a call stays fresh. */
+// Must be at least 2 * CALL_SKEW_MS so a nonce cannot expire while its timestamp is still accepted.
 const NONCE_MS = 120_000;
 
-/** Calls remembered at once; past it new ones are refused until some age out, never forgotten early. */
+// Fail closed past the cap instead of evicting unexpired nonces early.
 const MAX_NONCES = 50_000;
 
-/** What a signature covers: the call as its caller addressed it, and its exact bytes. */
 type SignedCall = {
   method: string;
-  /** The callee's origin as the caller addressed it. */
   origin: string;
-  /** The path with its query. */
   path: string;
   body: Uint8Array | string;
 };
@@ -92,7 +88,6 @@ const callText = ({ method, origin, path, body }: SignedCall, timestamp: string,
     createHash('sha256').update(body).digest('hex'),
   ].join('\n');
 
-/** The headers that sign one call from `self`; a second call needs its own. */
 export const signedHeaders = (
   signer: { self: string; signing: SigningKeys },
   call: SignedCall,
@@ -109,7 +104,6 @@ export const signedHeaders = (
   };
 };
 
-/** What a call says of itself before its body is read: who, when, and its nonce and signature. */
 export const callClaim = (headers: Headers, now: number) => {
   const url = headers.get(LINK_INSTANCE_HEADER);
   const timestamp = headers.get(LINK_TIMESTAMP_HEADER) ?? '';
@@ -130,12 +124,10 @@ type CallClaim = NonNullable<ReturnType<typeof callClaim>>;
 export const callSigned = (publicKey: string, claim: CallClaim, call: SignedCall) =>
   textSigned(publicKey, callText(call, claim.timestamp, claim.nonce), claim.signature);
 
-/** The nonces of calls taken lately, each caller's apart, so a call replayed is refused. */
 export const createNonces = (now: () => number) => {
   const seen = new Map<string, number>();
 
   return {
-    /** Whether this is the first sight of the nonce, which it then remembers. */
     take: (url: string, nonce: string) => {
       const time = now();
 

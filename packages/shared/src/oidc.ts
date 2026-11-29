@@ -29,7 +29,6 @@ export type OidcPreset = {
   defaultIssuerUrl?: string;
   defaultScopes: readonly string[];
   protocol: 'oidc' | 'oauth2-github';
-  /** Typical self-hosted or public IdP note shown under the issuer field. */
   issuerHint: string;
 };
 
@@ -151,7 +150,6 @@ export const oidcDiscoveryUrl = (issuerUrl: string) => {
   return trimmed.endsWith(WELL_KNOWN) ? trimmed : `${trimmed}${WELL_KNOWN}`;
 };
 
-/** Whether the provider's discovery document names the issuer the owner saved. */
 export const oidcIssuerMatches = (saved: string, discovered: string) => {
   const plain = (url: string) => url.trim().replace(/\/+$/, '');
   const issuer = plain(saved);
@@ -162,7 +160,6 @@ export const oidcIssuerMatches = (saved: string, discovered: string) => {
   );
 };
 
-/** Identity providers answer over HTTPS; plain HTTP only reaches one on this machine. */
 export const isIssuerUrlAllowed = (value: string) => {
   try {
     const { protocol, hostname } = new URL(value.trim());
@@ -244,7 +241,6 @@ export const OidcConfigInputSchema = z.strictObject({
 
 export type OidcConfigInput = z.infer<typeof OidcConfigInputSchema>;
 
-/** Unauthenticated button metadata returned by GET /api/auth/methods. */
 export const OidcPublicMethodSchema = z.strictObject({
   preset: OidcPresetIdSchema,
   displayName: z.string(),
@@ -254,7 +250,6 @@ export const OidcPublicMethodSchema = z.strictObject({
 
 export type OidcPublicMethod = z.infer<typeof OidcPublicMethodSchema>;
 
-/** Authenticated, secret-redacted OIDC configuration state shown in Settings -> Account. */
 export const OidcStatusSchema = z.strictObject({
   configured: z.boolean(),
   enabled: z.boolean(),

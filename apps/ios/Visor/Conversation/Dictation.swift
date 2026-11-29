@@ -2,8 +2,6 @@ import Observation
 import SwiftUI
 import VisorKit
 
-/// Records dictation on demand using the chosen speech engine (Apple or local Whisper) until the
-/// owner taps Done or Cancel, exposing live waveform levels and a transcribing state.
 @Observable
 final class Dictation {
   enum Phase: Equatable {
@@ -183,8 +181,6 @@ final class Dictation {
   }
 }
 
-/// Replaces the composer's action row or the terminal's key bar while dictating: the mascot looking
-/// around, live level bars, Cancel and Done, then a transcribing spinner until the text lands.
 struct DictationBar: View {
   let dictation: Dictation
   @State private var eye = MascotEye()

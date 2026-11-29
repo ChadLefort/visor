@@ -33,7 +33,6 @@ export type WebFetchProvider = (typeof WEB_FETCH_PROVIDERS)[number];
 
 export const PROMPT_CACHES = ['5m', '1h'] as const;
 
-/** How long the model provider keeps a conversation's prompt cached. */
 export type PromptCache = (typeof PROMPT_CACHES)[number];
 
 export const GITHUB_REPOSITORIES = ['mine', 'organizations'] as const;
@@ -87,7 +86,6 @@ const NamesSchema = uniqueList(z.string().check(z.regex(/^[\w.:-]{1,100}$/)), 10
 
 export const SETTINGS = {
   workflowDefaultMode: { schema: z.enum(['manual', 'auto']), default: 'manual', restart: 'live' },
-  /** The stages, what agents are told in each, validation, Jira moves and pull request rules. */
   workflow: { schema: WorkflowConfigSchema, default: DEFAULT_WORKFLOW, restart: 'live' },
   /** The workflows beside the default; unset keeps the ones Visor ships. */
   workflows: { schema: z.optional(WorkflowsSchema), restart: 'live' },
@@ -144,7 +142,6 @@ export const SETTINGS = {
   provider: { schema: z.optional(identifier(100)), restart: 'live' },
   model: { schema: z.optional(identifier(200)), restart: 'live' },
   thinkingLevel: { schema: z.optional(ThinkingLevelSchema), restart: 'live' },
-  /** New tickets and chats start in fast mode on models that have one. */
   fastMode: { schema: z.optional(z.boolean()), restart: 'live' },
   /** How long a conversation's prompt stays cached between turns; unset keeps it an hour. */
   promptCache: { schema: z.optional(z.enum(PROMPT_CACHES)), restart: 'live' },
@@ -202,7 +199,6 @@ export const SETTINGS = {
   },
   /** Tools the agent is not offered. Required workflow tools stay on. */
   disabledTools: { schema: z.optional(NamesSchema), restart: 'live' },
-  /** Skills left out of the agent's skill list. */
   disabledSkills: { schema: z.optional(NamesSchema), restart: 'live' },
   /** Skills the app carries that the owner unchecked in setup, so setup doesn't install them. */
   declinedSkills: { schema: z.optional(NamesSchema), restart: 'live' },
@@ -212,13 +208,11 @@ export const SETTINGS = {
   webSearchProvider: { schema: z.optional(z.enum(WEB_SEARCH_PROVIDERS)), restart: 'live' },
   /** How `web_fetch` reads pages; unset tries Firecrawl, then a direct fetch. */
   webFetchProvider: { schema: z.optional(z.enum(WEB_FETCH_PROVIDERS)), restart: 'live' },
-  /** What this instance is called in the switcher, like Tower. */
   instanceName: { schema: z.optional(InstanceNameSchema), restart: 'live' },
   /** Its badge color in the switcher; unset picks one from the name. */
   instanceColor: { schema: z.optional(InstanceColorSchema), restart: 'live' },
   /** Its badge picture in the switcher; unset shows the name's first letter. */
   instanceIcon: { schema: z.optional(InstanceIconSchema), restart: 'live' },
-  /** Other Visor instances the sidebar switches to. */
   instances: {
     schema: z.optional(z.array(InstanceSchema).check(z.maxLength(MAX_INSTANCES))),
     restart: 'live',
@@ -250,14 +244,12 @@ export const SETTINGS = {
     schema: z.optional(z.string().check(z.minLength(1), z.maxLength(600))),
     restart: 'live',
   },
-  /** The rail's views and dividers in the owner's order; unset is the default layout. */
   sidebarOrder: {
     schema: z.optional(z.array(RailEntrySchema).check(z.maxLength(VIEWS.length * 2))),
     restart: 'live',
   },
   /** Home's cards under the greeting, in order, with their widths; unset is `DEFAULT_HOME_CARDS`. */
   homeCards: { schema: z.optional(HomeCardsSchema), restart: 'live' },
-  /** Visor's chats show the model's thinking, where its provider sends it, above each reply. */
   showThinking: { schema: z.optional(z.boolean()), restart: 'live' },
   /** Sends crash and error reports to Sentry. Unset is off, and it's this machine's choice alone. */
   errorReports: { schema: z.optional(z.boolean()), restart: 'live' },
@@ -307,7 +299,6 @@ export const SettingsSnapshotSchema = z
     revision: RevisionSchema,
     activeRevision: RevisionSchema,
     restartRequired: z.boolean(),
-    /** Whether this backend can share on the home network, so Settings lists the Visors nearby. */
     sharing: z.boolean(),
   })
   .check(z.refine(({ revision, activeRevision }) => activeRevision <= revision));

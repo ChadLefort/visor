@@ -3,12 +3,6 @@ package com.visor.frame.ui
 import com.visor.frame.generated.MascotPixels
 import com.visor.frame.theme.Tokens
 
-/**
- * The mascot's pixels from `@visor/brand`, composed as the brand's `mascotGrid` does: the body and
- * the lens's dark glass, the pupil moved whole pixels and showing only through the lens, then the
- * glint over it. The steel tones are fixed; the eye is the theme's accent and its edge the accent
- * halfway to black.
- */
 object MascotArt {
   const val SIZE = MascotPixels.SIZE
   private const val CLEAR = -1
@@ -26,7 +20,6 @@ object MascotArt {
     MascotPixels.STEEL[MascotPixels.TONES[index]]?.let(Tokens::parse) ?: 0
   }
 
-  /** The mark's tones, row by row, with the pupil `dx` and `dy` mark pixels off centre. */
   fun grid(dx: Int, dy: Int): IntArray {
     val out = body.copyOf()
     for (i in out.indices) if (lens[i] != CLEAR) out[i] = lens[i]
@@ -43,7 +36,6 @@ object MascotArt {
     return out
   }
 
-  /** The mark as ARGB pixels, clear where it's clear, for a 64 by 64 bitmap. */
   fun colors(dx: Int, dy: Int, accent: Int): IntArray {
     val dim = Tokens.scaled(accent, 0.5)
     return grid(dx, dy).let { tones ->

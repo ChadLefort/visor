@@ -8,13 +8,11 @@ import { RuntimePicker } from './RuntimePicker';
 
 type ThinkingPickerProps = {
   levels: readonly ThinkingLevel[];
-  /** Left out where the level isn't known, like an agent whose transcript never says. */
   value?: ThinkingLevel;
   isDisabled: boolean;
   onChange: (level: ThinkingLevel) => void;
 };
 
-/** The statusline's thinking level, from the levels the model offers. */
 export const ThinkingPicker: FC<ThinkingPickerProps> = ({
   levels,
   value,

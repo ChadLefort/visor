@@ -49,7 +49,6 @@ const imageSize = ({ width, height, ratio, landscape }: Screen) =>
 
 export const splashPath = (width: number, height: number) => `/pwa/splash-${width}x${height}.png`;
 
-/** Every launch image size, in device pixels. */
 export const splashImages = screens.map((screen) => {
   const [width, height] = imageSize(screen);
 

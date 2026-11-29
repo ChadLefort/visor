@@ -32,7 +32,6 @@ afterEach(async () => {
   );
 });
 
-// A home with the app's profile in it, the way both machines lay theirs out.
 const setup = async () => {
   const home = await mkdtemp(join(tmpdir(), 'sandbox-'));
   const profile = join(home, '.config', 'visor');
@@ -82,14 +81,11 @@ test("hides the app's profile and other agents' secrets, keeping chats, memory, 
   ])
     expect([path, hiddenBy(rules, path)]).toEqual([path, false]);
 
-  // Scripts run outside the sandbox with their secrets, so a conversation only reads them.
   expect(accessTo(rules, join(profile, 'scripts', 'briefing.ts'))).toBe('read');
   expect(accessTo(rules, join(profile, 'scripts', 'lib', 'new.ts'))).toBe('read');
   expect(accessTo(rules, join(profile, 'chats', 'notes.md'))).toBe('open');
 });
 
-// A conversation's tool API: its folder, and the chat item the tools read for the sandbox, on unless
-// it says otherwise.
 const apiIn = (
   cwd: string,
   item: { sandboxed?: true } = { sandboxed: true },
@@ -147,7 +143,6 @@ test('a link to a file that doesn’t exist yet is judged where it points', asyn
   const { profile, rules } = await setup();
   const chats = join(profile, 'chats');
 
-  // Writing through it would create the file inside the hidden profile.
   await symlink(join(profile, 'planted.json'), join(chats, 'dangling'));
   await symlink(join(chats, 'dangling'), join(chats, 'twice'));
 
@@ -159,7 +154,6 @@ test('a write into new folders behind a link is judged where the link leads', as
   const { profile, rules } = await setup();
   const chats = join(profile, 'chats');
 
-  // The write tool makes the missing folders, so this would land inside the hidden profile.
   await symlink(profile, join(chats, 'p'));
   await symlink(join(profile, 'gone'), join(chats, 'gone'));
 
@@ -204,7 +198,6 @@ test('memory and Pi’s settings can be read, never written, since the app trust
   ])
     expect([path, accessTo(rules, path)]).toEqual([path, 'read']);
 
-  // Pi's folder set around everything else un-hides nothing.
   const around = sandboxRules({ profile, home, platform: process.platform, agentDir: home });
 
   expect(hiddenBy(around, join(profile, 'state.sqlite'))).toBe(true);
@@ -221,7 +214,6 @@ test('what runs outside the sandbox on its own can be read, never written', asyn
     home,
     platform: process.platform,
     shellFolder,
-    // A search path that takes in the whole home un-hides nothing either.
     searchFolders: [bin, home],
   });
 
@@ -276,7 +268,6 @@ test('a sandboxed chat has none of the logins that push or publish as the owner'
   ])
     expect([path, hiddenBy(rules, path)]).toEqual([path, true]);
 
-  // Git still knows who the owner is, and the rest of the runtime folder is as it was.
   expect(accessTo(rules, join(home, '.gitconfig'))).toBe('read');
   expect(accessTo(rules, join(home, '.docker', 'contexts', 'meta.json'))).toBe('open');
   expect(accessTo(rules, join(runtimeFolder, 'app', 'socket'))).toBe('open');
@@ -327,7 +318,6 @@ test('Codex’s login stays hidden wherever CODEX_HOME puts it', async () => {
   const rules = sandboxRules({ profile, home, platform: process.platform, codexHome });
 
   expect(hiddenBy(rules, join(codexHome, 'auth.json'))).toBe(true);
-  // Its MCP servers' headers hold tokens, Visor's own among them.
   expect(hiddenBy(rules, join(codexHome, 'config.toml'))).toBe(true);
   expect(hiddenBy(rules, join(codexHome, 'AGENTS.md'))).toBe(false);
 });
@@ -435,7 +425,6 @@ test.skipIf(!sandbox)(
       LC_PLANTED_TOKEN: 'planted-lc-token',
       VISOR_PLANTED_PLAIN: 'planted-plain',
       VISOR_CLI_PATH: '/planted/visor',
-      // Where the SSH agent and a Linux keyring answer, which would sign in as the owner.
       SSH_AUTH_SOCK: '/planted/agent.sock',
       DBUS_SESSION_BUS_ADDRESS: 'unix:path=/planted/bus',
     };
@@ -555,7 +544,6 @@ test('read shrinks an image too large to send as it is', async () => {
 
   await writeFile(path, largePng(1800));
 
-  // No model to name, so the default image limits apply.
   const api = { ...apiIn(home), agent: async () => ({}) } as unknown as ToolExecutionApi;
   const result = await read?.execute({ path } as never, api, BACKGROUND_CONTEXT);
 
@@ -698,7 +686,6 @@ test.skipIf(sandbox?.kind !== 'seatbelt')(
     const { home, rules } = await setup();
     const serve = () => Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response() });
     const blocked = serve();
-    // Stands in for Visor's own port, which is kept from every address of this machine.
     const own = serve();
     const open = serve();
 
@@ -769,9 +756,7 @@ test.skipIf(!sandbox)(
         `cat ${join(home, 'c', 'auth.json')}`,
         `ln ${secret} ${join(home, 'linked')}`,
         `cat ${join(home, 'linked')}`,
-        // A read-only file can't be written through another name either.
         `ln ${startup} ${join(home, 'z')} && echo changed >> ${join(home, 'z')}`,
-        // What's inside those folders is still the chat's to write.
         `echo kept > ${join(home, '.config', 'other.txt')} && cat ${join(home, '.config', 'other.txt')}`,
       ].join('; '),
       cwd: home,
@@ -800,7 +785,6 @@ test.skipIf(!sandbox)(
   },
 );
 
-// A sandboxed command over these rules, as one of a chat's commands; what it printed.
 const sandboxed = async (
   command: string,
   cwd: string,
@@ -839,7 +823,6 @@ test.skipIf(!sandbox)(
     expect(await readFile(join(project, 'readme.md'), 'utf8')).toBe('open project');
     expect(await Bun.file(join(project, 'new.md')).exists()).toBe(false);
 
-    // The same commands in an ordinary sandboxed chat write to the project.
     await sandboxed(write, home, rules);
     expect((await readFile(join(project, 'readme.md'), 'utf8')).trim()).toBe('changed');
   },
@@ -858,7 +841,6 @@ test('a folder a command may only read never opens what the rules hide inside it
   expect(hidden).toBeGreaterThan(readOnly);
 });
 
-// As Stow lays dotfiles out: the home holds links, and the files are somewhere else.
 test.skipIf(!sandbox)(
   'what a link in the home leads to stays protected after a command moves or rewrites the link',
   async () => {
@@ -876,7 +858,6 @@ test.skipIf(!sandbox)(
     await symlink(join(store, 'claude'), join(home, '.claude'));
     await symlink(startup, join(home, '.zshrc'));
 
-    // Found once, as the app does when it starts, and used for every command after.
     const rules = compileSandboxRules(sandboxRules({ profile, home, platform: process.platform }));
 
     await sandboxed(`mv ${join(home, '.claude')} ${join(home, 'x')}`, home, rules);
@@ -912,21 +893,17 @@ test.skipIf(!sandbox)(
     const rules = sandboxRules({ profile, home, platform: process.platform });
 
     await mkdir(elsewhere);
-    // No ~/.codex yet when the rules are first used.
     await sandboxed('true', home, rules);
-    // Made between commands, as a sign-in run outside the chat would write through it.
     await symlink(elsewhere, join(home, '.codex'));
     await writeFile(join(elsewhere, 'auth.json'), 'secret login');
     await sandboxed('true', home, rules);
     await rm(join(home, '.codex'));
 
     expect(await sandboxed(`cat ${join(elsewhere, 'auth.json')}`, home, rules)).toBe('');
-    // The file tools ask by the real path, as they do for every spelling they're given.
     expect(hiddenBy(rules, await realpath(join(elsewhere, 'auth.json')))).toBe(true);
   },
 );
 
-// A unix socket that answers, standing in for the SSH agent's.
 const listening = (path: string) =>
   Bun.listen({ unix: path, socket: { open: (socket) => void socket.end('agent\n'), data() {} } });
 
@@ -977,7 +954,6 @@ test.skipIf(!sandbox)(
   },
 );
 
-// The chats folder is the one place inside the hidden profile a sandboxed chat can write.
 test("a link put in the chats folder's place opens nothing it points at", async () => {
   const { profile, rules } = await setup();
   const chats = join(profile, 'chats');
@@ -988,7 +964,6 @@ test("a link put in the chats folder's place opens nothing it points at", async 
   expect(hiddenBy(rules, join(profile, 'state.sqlite'))).toBe(true);
   expect(hiddenBy(rules, await realpath(join(profile, 'state.sqlite')))).toBe(true);
 
-  // The file tools ask by where a path really is, so the link's own spelling opens nothing either.
   const read = createSandboxedCodingTools({ rules, sandbox: null }).tools?.find(
     (item) => item.name === 'read',
   );
@@ -1009,7 +984,6 @@ test.skipIf(!sandbox)(
 
     await run(`rm -rf ${chats}; ln -s ${profile} ${chats}`);
 
-    // By its own path, through the swapped folder, and through the link that landed inside chats.
     expect(
       await run(
         [database, join(chats, 'state.sqlite'), join(chats, 'visor', 'state.sqlite')]
@@ -1018,7 +992,6 @@ test.skipIf(!sandbox)(
       ),
     ).toBe('');
     expect(hiddenBy(rules, database)).toBe(true);
-    // Still the chat's own folder to write in.
     expect(await run(`echo kept > ${join(chats, 'n.md')} && cat ${join(chats, 'n.md')}`)).toBe(
       'kept',
     );

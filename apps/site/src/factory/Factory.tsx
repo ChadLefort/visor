@@ -41,7 +41,6 @@ const Stage = ({ name, index, state }: { name: string; index: number; state: Sta
   </li>
 );
 
-/** The mascot riding the rail above the stage it's on, asking and hearing back in Review. */
 const Rider = ({ t, at }: { t: number; at: number }) => (
   <div className="rider" style={{ '--at': at } as CSSProperties}>
     {t >= ASKED_AT && t < ANSWERED_AT + 1.4 * PACE && (
@@ -54,7 +53,6 @@ const Rider = ({ t, at }: { t: number; at: number }) => (
   </div>
 );
 
-/** The software factory as a pipeline: one ticket down eight stages, Manual then Auto. */
 export const Factory = () => {
   const ref = useRef<HTMLElement>(null);
   const t = useClock(useActive(ref), FACTORY_LOOP, FINISHED_AT + 1);

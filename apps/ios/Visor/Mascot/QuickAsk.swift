@@ -3,9 +3,6 @@ import Foundation
 import UIKit
 import VisorKit
 
-/// One question to Visor from the Action button, without opening the app. It listens until the owner
-/// pauses, asks, and says the answer, with the mascot's bars moving in the Dynamic Island the whole way.
-/// A tap on the island opens the mascot in the app for a longer talk.
 @MainActor
 final class QuickAsk {
   static let shared = QuickAsk()

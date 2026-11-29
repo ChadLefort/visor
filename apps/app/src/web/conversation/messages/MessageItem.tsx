@@ -61,13 +61,11 @@ const SkillInvocation = ({ skill }: SkillInvocationProps) => (
 const MessageText = ({ message }: { message: Message }) => {
   if (message.role !== 'user') return <Markdown text={message.text} highlightCode />;
 
-  // Picks from the browser show as cards of their own, under the text.
   const picked = messagePicks(message.text);
 
   if (picked.picks.length)
     return picked.text ? <MessageText message={{ ...message, text: picked.text }} /> : null;
 
-  // Attached files show as chips under the text rather than as the lines Visor reads.
   const attached = messageFiles(message.text);
 
   if (attached.files.length)
@@ -122,10 +120,8 @@ const StageContext = ({ context }: StageContextProps) => (
   </article>
 );
 
-/** How a reply offers Visor's voice in a bot chat: on its own after a voice message, or Listen. */
 type ReplyVoice = 'reply' | 'listen';
 
-/** Optional assistant identity for chats backed by an external agent harness. */
 type AssistantIdentity = { name: string; avatar: ReactNode };
 
 type ChatMessageProps = {
@@ -184,8 +180,6 @@ const ChatMessage = ({ message, voice, ticketKey, assistant }: ChatMessageProps)
 
 type InstanceAvatarProps = { url: string; name: string };
 
-// A linked instance's badge from Settings, as its mention chip and the switcher show it, or its
-// letter on its own color once it's no longer linked.
 const InstanceAvatar = ({ url, name }: InstanceAvatarProps) => {
   const member = useQuery({
     ...linkOptions,
@@ -200,8 +194,6 @@ const InstanceAvatar = ({ url, name }: InstanceAvatarProps) => {
   );
 };
 
-// A background subagent's report, or a linked instance's answer, which reaches the primary agent
-// as a message of its own.
 const AgentReport = ({ message }: { message: Message }) => (
   <div className="message message-agent-report">
     {message.instance ? (
@@ -223,7 +215,6 @@ const AgentReport = ({ message }: { message: Message }) => (
   </div>
 );
 
-// What a subagent, a run or a council sent back to the conversation.
 const AgentMessage = ({ message, ticketKey }: { message: Message; ticketKey?: string }) => {
   if (message.council)
     return <CouncilReport ticketKey={ticketKey} message={message} council={message.council} />;
@@ -237,7 +228,6 @@ const AgentMessage = ({ message, ticketKey }: { message: Message; ticketKey?: st
 
 type MessageItemProps = {
   ticketKey?: string;
-  /** The ticket's stages, which name the stage a workflow card is for. */
   stages?: readonly TicketStage[];
   message: Message;
   liveTool?: LiveTool;

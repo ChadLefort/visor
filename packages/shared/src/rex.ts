@@ -129,7 +129,6 @@ export const RexScreenSchema = z.object({ columns: z.int(), rows: z.int(), vt: z
 
 export type RexScreen = z.infer<typeof RexScreenSchema>;
 
-/** An answer from a notification or the chat view to the prompt a blocked Rex pane showed. */
 export const RexRespondSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('allow'), promptId: RexPromptIdSchema }),
   z.strictObject({ kind: z.literal('deny'), promptId: RexPromptIdSchema }),
@@ -154,12 +153,10 @@ export const RexRespondResultSchema = z.strictObject({
 
 export type RexRespondResult = z.infer<typeof RexRespondResultSchema>;
 
-/** Canonical in-app path for a Rex pane notification and deep link. */
 export const rexNoticePath = (session: string, block: string) =>
   `/rex/${encodeURIComponent(session)}/${encodeURIComponent(block)}`;
 
 /** Whether a notice opens a Rex pane, which only the iPhone app has a screen for. */
 export const isRexNoticePath = (path: string) => path.startsWith('/rex/');
 
-/** Canonical pane identifier used for Rex session matching and presence suppression. */
 export const rexPaneKey = (session: string, block: string) => `rex:${session}:${block}`;

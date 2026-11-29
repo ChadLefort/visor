@@ -134,22 +134,16 @@ type ExtensionDependencies = {
   shellTask: ShellTask;
   sendNow: Pick<SendNow, 'extension'>;
   connectedTabs: () => ConnectedTabControl;
-  /** This machine's simulators and emulators, for the screen tools. */
   deviceScreens: () => DeviceScreens;
   workspaceExecutable?: string;
   config: Config;
-  /** What a sandboxed conversation can't reach, and this machine's sandbox to keep it there. */
   rules: readonly SandboxRule[];
   sandbox: Sandbox | null;
-  /** Whether the Discord bot is connected, so chats hear how to send it pictures. */
   discordConnected: () => boolean;
   fast: FastMode;
-  /** Keeps providers with tools of their own out of sandboxed conversations. */
   nativeTools: NativeToolsGate;
-  /** Antigravity as an agent: the turn a chat asks it for. */
   antigravity: Pick<Antigravity, 'extension'>;
   runStats: RunStats;
-  /** Where refused runs mark their model, and answers clear the mark. */
   modelAvailability: ModelAvailabilityStore;
   scripts: Scripts;
   speech: Speech;
@@ -161,18 +155,12 @@ type ExtensionDependencies = {
   cronTask: CronTask;
   crons: CronActions;
   planning: PlanningContext;
-  /** The owner's todos and calendar, for their own chats. */
   ownerPlanning: OwnerPlanning;
-  /** Starts a chat for Visor's `start_chat`, as split-off work. */
   startChat: StartChat;
-  /** Starts one on another linked instance, which reports back. */
   startChatOn: StartChatOn;
-  /** The linked instances and models agents can name. */
   targets: Targets;
   linkedReportTask: LinkedReportTask;
-  /** Splitting work into runs: its tools, and the watcher that brings each run's reports back. */
   orchestration: Pick<Orchestration, 'tools' | 'runReportTask' | 'cloneTask'>;
-  /** Councils: the tool that proposes one, and the tasks that run it. */
   council: Pick<Councils, 'tools' | 'tasks'>;
   heartbeatTask: HeartbeatTask;
   chatPruner: ChatPruner;
@@ -185,9 +173,7 @@ type ExtensionDependencies = {
   googleConfig: GoogleConfigStore;
   gws: GwsRunner;
   workspaces: () => Workspaces;
-  /** Where every stage that begins goes, for the stage tools. */
   engine: () => Engine;
-  /** The owner's project folders, for the projects a Jira ticket may move to. */
   projectFolders: () => Promise<string[]>;
   mcp: McpServers;
   codemodeSandbox: CodemodeSandbox;
@@ -257,7 +243,6 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
       globalFile: join(places.profile, 'AGENTS.md'),
       rules,
     }),
-    // Every conversation's shell and file tools leave the app's own secrets alone.
     createSandboxedCodingTools({
       rules,
       sandbox: dependencies.sandbox,
@@ -329,7 +314,6 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
   return extensions;
 };
 
-// With code mode on, the screen tools that chain a page's steps are called from scripts only.
 export const scriptedScreens = (extensions: readonly Extension[], codemode: boolean) =>
   codemode
     ? extensions.map((extension) => ({
@@ -344,7 +328,6 @@ export const scriptedScreens = (extensions: readonly Extension[], codemode: bool
       }))
     : extensions;
 
-// The extensions with one tool swapped for another of the same name.
 const withTool = (extensions: readonly Extension[], tool: ToolRegistration) =>
   extensions.map((extension) =>
     extension.tools?.some((item) => item.name === tool.name)
@@ -368,7 +351,6 @@ export const createToolRegistry = async (
   const { readSettings } = dependencies;
   const registry = createRegistry();
 
-  // Servers come from Pi's own mcp.json; scripts run in one QuickJS sandbox for every conversation.
   const mcp = createMcpServers({
     servers: () => readMcpConfig(getAgentDir(), dependencies.config),
     onChange: () => install(),
@@ -387,9 +369,7 @@ export const createToolRegistry = async (
 
   const extensions = createExtensions({ ...dependencies, ...services }, startChat);
 
-  // MCP tools live in their own extension, installed again as servers connect or Settings change.
   let disabledTools = (await readSettings()).disabledTools;
-  // Whether this instance is linked to another, so start_chat can hand chats to it.
   let linked = false;
 
   const install = () => {
@@ -410,17 +390,12 @@ export const createToolRegistry = async (
     ...services,
     registry,
     extensions,
-    /** What Settings leave on, for what the owner's own harnesses may use. */
     enabledTools: () => enabledTools(extensions, disabledTools),
     applySettings: (settings: Pick<SettingsValues, 'disabledTools' | 'disabledMcpServers'>) => {
       disabledTools = settings.disabledTools;
       install();
       void mcp.sync(settings.disabledMcpServers);
     },
-    /**
-     * Offers the hand-off to other instances from each conversation's next request on, once this
-     * instance is linked to another, and takes it away once it isn't.
-     */
     applyLink: (next: boolean) => {
       if (next === linked) return;
 

@@ -30,7 +30,6 @@ const encodeKeyStep = (step: TerminalChatKeyStep) =>
 
 export type Pause = (ms: number) => Promise<unknown>;
 
-/** Types `steps` into a terminal through `write`, one write per step, spaced for agent TUIs. */
 export const writeKeySteps = async (
   write: (data: string) => unknown,
   steps: readonly TerminalChatKeyStep[],

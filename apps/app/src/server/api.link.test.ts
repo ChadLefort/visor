@@ -183,8 +183,6 @@ it('syncs appearance and all three members with an existing owner photo larger t
   expect(await f.secrets('link').read()).toMatchObject({ shared: kept });
 });
 
-// Calls no member signed for this instance and these bytes: under another key, in a stranger's
-// name, for another instance, and over another body.
 const unsigned = (f: Awaited<ReturnType<typeof fixture>>, path: string, body: string) => {
   const other = linkedGroup().links.signer(PEER);
   const mac = f.links.signer(PEER);

@@ -14,10 +14,6 @@ export type NameStatus =
   | { kind: 'unchecked' }
   | { kind: 'taken'; suggestion?: string };
 
-/**
- * The network name as the owner edits it: checked on the network once they pause typing, and kept
- * in the Settings draft until Save.
- */
 export const useNetworkName = (view: SharingView, draft: SharingDraft) => {
   const name = draft.edits.name ?? view.name;
   const [settled] = useDebouncedValue(name, { wait: NAME_WAIT });
@@ -42,7 +38,6 @@ export const useNetworkName = (view: SharingView, draft: SharingDraft) => {
     editing: name !== view.name,
     status,
     type: (value: string) => draft.change('name', value.toLowerCase(), view.name),
-    /** Takes the free name the check offered. */
     use: (suggestion: string) => draft.change('name', suggestion, view.name),
   };
 };

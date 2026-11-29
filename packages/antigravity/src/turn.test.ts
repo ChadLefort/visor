@@ -14,7 +14,6 @@ import { runTurn, type TurnEvent, type TurnRequest } from './turn';
 let folder = '';
 const lives: LiveSessions[] = [];
 
-// A new one stands for a backend that started since the last turn.
 const newLive = () => {
   const live = createLiveSessions();
 
@@ -203,7 +202,6 @@ it('takes away the skill file Antigravity leaves in a chat folder with the folde
 
   expect(existsSync(skills)).toBe(false);
 
-  // The owner keeps a skill of their own under the same folders, and a note beside agy's file.
   await mkdir(stray, { recursive: true });
   await writeFile(join(skills, 'system', 'mine.md'), 'mine');
   await writeFile(join(stray, 'NOTES.md'), 'notes');

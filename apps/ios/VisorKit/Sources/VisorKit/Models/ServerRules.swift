@@ -1,6 +1,5 @@
 import Foundation
 
-/// How many pictures and files a message carries, and how large, as the server takes them.
 public struct AttachmentLimits: Decodable, Sendable {
   public let images: Int
   /// A picture's most base64 characters.
@@ -44,16 +43,13 @@ public struct HeartbeatLimits: Decodable, Sendable {
   public let quiet: [Int]
   public let windows: Int
   public let instructions: Int
-  /// In the order Settings lists them, which is the order the server keeps them in.
   public let sources: [Source]
   public let outcomes: [String: String]
-  /// For a heartbeat that never set its own.
   public let defaults: Defaults
 
   public static var server: HeartbeatLimits { Contract.shared.heartbeat }
 }
 
-/// How often Settings may have Visor check Jira, and how often it does until the owner says, in ms.
 public struct JiraInterval: Decodable, Sendable {
   public let defaultMs: Int
   public let minMs: Int
@@ -78,8 +74,6 @@ struct Levels: Decodable, Sendable {
   let context: FullnessLevels
 }
 
-/// The server's notifications: their buttons, what an alert shows before and unless the phone opens
-/// it, how it's sealed, and the push relay's paths the phone proves itself at.
 public struct NotificationButtons: Decodable, Sendable {
   struct Placeholder: Decodable, Sendable {
     let title: String
@@ -119,7 +113,6 @@ public struct NotificationButtons: Decodable, Sendable {
   public static var server: NotificationButtons { Contract.shared.notifications }
 }
 
-/// What a Needs you row asks of the owner.
 public enum NeedKind: String, Codable, Sendable, CaseIterable {
   case approval, question, review, event, todo, blocked, completed, other
 }
@@ -128,12 +121,10 @@ extension NeedRow {
   public var need: NeedKind { NeedKind(rawValue: kind) ?? .other }
 }
 
-/// The spans a server's charts cover, shortest first.
 public enum ServerRanges {
   public static var all: [String] { Contract.shared.serverRanges }
 }
 
-/// A Jira issue's key, like TEST-428, as the server reads one.
 public enum JiraKey {
   public static func matches(_ text: String) -> Bool {
     Contract.regex(Contract.shared.jiraKey).map { text.wholeMatch(of: $0) != nil } ?? false

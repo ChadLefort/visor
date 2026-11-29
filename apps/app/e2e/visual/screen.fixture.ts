@@ -32,14 +32,8 @@ export const test = demoTest.extend({
 
 export { expect };
 
-/** The wide desktop, for the views whose layout changes past a laptop's width. */
 export const WIDE = { width: 1920, height: 1200 };
 
-/**
- * What still moves with the run while the demo's seeds and the page's clock share one instant:
- * times the server stamps as things happen, Needs you's relative labels, the connection status,
- * usage limits and notifications.
- */
 const liveAreas = (scope: Page | Locator): Locator[] => [
   scope.locator('time'),
   scope.locator('.home-row-meta'),
@@ -47,15 +41,10 @@ const liveAreas = (scope: Page | Locator): Locator[] => [
   scope.getByRole('banner').getByRole('status'),
   scope.getByRole('button', { name: /^Notifications/ }),
   scope.getByRole('button', { name: /^Provider account limits/ }),
-  // Dates the server wrote when it ran, like when a ticket started.
   scope.getByText(/^[A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M$/),
 ];
 
-/**
- * Waits until the page draws in the saved theme and every skeleton bone in `scope` has given way to
- * what it stood for. A Markdown editor stands in with blank formatting buttons until its own code
- * has loaded, and only the real one is a toolbar.
- */
+// A Markdown editor stands in with blank formatting buttons until its own code has loaded; only the real one is a toolbar.
 const settled = async (scope: Page | Locator) => {
   await themeDrawn('page' in scope ? scope.page() : scope);
   await expect(scope.locator('.bone:visible'), 'skeletons have loaded').toHaveCount(0);
@@ -67,7 +56,6 @@ const settled = async (scope: Page | Locator) => {
 
 const STYLE = join(import.meta.dirname, 'screens.css');
 
-/** The whole page, with the live areas masked. */
 export const capture = async (page: Page, name: string, mask: Locator[] = []) => {
   await settled(page);
   await fontsLoaded(page);
@@ -88,11 +76,9 @@ export const capturePart = async (part: Locator, name: string, mask: Locator[] =
   });
 };
 
-/** Only the open sheet or dialog. */
 export const captureDialog = (page: Page, name: string, mask: Locator[] = []) =>
   capturePart(page.getByRole('dialog'), name, mask);
 
-/** Home's cards hold bones until their own sources answer, so wait until each has said its piece. */
 export const homeSettled = async (page: Page) => {
   const main = page.getByRole('main');
 
@@ -103,7 +89,6 @@ export const homeSettled = async (page: Page) => {
   await expect(main.locator('.home-card[aria-busy="true"]')).toHaveCount(0);
 };
 
-/** A seeded chat's address, by the message that started it. */
 export const chatPath = async (request: APIRequestContext, summary: string) => {
   const chat = (await readDashboard(request)).chats?.find((item) => item.summary === summary);
 
@@ -112,27 +97,19 @@ export const chatPath = async (request: APIRequestContext, summary: string) => {
   return `/chat/${chat.key}`;
 };
 
-// The chat about TEST-428: it reads the code, edits it, links the ticket and a pull request, draws a
-// diagram and answers with a code block and a table.
 export const LOGIN_CHAT =
   'People land back on /login after signing in. Can you fix it? It is TEST-428.';
 
 const LINK = 'Link a todo, event, ticket or pull request';
 
-/** The chat's link picker, a popover on a laptop and a sheet on a phone. */
 export const linkPicker = (page: Page) => page.getByRole('dialog', { name: LINK });
 
-/**
- * Opens a chat's "+ Link" from its header, or its run details on a phone, which the composer doesn't
- * repeat, once its pull requests show.
- */
 export const openLinkPicker = async (page: Page) => {
   await expect(page.locator('.composer-wrap').getByRole('button', { name: LINK })).toHaveCount(0);
   await page.getByRole('button', { name: LINK }).click();
   await expect(linkPicker(page).getByRole('group', { name: 'Pull requests' })).toBeVisible();
 };
 
-/** The default, One Dark, and the light theme the stories are also captured in. */
 const THEMES = ['one-dark', 'github-light'] as const;
 
 const savedAppearance = async (request: APIRequestContext) => {

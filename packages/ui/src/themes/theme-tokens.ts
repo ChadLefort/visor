@@ -11,10 +11,6 @@ let variables: Map<string, string> | undefined;
 // type doesn't know that.
 const text = (stylesheet: unknown) => String(stylesheet);
 
-/**
- * A theme's colors and shadows as concrete values, for a page that can't run the app's CSS, like
- * the wall frame's. Read from the stylesheets the app itself draws with.
- */
 export const themeTokens = (theme: Theme) => {
   variables ??= defaultVariables([text(base), text(defaults)]);
 

@@ -28,8 +28,6 @@ const EntityCard = ({ card, size, onView, tab }: CardProps) => {
 
   if (!entity) return <div className="card card-missing">Not pinned in Home Assistant</div>;
 
-  // The owner's name for the card, else Visor's short name for it, else Home Assistant's; and
-  // the owner's icon over the kind's.
   const short =
     'shortName' in entity && typeof entity.shortName === 'string' ? entity.shortName : undefined;
 
@@ -48,7 +46,6 @@ const EntityCard = ({ card, size, onView, tab }: CardProps) => {
   );
 };
 
-// A centered page's grid moved as one, by its offset in cells as a share of the grid's own size.
 const centered = (cards: readonly FrameCard[], chips: boolean): CSSProperties | undefined => {
   const { x, y } = centerOffset(
     cards.map((card) => fitted(card, true)),
@@ -106,7 +103,6 @@ type ScreenCardProps = CardProps & {
 };
 
 const ScreenCard = ({ card, size, tab, onView, weather, servers }: ScreenCardProps) => {
-  // Today's rows and the weather cards open their detail screens, which come back to this tab.
   const opens = { tab, onView };
   const label = { title: card.title, icon: card.icon };
 
@@ -134,12 +130,6 @@ const ScreenCard = ({ card, size, tab, onView, weather, servers }: ScreenCardPro
   }
 };
 
-/**
- * One screen of the frame: a 16 by 10 grid of 80 px cells, the header in row 0 and each card at
- * its place and size, drawing what fits it. Under a row of area chips, rows 1 to 9 fit the space
- * left in 79 by 72 cells, as frame-native lays them. With `center`, the cards sit in the middle of
- * the space they leave.
- */
 export const ScreenGrid = ({
   cards,
   chips,
@@ -153,13 +143,11 @@ export const ScreenGrid = ({
   tab: string;
   onView: (view: View) => void;
 }) => {
-  // The weather cards' code loads on its own, at once when this screen shows one.
   const weather = useModule(
     loadWeather,
     cards.some(({ kind }) => WEATHER.has(kind)),
   );
 
-  // And the server cards' code, when this screen shows one.
   const servers = useModule(
     loadServers,
     cards.some(({ kind }) => SERVERS.has(kind)),
@@ -175,7 +163,6 @@ export const ScreenGrid = ({
       )}
       {cards.map((card) => {
         const fit = fitted(card, true);
-        // Under the chips the grid holds rows 1 to 9 alone.
         const place = chips ? { ...fit, cell: CHIPS_CELL } : fit;
         const cell = chips ? { ...fit, y: fit.y - 1 } : fit;
 

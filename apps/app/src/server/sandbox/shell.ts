@@ -79,7 +79,6 @@ export const findSandbox = (platform: NodeJS.Platform = process.platform): Sandb
   return undefined;
 };
 
-/** The sandbox with the addresses its commands are kept from, where it can keep them out. */
 export const withBlocked = (sandbox: Sandbox, blocked: readonly string[]): Sandbox =>
   sandbox.kind === 'seatbelt' ? { ...sandbox, blocked } : sandbox;
 

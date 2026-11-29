@@ -43,7 +43,6 @@ it('keeps a server for the next turn, and closes one a sign-out passed instead o
   expect(sessions.take('1')).toBe(first.live);
   expect(closed).toEqual([]);
 
-  // The turn's server failed, so the chat has none.
   await sessions.drop('1', first.live);
 
   expect(closed).toEqual(['1']);
@@ -74,7 +73,6 @@ it("names the server that closed, so a chat's previous one closing late is told 
   const closing = sessions.close('1');
   const next = session(sessions.generation('1'));
 
-  // Its SIGTERM grace outlasts the start of the chat's next turn.
   finish();
   await closing;
   sessions.begin('1', next.live);

@@ -11,7 +11,6 @@ type PaneLoaderProps = {
 
 const SIZE = 8;
 
-/** The mascot at the header's size, its eye scanning side to side like the app's loader. */
 export const PaneLoader = ({ label, children }: PaneLoaderProps) => {
   const hex = useHex();
 

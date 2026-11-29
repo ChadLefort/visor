@@ -2,11 +2,9 @@ import type { Extension, Registry } from '@earendil-works/pi-durable';
 import type { ToolInfo } from '@visor/shared/capabilities';
 import { offeredByVisor, toolInfo } from '@visor/shared/tool-catalog';
 
-// The tools Settings turned off, less the ones a conversation can't do without.
 const turnedOff = (disabled: readonly string[]) =>
   new Set(disabled.filter((name) => !toolInfo(name)?.required));
 
-/** The tools of these extensions that Settings left on. */
 export const enabledTools = (
   extensions: readonly Extension[],
   disabled: readonly string[] = [],
@@ -18,7 +16,6 @@ export const enabledTools = (
   );
 };
 
-/** Installs every extension without the tools Settings turned off. Installing again replaces them. */
 export const installExtensions = (
   registry: Registry,
   extensions: readonly Extension[],

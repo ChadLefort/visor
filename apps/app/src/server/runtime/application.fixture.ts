@@ -64,7 +64,6 @@ export const openFixtureApplication = async ({
     // A CLI from before the probe, so no test asks this checkout's visor.
     cliCapabilities: async () => ({ status: 'missing' }),
     cliInUse: async () => ({ source: 'checkout' }),
-    // No test clones from a real host or runs gh; one that clones passes its own.
     cloneRepository: async () => {
       throw new Error('Tests clone only with a cloner of their own.');
     },
@@ -112,10 +111,6 @@ export const createFixtureModels = (tokensPerSecond = Infinity) => {
   return { options, faux };
 };
 
-/**
- * Waits until the chat or ticket `key` has nothing running, as Pi Durable reports it, so a test reads
- * a finished turn rather than polling for one.
- */
 export const settleChat = async (app: Application, key: string) => {
   const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[key];
   const conversation = id && (await app.harness.conversation(id, BACKGROUND_CONTEXT));

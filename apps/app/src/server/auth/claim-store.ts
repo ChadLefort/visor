@@ -10,7 +10,6 @@ type ClaimStoreOptions = {
   now?: () => number;
 };
 
-/** Verifies an RFC 7636 S256 PKCE verifier against its stored challenge in constant time. */
 export const verifyPkceS256 = (codeVerifier: string, expectedChallenge: string): boolean => {
   const actual = Buffer.from(
     createHash('sha256').update(codeVerifier, 'ascii').digest('base64url'),
@@ -21,10 +20,6 @@ export const verifyPkceS256 = (codeVerifier: string, expectedChallenge: string):
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 };
 
-/**
- * Bounded single-use random claim store for short-lived handoffs (linked-instance sign-in and
- * PKCE-bound mobile OIDC claims).
- */
 export const createClaimStore = <T = undefined>({
   ttlMs,
   maxOpen = 32,

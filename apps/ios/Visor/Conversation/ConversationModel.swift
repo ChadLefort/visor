@@ -230,12 +230,10 @@ final class ConversationModel {
     }
   }
 
-  /// Answers the open question or picks a suggested reply, which come back only if it fails to send.
   func answer(_ text: String, to id: String) {
     sendAnswer(id: id, what: "Couldn't send") { [key] in try await $0.sendMessage(text, to: key) }
   }
 
-  /// Answers what the chat's agent asked with one of its options, or declines it with none.
   func answerPermission(_ option: String?, to request: PermissionRequest) {
     sendAnswer(id: request.id, what: "Couldn't answer") { [key] in
       try await $0.answerPermission(request.id, option: option, in: key)

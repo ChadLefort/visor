@@ -37,11 +37,9 @@ it('posts alerts and Live Activities to the APNs relay, and classifies Apple res
   response = () => Response.json({ status: 429, reason: 'TooManyRequests' });
   expect(await sender.send(alert)).toBe('failed');
 
-  // The relay's own refusals, as when it limits a caller, never read as the phone being gone.
   response = () => Response.json({ error: 'Too many pushes.' }, { status: 429 });
   expect(await sender.send(alert)).toBe('failed');
 
-  // A credential the relay no longer takes, which the phone must attest again for.
   response = () => Response.json({ error: 'No credential.' }, { status: 401 });
   expect(await sender.send(alert)).toBe('refused');
 

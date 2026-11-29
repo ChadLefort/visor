@@ -28,7 +28,6 @@ export type ComposerMentions = {
 
 export type MentionItem = MentionOption | Extract<Mention, { kind: 'file' }>;
 
-/** A file past the limit, or a council whose file has a mistake, shows but can't be picked. */
 export const unavailable = (item: MentionItem, limitReached: boolean) =>
   (item.kind === 'file' && limitReached) ||
   (item.kind === 'council' && Boolean(item.council.problem));
@@ -132,7 +131,6 @@ const useMentionTrigger = (content: string, typing: boolean) => {
   const [selection, setSelection] = useState({ start: content.length, end: content.length });
   const [dismissed, setDismissed] = useState<string>();
   const mention = typing ? mentionQuery(content, selection.start, selection.end) : undefined;
-  // Only a mention being typed needs the draft's identity, not every keystroke.
   const identity = mention && JSON.stringify([content, selection.start, selection.end]);
   const active = mention && dismissed !== identity ? mention : undefined;
 
@@ -141,7 +139,6 @@ const useMentionTrigger = (content: string, typing: boolean) => {
 
 type Selection = { start: number; end: number };
 
-/** Anchored just after the subagent's chip, so typing the assignment closes it and goes into the text. */
 const useModelStep = (content: string, typing: boolean, selection: Selection) => {
   const [anchor, setAnchor] = useState<{ content: string; at: number }>();
 
@@ -161,8 +158,6 @@ const useModelStep = (content: string, typing: boolean, selection: Selection) =>
   };
 };
 
-// What the menu offers at the query: after picking a model or a subagent, only what comes next,
-// without the project's files.
 const offeredAt = (content: string, mention: MentionQuery | undefined, sources: MentionSources) => {
   if (!mention) return { options: [], step: false };
 
@@ -208,7 +203,6 @@ const useMentionItems = (
   const open = Boolean(mention && (folder || offered.options.length));
   const search = useMentionSearch(folder, mention?.query, open && !step);
   const files = step || !mention ? [] : rankFiles(mention.query, search.files);
-  // Read over the whole draft, so only while the menu shows the limit.
   const attached = open && attachments ? mentionedFiles(content, attachments.value) : [];
   const limitReached = attached.length >= MAX_FILE_MENTIONS;
 
@@ -281,7 +275,6 @@ type MentionMenuOptions = {
   content: string;
   field: RefObject<ComposerField | null>;
   onChange: (content: string) => void;
-  /** False in Vim's normal mode, where the cursor resting after an @ isn't typing a mention. */
   typing: boolean;
 };
 

@@ -16,7 +16,6 @@ const lastResult = (ticket: Ticket) => {
   return result && `${stageNameOf(ticket, result.stage)} ${result.outcome}`;
 };
 
-// An approval waits on what its last stage came to, or on the approval itself.
 const approvalWords = (ticket?: Ticket) => (ticket && lastResult(ticket)) || 'Waiting for approval';
 
 export const waitingWords = (item: Ticket | RemoteItem) => {

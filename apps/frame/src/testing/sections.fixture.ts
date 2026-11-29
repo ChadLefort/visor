@@ -26,18 +26,14 @@ import type { FrameVacuumMap, FrameVacuumUpkeep } from '@visor/shared/frame-vacu
 
 const HOUR = 3_600_000;
 
-/** The chat on Today's Working list whose conversation the frame opens. */
 export const FIXTURE_CHAT = 'chat-5b8f2c1e-6a3d-4f7b-9c2e-1d4a7b9e3f60';
 
-/** A chat running on a linked instance, Mac M3, by the key Visor gives the frame for it. */
 export const FIXTURE_LINKED_CHAT = 'linked~m3~chat-7d2e9a41-3c5b-4e8f-a1d6-9b0c2e4f6a83';
 
-/** Mac M3 as its badge shows it: a laptop on its color. */
 const MAC_M3 = { name: 'Mac M3', color: '#569cd6', ink: '#1b1f24', icon: 'laptop' } as const;
 
 const at = (now: number, hours: number) => new Date(now + hours * HOUR).toISOString();
 
-/** The date `days` after `now` in `timeZone`, the runner's own unless given, as Visor keys days. */
 const day = (now: number, days: number, timeZone?: string) => {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
@@ -52,10 +48,6 @@ const day = (now: number, days: number, timeZone?: string) => {
   return `${part('year')}-${part('month')}-${part('day')}`;
 };
 
-/**
- * Visor's day around `now`: a couple of needs, events, a running job and some todos, due by the
- * days in `timeZone`.
- */
 export const fixtureToday = (now: number, timeZone?: string): FrameToday => ({
   weather: { temperature: 48, unit: '°F', condition: 'partlycloudy', high: 54, low: 39 },
   events: [
@@ -190,7 +182,6 @@ export const fixtureToday = (now: number, timeZone?: string): FrameToday => ({
   ],
 });
 
-/** The fixture chat's conversation, as Visor sends it to the frame. */
 export const fixtureChat = (): FrameChat => ({
   title: 'Porch lights at sunset',
   running: true,
@@ -199,7 +190,6 @@ export const fixtureChat = (): FrameChat => ({
     {
       id: 'm2',
       from: 'visor',
-      // Markdown, as Visor's replies are, a code block included.
       text: [
         'Yes. I can add a **Home Assistant automation** for the porch lights:',
         '',
@@ -230,7 +220,6 @@ export const fixtureChat = (): FrameChat => ({
     {
       id: 'm3',
       from: 'owner',
-      // The owner's messages are markdown too.
       text: [
         'Weekdays only, with `condition: time`:',
         '',
@@ -244,14 +233,12 @@ export const fixtureChat = (): FrameChat => ({
     {
       id: 'm6',
       from: 'visor',
-      // A chat handed to a linked instance, answering, as Visor sends its report.
       text: 'Yes. With the porch lights at 80%, the porch camera picks out every step, and its night mode stays off until **11 PM**.',
       instance: { name: 'GLaDOS', color: '#4ec9b0', ink: '#1b1f24', icon: 'server' },
     },
   ],
 });
 
-/** The linked instance's chat, as Mac M3 sends it through Visor. */
 export const fixtureLinkedChat = (): FrameChat => ({
   title: 'Sync the photo albums',
   running: true,
@@ -270,7 +257,6 @@ const entity = (
   ...fields,
 });
 
-/** Pinned Home Assistant entities, with a lock and a garage door that always ask first. */
 export const fixtureHome = (): FrameHome => ({
   connected: true,
   areas: [
@@ -285,7 +271,6 @@ export const fixtureHome = (): FrameHome => ({
       kind: 'climate',
       name: 'Thermostat',
       area: 'living',
-      // Cooling mode, idle, with hold presets in CamelCase.
       state: 'cool',
       current: 72,
       target: 71,
@@ -360,7 +345,6 @@ export const fixtureHome = (): FrameHome => ({
       state: '61.8',
       unit: '%',
     }),
-    // A desk lift: a cover with no device class.
     entity({
       id: 'cover.study_desk',
       kind: 'cover',
@@ -369,7 +353,6 @@ export const fixtureHome = (): FrameHome => ({
       state: 'closed',
       canStop: true,
     }),
-    // Blinds that report where they are and their tilt.
     entity({
       id: 'cover.living_blinds',
       kind: 'cover',
@@ -420,7 +403,6 @@ export const fixtureHome = (): FrameHome => ({
       state: 'off',
     }),
     entity({ id: 'switch.fan', kind: 'switch', name: 'Ceiling fan', area: 'living', state: 'off' }),
-    // A fan with four speeds, swing, direction and presets.
     entity({
       id: 'fan.bedroom',
       kind: 'fan',
@@ -439,11 +421,6 @@ export const fixtureHome = (): FrameHome => ({
   ],
 });
 
-/**
- * The smaller kinds with sheets, beside the fixture home's: a switch with its power, an open back
- * door, a scene with its entities, an alarm with a keypad and a person, each changed a while
- * before `now`. The fixture home's garage door is the cover with a sheet.
- */
 export const fixtureSheetEntities = (now = Date.now()): FrameEntity[] => {
   const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
 
@@ -511,7 +488,6 @@ export const fixtureVoice = (
   ...fields,
 });
 
-/** The album: landscape photos by default; an id starting `portrait` is served standing up. */
 export const fixturePhotos = (
   seconds = 8,
   order: FramePhotos['order'] = 'album',
@@ -523,10 +499,6 @@ export const fixturePhotos = (
   photos: ids.map((id) => ({ id })),
 });
 
-/**
- * What the quick controls offer: Immich connected, Family showing in order, and more albums than
- * the sheet's list shows at once, so it scrolls.
- */
 export const fixturePhotoChoices = (): FramePhotoChoices => ({
   connected: true,
   source: { kind: 'album', id: 'family' },
@@ -547,7 +519,6 @@ export const fixturePhotoChoices = (): FramePhotoChoices => ({
   ).map(([id, name, count]) => ({ id, name, count })),
 });
 
-/** A built-in theme as Visor's stream sends it, from the design system's resolved tokens. */
 export const fixtureTheme = (id: 'one-dark' | 'github-light' | 'dracula'): FrameTheme => ({
   id,
   name: id,
@@ -594,11 +565,6 @@ const DAILY = [
 
 const celsius = (fahrenheit: number) => Math.round(((fahrenheit - 32) * 5) / 9);
 
-/**
- * Home Assistant's weather around `now`, as Visor's `weather` section sends it: the conditions, the
- * next 12 hours from the one under way (rain likely from the tenth) and 7 days from today in
- * `timeZone`. In Celsius, with wind in km/h, when asked.
- */
 export const fixtureWeather = (
   now: number,
   unit: '°F' | '°C' = '°F',
@@ -654,7 +620,6 @@ const DAY_HUMIDITY = [
   58, 59, 61, 62, 62, 62.5, 62.6, 62.8, 62.7, 62.9, 62.8, 62.6, 62.4, 62.1, 61.9, 61.8,
 ];
 
-/** A day of readings for the two sensors and the thermostat, as Visor's history section sends it. */
 export const fixtureHistory = (now: number): FrameHistory => {
   const series = (values: readonly number[], unit: string) => ({
     unit,
@@ -674,10 +639,6 @@ export const fixtureHistory = (now: number): FrameHistory => {
   };
 };
 
-/**
- * A sensor's 7 or 30 days as Visor answers its view: a reading every two or six hours, warm by day
- * and cool by night around `base`.
- */
 export const fixtureSensorRange = (
   now: number,
   days: '7' | '30',
@@ -704,15 +665,10 @@ export const fixtureSensorRange = (
   };
 };
 
-/** What the kitchen speaker plays next, as Music Assistant tells Visor. */
 export const fixtureMediaQueue = (): FrameMediaQueue => ({
   items: [{ title: 'Towers', artist: 'Bon Iver', duration: 188 }],
 });
 
-/**
- * The default layout as Visor sends it once the fixture's entities are pinned: Home holds them as
- * cards four cells by two, a thermostat or speaker twice as wide.
- */
 const fixtureHomeLayout = (): FrameLayout => {
   const entities = fixtureHome().entities;
 
@@ -733,10 +689,6 @@ const fixtureHomeLayout = (): FrameLayout => {
   };
 };
 
-/**
- * A layout the owner might make: a Climate tab with the thermostat's dial, the two sensors' graphs
- * and a tall light; Today trimmed to two cards; and the clock alone over the photos, top right.
- */
 export const fixtureLayout = (): FrameLayout => ({
   ...DEFAULT_FRAME_LAYOUT,
   tabs: [
@@ -828,7 +780,6 @@ export type ServerSample = {
   status?: FrameServers['systems'][number]['status'];
 };
 
-/** One of Beszel's systems as the `servers` section sends it, with its last hour wobbling about `sample`. */
 export const fixtureServer = (
   now: number,
   sample: ServerSample,
@@ -867,7 +818,6 @@ export const fixtureServer = (
   };
 };
 
-/** Beszel's five homelab systems and their busiest containers, as Visor's `servers` section sends them. */
 const fixtureServers = (now = Date.now()): FrameServers => ({
   connected: true,
   systems: (
@@ -965,10 +915,6 @@ export const fixtureSections = (now = Date.now(), timeZone?: string) => ({
   servers: fixtureServers(now),
 });
 
-/**
- * A vacuum's map of a small made-up home, 40 by 23 cells: the kitchen and the living room open to
- * each other on top, the office and an unmapped hall below a wall, the robot in the living room.
- */
 export const fixtureVacuumMap = (): FrameVacuumMap => ({
   version: 'map-1',
   width: 40,
@@ -990,7 +936,6 @@ export const fixtureVacuumMap = (): FrameVacuumMap => ({
   zones: true,
 });
 
-/** Scooter's upkeep: four parts, the sensors due a clean, the mop on, no errors, and three cleans. */
 export const fixtureVacuumUpkeep = (now = Date.now()): FrameVacuumUpkeep => ({
   parts: [
     {
@@ -1048,7 +993,6 @@ export const fixtureVacuumUpkeep = (now = Date.now()): FrameVacuumUpkeep => ({
   ],
 });
 
-/** The doorbell's day: motion, a ring and more motion, newest first. */
 export const fixtureCameraToday = (now = Date.now()): FrameCameraToday => ({
   events: [
     { kind: 'motion', at: new Date(now - 20 * 60_000).toISOString() },

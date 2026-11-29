@@ -8,10 +8,8 @@ import { FONT_FACE } from './fonts';
 
 export const BANNER = { width: 1600, height: 480 };
 
-/** The size link previews show a page's picture at. */
 export const SHARE_CARD = { width: 1200, height: 630 };
 
-/** Where the mascot and the words sit on a ground of one size. */
 type Layout = {
   width: number;
   height: number;
@@ -35,13 +33,9 @@ export const STAGE_CHECK_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><cir
 
 export const STAGE_SKIP_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="none" stroke="${BRAND_COLORS.border}" stroke-width="2" stroke-dasharray="5.4 4.5"/><rect x="18.5" y="22.75" width="11" height="2.5" fill="${BRAND_COLORS.skipped}"/></svg>`;
 
-// The banner's item skips the stage work can leave out, as a ticket whose bug needs no reproducing
-// does.
 const stage = ({ name, skippable }: WorkflowStage) =>
   `<li${skippable ? ' class="skipped"' : ''}>${skippable ? STAGE_SKIP_SVG : STAGE_CHECK_SVG}${name}</li>`;
 
-// The mascot glowing on the left, the wordmark, the tagline with its block cursor, and an item's
-// stages done but one.
 const picture = ({ width, height, mascot, words }: Layout) => `<!doctype html>
 <html lang="en">
 <head>
@@ -122,8 +116,6 @@ body {
 </html>
 `;
 
-/** The README banner, 1600 by 480. */
 export const bannerHtml = () => picture(BANNER_LAYOUT);
 
-/** The site's share card, 1200 by 630: the banner's picture in the shape a link preview shows. */
 export const shareCardHtml = () => picture(SHARE_CARD_LAYOUT);

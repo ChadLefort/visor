@@ -4,12 +4,10 @@ import { APNS_ENVELOPE_MAX, type ApnsAlertContent, PUSH_ENVELOPE } from '@visor/
 
 import { clip } from '~/server/chats/text';
 
-/** The key one phone's alerts are sealed with: 32 random bytes as base64url. */
 export const createPushKey = () => randomBytes(32).toString('base64url');
 
 const NONCE_BYTES = 12;
 const TAG_BYTES = 16;
-// What base64url of a nonce, the ciphertext and its tag leaves for the text.
 const MAX_TEXT_BYTES = Math.floor((APNS_ENVELOPE_MAX * 3) / 4) - NONCE_BYTES - TAG_BYTES;
 
 // A long body in a script that takes several bytes a letter can outgrow the 4 KB APNs takes, so it
@@ -28,10 +26,6 @@ const fitted = (content: ApnsAlertContent) => {
   }
 };
 
-/**
- * An alert sealed for one phone: base64url of a random nonce, then the AES-256-GCM ciphertext of its
- * content and the tag, under a key derived from the phone's push key.
- */
 export const sealAlert = (content: ApnsAlertContent, pushKey: string) => {
   const key = Buffer.from(
     hkdfSync('sha256', Buffer.from(pushKey, 'base64url'), Buffer.alloc(0), PUSH_ENVELOPE.info, 32),

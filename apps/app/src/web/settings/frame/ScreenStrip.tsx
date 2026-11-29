@@ -34,7 +34,6 @@ type StripProps = {
   night: FrameNight;
   photo?: string;
   screen: string;
-  /** The page of the picked tab shown below. */
   page: number;
   onScreen: (screen: string, page?: number) => void;
   onLayout: (layout: FrameLayout, text: string) => void;
@@ -48,7 +47,6 @@ const Shot: FC<{ thumb: ReactNode; name: ReactNode; on: boolean }> = ({ thumb, n
   </span>
 );
 
-// A screen that isn't a tab: Photos or Night, picked like a tab.
 const Other: FC<{ on: boolean; onPress: () => void; label: string; children: ReactNode }> = ({
   on,
   onPress,
@@ -68,8 +66,6 @@ type PagesProps = {
   onAdd: () => void;
 };
 
-// A tab's pages as small numbered thumbnails under it, once it has more than one, and on the
-// picked tab a way to add one, up to five.
 const Pages: FC<PagesProps> = ({ tab, on, page, onPage, onAdd }) => (
   <span className="se-pages">
     {tab.pages.length > 1 && (
@@ -121,7 +117,6 @@ const TabShot: FC<{ tab: FrameScreen; on: boolean }> = ({ tab, on }) => (
   />
 );
 
-// The tabs, dragged into order inside their group, or moved with the keyboard's drag and drop.
 const Tabs: FC<StripProps> = ({ layout, screen, page, onScreen, onLayout }) => {
   const { dragAndDropHooks } = useDragAndDrop({
     getItems: (keys) => [...keys].map((key) => ({ 'text/plain': String(key) })),
@@ -159,7 +154,6 @@ const Tabs: FC<StripProps> = ({ layout, screen, page, onScreen, onLayout }) => {
         if (key !== undefined) onScreen(String(key));
       }}
       dragAndDropHooks={dragAndDropHooks}
-      // Items drawn from the picked screen and page are drawn again when those change.
       dependencies={[screen, page]}
     >
       {(tab) => (
@@ -187,11 +181,6 @@ const Tabs: FC<StripProps> = ({ layout, screen, page, onScreen, onLayout }) => {
   );
 };
 
-/**
- * Every screen in the order the frame moves through them: the photos, a tap to the tabs in their
- * dashed group, back to the photos after a minute, and night at its hours. Picking one shows it
- * below.
- */
 export const ScreenStrip: FC<StripProps> = (props) => {
   const { layout, night, photo, screen, onScreen, onAdd } = props;
 

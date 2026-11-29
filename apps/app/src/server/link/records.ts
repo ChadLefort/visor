@@ -13,10 +13,8 @@ import { call, type LinkState, save } from './trade';
 
 const logger = getLogger(['visor', 'link', 'records']);
 
-/** At most this many records travel each way per kind and round; the rest follow next round. */
 export const RECORD_BATCH = 100;
 
-/** A round's largest message: a batch of each kind, with room for the offer around them. */
 export const RECORDS_BODY_BYTES = 8 * 1024 * 1024;
 
 /** Each kind's records in one message stop at this size, so both kinds fit in one. */
@@ -25,7 +23,6 @@ export const RECORD_BATCH_BYTES = 3 * 1024 * 1024;
 // The furthest from 1970 a Date reaches, so every record's time reads as one.
 const MAX_AT = 8.64e15;
 
-// How many refused versions each kind remembers, oldest forgotten first.
 const REFUSED_LIMIT = 1000;
 
 /** Records each side refused, by id, with the version refused, so that version isn't traded again. */
@@ -70,15 +67,9 @@ const compareStamps = (a: string, b: string) => {
   return left.hash < right.hash ? -1 : left.hash > right.hash ? 1 : 0;
 };
 
-/** Whether a record should replace this instance's copy: the newest edit wins, tombstones too. */
 export const isNewerRecord = (record: SyncRecord, current: SyncRecord | undefined) =>
   !current || compareStamps(recordStamp(record), recordStamp(current)) > 0;
 
-/**
- * What each side sends the other: its newer records, and the ids it wants the other's copy of.
- * Neither trades a version again once the side receiving it refused it: `refused` is what this
- * side refused, and `theirs` what the other did.
- */
 export const answerOffer = (
   mine: SyncRecord[],
   offered: Record<string, string>,
@@ -115,7 +106,6 @@ export const clampStamps = (records: SyncRecord[], now: number) =>
     record.at > now + STAMP_SKEW_MS ? { ...record, at: now + STAMP_SKEW_MS } : record,
   );
 
-/** Remembers the versions just refused, newest last, forgetting the oldest past the limit. */
 export const rememberRefused = (memory: Map<string, string>, refused: SyncRecord[]) => {
   for (const record of refused) {
     memory.delete(record.id);
@@ -143,7 +133,6 @@ const keep = async ({ store, memory, self, now }: Keeping, given: SyncRecord[]) 
   return [...refused];
 };
 
-/** The group's sync switches, each off until someone turns it on. */
 export const linkSync = (config: LinkConfig | undefined): LinkSync => {
   const parsed = LinkSyncSchema.safeParse(config?.shared.sync?.value);
 
@@ -168,7 +157,6 @@ export const RecordSchema = z.object({
   deleted: z.literal(true).optional(),
 });
 
-/** Each record's version by its id, which is all a side needs to say what it has. */
 export const ManifestSchema = z.record(z.string().max(100), z.string().max(100));
 
 const IdsSchema = z.array(z.string().max(100)).max(RECORD_BATCH);
@@ -210,10 +198,6 @@ type RecordsReply = z.infer<typeof RecordsReplySchema>;
 export const manifest = (records: SyncRecord[]) =>
   Object.fromEntries(records.map((record) => [record.id, recordStamp(record)]));
 
-/**
- * Another linked instance offers what it has and gives what was asked for. This one keeps what's
- * newer and answers with what the other is missing. Only kinds both have switched on are traded.
- */
 const receiveRecords = async (state: LinkState, refused: Refused, input: unknown) => {
   const current = state.config;
 
@@ -277,10 +261,6 @@ const ask = async (state: LinkState, leader: string, body: object) => {
   return reply.data;
 };
 
-/**
- * One round with the leader: offer every record's version, keep what it sends back as newer, then
- * give it the ones it asked for. A member that leads waits for the others to come to it.
- */
 const syncRecords = async (state: LinkState, refused: Refused, current: LinkConfig) => {
   const leader = current.group.master;
 
@@ -333,18 +313,12 @@ const syncRecords = async (state: LinkState, refused: Refused, current: LinkConf
   if (count) logger.debug('The link leader refused {count} synced records.', { count });
 };
 
-/**
- * The group's todo and calendar sync on this instance: its switches, its rounds with the leader and
- * the reminders it leaves to the leader.
- */
 export const createRecordSync = (state: LinkState, settle: () => Promise<void>) => {
   let running: Promise<void> | undefined;
   const refused: Refused = { todos: new Map(), events: new Map() };
-  // Whether the last round failed to reach the leader.
   let away = false;
 
-  // Each round follows the settings trade, which brings the group's switches. One still going
-  // answers for the next, and one that fails waits for the next.
+  // Run after the settings trade so the group's sync switches are current.
   const round = async () => {
     try {
       await settle();
@@ -365,7 +339,6 @@ export const createRecordSync = (state: LinkState, settle: () => Promise<void>) 
     }
   };
 
-  // The switches change like any shared setting, newest winning; one left out stays as it is.
   const setSwitches = (choice: Partial<LinkSync>) =>
     state.serial(async () => {
       const current = state.config;
@@ -386,14 +359,11 @@ export const createRecordSync = (state: LinkState, settle: () => Promise<void>) 
     });
 
   return {
-    /** A settings trade and a round of synced records, which never fails. */
     round,
-    /** Turns sync on or off and trades straight away. */
     setSwitches: async (choice: Partial<LinkSync>) => {
       await setSwitches(choice);
       await round();
     },
-    /** Synced todos and events another linked instance offers or gives. */
     receive: (input: unknown) => receiveRecords(state, refused, input),
     /**
      * Which synced reminders this instance holds back, since only the leader fires them, and

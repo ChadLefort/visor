@@ -1,6 +1,5 @@
 import Foundation
 
-/// Who's signed in, from `GET /api/session`.
 public struct Owner: Decodable, Sendable, Hashable {
   public let username: String
   public let name: String
@@ -9,7 +8,6 @@ public struct Owner: Decodable, Sendable, Hashable {
   public var initials: String { name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined() }
 }
 
-/// Whether this phone is signed in, and as whom.
 public struct SessionState: Decodable, Sendable {
   public let authenticated: Bool
   public let owner: Owner?
@@ -60,7 +58,6 @@ public struct NewChatLinks: Encodable, Sendable, Hashable {
   var pullRequest: String?
   var pullRequests: [String]?
 
-  /// Nil with nothing linked.
   public init?(tickets: [(key: String, summary: String?)], pulls: [String]) {
     let linked = tickets.map { ticket in
       Ticket(key: ticket.key, summary: shortSummary(ticket.summary))
@@ -75,7 +72,6 @@ public struct NewChatLinks: Encodable, Sendable, Hashable {
   }
 }
 
-/// The todo or event a new chat is about, `PlanningSourceSchema`.
 public struct PlanningSource: Encodable, Sendable, Hashable {
   /// todo or event.
   public let kind: String
@@ -87,7 +83,6 @@ public struct PlanningSource: Encodable, Sendable, Hashable {
   }
 }
 
-/// A chat to start, as `POST /api/chats` takes one.
 public struct NewChat: Encodable, Sendable {
   public var content: String
   public var links: NewChatLinks?
@@ -113,7 +108,6 @@ public struct NewChat: Encodable, Sendable {
   }
 }
 
-/// The model a conversation runs on, and how hard it thinks.
 public struct AgentSettings: Encodable, Sendable, Hashable {
   public let provider: String
   public let modelId: String
@@ -151,8 +145,6 @@ public struct StartedChat: Decodable, Sendable {
 }
 
 extension VisorClient {
-  /// Who's signed in, once the server is known to be new enough for this app: one older than the
-  /// level it was built against would fail to read what comes after, so it's refused with what to do.
   public func session() async throws -> SessionState {
     let state: SessionState = try await get("/api/session")
 
@@ -167,7 +159,6 @@ extension VisorClient {
     try await get(Self.path("/api/needs", ["timeZone": TimeZone.current.identifier]))
   }
 
-  /// Needs you as it changes, its times in this phone's zone; read each event with `Needs(_:)`.
   public func needsStream() -> LiveStream {
     LiveStream(client: self, path: Self.path("/api/needs/events", ["timeZone": TimeZone.current.identifier]))
   }
@@ -183,7 +174,6 @@ extension VisorClient {
 
   public func usage() async throws -> [ProviderUsage] { try await get("/api/usage") }
 
-  /// `/api/tickets/<key>/<action>`, where a conversation is read and changed.
   public static func conversationPath(_ key: String, _ action: String) -> String {
     "/api/tickets/\(escape(key))/\(action)"
   }
@@ -275,7 +265,6 @@ extension VisorClient {
 
   public func stop(_ key: String) async throws { try await send(Self.conversationPath(key, "stop")) }
 
-  /// Answers what the chat's agent asked with one of its options, or declines it without one.
   public func answerPermission(_ id: String, option: String?, in key: String) async throws {
     nonisolated struct Answer: Encodable {
       let id: String

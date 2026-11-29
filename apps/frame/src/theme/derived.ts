@@ -5,7 +5,6 @@ const HEX = /^#[0-9a-f]{6}$/i;
 const channels = (hex: string) =>
   [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16));
 
-/** A `#rrggbb` color at `alpha`. */
 export const rgba = (hex: string, alpha: number) => `rgba(${channels(hex).join(', ')}, ${alpha})`;
 
 const toHex = (values: number[]) =>
@@ -17,11 +16,9 @@ const toHex = (values: number[]) =>
     )
     .join('')}`;
 
-/** `hex` with each channel times `share`: toward black below 1. */
 const scaled = (hex: string, share: number) =>
   toHex(channels(hex).map((value) => Math.floor(value * share)));
 
-/** `hex` moved `share` of the way to white. */
 const lightened = (hex: string, share: number) =>
   toHex(channels(hex).map((value) => value + (255 - value) * share));
 
@@ -31,7 +28,6 @@ const luminance = (hex: string) => {
   return (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
 };
 
-// WCAG's relative luminance, for contrast.
 const relative = (hex: string) => {
   const [red = 0, green = 0, blue = 0] = channels(hex).map((value) => {
     const share = value / 255;
@@ -48,14 +44,12 @@ const contrast = (one: string, other: string) => {
   return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
 };
 
-/** `hex` moved `share` of the way to `toward`. */
 const mixed = (hex: string, toward: string, share: number) => {
   const target = channels(toward);
 
   return toHex(channels(hex).map((value, index) => value + ((target[index] ?? 0) - value) * share));
 };
 
-/** `hex`, moved toward the theme's text just enough to read at 3:1 on each of `surfaces`. */
 const readableOn = (hex: string, text: string, surfaces: readonly string[]) => {
   for (let share = 0; share < 1; share += 0.05) {
     const color = mixed(hex, text, share);
@@ -66,7 +60,6 @@ const readableOn = (hex: string, text: string, surfaces: readonly string[]) => {
   return text;
 };
 
-// OKLab, to step a color's lightness and chroma while keeping its hue.
 const linear = (value: number) => {
   const share = value / 255;
 
@@ -118,7 +111,6 @@ const seriesColors = (blue: string, orange: string, light: boolean) =>
     ? { 'series-first': stepped(blue, 0.55, 0.15), 'series-second': stepped(orange, 0.58, 0.14) }
     : { 'series-first': stepped(blue, 0.6, 0.11), 'series-second': stepped(orange, 0.63, 0.12) };
 
-// The weather icons' parts in the weather's own colors; severe weather in the theme's orange.
 const WEATHER_TONES = {
   'wx-sun': WEATHER_COLORS.sun,
   'wx-moon': WEATHER_COLORS.moon,
@@ -130,7 +122,6 @@ const WEATHER_TONES = {
   'wx-wind': WEATHER_COLORS.cloud,
 } as const;
 
-/** `hex`, lifted toward white just enough to read at 4.5:1 on black. */
 const readableOnBlack = (hex: string) => {
   for (let share = 0; share < 1; share += 0.05) {
     const color = lightened(hex, share);
@@ -141,15 +132,6 @@ const readableOnBlack = (hex: string) => {
   return '#ffffff';
 };
 
-/**
- * What the frame needs beyond a theme's tokens, worked out from them: the see-through grounds over a
- * photo for the voice and camera views (flat fills; the idle cards' panels take the owner's opacity
- * and blur instead), the darker dialog tint, the accent's glow and
- * its half-to-black edge for the mascot, and the night clock, which stays black in every theme with
- * its text in the theme's `dim` and `accent`, each lifted until it reads at 4.5:1 on black, a dark
- * panel for the voice over it, the weather icons' colors and the charts' two series.
- * Answers nothing for a token that isn't a six-digit hex, so the defaults stay.
- */
 export const derivedTokens = (colors: Readonly<Record<string, string | undefined>>) => {
   const derived: Record<string, string> = {
     night: '#000000',
@@ -183,12 +165,9 @@ export const derivedTokens = (colors: Readonly<Record<string, string | undefined
 
   if (dim) derived['night-text'] = readableOnBlack(dim);
 
-  // Weather icons in the theme's colors, each lifted toward the text where it would fade into the
-  // page or a card.
   const text = hex('text');
   const panel = hex('panel-solid') ?? hex('panel');
 
-  // As the board draws them; moved toward the text only where a light theme needs it to read.
   if (text && bg && panel) {
     for (const [name, color] of Object.entries(WEATHER_TONES))
       derived[name] = readableOn(color, text, [bg, panel]);

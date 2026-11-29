@@ -10,19 +10,15 @@ export const PUSH_RELAY_PATH = '/api/push/relay';
 /** Default stateless APNs relay for instances without their own Apple Push signing key. */
 export const DEFAULT_APNS_RELAY_URL = SITE_ORIGIN;
 
-/** Path on the APNs relay Worker that signs and forwards one notification to Apple. */
 export const APNS_RELAY_PUSH_PATH = '/push';
 
-/** Where the phone asks the relay for a challenge to attest its key over: `{ challenge }`. */
 export const APNS_RELAY_CHALLENGE_PATH = `${APNS_RELAY_PUSH_PATH}/challenge`;
 
-/** Where the phone trades an App Attest attestation for its credential: `{ credential }`. */
 export const APNS_RELAY_REGISTER_PATH = `${APNS_RELAY_PUSH_PATH}/register`;
 
 /** What every alert shows until the phone reads it, which is all Apple and the relay ever see. */
 export const ALERT_PLACEHOLDER = { title: 'Visor', body: "Open Visor to see what's new." } as const;
 
-/** What the phone shows in place of an alert it couldn't read. */
 export const ALERT_UNREADABLE_BODY = "A notification couldn't be read.";
 
 /**
@@ -41,9 +37,7 @@ export const APNS_VERIFIED_KEY = 'visor.verified';
 
 const PushDeviceIdSchema = z.string().check(z.regex(/^[\da-f]{16}$/));
 
-/** One browser or phone that gets notifications, named without its token or keys. */
 export const PushDeviceViewSchema = z.object({
-  /** Stands for the device when the owner removes it. */
   id: PushDeviceIdSchema,
   kind: z.enum(['browser', 'phone']),
   /** The push service a browser subscribed with, like `fcm.googleapis.com`. */
@@ -55,19 +49,14 @@ export type PushDeviceView = z.infer<typeof PushDeviceViewSchema>;
 
 export const PushDeviceRemoveSchema = z.strictObject({ id: PushDeviceIdSchema });
 
-/** Phone notifications as Settings shows them; keys are never sent back. */
 export const PushSettingsViewSchema = z.object({
   /** The VAPID key browsers subscribe with. */
   publicKey: z.string(),
-  /** The browsers and phones that get this instance's notifications. */
   devices: z.array(PushDeviceViewSchema),
-  /** Whether iPhone push notifications are enabled on this instance. */
   apns: z.boolean(),
-  /** The push relay this instance sends iPhone notifications through, which the phone registers with. */
   relayUrl: z.optional(z.string()),
   /** The linked instance that leads, which this one's notices go to. */
   forward: z.optional(z.string()),
-  /** Why notifications couldn't start, or keep checking for anything new. */
   error: z.optional(z.string()),
 });
 
@@ -102,7 +91,6 @@ export const ApnsCategorySchema = z.enum(
   Object.keys(APNS_CATEGORIES) as [ApnsCategory, ...ApnsCategory[]],
 );
 
-/** A notice as it travels: from the watcher to a phone, or from one instance to another. */
 export const PushNoticeSchema = z.strictObject({
   title: z.string().check(z.maxLength(200)),
   body: z.string().check(z.maxLength(500)),
@@ -113,7 +101,6 @@ export const PushNoticeSchema = z.strictObject({
   ),
   tag: z.string().check(z.maxLength(200)),
   category: z.optional(ApnsCategorySchema),
-  /** The blocked Rex prompt this notice shows, which its actions answer. */
   promptId: z.optional(RexPromptIdSchema),
 });
 
@@ -124,20 +111,15 @@ export type PushNotice = z.infer<typeof PushNoticeSchema>;
  * nothing goes to the phone while this instance's desktop app is in front.
  */
 export const PushPresenceSchema = z.strictObject({
-  /** A random id for one open page. */
   page: z.string().check(z.regex(/^[\w-]{8,64}$/)),
-  /** The conversation it has open and in view, if any. */
   conversation: z.optional(z.string().check(z.minLength(1), z.maxLength(200))),
-  /** It's the desktop app's own window, and focused. */
   desktopFocused: z.boolean(),
 });
 
 export type PushPresence = z.infer<typeof PushPresenceSchema>;
 
-/** How often an open page says again what it shows, which the presence route tells the phone. */
 export const PRESENCE_EVERY_MS = 20_000;
 
-/** Hex as Apple hands out device, Live Activity and push-to-start tokens. */
 export const ApnsTokenSchema = z.string().check(z.regex(/^(?:[\da-fA-F]{2}){32,200}$/));
 
 const ApnsEnvironmentSchema = z.enum(['development', 'production']);
@@ -150,20 +132,15 @@ export type ApnsEnvironment = z.infer<typeof ApnsEnvironmentSchema>;
  */
 export const LIVE_ACTIVITY_LIMITS = { runs: 3, title: 80, stage: 40, detail: 200 } as const;
 
-/** How long a delivered alert's buttons and link keep working. */
 export const APNS_ALERT_LIFETIME_S = 24 * 60 * 60;
 
 /** The longest sealed alert that keeps the relay's payload within the 4 KB APNs takes. */
 export const APNS_ENVELOPE_MAX = 3800;
 
-/**
- * What an alert says once the phone opens it: what it shows, the conversation, page or linked
- * instance a tap opens, the terminal prompt or workflow stage its buttons answer, and when it stops
- * working, in Unix seconds.
- */
 export const ApnsAlertContentSchema = z.strictObject({
   title: z.string(),
   body: z.string(),
+  /** Unix seconds when the alert's buttons and link stop working. */
   exp: z.int(),
   category: z.optional(ApnsCategorySchema),
   threadId: z.optional(z.string()),
@@ -180,7 +157,6 @@ const LiveActivityRunSchema = z.strictObject({
   key: z.string().check(z.minLength(1), z.maxLength(200)),
   title: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.title)),
   stage: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.stage)),
-  /** The stage's id, which an Approve names back; a chat has none. */
   stageId: z.optional(z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.stage))),
   stageIndex: z.int().check(z.gte(0)),
   stageCount: z.int().check(z.gte(1)),
@@ -195,10 +171,6 @@ const LiveActivityRunSchema = z.strictObject({
   chat: z.optional(z.literal(true)),
 });
 
-/**
- * The one Live Activity a phone shows for every run, as `RunsActivity` in the iPhone app: the runs
- * it shows, how many run and wait on the owner in all, and what the lead run is doing or needs.
- */
 export const LiveActivityContentSchema = z.strictObject({
   runs: z.array(LiveActivityRunSchema).check(z.maxLength(LIVE_ACTIVITY_LIMITS.runs)),
   running: z.int().check(z.gte(0)),
@@ -240,12 +212,6 @@ const relayed = {
   collapseId: z.optional(z.string().check(z.minLength(1), z.maxLength(200))),
 };
 
-/**
- * What Visor sends to the stateless APNs relay Worker, which checks the credential the phone got
- * from it, then signs and forwards to Apple. An alert is sealed for the phone, and the relay puts
- * its own placeholder in front. A Live Activity names the phone it's on, whose credential it
- * carries.
- */
 export const ApnsRelayRequestSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('alert'),
@@ -262,7 +228,6 @@ export const ApnsRelayRequestSchema = z.discriminatedUnion('type', [
 
 export type ApnsRelayRequest = z.infer<typeof ApnsRelayRequestSchema>;
 
-/** What the APNs relay Worker returns from Apple's response. */
 export const ApnsRelayResponseSchema = z.object({
   status: z.number(),
   reason: z.optional(z.string()),
@@ -290,13 +255,8 @@ export const AppAttestRegisterSchema = z.strictObject({
 /** What the relay answers at `APNS_RELAY_CHALLENGE_PATH`: base64url, good for five minutes. */
 export type AppAttestChallenge = { challenge: string };
 
-/** What the relay answers at `APNS_RELAY_REGISTER_PATH`, which the phone sends its Visor. */
 export type AppAttestCredential = { credential: string };
 
-/**
- * The iPhone app's device token, whether it was built for Apple's sandbox, and the credential the
- * relay gave it for them, which every push to it carries.
- */
 export const ApnsRegisterSchema = z.strictObject({
   token: ApnsTokenSchema,
   environment: ApnsEnvironmentSchema,
@@ -312,16 +272,12 @@ export type ApnsRegister = z.infer<typeof ApnsRegisterSchema>;
  */
 export type ApnsRegistered = { pushKey: string; attest?: true };
 
-/** The phone signing out, so this instance stops sending to it. */
 export const ApnsUnregisterSchema = z.strictObject({ token: ApnsTokenSchema });
 
-/**
- * A phone's Live Activity update or push-to-start token paired with the device token of the phone
- * it belongs to. The environment defaults to that of the device registered last.
- */
 export const ApnsActivitySchema = z.strictObject({
   token: ApnsTokenSchema,
   device: ApnsTokenSchema,
+  /** Defaults to the environment of the device registered last. */
   environment: z.optional(ApnsEnvironmentSchema),
 });
 
@@ -331,7 +287,6 @@ export const ApnsActivityStartSchema = ApnsActivitySchema;
 
 export type ApnsActivityStart = ApnsActivity;
 
-/** Turns iPhone push notifications on or off through Visor's stateless push relay. */
 export const ApnsToggleSchema = z.strictObject({
   enabled: z.boolean(),
 });

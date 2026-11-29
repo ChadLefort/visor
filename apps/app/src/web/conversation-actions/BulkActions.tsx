@@ -86,7 +86,6 @@ const useBulkMenuOpen = (onDialog: (dialog: BulkDialog) => void) => {
   };
 };
 
-/** The menu for any list's picked rows and the dialogs it opens, mounted once for the app. */
 export const BulkActions: FC<{ children: ReactNode }> = ({ children }) => {
   const [dialog, setDialog] = useState<BulkDialog>();
   const open = useBulkMenuOpen(setDialog);

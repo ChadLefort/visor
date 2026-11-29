@@ -40,21 +40,15 @@ export const LinkedReportsDoc = defineDoc<{ tracked: Record<string, true | strin
 });
 
 const POLL_MS = 3000;
-
-/** How often an idle chat is looked at, once what it said is reported. */
 const IDLE_POLL_MS = 30_000;
-
-/** How often an answer tries again to reach the instance that asked, which may be asleep. */
 const RETRY_MS = 60_000;
 
-/** A chat here that another linked instance asked for, and the conversation there to report to. */
 type LinkedReportInput = {
   chat: string;
   summary: string;
   to: { url: string; key: string };
 };
 
-/** The state last reported, so the same one never goes twice. */
 type ReportWait = { phase: 'wait'; reported?: string };
 
 const NEEDS: Partial<Record<ChatTurn['status'], string>> = {
@@ -63,7 +57,6 @@ const NEEDS: Partial<Record<ChatTurn['status'], string>> = {
   stopped: 'It was stopped there.',
 };
 
-// The chat's last answer, and what it's waiting on the owner for there, if anything.
 const reportOf = ({ status, messages }: ChatTurn) => {
   const answer = lastAssistantText(messages);
 
@@ -79,8 +72,6 @@ const reportOf = ({ status, messages }: ChatTurn) => {
   );
 };
 
-// What the chat has to say: once a turn ends, its status and last message, which change with each
-// answer and each time it needs the owner.
 const stateOf = (turn: ChatTurn) =>
   turnFinished(turn)
     ? `${turn.status}:${turn.messages.at(-1)?.id ?? ''}${turn.failed ? ':failed' : ''}`
@@ -92,7 +83,6 @@ const WAITING: Partial<Record<ChatTurn['status'], LinkedWaiting>> = {
   stopped: 'failure',
 };
 
-// What it waits on the owner for there, so the asking chat's Needs you row can say who's waiting.
 const waitingOf = (turn: ChatTurn): LinkedWaiting | undefined => {
   if (pendingQuestion(turn.messages)) return 'question';
 
@@ -105,11 +95,6 @@ type ReportDependencies = {
   send: (url: string, report: LinkedReport) => Promise<unknown>;
 };
 
-/**
- * Watches a chat another linked instance asked for, and sends back each answer and each time it
- * needs the owner. One that can't be reached is tried again until it answers; the other side keeps
- * a report it already has for that state, so a retry never shows twice.
- */
 export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDependencies) =>
   defineTask<LinkedReportInput, ReportWait, string>({
     name: 'durable.linked-report',
@@ -128,7 +113,6 @@ export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDe
             context,
           );
 
-        // Sends the report, then goes on; an instance that's away is tried again later.
         const sendOr = async <T>(report: LinkedReport, then: () => Promise<T>) => {
           try {
             await send(to.url, report);
@@ -173,7 +157,6 @@ export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDe
           return runtime.sleepUntil(runtime.now() + (idle ? POLL_MS : 0), checkpoint, context);
         }
 
-        // Nothing new since it last answered: look now and then for its next turn.
         if (state === checkpoint.reported)
           return runtime.sleepUntil(now + IDLE_POLL_MS, checkpoint, context);
 
@@ -196,7 +179,6 @@ export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDe
 
 export type LinkedReportTask = ReturnType<typeof createLinkedReportTask>;
 
-/** What the link service does for linked chats: who's calling, who's named, and calling them. */
 type LinkAccess = {
   other: (name: string) => LinkMember | undefined;
   ask: (url: string, path: typeof LINK_CHAT_PATH, body: unknown) => Promise<unknown>;
@@ -216,14 +198,10 @@ type LinkedReportMessage = {
 type LinkedChatsOptions = {
   link: () => LinkAccess;
   start: StartChat;
-  /** This instance's project that is a repository, by its origin remote, if it has one. */
   projectFor: (repository: string) => Promise<string | undefined>;
-  /** Watches a chat started here for another instance, to report back when it's done. */
   track: (input: LinkedReportInput) => Promise<void>;
   deliver: (key: string, message: LinkedReportMessage) => Promise<void>;
-  /** The chats this instance runs for others: marked with where each came from, and carried on. */
   from: LinkedFromService;
-  /** The chats this instance's conversations started on others. */
   remote: Pick<RemoteChats, 'record' | 'note'>;
 };
 
@@ -243,17 +221,12 @@ const handOffKey = (caller: LinkMember, request: LinkedChatRequest) => {
   return `chat-${id.slice(0, 8)}-${id.slice(8, 12)}-${id.slice(12, 16)}-${id.slice(16, 20)}-${id.slice(20)}`;
 };
 
-// What the agent reads after the brief: where it came from and where its answer goes. The answer
-// is the report, shown there word for word, so a summary written for that conversation would only
-// say it twice. The chat shows the brief alone, with where it came from in its header.
 const briefFrom = (caller: LinkMember, { origin }: LinkedChatRequest) =>
   `${caller.name} handed you this from "${origin.summary}" (${caller.url}${origin.path}). Your last answer is shown there to the owner as it is, under this instance's name, so answer the request itself. Don't add a summary of it or a note to that conversation.`;
 
 const names = (list: readonly string[]) =>
   list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : (list[0] ?? '');
 
-// What the agent is told as the last report it waited on wakes it. The owner already reads every
-// report, so it speaks only to add to them, and otherwise ends its turn with nothing to show.
 const wakeNote = (round: readonly string[]) =>
   [
     round.length > 1
@@ -285,8 +258,6 @@ const reportMessage = (
   };
 };
 
-// Asks the instance an agent or a mention names to start the chat, or carry one on, and keeps it
-// with the conversation that asked.
 const startOnWith =
   (link: () => LinkAccess, remote: LinkedChatsOptions['remote']): StartChatOn =>
   async (name, request) => {
@@ -317,10 +288,6 @@ const startOnWith =
     return { ...chat.data, instance };
   };
 
-/**
- * Chats one linked instance's agent hands another: started there as a general chat that keeps the
- * asking conversation's limits, and reported back when its first turn is done.
- */
 export const createLinkedChats = ({
   link,
   start,
@@ -332,7 +299,6 @@ export const createLinkedChats = ({
 }: LinkedChatsOptions) => {
   const startOn = startOnWith(link, remote);
 
-  /** Starts a chat another linked instance's agent asked for, or carries on one it started before. */
   const chatFor = async (caller: LinkMember, input: unknown): Promise<LinkedChat> => {
     const request = parseRequest(
       LinkedChatRequestSchema,
@@ -354,7 +320,6 @@ export const createLinkedChats = ({
       return chat;
     }
 
-    // In this instance's checkout of the same repository when it has one, else a general chat.
     const folder = request.repository ? await projectFor(request.repository) : undefined;
 
     const chat: Ticket = await start(
@@ -382,12 +347,10 @@ export const createLinkedChats = ({
     return { key: chat.key, summary: chat.summary };
   };
 
-  /** How the chats a linked instance's conversation started here are. */
   const chatsFor = async (caller: LinkMember, input: unknown) => ({
     chats: await from.states(caller, input),
   });
 
-  /** Puts a linked instance's report into the conversation that asked. */
   const reportFor = async (caller: LinkMember, input: unknown) => {
     const report = parseRequest(LinkedReportSchema, input, 'Send the chat and its report.');
 

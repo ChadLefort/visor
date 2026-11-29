@@ -25,7 +25,6 @@ import {
 export type ProviderUsageSelection = { provider: string; modelId?: string };
 
 export type ProviderUsageOptions = {
-  /** Visor's CLI, or how to find it on each read. */
   executable?: string | (() => string);
   transport?: ProviderUsageTransport;
   /** Reads the accounts only the app can: their sign-in is the app's, so visor never sees them. */
@@ -33,9 +32,7 @@ export type ProviderUsageOptions = {
   now?: () => number;
   ttlMs?: number;
   deadlineMs?: number;
-  /** Keeps each provider's last good reading here, so a restart or a failed read still shows it. */
   cacheFile?: string;
-  /** The app's own visor, for when the one named is too old to read usage, and who to tell. */
   fallback?: Parameters<typeof createProviderUsageTransport>[1];
 };
 
@@ -84,7 +81,6 @@ type UsageContext = {
   closing?: Promise<void>;
 };
 
-// Last good readings from before a restart, stale until the next read lands. Older shapes are skipped.
 const restoreCache = ({ options, cache }: UsageContext) => {
   if (!options.cacheFile) return;
 
@@ -234,7 +230,6 @@ const applyAccount = (
   persistCache(context);
 };
 
-// A visor too old to read usage says so, rather than leaving old readings as merely out of date.
 const applyOutdated = (current: Entry, executable: string) => {
   current.failures++;
   current.snapshot = {
@@ -330,7 +325,6 @@ const snapshotView = (context: UsageContext, entry: Entry): ProviderUsageRead =>
   };
 };
 
-// Where an account is read: through visor, or by the app itself.
 const readerFor = ({ transport, appReader }: UsageContext, family: ProviderUsageFamily) => {
   if (isAppUsageFamily(family))
     return appReader
@@ -380,7 +374,6 @@ const readUsage = (context: UsageContext, input?: ProviderUsageSelection): Provi
 
 const REFRESH_SPACING_MS = 30_000;
 
-// The next read of each provider asks it again, whatever the cache's age or its failures.
 const refreshUsage = ({ cache, now }: UsageContext) => {
   for (const entry of cache.values()) {
     if (!entry.pending && now() - entry.attemptedAt >= REFRESH_SPACING_MS)
@@ -388,7 +381,6 @@ const refreshUsage = ({ cache, now }: UsageContext) => {
   }
 };
 
-// A provider's readings go, saved ones too, so the next read starts afresh: its source changed.
 const forgetUsage = (context: UsageContext, provider: string) => {
   context.cache.get(provider)?.controller.abort();
   context.cache.delete(provider);
@@ -428,12 +420,10 @@ export const createProviderUsage = (options: ProviderUsageOptions) => {
   return {
     readSnapshot: (input?: ProviderUsageSelection) =>
       providerUsageSnapshot(readUsage(context, input), input?.modelId),
-    /** Reads each provider read before again, once its wait between reads is over. */
     readAgain: () => {
       for (const provider of [...context.cache.keys()]) readUsage(context, { provider });
     },
     refresh: () => refreshUsage(context),
-    /** Drops a provider's readings, when what it reads has changed. */
     forget: (provider: string) => forgetUsage(context, provider),
     close: () => {
       context.closing ??= closeUsage(context);

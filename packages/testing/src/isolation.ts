@@ -108,7 +108,6 @@ const canonical = (path: string) => {
 
 const TEMP = [tmpdir(), canonical(tmpdir())];
 
-// A stand-in is a script a test wrote under the temp folder, or a fixture in the checkout.
 const isStandIn = (path: string) => {
   const real = canonical(path);
 
@@ -136,7 +135,7 @@ const accountHome = () => {
 
     if (home) return canonical(home);
   } catch {
-    // Read from the account below instead.
+    // Fall back to userInfo().homedir below when the OS lookup fails.
   }
 
   return canonical(userInfo().homedir);
@@ -211,7 +210,6 @@ const LOOPBACK = /^(?:localhost|127(?:\.\d{1,3}){3}|::1|\[::1\]|0\.0\.0\.0|.+\.l
 // apps/app/src/lib/ports.server.ts, which the guard sits below.
 const OWNER_PORTS: Record<number, string> = { 3141: 'backend', 3142: 'demo' };
 
-/** Where a connection goes: a Unix socket's path, or a host and port. */
 type Target = { unix: string } | { host: string; port: number };
 
 const DEFAULT_PORTS: Record<string, number> = {
@@ -282,7 +280,6 @@ const CARRIED = ['GIT_CONFIG_GLOBAL', 'GIT_CONFIG_NOSYSTEM'];
 
 const REFUSING = '.refusing-bin';
 
-/** What the guard carries into a child, taken from the test's own environment as it installs. */
 type Carried = { values: Env; refusing?: string };
 
 const carriedFrom = (env: Env): Carried => {
@@ -325,8 +322,6 @@ const withTestGit = (env: Env, { values, refusing }: Carried): Env => {
   return carried;
 };
 
-// `spawn(command, options)` or `spawn({ cmd, ...options })`, with the test's Git config and refusing
-// stand-ins carried into an env the caller built.
 const spawnArgs = <Args extends unknown[]>(args: Args, carry: Carried) => {
   const [first, second] = args;
 
@@ -349,13 +344,10 @@ const spawnArgs = <Args extends unknown[]>(args: Args, carry: Carried) => {
 };
 
 type Isolation = {
-  /** What tests touched since the last call, which a harness fails the test with. */
   takeViolations: () => string[];
-  /** Refuses a file in the real home, for `guardFiles`, which reaches node:fs for the guard. */
   checkPath: CheckPath;
 };
 
-/** Refuses a path in the real home; a probe, which only looks, only where something is there. */
 type CheckPath = (path: unknown, what: string, probe: boolean) => void;
 
 type Refuse = (messages: string[]) => void;
@@ -376,7 +368,6 @@ declare global {
   var visorTestIsolation: Isolation | undefined;
 }
 
-/** What tests in this process touched since the last call, or nothing without the guard. */
 const takeIsolationViolations = () => globalThis.visorTestIsolation?.takeViolations() ?? [];
 
 const guardSpawns = (refuse: Refuse, home: string) => {
@@ -416,7 +407,7 @@ const socketProblem = (socket: string, what: string) => {
 
     made = birthtimeMs || ctimeMs;
   } catch {
-    // A folder that isn't there was made by no test either.
+    // A missing directory was not created by a test; leave made = 0.
   }
 
   // A second's slack for timestamps coarser than the clock.
@@ -668,7 +659,6 @@ const pathsOf = (name: string, paths: unknown[]) => {
     : paths;
 };
 
-// A promise function refuses as it fails, by rejecting.
 const guardedModule = (module: FileModule, checkPath: CheckPath, promises: boolean) => {
   const guarded: FileModule = { ...module };
 
@@ -716,10 +706,6 @@ export const guardFiles = (fs: FileModule, promises: FileModule) => {
   };
 };
 
-/**
- * Stand-ins that refuse, in a folder in `home`, for every real tool, so a lookup by name never
- * reaches the real one. Returns the folder to put first on PATH.
- */
 export const refusingTools = (home: string) => {
   const folder = join(home, REFUSING);
 
@@ -800,11 +786,6 @@ const ownerFreePath = (path: string) => {
   return [...new Set([...refusing, bun, ...folders])].join(delimiter);
 };
 
-/**
- * Unsets in `env`, by default this process's, everything a test run doesn't need (`KEPT`), and
- * takes the owner's own folders off its PATH. The bun preload, the Playwright runner and the demo
- * call it before they set the test's own home and config.
- */
 export const forgetOwnerEnvironment = (env: Env = process.env) => {
   for (const name of Object.keys(env))
     if (name !== 'PATH' && !KEPT.has(name) && !KEPT_PATTERN.test(name)) delete env[name];
@@ -812,7 +793,6 @@ export const forgetOwnerEnvironment = (env: Env = process.env) => {
   env.PATH = ownerFreePath(env.PATH ?? '');
 };
 
-/** What a test process's environment needs so its children read no real config. */
 export const testEnvironment = (home: string, refusing: string) => ({
   // In place of an earlier file's stand-ins, which went with its home.
   PATH: [
@@ -872,18 +852,12 @@ export const isolatePlaywright = () => {
   return guardIsolation();
 };
 
-/** Fails the test that touched what `guardIsolation` refuses, even where the code caught it. */
 export const failIfTouched = () => {
   const touched = takeIsolationViolations();
 
   if (touched.length) throw new Error(touched.join('\n'));
 };
 
-/**
- * Throws unless this process has a temporary home, as the test preload gives it. The fixtures that
- * open the app call it, so a test file started from a folder that loads no preload fails before it
- * reads or writes anything in the real home.
- */
 export const requireTestHome = () => {
   const home = process.env.HOME;
 

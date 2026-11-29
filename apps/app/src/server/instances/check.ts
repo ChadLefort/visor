@@ -7,7 +7,6 @@ import { certificateFingerprint } from '~/server/sharing/authority';
 
 import type { InstancesReport, MemberCheck } from './check-report';
 
-/** How long each probe of another instance waits; a check makes a few. */
 const PROBE_MS = 4000;
 
 type Trust = { tls?: { ca: string[] } };
@@ -17,7 +16,6 @@ export type InstancesCheckOptions = {
     view: () => LinkView;
     groupAuthority: () => { holder: string; certificate: string } | undefined;
     peerTls: (url: string) => Trust;
-    /** Another linked instance's status, asked in a call this one signed. */
     peerStatus: (url: string) => Promise<BackendStatus>;
   };
   sharing: { describe: () => Promise<string>; nearby: () => Promise<Nearby[]> };
@@ -25,7 +23,6 @@ export type InstancesCheckOptions = {
   fetch?: typeof fetch;
 };
 
-// Whatever answers counts, a redirect or a refusal included; only the connection is checked.
 const probe = (options: InstancesCheckOptions, url: string, trust: Trust = {}) =>
   knock(options.fetch ?? fetch, url, PROBE_MS, trust).then(
     () => undefined,
@@ -34,11 +31,6 @@ const probe = (options: InstancesCheckOptions, url: string, trust: Trust = {}) =
 
 const SKIPPED = new Error('Not tried.');
 
-/**
- * What another instance's certificate checks out against, the way calls to it trust it: the
- * system's authorities, or, for a `.local` name, the group's or another one pinned. All three are
- * tried at once, so one that doesn't answer costs a single wait.
- */
 const trustOf = async (options: InstancesCheckOptions, url: string) => {
   const pinned = options.link.peerTls(url);
   const group = options.link.groupAuthority()?.certificate;
@@ -123,11 +115,6 @@ const nearbyOf = async (options: InstancesCheckOptions) => {
   }
 };
 
-/**
- * Checks this instance and every linked one from here, the way calls between them go: whether
- * each answers, what its certificate checks out against, whether it takes a call this instance
- * signed, and which build it runs. It reads and asks, and changes nothing. No key or secret is in it.
- */
 export const checkInstances = async (options: InstancesCheckOptions): Promise<InstancesReport> => {
   const view = options.link.view();
   const build = options.build();

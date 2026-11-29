@@ -36,7 +36,6 @@ struct TerminalScreen: View {
         }
       }
 
-      // Coming back, as from a terminal an agent opened, picks the stream up again.
       host?.start()
     }
     .onDisappear { host?.stop() }

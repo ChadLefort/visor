@@ -8,7 +8,6 @@ import { openEventStream, refetchUnlessStreamed } from '~/web/data/event-stream'
 
 const present = z.unknown().check(z.refine(Boolean));
 
-// Just enough of EventSource: tests open, fail and close it by hand.
 class FakeSource extends EventTarget {
   static CONNECTING = 0;
   static OPEN = 1;
@@ -63,11 +62,9 @@ test('a stream the browser gave up on opens again, and right away once the app i
     setState: () => {},
   });
 
-  // A dropped connection the browser retries on its own is left to it.
   FakeSource.opened[0]?.fail(false);
   expect(FakeSource.opened).toHaveLength(1);
 
-  // A 502 while the backend restarts closes it for good, so it's opened again after a moment.
   FakeSource.opened[0]?.fail(true);
   vi.advanceTimersByTime(999);
   expect(FakeSource.opened).toHaveLength(1);
@@ -107,14 +104,12 @@ test('a stream that looks open but has heard nothing for a while opens again', (
   first.dispatchEvent(new Event('open'));
 
   try {
-    // Pings keep it fresh.
     setSystemTime(new Date(Date.now() + 10_000));
     first.dispatchEvent(new Event('ping'));
     setSystemTime(new Date(Date.now() + 10_000));
     document.dispatchEvent(new Event('visibilitychange'));
     expect(FakeSource.opened).toHaveLength(1);
 
-    // The phone slept on a dead socket: back in front, it's opened again, and polls until then.
     setSystemTime(new Date(Date.now() + 6_000));
     document.dispatchEvent(new Event('visibilitychange'));
     expect(FakeSource.opened).toHaveLength(2);
@@ -125,7 +120,6 @@ test('a stream that looks open but has heard nothing for a while opens again', (
   }
 });
 
-// A conversation's stream, with its query still waiting for the first snapshot.
 const conversationStream = (schema: z.core.$ZodObject = z.looseObject({})) => {
   Object.assign(globals, {
     EventSource: FakeSource,
@@ -299,7 +293,6 @@ test('patches append messages and replace or remove the other keys of the last s
     partial: '',
   });
 
-  // A new whole snapshot replaces what was rebuilt.
   await send('snapshot', { messages: ['three'] });
   await send('patch', { set: { partial: 'Next' } });
   expect(client.getQueryData(key)).toEqual({ messages: ['three'], partial: 'Next' });
@@ -398,7 +391,6 @@ test('a patch is checked against the schema where it changes the value, and resy
   close();
 });
 
-// The dashboard's stream, opened and connected, counting the client's refetches of its key.
 const connectedDashboard = () => {
   const document = Object.assign(new EventTarget(), { visibilityState: 'visible' });
 
@@ -470,7 +462,6 @@ test('a stream that opens only to fail again keeps backing off', () => {
   second.readyState = FakeSource.OPEN;
   second.dispatchEvent(new Event('open'));
   second.dispatchEvent(new MessageEvent('error', failing));
-  // The second try waits two seconds, so a third hasn't opened yet.
   vi.advanceTimersByTime(1999);
   expect(FakeSource.opened).toHaveLength(2);
   vi.advanceTimersByTime(1);
@@ -527,7 +518,6 @@ test('an entries event sets its own query, and each connection starts the family
   expect(client.getQueryData(['entry', 'b'])).toEqual({ id: 'b', on: false });
   expect(client.getQueryData(['entry', 'c'])).toBeUndefined();
 
-  // One that ended while the stream was away isn't sent again, so it reads as gone.
   stream.dispatchEvent(new Event('open'));
   await Promise.resolve();
   send({ id: 'b', on: true });

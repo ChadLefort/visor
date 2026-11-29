@@ -18,7 +18,6 @@ import {
   textSigned,
 } from './signing';
 
-/** An instance's own address: HTTPS, so nothing between linked instances crosses in the clear. */
 export const linkOrigin = (url: unknown) => {
   const origin = typeof url === 'string' ? instanceOrigin(url) : undefined;
 
@@ -27,7 +26,6 @@ export const linkOrigin = (url: unknown) => {
 
 const UrlSchema = z.string().refine((url) => linkOrigin(url) !== undefined);
 
-// A color or badge that isn't one is left out rather than costing the instance its place.
 const IdentitySchema = z.object({
   name: InstanceNameSchema,
   color: z.optional(InstanceColorSchema).catch(undefined),
@@ -39,11 +37,6 @@ const TrustSchema = z.object({
   host: z.string().regex(LOCAL_HOSTNAME).optional().catch(undefined),
 });
 
-/**
- * What a member says of itself, which the leader writes into the group: its name and badge, the
- * authority its certificate is from, the one `.local` name it shares under when the group knows it
- * by another address, and the group's authority while it still holds it.
- */
 export const DescriptorSchema = IdentitySchema.extend(TrustSchema.shape).extend({
   holding: AuthoritySchema.optional().catch(undefined),
 });
@@ -68,14 +61,12 @@ const JoiningSchema = IdentitySchema.extend(TrustSchema.shape).extend({
   key: PublicKeySchema,
 });
 
-/** An instance asking to join, with the public key it made for itself. */
 export const parseJoining = (value: unknown) => {
   const parsed = JoiningSchema.safeParse(value);
 
   return parsed.success ? parsed.data : undefined;
 };
 
-/** The lead passing from one member to the next, signed by the one that led. */
 const HandoffSchema = z.object({
   from: UrlSchema,
   to: UrlSchema,
@@ -86,7 +77,6 @@ const HandoffSchema = z.object({
 
 type Handoff = z.infer<typeof HandoffSchema>;
 
-/** How many changes of lead a group carries, so a member away for fewer still follows them. */
 const MAX_HANDOFFS = 8;
 
 const BodySchema = z.object({
@@ -96,15 +86,10 @@ const BodySchema = z.object({
   handoffs: z.array(HandoffSchema).max(MAX_HANDOFFS),
 });
 
-/** The group as its leader wrote and signed it, kept and passed on byte for byte. */
 const SignedGroupSchema = z.object({ body: z.string().max(1_000_000), signature: SignatureSchema });
 
 type SignedGroup = z.infer<typeof SignedGroupSchema>;
 
-/**
- * Who's linked and which one leads. Only the leader changes it, raising `version` and signing the
- * whole; everyone else keeps the leader's copy.
- */
 export type Group = {
   master: string;
   members: Member[];
@@ -118,7 +103,6 @@ type Content = Omit<Group, 'signed'>;
 const defined = <T extends object>(value: T) =>
   Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)) as T;
 
-/** Reads a group without judging who signed it; a member that doesn't read refuses it whole. */
 export const readGroup = (value: unknown): Group | undefined => {
   const signed = SignedGroupSchema.safeParse(value);
 
@@ -141,10 +125,6 @@ export const readGroup = (value: unknown): Group | undefined => {
   }
 };
 
-/**
- * JSON with its keys sorted and no spacing, so the same value reads the same on every instance
- * whatever order it was built in: what a leader signs, and what a synced record's stamp hashes.
- */
 export const canonical = (value: unknown): string => {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
 
@@ -158,7 +138,6 @@ export const canonical = (value: unknown): string => {
   return JSON.stringify(value) ?? 'null';
 };
 
-/** The group as its leader signs it: canonical JSON, sorted keys and no spacing. */
 export const sealGroup = (keys: SigningKeys, content: Content): Group => {
   const body = canonical({
     master: content.master,
@@ -177,7 +156,6 @@ export const sealGroup = (keys: SigningKeys, content: Content): Group => {
 const handoffText = ({ from, to, key, version }: Omit<Handoff, 'signature'>) =>
   ['visor-link-lead-2', from, to, key, String(version)].join('\n');
 
-/** The group with the lead handed to `next`, signed by the leader handing it on. */
 export const handOff = (keys: SigningKeys, group: Group, next: Member): Group => {
   const handoff = { from: group.master, to: next.url, key: next.key, version: group.version + 1 };
 
@@ -241,10 +219,6 @@ export const signedByItsLeader = (group: Group) => {
   return Boolean(key && textSigned(key, group.signed.body, group.signed.signature));
 };
 
-/**
- * The instance holding the group's authority and its certificate. Only the leader says who holds
- * it; should two entries carry one, the first by address counts.
- */
 export const groupAuthority = (group: Group) => {
   const holder = group.members
     .filter((member) => member.holds)
@@ -253,7 +227,6 @@ export const groupAuthority = (group: Group) => {
   return holder?.holds ? { holder: holder.url, certificate: holder.holds } : undefined;
 };
 
-/** The member a signed call came from, with the key it signed under. */
 export type LinkCaller = LinkMember & { key: string };
 
 export const publicMember = ({

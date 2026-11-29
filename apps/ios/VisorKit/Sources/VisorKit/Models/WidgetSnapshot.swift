@@ -1,7 +1,5 @@
 import Foundation
 
-/// What the widgets and controls show, written to the app group whenever Needs you or the dashboard
-/// changes. One owner shared by the app, widget extension, and tests.
 public struct WidgetSnapshot: Codable, Equatable, Hashable, Sendable {
   public struct Need: Identifiable, Codable, Equatable, Hashable, Sendable {
     public struct Reply: Identifiable, Codable, Equatable, Hashable, Sendable {
@@ -22,7 +20,6 @@ public struct WidgetSnapshot: Codable, Equatable, Hashable, Sendable {
     public let detail: String
     public let kind: NeedKind
     public let link: DeepLink?
-    /// The stage its Approve starts, when it waits on one.
     public let approvalStage: String?
     public let replies: [Reply]
 
@@ -152,7 +149,6 @@ public struct WidgetSnapshot: Codable, Equatable, Hashable, Sendable {
 
   public static var preview: WidgetSnapshot { preview(now: .now) }
 
-  /// Sample rows for the widget gallery, previews, and snapshot tests.
   public static func preview(now: Date) -> WidgetSnapshot {
     WidgetSnapshot(
       needs: [

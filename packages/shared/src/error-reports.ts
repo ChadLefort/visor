@@ -2,7 +2,6 @@ import * as z from 'zod/mini';
 
 export const REPORTING_OFF_VARIABLES = ['DO_NOT_TRACK', 'DISABLE_ERROR_REPORTING'] as const;
 
-/** What every platform's error report settings promise, and why the switch can't turn on. */
 export const ERROR_REPORT_FACTS = {
   has: [
     "The error's message, with file names, paths, links, addresses, host names, emails, ticket keys, quoted text and secrets taken out",
@@ -20,7 +19,6 @@ export const ERROR_REPORT_FACTS = {
     'Session recordings or screenshots',
   ],
   unavailable: "This build of Visor has no Sentry address, so it can't send reports.",
-  /** `{variable}` stands for the variable that's set. */
   blocked:
     '{variable} is set in the environment Visor runs in, so reports stay off. Remove it and restart Visor to turn them on.',
   canStop: 'Turn it off any time and Visor stops sending right away.',

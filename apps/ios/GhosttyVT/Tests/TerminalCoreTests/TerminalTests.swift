@@ -44,7 +44,6 @@ private let escape: UInt8 = 0x1B
 @MainActor @Test func newlineSendsShiftEnterWithKittyKeyboardAndAltEnterOtherwise() throws {
   let terminal = try Terminal(columns: 20, rows: 4)
 
-  // Legacy shells (like zsh) take Alt+Enter (ESC CR) as a literal newline.
   #expect(terminal.newline() == [escape, 0x0D])
 
   // TUIs with Kitty keyboard protocol distinguish Shift+Enter.

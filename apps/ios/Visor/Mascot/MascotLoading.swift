@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// The mascot scanning, for a wait with no layout to ghost: the app connecting, a sheet starting up, a
-/// picture on its way, with an optional caption under it.
 struct MascotLoading: View {
   var caption: String?
   var size: CGFloat = 96
@@ -32,8 +30,6 @@ struct MascotLoading: View {
   }
 }
 
-/// The mascot's mark with its eye scanning side to side while `scanning`, as it does while it thinks;
-/// still with Reduce Motion.
 struct ScanningMascot: View {
   var scanning = true
   @Environment(\.accessibilityReduceMotion) private var still
@@ -47,7 +43,6 @@ struct ScanningMascot: View {
   }
 }
 
-/// The mascot's dashes while it thinks, breathing in a wave, for a button that's working.
 struct MascotDashes: View {
   var color: Color = Palette.onAccent
   @Environment(\.accessibilityReduceMotion) private var still

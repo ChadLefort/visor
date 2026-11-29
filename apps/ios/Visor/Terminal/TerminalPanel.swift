@@ -114,7 +114,6 @@ struct PanelTile: View {
 
   static let height: CGFloat = 50
 
-  // The keys sit under the title, so a long shortcut never squeezes the name out.
   var body: some View {
     HStack(spacing: 8) {
       if let leading { leading.frame(width: 20) }
@@ -138,7 +137,6 @@ struct PanelTile: View {
 }
 
 extension View {
-  /// A filled key without an outline, tinted while it's on, as the key bar's keys are.
   func keyCap(_ shape: some Shape, on: Bool = false) -> some View {
     // A wash of the text's own colour, so it stands off the panel in a light theme as in a dark one.
     background(on ? Palette.accentSoft : Palette.text.opacity(0.09), in: shape)

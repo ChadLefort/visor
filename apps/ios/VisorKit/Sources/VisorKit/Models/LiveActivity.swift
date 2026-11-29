@@ -55,17 +55,13 @@ public enum ActivityStatus: OpenEnum, Encodable, Sendable, Hashable {
   var finished: Bool { self == .completed || self == .done }
 }
 
-/// The one Live Activity the phone shows for every run, as the server's pushes send it
-/// (`ActivityContent` in `apps/app/src/server/push/activities.ts`, with the cases both run in
-/// `activities.fixtures.json`): the runs it has room for, how many run and wait on the owner in all,
-/// and what the lead run is doing or needs.
+/// Mirrors `LiveActivityContent` (`packages/shared/src/push.ts`), built by
+/// `apps/app/src/server/push/activities.ts` and verified against `activities.fixtures.json`.
 public struct RunsActivity: Codable, Sendable, Hashable {
   public struct Run: Codable, Sendable, Hashable, Identifiable {
-    /// The conversation's key, which a person reads for a ticket but not for a chat's generated one.
     public var key: String
     public var title: String
     public var stage: String
-    /// The stage's id, which an Approve names back; a chat has none.
     public var stageId: String?
     public var stageIndex: Int
     public var stageCount: Int
@@ -80,7 +76,6 @@ public struct RunsActivity: Codable, Sendable, Hashable {
     public var id: String { key }
     public var isChat: Bool { chat == true }
     public var started: Date { Date(timeIntervalSince1970: startedAt) }
-    /// How far through its stages, counting the one it's in, for its ring.
     public var progress: Double { Double(min(stageIndex + 1, stageCount)) / Double(max(stageCount, 1)) }
 
     public init(
@@ -114,21 +109,15 @@ public struct RunsActivity: Codable, Sendable, Hashable {
 
   public static var dismissAfter: TimeInterval { TimeInterval(Contract.shared.liveActivity.dismissS) }
 
-  /// The rows the island and the Lock Screen have room for.
   public static var maxRuns: Int { limits.runs }
   static var limits: LiveActivityRules.Limits { Contract.shared.liveActivity.limits }
 
-  /// The runs it has no row for: `running` and `needs` count every run, `runs` only those that fit.
   public var more: Int { max(running + needs - runs.count, 0) }
 
   public var lead: Run? { runs.first { $0.status.needsOwner } ?? runs.first }
 
-  /// How far the runs are through their stages together, for the one ring the island shows.
   public var progress: Double { runs.isEmpty ? 0 : runs.map(\.progress).reduce(0, +) / Double(runs.count) }
 
-  /// The activity's content: the tickets and chats running, then those it showed that now wait on
-  /// the owner, each group in the order it began, those waiting keeping their rows first when there
-  /// are more than it has room for. None when there's nothing left to show, which ends it.
   public static func of(
     _ conversations: [Ticket], previous: RunsActivity?, now: Date, startedAt: (String) -> TimeInterval
   ) -> RunsActivity? {
@@ -140,7 +129,6 @@ public struct RunsActivity: Codable, Sendable, Hashable {
       a.run.startedAt != b.run.startedAt ? a.run.startedAt < b.run.startedAt : a.run.key < b.run.key
     }
     let running = rows.filter { $0.run.status == .running }.sorted(by: byStart)
-    // An unread reply waits for the owner to open it, though quietly, so it never leads.
     let waiting = rows.filter { before[$0.run.key] != nil && ($0.run.status.needsOwner || $0.run.status == .reply) }
       .sorted(by: byStart)
 
@@ -157,8 +145,6 @@ public struct RunsActivity: Codable, Sendable, Hashable {
       detail: lead.ticket.activityDetail)
   }
 
-  /// The last content of an activity that ends: the runs it showed, each as it ended. A chat whose
-  /// reply was read has nothing left to show, so it goes, and one with only those goes at once.
   public static func ended(_ previous: RunsActivity?, _ conversations: [Ticket]) -> RunsActivity {
     let byKey = Dictionary(conversations.map { ($0.key, $0) }) { first, _ in first }
     let runs = (previous?.runs ?? []).compactMap { run -> Run? in
@@ -208,25 +194,20 @@ public struct RunsActivity: Codable, Sendable, Hashable {
       startedAt: startedAt)
   }
 
-  /// Clipped as the server's `clip` does, so both send the same.
   static func clip(_ text: String, _ max: Int) -> String {
     text.count > max ? text.prefix(max - 1) + "…" : text
   }
 }
 
 extension Ticket {
-  /// What the Live Activity says under its lead run: what it needs from the owner, or what it's
-  /// doing. An approval says what its last stage found.
   public var activityDetail: String {
     let detail = blocker ?? question ?? (status == .approval ? results.last?.summary : nil) ?? activityLine
 
     return RunsActivity.clip(detail, RunsActivity.limits.detail)
   }
 
-  /// A chat whose reply the owner hasn't opened yet, which the Live Activity keeps until they do.
   var unreadReply: Bool { isChat && ActivityStatus(self).finished && unseenCompletion == true }
 
-  /// Its line in the Live Activity, where an unread reply says so rather than that it waits.
   var activityLine: String { unreadReply ? "New reply" : statusLine }
 }
 

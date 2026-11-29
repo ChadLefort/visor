@@ -1,6 +1,5 @@
 import Foundation
 
-/// When a thinking trace folds to its first lines, as `THINKING_FOLD` in `packages/shared` decides.
 public enum ThinkingFold {
   struct Rules: Decodable, Sendable {
     let lines: Int
@@ -21,7 +20,6 @@ public enum ThinkingFold {
 
 /// What `/thinking` asks for in a Visor chat, as `readThinkingCommand` in `packages/shared` reads it.
 public enum ThinkingCommand: Equatable, Sendable {
-  /// Flips whether chats show thinking.
   case toggle
   case show(Bool)
   case level(ThinkingLevel)

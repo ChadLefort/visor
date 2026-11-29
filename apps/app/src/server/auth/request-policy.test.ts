@@ -54,9 +54,7 @@ test('counts a request as from this machine only when the API marked it so', () 
 
   expect(cameOverNetwork(local)).toBe(false);
   expect(cameOverNetwork(transportHeaders(new Headers(), '192.168.1.20'))).toBe(true);
-  // Headers nobody marked, as a caller that skips the API hands on, are the network's.
   expect(cameOverNetwork(new Headers())).toBe(true);
-  // Neither a mark the client named itself nor a real one it copied outlasts its own address.
   expect(cameOverNetwork(new Headers({ 'x-visor-loopback': '1' }))).toBe(true);
   expect(cameOverNetwork(transportHeaders(local, '192.168.1.20'))).toBe(true);
 });

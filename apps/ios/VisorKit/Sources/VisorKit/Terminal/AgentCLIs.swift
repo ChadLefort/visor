@@ -1,7 +1,5 @@
 import Foundation
 
-/// An agent CLI installed on Visor's machine, from `GET /api/terminals/agents`, the owner's
-/// favourite first. `mark` names its provider's mark, like `claude-code`.
 public struct AgentCLI: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
@@ -15,8 +13,6 @@ public struct AgentCLI: Decodable, Sendable, Hashable, Identifiable {
     self.mark = mark
   }
 
-  /// The provider mark of the agent CLI a program is, by its command, like `antigravity` for `agy`,
-  /// whether or not it's installed here.
   public static func mark(of program: String?) -> String? {
     Contract.shared.terminal.agentMarks.first { $0.command == program }?.mark
   }
@@ -27,7 +23,6 @@ public struct AgentCLI: Decodable, Sendable, Hashable, Identifiable {
     return try await client.get("/api/terminals/agents", as: Listed.self).agents
   }
 
-  /// Starts a Visor shell running the agent, and gives the shell's id to open and its folder.
   /// `from` is the shell whose folder `.here` means.
   public func start(
     _ client: VisorClient, in place: AgentPlace, from: String? = nil
@@ -51,7 +46,6 @@ public struct AgentCLI: Decodable, Sendable, Hashable, Identifiable {
   }
 }
 
-/// Where a new agent starts: home, one of the owner's projects, or where the terminal on screen works.
 public enum AgentPlace: Encodable, Sendable, Hashable {
   case home
   case project(String)

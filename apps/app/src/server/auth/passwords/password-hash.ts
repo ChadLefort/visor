@@ -42,20 +42,11 @@ const storeChanged = (store: Store, changed: number | undefined) => {
     .run();
 };
 
-/**
- * Records a password change the owner made here and signs out other signed-in sessions, trusted
- * browsers and MCP clients, keeping trusted-local sessions and the one making the change.
- */
 export const passwordChanged = (store: Store, ownerId: string, currentSessionId?: string) => {
   storeChanged(store, Date.now());
   endPasswordTrust(store, ownerId, currentSessionId);
 };
 
-/**
- * Puts a password hash on the owner's credential, making one if there's none, with when the owner
- * last changed it. Only a change signs out what `passwordChanged` does. The caller holds the
- * profile.
- */
 export const storePasswordHash = (
   store: OwnedStore,
   ownerId: string,

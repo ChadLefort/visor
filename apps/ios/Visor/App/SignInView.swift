@@ -202,7 +202,6 @@ struct SignInView: View {
       oidcNote = nil
     }
 
-    // Debounce typed URLs so we don't fire a probe on every character.
     if server != app.pairing && server != app.signInServer {
       try? await Task.sleep(for: .milliseconds(300))
       guard !Task.isCancelled else { return }

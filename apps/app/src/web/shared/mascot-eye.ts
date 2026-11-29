@@ -6,7 +6,6 @@ const stillness = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export type Eye = { look: (x: number, y: number) => void; looking: () => number; stop: () => void };
 
-/** Moves a mascot's pupil toward where it's told to look, a whole mark pixel per step, without re-rendering. */
 export const eyeOf = (pupil: () => Element | null | undefined): Eye => {
   let at = [0, 0];
   let target = [0, 0];

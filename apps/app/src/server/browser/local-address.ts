@@ -50,9 +50,7 @@ const urlHost = (address: string) =>
 export const reachedHosts = async (hostname: string, resolve: ResolveHost) => {
   if (isIP(hostname.replace(/^\[|\]$/g, ''))) return [hostname];
 
-  const addresses = await resolve(hostname).catch(
-    () => /* A name that doesn't resolve reaches nothing a browser could load. */ [],
-  );
+  const addresses = await resolve(hostname).catch(() => []);
 
   return [hostname, ...addresses.map(urlHost)];
 };

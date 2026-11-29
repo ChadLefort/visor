@@ -126,7 +126,6 @@ const unlinked = {
   linked: () => false,
 };
 
-// This instance's dismissals over its real notices document, on a clock the test sets.
 const dismissalsAt = (app: Awaited<ReturnType<typeof openApp>>['app'], clock: { now: number }) =>
   createDismissalSync(noticeDismissals(app.notices), unlinked, () => clock.now);
 

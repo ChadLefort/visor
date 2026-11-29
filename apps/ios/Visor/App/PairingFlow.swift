@@ -8,7 +8,6 @@ extension View {
     modifier(TrustOfferAlert(shown: shown))
   }
 
-  /// Sign-in over the signed-in app, for the Visor a pairing link named, with this one kept until it works.
   func changingServer() -> some View {
     modifier(ChangingServer())
   }

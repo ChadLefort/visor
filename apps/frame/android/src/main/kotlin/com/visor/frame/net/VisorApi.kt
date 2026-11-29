@@ -16,10 +16,8 @@ import okhttp3.sse.EventSources
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Visor refused a request (its status), or it never answered (no status). */
 class VisorError(val status: Int?) : IOException(if (status != null) "Visor answered $status" else "Visor didn't answer")
 
-/** What a Home Assistant call answered: done, or a question to put to the owner first. */
 sealed class CallResult {
   object Done : CallResult()
   data class Confirm(val token: String, val title: String, val body: String, val label: String) : CallResult()
@@ -49,21 +47,12 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
     }
   }
 
-  /**
-   * Trades the one-time code for the frame's cookie, which the cookie jar keeps. `device` is the
-   * hardware's maker and model ("YHK AEEZO"), which Visor shows under the frame's name; left out when
-   * there's none.
-   */
   fun pair(code: String, device: String? = null) {
     val body = JSONObject().put("code", code)
     device?.trim()?.take(60)?.trim()?.takeIf { it.isNotEmpty() }?.let { body.put("device", it) }
     post(FramePaths.pair(), body)
   }
 
-  /**
-   * Visor's certificate authorities, PEM, and the keys it serves with, as Visor answers them, the keys
-   * null from a Visor that names none; see [com.visor.frame.Trust].
-   */
   fun authorities(): Handed = try {
     val answer = JSONObject(get(FramePaths.authorities()))
     Handed(strings(answer.getJSONArray("authorities")), answer.optJSONArray("keys")?.let(::strings))
@@ -73,22 +62,18 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
 
   private fun strings(list: JSONArray) = (0 until list.length()).map { list.optString(it) }
 
-  /** Tells Visor what the frame shows now: `idle`, `night`, a tab's id or `voice`. */
   fun showing(screen: String) {
     post(FramePaths.showing(), JSONObject().put("screen", screen))
   }
 
-  /** Sets every frame's brightness, `day` left out for the frame's own. */
   fun brightness(level: com.visor.frame.data.Brightness) {
     val body = JSONObject().put("night", level.night)
     level.day?.let { body.put("day", it) }
     post(FramePaths.brightness(), body)
   }
 
-  /** What the quick controls offer for photos, as JSON. */
   fun photoChoices(): String = get(FramePaths.photoSource())
 
-  /** Shows photos from another source or in another order; what's left out stays. */
   fun choosePhotos(source: com.visor.frame.data.PhotoSource?, order: String?) {
     val body = JSONObject()
     source?.let { body.put("source", it.json()) }
@@ -109,10 +94,8 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
     return parseCallResult(text) ?: throw VisorError(200)
   }
 
-  /** A chat Today lists, read-only, as JSON. */
   fun chat(key: String): String = get(FramePaths.chat(key))
 
-  /** Starts a voice satellite listening for a chat; answers the satellite's name. */
   fun listen(key: String): String? {
     val text = post(FramePaths.chatListen(key), JSONObject())
     return try {
@@ -122,7 +105,6 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
     }
   }
 
-  /** Sends what a satellite hears next back to the day's chat. */
   fun stopListening(key: String) {
     post(FramePaths.chatStop(key), JSONObject())
   }
@@ -140,13 +122,10 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
     }
   }
 
-  /** A pinned vacuum's upkeep: its parts, the dock, errors, its settings and its last cleans. */
   fun vacuumUpkeep(id: String): String = get(FramePaths.vacuumUpkeep(id))
 
-  /** A camera card's camera's rings and motion today. */
   fun cameraToday(entity: String): String = get(FramePaths.cameraToday(entity))
 
-  /** Changes a camera's doorbell: whether it fills the frame, or Quiet rings. */
   fun changeCamera(entity: String, ring: Boolean? = null, quiet: Boolean? = null) {
     val body = JSONObject()
     ring?.let { body.put("ring", it) }
@@ -154,16 +133,12 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
     post(FramePaths.cameraSettings(entity), body)
   }
 
-  /** A pinned vacuum's map, as Visor draws it from Home Assistant's. */
   fun vacuumMap(id: String): String = get(FramePaths.vacuumMap(id))
 
-  /** A pinned sensor's last `days` (7 or 30), as JSON. */
   fun sensorRange(id: String, days: String): String = get(FramePaths.sensorRange(id, days))
 
-  /** What a pinned speaker plays next, as JSON. */
   fun mediaQueue(id: String): String = get(FramePaths.mediaQueue(id))
 
-  /** A pinned speaker's artwork bytes, by the version its entity names. */
   fun mediaArt(id: String, version: String): ByteArray = bytes(origin + FramePaths.mediaArt(id, version))
 
   private fun bytes(url: String): ByteArray {
@@ -179,7 +154,6 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
     }
   }
 
-  /** A photo's JPEG bytes, from the disk cache when it has them. */
   fun photo(id: String): ByteArray = bytes(origin + FramePaths.photo(id))
 
   /**
@@ -200,7 +174,6 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
     return response.body ?: throw VisorError(response.code)
   }
 
-  /** Tells Visor how its update stands: `downloading`, `downloaded`, `waiting`, `installing`, `blocked` or `failed`. */
   fun reportUpdate(versionCode: Int, state: String, reason: String? = null) {
     val body = JSONObject().put("versionCode", versionCode).put("state", state)
     reason?.let { body.put("reason", it.take(200)) }

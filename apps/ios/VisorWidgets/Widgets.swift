@@ -8,8 +8,6 @@ struct SnapshotEntry: TimelineEntry {
   let snapshot: WidgetSnapshot
 }
 
-/// Serves the app group's snapshot, and reads Visor over `SharedSession` on a timeline reload only once
-/// the app hasn't written it for a while, falling back to what the app wrote.
 struct SnapshotProvider: TimelineProvider {
   func placeholder(in context: Context) -> SnapshotEntry { SnapshotEntry(date: .now, snapshot: .preview) }
 

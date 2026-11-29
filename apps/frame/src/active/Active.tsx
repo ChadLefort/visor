@@ -41,7 +41,6 @@ export { Widgets } from '../idle/Widgets';
 // And so do the voice screens, whose docked panel draws as those cards' panels do.
 export { VoiceOverlay } from '../voice/VoiceOverlay';
 
-/** The quick controls' sheet, from the dashboard's header. */
 const loadQuick = () => import('../quick/QuickControls');
 
 const HeaderClock = () => {
@@ -69,13 +68,8 @@ const HeaderClock = () => {
 
 type FrameArea = FrameHome['areas'][number];
 
-// Every room at once.
 const ALL_ICON: FrameIconName = 'layout-grid';
 
-/**
- * Home Assistant's areas of a screen's entity cards, as chips that filter them, each with its icon
- * before its name in the chip's color, so the picked one's turns accent.
- */
 const AreaChips = ({
   areas,
   area,
@@ -103,7 +97,6 @@ const AreaChips = ({
 
 type HeaderProps = Props & { tabs: readonly FrameScreen[]; page: number };
 
-// The quick controls' button while their sheet is open, as a chosen segment looks.
 const QUICK_OPEN = {
   borderColor: 'var(--accent-border)',
   background: 'var(--accent-soft)',
@@ -151,7 +144,6 @@ const Header = ({ view, onView, onIdle, tabs, page }: HeaderProps) => (
   </header>
 );
 
-/** The last thing that failed, for a few seconds. */
 const Notice = () => {
   const notice = useFrame('notice');
 
@@ -172,11 +164,7 @@ const Notice = () => {
   ) : null;
 };
 
-/**
- * Asks before a lock, a garage door or an alarm changes, as a modal dialog on a darker tint with no
- * blur. The dialog itself draws the tint, as WebView 106's `::backdrop` can't read the theme's
- * custom properties.
- */
+/** The dialog draws its own backdrop tint because WebView 106's `::backdrop` cannot read theme custom properties. */
 const ConfirmDialog = () => {
   const confirm = useFrame('confirm');
   const dialog = useRef<HTMLDialogElement>(null);
@@ -248,7 +236,6 @@ type Props = {
   onIdle: () => void;
 };
 
-/** The current tab's pages as dots under the header, the shown one in accent. */
 const PageDots = ({ count, page, chips }: { count: number; page: number; chips: boolean }) => (
   <div
     className={chips ? 'page-dots is-under-chips' : 'page-dots'}
@@ -261,10 +248,6 @@ const PageDots = ({ count, page, chips }: { count: number; page: number; chips: 
   </div>
 );
 
-/**
- * A sideways swipe over the cards: the next or previous page, or tab. A drag on a slider or the
- * dial never counts, and a swipe never taps the card it ended on.
- */
 const usePageSwipe = (onSwipe: (direction: 1 | -1) => void) => {
   const swiped = useRef(false);
 
@@ -292,7 +275,6 @@ const usePageSwipe = (onSwipe: (direction: 1 | -1) => void) => {
   };
 };
 
-/** One page of cards; one reached by a swipe slides in from the side it came from. */
 const Page = ({ from, children }: { from?: 1 | -1; children: ReactNode }) => (
   <div
     className={from === undefined ? 'page' : `page ${from > 0 ? 'is-from-right' : 'is-from-left'}`}
@@ -301,13 +283,8 @@ const Page = ({ from, children }: { from?: 1 | -1; children: ReactNode }) => (
   </div>
 );
 
-// What a finger drags rather than swipes: brightness tracks and bars, and the dial.
 const DRAGS = '.light-track, .level, .dial-area';
 
-/**
- * What a view opens: a full screen in place of the tab (Home's, a chat's, the weather or a
- * server), or an event's, a todo's or a smaller kind's card over it.
- */
 const opened = ({ detail, today, sheet }: View) => {
   if (sheet !== undefined) return { sheet } as const;
 
@@ -326,10 +303,6 @@ const fullScreen = (view: View) => {
   return home !== undefined || screen !== undefined;
 };
 
-/**
- * An event's, a todo's or a smaller kind's card over the tab; closing it comes back to the page it
- * opened on.
- */
 const Modal = ({
   view,
   page,
@@ -353,7 +326,6 @@ const Modal = ({
   ) : null;
 };
 
-/** A detail screen in place of the tab, going back to it. */
 const Detail = ({
   view,
   title = 'Today',
@@ -383,7 +355,6 @@ const useActivePage = (requestedView: View, onView: (view: View) => void) => {
   const home = useFrame('home');
   const cameras = useFrame('cameras');
   const [areas, setAreas] = useState<Record<string, string | undefined>>({});
-  // The page a swipe moved to and from which side, the one page that slides in.
   const [slide, setSlide] = useState<{ key: string; from: 1 | -1 }>();
   const entities = home?.entities ?? [];
   const { screen, pages, page, cards } = shownPage(tabs, requestedView, areas, entities, cameras);
@@ -395,7 +366,6 @@ const useActivePage = (requestedView: View, onView: (view: View) => void) => {
     ? cardAreas(tabCards(screen), entities, cameras, home?.areas ?? [])
     : [];
 
-  // A room picked shows the tab's first page of its packed cards.
   const pick = (next?: string) => {
     if (!screen) return;
 
@@ -428,12 +398,6 @@ const useActivePage = (requestedView: View, onView: (view: View) => void) => {
   };
 };
 
-/**
- * The frame once touched: the owner's tabs, each a page of 16 by 10 cards under the header at a
- * time, swiped through page by page and on to the next tab, and Home's detail screens. A tab the
- * owner has since removed gives way to the first one. A picked room packs its cards from every
- * page of the tab.
- */
 export const Active = (props: Props) => {
   const { tabs, screen, pages, page, cards, view, shown, slide, swipe, chips } = useActivePage(
     props.view,
@@ -441,7 +405,6 @@ export const Active = (props: Props) => {
   );
 
   const quick = useModule(loadQuick, view.quick === true);
-  // A card's detail keeps the page it was opened from, so closing it comes back there.
   const open = (next: View) => props.onView({ ...next, page });
 
   return (
@@ -452,7 +415,6 @@ export const Active = (props: Props) => {
         ) : (
           <>
             <Header {...props} view={view} tabs={tabs} page={page} />
-            {/* In their own row under the header, as frame-native draws them; the cards fit below. */}
             {chips && <AreaChips {...chips} />}
             {pages.length > 1 && (
               <PageDots count={pages.length} page={page} chips={chips !== undefined} />

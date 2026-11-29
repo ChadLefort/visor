@@ -4,8 +4,6 @@ import { type ILinkProvider, LinkDetector, OSC8LinkProvider, UrlRegexProvider } 
 type LinkTerminal = ConstructorParameters<typeof OSC8LinkProvider>[0] &
   ConstructorParameters<typeof UrlRegexProvider>[0];
 
-// A provider's links, kept to http and https, opened as ghostty-web opens them: on a Ctrl or Cmd
-// click, in a new tab with no opener.
 const webOnly = (provider: ILinkProvider): ILinkProvider => ({
   provideLinks: (y, callback) =>
     provider.provideLinks(y, (links) => {

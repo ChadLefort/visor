@@ -99,16 +99,12 @@ it('toggles iPhone notifications, takes and forgets device and Live Activity tok
     ['register', { token: 'not-hex', environment: 'production', relayCredential }],
     ['register', { token, environment: 'staging', relayCredential }],
     ['register', { token: 'abc', environment: 'production', relayCredential }],
-    // Without the relay's credential for it, no push to the phone would get through.
     ['register', { token, environment: 'production' }],
     ['register', { token, environment: 'production', relayCredential: 'short' }],
     ['unregister', { token: 'not-hex' }],
     ['unregister', {}],
-    // A device is removed by the id Settings lists it under, never by its token.
     ['devices/remove', { id: token }],
-    // A phone has one activity for all its runs, so none is named.
     ['activity', { key: 'PROJ-7', token, device: token }],
-    // Without the phone's own token, it couldn't be forgotten with the phone.
     ['activity', { token }],
     ['activity-start', { token }],
     ['activity-start', { token, device: token, extra: true }],

@@ -22,7 +22,6 @@ afterEach(async () => {
   for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
 });
 
-// A small MCP server answering initialize, tools/list and tools/call in memory.
 const fakeServer = (tools: string[]) => () => {
   const { client, server } = createInMemoryTransportPair();
 
@@ -152,7 +151,6 @@ it('connects enabled servers and offers their tools by exposure', async () => {
     ['mcp__grafana__query', ['tools'], undefined],
     ['mcp__docs__read', undefined, true],
   ]);
-  // Without code mode, its tools wait for tool_search instead.
   expect(mcp.extension(false).tools?.[0]).toMatchObject({ deferred: true });
   expect(mcp.info().map((server) => [server.name, server.status, server.tools])).toEqual([
     ['grafana', 'connected', 2],
@@ -176,7 +174,6 @@ it('connects enabled servers and offers their tools by exposure', async () => {
     'mcp__grafana__search',
     'mcp__grafana__query',
   ]);
-  // The servers turned off at the last sync read as off.
   expect(mcp.info().map((server) => [server.name, server.status])).toEqual([
     ['grafana', 'connected'],
     ['docs', 'off'],

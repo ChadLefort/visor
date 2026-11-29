@@ -70,8 +70,6 @@ const bootstrapEndpoint = (input: EngineInput) =>
     return ctx.json({ id: owner.id });
   });
 
-// Turns a one-time claim header into an owner session. The claim says how the session is recorded:
-// a trusted device's launch, a linked instance's voucher, or a mobile OIDC handoff.
 const claimedSessionEndpoint = (
   input: EngineInput,
   authentication: AsyncLocalStorage<Authentication>,

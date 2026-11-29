@@ -37,19 +37,13 @@ import { pullRequestsOf } from './pulls';
 export const ARTIFACT_GUIDANCE =
   'When something reads better as a page than as a chat message (a research report, a review summary, a comparison, a diagram, a dashboard or anything visual), make it an artifact with `create_artifact`. The owner sees it in the conversation and can open it full screen. Pages have no size limit and can load libraries and data from the web. For a big page, write it to a file and pass its `path`; pictures it names on disk, like screenshots, are embedded. Keep quick answers in chat. Update an artifact by calling `create_artifact` again with its id.';
 
-/** Reads the owner's workflows from Settings, to look up the one each item follows. */
 export type ReadWorkflows = () => Promise<WorkflowOf>;
 
-/**
- * As work reaches a stage, puts up the card of the council the stage names, and in Auto starts it.
- * Gives the line the stage's guidance adds about that council, or nothing for a stage without one.
- */
 export type StageCouncil = (
   conversation: ConversationId,
   stage: WorkflowStage | undefined,
 ) => Promise<string | undefined>;
 
-/** What a stage tool tells the agent, whether its turn ends, and the stage that began if one did. */
 export type StageMove = { reply: string; ends: boolean; began?: WorkflowStage };
 
 const COMMANDS = new Intl.ListFormat('en', { type: 'conjunction' });
@@ -58,7 +52,6 @@ const EITHER = new Intl.ListFormat('en', { type: 'disjunction' });
 
 const code = (text: string) => `\`${text}\``;
 
-// The stage's configured instructions, then what its rules and the workflow's settings add to them.
 const stageGuidance = (stage: WorkflowStage, workflow: WorkflowConfig) =>
   [
     stage.instructions.trim(),
@@ -75,7 +68,6 @@ const stageGuidance = (stage: WorkflowStage, workflow: WorkflowConfig) =>
 const REMOVED_GUIDANCE =
   'This stage was removed from the workflow, so there is nothing left to do in it. Call `stage_report` with outcome "completed" so the work moves on.';
 
-/** The stages the work in `current` may leave out when its plan is made, in order. */
 const optionalStages = (workflow: WorkflowConfig, current: Stage) =>
   stageOutline(workflow, current)
     .slice(1)
@@ -117,17 +109,12 @@ const pullsNote = (pulls: readonly { url: string }[]) =>
     ? `This conversation has ${pulls.length} pull requests: ${pulls.map((pull) => pull.url).join(', ')}. Babysit each one that's still open, not only the one you're on: read its checks with \`gh pr checks <url>\` and its review with \`gh pr view <url>\`. Fix one in another repository only if your worktree holds that repository; otherwise tell the owner what it needs.`
     : undefined;
 
-// A stage after one that opens a pull request works on what's published.
 const followsPullRequest = (workflow: WorkflowConfig, id: Stage) => {
   const at = workflow.stages.findIndex((stage) => stage.id === id);
 
   return workflow.stages.slice(0, Math.max(at, 0)).some((stage) => stage.requiresPullRequest);
 };
 
-/**
- * What the agent is told as a stage begins. `planning` is for the stage that plans the work, which
- * hears which stages it may leave out.
- */
 export const stageInstructions = (
   id: Stage,
   workflow: WorkflowConfig,
@@ -149,7 +136,6 @@ export const stageInstructions = (
     .join('\n\n');
 };
 
-// The id the agent passes, with the name the owner uses when it's more than the id written out.
 const stageLabel = (stage: WorkflowStage) =>
   stage.name === fallbackStageName(stage.id) ? stage.id : `${stage.id} (${stage.name})`;
 
@@ -171,7 +157,6 @@ const described = ({ description, source }: { description: string; source: 'jira
   return `### Description\n\n${source === 'jira' ? fenced(text) : text}`;
 };
 
-// A Jira key linked to several projects leaves the agent to decide which the work belongs in.
 const projectChoiceNote = (choices: readonly string[] = []) => {
   const [first] = choices;
 
@@ -180,7 +165,6 @@ const projectChoiceNote = (choices: readonly string[] = []) => {
   return `This ticket's Jira project links more than one repository: ${choices.map(code).join(', ')}. You start in ${code(first)}. Before you prepare a worktree, decide from the ticket which repository the work belongs in, and if it's another one, load \`choose_project\` with tool_search and call it with that path. Once the worktree exists the repository can't change.`;
 };
 
-// With other workflows to follow, the agent hears them, and moves the work only on the owner's word.
 const workflowChoiceNote = (
   current = DEFAULT_WORKFLOW_ID,
   choices: readonly WorkflowChoice[] = [],
@@ -254,21 +238,15 @@ export const kickoffPrompt = (
 const RUN_NEVER_PUBLISHES =
   "Don't publish it, open a pull request or move a Jira ticket: the conversation that split the work does that for every part together.";
 
-// A run a chat started that goes past publishing opens its own pull request.
 const RUN_PUBLISHES =
   'Your part goes on through publishing: when you reach a stage that opens a pull request, open your own for your part as that stage says.';
 
-/**
- * What a run is told as it starts: its part of the conversation that split the work, the stages it
- * does for it, and a branch no other run picks.
- */
 export const runKickoffPrompt = (
   item: {
     summary: string;
     description: string;
     kind: 'coding' | 'general';
     runOf: { key: string; summary: string; stem?: string };
-    /** The branch a run that moved carries on from. */
     carry?: string;
   },
   workflow: WorkflowConfig,
@@ -296,7 +274,6 @@ export const runKickoffPrompt = (
     .join('\n\n');
 };
 
-/** What the agent hears when the work moves to another workflow before its first report. */
 export const switchedWorkflowPrompt = (
   item: StoredItem,
   name: string,
@@ -320,10 +297,8 @@ export type StageReport = {
   outcome: 'completed' | 'blocked';
   summary: string;
   blockers?: string[];
-  /** For the stage that plans the work: stages it leaves out, which have to be skippable. */
   skipStages?: string[];
   noChangeNeeded?: boolean;
-  /** For the stage that plans the work: hand it to runs through the workflow's split lane. */
   split?: boolean;
 };
 
@@ -331,15 +306,9 @@ export type StageReport = {
 // Work on the split lane was planned when it took the lane.
 const plansNow = (item: StoredItem) => !item.lane && (!hasPlanningStep(item) || !item.stagePlan);
 
-// The item's plan, or before it has one, the stages the workflow runs.
 const planOf = (item: StoredItem, workflow: WorkflowConfig) =>
   item.stagePlan ?? enabledStages(workflow).map((stage) => stage.id);
 
-/**
- * Plans the stages after the first: the ones the workflow runs, from this one on, without those
- * the report leaves out. A coding item keeps every stage it planned from as its outline, which
- * shows the ones it left out as skipped.
- */
 const planStages = (item: StoredItem, report: StageReport, workflow: WorkflowConfig) => {
   // Split work goes the split lane's way; the stages runs do for it aren't its own to leave out.
   if (report.split && !report.noChangeNeeded && canSplit(item, workflow)) {
@@ -378,8 +347,6 @@ const leaveOutRefusal = (item: StoredItem, report: StageReport, workflow: Workfl
     : 'Not recorded: no stage after this one can be left out.';
 };
 
-// Records the stages the work passes on its way to `next`, or to the end: the ones the plan left
-// out, and planned ones the workflow no longer has.
 const passStages = (item: StoredItem, next: Stage | undefined, now: string) => {
   const plan = item.stagePlan ?? [];
   const order = item.stageOutline ?? plan;
@@ -435,7 +402,6 @@ const advanceStage = (
 
   item.status = 'running';
 
-  // In Auto the next stage begins at once unless the stage itself waits for approval.
   return {
     reply: `Recorded. Continue straight into the next stage.\n\n${stageInstructions(next, workflow, pullRequestsOf(item))}`,
     ends: false,
@@ -488,10 +454,6 @@ export const recordStageReport = (
   return advanceStage(item, args, now, workflow);
 };
 
-/**
- * Sets the work running again at `stage`, as a split or a run moves it on outside the stage tools.
- * With `plan`, it goes on under that plan, which is its outline from then on too.
- */
 export const moveItemToStage = (
   item: StoredItem,
   stage: Stage,
@@ -511,7 +473,6 @@ export const moveItemToStage = (
 
 type ReturnArgs = { stage: Stage; reason: string; nextBranch?: string };
 
-/** Where the work can go back to from its current stage: the ones it allows, earlier in the plan. */
 const returnTargets = (item: StoredItem, workflow: WorkflowConfig) => {
   const plan = planOf(item, workflow);
   const allowed = findStage(workflow, item.stage)?.returnsTo ?? [];
@@ -529,7 +490,6 @@ const nextPartPlan = (item: StoredItem, branch: string, workflow: WorkflowConfig
   return `Start the next part on branch ${branch}, stacked on ${item.branch ?? 'the current branch'}${item.pullRequest ? ` (pull request #${item.pullRequest.number})` : ''}: read the \`gh-stack\` skill and create the branch with it in the worktree, then implement only this part. ${publisher ? `${publisher.name} opens` : 'Open'} its pull request as the next one in the stack.`;
 };
 
-// Whether the target comes before the current stage, in the plan or else in what it was planned from.
 const placeRefusal = (item: StoredItem, args: ReturnArgs, workflow: WorkflowConfig) => {
   const plan = planOf(item, workflow);
   const order = item.stageOutline ?? plan;
@@ -637,7 +597,6 @@ export const returnToStage = (
 
   item.status = 'running';
 
-  // In Auto the stage it went back to begins again at once unless it waits for approval.
   return {
     reply: `Recorded. Back to ${args.stage}.${plan ? ` ${plan}` : ''}\n\n${stageInstructions(args.stage, workflow)}`,
     ends: false,

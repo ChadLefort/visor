@@ -15,10 +15,6 @@ import { type LinkConfig, savedConfig } from '~/server/link/config';
 import { sealGroup } from '~/server/link/group-document';
 import { newSigningKeys, signedHeaders } from '~/server/link/signing';
 
-// The demo's Visor is linked to one more, GLaDOS, a lab machine that exists only as answers here:
-// it takes the chats handed to it and reports back a few seconds later, so a hand-off shows its
-// whole round trip without a second instance.
-
 const SELF = 'https://chell.aperture.example';
 export const PEER = { url: 'https://visor-glados.local:3141', name: 'GLaDOS' };
 const SELF_KEYS = newSigningKeys();
@@ -41,7 +37,6 @@ const LINK: LinkConfig = {
   invites: [],
 };
 
-// What GLaDOS's chat answers, whatever it was asked: the demo has one hand-off to show.
 const REPORT = [
   'Migration audit on staging: **12 migrations, all applied, nothing pending.**',
   '',
@@ -49,7 +44,6 @@ const REPORT = [
   '- One drops an index that the test subject report still uses. Worth a follow-up.',
 ].join('\n');
 
-/** The profile's secrets, with the link to GLaDOS in place of the profile's own. */
 export const demoLinkedSecrets = (store: Parameters<typeof createSecretRows>[0]): SecretRows => {
   const rows = createSecretRows(store);
   let link: unknown = savedConfig(LINK);
@@ -65,11 +59,8 @@ export const demoLinkedSecrets = (store: Parameters<typeof createSecretRows>[0])
       : rows(name);
 };
 
-// The chats GLaDOS took, by key, and when each last answered.
 const chats = new Map<string, LinkedChat & { updatedAt: string }>();
 
-// GLaDOS starts the chat, or carries on one it has, then reports back to the demo as a linked
-// instance would.
 const handOff = async (request: Request, origin: string) => {
   const asked = LinkedChatRequestSchema.parse(await request.json());
 
@@ -82,7 +73,6 @@ const handOff = async (request: Request, origin: string) => {
   chats.set(chat.key, { ...chat, updatedAt: new Date().toISOString() });
 
   setTimeout(() => {
-    // Each answer is new, so one to a chat carried on lands too.
     const body = JSON.stringify({
       origin: asked.origin.key,
       chat,
@@ -113,10 +103,6 @@ const handOff = async (request: Request, origin: string) => {
   return Response.json(chat);
 };
 
-/**
- * Answers the backend's calls to GLaDOS in place of the network: it has no browser tabs to share,
- * and its other calls, like syncing settings, get a refusal, as from a machine that's busy.
- */
 export const answerAsGlados = (origin: string) => {
   const realFetch = globalThis.fetch;
 

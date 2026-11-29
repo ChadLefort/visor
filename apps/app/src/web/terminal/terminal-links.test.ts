@@ -6,7 +6,6 @@ import { openWebLinksOnly } from './terminal-links';
 
 type Hyperlink = { from: number; to: number; uri: string };
 
-// One row of the terminal: its text, and the cells an OSC 8 sequence made a hyperlink.
 const screen = (text: string, hyperlinks: Hyperlink[] = []) => {
   const id = (x: number) => hyperlinks.findIndex((link) => x >= link.from && x <= link.to) + 1;
 
@@ -24,8 +23,6 @@ const screen = (text: string, hyperlinks: Hyperlink[] = []) => {
   };
 };
 
-// The row as ghostty-web's `open` leaves the terminal, with its default link providers, and the
-// detector there once the app has swapped it.
 const shown = (text: string, hyperlinks: Hyperlink[] = []) => {
   const terminal = screen(text, hyperlinks);
   const defaults = new LinkDetector(terminal);
@@ -44,7 +41,6 @@ const opened = mock((..._args: unknown[]) => null);
 
 const click = { ctrlKey: false, metaKey: true } as MouseEvent;
 
-// Bun has no window; the links open through window.open, as in the app.
 Object.assign(globalThis, { window: { open: opened } });
 
 afterEach(() => opened.mockClear());
@@ -54,7 +50,6 @@ test('a printed web link opens in a new tab, and other schemes are no links at a
   const text = 'see ssh://run.example/x or https://example.com/a or file:///etc/hosts';
   const { defaults, links } = shown(text);
 
-  // ghostty-web's own would open it.
   expect(await defaults.getLinkAt(text.indexOf('ssh:'), 0)).toBeDefined();
   expect(await links.getLinkAt(text.indexOf('ssh:'), 0)).toBeUndefined();
   expect(await links.getLinkAt(text.indexOf('file:'), 0)).toBeUndefined();

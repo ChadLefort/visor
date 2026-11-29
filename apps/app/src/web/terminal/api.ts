@@ -30,7 +30,6 @@ export type ShellRoutes = ReturnType<typeof shellRoutes>;
 
 export type ActiveTerminalChatHarness = Exclude<TerminalChatStatus, { harness: null }>;
 
-/** Which transcript a chat stream follows: a session of the agent, a subagent of it, and how much. */
 export type TerminalChatStreamOptions = { sessionId?: string; agentId?: string; limit?: number };
 
 export const terminalChatEventsUrl = (id: string, options?: TerminalChatStreamOptions) => {

@@ -713,7 +713,6 @@ const saveProvider = (f: OidcFixture, cookie: string, issuerUrl = ISSUER) =>
     },
   });
 
-// Takes a flow the server started through the provider and back to Visor's callback.
 const finishAtProvider = (
   f: OidcFixture,
   idp: MockIdp,
@@ -886,7 +885,6 @@ it('offers single sign-on only where the provider sends the browser back', async
 
   expect(await offered(`?origin=${encodeURIComponent(reached)}`)).not.toBeNull();
   expect(await offered(`?origin=${encodeURIComponent(f.origin)}`)).toBeNull();
-  // The iPhone app names no origin: its flow moves to the right one below.
   expect(await offered('')).not.toBeNull();
 
   const { challenge } = createPkcePair();

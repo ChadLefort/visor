@@ -185,8 +185,6 @@ struct RexTiles: View {
   }
 }
 
-/// The session's tabs, sharing the row: each shows its program's mark and its name, then just the mark
-/// and number, then the number, as more tabs open.
 private struct RexTabRow: View {
   let windows: [RexSessions.Window]
   let session: RexSessions.Session
@@ -270,8 +268,6 @@ private struct SharedRow: Layout {
     }
   }
 
-  /// The widest any view may be so all fit in `room`: the narrow ones keep their width, and the rest
-  /// split what's left evenly.
   static func cap(_ widths: [CGFloat], room: CGFloat) -> CGFloat {
     var left = room
 

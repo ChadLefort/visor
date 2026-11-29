@@ -24,7 +24,6 @@ const REFUSALS = 2;
 const MARKER = 'local-network-restart';
 
 type LocalNetworkOptions = {
-  /** The profile folder, which keeps the boot a refusal last restarted the backend in. */
   root: string;
   gateway?: () => Promise<string | undefined>;
   fetcher?: PeerFetch;

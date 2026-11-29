@@ -9,7 +9,6 @@ test('Home greets the owner and opens what needs them', async ({ page }) => {
   const needs = page.getByRole('main').getByRole('region', { name: 'Needs you' });
 
   await expect(needs.getByRole('heading', { name: 'Needs you' })).toBeVisible();
-  // The demo's meetings and its overdue todo lead, on the server's clock as on the page's.
   await expect(
     needs.getByRole('button', { name: /Overdue Follow up on the mobile screenshots/ }),
   ).toBeVisible();

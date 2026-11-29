@@ -19,12 +19,10 @@ import {
 } from './home-edit';
 import { useKeepFocus } from './keep-focus';
 
-/** A card's name in a sentence: its kind's title, as the library names it. */
 const cardTitle = (card: Pick<HomeCard, 'kind'>) => HOME_CARD_INFO[card.kind].title;
 
 const SHOWS_WORDS = { now: 'now', hourly: 'hours', daily: 'days' } as const;
 
-/** A card's name with what it shows: a weather card's span, or a server card's system. */
 export const cardName = (card: HomeCard, systems: readonly { id: string; name: string }[]) => {
   if (card.kind === 'weather') return `Weather, ${SHOWS_WORDS[card.shows ?? 'now']}`;
 
@@ -39,7 +37,6 @@ export const cardName = (card: HomeCard, systems: readonly { id: string; name: s
 
 const FULL = 'Home holds 24 cards. Remove one to add another.';
 
-/** How long the keys rest before their steps save, so a held arrow saves once. */
 const KEY_SAVE_MS = 600;
 
 /**
@@ -51,13 +48,11 @@ const useAheadCards = (cards: readonly HomeCard[]) => {
   const saved = placedCards(cards);
   const [ahead, setAhead] = useState<PlacedCard[]>();
 
-  // Once the saved cards are these, they lead again.
   if (ahead && sameCards(ahead, saved)) setAhead(undefined);
 
   return { saved, shown: ahead ?? saved, setAhead };
 };
 
-// Arrow key steps: shown at once, saved together once the keys rest, or at once on `flush`.
 const useBatchedSave = (save: (next: readonly HomeCard[]) => void) => {
   const waiting = useRef<{ timer: ReturnType<typeof setTimeout>; cards: PlacedCard[] }>(undefined);
 
@@ -84,7 +79,6 @@ const useBatchedSave = (save: (next: readonly HomeCard[]) => void) => {
     saveRef.current = save;
   });
 
-  // Leaving the page saves what the keys left.
   useEffect(
     () => () => {
       const batch = waiting.current;
@@ -97,7 +91,6 @@ const useBatchedSave = (save: (next: readonly HomeCard[]) => void) => {
     [],
   );
 
-  // A save of its own carries the steps too, so they're dropped here.
   const cancel = () => {
     clearTimeout(waiting.current?.timer);
     waiting.current = undefined;
@@ -108,7 +101,6 @@ const useBatchedSave = (save: (next: readonly HomeCard[]) => void) => {
 
 type EditOptions = {
   pick: (id: string | undefined) => void;
-  /** A new card of a kind, with the system a server card starts on. */
   newCard: (kind: HomeCardKind) => NewCard;
 };
 
@@ -166,17 +158,10 @@ const useHomeSave = (cards: readonly HomeCard[]) => {
   return { shown, save, undoable, defer, resetSaved, flush: batch.flush };
 };
 
-/**
- * Each change to Home's cards, saved through Settings' changes and only when it changes something,
- * so an untouched Home keeps following the default. Every save is the whole layout, boxed and in
- * reading order. Arrow keys save once they rest. Removing, reordering and Reset offer Undo, which
- * puts back the cards as they were, or the default Home followed.
- */
 export const useHomeEdits = (cards: readonly HomeCard[], { pick, newCard }: EditOptions) => {
   const { shown, save, undoable, defer, resetSaved, flush } = useHomeSave(cards);
   const keep = useKeepFocus(shown.map((card) => card.id).join('\n'));
 
-  // A card of a kind from the library, at a cell it was dropped on or the first free spot.
   const add = (kind: HomeCardKind, cell?: { x: number; y: number }) => {
     const added = addCard(shown, newCard(kind), cell);
 
@@ -188,17 +173,13 @@ export const useHomeEdits = (cards: readonly HomeCard[], { pick, newCard }: Edit
   };
 
   return {
-    /** The cards as they stand here, boxed and in reading order. */
     cards: shown,
     save,
     add,
-    /** A card moved or resized by a key: shown at once, saved once the keys rest. */
     step: (id: string, next: PlacedCard[]) => {
       if (defer(next)) keep({ id });
     },
-    /** Saves what the keys left now, as when focus or the pick moves on. */
     flush,
-    /** A card's kind as a drag from the library carries it, dropped on a cell. */
     drop: (text: string, cell: { x: number; y: number }) => {
       const kind = z.safeParse(HomeCardKindSchema, text);
 
@@ -212,7 +193,6 @@ export const useHomeEdits = (cards: readonly HomeCard[], { pick, newCard }: Edit
 
       if (card) undoable(removeCard(shown, id), `Removed ${cardTitle(card)} from Home.`);
     },
-    /** A card turned back on, or a word that Home is full. */
     restore: (card: PlacedCard) => {
       const next = restoreCard(shown, card);
 

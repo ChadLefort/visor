@@ -15,7 +15,6 @@ main{padding:24px}
 @media (max-width:720px){.wide{grid-template-columns:1fr;min-width:0}}
 code{word-break:break-all}`;
 
-// Reads the page's cookies, calls the API's origin and shows the layout width the phone gave it.
 const SCRIPT = (
   api: string,
 ) => `const show = (id, text) => { document.getElementById(id).textContent = text; };
@@ -64,7 +63,6 @@ const redirect = (location: string, cookie?: string) =>
     headers: { Location: location, ...(cookie ? { 'Set-Cookie': cookie } : {}) },
   });
 
-// The client signs in with a cookie and redirects to its own absolute address, as many servers do.
 const client = (api: () => string) => (request: Request) => {
   const url = new URL(request.url);
 

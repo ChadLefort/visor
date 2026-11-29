@@ -13,10 +13,6 @@ import { FrameAppSchema, FrameUpdateStatusSchema } from './frame-update';
 export const FRAME_PAGE_PATH = '/frame/';
 export const FRAME_API_PATH = '/api/frame';
 
-/**
- * What a frame asks Visor for, under `FRAME_API_PATH`: each route's path, its `:name` parts filled
- * by `framePath`. Both frames build their requests from these; Visor's routes answer them.
- */
 export const FRAME_ROUTES = {
   pair: '/pair',
   stream: '/stream',
@@ -57,7 +53,6 @@ type PartsOf<Path extends string> = Path extends `${string}:${infer Name}/${infe
 
 type RouteParts<R extends FrameRoute> = PartsOf<(typeof FRAME_ROUTES)[R]>;
 
-/** A route's path from Visor's origin, each part encoded: `framePath('todo', { id })`. */
 export const framePath = <R extends FrameRoute>(
   route: R,
   ...[parts]: [RouteParts<R>] extends [never] ? [] : [Record<RouteParts<R>, string>]
@@ -80,16 +75,12 @@ export const FRAME_LIMITS = {
   needs: 12,
   working: 6,
   title: 200,
-  /** An event's or a todo's notes, as the frame shows them. */
   notes: 1000,
-  /** A chat's latest messages the frame shows, and each one's length. */
   chatMessages: 30,
   chatText: 2000,
-  /** A setup code holds for this long before the owner makes another. */
   setupMs: 10 * 60_000,
 } as const;
 
-/** One of the shared icons in `frame-icons.ts`, by name. */
 export const FrameIconSchema = z.enum(FRAME_ICON_NAMES);
 
 const text = z.string().check(z.maxLength(FRAME_LIMITS.title));
@@ -97,7 +88,6 @@ const id = z.string().check(z.minLength(1), z.maxLength(200));
 const share = z.number().check(z.minimum(0), z.maximum(1));
 const instant = z.string().check(z.maxLength(40));
 
-/** The setup code's version, which a change in its fields bumps; the frame app refuses another. */
 export const FRAME_SETUP_VERSION = 2;
 
 /**
@@ -115,7 +105,6 @@ export const FrameSetupSchema = z.strictObject({
   fingerprint: z.string().check(z.regex(/^[0-9a-f]{64}$/)),
   /** SHA-256 of Visor's certificate authority's DER bytes, the same form. */
   ca: z.optional(z.string().check(z.regex(/^[0-9a-f]{64}$/))),
-  /** One-time pairing code, exchanged at `POST /api/frame/pair` for the frame's cookie. */
   code: z.string().check(z.minLength(16), z.maxLength(128)),
 });
 
@@ -130,8 +119,6 @@ export const FramePairSchema = z.strictObject({
    */
   device: z.optional(z.string().check(z.trim(), z.maxLength(FRAME_LIMITS.deviceName))),
 });
-
-// Today: Visor's day, already filtered and ordered by the server so the frame only draws it.
 
 export const FrameWeatherSchema = z.object({
   temperature: z.number(),
@@ -152,7 +139,6 @@ export const FrameEventSchema = z.object({
   start: instant,
   end: z.optional(instant),
   allDay: z.boolean(),
-  /** For the event's details: the calendar it's on, where it is and its notes, as plain text. */
   calendar: z.optional(text),
   location: z.optional(text),
   notes: z.optional(notes),
@@ -175,10 +161,8 @@ export const FrameTodoSchema = z.object({
   title: text,
   /** Local date, `YYYY-MM-DD`; none for an undated todo. */
   due: z.optional(z.string()),
-  /** Due before today. */
   overdue: z.boolean(),
   done: z.boolean(),
-  /** For the todo's details: its notes as plain text, and whether it comes back once done. */
   notes: z.optional(notes),
   repeats: z.optional(z.boolean()),
   links: z.optional(z.array(FrameTodoLinkSchema).check(z.maxLength(6))),
@@ -206,7 +190,6 @@ export const FRAME_INSTANCE_GLYPHS = ['laptop', 'monitor', 'server', 'house', 'c
 // As instances' colors are; not imported from there, which would bring URL parsing the frame lacks.
 const hexColor = z.string().check(z.regex(/^#[\da-f]{6}$/i));
 
-/** A linked instance as its badge shows it: its color, the text on it and its icon. */
 export const FrameInstanceSchema = z.object({
   name: text,
   color: hexColor,
@@ -229,15 +212,12 @@ export const FrameNeedSchema = z.object({
     'other',
   ]),
   title: text,
-  /** A ticket key or pull request number, drawn in mono. */
   ref: z.optional(text),
-  /** The stage or the asker, like "Validate passed" or "Kitchen lights". */
   detail: z.optional(text),
   at: z.optional(instant),
   actions: z.array(FrameNeedActionSchema).check(z.maxLength(4)),
   /** The chat a tap opens, as Working's `chat`; none for what the frame can't show. */
   chat: z.optional(id),
-  /** The linked instance it waits on, whose badge its row shows beside that instance's name. */
   instance: z.optional(FrameInstanceSchema),
 });
 
@@ -250,7 +230,6 @@ export const FrameWorkSchema = z.object({
   stage: z.optional(text),
   detail: z.optional(text),
   running: z.boolean(),
-  /** When a scheduled job next runs. */
   next: z.optional(instant),
   /**
    * A chat outside every project's key, when the frame may open its conversation at
@@ -258,7 +237,6 @@ export const FrameWorkSchema = z.object({
    * chat has a key Visor reads there.
    */
   chat: z.optional(id),
-  /** The linked instance it runs on, whose badge its row shows beside that instance's name. */
   instance: z.optional(FrameInstanceSchema),
 });
 
@@ -272,7 +250,6 @@ export const FrameChatSchema = z.object({
   running: z.boolean(),
   /** The linked instance it's on. Voice answers only this instance's chats, so it has no Talk. */
   on: z.optional(text),
-  /** That instance as its badge shows it, beside the chat's title. */
   instance: z.optional(FrameInstanceSchema),
   messages: z
     .array(
@@ -314,8 +291,6 @@ export const FrameTodaySchema = z.object({
 
 export type FrameToday = z.infer<typeof FrameTodaySchema>;
 
-// Home: the Home Assistant entities the owner pinned for the frame, kept live by Visor.
-
 export const FrameEntityKindSchema = z.enum([
   'light',
   'switch',
@@ -332,23 +307,18 @@ export const FrameEntityKindSchema = z.enum([
   'person',
 ]);
 
-/** The ways an alarm arms, from Home Assistant's alarm features. */
 export const FrameArmModeSchema = z.enum(['home', 'away', 'night', 'vacation']);
 
-/** One of a scene's entities as it is now, for the scene's sheet. */
 export const FrameSceneMemberSchema = z.object({
   id,
   name: text,
   state: z.string().check(z.maxLength(100)),
 });
 
-/** A Home Assistant area a vacuum cleans by name, from Home Assistant's mapping of its rooms. */
 export const FrameRoomSchema = z.object({ id, name: text });
 
-/** A button on an entity's device the owner uses day to day, like a vacuum's saved routine. */
 export const FrameRoutineSchema = z.object({ id, name: text, icon: z.optional(FrameIconSchema) });
 
-/** A select on an entity's device, like a vacuum's mop mode, with the options it offers. */
 export const FrameChoiceSchema = z.object({
   id,
   name: text,
@@ -356,13 +326,11 @@ export const FrameChoiceSchema = z.object({
   options: z.array(z.string()).check(z.maxLength(20)),
 });
 
-/** What a speaker can do beyond play, pause and skip, for its view's controls. */
 export const FrameMediaControlSchema = z.enum(['seek', 'volume', 'shuffle', 'repeat', 'group']);
 
 export type FrameMediaControl = z.infer<typeof FrameMediaControlSchema>;
 
 export const FrameEntitySchema = z.object({
-  /** Home Assistant's entity id, like `light.kitchen_ceiling`. */
   id,
   kind: FrameEntityKindSchema,
   name: text,
@@ -372,7 +340,6 @@ export const FrameEntitySchema = z.object({
    */
   shortName: z.optional(text),
   area: z.optional(id),
-  /** Home Assistant's state, like `on`, `locked`, `heat` or `unavailable`. */
   state: z.string(),
   /** Locks, garage doors and alarms: every change asks first. */
   sensitive: z.boolean(),
@@ -400,7 +367,6 @@ export const FrameEntitySchema = z.object({
   mediaDuration: z.optional(z.number()),
   mediaPosition: z.optional(z.number()),
   mediaPositionAt: z.optional(instant),
-  /** What it plays from, like "Spotify", from its app or source. */
   mediaSource: z.optional(text),
   /** Its artwork's version, to fetch it from `/api/frame/home/media-art/:id/:version`. */
   mediaArt: z.optional(z.string().check(z.regex(/^[a-z0-9]{1,40}$/))),
@@ -411,43 +377,27 @@ export const FrameEntitySchema = z.object({
   repeat: z.optional(z.enum(['off', 'all', 'one'])),
   /** The speakers playing with it, itself first when it leads, from Home Assistant's group. */
   groupMembers: z.optional(z.array(id).check(z.maxLength(20))),
-  /** What a speaker's view may change, from Home Assistant's supported features. */
   mediaControls: z.optional(z.array(FrameMediaControlSchema).check(z.maxLength(8))),
-  /** A cover's: whether it can stop partway, from Home Assistant's STOP feature. */
   canStop: z.optional(z.boolean()),
-  /** A cover's device class, like `garage`. */
   deviceClass: z.optional(z.string()),
   /** A cover's position and tilt, 0 closed to 100 open, only when it reports and can set them. */
   position: z.optional(z.number()),
   tilt: z.optional(z.number()),
-  /** A fan's speed in percent and how many speeds it has, when it sets its speed. */
   percentage: z.optional(z.number()),
   speeds: z.optional(z.int().check(z.minimum(1), z.maximum(100))),
-  /** A fan's oscillation and direction, only when it reports them. */
   oscillating: z.optional(z.boolean()),
   direction: z.optional(z.enum(['forward', 'reverse'])),
-  /** A lock's door, from a door sensor on its device: whether it's open. */
   doorOpen: z.optional(z.boolean()),
-  /** A vacuum's or a lock's battery percent, from it or its device's battery sensor. */
   battery: z.optional(z.number()),
-  /** A vacuum's suction and the levels it offers, from Home Assistant's fan speeds. */
   fanSpeed: z.optional(z.string()),
   fanSpeeds: z.optional(z.array(z.string())),
-  /** The areas a vacuum cleans by name, once Home Assistant maps its rooms to areas. */
   rooms: z.optional(z.array(FrameRoomSchema).check(z.maxLength(40))),
-  /** Its device's everyday buttons, like a vacuum's saved routines. */
   routines: z.optional(z.array(FrameRoutineSchema).check(z.maxLength(8))),
-  /** Its device's selects with two or more options, like a vacuum's mop mode. */
   choices: z.optional(z.array(FrameChoiceSchema).check(z.maxLength(6))),
-  /** A vacuum's map, when Home Assistant draws one: its version, to fetch it again when it changes. */
   mapVersion: z.optional(z.string().check(z.maxLength(80))),
-  /** When its state last changed, for "On for 12 m" or "Home since 5:12 PM" on its sheet. */
   since: z.optional(instant),
-  /** A switch's draw now, from its device's power sensor. */
   power: z.optional(z.object({ value: z.number(), unit: z.string().check(z.maxLength(20)) })),
-  /** A scene's entities, at most 12, as they are now. */
   members: z.optional(z.array(FrameSceneMemberSchema).check(z.maxLength(12))),
-  /** An alarm's ways to arm. */
   armModes: z.optional(z.array(FrameArmModeSchema).check(z.maxLength(4))),
   /** An alarm's code: digits the frame's keypad sends, or text it can't. */
   code: z.optional(z.enum(['number', 'text'])),
@@ -541,11 +491,8 @@ export const FrameHomeCallSchema = z.strictObject({
        * which the server holds it to; or where a speaker's `media_seek` goes, in seconds.
        */
       position: z.optional(z.number().check(z.minimum(0), z.maximum(86_400))),
-      /** A fan's speed for `set_percentage`; 0 turns it off. */
       percentage: z.optional(z.int().check(z.minimum(0), z.maximum(100))),
-      /** Whether `oscillate` sets a fan swinging. */
       oscillating: z.optional(z.boolean()),
-      /** The areas `clean_area` cleans, from the vacuum's rooms. */
       areas: z.optional(z.array(id).check(z.minLength(1), z.maxLength(40))),
       /** The rectangle `clean_zone` cleans, in its map's cells: two opposite corners, x, y, x, y. */
       zone: z.optional(
@@ -558,15 +505,11 @@ export const FrameHomeCallSchema = z.strictObject({
        * `turn_on` and `turn_off` flip or number `set_value` sets, from the entity's card.
        */
       part: z.optional(id),
-      /** The volume a speaker's `volume_set` sets, a percent. */
       volume: z.optional(z.number().check(z.minimum(0), z.maximum(100))),
       /** Whether `shuffle_set` shuffles; `repeat_set` takes its repeat as `mode`. */
       shuffle: z.optional(z.boolean()),
-      /** The pinned speakers `join` adds to this one's group. */
       members: z.optional(z.array(id).check(z.minLength(1), z.maxLength(20))),
-      /** What `set_value` sets the part to, within its number's range. */
       value: z.optional(z.number().check(z.minimum(-10_000), z.maximum(10_000))),
-      /** An alarm's code, as its keypad takes it. */
       code: z.optional(z.string().check(z.regex(/^\d{1,12}$/))),
     }),
   ),
@@ -590,11 +533,8 @@ export const FrameCallResultSchema = z.union([
 
 export type FrameCallResult = z.infer<typeof FrameCallResultSchema>;
 
-// Voice: what a Home Assistant voice satellite is doing, and what Visor heard and said.
-
 export const FrameVoiceSchema = z.object({
   phase: z.enum(['idle', 'listening', 'thinking', 'speaking']),
-  /** The satellite's name, like "Kitchen Voice". */
   satellite: z.optional(text),
   heard: z.optional(z.string().check(z.maxLength(1000))),
   reply: z.optional(z.string().check(z.maxLength(2000))),
@@ -603,9 +543,6 @@ export const FrameVoiceSchema = z.object({
 
 export type FrameVoice = z.infer<typeof FrameVoiceSchema>;
 
-// Weather: the first Home Assistant weather entity's conditions and forecast, for the Weather tab.
-
-/** One hour, from the current one on. */
 export const FrameForecastHourSchema = z.object({
   at: instant,
   temperature: z.number(),
@@ -618,7 +555,6 @@ export const FrameForecastHourSchema = z.object({
 
 export type FrameForecastHour = z.infer<typeof FrameForecastHourSchema>;
 
-/** One day, from today on in the owner's day. */
 export const FrameForecastDaySchema = z.object({
   /** Local date, `YYYY-MM-DD`. */
   date: z.string(),
@@ -630,7 +566,6 @@ export const FrameForecastDaySchema = z.object({
 
 export type FrameForecastDay = z.infer<typeof FrameForecastDaySchema>;
 
-/** The weather line's reading, with what the Weather tab's detail tiles show. */
 export const FrameWeatherNowSchema = z.object({
   ...FrameWeatherSchema.shape,
   apparent: z.optional(z.number()),
@@ -640,7 +575,6 @@ export const FrameWeatherNowSchema = z.object({
   windBearing: z.optional(z.number()),
   windUnit: z.optional(z.string()),
   uv: z.optional(z.number()),
-  /** For the full weather view, when Home Assistant's weather entity has them. */
   dewPoint: z.optional(z.number()),
   pressure: z.optional(z.number()),
   pressureUnit: z.optional(z.string()),
@@ -662,9 +596,6 @@ export const FrameForecastSchema = z.object({
 
 export type FrameForecast = z.infer<typeof FrameForecastSchema>;
 
-// Photos: an Immich album or the library's newest, resized by Visor and served from
-// `/api/frame/photos/:id`.
-
 /**
  * How the frame goes through the album: in its own order, shuffled (each photo once, reshuffled
  * after the last) or random (any photo each time, never the same twice in a row). The server
@@ -674,7 +605,6 @@ export const FramePhotoOrderSchema = z.enum(['album', 'shuffle', 'random']);
 
 export type FramePhotoOrder = z.infer<typeof FramePhotoOrderSchema>;
 
-/** Each order as Settings and the frame's quick controls name it. */
 export const FRAME_PHOTO_ORDERS = [
   { id: 'album', label: 'In order' },
   { id: 'shuffle', label: 'Shuffled' },
@@ -688,9 +618,7 @@ export const FRAME_PHOTO_ORDERS = [
 export const FRAME_PHOTO_FOCUS = [0.5, 0.4] as const satisfies readonly [number, number];
 
 export const FramePhotosSchema = z.object({
-  /** The source's name: the album's, or "Recent photos". */
   album: z.optional(text),
-  /** Seconds each photo shows. */
   seconds: z.number(),
   order: FramePhotoOrderSchema,
   photos: z
@@ -756,9 +684,6 @@ export const FrameThemeSchema = z.object({
 
 export type FrameTheme = z.infer<typeof FrameThemeSchema>;
 
-// Layout: how the owner arranged the frame's screens, from Settings, Frame.
-
-/** Each screen is a 16 by 10 grid of 80 px cells on the 1280 by 800 frame. */
 export const FRAME_GRID = { columns: 16, rows: 10, cell: 80 } as const;
 
 export const FrameCardKindSchema = z.enum([
@@ -770,11 +695,8 @@ export const FrameCardKindSchema = z.enum([
   'weather-now',
   'weather-hourly',
   'weather-daily',
-  // One pinned Home Assistant entity: light, switch, fan, climate, lock, cover, media, scene, sensor.
   'entity',
-  // A Home Assistant camera.
   'camera',
-  // One of Beszel's systems, and the busiest containers across them all.
   'server',
   'containers',
 ]);
@@ -790,10 +712,8 @@ export const FrameIdleAfterSchema = z.literal(FRAME_IDLE_AFTER);
 
 export type FrameIdleAfter = (typeof FRAME_IDLE_AFTER)[number];
 
-/** A light card's quick brightness steps when the owner hasn't chosen any. */
 export const FRAME_LIGHT_STEPS = [10, 30, 50, 75, 100] as const;
 
-/** Five whole percentages from 1 to 100, each above the last. */
 export const FrameLightStepsSchema = z.array(z.int().check(z.minimum(1), z.maximum(100))).check(
   z.length(FRAME_LIGHT_STEPS.length),
   z.refine((steps) => steps.every((step, index) => index === 0 || step > (steps[index - 1] ?? 0)), {
@@ -801,30 +721,22 @@ export const FrameLightStepsSchema = z.array(z.int().check(z.minimum(1), z.maxim
   }),
 );
 
-/** The longest title the owner may give a tab or a card. */
 export const FRAME_TITLE_MAX = 40;
 
-/** A page holds at most this many cards. */
 export const FRAME_PAGE_CARDS_MAX = 32;
 
-/** A layout has at most this many tabs. */
 export const FRAME_TABS_MAX = 6;
 
 export const FrameCardSchema = z.object({
-  /** Unique within its screen. */
   id: z.string().check(z.minLength(1), z.maxLength(64)),
   kind: FrameCardKindSchema,
-  /** For entity and camera cards. */
   entity: z.optional(z.string().check(z.maxLength(200))),
-  /** A server card's Beszel system, by its id. */
   system: z.optional(z.string().check(z.minLength(1), z.maxLength(64))),
   x: z.int().check(z.minimum(0), z.maximum(15)),
   y: z.int().check(z.minimum(0), z.maximum(9)),
   w: z.int().check(z.minimum(1), z.maximum(16)),
   h: z.int().check(z.minimum(1), z.maximum(10)),
-  /** The owner's name for the card, instead of its entity's or kind's. */
   title: z.optional(z.string().check(z.trim(), z.minLength(1), z.maxLength(FRAME_TITLE_MAX))),
-  /** The owner's icon for the card, instead of its kind's. */
   icon: z.optional(FrameIconSchema),
   /** A camera's: fill the frame while its doorbell rings. Unset means yes. */
   ring: z.optional(z.boolean()),
@@ -839,10 +751,8 @@ export type FrameCard = z.infer<typeof FrameCardSchema>;
 /** A card with every field at its longest, its title in three-byte characters, is under this as JSON. */
 export const FRAME_CARD_BYTES = 1024;
 
-/** A tab has at most this many pages. */
 export const FRAME_PAGES_MAX = 5;
 
-/** One page of a tab: a 16 by 10 grid of cards under the header. */
 export const FramePageSchema = z.object({
   cards: z.array(FrameCardSchema).check(z.maxLength(FRAME_PAGE_CARDS_MAX)),
 });
@@ -853,14 +763,12 @@ export const FrameScreenSchema = z.object({
   /** `today`, `home`, `weather` or `tab-<n>`. */
   id: z.string().check(z.minLength(1), z.maxLength(40)),
   title: z.string().check(z.minLength(1), z.maxLength(FRAME_TITLE_MAX)),
-  /** Home Assistant areas as chips above the cards, filtering entity cards. */
   areaChips: z.boolean(),
   /**
    * Each page's cards as one block in the middle of the space below the header and chips, when
    * they leave room. Only how the frame draws them: the cards' `x` and `y` stay as saved.
    */
   center: z.optional(z.boolean()),
-  /** Drawn beside the title in the frame's tabs. */
   icon: z.optional(FrameIconSchema),
   /**
    * The tab's pages, swiped through in order; at least one. A card id is unique across the tab,
@@ -871,7 +779,6 @@ export const FrameScreenSchema = z.object({
 
 export type FrameScreen = z.infer<typeof FrameScreenSchema>;
 
-/** The kinds a card over the idle photos may be. */
 export const FRAME_IDLE_KINDS = ['clock', 'weather-now', 'events', 'todos', 'needs'] as const;
 
 /**
@@ -890,20 +797,16 @@ export const FrameLayoutSchema = z.object({
    * dashboard stays until the photos button. Night still takes over. Unset means 60.
    */
   idleAfter: z.optional(FrameIdleAfterSchema),
-  /** The owner's icon for an area's chip, by Home Assistant area id, over Home Assistant's own. */
   areaIcons: z.optional(
     z.record(z.string().check(z.minLength(1), z.maxLength(200)), FrameIconSchema),
   ),
   /** The tabs, in order; at least one. Row 0 of every tab is the header. */
   tabs: z.array(FrameScreenSchema).check(z.minLength(1), z.maxLength(FRAME_TABS_MAX)),
-  /** Cards over the idle photos (kinds clock, weather-now, events, todos, needs; anywhere on the grid). */
   idle: z.array(FrameCardSchema).check(z.maxLength(8)),
   photoFit: z.enum(['fit', 'fill']),
-  /** How opaque the idle cards' panels are, in percent. Unset means 74. */
   panelOpacity: z.optional(
     z.int().check(z.minimum(FRAME_PANEL.opacity.min), z.maximum(FRAME_PANEL.opacity.max)),
   ),
-  /** How far the photo behind the idle cards' panels blurs, in px. Unset means none. */
   panelBlur: z.optional(
     z.int().check(z.minimum(FRAME_PANEL.blur.min), z.maximum(FRAME_PANEL.blur.max)),
   ),
@@ -911,11 +814,6 @@ export const FrameLayoutSchema = z.object({
 
 export type FrameLayout = z.infer<typeof FrameLayoutSchema>;
 
-/**
- * Today's screens as grid cards: Today with Needs you, events over Working, and Todos; an empty
- * Home tab with its area chips, which the owner fills with entity cards; Weather now, hourly and
- * daily; and the clock and next events over the idle photos.
- */
 export const DEFAULT_FRAME_LAYOUT = {
   scale: 'standard',
   idleAfter: FRAME_IDLE_AFTER_DEFAULT,
@@ -961,16 +859,11 @@ export const DEFAULT_FRAME_LAYOUT = {
   panelBlur: FRAME_PANEL.blur.default,
 } as const satisfies FrameLayout;
 
-/** What `scale` multiplies the frame's base sizes by. */
 export const FRAME_SCALES = { compact: 0.85, standard: 1, large: 1.2 } as const;
-
-// History: the last day of each numeric sensor and climate card, for the graphs larger cards draw.
 
 export const FRAME_HISTORY = {
   hours: 24,
-  /** One point per half hour. */
   points: 48,
-  /** How often Visor reads it again, beside when the cards change. */
   refreshMs: 10 * 60_000,
 } as const;
 
@@ -980,15 +873,10 @@ export const FrameHistorySeriesSchema = z.object({
   points: z.array(z.tuple([z.number(), z.number()])).check(z.maxLength(FRAME_HISTORY.points)),
 });
 
-/** Keyed by entity id; an entity with no history yet is left out. */
 export const FrameHistorySchema = z.record(id, FrameHistorySeriesSchema);
 
 export type FrameHistory = z.infer<typeof FrameHistorySchema>;
 
-/**
- * The frame's one event stream, `GET /api/frame/stream`. Each event names a section and carries all
- * of it; the server sends every section on connect and again whenever it changes.
- */
 export const FrameEventNames = [
   'today',
   'home',
@@ -1028,14 +916,10 @@ export const FrameTodoDoneSchema = z.strictObject({ done: z.boolean() });
 
 export const FrameNeedDoSchema = z.strictObject({ action: id });
 
-// Settings, Frame: the owner's side.
-
-/** A new setup code: the base64url `FrameSetup`, when it lapses, and the adb command that gives it. */
 export const FrameSetupCreatedSchema = z.object({
   setup: z.string(),
   expiresAt: z.number(),
   command: z.string(),
-  /** The certificate authority the code trusts, as in the code. */
   ca: z.optional(z.string()),
 });
 
@@ -1045,16 +929,12 @@ export const FRAME_PHOTO_SECONDS = { min: 5, max: 3600, default: 30 } as const;
 
 export const FRAME_NIGHT_DEFAULT: FrameNight = { start: '22:00', end: '07:00' };
 
-/** The frame's own brightness by day, and a low backlight at night that still shows the clock. */
 export const FRAME_BRIGHTNESS_DEFAULT: FrameBrightness = { night: 5 };
 
-/** How many of the library's newest photos the Recent photos source shows. */
 export const FRAME_RECENT_PHOTOS = 120;
 
-/** The Recent photos source's name, in Settings, the frame's quick controls and the photos event. */
 export const FRAME_RECENT_PHOTOS_NAME = 'Recent photos';
 
-/** Where the frame's photos come from: one Immich album, or the library's newest photos. */
 export const FramePhotoSourceSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('album'), id }),
   z.object({ kind: z.literal('recent') }),
@@ -1077,18 +957,12 @@ export const FrameSettingsUpdateSchema = z.strictObject({
 
 export type FrameSettingsUpdate = z.infer<typeof FrameSettingsUpdateSchema>;
 
-/** An Immich album the owner can show. */
 export const FrameAlbumSchema = z.object({ id, name: text, count: z.number() });
 
 export type FrameAlbum = z.infer<typeof FrameAlbumSchema>;
 
-/** The most albums a list of them carries. */
 export const FRAME_ALBUMS_MAX = 500;
 
-/**
- * What a frame's quick controls offer, `GET /api/frame/photo-source`: whether Immich is connected,
- * the source and order shown now, and the albums it could show instead.
- */
 export const FramePhotoChoicesSchema = z.object({
   connected: z.boolean(),
   source: z.optional(FramePhotoSourceSchema),
@@ -1098,7 +972,6 @@ export const FramePhotoChoicesSchema = z.object({
 
 export type FramePhotoChoices = z.infer<typeof FramePhotoChoicesSchema>;
 
-/** A frame's choice, `POST /api/frame/photo-source`: what it leaves out keeps its saved value. */
 export const FramePhotoChoiceSchema = z.strictObject({
   source: z.optional(FramePhotoSourceSchema),
   order: z.optional(FramePhotoOrderSchema),
@@ -1106,10 +979,8 @@ export const FramePhotoChoiceSchema = z.strictObject({
 
 export type FramePhotoChoice = z.infer<typeof FramePhotoChoiceSchema>;
 
-/** What the owner's picker offers: an entity the Home tab can show, or a camera. */
 export const FrameEntityOptionKindSchema = z.enum([...FrameEntityKindSchema.options, 'camera']);
 
-/** A Home Assistant entity the owner may pin, for Settings, Frame's picker. */
 export const FrameEntityOptionSchema = z.object({
   id,
   kind: FrameEntityOptionKindSchema,
@@ -1120,9 +991,7 @@ export const FrameEntityOptionSchema = z.object({
    */
   shortName: z.optional(text),
   area: z.optional(id),
-  /** Home Assistant's state now, like `on` or `72`, for the picker to show. */
   state: z.optional(z.string().check(z.maxLength(100))),
-  /** The unit a sensor's state is in, like `°F`. */
   unit: z.optional(z.string().check(z.maxLength(20))),
 });
 
@@ -1136,19 +1005,16 @@ export const FrameEntityCatalogSchema = z.object({
 
 export type FrameEntityCatalog = z.infer<typeof FrameEntityCatalogSchema>;
 
-/** A frame's app version, sent on its stream request, like `2.0.2`. */
 export const FRAME_APP_HEADER = 'x-visor-frame-app';
 
 /** The SHA-256 of each certificate authority the native app trusts, comma separated. */
 export const FRAME_CA_HEADER = 'x-visor-frame-ca';
 
-/** What a frame tells Visor it shows, at `POST /api/frame/showing`, each time that changes. */
 export const FrameShowingSchema = z.strictObject({
   /** `idle`, `night` or a tab's id. */
   screen: z.string().check(z.minLength(1), z.maxLength(40)),
 });
 
-/** The owner's name for a paired frame, from Settings, Frame. */
 export const FrameRenameSchema = z.strictObject({
   name: z.string().check(z.trim(), z.minLength(1), z.maxLength(FRAME_LIMITS.deviceName)),
 });
@@ -1156,9 +1022,7 @@ export const FrameRenameSchema = z.strictObject({
 export const FrameDeviceSchema = z.object({
   id,
   name: text,
-  /** The maker and model the frame sent when it paired. */
   model: z.optional(text),
-  /** Its app's version, from `FRAME_APP_HEADER` on its stream. */
   app: z.optional(text),
   /** Its app's version code and signing certificate, from `FRAME_BUILD_HEADER` and `FRAME_SIGNER_HEADER`. */
   build: z.optional(z.int()),
@@ -1168,9 +1032,7 @@ export const FrameDeviceSchema = z.object({
    * certificate from it keeps working, or only the certificate it was paired with.
    */
   trust: z.optional(z.enum(['authority', 'certificate'])),
-  /** The last update Visor sent it, and where that stands. */
   update: z.optional(FrameUpdateStatusSchema),
-  /** Whether it has a stream open now. */
   online: z.boolean(),
   /** The screen it said it shows, while online: `idle`, `night` or a tab's id. */
   showing: z.optional(text),
@@ -1186,7 +1048,6 @@ export const FrameSettingsViewSchema = z.object({
   photoOrder: FramePhotoOrderSchema,
   night: FrameNightSchema,
   brightness: FrameBrightnessSchema,
-  /** The Immich connection itself is a connector, set up under Connectors. */
   immich: z.object({
     configured: z.boolean(),
     source: z.optional(FramePhotoSourceSchema),
@@ -1195,12 +1056,9 @@ export const FrameSettingsViewSchema = z.object({
     /** Immich refused to list the photos: its key lacks `asset.read`. */
     searchRefused: z.optional(z.boolean()),
   }),
-  /** Home Assistant's voice satellites, which bring up the mascot on the frame when they listen. */
   voice: z.array(z.object({ name: text })),
-  /** Whether LAN sharing is on, which the frame needs. */
   lan: z.boolean(),
   layout: FrameLayoutSchema,
-  /** The frame app's APK Visor holds to send to frames, if the owner gave it one. */
   app: z.optional(FrameAppSchema),
 });
 

@@ -18,8 +18,6 @@ final class PinnedBarsTests: DemoTestCase {
     XCTAssertTrue(bar.frame.minY > 0 && bar.frame.maxY < app.frame.maxY, "\(name)'s bar scrolled away")
   }
 
-  /// A switch that's a large-title list's first row: the title reads above it at rest, and it moves up
-  /// with the list rather than staying pinned.
   private func movesWithList(_ bar: XCUIElement, _ name: String, title: String) {
     XCTAssertTrue(bar.waitForExistence(timeout: 20), "\(name) has no switch")
     shot("title-blur-\(name)-rest")
@@ -36,7 +34,6 @@ final class PinnedBarsTests: DemoTestCase {
       !bar.exists || bar.frame.minY < rest - 1, "\(name)'s switch stayed pinned at \(bar.frame.minY) (rest \(rest))")
   }
 
-  /// Where an element sits once it stops moving, as after a tab's tap settles the screen.
   private func settled(_ element: XCUIElement) -> CGFloat {
     var last = element.frame.minY
 

@@ -40,7 +40,7 @@ const registersProvider = async (path: string) =>
   (
     await Bun.file(path)
       .text()
-      .catch(() => /* Unreadable extensions cannot be identified as provider registrations. */ '')
+      .catch(() => '')
   ).includes('registerProvider');
 
 const providerPaths = async (extensions: { path: string; enabled: boolean }[]) =>
@@ -121,7 +121,6 @@ const loadInTime = async (agentDir: string) => {
   try {
     const providers = await Promise.race([
       load(agentDir).catch((error: unknown) => {
-        // A failed load isn't kept, so the next request tries again.
         logger.warn("Pi package providers couldn't load: {error}", { error });
 
         return undefined;
@@ -137,10 +136,6 @@ const loadInTime = async (agentDir: string) => {
   }
 };
 
-/**
- * Providers that the owner's Pi packages add, other than the ones Visor ships. Only extensions
- * whose source registers a provider are loaded. None at all when Pi's packages can't be read.
- */
 export const loadPackageProviders = (agentDir = getAgentDir()) => {
   const packages = piPackages(agentDir);
   const kept = loaded.get(agentDir);
@@ -154,7 +149,6 @@ export const loadPackageProviders = (agentDir = getAgentDir()) => {
   return providers;
 };
 
-/** Every provider Visor offers: the ones it ships, then the ones the owner's Pi packages add. */
 export const loadProviders = async (agentDir = getAgentDir()) => [
   ...BUNDLED_PROVIDERS,
   ...(await loadPackageProviders(agentDir)),

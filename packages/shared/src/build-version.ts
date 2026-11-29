@@ -1,6 +1,5 @@
 import * as z from 'zod/mini';
 
-/** A release's version, as `package.json` and macOS's short version string have it. */
 export const RELEASE_VERSION = /^\d+(?:\.\d+){0,2}$/;
 
 /**
@@ -19,10 +18,8 @@ export const BuildVersionSchema = z.object({
 
 export type BuildVersion = z.infer<typeof BuildVersionSchema>;
 
-/** As the About window says it: `0.1.0 (abc123def)`. */
 export const describeBuild = ({ version, commit }: BuildVersion) => `${version} (${commit})`;
 
-/** Whether `build` names a release, like `0.1.0 (abc123def)`, and not a checkout's bare commit. */
 export const isReleaseBuild = (build: string) =>
   new RegExp(`^${RELEASE_VERSION.source.slice(1, -1)} \\(`).test(build);
 

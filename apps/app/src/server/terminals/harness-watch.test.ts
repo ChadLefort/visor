@@ -7,7 +7,6 @@ import { createHarnessWatch } from './harness-watch';
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
-// A shell whose foreground program a test sets, counting each time the watch looks.
 const shell = (initial = 'zsh') => {
   let program = initial;
   const heard: TerminalChatStatus['harness'][] = [];
@@ -17,7 +16,6 @@ const shell = (initial = 'zsh') => {
   return { watch, detect, heard, run: (next: string) => (program = next) };
 };
 
-// Lets a detection that has started answer.
 const answered = async () => {
   for (let tick = 0; tick < 5; tick++) await Promise.resolve();
 };
@@ -56,7 +54,6 @@ test('nothing looks again while the shell is idle or a program streams output', 
 
   await wait(60_000);
 
-  // Only the first output after a quiet spell can mean a program came or went.
   expect(detect).toHaveBeenCalledTimes(1);
 });
 
@@ -93,7 +90,6 @@ test('a program slow to quit is seen once its last output settles', async () => 
   watch.input('\r');
   await wait(300);
 
-  // It printed its goodbye but still runs.
   expect(heard).toEqual(['claude']);
 
   run('zsh');

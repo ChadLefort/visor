@@ -29,7 +29,6 @@ afterEach(async () => {
   for (const close of cleanups.splice(0)) await close();
 });
 
-// A chat on an Antigravity model whose server is the fake one, which asks before it runs a command.
 const start = async (ready: TurnParts['ready'] = async () => undefined, ask = true) => {
   const folder = await mkdtemp(join(tmpdir(), 'visor-antigravity-'));
   const config = loadConfig({});
@@ -101,7 +100,6 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
 
   expect(waiting.title).toBe('Run ls');
 
-  // Waiting on the owner puts the chat in Needs you and on the push path, like any question.
   const { ticket } = await app.conversations.snapshot(chat.key);
 
   expect(ticket).toMatchObject({ status: 'waiting', question: 'Run ls' });
@@ -114,8 +112,6 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
     }),
   );
 
-  // The Visor tools it was handed are the owner's, not its own file and shell tools, and they
-  // come with a token that names this chat.
   const [server] = (await sessionNew(log))?.mcpServers ?? [];
 
   const { url, headers } = z
@@ -172,7 +168,6 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
 
   expect(unsigned.status).toBe(401);
 
-  // A call runs as one of this chat's own tool calls: checked the way a model's is, and in this chat.
   expect(await turn.callTool({ name: 'web_fetch', arguments: {} })).toMatchObject({
     isError: true,
     content: [{ type: 'text', text: expect.stringContaining('url') }],
@@ -182,7 +177,6 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
     content: [{ type: 'text', text: 'There are no crons yet.' }],
   });
 
-  // A client the owner let in has a chat of its own, and only what its tier allows.
   const { token } = await app.mcpTokens.clients.create({ name: 'Claude Code', tier: 'read' });
   const claude = await connect(`Bearer ${token}`);
   const allowed = (await claude.listTools()).tools.map(({ name }) => name);
@@ -219,7 +213,6 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
 
   const { messages, permission } = await app.conversations.snapshot(chat.key);
 
-  // What Antigravity did shows on Visor's own cards.
   expect(
     messages.find(({ toolName, toolPhase }) => toolName === 'bash' && toolPhase === 'call')
       ?.toolArguments,
@@ -348,7 +341,6 @@ it.each(['auto', 'legacy'] as const)(
       ['result', true],
     ]);
 
-    // The owner takes the client back out, and its token stops at the next request.
     await app.mcpTokens.clients.revoke('Claude Code');
 
     await expect(connect()).rejects.toThrow();

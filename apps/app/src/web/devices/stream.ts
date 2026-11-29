@@ -1,20 +1,16 @@
 import type { DevicePlatform } from '@visor/shared/devices';
 import { ErrorSchema } from '@visor/shared/responses';
 
-/** Asking the hub for the stream, then waiting for its first frame, then showing it. */
 export type StreamStatus = 'connecting' | 'waiting' | 'streaming' | 'error';
 
 type StreamEvents = {
   onStatus: (status: StreamStatus, detail?: string) => void;
-  /** The screen's size in pixels, when it first shows and whenever it turns. */
   onSize: (width: number, height: number) => void;
-  /** WebCodecs can't play this stream, so the screen shows serve-sim's MJPEG at this address. */
   onMjpeg: (url: string) => void;
 };
 
 const RETRY = 1000;
 const FIRST_FRAME = 15_000;
-/** Frames waiting to decode past this mean the decoder fell behind; a new stream starts fresh. */
 const BACKLOG = 8;
 const FRAME_US = 16_667;
 const SEMU_MAGIC = 0x53454d55;
@@ -75,7 +71,6 @@ const hex = (byte = 0) => byte.toString(16).padStart(2, '0');
 export const avcCodec = (bytes: Uint8Array) =>
   `avc1.${hex(bytes[1])}${hex(bytes[2])}${hex(bytes[3])}`;
 
-/** An emulator packet's H.264, past serve-emu's header when it has one. */
 export const semuPacket = (packet: Uint8Array) => {
   if (packet.length > SEMU_HEADER) {
     const view = new DataView(packet.buffer, packet.byteOffset, SEMU_HEADER);
@@ -112,10 +107,6 @@ export const scanAccessUnit = (bytes: Uint8Array) => {
   return { key, sps };
 };
 
-/**
- * WebCodecs' H.264 decoder, which waits for a keyframe after each configure and hands each frame
- * to `onFrame`. `onStall` runs when it falls behind or fails, so the stream can start over.
- */
 const createDecoder = (onFrame: (frame: VideoFrame) => void, onStall: () => void) => {
   let decoder: VideoDecoder | undefined;
   let waitingForKey = true;
@@ -130,7 +121,6 @@ const createDecoder = (onFrame: (frame: VideoFrame) => void, onStall: () => void
 
   return {
     configured: () => decoder?.state === 'configured',
-    /** False when this browser can't decode the stream. */
     configure: async (config: VideoDecoderConfig) => {
       const full = { ...config, optimizeForLatency: true };
 
@@ -169,7 +159,6 @@ const createDecoder = (onFrame: (frame: VideoFrame) => void, onStall: () => void
 
 type Decoder = ReturnType<typeof createDecoder>;
 
-// Decodes one record of the stream, or answers false when this browser can't decode it.
 const playRecord = async (
   platform: DevicePlatform,
   decoder: Decoder,
@@ -202,14 +191,12 @@ const playRecord = async (
   return true;
 };
 
-// What the server said went wrong, in place of the stream it didn't send.
 const refusal = async (response: Response) => {
   const answer = ErrorSchema.safeParse(await response.json().catch(() => null));
 
   return answer.success ? answer.data.error : `The device stream answered ${response.status}.`;
 };
 
-/** Hands each record of a stream to `each` until it ends, or false once `each` answers false. */
 const eachRecord = async (
   body: ReadableStream<Uint8Array>,
   each: (record: Uint8Array) => Promise<boolean>,
@@ -224,7 +211,6 @@ const eachRecord = async (
   return true;
 };
 
-// Draws a frame, sizing the canvas to it first when the screen's size changed, as when it turns.
 const drawFrame = (
   canvas: HTMLCanvasElement,
   frame: CanvasImageSource,
@@ -283,7 +269,6 @@ const readStream = async ({
     // once it answers.
     const response = await fetch(videoUrl(id, 'h264'), { signal });
 
-    // Asking again would only be refused again, so it waits for the Try again button.
     if (!response.ok || !response.body) return { kind: 'refused', detail: await refusal(response) };
 
     onWaiting();
@@ -304,7 +289,6 @@ const readStream = async ({
   return { kind: working ? 'dropped' : 'empty' };
 };
 
-// Draws decoded frames and JPEG seeds onto the canvas, timing out if the first live frame stalls.
 const createCanvasSink = (
   canvas: HTMLCanvasElement,
   onSize: StreamEvents['onSize'],
@@ -347,10 +331,6 @@ const createCanvasSink = (
   };
 };
 
-/**
- * Plays a device's screen into a canvas: H.264 through WebCodecs, or MJPEG in an image where the
- * WebView has no WebCodecs. It reconnects on its own until `stop`.
- */
 export const startStream = (
   id: string,
   platform: DevicePlatform,
@@ -365,7 +345,6 @@ export const startStream = (
     if (!stopped) events.onStatus(next, detail);
   };
 
-  // Only a decoded frame is live: the decoder shows none before a keyframe.
   const sink = createCanvasSink(
     canvas,
     events.onSize,
@@ -408,7 +387,6 @@ export const startStream = (
 
     if (stopped) return;
 
-    // So does one that never played.
     if (outcome.kind === 'empty') return status('error', 'The device hub sent no picture.');
 
     status('connecting');

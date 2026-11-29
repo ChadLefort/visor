@@ -20,17 +20,11 @@ import com.visor.frame.logic.Panel
 import com.visor.frame.logic.Schedule
 import com.visor.frame.logic.WeatherText
 
-/** "Offline, updated 12 m ago" while the stream is down and what shows is the last good data. */
 fun staleText(connection: Connection, now: Long): String? = when (connection) {
   is Connection.Offline -> connection.since?.let { "Offline, updated ${Formats.ago(now - it)}" } ?: "Can't reach Visor"
   else -> null
 }
 
-/**
- * The frame at rest: the album with the owner's widgets over it, or between the night hours a dim
- * clock on black. A tap anywhere wakes it; a sideways swipe over the photos goes to the next or
- * the previous one. Its text changes only when a section does or the minute turns.
- */
 @SuppressLint("ClickableViewAccessibility")
 class IdleScreen(
   private val ui: Ui,
@@ -65,15 +59,9 @@ class IdleScreen(
     view.isClickable = true
     view.setOnClickListener { onWake() }
     view.setOnTouchListener(Gestures())
-    // A card that steps aside or moves takes its blur with it.
     grid.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placePanels() }
   }
 
-  /**
-   * The owner's cards over the photos, at the layout's scale (`deps.ui`) on its panels
-   * (`deps.panel`), made again only when they, the scale or the panels changed. Nothing in them
-   * ticks faster than the minute.
-   */
   fun place(deps: CardDeps, layout: List<LayoutCard>, now: Long) {
     val next = Triple(deps.ui.scale, layout, deps.panel)
     if (next == placed) return
@@ -89,10 +77,6 @@ class IdleScreen(
     render(now)
   }
 
-  /**
-   * A tap wakes the frame, as a click, and a swipe across goes to the next or the previous photo.
-   * Two fingers are the owner menu's, so they do neither.
-   */
   private inner class Gestures : View.OnTouchListener {
     private var x = 0f
     private var y = 0f
@@ -122,7 +106,6 @@ class IdleScreen(
     }
   }
 
-  /** Night or day, by the owner's night hours; answers whether it changed. */
   fun setDark(value: Boolean): Boolean {
     if (dark == value) return false
     dark = value
@@ -133,7 +116,6 @@ class IdleScreen(
     return true
   }
 
-  /** The idle cards and, at night, the night clock, drawn from the store. */
   fun render(now: Long) {
     for (card in cards) card.bind(now)
     if (dark) night.render(now)
@@ -143,10 +125,6 @@ class IdleScreen(
   private var docked: View? = null
   private val dockedMoved = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placePanels() }
 
-  /**
-   * Hides the widgets while the docked voice panel sits where they do, fading over 0.2 s; the
-   * photo blurs under that panel instead, as under theirs.
-   */
   fun widgetsAside(value: Boolean, over: View? = null) {
     if (docked !== over) {
       docked?.removeOnLayoutChangeListener(dockedMoved)
@@ -158,7 +136,6 @@ class IdleScreen(
     placePanels()
   }
 
-  /** Tells the photos where each shown card's panel is, for the blur under it; the voice's while aside. */
   private fun placePanels() {
     val docked = docked
     photos.panels = if (aside) listOfNotNull(docked?.let { place(it, ui) }) else cards.mapNotNull { card ->
@@ -168,7 +145,6 @@ class IdleScreen(
     }
   }
 
-  /** Where a panel is over the photos, and its corners, by the photos' corner. */
   private fun place(panel: View, look: Ui): PanelPlace? {
     if (panel.width == 0) return null
     val from = IntArray(2).also(view::getLocationInWindow)
@@ -182,12 +158,10 @@ class IdleScreen(
   }
 
   companion object {
-    /** How far a finger goes across for a swipe, rather than a tap. */
     private const val SWIPE_DP = 64f
   }
 }
 
-/** The night clock: black, the time and the day in the theme's dim, the mascot dimmed, a step aside each day. */
 class NightClock(private val ui: Ui, private val store: Store, private val formats: Formats) {
   val view: FrameLayout = ui.layer()
   private val column = ui.column(8f).apply { gravity = Gravity.CENTER_HORIZONTAL }

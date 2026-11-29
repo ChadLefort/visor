@@ -6,11 +6,6 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 
-/**
- * A full-screen message over everything: how to pair, that the setup code didn't work, that Visor
- * can't be reached or that its certificate changed. The mascot, a title, what to do, an optional
- * command or address in mono, and an optional "Try again".
- */
 class MessageView(ui: Ui, onRetry: () -> Unit) {
   val view: FrameLayout = ui.layer()
   private val title: TextView = ui.text(28f, "text", 600, lines = 0)

@@ -83,7 +83,6 @@ const expand = (values: Record<string, string> | undefined, env: NodeJS.ProcessE
     ]),
   );
 
-/** Where this Visor answers: the origin it is reached at, and its port on this machine. */
 type OwnAddress = { origin: string; port: number };
 
 // Visor's own endpoint as one of its own servers would hand a chat tools that run outside that chat.
@@ -172,8 +171,6 @@ export const readMcpConfig = (
   try {
     parsed = JSON.parse(readFileSync(join(agentDir, 'mcp.json'), 'utf8'));
   } catch {
-    // Absent or malformed MCP configuration offers no servers.
-
     return [];
   }
 
@@ -182,7 +179,6 @@ export const readMcpConfig = (
   return Object.entries(servers).flatMap(([name, value]) => serverOf(name, value, own, env));
 };
 
-/** A tool's exposure: an exact name wins, then the first matching `*` pattern, then the server's. */
 export const toolExposure = (server: McpServerConfig, tool: string): Exposure => {
   if (server.toolExposure[tool]) return server.toolExposure[tool];
 
@@ -262,7 +258,6 @@ const createTransport: McpTransportFactory = (config) =>
 
 type McpServersOptions = {
   servers: () => McpServerConfig[];
-  /** Called whenever a server's tools change, to install the extension again. */
   onChange: () => void;
   transport?: McpTransportFactory;
 };
@@ -271,7 +266,6 @@ type McpServersContext = {
   options: McpServersOptions;
   connections: Map<string, Connection>;
   transport: McpTransportFactory;
-  /** The servers Settings turned off at the last sync. */
   disabled: readonly string[];
 };
 
@@ -321,7 +315,6 @@ const connect = async (context: McpServersContext, connection: Connection) => {
   context.options.onChange();
 };
 
-/** Connects newly enabled servers and closes the ones turned off. */
 const syncServers = async (context: McpServersContext, disabled: readonly string[]) => {
   const { connections, options } = context;
 
@@ -391,10 +384,6 @@ const serverInfo = ({ options, connections, disabled }: McpServersContext): McpS
     };
   });
 
-/**
- * Connects the enabled servers and keeps their tools in the `durable.mcp` extension. Each server
- * connects on its own, so a slow or broken one never holds up the others.
- */
 export const createMcpServers = (options: McpServersOptions) => {
   const context: McpServersContext = {
     options,
@@ -406,7 +395,6 @@ export const createMcpServers = (options: McpServersOptions) => {
   const { connections } = context;
 
   return {
-    /** Connects the servers Settings leaves on and closes the rest. */
     sync: (disabled: readonly string[] = []) => syncServers(context, disabled),
     extension: (codemode: boolean) =>
       defineExtension({ name: MCP_EXTENSION, tools: connectedTools(connections, codemode) }),
@@ -416,7 +404,6 @@ export const createMcpServers = (options: McpServersOptions) => {
         prefix: mcpToolName(server.name, ''),
         ...(server.description ? { description: server.description } : {}),
       })),
-    /** Each server's state, with the ones turned off at the last sync as off. */
     info: () => serverInfo(context),
     close: async () => {
       const open = [...connections.values()];

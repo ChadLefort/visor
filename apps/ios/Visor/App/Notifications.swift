@@ -103,7 +103,6 @@ enum Notifications {
     for waiting in waitingForDevice { waiting.resume(returning: hex) }
     waitingForDevice = []
 
-    // Without App Attest the relay takes no pushes for this phone, which Settings says.
     guard let client, RelayAttest.isSupported else { return }
 
     // Quiet on failure, like `tell`: without the key, alerts can't be read until the next launch.
@@ -135,7 +134,6 @@ enum Notifications {
     if let client, let device { try? await client.unregisterPush(device) }
   }
 
-  /// Ends notifications on this phone itself, after signing out of its own Visor.
   static func forget() {
     AppGroup.pushKey?.clear()
     UIApplication.shared.unregisterForRemoteNotifications()
@@ -210,8 +208,6 @@ enum Notifications {
       } else if let deepLink = push.path.flatMap(DeepLink.fromPath) {
         app.openFound(deepLink)
       } else if let link = push.url.flatMap(URL.init(string:)), link.scheme == "https" {
-        // A notice another linked instance relayed opens its screen here when it's in the group,
-        // and that instance's page in the browser otherwise.
         if !(await app.openRelayed(link)) { await UIApplication.shared.open(link) }
       }
     }
@@ -276,7 +272,6 @@ enum Notifications {
     return nil
   }
 
-  // The notice came from this phone's own Visor, so its actions go there even while another is shown.
   private static func act(_ what: String, _ app: AppModel, _ action: (VisorClient) async throws -> Void) async {
     do {
       try await action(app.ownClient())
@@ -293,16 +288,12 @@ enum Notifications {
 
   private static func hex(_ token: Data) -> String { token.map { String(format: "%02x", $0) }.joined() }
 
-  /// Hands the server the update token of the phone's one Live Activity, which it keeps one of per
-  /// phone, the latest.
   static func tellActivity(_ token: Data, on client: VisorClient?) async {
     let device = await deviceToken()
 
     tell(client) { try await $0.registerActivity(hex(token), device: device, environment: environment) }
   }
 
-  /// Hands the server the token that starts the phone's Live Activity and the token that updates it,
-  /// as each changes. Signing in again keeps the watch already running.
   static func watchActivityTokens(_ app: AppModel) {
     guard !watching else { return }
 

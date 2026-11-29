@@ -20,7 +20,6 @@ import type { Field } from './config';
 import { createLinkService, type LinkService } from './service';
 import type { FieldStore, LinkOptions } from './trade';
 
-/** The owner's name, photo and password, and the sign-ins other linked instances ask for. */
 export type LinkedProfile = {
   fields: Partial<Record<Field, FieldStore>>;
   issueClaim: () => string;
@@ -121,17 +120,12 @@ type Identity = {
   instanceIcon?: LinkMember['icon'];
 };
 
-/** How this instance introduces itself to another: its name, or Visor without one, and its badge. */
 export const linkIdentity = (settings: Identity) => ({
   name: settings.instanceName ?? 'Visor',
   ...(settings.instanceColor ? { color: settings.instanceColor } : {}),
   ...(settings.instanceIcon ? { icon: settings.instanceIcon } : {}),
 });
 
-/**
- * What sharing reads from the link: whether this instance is linked, the members' addresses, the
- * address the group knows it by, and the group's authority to take a certificate from.
- */
 export const linkForSharing = (
   link: Pick<LinkService, 'view' | 'groupAuthority' | 'askCertificate' | 'memberHost' | 'trade'>,
 ) => ({
@@ -152,11 +146,6 @@ export const linkForSharing = (
   tellGroup: () => link.trade(),
 });
 
-/**
- * This instance as linking with a code names it: the address others reach it at, which is the one
- * its group knows once it's linked, and the authority behind its certificate. None while it shares
- * with the owner's own certificate files or not at all.
- */
 export const pairingSelf =
   (link: Pick<LinkService, 'view'>, sharing: Pick<SharingService, 'view' | 'issuingAuthority'>) =>
   async () => {
@@ -167,7 +156,6 @@ export const pairingSelf =
     return url && ca && view.certificate === 'visor' ? { url, ca } : undefined;
   };
 
-/** This instance's side of linking: what it shares, and where that lives here. */
 export const createApplicationLink = (input: ApplicationLinkInput) => {
   const {
     row,
@@ -197,7 +185,6 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
     about,
     fields: { ...appFields(input), ...input.profile?.fields },
     own: async () => linkIdentity((await input.settings.read()).settings),
-    // Every change to the group's members comes through here, leaving included.
     setInstances: async (members) => {
       announce(members);
       await instanceList(input.settings)(members);

@@ -15,7 +15,6 @@ const deviceName = ({ kind, service }: PushDeviceView) =>
   kind === 'phone' ? 'iPhone app' : `Browser through ${service}`;
 
 type DeviceRowProps = {
-  /** None while the list loads, when the row is bones around a Remove that can't be pressed yet. */
   device?: PushDeviceView;
   disabled: boolean;
   onRemove: (id: string) => void;
@@ -49,10 +48,6 @@ const DeviceRow: FC<DeviceRowProps> = ({ device, disabled, onRemove }) => (
   </li>
 );
 
-/**
- * The browsers and phones that get notifications, each with a way to stop sending to it. While
- * they load it shows as many rows as there were last time.
- */
 export const NotificationDevices: FC<{ devices: PushDeviceView[] | undefined }> = ({ devices }) => {
   const remove = useRemovePushDevice();
   const last = useRememberedCount(COUNT, 0);

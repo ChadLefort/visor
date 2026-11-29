@@ -25,7 +25,6 @@ public enum TerminalChatState: String, Decodable, Sendable, Equatable, CaseItera
 public struct TerminalChatSession: Identifiable, Hashable, Decodable, Sendable {
   public let id: String
   public let title: String?
-  /// What pickers call the session, as the server names it.
   public let label: String
   public let updatedAt: String
 }
@@ -35,19 +34,15 @@ public struct TerminalChatModel: Identifiable, Hashable, Decodable, Sendable {
   public let label: String
 }
 
-/// Whether a subagent still works; a state from a newer server reads as done.
 public enum TerminalChatAgentState: String, OpenEnum, Hashable, Sendable, CaseIterable {
   case running, done
 
   public init(unknown: String) { self = .done }
 }
 
-/// A subagent the agent's session started, as its harness records it.
 public struct TerminalChatAgent: Identifiable, Hashable, Decodable, Sendable {
   public let id: String
-  /// Its name or type, like `Explore`.
   public let name: String
-  /// What it was asked to do.
   public let description: String?
   public let state: TerminalChatAgentState
 }
@@ -64,7 +59,6 @@ public struct TerminalChatQuestionItem: Hashable, Decodable, Sendable {
   public let options: [TerminalChatQuestionOption]
 }
 
-/// How a question is answered; one from a newer server answers as the common menu does.
 public enum TerminalChatQuestionSubmitMode: String, OpenEnum, Hashable, Sendable, CaseIterable {
   case tuiMenu = "tui-menu"
   /// OpenCode's form, which moves on from a multi-select with Tab.
@@ -84,7 +78,6 @@ public struct TerminalChatQuestionAnswer: Hashable, Sendable {
   }
 }
 
-/// One write into an agent's terminal, sent to the server, which encodes and spaces the steps.
 public enum TerminalChatKeyStep: Equatable, Sendable, Encodable {
   case paste(String)
   case key(TerminalChatKey)
@@ -108,7 +101,6 @@ public enum TerminalChatKeyStep: Equatable, Sendable, Encodable {
 public struct TerminalChatQuestion: Identifiable, Hashable, Decodable, Sendable {
   public let id: String
   public let submitMode: TerminalChatQuestionSubmitMode
-  /// Whether a review follows the last answer; unset, after several questions or a form's multi-select.
   public let confirm: Bool?
   public let questions: [TerminalChatQuestionItem]
 
@@ -212,7 +204,6 @@ public struct TerminalChatQuestion: Identifiable, Hashable, Decodable, Sendable 
   }
 }
 
-/// What `/thinking` does in an agent's terminal: type a command, or say which levels it takes.
 public enum TerminalThinkingCommand: Equatable, Sendable {
   case command(String)
   case error(String)
@@ -226,10 +217,8 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public let status: RexStatus?
   /// What a blocked pane asks, which an answer to it carries so a newer prompt refuses it.
   public let promptId: String?
-  /// Why the transcript couldn't be read, while the last one read stays shown.
   public let error: String?
   public let sessionId: String?
-  /// The subagent of the session the transcript is, or nil for the session's own.
   public let agentId: String?
   /// The session's subagents, newest first; an older server sends none.
   public let agents: [TerminalChatAgent]?
@@ -276,7 +265,6 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
     return ModelReference(rawValue: model)?.modelId ?? model
   }
 
-  /// Copy with `model` overridden while an in-TUI `/model` command takes effect.
   public func withModel(_ nextModel: String?) -> TerminalChatSnapshot {
     TerminalChatSnapshot(
       harness: harness, mark: mark, name: name, interrupt: interrupt, status: status, promptId: promptId,
@@ -357,7 +345,6 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
 }
 
 extension RexConnection {
-  /// A pane's chat stream, of a session of its agent or a subagent of it.
   public static func chatPath(
     session: String, block: String, sessionId: String? = nil, agentId: String? = nil, limit: Int? = nil
   ) -> String {

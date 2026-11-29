@@ -57,7 +57,6 @@ const encodeCbor = (value: CborValue): Buffer => {
   return Buffer.concat(entries);
 };
 
-/** Minimal RFC-compliant ES256 WebAuthn software authenticator for testing real verification. */
 const createSoftwareAuthenticator = (origin: string, rpId: string) => {
   const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
   const jwk = publicKey.export({ format: 'jwk' });

@@ -285,7 +285,6 @@ test('a write in Visor has GitHub and Jira read again before Needs you answers',
 
   expect(await ids()).toEqual(['pull:PROJ-1:failing']);
 
-  // A read slower than the wait answers with the old rows, as loading, so the client asks again.
   open = [];
   hold = true;
   needs.forget('pulls');
@@ -358,11 +357,9 @@ describe("linked instances' Needs you", () => {
     const shared = await needs.shared();
 
     expect(asked).toBe(0);
-    // The approval waiting here goes as a conversation, with what it has on now.
     expect(shared?.needs?.map(({ id, instance }) => [id, instance])).toEqual([
       ['server:c0re:down', undefined],
     ]);
-    // GitHub hasn't answered, so nothing missing from them counts as gone.
     expect(shared?.complete).toBe(false);
   });
 
@@ -387,10 +384,8 @@ describe("linked instances' Needs you", () => {
     expect(away.stale).toEqual([]);
     expect(away.dismissed.map(({ key }) => key)).toEqual([dismissal.key]);
 
-    // Back but still reading its sources, it may yet list it.
     expect((await read([{ instance: STUDIO, items: [], needs: [] }])).stale).toEqual([]);
 
-    // Hiding it with its own copy of the dismissal, it still lists it.
     expect(
       (
         await read([
@@ -399,7 +394,6 @@ describe("linked instances' Needs you", () => {
       ).stale,
     ).toEqual([]);
 
-    // Made on Studio, only Studio can tell its row is gone.
     expect(
       (
         await createNeeds(
@@ -414,7 +408,6 @@ describe("linked instances' Needs you", () => {
       ).stale,
     ).toEqual([]);
 
-    // Back with every source read and no longer listing it, the dismissal hides nothing.
     expect(
       (await read([{ instance: STUDIO, items: [], needs: [], complete: true }])).stale,
     ).toEqual([dismissal.key]);

@@ -377,8 +377,6 @@ describe('opencodeAdapter', () => {
         ],
       );
 
-      // Even when lsof sees opencode.db open, a freshly started pane waits instead of hijacking ses_old,
-      // and can still attach via screen content when interactively resumed.
       const matcher = createSessionMatcher({
         openFiles: async () => [dbPath],
         processLaunch: async () => ({ startedAtMs: Date.now(), resumed: false }),

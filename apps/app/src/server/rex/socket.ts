@@ -23,10 +23,7 @@ export const rexSocket = (
   return runtime ? join(runtime, 'rex/server.sock') : undefined;
 };
 
-/**
- * Calls `appeared` each time Rex creates its socket, for as long as Rex's folder exists. Without
- * the folder Rex isn't installed, so nothing is watched until Visor starts again.
- */
+// Without Rex's socket directory, Rex isn't installed; skip watching until restart.
 export const watchSocket = (socket: string | undefined, appeared: () => void) => {
   if (!socket || !existsSync(dirname(socket))) return () => {};
 

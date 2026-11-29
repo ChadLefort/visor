@@ -37,7 +37,6 @@ final class TerminalSession {
   @ObservationIgnored private var resizing: Task<Void, Never>?
   @ObservationIgnored private var measured = false
 
-  /// The columns this phone's canvas fits, once it has laid out.
   var columns: Int? { measured ? size.columns : nil }
 
   init(transport: any TerminalTransport, theme: VisorTheme) throws {
@@ -159,7 +158,6 @@ final class TerminalSession {
     Task { await input.type(text) }
   }
 
-  /// Has the server type `steps`, after what was typed before them, and says whether they arrived.
   @discardableResult
   func send(steps: [TerminalChatKeyStep]) async -> Bool {
     problem = nil
@@ -185,7 +183,6 @@ final class TerminalSession {
     askForSize()
   }
 
-  // A drag of the keyboard or a pinch changes the size many times; only where it stops is sent.
   private func askForSize() {
     guard measured else { return }
 
@@ -198,7 +195,6 @@ final class TerminalSession {
         try await Task.sleep(for: .milliseconds(150))
         try await transport.resize(size)
       } catch {
-        // A newer size, or leaving the screen, cancels the request on its way.
         guard !Task.isCancelled else { return }
 
         problem = "The terminal didn't take the new size: \(error.localizedDescription)"

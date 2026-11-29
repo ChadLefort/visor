@@ -12,7 +12,6 @@ const CODE_LIFETIME_MS = 90_000;
 
 const usedCode = (ownerId: string, code: string) => `totp-used-${hashKey(`${ownerId}:${code}`)}`;
 
-/** Whether this authenticator code already verified once while it could still verify again. */
 export const codeWasUsed = (store: Pick<OwnedStore, 'db'>, ownerId: string, code: string) => {
   const used = store.db
     .select({ expiresAt: verification.expiresAt })

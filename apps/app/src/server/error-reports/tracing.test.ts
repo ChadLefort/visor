@@ -15,7 +15,6 @@ type SpanItem = [{ type: string }, { items?: SentSpan[] }];
 
 type Sent = [unknown, SpanItem[]][];
 
-// The real SDK with the reporter's own options, its transport swapped for one that keeps what it's given.
 const running = async () => {
   const sent: Sent = [];
 

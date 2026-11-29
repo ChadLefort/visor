@@ -6,7 +6,7 @@ struct TerminalChatStatusChips: View {
   let selectedSessionId: String?
   let onSelectModel: (String) -> Void
   let onOpenModelPicker: () -> Void
-  /// Types `/thinking` with a level, or with none to open the agent's own picker.
+  /// Empty string opens the agent's own thinking picker.
   let onThinking: (String) -> Void
   let onSelectSession: (String) -> Void
   let onOpenResumePicker: () -> Void
@@ -84,7 +84,6 @@ struct TerminalChatStatusChips: View {
     }
   }
 
-  /// The level the agent last took, where chat mode can change it.
   private var thinkingLevel: String? {
     TerminalChatSnapshot.thinkingLevels(harness: snapshot.harness) == nil ? nil : snapshot.thinkingLevel
   }
@@ -170,7 +169,6 @@ private struct TerminalModelPickerSheet: View {
   let onSelectModel: (String) -> Void
   let onOpenModelPicker: () -> Void
   let onThinking: (String) -> Void
-  /// The level picked here, shown until the transcript says what the agent took.
   @State private var picked: String?
 
   var body: some View {
@@ -224,7 +222,6 @@ private struct TerminalModelPickerSheet: View {
     .onChange(of: snapshot.thinkingLevel) { picked = nil }
   }
 
-  // The agent's own levels where it takes one after its command, else a way into its own menu.
   @ViewBuilder
   private var thinking: some View {
     if let levels = TerminalChatSnapshot.thinkingLevels(harness: snapshot.harness) {

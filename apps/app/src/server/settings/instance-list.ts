@@ -3,7 +3,6 @@ import type { SettingsValues } from '@visor/shared/settings';
 
 import type { SettingsRepository } from './repository';
 
-/** The list, and a tag that changes with it, which an asker sends back to hear of the next change. */
 export type TaggedInstanceList = { list: InstanceList; tag: string };
 
 const tagged = ({
@@ -22,11 +21,6 @@ const tagged = ({
   return { list, tag: Bun.hash(JSON.stringify(list)).toString(36) };
 };
 
-/**
- * The instances the switchers and the Mac app's window list, as Settings keeps them: linking saves
- * the others there as instances join and leave, and the owner can edit them. Only a save that
- * changed the list reaches the listeners.
- */
 export const createInstanceList = (settings: Pick<SettingsRepository, 'read' | 'watch'>) => {
   const listeners = new Set<(changed: TaggedInstanceList) => void>();
   const read = async () => tagged((await settings.read()).settings);

@@ -38,12 +38,10 @@ const AAGUIDS = [
 
 export type AttestationCheck = {
   attestation: Uint8Array;
-  /** The key's identifier as App Attest gave it: SHA-256 of its public key. */
   keyId: Uint8Array;
   clientDataHash: Uint8Array;
   /** Team identifier and bundle identifier, as `N4VK8ABGJL.com.visor.ios`. */
   appId: string;
-  /** The CA the chain must end at, as PEM: Apple's App Attestation Root CA outside tests. */
   root: string;
   now: Date;
 };
@@ -76,7 +74,6 @@ const parsed = (bytes: Uint8Array) => {
     : undefined;
 };
 
-// Each certificate signed by the next and in date, ending at the root, which only issues CAs.
 const chained = async (
   leaf: X509Certificate,
   intermediate: X509Certificate,
@@ -140,9 +137,4 @@ const attested = async (check: AttestationCheck) => {
   );
 };
 
-/**
- * Whether an App Attest attestation proves the key `keyId` names was made by `appId` on a genuine
- * Apple device, in either App Attest environment, for `clientDataHash`, as Apple's "Validating apps that connect
- * to your server" lays out. Anything that doesn't parse proves nothing.
- */
 export const verifyAttestation = (check: AttestationCheck) => attested(check).catch(() => false);

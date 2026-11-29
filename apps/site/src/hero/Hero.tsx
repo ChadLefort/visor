@@ -12,11 +12,9 @@ import { useActive } from '../motion/useActive';
 import { useClock, useReducedMotion } from '../motion/useClock';
 import { useWatchPointer } from '../motion/useWatchPointer';
 
-/** The first screen: the mascot watching the pointer, the name, the tagline typing out. */
 export const Hero = ({ downloads }: { downloads: Downloads }) => {
   const ref = useRef<HTMLElement>(null);
   const active = useActive(ref);
-  // With reduced motion the eye holds still, as every scene does.
   const still = useReducedMotion();
   const time = useClock(active, 600, 600);
   const mark = useRef<SVGSVGElement>(null);

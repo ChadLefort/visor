@@ -1,16 +1,13 @@
 import type { EntityState, HomeInfo } from './client';
 
-/** How the home tells time and temperature, from its own config. */
 export type HomeUnits = { format: Intl.DateTimeFormat; temperature?: string };
 
-// Home Assistant sends every time in UTC.
 const ISO_TIME = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})/g;
 
 const number = (value: unknown) => (typeof value === 'number' ? value : undefined);
 
 const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
 
-// Without a zone from Home Assistant, the clock is this machine's, which sits in the same home.
 export const homeUnits = ({ time_zone, language, unit_system }: HomeInfo): HomeUnits => ({
   format: new Intl.DateTimeFormat(language ?? 'en', {
     timeZone: time_zone,
@@ -23,7 +20,6 @@ export const homeUnits = ({ time_zone, language, unit_system }: HomeInfo): HomeU
   temperature: unit_system?.temperature,
 });
 
-/** Every UTC time in `value`, as the home's clock shows it. */
 export const localTimes = (value: string, units: HomeUnits) =>
   value.replaceAll(ISO_TIME, (time) => units.format.format(new Date(time)));
 
@@ -67,10 +63,8 @@ const reading = ({ entity_id, state, attributes }: EntityState, units: HomeUnits
 
 const friendlyName = (entity: EntityState) => text(entity.attributes.friendly_name);
 
-/** An entity as the owner would say it, with its id set apart for calls. */
 export const entityLine = (entity: EntityState, units: HomeUnits) =>
   `${friendlyName(entity) ?? entity.entity_id}: ${reading(entity, units)} [${entity.entity_id}]`;
 
-/** An entity after a change, with no id, since the call already named it. */
 export const changedLine = (entity: EntityState, units: HomeUnits) =>
   `${friendlyName(entity) ?? entity.entity_id}: ${reading(entity, units)}`;

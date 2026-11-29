@@ -47,7 +47,6 @@ export const createSiteTickets = (now = Date.now) => {
     },
     session: () => signed('session', '', now() + SITE_SESSION_MS),
     admits: (session: string) => check('session', '', session) !== undefined,
-    /** Ends every session and unspent ticket, as signing out of Visor does. */
     revoke: () => {
       key = randomBytes(32);
       redeemed.clear();

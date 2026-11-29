@@ -14,7 +14,6 @@ export const mcpClientsQuery = queryOptions({
     (await call(mcpClientsApi['mcp-clients'].$get(undefined, { init: { signal } }))).clients,
 });
 
-/** Makes a client, whose token comes back this once and is the caller's to keep or forget. */
 export const useCreateMcpClient = () => {
   const client = useQueryClient();
 

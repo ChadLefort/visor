@@ -310,10 +310,8 @@ export const SAVED_TOOL_NAMES = new Map<string, ToolName>([
   ['chrome_fill_login', 'screen_fill_login'],
 ]);
 
-/** The name a tool goes by now, for one stored under a name since retired, like a tool switched off. */
 export const currentToolName = (name: string): string => SAVED_TOOL_NAMES.get(name) ?? name;
 
-/** Catalog details for showing a call, including one saved under a retired tool name. */
 export const toolDisplayInfo = (name: string) => toolInfo(SAVED_TOOL_NAMES.get(name) ?? name);
 
 export const toolRegistration = <Name extends ToolName>(name: Name) => ({

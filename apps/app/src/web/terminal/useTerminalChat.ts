@@ -15,7 +15,6 @@ import {
 } from './api';
 import { terminalHarnessKey } from './harnesses';
 
-/** The agent a shell runs, if the chat view can follow it; the server says when it changes. */
 export const useTerminalChatHarness = (terminalId: string): ActiveTerminalChatHarness | null => {
   const { data } = useQuery<TerminalHarnessEvent>({
     queryKey: terminalHarnessKey(terminalId),
@@ -28,7 +27,6 @@ export const useTerminalChatHarness = (terminalId: string): ActiveTerminalChatHa
   return status && status.harness !== null ? status : null;
 };
 
-/** Each stream's snapshots, which only its events write. */
 const chatSnapshotKey = (terminalId: string, url: string) => [
   'terminal-chat',
   'snapshot',
@@ -43,7 +41,6 @@ export const useTerminalChatStream = (terminalId: string, options: TerminalChatS
 
   useEventStream(url, TERMINAL_CHAT_EVENTS.snapshot, key, TerminalChatSnapshotSchema);
 
-  // Another session, agent or longer page of the same terminal stays shown until its stream answers.
   const { data, isPlaceholderData } = useQuery<TerminalChatSnapshot>({
     queryKey: key,
     queryFn: skipToken,

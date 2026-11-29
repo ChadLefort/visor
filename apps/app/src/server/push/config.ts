@@ -5,30 +5,21 @@ import * as z from 'zod';
 
 import { fromBase64Url, type PushSubscription, type VapidKeys } from './web-push';
 
-/** A subscribed browser, with the page origin it subscribed from as the VAPID contact. */
 export type Device = PushSubscription & { origin: string; addedAt?: string };
 
-/**
- * An iPhone's APNs device token with the APNs environment its build uses, the credential the relay
- * gave it, and the key its alerts are sealed with, which only that phone was told. A credential the
- * relay refused stays marked until the phone registers with another.
- */
 export type ApnsDevice = ApnsRegister & {
   pushKey: string;
   registeredAt: string;
   credentialRefused?: true;
 };
 
-/** A Live Activity's or push-to-start token, with the device token of the phone it's on. */
 export type ApnsStartToken = Pick<ApnsRegister, 'token' | 'environment'> & { device: string };
 
 export type PushConfig = {
   vapid?: VapidKeys;
   devices: Device[];
-  /** Whether the owner opted in to iPhone push notifications through Visor's relay. */
   apnsEnabled: boolean;
   apnsDevices: ApnsDevice[];
-  /** Each phone's one Live Activity's update token. */
   activities: ApnsStartToken[];
   activityStarts: ApnsStartToken[];
 };
@@ -164,7 +155,6 @@ export const parsePushConfig = (stored: unknown): PushConfig => {
   };
 };
 
-/** The body the browser posts after subscribing: its PushSubscription JSON and the page origin. */
 const SubscribeSchema = z.object({
   subscription: z.object({
     endpoint: EndpointSchema,
@@ -189,5 +179,4 @@ export const deviceFrom = ({ subscription, origin }: PushSubscribe): Device => (
   origin,
 });
 
-/** Unsubscribing names the browser's endpoint; anything else matches no browser. */
 export const UnsubscribeSchema = z.object({ endpoint: z.string().optional().catch(undefined) });

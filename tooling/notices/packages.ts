@@ -1,12 +1,9 @@
-// Which npm packages a download carries: those its code reaches from its entries, by following
-// every import as a bundler would, and the packages it copies whole with their dependencies.
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
 import { namedBeside } from '../import-graph';
 import { packageOf } from '../package-boundaries';
 
-/** A platform a download runs on, as package.json's `os`, `cpu` and `libc` name them. */
 export type Platform = { os: string; cpu: string; libc?: string };
 
 type LockEntry = [id: string, registry: string, meta?: LockMeta];
@@ -21,7 +18,6 @@ type LockMeta = {
   libc?: string | string[];
 };
 
-/** One copy of a package in a download: where it's installed, or the copy its licence is read from. */
 export type Shipped = {
   name: string;
   version: string;
@@ -29,7 +25,6 @@ export type Shipped = {
   folder: string;
   /** For another platform's build: the platforms it ships for, read from an installed sibling. */
   platforms?: string[];
-  /** Copied whole into node_modules, rather than bundled into the download's code. */
   whole: boolean;
 };
 
@@ -42,7 +37,6 @@ const readJson = (path: string): Record<string, unknown> =>
 const record = (value: unknown): Record<string, string> =>
   value && typeof value === 'object' ? (value as Record<string, string>) : {};
 
-/** The package folder a resolved file sits in, from the repository root, when it's in node_modules. */
 const packageFolder = (root: string, file: string) => {
   const path = relative(root, file);
   const at = path.lastIndexOf('node_modules/');
@@ -82,10 +76,6 @@ const resolveFrom = (specifier: string, folder: string) => {
   }
 };
 
-/**
- * The installed package folders the code reaches from `entries`, following imports through the
- * repository's own files and on into each package's, but not into the `stops`, which ship whole.
- */
 export const reachedPackages = (root: string, entries: string[], stops: Set<string>) => {
   const folders = new Set<string>();
   const visited = new Set<string>();
@@ -128,7 +118,6 @@ const matches = (allowed: string | string[] | undefined, value: string | undefin
   return list.includes(value) || list.every((item) => item.startsWith('!'));
 };
 
-/** Whether a lockfile package builds for `platform`. */
 const buildsFor = (meta: LockMeta | undefined, platform: Platform) =>
   matches(meta?.os, platform.os) &&
   matches(meta?.cpu, platform.cpu) &&
@@ -138,7 +127,6 @@ const restricted = (meta: LockMeta | undefined) => Boolean(meta?.os || meta?.cpu
 
 const label = ({ os, cpu }: Platform) => `${os}-${cpu}`;
 
-/** The repository's lockfile and installed packages, which the walks above read through. */
 export const createInstall = (root: string) => {
   const lock = Bun.JSONC.parse(readFileSync(join(root, 'bun.lock'), 'utf8')) as {
     packages: Record<string, LockEntry>;
@@ -146,7 +134,6 @@ export const createInstall = (root: string) => {
 
   const host: Platform = { os: process.platform, cpu: process.arch };
 
-  /** The lockfile key of an installed folder: `a/node_modules/b` is `a/b`. */
   const lockKey = (folder: string) => {
     const workspace = /^((?:apps|packages)\/[^/]+)\/node_modules\//.exec(folder)?.[1];
     const inner = folder.replace(/^(?:(?:apps|packages)\/[^/]+\/)?node_modules\//, '');
@@ -216,7 +203,6 @@ export const createInstall = (root: string) => {
     });
   };
 
-  /** A package and what it needs at run time, as package-assets.ts copies them. */
   const closure = (names: string[], from: string) => {
     const found = new Map<string, Shipped>();
     const queue = names.map((name) => ({ name, from, optional: false }));

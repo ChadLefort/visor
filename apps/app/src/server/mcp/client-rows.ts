@@ -39,7 +39,6 @@ export const createMcpClientRows = ({
     }),
 });
 
-/** Clients for tests and the demo, gone when the process ends. */
 export const createMemoryMcpClientRows = (): McpClientRows => {
   const rows = new Map<string, McpClientRow>();
 

@@ -12,7 +12,6 @@ import type { DesktopBridgeTokens } from './interaction-preload';
 
 type EditorHostOptions = {
   home: string;
-  /** The instances' origins, as the window lists them now. */
   origins: () => readonly string[];
   tokens: DesktopBridgeTokens;
   isOwnedView: () => boolean;
@@ -27,7 +26,6 @@ type EditorHostState = { saving: Promise<void>; opening: boolean };
 
 type EditorDelivery = (result: { value?: EditorPreferences | EditorId[]; error?: string }) => void;
 
-// What a page sends the bridge: which window and request it's for, and the request.
 const EditorDetailSchema = z.object({
   payload: z.object({
     origin: z.string(),

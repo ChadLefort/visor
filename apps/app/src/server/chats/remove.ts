@@ -24,9 +24,7 @@ type ChatRemovalOptions = {
   harness: Harness;
   engine: Engine;
   uploads: Uploads;
-  /** Closes the chat's browser pane and context first. */
   stopBrowser: (key: string) => Promise<void>;
-  /** Closes the chat's Antigravity server, which stays up between its messages. */
   stopAgent: (conversation: string) => Promise<void>;
 };
 
@@ -54,7 +52,6 @@ const messagesOf = (harness: Harness, id: ConversationId) =>
 
 type RemovalOptions = Pick<ChatRemovalOptions, 'harness' | 'engine'>;
 
-// Whether a run here is still a conversation outside the archive.
 const listed = async ({ harness, engine }: RemovalOptions, key: string) => {
   const conversation = await engine.conversationFor(key).catch(() => undefined);
 
@@ -63,7 +60,6 @@ const listed = async ({ harness, engine }: RemovalOptions, key: string) => {
   return Boolean(item && !item.archivedAt);
 };
 
-// Every run of its split, a move's new run included, bar a run here that's gone or archived.
 const runsToRemove = async (options: RemovalOptions, id: ConversationId) => {
   const runs = ((await options.harness.snapshot(SplitDoc, id, context))?.runs ?? []).flatMap(
     (run) => (run.move?.next && !run.move.done ? [run, run.move.next] : [run]),
@@ -76,7 +72,6 @@ const runsToRemove = async (options: RemovalOptions, id: ConversationId) => {
   return kept.flat();
 };
 
-/** The runs Remove would take with a conversation, which its dialog names. */
 export const createRemovableRuns =
   (late: { harness: () => Harness; engine: () => Engine }) =>
   async (key: string): Promise<RemovableRuns> => {
@@ -111,11 +106,6 @@ const refuseChangedRuns = (seen: readonly string[] | undefined, going: readonly 
     );
 };
 
-/**
- * Removes a chat or task's conversation, with the files its messages carried and the images it
- * made, and with `runs` each run it split into, here and on other instances. Says which runs stayed
- * where they are.
- */
 export const createChatRemoval = ({
   config,
   harness,
@@ -125,11 +115,7 @@ export const createChatRemoval = ({
   stopAgent,
 }: ChatRemovalOptions) => {
   const removeChat = async (key: string, { runs = false, seen }: RemoveConversation = {}) => {
-    const conversation = await engine
-      .conversationFor(key)
-      .catch(
-        () => /* A removed conversation can still have browser resources to clean up. */ undefined,
-      );
+    const conversation = await engine.conversationFor(key).catch(() => undefined);
 
     const messages = conversation ? await messagesOf(harness, conversation.id) : [];
 
@@ -148,7 +134,6 @@ export const createChatRemoval = ({
 
     await removeMessageUploads(uploads, messages);
 
-    // The images it generated go too, unless they were copied somewhere that matters.
     if (conversation) {
       await rm(generatedImagesFolder(config, String(conversation.id)), {
         recursive: true,
@@ -158,7 +143,6 @@ export const createChatRemoval = ({
       });
     }
 
-    // Released by now, each run here goes as its own Remove would take it.
     for (const run of going.filter((each) => !each.instance))
       await removeChat(run.key).catch(() => {
         logger.warning('Chat removal could not remove one of its runs.');

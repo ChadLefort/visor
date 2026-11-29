@@ -170,7 +170,6 @@ export const createLspSessions = (limit = MAX_SESSIONS, idleMs = OPEN_IDLE_MS) =
 
       return id;
     },
-    /** Whether this has stopped by itself so often lately that starting it again won't help. */
     keepsStopping: (folder: string, server: LanguageServer) =>
       crashes.keepsStopping(crashKey(folder, server)),
     write: async (id: string, text: string) => {

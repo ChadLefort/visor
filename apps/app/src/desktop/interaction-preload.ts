@@ -4,7 +4,6 @@ import type { DesktopBrowserBridge, DesktopInstance } from './interactions';
 import type { DesktopMenuAction } from './menu';
 import { ownedOrigin } from './navigation';
 
-/** This Mac's pages send with `home`; other instances' pages only ever hold `switching`. */
 export type DesktopBridgeTokens = { home: string; switching: string };
 
 // The token keeps frames that can reach the Electrobun host bridge from forging requests. Other
@@ -182,17 +181,14 @@ export const desktopInteractionPreload = (
   })();`;
 };
 
-// Reaches whichever instance the window shows; only Visor pages can receive it.
 const shownPageDelivery = (message: unknown) =>
   `(() => { if (window === window.top) window.__durableDesktopReceive?.(${JSON.stringify(message)}); })();`;
 
 export const desktopMenuDelivery = (action: DesktopMenuAction) =>
   shownPageDelivery({ kind: 'menu', action });
 
-// The window's look reaches whichever instance it shows, since its background is the window's.
 export const desktopLookDelivery = (look: WindowLook) => shownPageDelivery({ kind: 'look', look });
 
-// As do the instances it switches between, which every instance's switcher lists.
 export const desktopInstancesDelivery = (instances: readonly DesktopInstance[]) =>
   shownPageDelivery({ kind: 'instances', instances });
 

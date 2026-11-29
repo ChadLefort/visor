@@ -9,7 +9,6 @@ const message = (text: string) =>
     .find((line) => line.startsWith('data:'))
     ?.slice(5) ?? text;
 
-/** How many tools a token gets from Visor's endpoint, or undefined when it is refused. */
 export const probeToken = async (endpoint: string, token: string) => {
   const response = await fetch(endpoint, {
     method: 'POST',

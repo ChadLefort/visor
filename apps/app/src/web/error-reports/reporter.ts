@@ -7,8 +7,6 @@ import { isChunkLoadError } from '~/web/router/new-build';
 
 let running = false;
 
-// Failures the app expects: a refused request, a page that left, a backend restarting, or a file
-// of an older build.
 const reportable = (error: unknown) =>
   !(
     isChunkLoadError(error) ||

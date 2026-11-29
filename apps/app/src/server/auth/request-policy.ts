@@ -31,10 +31,6 @@ declare global {
 // Known only to this process, so no client can send the mark itself.
 const LOOPBACK_MARK = (globalThis.__visorLoopbackMark ??= crypto.randomUUID());
 
-/**
- * A request's headers, marked by the API when it came from this machine. The API writes the mark
- * from the transport address, over whatever a client sent, so a session can tell.
- */
 export const transportHeaders = (headers: Headers, address: string) => {
   const marked = new Headers(headers);
 
@@ -45,10 +41,8 @@ export const transportHeaders = (headers: Headers, address: string) => {
   return marked;
 };
 
-/** Headers without the API's mark came from another machine, or from a caller that never asked. */
 export const cameOverNetwork = (headers: Headers) => headers.get(LOOPBACK_HEADER) !== LOOPBACK_MARK;
 
-/** Whether the request came to `origin`'s host, by the transport Host, not headers a client forwards. */
 export const atHost = (request: Request, origin: string) =>
   request.headers.get('host') === new URL(origin).host;
 
@@ -102,17 +96,12 @@ const rejectCrossOrigin = (request: Request, origin: string) =>
     ? crossOrigin()
     : undefined;
 
-/**
- * The API's checks, in the order it runs them: every request's Host, then a foreign page's Origin
- * before the keyed routes, then any other site's or a write naming no Origin past them.
- */
 export const requestPolicy = {
   host: rejectUntrustedHost,
   foreignOrigin: rejectForeignOrigin,
   crossOrigin: rejectCrossOrigin,
 };
 
-/** Pages and assets; the API runs these same checks itself, around its keyed routes. */
 export const rejectUntrustedRequest = (
   request: Request,
   config: { origin: string },

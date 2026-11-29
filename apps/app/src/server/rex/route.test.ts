@@ -16,7 +16,6 @@ const hooks = () => ({ streams: new Set<() => void>(), authorized: async () => t
 const routes = (socket: string | undefined) =>
   mountRoutes('/api', createRexRoutes(createRexBridge(socket), hooks, agents));
 
-// Only Pi is installed, and one project is the owner's.
 const agents = createAgentLauncher({
   projects: async () => ['/work/visor'],
   folderOf: () => undefined,

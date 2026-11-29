@@ -9,9 +9,7 @@ import { copilotProblem, copilotStatus } from './status';
 type CopilotFile = {
   folder: string;
   path: string;
-  /** Editing off, or too big to edit: nothing to suggest. */
   off: boolean;
-  /** Puts a message in the file's status line. */
   say: (message: string) => void;
 };
 
@@ -36,11 +34,6 @@ const reportStatus = (view: EditorView, folder: string, say: (message: string) =
   );
 };
 
-/**
- * Copilot beside the file while it's editable and turned on, off to the side so the file never
- * waits on it. Without Copilot installed it stays plain, and asks again when the window comes back,
- * as a language server does. Returns what stops it.
- */
 export const connectCopilot = (view: EditorView, { folder, path, off, say }: CopilotFile) => {
   if (off) return () => {};
 

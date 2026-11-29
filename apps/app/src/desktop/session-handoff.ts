@@ -2,10 +2,6 @@ import { launchShownScript } from '~/web/pwa/launch-protocol';
 
 import { ownedOrigin } from './navigation';
 
-/**
- * Holds the page's session read until the window has signed it in. `launchShown` is when the
- * window began its launch intro, so the page's own intro carries on from there.
- */
 export const desktopSessionPreload = (origin: string, launchShown?: number) => {
   const exact = ownedOrigin(`${origin}/`);
 

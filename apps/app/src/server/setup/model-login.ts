@@ -21,7 +21,6 @@ import { PROVIDER_SIGN_OUTS } from '~/server/models/provider-traits';
 import { BUNDLED_PROVIDERS } from '~/server/models/settings/package-providers';
 import { homeDirectory } from '~/server/runtime/home';
 
-/** The parts of Pi's model runtime that sign in and report who is signed in. */
 export type LoginRuntime = Pick<
   ModelRuntime,
   'login' | 'logout' | 'getProviderAuthStatus' | 'checkAuth' | 'listCredentials' | 'getProviders'
@@ -135,8 +134,6 @@ type PiDefaults = Pick<
   'defaultProvider' | 'defaultModel' | 'defaultThinkingLevel'
 >;
 
-// Pi's own default, kept only while setup could start on it: its provider signed in here and the
-// model still listed.
 const piDefault = (
   { defaultProvider, defaultModel, defaultThinkingLevel }: PiDefaults,
   signedIn: PiProvider[],
@@ -155,7 +152,6 @@ const piDefault = (
   };
 };
 
-// Unreadable Pi settings only mean setup has no default of Pi's to start from.
 const readPiDefaults = (): PiDefaults => {
   try {
     return readGlobalSettings();
@@ -185,7 +181,6 @@ const describe = (
   return {
     id: provider.id,
     name: NAMES[provider.id] ?? provider.name,
-    // Claude Code keeps its own sign-in, which only Claude Code signs out of.
     ...(stored && !signsInElsewhere(provider) ? { signOut: true } : {}),
     ...(account ? { signIn: account.loginLabel ?? account.name } : {}),
     apiKey: methods(provider).apiKey,
@@ -205,7 +200,6 @@ const readDeviceId = async () => {
   return id;
 };
 
-// Runs the provider's own flow in the background; the owner follows it through status().
 const start = async (
   session: Session,
   models: LoginRuntime,
@@ -260,15 +254,7 @@ const loginStatus = async (
   // A key in the environment runs the models, but a card says signed in only for a sign-in the
   // owner made, so an ANTHROPIC_API_KEY never passes for a Claude subscription.
   const usable = async (provider: PiProvider) =>
-    signedIn(provider) ||
-    Boolean(
-      await models
-        .checkAuth(provider.id)
-        .catch(
-          () =>
-            /* An unreadable credential store cannot mark a provider usable during setup. */ undefined,
-        ),
-    );
+    signedIn(provider) || Boolean(await models.checkAuth(provider.id).catch(() => undefined));
 
   const ready = (
     await Promise.all(listed.map(async (provider) => ((await usable(provider)) ? [provider] : [])))
@@ -290,7 +276,6 @@ const loginStatus = async (
     providers: listed.map((provider) => {
       const ready = readyIds.has(provider.id);
 
-      // Claude Code keeps its own sign-in, so once its models run, it's signed in.
       return describe(
         provider,
         signedIn(provider) || (signsInElsewhere(provider) && ready),
@@ -315,16 +300,10 @@ const freshRuntime = async () => {
   return models;
 };
 
-/**
- * One sign-in at a time, through Pi's own flows: an account sign-in opens a page or shows a code,
- * and an API key, or a provider's other credentials, is asked for step by step.
- */
 type ModelLoginOptions = {
   /** A fresh runtime each time reads Pi's credentials as they are now, without a catalog refresh. */
   runtime?: () => Promise<LoginRuntime>;
-  /** The build's providers; unset offers every one Pi can sign in to. */
   allowed?: readonly ModelLoginProvider[];
-  /** The default model in Pi's settings, as the Pi terminal app leaves it. */
   defaults?: () => PiDefaults;
   /**
    * The installation's id, which Sign in with ChatGPT sends: the one the Pi terminal app keeps, or
@@ -333,9 +312,7 @@ type ModelLoginOptions = {
   deviceId?: () => Promise<string>;
   /** Told once a sign-in finishes, so models its provider refused can be tried again. */
   signedIn?: (provider: ModelLoginProvider) => void;
-  /** What signing out of a provider takes beyond the login Pi saved, by provider id. */
   signOuts?: Readonly<Record<string, () => Promise<void>>>;
-  /** A line a signed-in provider's card shows, by provider id. */
   notes?: Notes;
 };
 

@@ -21,8 +21,6 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-// Publishes a report from a file with a screenshot beside it, revises it, then reports the research
-// stage.
 const openApp = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-artifacts-'));
   const { options, faux } = createFixtureModels();
@@ -52,7 +50,6 @@ const openApp = async () => {
           id: 'research-report',
           title: 'Research report',
           kind: 'html',
-          // Over 3 MB, so a large report still saves.
           content: page('Second', `\n// ${'x'.repeat(3 * 1024 * 1024)}`),
         }),
         fauxToolCall('stage_report', { stage: 'research', outcome: 'completed', summary: 'Done.' }),
@@ -115,13 +112,11 @@ test('an agent publishes and revises an artifact the owner opens as a sandboxed 
 
   const policy = latest?.headers.get('content-security-policy') ?? '';
 
-  // An opaque origin, so the page never acts as the owner against Visor, though it reaches the web.
   expect(policy).toContain('sandbox allow-scripts');
   expect(policy).not.toContain('allow-same-origin');
   expect(policy).toContain('connect-src https: wss: data: blob:;');
   expect(policy).toContain("script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https:");
   expect(policy).not.toContain('http:');
-  // A phone's installed app shows this instance, and so its artifacts, inside another's.
   expect(policy).toContain("frame-ancestors 'self' https://visor-tower.example.com;");
 
   const first = await (await app.conversations.artifact('PROJ-9', 'research-report', 1))?.text();
@@ -140,8 +135,6 @@ test("a diagram loads Visor's own copy of Mermaid, never a CDN's", async () => {
   expect(html).toContain(`<script src="${MERMAID_SCRIPT_PATH}"></script>`);
   expect(html).not.toContain('jsdelivr');
   expect(html).toContain('<pre class="mermaid">graph TD; A--&#62;B</pre>');
-  // Visor's own address, though the page's origin is opaque and carries no session. Only a
-  // diagram's page may load scripts from it.
   expect(page.headers.get('content-security-policy')).toContain("script-src 'self' ");
   expect(page.headers.get('content-security-policy')).toContain('sandbox allow-scripts');
 });
@@ -188,7 +181,6 @@ test('deleting an artifact or its conversation deletes every version', async () 
 
   if (!ticket) throw new Error('The ticket is missing.');
 
-  // Each version is its own document.
   expect(
     await app.harness.snapshot(ArtifactVersionDoc, ticket, 'research-report@2', BACKGROUND_CONTEXT),
   ).toBeDefined();
@@ -214,7 +206,6 @@ test('deleting an artifact or its conversation deletes every version', async () 
     ];
   }, BACKGROUND_CONTEXT);
 
-  // An artifact from before versions had their own documents still opens.
   expect(await (await app.conversations.artifact('PROJ-9', 'kept'))?.text()).toContain('page');
   await app.chats.remove('PROJ-9');
 

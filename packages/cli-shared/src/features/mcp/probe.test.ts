@@ -8,7 +8,6 @@ afterEach(async () => {
   await server?.stop(true);
 });
 
-// Answers as Visor's endpoint does: a stream to a known token, 401 to any other.
 const endpoint = () => {
   server = Bun.serve({
     hostname: '127.0.0.1',

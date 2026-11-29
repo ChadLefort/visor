@@ -1,7 +1,6 @@
 import { frameCondition } from './frame-conditions';
 import type { FrameIconElement } from './frame-icons';
 
-/** The skies drawn behind the weather's big temperature. */
 export const FRAME_BACKDROPS = [
   'clear-day',
   'clear-night',
@@ -16,10 +15,8 @@ export const FRAME_BACKDROPS = [
 
 export type FrameBackdrop = (typeof FRAME_BACKDROPS)[number];
 
-/** Dimensions of the weather backdrop canvas and where its sky art begins right of the temperature. */
 export const FRAME_BACKDROP_SIZE = { width: 296, height: 200, artLeft: 86 } as const;
 
-/** A backdrop: its sky color and flat shapes on a 296 by 200 box, kept right of the temperature. */
 export type FrameBackdropArt = { sky: string; shapes: readonly FrameIconElement[] };
 
 const CLOUD = 'M150 96 a28 28 0 0 1 26 -36 a38 38 0 0 1 72 8 a24 24 0 0 1 10 28 Z';
@@ -76,7 +73,6 @@ export const FRAME_BACKDROP_ART: Readonly<Record<FrameBackdrop, FrameBackdropArt
       ],
     ],
   },
-  // Partly cloudy after dark: the night sky, the moon where the sun was, the same clouds.
   'partly-cloudy-night': {
     sky: '#1a2238',
     shapes: [
@@ -183,13 +179,11 @@ export const FRAME_BACKDROP_ART: Readonly<Record<FrameBackdrop, FrameBackdropArt
   },
 };
 
-/** The skies that turn to night ones after dark; the rest look the same by night. */
 export const FRAME_NIGHT_BACKDROPS: Readonly<Partial<Record<FrameBackdrop, FrameBackdrop>>> = {
   'clear-day': 'clear-night',
   'partly-cloudy': 'partly-cloudy-night',
 };
 
-/** The sky behind a condition's temperature: clear and partly cloudy turn to night ones after dark. */
 export const backdropFor = (condition: string, night: boolean): FrameBackdropArt => {
   const { backdrop } = frameCondition(condition);
 
@@ -200,7 +194,6 @@ export const backdropFor = (condition: string, night: boolean): FrameBackdropArt
 const isGround = ([tag, attributes]: FrameIconElement) =>
   tag === 'path' && (attributes.d ?? '').startsWith('M0 ');
 
-/** A backdrop's shapes, and the ground under them. */
 export const backdropParts = (art: FrameBackdropArt) => ({
   shapes: art.shapes.filter((shape) => !isGround(shape)),
   ground: art.shapes.filter(isGround),

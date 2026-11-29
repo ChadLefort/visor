@@ -19,12 +19,9 @@ export const ASSETS = join(ROOT, 'apps/ios/Visor/Assets.xcassets');
 export const WIDGET_ASSETS = join(ROOT, 'apps/ios/VisorWidgets/Assets.xcassets');
 const INFO = { author: 'xcode', version: 1 };
 
-/** The icon a theme's id gives: One Dark's is the app's own, the rest are alternates. */
 export const iconName = (id: string) => (id === 'one-dark' ? 'AppIcon' : `AppIcon-${id}`);
 
-// The mark fills most of the tile, as iPhone icons do; iOS rounds the corners.
-// The mascot large on the theme's panel, in the brand's accent glow: two soft halos a share of its size,
-// a touch stronger than on screen so they still read at icon size.
+// iOS rounds the corners, so the tile is square.
 const iconSvg = (panel: string, accent: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="1024" height="1024"><defs><filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="0" stdDeviation="2.4" flood-color="${accent}" flood-opacity="0.32"/><feDropShadow dx="0" dy="0" stdDeviation="0.7" flood-color="${accent}" flood-opacity="0.22"/></filter></defs><rect width="64" height="64" fill="${panel}"/><svg x="5" y="5" width="54" height="54" viewBox="0 0 64 64" shape-rendering="crispEdges" filter="url(#glow)">${mascotPaths(accent)}</svg></svg>`;
 
@@ -198,7 +195,6 @@ const drawAppIcons = async (oneDark: (typeof BUILT_IN_THEMES)[number]) => {
 };
 
 const drawProviderMarks = async () => {
-  // Each mark as the web draws it, from a provider its rule matches, at three times 16 points.
   for (const { name, sample } of PROVIDER_MARKS) {
     const svg = renderToStaticMarkup(
       createElement(ProviderIcon, { provider: sample, size: 48, colored: true }),
@@ -218,7 +214,6 @@ const drawProviderMarks = async () => {
     );
   }
 
-  // Jira's mark in its own blue, for its place in the sidebar and the palette.
   await writeSet(
     join(ASSETS, 'Brand-Jira.imageset'),
     { images: [{ filename: 'mark.png', idiom: 'universal', scale: '3x' }], info: INFO },
@@ -232,8 +227,6 @@ const drawProviderMarks = async () => {
 };
 
 const drawInstanceGlyphs = async () => {
-  // Every glyph a linked instance's badge can show, the machines and the systems' logos, drawn by the
-  // web's own InstanceGlyph, in the badge's ink.
   for (const icon of INSTANCE_ICONS) {
     const glyph = renderToStaticMarkup(createElement(InstanceGlyph, { icon }))
       .replace(/width="14" height="14"/, 'width="72" height="72"')

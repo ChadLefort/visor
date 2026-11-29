@@ -18,7 +18,6 @@ const session = {
   owner: { id: '1', username: 'o', name: 'O' },
 };
 
-// Answers what the page asks for, and names every path it was asked.
 const server = () => {
   const asked: string[] = [];
 

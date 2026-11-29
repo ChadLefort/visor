@@ -8,7 +8,6 @@ import { isMissing } from '@visor/shared/fs-errors';
 import { execa } from 'execa';
 import * as z from 'zod/mini';
 
-/** The harnesses `visor mcp connect` knows how to hand Visor's endpoint and a token of their own. */
 export const HARNESSES = { claude: 'Claude Code', codex: 'Codex', pi: 'Pi' } as const;
 
 type HarnessId = keyof typeof HARNESSES;
@@ -21,9 +20,7 @@ const ConnectionSchema = z.extend(CreatedMcpClientSchema, { endpoint: z.url() })
 type Connection = z.infer<typeof ConnectionSchema>;
 
 type ConnectDependencies = {
-  /** Runs the backend's `mcp` command and resolves with what it printed; rejects when it fails. */
   backend: (args: string[]) => Promise<string>;
-  /** Claude Code's own CLI, which writes its entry itself. */
   claude?: string;
   codexHome?: string;
   piFolder?: string;
@@ -160,10 +157,6 @@ const connectPi = async ({ endpoint, token }: Connection, folder: string) => {
   return file;
 };
 
-/**
- * Lets one harness in: a client named for it with a token of its own, and that harness's MCP entry
- * for Visor's endpoint with the token in its Authorization header. Connecting again replaces both.
- */
 export const connectHarness = async (
   harness: HarnessId,
   tier: string | undefined,
@@ -171,7 +164,6 @@ export const connectHarness = async (
 ) => {
   const name = HARNESSES[harness];
 
-  // A client by this name is the one an earlier connect made, and its token is in no file now.
   await backend(['token', 'revoke', name]).catch(() => undefined);
 
   const connection = ConnectionSchema.parse(
@@ -194,7 +186,6 @@ export const connectHarness = async (
 
     return { name, where: await connectPi(connection, piFolder ?? getAgentDir()) };
   } catch (error) {
-    // A token no harness holds would only be one more way in.
     await backend(['token', 'revoke', name]).catch(() => undefined);
 
     throw error;

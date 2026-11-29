@@ -1,4 +1,3 @@
-// A stand-in for `agy acp`: answers the ACP requests a turn makes, and records what it was sent.
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 
 const log = (entry: unknown) => {
@@ -40,7 +39,6 @@ const update = (sessionId: string, value: Record<string, unknown>) =>
 const prompt = async (id: number, params: { sessionId: string; prompt: { text: string }[] }) => {
   const { sessionId } = params;
 
-  // A turn that never ends, for Stop.
   if (process.env.FAKE_AGENT_HANG) return;
 
   update(sessionId, {
@@ -126,7 +124,6 @@ const handle = (message: {
       },
     });
   else if (method === 'session/new') {
-    // A server that is still starting, for Stop.
     if (process.env.FAKE_AGENT_HANG_NEW) return;
 
     // agy 1.5.2 leaves this in the folder it works in.

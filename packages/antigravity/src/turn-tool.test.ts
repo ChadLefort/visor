@@ -114,7 +114,6 @@ it("runs the owner's message as Antigravity's turn and answers with its reply, r
     { type: 'text', text: 'Hello there.' },
   ]);
 
-  // The next message continues the same session with only what the owner wrote.
   await (await root.submit({ type: 'input', content: 'And now?' }, context)).wait(context);
 
   expect(await prompts()).toEqual(['List the files', 'And now?']);
@@ -127,14 +126,12 @@ it('continues its session after a turn stopped once the message was sent, and st
   let setting: Record<string, string> = { FAKE_AGENT_HANG_NEW: '1' };
   const { harness, root, calls, prompts } = await open(() => setting);
 
-  // Stopped while the server was still starting: nothing was sent.
   await root.submit({ type: 'input', content: 'one' }, context);
   await eventually(async () => (await calls()).some(({ method }) => method === 'session/new'));
   await root.abort(context);
 
   setting = { FAKE_AGENT_HANG: '1' };
 
-  // Stopped once the message was sent.
   await root.submit({ type: 'input', content: 'two' }, context);
   await eventually(async () => (await prompts()).length === 1);
   await root.abort(context);
@@ -145,7 +142,6 @@ it('continues its session after a turn stopped once the message was sent, and st
 
   expect((await third.wait(context)).status).toBe('done');
 
-  // The stopped second message is in the session and the first never was, and nothing was replayed.
   expect(await prompts()).toEqual(['two', 'three']);
   expect((await calls()).filter(({ method }) => method === 'session/resume')).toHaveLength(1);
 

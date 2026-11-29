@@ -5,7 +5,6 @@ export const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '::1', '[::1]'];
 
 export const isLoopbackHost = (host: string) => LOOPBACK_HOSTS.includes(host);
 
-/** Whether a connection's transport address is this machine's own, IPv4-mapped IPv6 included. */
 export const isLoopbackAddress = (address: string) =>
   isLoopbackHost(address) || address === '::ffff:127.0.0.1';
 

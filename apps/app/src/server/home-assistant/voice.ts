@@ -32,13 +32,11 @@ const VOICE_ASK = 'voice:';
 export const abandonVoiceWaits = (store: Pick<FeatureContext, 'root' | 'context'>) =>
   failUnsettled(store, VOICE_ASK);
 
-/** What Home Assistant says when the answer takes too long, which leaves the answer in the chat. */
 const STILL_ON_IT: VoiceReply = {
   speech: "I'm still on it. The answer will be in today's Home Assistant chat.",
   listen: false,
 };
 
-/** The same, for a request the frame sent to a chat of its own. */
 const STILL_ON_IT_THERE: VoiceReply = {
   speech: "I'm still on it. The answer will be in that chat.",
   listen: false,
@@ -56,7 +54,6 @@ type VoiceReply = { speech: string; listen: boolean };
 export type HeardRequest = { text: string; asides: string[] };
 
 export type VoiceOptions = FeatureContext & {
-  /** Starts the day's Home Assistant chat under `key` with the first request. */
   startChat: (key: string, request: HeardRequest, day: string) => Promise<unknown>;
   /** `steer` reaches a chat mid-turn, for a request the frame sent to a chat of its own. */
   message: (
@@ -67,10 +64,8 @@ export type VoiceOptions = FeatureContext & {
   ) => Promise<unknown>;
   readTurn: (chat: string) => Promise<ChatTurn>;
   now?: () => number;
-  /** The owner's time zone, for the time each request is asked. */
   timeZone?: string;
   waitMs?: number;
-  /** Hears each request as it arrives and again with the reply, for the frame to show. */
   onExchange?: (exchange: { heard: string; reply?: string }) => void;
 };
 
@@ -115,7 +110,6 @@ type ReplyWait = Pick<VoiceOptions, 'harness' | 'readTurn' | 'waitMs'> & {
   now: () => number;
 };
 
-// The reply, or nothing once Home Assistant can't wait any longer.
 const waitForReply = async (
   { harness, readTurn, waitMs = WAIT_MS, now }: ReplyWait,
   chat: string,
@@ -163,8 +157,6 @@ const readDayChat = async (
   day: string,
 ) => (await options.harness().snapshot(VoiceDoc, options.root().id, options.context))?.days[day];
 
-// The followed chat takes the request while it can still be read; a reply that asks again keeps
-// following it, since the satellite listens for the answer.
 const sendToFollowedChat = async (
   options: VoiceOptions,
   chat: string,
@@ -198,14 +190,12 @@ const sendToDayChat = async (
 
   const chat = newChatKey();
 
-  // Linked so later requests the same day find this chat.
   await linkDay(options, day, chat);
   await askOnSurface(options, chat, asked, () => options.startChat(chat, request, day));
 
   return { chat, after: undefined, followed: false };
 };
 
-// A reply Home Assistant couldn't wait for is in the chat only, so Needs you shows it.
 const awaitVoiceReply = async (
   options: VoiceOptions,
   now: () => number,
@@ -225,7 +215,6 @@ const awaitVoiceReply = async (
   return reply ?? (followed ? STILL_ON_IT_THERE : STILL_ON_IT);
 };
 
-// The chat the frame asked the next request to go to, until a minute passes.
 const createFollowLease = (now: () => number) => {
   let following: { chat: string; until: number } | undefined;
 
@@ -293,12 +282,7 @@ export const createVoice = (options: VoiceOptions) => {
 
   return {
     ask,
-    /**
-     * Sends the next request, if it comes within a minute, to `chat` rather than the day's chat,
-     * for the frame's conversation view. Answers how to take it back, as a failed start does.
-     */
     follow: followLease.follow,
-    /** Today's chat, once Home Assistant has started one. */
     today: () => readDayChat(options, localDay(now())),
   };
 };

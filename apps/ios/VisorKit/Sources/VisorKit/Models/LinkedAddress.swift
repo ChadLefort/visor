@@ -1,7 +1,6 @@
 import Foundation
 
 extension LinkView {
-  /// Any member in the linked group a link points at, including the currently viewed instance.
   public func member(at url: URL) -> LinkMember? {
     members.first { URL(string: $0.url)?.sameOrigin(as: url) ?? false }
   }

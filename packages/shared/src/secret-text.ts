@@ -19,7 +19,6 @@ export const SECRET_PATTERNS: readonly { pattern: RegExp; replacement: string }[
   },
 ];
 
-/** Text with what looks like a token, key or password masked, for text that leaves Visor's own views. */
 export const maskSecrets = (text: string) =>
   SECRET_PATTERNS.reduce(
     (masked, { pattern, replacement }) => masked.replace(pattern, replacement),

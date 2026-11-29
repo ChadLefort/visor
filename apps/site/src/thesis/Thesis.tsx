@@ -11,7 +11,6 @@ import { useActive } from '../motion/useActive';
 import { useClock } from '../motion/useClock';
 import { useInView } from '../motion/useInView';
 
-/** Each view, where it sits around the mascot (percent of the stage), and where he looks for it. */
 const VIEWS = [
   {
     src: jira,
@@ -57,12 +56,10 @@ const VIEWS = [
 const CENTRE = { x: 50, y: 38 };
 const GLANCE = 1.1;
 
-/** The thesis as a constellation: the mascot in the middle, every view of the work wired to him. */
 export const Thesis = () => {
   const ref = useRef<HTMLElement>(null);
   const seen = useInView(ref, 0.25);
   const active = useActive(ref);
-  // The title types once; his glance goes round the views on its own loop.
   const typing = useClock(active, 600, 600);
   const t = useClock(active, VIEWS.length * GLANCE, 2);
   const glance = VIEWS[Math.floor(t / GLANCE) % VIEWS.length];

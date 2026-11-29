@@ -17,8 +17,6 @@ import { type Engine } from '~/server/workflow/engine';
 
 import { createMemoryReviewTask, type ReviewMemory } from './task';
 
-// The commit a project is on, so new code is a reason to check its entries again. A folder that
-// isn't a repository has none.
 const headOf = async (project: string) => {
   const git = Bun.spawn(['git', '-C', project, 'rev-parse', '--verify', 'HEAD^{commit}'], {
     stdout: 'pipe',
@@ -39,13 +37,10 @@ const stampOf = (entries: readonly string[], head: string) =>
 type ReviewDependencies = {
   late: FeatureContext & { engine: () => Engine };
   files: MemoryStore;
-  /** The owner's projects, each with a memory of its own. */
   projects: () => Promise<Pick<Project, 'path' | 'name'>[]>;
   agent: UnattendedAgent;
 };
 
-/** The review's task, from which memories it checks and how it starts the chat that checks one. */
-// The memories that are on, each with the entries the owner hasn't already kept.
 const reviewMemories = async ({
   late,
   files,
@@ -81,7 +76,6 @@ export const createMemoryReview = (
   readTurn: ChatTurnReader,
   gate: AutomaticRunGate,
 ) => {
-  // A project's folder and where its worktrees go, which a review reads and never changes.
   const checkouts = async (project: string) => [
     ...new Set([
       project,
@@ -92,8 +86,6 @@ export const createMemoryReview = (
 
   return createMemoryReviewTask({
     memories: () => reviewMemories({ late, files, projects }),
-    // A sandboxed chat that only reads: in the project for its own memory, outside every project
-    // for the rest. A model it can no longer run falls back to the default, and the chat says so.
     startChat: async (chat, memory, prompt, settings, owner) => {
       const chosen = await agent(
         { source: 'memory', label: 'Memory review', view: 'memory' },
@@ -118,7 +110,6 @@ export const createMemoryReview = (
         owner,
       );
 
-      // It leaves the sidebar once it answers; Settings, Memory links to it.
       await archiveWhenFinished(late, chat);
     },
     readTurn,

@@ -7,7 +7,6 @@ import { openOwnedStore } from '~/server/database/owned-store';
 import { readOwnerRow } from '../owner-store';
 import { storePasswordHash } from './password-hash';
 
-/** Sets the owner's password with the backend stopped, as `visor auth reset-password` does. */
 export const resetOwnerPassword = async (database: string, password: string) => {
   if (!PasswordSchema.safeParse(password).success)
     throw new RequestError('invalid-request', `Password must be ${PASSWORD_LENGTH}.`);

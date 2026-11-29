@@ -16,7 +16,6 @@ import type { HomeAssistantClient } from './client';
 import { applyHomeAssistantUpdate, createVoiceKey, type HomeAssistantConfigStore } from './config';
 import type { Voice } from './voice';
 
-/** Visor's LAN address and the certificate Home Assistant pins, while LAN sharing is on. */
 export type LanAddress = { url: string; fingerprint: string };
 
 // Pairing sends `check` to confirm Visor is reachable and knows the key, without starting a chat.
@@ -31,9 +30,7 @@ type ServiceOptions = {
   client: HomeAssistantClient;
   voice: Voice;
   address: () => LanAddress | undefined;
-  /** Checks the model is one Visor can run, with a level it supports. */
   checkModel: (model: AgentSettings) => Promise<AgentSettings>;
-  /** Moves today's chat to the newly saved model and speed, so the change is heard right away. */
   applyAgent: () => Promise<void>;
 };
 
@@ -89,7 +86,6 @@ const saveConfig = async (options: ServiceOptions, input: HomeAssistantUpdate) =
     await options.applyAgent();
 };
 
-/** A new key replaces the old one, so a lost setup code is fixed by making another. */
 const createVoiceSetup = async (options: ServiceOptions): Promise<VoiceSetup> => {
   const lan = options.address();
 
@@ -133,7 +129,6 @@ export const createHomeAssistantService = (options: ServiceOptions) => {
   return {
     start: check,
     status: () => status,
-    /** Checks the connection again, since Home Assistant may have come and gone. */
     settings: async () => {
       await check();
 
@@ -153,15 +148,9 @@ export const createHomeAssistantService = (options: ServiceOptions) => {
 
       return settings();
     },
-    /** Whether a request carries the voice key, checked before its body is read. */
     voiceFor: (authorization: string | null) => voiceAnswerer(options, authorization),
-    /** One voice request with its key, for callers that already hold the body. */
     voice: async (authorization: string | null, input: unknown) =>
       (await voiceAnswerer(options, authorization))?.(input),
-    /**
-     * The signed-in owner's own voice request, like the iPhone's mascot, into the day's voice
-     * chat. No voice key: the session is the owner's. Undefined for anything but spoken text.
-     */
     ask: async (input: unknown) => {
       const request = parseVoiceRequest(input);
 

@@ -43,8 +43,6 @@ const pixels = (png: Buffer) => {
     `#${rows.subarray(y * (width * 4 + 1) + 1 + x * 4, y * (width * 4 + 1) + 4 + x * 4).toString('hex')}`;
 };
 
-// How wide the mascot is against the tile it's drawn on, across the image's middle row. The tile is
-// every pixel with any opacity; the mark, those that aren't the panel colour.
 const markShare = (png: Buffer) => {
   const width = png.readUInt32BE(16);
   const rows = inflateSync(png.subarray(png.indexOf('IDAT') + 4, png.indexOf('IEND') - 8));
@@ -150,7 +148,6 @@ const iconAndSplashTests = () => {
   it("fills four fifths of the iPhone's home screen icon with the mascot's sphere, on a tile that shows", async () => {
     const at = pixels(await png('/pwa/icon-180.png'));
 
-    // A shade lighter than the panel, so its edge shows on a dark wallpaper.
     expect(at(0, 0)).toBe(ONE_DARK.border);
 
     const drawn = Array.from({ length: 180 }, (_, x) => x).filter(
@@ -170,7 +167,6 @@ const iconAndSplashTests = () => {
     const share = markShare(icon);
 
     expect(share).toBeCloseTo(markShare(Buffer.from(appIconPng(1024))), 1);
-    // The maskable icon it replaces kept the sphere to about half its tile.
     expect(markShare(await png('/pwa/icon-192.png'))).toBeLessThan(0.6);
     expect(share).toBeGreaterThan(0.75);
   });
@@ -321,7 +317,6 @@ it('uses network-only navigation, preserves server failures, and falls back with
   expect(offline?.headers.get('content-security-policy')).toBe(offlineCsp);
   expect(await offline?.text()).toBe(offlineHtml);
 
-  // A proxy's bare error page while the backend restarts gets the offline page too.
   for (const status of [502, 503, 504]) {
     const proxied = await worker(
       mock(() => Promise.resolve(new Response('Bad Gateway', { status }))),
@@ -387,7 +382,6 @@ it('registers only in supported secure contexts without forcing updates or reloa
     page(true);
     registerPwa();
     expect(register).not.toHaveBeenCalled();
-    // A refusal is swallowed, so the page carries on.
     page(true, { register });
     registerPwa();
     await Promise.resolve();
@@ -464,7 +458,6 @@ it('opens a notification ticket in an existing app window and rejects external t
   });
   expect(client.focus).toHaveBeenCalledTimes(1);
 
-  // A chat goes through the app's router too, rather than reloading the window.
   await dispatch('/chat/chat-1');
   expect(client.postMessage).toHaveBeenLastCalledWith({
     type: 'visor-open-ticket',
@@ -608,7 +601,6 @@ it("keeps the offline page's resume check no laxer than the app's", () => {
 
 type Head = { framed?: boolean; loadedBefore?: boolean };
 
-// The head script reads this fixed clock, so how long ago the launch was is exact.
 const NOW = 1_800_000_000_000;
 
 const runHead = (
@@ -664,7 +656,6 @@ it('shows the launch intro in the desktop window once, and not in a tab', () => 
   expect(desktopHead({})).toEqual([]);
 });
 
-// The window plays the intro on its own page while the backend starts, so the app's carries on.
 it("carries on from the window's launch page, and plays none once that has played", () => {
   const [sheet] = desktopHead({ visorDesktop: {}, __visorLaunchShown: NOW - 400 });
   const fade = Number(/launch-intro-out 200ms ease-out (\d+)ms/.exec(sheet ?? '')?.[1]);
@@ -674,13 +665,11 @@ it("carries on from the window's launch page, and plays none once that has playe
   expect(desktopHead({ visorDesktop: {}, __visorLaunchShown: NOW - INTRO_MS })).toEqual([]);
 });
 
-// Only the page the window launched with is told when its intro began.
 it('plays no intro on switching to another instance, in the window or a frame', () => {
   expect(desktopHead({ visorDesktop: {} })).toEqual([]);
   expect(desktopHead({}, true)).toEqual(['.launch-intro{display:none!important}']);
 });
 
-// The loading screen keeps the mascot only for a launch; a switch shows just the theme.
 it('hides the mascot while loading after a switch or a switch back, and shows it on launch', () => {
   const launch = { visorDesktop: {}, __visorLaunchShown: NOW - 400 };
 
@@ -688,7 +677,6 @@ it('hides the mascot while loading after a switch or a switch back, and shows it
   expect(runHead({ ...launch }, { loadedBefore: true }).quiet).toBe(true);
   expect(runHead({ visorDesktop: {} }, {}).quiet).toBe(true);
   expect(runHead({}, { framed: true }).quiet).toBe(true);
-  // A browser tab never switches, so it keeps the mascot.
   expect(runHead({}, { loadedBefore: true }).quiet).toBe(false);
 });
 
@@ -705,9 +693,7 @@ it('plays only the launch intro eye scan, with the mascot whole from the first f
   const fade = Number(/launch-intro-out 200ms ease-out (\d+)ms forwards/.exec(launchIntroCss)?.[1]);
 
   expect(launchIntroCss).toContain('@media (prefers-reduced-motion: no-preference)');
-  // The mascot fades once the scan has played through.
   expect([scan, fade]).toEqual([shown, shown]);
-  // The eye starts dark and lights a tenth of a second in.
   expect(stops[0]).toEqual([0, '0']);
   expect((Number(stops[1]?.[0]) / 100) * scan).toBeCloseTo(100, 0);
   expect(stops[1]?.[1]).toBe('1');

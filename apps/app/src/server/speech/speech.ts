@@ -31,7 +31,6 @@ const ready = (found: Partial<Tools>, needs: (keyof Tools)[], what: string): Too
 
 const voiceModel = (folder: string, voice: Voice) => join(folder, `${voice.model}.onnx`);
 
-/** What this Mac can do with speech, apart from which voice the owner chose. */
 type MachineSpeech = Omit<SpeechStatus, 'voice'>;
 
 const machineSpeech = (folder: string, found: Partial<Tools>): MachineSpeech => {
@@ -82,13 +81,11 @@ const fetchFile = async (download: typeof fetch, file: VoiceSource['model'], pat
 const installVoice = async (download: typeof fetch, source: VoiceSource, model: string) => {
   if (existsSync(model)) return;
 
-  // A fresh profile has no voice folder yet.
   await mkdir(dirname(model), { recursive: true });
   await fetchFile(download, source.config, `${model}.json`);
   await fetchFile(download, source.model, model);
 };
 
-/** What was said, and the recording as a new clip with its AAC audio. */
 const transcribe = async (
   found: Tools,
   whisperModel: string,
@@ -130,7 +127,6 @@ const synthesize = (found: Tools, model: string, text: string, format: 'ogg' | '
     };
   });
 
-/** How long a tool or model found, or missing, stays that way for the dashboard. */
 const RECHECK_MS = 60_000;
 
 // Every dashboard read asks; installing a tool shows up within a minute.
@@ -149,11 +145,9 @@ const toolFinder = (given: Partial<Tools> | undefined) => {
 
 type SpeechOptions = {
   folder: string;
-  /** The voice the owner chose; without it Visor speaks as GLaDOS. */
   chosenVoice?: () => Promise<VoiceId>;
   tools?: Partial<Tools>;
   fetch?: typeof fetch;
-  /** Where each voice downloads from and its checksums; tests swap in their own files. */
   voiceSources?: Partial<Record<VoiceId, VoiceSource>>;
 };
 
@@ -197,11 +191,6 @@ const createStatusCache = (folder: string, tools: () => Partial<Tools>) => {
   };
 };
 
-/**
- * Hearing and speaking on this Mac: Whisper turns recordings into text and Piper reads replies
- * aloud in the owner's chosen voice. Models live in `folder`; each voice downloads there the first
- * time Visor speaks in it.
- */
 export const createSpeech = (options: SpeechOptions) => {
   const { folder, chosenVoice = async () => DEFAULT_VOICE } = options;
   const tools = toolFinder(options.tools);
@@ -210,7 +199,6 @@ export const createSpeech = (options: SpeechOptions) => {
   const statusCache = createStatusCache(folder, tools);
   const install = createVoiceInstaller(folder, options.fetch ?? fetch, options.voiceSources);
 
-  /** A voice message: what was said, and the recording kept as a clip the app can play. */
   const hear = (audio: Uint8Array, signal?: AbortSignal) =>
     scratch(async (dir) => {
       const found = ready(tools(), ['ffmpeg', 'whisper'], 'hear');
@@ -219,7 +207,6 @@ export const createSpeech = (options: SpeechOptions) => {
       return { text, clip: await clips.save(clip, recording) };
     });
 
-  /** Reads `text` aloud as Ogg Opus for Discord or AAC for the app, in `voice` or the chosen one. */
   const speak = async (text: string, format: 'ogg' | 'm4a', voice?: VoiceId): Promise<Spoken> => {
     const found = ready(tools(), ['ffmpeg', 'piper'], 'speak');
     const speaker = VOICES[voice ?? (await chosenVoice())];
@@ -231,7 +218,6 @@ export const createSpeech = (options: SpeechOptions) => {
     return synthesize(found, voiceModel(folder, speaker), text, format);
   };
 
-  /** A spoken reply as a clip, made once per voice and wording and kept for replays. */
   const speakClip = async (text: string, voice?: VoiceId): Promise<VoiceClip> => {
     const speaker = voice ?? (await chosenVoice());
     const id = createHash('sha256').update(`${speaker}\n${text}`).digest('hex').slice(0, 32);
@@ -249,7 +235,6 @@ export const createSpeech = (options: SpeechOptions) => {
       ...statusCache.check(),
       voice: await chosenVoice(),
     }),
-    /** Whether this Mac can hear and speak, checked at most once a minute for the dashboard. */
     recentStatus: statusCache.recent,
     hear,
     speak,

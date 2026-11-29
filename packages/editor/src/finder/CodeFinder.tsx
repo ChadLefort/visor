@@ -16,7 +16,6 @@ type CodeFinderProps = {
   Finder: ComponentType<FinderControlProps>;
 };
 
-/** FFF's fuzzy file finder and live grep. */
 export const CodeFinder: FC<CodeFinderProps> = ({ Finder: OpenFinder }) => {
   const [picker, setPicker] = useState<Picker>();
   const [mounted, setMounted] = useState(false);
@@ -32,7 +31,6 @@ export const CodeFinder: FC<CodeFinderProps> = ({ Finder: OpenFinder }) => {
     setPicker(next);
   };
 
-  // The other picker's shortcut switches to it; the same one closes the finder.
   const toggle = (next: Picker) => choosePicker(picker === next ? undefined : next);
 
   const chooseReplacing = (next: boolean) => {
@@ -60,7 +58,6 @@ export const CodeFinder: FC<CodeFinderProps> = ({ Finder: OpenFinder }) => {
         toggle('grep');
       },
     },
-    // With editing off, finding is all there is.
     ...(canReplace
       ? [
           {

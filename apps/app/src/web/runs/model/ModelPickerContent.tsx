@@ -83,30 +83,21 @@ const ModelListViewport: React.FC<ModelListViewportProps> = ({
 
 type ModelPickerContentProps = {
   models: ModelOption[];
-  /** The models the owner left out of the pickers, so the selected one shows if it's among them. */
   hidden?: ModelOption[];
-  /** The selected model when it's one of the hidden ones, which its row says. */
   hiddenKey?: string;
   selected?: Pick<ModelOption, 'provider' | 'id' | 'name'>;
-  /** Why the selected model can't run, when it can't. */
   unavailable?: Unavailable;
-  /** The ids of the warning about it, which the picker's dialog is described by. */
   alertIds: AlertIds;
-  /** Models known not to run, which the list marks. */
   marks?: readonly ModelMark[];
-  /** What clearing the choice says, when it isn't using Pi's default. */
   clearLabel?: string;
   preferences?: ModelPickerPreferences;
   context?: 'conversation' | 'defaults';
-  /** What a default is for, when it isn't new tasks. */
   purpose?: string;
-  /** Its heading, when it picks neither the conversation's model nor a default. */
   title?: string;
   onFavoriteChange: (model: ModelOption, favorite: boolean) => void;
   onSelect: (model: ModelOption) => void;
   onClear?: () => void;
   onDismiss?: () => void;
-  /** Replaces the Visor settings link in the footer, e.g. opening a terminal harness's `/model`. */
   footerAction?: { label: string; onPress: () => void };
   showHeading?: boolean;
 };
@@ -152,7 +143,6 @@ export const ModelPickerContent: React.FC<ModelPickerContentProps> = ({
   const listed = (list: readonly ModelOption[]) =>
     list.find((model) => favoriteKey(model) === currentKey);
 
-  // The model in use stays in its list even when the owner left it out of the pickers.
   const hiddenCurrent = listed(props.models) ? undefined : listed(props.hidden ?? []);
   const models = hiddenCurrent ? [...props.models, hiddenCurrent] : props.models;
   const list = { ...props, models, hiddenKey: hiddenCurrent && currentKey };
@@ -421,11 +411,9 @@ const ModelRow: React.FC<ModelRowProps> = ({ id, model, list }) => {
 
 type ModelRowTextProps = Pick<ModelRowProps, 'model'> & {
   distinction?: string;
-  /** Left out of the pickers, and listed only because it's in use. */
   hidden: boolean;
   current: boolean;
   selectable: boolean;
-  /** Why it can't run, when it can't. */
   unavailable?: string;
 };
 

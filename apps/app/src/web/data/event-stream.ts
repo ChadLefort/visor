@@ -37,10 +37,6 @@ type EventStreamOptions<T> = {
   entries?: StreamEntries<unknown>;
 };
 
-/**
- * An event that only says another query changed, so it reads again then, and whenever the stream
- * opens, for any it missed.
- */
 type StreamNotice = { event: string; key: readonly unknown[] };
 
 /**
@@ -55,20 +51,17 @@ export type StreamEntries<T> = {
   key(value: T): string;
 };
 
-/** Query keys a connected event stream keeps current, so they needn't poll as well. */
 const streaming = new Set<string>();
 
 const streamed = (query: { queryKey: readonly unknown[] }) =>
   streaming.has(JSON.stringify(query.queryKey));
 
-/** After a mutation: a connected stream already pushes the change, so only refetch without one. */
 export const refetchUnlessStreamed = async (client: QueryClient, queryKey: readonly unknown[]) => {
   if (streamed({ queryKey })) return;
 
   await client.invalidateQueries({ queryKey });
 };
 
-/** Polls only while no stream feeds the query, as a fallback while one reconnects. */
 export const fallbackPolling = {
   refetchInterval: (query: { queryKey: readonly unknown[] }) => (streamed(query) ? false : 30_000),
   refetchOnWindowFocus: (query: { queryKey: readonly unknown[] }) => !streamed(query),
@@ -313,7 +306,6 @@ const hearing = (heard: () => void, listener: (eventData: Event) => void) => (ev
 type StreamHandlers = {
   onOpen: () => void;
   onDrop?: () => void;
-  /** How long it may go without a word before it counts as dead, for a stream that pings less often. */
   staleMs?: number;
 };
 
@@ -333,7 +325,6 @@ const backoff = () => {
   };
 };
 
-// Keeps a stream open: it reopens after the browser gives up on it or it goes quiet.
 export const keepOpen = (
   path: string,
   listeners: StreamListener[],
@@ -355,8 +346,6 @@ export const keepOpen = (
     retry.schedule(reopen);
   };
 
-  // Only data shows the server reads again: an open followed straight by its error event keeps
-  // backing off.
   const delivered = (listener: (eventData: Event) => void) => (eventData: Event) => {
     retry.reset();
     listener(eventData);
@@ -378,7 +367,6 @@ export const keepOpen = (
 
     if (closed) return;
 
-    // Until the new connection opens, the query polls again.
     onDrop?.();
     heard();
     stream.reopen();
@@ -558,7 +546,6 @@ export const useEventStream = <T, E = never>(
   const status = state.path === path ? state.status : 'connecting';
   const id = useId();
 
-  // Every stream on the page feeds the one connection notice.
   useEffect(() => {
     reportStream(id, Boolean(path) && status === 'reconnecting');
 

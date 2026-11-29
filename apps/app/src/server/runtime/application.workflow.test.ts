@@ -60,8 +60,6 @@ type ScriptedBlock = {
 const toolUse = (calls: Parameters<typeof fauxAssistantMessage>[0]) =>
   fauxAssistantMessage(calls, { stopReason: 'toolUse' });
 
-// What the scripted agent does before reporting: wait at a pause, try its early write, or link the
-// pull request Publish needs.
 const scriptedFirst = (transcript: TranscriptContext, block: ScriptedBlock) => {
   const last = transcript.messages.at(-1);
   const result = last?.role === 'toolResult' ? last : undefined;
@@ -69,7 +67,6 @@ const scriptedFirst = (transcript: TranscriptContext, block: ScriptedBlock) => {
   if (result?.toolName === 'stage_report' && !textOf(result).includes('## Stage:'))
     return fauxAssistantMessage('Waiting for the owner.');
 
-  // Its write after the report was turned down; it waits for the owner like the report said.
   if (block.writeAfterReport && result?.toolName === 'write')
     return fauxAssistantMessage('Waiting for the owner.');
 
@@ -87,7 +84,6 @@ const scriptedFirst = (transcript: TranscriptContext, block: ScriptedBlock) => {
   return undefined;
 };
 
-/** A scripted agent that reports every stage it is given, blocking once where asked. */
 const openScriptedApp = async (
   block: ScriptedBlock = {},
   settings: Partial<SettingsValues> = {},
@@ -113,7 +109,6 @@ const openScriptedApp = async (
         summary: `Finished ${stage}.`,
       });
 
-      // Like a script that carries on after reporting its stage.
       if (block.writeAfterReport && stage === 'research')
         return toolUse([
           report,
@@ -203,7 +198,6 @@ describe('stage workflow', () => {
     expect(ticket).toMatchObject({ status: 'approval', stage: 'reproduce' });
     expect(stages(ticket)).toEqual(['research:completed', 'branch:completed']);
 
-    // An Approve still on the phone from the branch stage doesn't start the one waiting now.
     await expect(app.conversations.approve('PROJ-1', 'branch')).rejects.toThrow(
       'This ticket has moved on to another stage.',
     );
@@ -287,7 +281,6 @@ describe('stage workflow', () => {
 
     expect(ticket).toMatchObject({ status: 'approval', stage: 'implement' });
     expect(stages(ticket)).toEqual(['research:completed', 'branch:completed', 'reproduce:skipped']);
-    // The client still shows the stage the plan left out, by the name the workflow gives it.
     expect(ticket.stages.map((stage) => stage.name)).toEqual([
       'Research',
       'Branch',
@@ -470,7 +463,6 @@ describe('several workflows', () => {
 
     await app.settings.update({ revision, settings: { ...settings, workflows: [] } });
 
-    // The default has no such stage, so the agent is told to report it, and its plan ends there.
     await app.conversations.approve('PROJ-1');
 
     const ticket = await settle(app, 'PROJ-1');
@@ -528,7 +520,6 @@ describe('stage guards', () => {
     expect(result?.text).toContain('no repository');
     expect(await Bun.file(join(root, 'notes.txt')).exists()).toBe(false);
     expect(ticket.status).toBe('completed');
-    // A general task has only its first stage, so nothing after it shows as skipped.
     expect(stages(ticket)).toEqual(['research:completed']);
     expect(ticket.stages).toEqual([{ id: 'research', name: 'Research' }]);
   });
@@ -555,7 +546,6 @@ describe('ticket isolation', () => {
     await settle(app, 'PROJ-5');
     await app.conversations.stop('PROJ-4');
 
-    // Stop only ends the response; the ticket stays where it was, waiting on the owner.
     expect((await app.conversations.snapshot('PROJ-4')).ticket).toMatchObject({
       status: 'approval',
       stage: 'branch',
@@ -636,7 +626,6 @@ test('a general chat works in its own folder without development tools until it 
 
   await Bun.spawn(['git', 'init', '--quiet', root]).exited;
 
-  // Each turn: where am I, then a tool this kind of chat shouldn't have.
   const turn = (forbidden: Parameters<typeof fauxToolCall>) => [
     fauxAssistantMessage(fauxToolCall('bash', { command: 'pwd' }), { stopReason: 'toolUse' }),
     fauxAssistantMessage(fauxToolCall(...forbidden), { stopReason: 'toolUse' }),
@@ -656,7 +645,6 @@ test('a general chat works in its own folder without development tools until it 
     }),
   );
 
-  // The profile sits beside the project, as on a real machine: the sandbox hides it from commands.
   const config = {
     ...loadConfig({}),
     jiraProjects: { PROJ: [root] },
@@ -758,7 +746,6 @@ describe('todos', () => {
     expect(replies[1]).toContain('Not recorded yet');
     expect(replies[1]).toContain('"Write the fix"');
     expect(replies[1]).not.toContain('"Read the code"');
-    // Only the second report recorded the stage.
     expect(stages(ticket)).toEqual(['research:completed']);
   });
 
@@ -817,8 +804,6 @@ describe('todos', () => {
   });
 });
 
-// A chat whose first reply runs a command that lasts until `finishTool`, or until it's interrupted,
-// then answers with what it last saw.
 const busyChat = async (prefix: string) => {
   const root = await mkdtemp(join(tmpdir(), prefix));
   const fifo = join(root, 'tool');
@@ -1348,7 +1333,6 @@ describe('links', () => {
 
     await settle(app, chat.key);
     expect(chat).toMatchObject({ summary: 'What is left here?', linkedTicket: { key: 'PROJ-7' } });
-    // The agent reads the link right after the message, which shows as the owner wrote it.
     expect(
       (await app.conversations.snapshot(chat.key)).messages.find(
         (message) => message.role === 'user',
@@ -1464,7 +1448,6 @@ describe('flow', () => {
 
     await app.conversations.link(chat.key, { linkedTicket: { key: 'PROJ-7' } });
 
-    // Jira still lists it as assigned, but it's this chat now, so it isn't offered again.
     await app.root.commit(async (tx) => {
       (await tx.doc(JiraDoc, app.root.id)).candidates = [
         { key: chat.key, summary: 'Already a chat' },

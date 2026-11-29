@@ -61,7 +61,6 @@ export type FieldStore = {
 export type LinkOptions = {
   row: SecretRow;
   fields: Partial<Record<Field, FieldStore>>;
-  /** This instance's name and badge, from its settings. */
   own: () => Promise<Omit<LinkMember, 'url'>>;
   /** The certificate authority this instance's own certificate is from, when it's Visor's. */
   authority?: () => Promise<string | undefined>;
@@ -72,18 +71,12 @@ export type LinkOptions = {
   setInstances: (members: LinkMember[]) => Promise<void>;
   /** A one-time sign-in for another linked instance to open this one with. */
   issueClaim?: () => string;
-  /** What this instance has on now and its own Needs you rows, for the others' sidebars. */
   nowItems?: () => Promise<LinkedItems & SharedNeeds>;
-  /** Another linked instance's answer to what it has on now, for what else it carries. */
   heardNow?: (url: string, answer: unknown) => void;
-  /** A chat as this instance's wall frame would show it, for another's; none it wouldn't show. */
   frameChat?: (key: string) => Promise<FrameChat | undefined>;
-  /** Where the todos and events the group can sync live here. */
   records?: Partial<Record<RecordKind, RecordStore>>;
   backendRestart?: BackendRestart;
-  /** Which build this is and how it shares, for another instance checking on it. */
   about?: () => Promise<{ build?: string; sharing?: string }>;
-  /** Other instances; tests pass a fake. */
   fetch?: typeof fetch;
   now?: () => number;
 };
@@ -94,20 +87,14 @@ export type LinkState = {
   config?: LinkConfig;
   /** Its group ended with an update to how instances link, which Settings says until it links again. */
   relink?: boolean;
-  /** The nonces of calls taken lately, so none is taken twice. */
   nonces: ReturnType<typeof createNonces>;
   /** When each field's value was turned down here as invalid, so the same one isn't tried again. */
   rejected: Map<Field, number>;
   serial: ReturnType<typeof createSerial>;
   round?: Promise<void>;
-  /** The config as last written, so a save that changes nothing writes nothing. */
   saved?: string;
 };
 
-/**
- * The largest link message, a sync carrying a full base64 owner photo plus 64 KiB for the linked
- * group and shared preferences. Every reply from another instance is held to it.
- */
 export const LINK_BODY_BYTES = Math.ceil(MAX_PHOTO_BYTES / 3) * 4 + 65_536;
 
 /**
@@ -135,7 +122,6 @@ export const others = (group: Group, self: string) =>
 
 export const leads = (config: LinkConfig) => config.group.master === config.self;
 
-/** What two instances trade: the group as its leader signed it, what they share, and the sender. */
 export const exchangeBody = (config: LinkConfig) => ({
   version: LINK_VERSION,
   group: config.group.signed,
@@ -181,7 +167,6 @@ export const save = async (state: LinkState) => {
   state.saved = value;
 };
 
-/** A call to this instance as its route received it: what the caller signed. */
 export type ReceivedCall = { method: string; path: string; headers: Headers; body: Uint8Array };
 
 const claimOf = (state: LinkState, headers: Headers) => {
@@ -221,7 +206,6 @@ export const verifiedCaller = (state: LinkState, call: ReceivedCall) => {
     : undefined;
 };
 
-/** Whether a member a call came from is in the group still, under the key it signed with. */
 export const stillMember = (state: LinkState, caller: Pick<Member, 'url' | 'key'>) =>
   Boolean(
     state.config?.group.members.some(
@@ -229,11 +213,7 @@ export const stillMember = (state: LinkState, caller: Pick<Member, 'url' | 'key'
     ),
   );
 
-/**
- * Posts to another instance, signed when given this one's config: each call with its own time and
- * nonce, over the address it's sent to and the bytes it carries. A signed call never follows a
- * redirect, as its signature holds for that address alone.
- */
+/** A signed call never follows a redirect, as its signature holds for that address alone. */
 export const post = (
   state: LinkState,
   url: string,
@@ -290,13 +270,10 @@ const send = (
 type CallOptions = {
   signed?: boolean;
   limit?: number;
-  /** How long the other instance has to answer; a poll waits less than a trade. */
   timeoutMs?: number;
-  /** An authority pinned for one call before this instance is linked, as joining is. */
   pin?: string;
 };
 
-/** Calls another instance, signed by this one unless it's joining. */
 export const call = async (
   state: LinkState,
   url: string,
@@ -321,7 +298,6 @@ export const call = async (
   if (response.ok) return value;
 
   const error = PeerErrorSchema.safeParse(value).data?.error;
-  // A 4xx is the other instance refusing it; anything else may be passing.
   const refused = response.status < 500 && response.status !== 408 && response.status !== 429;
 
   throw (
@@ -356,11 +332,9 @@ const holding = async (state: LinkState, current: LinkConfig) => {
     : undefined;
 };
 
-// A member the group knows by its `.local` address shares under that name and registers no other.
 const registeredHost = async (state: LinkState, self: string) =>
   isLocalHostname(new URL(self).hostname) ? undefined : state.options.host?.();
 
-/** What this instance says of itself: to the group it's in, or to one it's about to start or join. */
 export const describe = async (
   state: LinkState,
   self: string,
@@ -375,7 +349,6 @@ export const describe = async (
 
 const hostOf = (url: string) => new URL(url).hostname;
 
-/** One `.local` name each, first come: never another member's address or the name it registered. */
 export const freeHost = (group: Group, url: string, host: string | undefined) =>
   host !== undefined &&
   !group.members.some(
@@ -419,7 +392,6 @@ export const describeMember = (
   });
 };
 
-/** Picks up what changed here since the last look, including this instance's own name and badge. */
 export const notice = async (state: LinkState, current: LinkConfig) => {
   await noticeFields(state, current);
 
@@ -427,7 +399,6 @@ export const notice = async (state: LinkState, current: LinkConfig) => {
   describeMember(state, current, current.self, current.own);
 };
 
-/** Back to standing alone, as when it's removed from the group elsewhere. */
 export const unlink = async (state: LinkState) => {
   state.config = undefined;
   await save(state);
@@ -462,10 +433,6 @@ const install = async (
   }
 };
 
-/**
- * Takes the group when it's the leader's own and newer than the one held, whoever passed it on,
- * and what's newer of the shared settings, written where each lives here.
- */
 export const adopt = async (
   state: LinkState,
   current: LinkConfig,
@@ -535,11 +502,6 @@ const tradeRound = async (state: LinkState) => {
   });
 };
 
-/**
- * The leader trades with each of the others, and they trade with it. One at a time, each on what
- * the last brought; an instance that's away misses this round. A round still going answers for the
- * next one asked for.
- */
 export const tick = (state: LinkState) => {
   state.round ??= tradeRound(state).finally(() => {
     state.round = undefined;
@@ -548,10 +510,8 @@ export const tick = (state: LinkState) => {
   return state.round;
 };
 
-/** What a call that saves its reply to a file allows: its size, and how long it may take. */
 type FileCallOptions = { limit: number; timeoutMs: number };
 
-// The reply's bytes go to a `.part` beside `dest`, renamed only once all of it arrived in bounds.
 const saveReply = async (
   body: ReadableStream<Uint8Array> | null,
   dest: string,
@@ -585,10 +545,6 @@ const saveReply = async (
 
 const FINAL_STATUSES = new Set([404, 409, 413]);
 
-/**
- * Like `call`, signed the same way, for a reply too large to hold: its bytes go to `dest`. False
- * when the other instance had nothing to send; a refusal or failure throws as `call` does.
- */
 export const callToFile = async (
   state: LinkState,
   url: string,

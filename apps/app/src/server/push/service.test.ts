@@ -135,7 +135,6 @@ it('pushes nothing about a chat someone has in view, and nothing while the deskt
     origin: 'https://pi.example.com',
   });
 
-  // Open on the phone when it finishes: taken as seen, so it doesn't come back later either.
   push.presence({ page: 'phone-page-1', conversation: 'chat-1', desktopFocused: false });
   finish();
   await push.fire();
@@ -156,7 +155,6 @@ it('keeps notices off the phone while this instance’s desktop is in front, and
   await push.fire();
   expect(posted).toEqual([]);
 
-  // The owner leaves the desk, and the chat answers again.
   push.presence({ page: 'desk-page-01', desktopFocused: false });
   set('running');
   await push.fire();
@@ -181,7 +179,6 @@ it("refuses subscriptions that don't point at a browser push service", async () 
 it('sends notices to the leading linked instance, which sends them on for linked senders only', async () => {
   const hub = setup(undefined, { forward: () => undefined });
 
-  // What signs a notice covers where it goes and the bytes sent, so each is signed as it leaves.
   const mac = setup([], {
     forward: () => ({
       url: 'https://visor-tower.example.com',
@@ -220,7 +217,6 @@ it('stops polling when closed while still starting, and says why a start failed'
 
   const push = fakePush({
     row: createMemorySecretRows()('push'),
-    // Forwarding to the leading linked instance, so there's someone to poll for.
     link: {
       forward: () => ({ url: 'https://visor-tower.example.com', headers: () => ({}) }),
     },
@@ -307,7 +303,6 @@ it('reads the dashboard again only after a commit or once a snooze ends', async 
     commits: () => commits,
     quietChats: async () => new Set(),
     instances: async () => [],
-    // Forwarding to a leading instance, so there's someone listening.
     link: { forward: () => ({ url: 'https://lead.example.com', headers: () => ({}) }) },
     fetch: (async (_url: string | URL | Request, _init?: RequestInit) =>
       new Response(null, { status: 202 })) as typeof fetch,
@@ -355,7 +350,6 @@ it('reads the dashboard again every couple of minutes while another calendar is 
     },
     commits: () => 0,
     quietChats: async () => new Set(),
-    // Google's calendars alone, with no Home Assistant on the dashboard.
     externalCalendars: async () => external,
     instances: async () => [],
     link: { forward: () => ({ url: 'https://lead.example.com', headers: () => ({}) }) },
@@ -419,7 +413,6 @@ it('still sends a notice whose snooze ends while a poll looks at it', async () =
         ...chat('blocked'),
         key: 'PROJ-1',
         kind: 'coding',
-        // The snooze ends just after the poll's first look at it.
         get snoozedUntil() {
           if (!looked) setSystemTime(new Date('2026-11-01T12:10:00.001Z'));
 
@@ -625,7 +618,6 @@ it('a reminder held while the leader is away fires late once this instance is ma
   await push.fire();
   expect(forwarded).toEqual([]);
 
-  // Long past the todo's notice, with no commit since, this instance is made lead.
   setSystemTime(new Date('2026-11-01T13:00:00Z'));
   await push.fire();
   expect(reads).toBe(2);
@@ -638,7 +630,6 @@ it('a reminder held while the leader is away fires late once this instance is ma
 
 const phoneToken = 'ab'.repeat(32);
 
-// What the relay gave each phone for its token, which every push to it carries.
 const credentialOf = (token: string) => token.toLowerCase().slice(0, 43);
 
 const phoneOf = (token: string, environment: 'development' | 'production') => ({
@@ -647,7 +638,6 @@ const phoneOf = (token: string, environment: 'development' | 'production') => ({
   relayCredential: credentialOf(token),
 });
 
-// What a phone reads from an alert, opened with the key it was given.
 const opened = (request: ApnsRelayRequest | undefined, pushKey: string) =>
   request?.type === 'alert' ? openEnvelope(request.enc, envelopeKey(pushKey)) : undefined;
 
@@ -669,7 +659,6 @@ const fakeApnsRelay = () => {
   const browsers: string[] = [];
   const waiters: ((request: ApnsRelayRequest) => void)[] = [];
 
-  // Apple's answer, which the relay passes on, or the relay's own refusal.
   type Answer = { status: number; reason?: string } | Response;
 
   let reply: (request: ApnsRelayRequest) => Answer = () => ({ status: 200 });
@@ -677,7 +666,6 @@ const fakeApnsRelay = () => {
   return {
     requests,
     activities: () => requests.filter((request) => request.type === 'liveactivity'),
-    /** Where anything that wasn't for the relay went: a browser's push service. */
     browsers,
     answer: (next: (request: ApnsRelayRequest) => Answer) => {
       reply = next;
@@ -693,7 +681,6 @@ const fakeApnsRelay = () => {
         return new Response(null, { status: 201 });
       }
 
-      // Only what the relay takes: an alert sealed, with the phone's credential.
       const request = ApnsRelayRequestSchema.parse(JSON.parse(String(init?.body ?? '{}')));
 
       requests.push(request);
@@ -795,7 +782,6 @@ it('gives each phone its own key, kept as it registers again, and seals each pho
   expect(Buffer.from(first.pushKey, 'base64url')).toHaveLength(32);
   expect(second.pushKey).not.toBe(first.pushKey);
 
-  // The relay gives the phone a new credential each time it registers, which replaces the last.
   const again = { ...phoneOf(phoneToken, 'production'), relayCredential: 'n'.repeat(43) };
 
   expect(await push.registerPhone(again)).toEqual(first);
@@ -872,7 +858,6 @@ it('asks a phone to attest again once the relay refuses its credential, until it
   expect(push.settings().devices).toHaveLength(1);
   expect(await row.read()).toMatchObject({ apnsDevices: [{ credentialRefused: true }] });
 
-  // The app registers on every launch, with the credential it kept, until it attests again.
   expect(await push.registerPhone(phoneOf(phoneToken, 'production'))).toEqual({
     pushKey,
     attest: true,
@@ -1006,7 +991,6 @@ it('sends a terminal notice to phones only, since no browser has a page for it',
   expect(apns.requests).toHaveLength(2);
   expect(apns.browsers).toEqual([]);
 
-  // A notice with a page the browser can show still reaches it.
   expect(await push.relay(signed, { ...rex, path: '/chat/chat-9', category: undefined })).toBe(
     true,
   );
@@ -1218,7 +1202,6 @@ const run = (status: 'running' | 'approval' | 'completed', stage: string, stageI
   stageIndex,
   stageCount: 3,
   status,
-  // When the run was first seen, which a first look takes from its last update.
   startedAt: Date.parse('2026-01-01T00:00:00.000Z') / 1000,
 });
 
@@ -1234,11 +1217,9 @@ it('updates the Live Activity as a run moves, keeps it while it waits on the own
   setSystemTime(new Date('2026-11-20T12:05:00Z'));
   show({ tickets: [staged('running', 'implement')] });
   await push.fire();
-  // Nothing changed, so nothing goes.
   await push.fire();
 
   expect(apns.requests).toHaveLength(1);
-  // It carries the credential of the phone it's on, whose token the relay checks it for.
   expect(apns.requests[0]).toMatchObject({
     type: 'liveactivity',
     token,
@@ -1263,7 +1244,6 @@ it('updates the Live Activity as a run moves, keeps it while it waits on the own
   show({ tickets: [{ ...staged('approval', 'implement'), results: [] }] });
   await push.fire();
 
-  // The approval's own notification goes too, with its actions.
   expect(apns.requests.map((request) => request.type)).toEqual([
     'liveactivity',
     'alert',
@@ -1300,7 +1280,6 @@ it('updates the Live Activity as a run moves, keeps it while it waits on the own
     },
   });
 
-  // An ended activity takes no more pushes.
   show({ tickets: [staged('running', 'review')] });
   await push.fire();
   expect(apns.activities()).toHaveLength(3);
@@ -1334,7 +1313,6 @@ it('starts a Live Activity with the push-to-start token when work begins running
   const starts = apns.activities();
 
   expect(starts).toHaveLength(1);
-  // Its environment follows the phone's.
   expect(starts[0]?.environment).toBe('development');
   expect(starts[0]?.payload).toEqual({
     aps: {
@@ -1357,7 +1335,6 @@ it('starts a Live Activity with the push-to-start token when work begins running
     },
   });
 
-  // The activity it started registers its own token, which updates go to from then on.
   await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
   await push.fire();
   show({ tickets: [staged('running', 'review')] });
@@ -1365,7 +1342,6 @@ it('starts a Live Activity with the push-to-start token when work begins running
 
   const live = apns.activities();
 
-  // The token's first look finds what the start sent, so only the move to Review goes.
   expect(live.map((request) => request.payload.aps.event)).toEqual(['start', 'update']);
   expect(live[1]?.payload.aps['content-state'].runs[0]?.startedAt).toBe(
     Date.parse('2026-11-20T12:00:00Z') / 1000,
@@ -1410,7 +1386,6 @@ it('sends a phone one start until its activity hands back a token, however many 
 
   expect(liveEvents(apns)).toEqual(['start']);
 
-  // Its token arrives, and the next run's changes go to it.
   await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
   await push.fire();
 
@@ -1492,7 +1467,6 @@ it('keeps a chat with an unread reply until the owner opens it, then ends at onc
     detail: 'New reply',
   });
 
-  // Opening it clears the unread mark, as the completion view does.
   show({ chats: [chat('waiting')] });
   await push.fire();
 
@@ -1518,7 +1492,6 @@ it("keeps each phone's Live Activity for a conversation, and starts one only on 
 
   expect(liveEvents(apns)).toEqual(['update', 'update']);
 
-  // A phone whose app already shows the next run gets no start for it; the other does.
   await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
   await push.registerActivityStart({ token: '56'.repeat(40), device: other });
   show({ tickets: [staged('waiting', 'implement')] });
@@ -1538,7 +1511,6 @@ it("keeps a Live Activity token that arrives before its phone's registration, an
   const token = 'cd'.repeat(80);
 
   await push.fire();
-  // Registering waits on App Attest, so the activity's token can come first.
   await push.registerActivity({ token, device: phoneToken, environment: 'development' });
   show({ tickets: [staged('running', 'implement')] });
   await push.fire();
@@ -1593,7 +1565,6 @@ it('keeps a Live Activity push under the 4 KB APNs takes, however long the block
   });
   await push.fire();
 
-  // It waits on the owner, so it stays, saying why.
   const waiting = apns.activities().at(-1)?.payload;
 
   expect(waiting?.aps.event).toBe('update');

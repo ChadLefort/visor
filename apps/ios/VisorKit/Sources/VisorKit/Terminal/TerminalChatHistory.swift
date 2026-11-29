@@ -6,11 +6,8 @@ import Foundation
 /// subagent shown changes or a window no longer meets them. The web's `chat-history.ts` keeps the same
 /// rules.
 public struct TerminalChatHistory: Sendable {
-  /// The messages shown, oldest first.
   public private(set) var messages: [Message] = []
-  /// How many of the latest messages the stream asks for.
   public private(set) var limit: Int
-  /// Whether the last window put messages before the ones shown, as a page of earlier ones does.
   public private(set) var addedEarlier = false
   private var sessionId: String?
   private var agentId: String?
@@ -40,7 +37,6 @@ public struct TerminalChatHistory: Sendable {
     hasEarlier = snapshot.hasEarlier
   }
 
-  /// Asks for a page before the messages shown; false when there's none to ask for.
   public mutating func askEarlier() -> Bool {
     guard canLoadEarlier else { return false }
 

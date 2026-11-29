@@ -58,7 +58,6 @@ const into = process.argv[2];
 if (into !== undefined && (!isAbsolute(into) || (await readdir(into)).length))
   throw new Error('The stage takes an empty folder, by absolute path.');
 
-// The app's folder and the repository around it, whose installed node_modules the stage links.
 const source = await realpath(resolve(import.meta.dir, '..'));
 const repository = await realpath(resolve(source, '../..'));
 const artifact = await realpath(into ?? (await mkdtemp(join(temporary, 'visor-desktop-stage-'))));
@@ -212,8 +211,6 @@ for (const environment of Object.values(builder.environments)) {
 
 await builder.buildApp();
 
-// What the page reports as, which the backend tells it. Only a build of a clean commit is a release
-// Sentry can name, and the maps go up whatever the outcome, since they never ship.
 const clientOutput = join(project, STAGED.client);
 
 if (/^[0-9a-f]{7,40}$/.test(commit)) {
@@ -226,7 +223,6 @@ if (/^[0-9a-f]{7,40}$/.test(commit)) {
 
 await removeSourceMaps(clientOutput);
 
-// The wall frame's page ships beside the client, built here from the same source so it's never stale.
 await build({
   root: join(workspace, FRAME_APP),
   configFile: join(workspace, FRAME_APP, 'vite.config.ts'),
@@ -238,7 +234,6 @@ await build({
 
 await mkdir(join(project, STAGED.licenses), { recursive: true });
 
-// `bun run notices` writes every licence and notice the app carries, by platform, into this one file.
 await cp(
   join(project, 'desktop/licenses/THIRD-PARTY-NOTICES.md'),
   join(project, STAGED.licenses, 'THIRD-PARTY-NOTICES.md'),
@@ -291,8 +286,6 @@ if (mac) {
 
 const scanner = new Bun.Transpiler({ loader: 'js' });
 
-// Each import resolves from where it ships; a bundled package answers only to what was bundled
-// from it.
 const assertShipped = async (directory: string, what: string) => {
   for (const file of await inspectResources(directory)) {
     if (!file.path.endsWith('.js')) continue;

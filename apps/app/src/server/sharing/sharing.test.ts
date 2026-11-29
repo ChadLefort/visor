@@ -510,7 +510,6 @@ it("lets a wall frame reach only the frame's page and API by the LAN address", a
     (await byAddress('/api/frame/pair', { method: 'POST', headers: own, body: '{}' }))?.status,
   ).toBe(401);
 
-  // The frame's own pages and writes reach the backend as same-origin requests to its private origin.
   expect(f.requests.map((request) => new URL(request.url).pathname)).toEqual([
     '/frame/',
     '/api/frame/stream',
@@ -519,7 +518,6 @@ it("lets a wall frame reach only the frame's page and API by the LAN address", a
   expect(f.requests.at(-1)?.headers.get('origin')).toBe('http://127.0.0.1:3141');
   expect(f.requests.at(-1)?.headers.get('host')).toBe('127.0.0.1:3141');
 
-  // Nothing else answers by address, and the frame's origin can't write to the named one.
   expect((await byAddress('/api/dashboard', { headers: own }))?.status).toBe(403);
   expect((await byAddress('/'))?.status).toBe(403);
   expect((await byAddress('/api/auth/sign-in', { method: 'POST', headers: own }))?.status).toBe(
@@ -539,8 +537,6 @@ it("lets a wall frame reach only the frame's page and API by the LAN address", a
   ).toBe(403);
   expect(f.requests).toHaveLength(3);
 
-  // What the frame's app says of itself reaches its own API, so Settings can offer it an update;
-  // no other route hears it.
   const build = {
     [FRAME_APP_HEADER]: '0.1.0',
     [FRAME_BUILD_HEADER]: '1',
@@ -563,7 +559,6 @@ it("lets a wall frame reach only the frame's page and API by the LAN address", a
       null,
     ]);
 
-  // The frame fetches the authorities it trusts by address, before it has a cookie.
   await byAddress('/api/frame/authorities', { headers: own });
   expect(new URL(f.requests.at(-1)?.url ?? '').pathname).toBe('/api/frame/authorities');
 
@@ -583,7 +578,6 @@ it('lets Home Assistant reach only its keyed voice route by the LAN address', as
       }),
     );
 
-  // Home Assistant's container resolves no `.local` names, so it posts its key to the address.
   expect(
     (await byAddress('/api/home-assistant/voice', { method: 'POST', body: '{}' }))?.status,
   ).toBe(401);
@@ -591,7 +585,6 @@ it('lets Home Assistant reach only its keyed voice route by the LAN address', as
     '/api/home-assistant/voice',
   ]);
 
-  // Only that route, only as the keyed POST, and never from a page on another origin.
   expect((await byAddress('/api/home-assistant/voice'))?.status).toBe(403);
   expect(
     (
@@ -619,7 +612,6 @@ it('opens pages linked from other sites but keeps their other requests out', asy
       (await f.request('/development', { headers: { ...page, 'sec-fetch-site': site } })).status,
     ).not.toBe(403);
 
-  // Another instance on the same site shows this one inside its installed app.
   expect(
     (
       await f.request('/chat', {
@@ -643,7 +635,6 @@ it('opens pages linked from other sites but keeps their other requests out', asy
       method: 'POST',
       headers: { ...page, 'sec-fetch-site': 'cross-site' },
     }),
-    // The API is never a page: a link or frame from another site can't make it run.
     f.request('/api/jira/assigned', { headers: { ...page, 'sec-fetch-site': 'cross-site' } }),
     f.request('/api/events', {
       headers: { ...page, 'sec-fetch-dest': 'iframe', 'sec-fetch-site': 'same-site' },
@@ -664,7 +655,6 @@ it("passes a diagram's cross-site load of the Mermaid script, and no other cross
 
   await f.start();
 
-  // As a sandboxed artifact's script tag asks: cross-site, with no Origin.
   const script = { 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': 'script' };
 
   expect((await f.request(MERMAID_SCRIPT_PATH, { headers: script })).status).not.toBe(403);
@@ -710,7 +700,6 @@ it("passes Home Assistant's voice key through only on its originless voice route
   expect(f.requests).toHaveLength(2);
   expect(f.requests[1]?.headers.get('authorization')).toBeNull();
 
-  // Visor can take most of a minute to answer out loud, past Bun's 10 second idle default.
   expect(f.state().listener?.idleTimeout).toBe(120);
 });
 
@@ -831,7 +820,6 @@ it("passes another instance's notification key through, with or without a proxy'
   ]);
 });
 
-// What a linked instance's call carries, as the proxy sees it: it passes these on, and checks none.
 const LINK_SIGNED = Object.fromEntries(LINK_SIGNED_HEADERS.map((name) => [name, `sent ${name}`]));
 
 it('passes on what signs a linked instance’s call, and opens a linked sign-in in a same-site frame', async () => {
@@ -882,7 +870,6 @@ const linkedBackendService = () => {
     }),
   });
 
-  // What Mac signs a call to Tower with, and what a stranger using Mac's name would.
   const signed = (path: string, body: string) => signedPost(links.signer(peer), self, path, body);
 
   const forged = (path: string, body: string) =>
@@ -1042,7 +1029,6 @@ const linkedBackendFixture = async () => {
         const { pathname } = new URL(request.url);
         const body = new Uint8Array(await request.arrayBuffer());
 
-        // As the keyed route's check does: who it names first, then its signature over the body.
         const caller =
           pathname === LINK_BACKEND_PATH &&
           request.method === 'POST' &&

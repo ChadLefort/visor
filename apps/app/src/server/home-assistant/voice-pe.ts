@@ -19,7 +19,6 @@ const PALETTE_ACTION = '_set_visor_palette';
 
 type Rgb = [number, number, number];
 
-/** The theme colors the ring draws with, as red, green and blue from 0 to 255. */
 type VoicePePalette = Record<'accent' | 'warning' | 'danger' | 'info', Rgb>;
 
 const isVoicePe = (device: RegistryDevice) =>
@@ -51,7 +50,6 @@ export const findVoicePeRings = ({ devices, entities }: Registry) => {
     .sort();
 };
 
-/** The palette actions of Voice PEs running Visor's firmware, from Home Assistant's service list. */
 const findPaletteActions = (domains: Awaited<ReturnType<HomeAssistantClient['services']>>) =>
   domains
     .filter(({ domain }) => domain === 'esphome')
@@ -69,7 +67,6 @@ const rgb = (hex: string | undefined): Rgb | undefined => {
   return [red, green, blue];
 };
 
-/** The ring's colors from the active theme's tokens, or undefined if one isn't a plain hex color. */
 export const voicePePalette = (tokens: Record<string, string>): VoicePePalette | undefined => {
   const accent = rgb(tokens.accent);
   const warning = rgb(tokens.warning);
@@ -93,7 +90,6 @@ const shows = (entity: LiveEntity, accent: Rgb, brightness: number) =>
 
 type Wanted = { palette: VoicePePalette; ring: VoicePeRing };
 
-/** A ring's color and brightness, which is all a sync has to remember about it. */
 const colorKey = ({ palette, ring }: Wanted) => JSON.stringify([palette.accent, ring.brightness]);
 
 /**
@@ -127,18 +123,12 @@ const ringCalls = (
 type VoicePeSyncOptions = {
   live: Pick<HomeAssistantLive, 'retain' | 'onChange' | 'connected' | 'entities' | 'registry'>;
   client: Pick<HomeAssistantClient, 'callService' | 'services'>;
-  /** The owner's choices, read again on every sync. */
   ring: () => Promise<VoicePeRing>;
-  /** The active theme's concrete tokens. */
   tokens: () => Promise<Record<string, string>>;
-  /** Calls `changed` after every saved appearance change; returns the unsubscribe. */
   watchTheme: (changed: () => void) => () => void;
   debounceMs?: number;
-  /** Waits before trying a ring or firmware that failed again, doubling from `first` up to `max`. */
   retry?: { first: number; max: number };
-  /** Runs `run` after `ms`, returning what cancels it: a timer, unless a test keeps the time. */
   schedule?: Schedule;
-  /** Told whenever a sync finishes with no other running or waiting to start, whatever it sent. */
   onIdle?: () => void;
 };
 
@@ -168,7 +158,6 @@ const send = async (client: VoicePeSyncOptions['client'], calls: HomeServiceCall
   return true;
 };
 
-/** One thing a sync themes: a ring, or a firmware's palette action. */
 type Target = { id: string; key: string; calls: () => HomeServiceCall[] };
 
 const readWanted = async (options: VoicePeSyncOptions): Promise<Wanted | undefined> => {
@@ -181,10 +170,6 @@ const readWanted = async (options: VoicePeSyncOptions): Promise<Wanted | undefin
   return palette ? { palette, ring } : undefined;
 };
 
-/**
- * Remembers what each ring and firmware last took, and how long to leave one that failed. One that
- * fails never holds the others back, and is tried again later, less often each time.
- */
 const createLedger = (retry: { first: number; max: number }) => {
   const applied = new Map<string, string>();
   const failures = new Map<string, { count: number; until: number }>();
@@ -204,7 +189,6 @@ const createLedger = (retry: { first: number; max: number }) => {
         until: Date.now() + Math.min(retry.first * 2 ** (count - 1), retry.max),
       });
     },
-    /** How long until the next failed one is due, if any failed. */
     nextRetry: () => {
       const untils = [...failures.values()].map(({ until }) => until);
 
@@ -221,7 +205,6 @@ const createLedger = (retry: { first: number; max: number }) => {
   };
 };
 
-/** Runs `job` once a burst of requests settles, one run at a time; a request mid-run runs it again. */
 const createRunner = (
   job: () => Promise<void>,
   { debounceMs = 250, schedule: wait = later, onIdle }: VoicePeSyncOptions,
@@ -272,10 +255,6 @@ const createRunner = (
   };
 };
 
-/**
- * The rings in the registries, walked again only when Home Assistant sends new ones, and whether
- * each was last seen reachable. A ring going away or coming back is news; its own on and off isn't.
- */
 const createRingWatch = (live: VoicePeSyncOptions['live']) => {
   const seen = new Map<string, boolean>();
   let found: { registry: Registry; rings: string[] } | undefined;
@@ -290,7 +269,6 @@ const createRingWatch = (live: VoicePeSyncOptions['live']) => {
 
   return {
     rings,
-    /** The rings reachable now, noting each one's availability. */
     reachable: () =>
       rings().filter((id) => {
         const now = reachable(live.entities().get(id));
@@ -299,7 +277,6 @@ const createRingWatch = (live: VoicePeSyncOptions['live']) => {
 
         return now;
       }),
-    /** The rings among `entities` that went away or came back since last seen. */
     moved: (entities: ReadonlySet<string>) =>
       rings().filter((id) => {
         if (!entities.has(id)) return false;
@@ -315,7 +292,6 @@ const createRingWatch = (live: VoicePeSyncOptions['live']) => {
   };
 };
 
-/** What a sync themes: each Visor firmware's palette, then each reachable ring. */
 const planTargets = async (
   options: VoicePeSyncOptions,
   ledger: ReturnType<typeof createLedger>,
@@ -388,11 +364,6 @@ const readRingEnabled = (options: VoicePeSyncOptions, fallback: boolean) =>
     },
   );
 
-/**
- * Keeps every Voice PE ring in the theme's colors while the owner has it on: when Home Assistant
- * connects, a ring appears or comes back, the theme changes, or the owner changes the choices. A
- * ring already in the right color isn't touched, and the sync's own changes start no other sync.
- */
 export const createVoicePeSync = (options: VoicePeSyncOptions) => {
   const ledger = createLedger(options.retry ?? { first: 5000, max: 300_000 });
   const watch = createRingWatch(options.live);
@@ -413,7 +384,6 @@ export const createVoicePeSync = (options: VoicePeSyncOptions) => {
 
   const runner = createRunner(sync, options, () => !closed && release !== undefined);
 
-  // Holds or lets go of Home Assistant's connection as the ring is switched, unless closed meanwhile.
   const apply = (enabled: boolean) => {
     if (closed) return;
 
@@ -437,7 +407,6 @@ export const createVoicePeSync = (options: VoicePeSyncOptions) => {
   const unwatch = options.watchTheme(runner.schedule);
 
   return {
-    /** Reads the owner's choices again: holds Home Assistant's connection while it's on. */
     refresh: async () => apply(await readRingEnabled(options, release !== undefined)),
     close: () => {
       closed = true;

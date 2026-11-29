@@ -19,7 +19,6 @@ import com.visor.frame.logic.Motion
 import com.visor.frame.logic.Panel
 import com.visor.frame.theme.Tokens
 
-/** The voice meter: fifteen pixel bars that follow the voice, still at an eighth when quiet. */
 class BarsView(context: Context, private val ui: Ui) : View(context) {
   private val paint = Paint()
   private val heights = FloatArray(Motion.BARS) { 0.125f }
@@ -52,7 +51,6 @@ class BarsView(context: Context, private val ui: Ui) : View(context) {
   }
 }
 
-/** The thinking spinner: an open ring in the accent, turning. */
 class SpinnerView(context: Context, private val ui: Ui) : View(context) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
     style = Paint.Style.STROKE
@@ -95,12 +93,6 @@ class CaretSpan(private val ui: Ui) : ReplacementSpan() {
   }
 }
 
-/**
- * The mascot with what the satellite heard and what Visor said: full screen over the dashboard, or
- * docked over the photos (and the night clock, staying dark there in any theme). Its one loop runs
- * only during a phase, and samples [Motion]: the pupil steps a mark pixel at a time, the halo's
- * opacity follows, the bars meter the voice, and a reply's words come up one after another.
- */
 class VoiceScreen(private val ui: Ui, private val onClose: () -> Unit, private val reduced: () -> Boolean, panel: () -> Panel) {
   val view: FrameLayout = ui.layer()
   private val full = Layout(ui, true, panel)
@@ -126,10 +118,8 @@ class VoiceScreen(private val ui: Ui, private val onClose: () -> Unit, private v
 
   val showing get() = view.visibility == View.VISIBLE
 
-  /** The docked panel over the photos, whose photo the idle screen blurs as its cards'; none at night. */
   val overPhotos: View? get() = docked.view.takeIf { showing && !isFull && !night }
 
-  /** Puts a voice up, or takes it down with null. `since` is when its phase began. */
   fun show(voice: Voice?, full: Boolean, night: Boolean, since: Long) {
     val was = showing
     view.shown(voice != null)
@@ -154,16 +144,13 @@ class VoiceScreen(private val ui: Ui, private val onClose: () -> Unit, private v
     } else loop.cancel()
   }
 
-  /** Stops the loop, as when the frame leaves the screen; [show] starts it again. */
   fun stop() = loop.cancel()
 
-  /** Draws the voice again in the current theme. */
   fun repaint() {
     val current = voice ?: return
     (if (isFull) full else docked).render(current, night && !isFull)
   }
 
-  /** The docked panel slides up 24 px and fades in, once. */
   private fun dock() {
     docked.view.alpha = 0f
     docked.view.translationY = ui.pxf(24f)
@@ -254,7 +241,6 @@ class VoiceScreen(private val ui: Ui, private val onClose: () -> Unit, private v
       this.night = night
       phase = voice.phase
       val t = ui.tokens
-      // Over the photos, the idle cards' panel at the owner's opacity; the night's own dark one.
       if (!full) view.background = ui.shape(if (night) t["night-panel"] else Tokens.withAlpha(t["bg-solid"], panel().alpha), OVER_PHOTO_RADIUS)
       val text = t[if (night) "night-text" else "text"]
       val quiet = t[if (night) "night-text" else "muted"]
@@ -282,7 +268,6 @@ class VoiceScreen(private val ui: Ui, private val onClose: () -> Unit, private v
       said.contentDescription = if (phase == Phase.SPEAKING) voice.reply else null
     }
 
-    /** A reply under forty words comes up a word at a time; a longer one shows whole. */
     private fun speak(text: String) {
       val ranges = Regex("\\S+").findAll(text).map { it.range }.toList()
       reply = if (ranges.size > REVEAL_WORDS) emptyList() else ranges
@@ -322,7 +307,6 @@ class VoiceScreen(private val ui: Ui, private val onClose: () -> Unit, private v
   }
 
   companion object {
-    /** Past this many words a reply shows whole, rather than revealing dozens of words. */
     private const val REVEAL_WORDS = 40
 
     private val LABELS = mapOf(

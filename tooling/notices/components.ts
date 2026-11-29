@@ -1,6 +1,3 @@
-// What the downloads carry beyond npm packages: runtimes, native helpers, fonts, skills, art and the
-// Android app's libraries. None has a lockfile, so each is declared here with where its licence text
-// lives, and each declaration is checked against the files that pin its version.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -9,7 +6,6 @@ import { VOICES } from '@visor/app/src/server/speech/voices';
 
 import { copyrightLines, type Flag, type Licensed, type Text } from './licenses';
 
-/** A licensed thing a download carries, with where it applies and anything the reader should know. */
 export type Entry = Licensed & { note?: string; platforms?: string[]; whole?: boolean };
 
 /** Something a download fetches on its owner's machine the first time it's used; never shipped. */
@@ -63,7 +59,6 @@ const declare = (root: string, item: Declared): Entry => {
 const json = (root: string, path: string) =>
   JSON.parse(readFileSync(join(root, path), 'utf8')) as Record<string, unknown>;
 
-/** The Bun every download runs on: the desktop app ships it, and the CLI is compiled into it. */
 export const bunRuntime = (root: string) => {
   const engines = json(root, 'package.json').engines as { bun: string };
   const version = /\d+\.\d+\.\d+/.exec(engines.bun)?.[0] ?? engines.bun;
@@ -85,7 +80,6 @@ export const bunRuntime = (root: string) => {
   });
 };
 
-/** Electrobun's runtime and the Chromium Embedded Framework it bundles. */
 const desktopRuntime = (root: string) => {
   const installed = String(json(root, 'node_modules/electrobun/package.json').version);
 
@@ -302,7 +296,6 @@ export const androidLibraries = (root: string) => {
       name: id,
       version: item.version,
       license: 'Apache-2.0',
-      // The developers each library's POM names.
       copyright: [id.startsWith('com.squareup') ? 'Square, Inc.' : 'JetBrains (Kotlin Team)'],
       texts: [`${TEXTS}/Apache-2.0.txt`],
       notices,
@@ -318,7 +311,6 @@ export const androidLibraries = (root: string) => {
   });
 };
 
-// Where the iPhone app pins what it links: Ghostty's commit, whisper.cpp's release and Sentry's version.
 const IOS_PINS = {
   ghostty: { file: 'tooling/ios-ghostty.ts', version: /const COMMIT = '([0-9a-f]{12})/ },
   whisper: {

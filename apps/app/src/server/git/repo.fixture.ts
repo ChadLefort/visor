@@ -12,7 +12,6 @@ import { createAvatars } from './avatars';
 import type { CommitMessageComplete } from './commit-message';
 import { createGit } from './service';
 
-/** The owner's identity, which a test home's git doesn't have. */
 const IDENTITY = {
   GIT_AUTHOR_NAME: 'Owner',
   GIT_AUTHOR_EMAIL: 'owner@example.com',
@@ -20,10 +19,6 @@ const IDENTITY = {
   GIT_COMMITTER_EMAIL: 'owner@example.com',
 };
 
-/**
- * Sets Git author and committer environment variables for the test file and puts any previous
- * values back afterwards.
- */
 export const setGitIdentity = (identity: Record<string, string> = IDENTITY) => {
   let saved: [string, string | undefined][] = [];
 
@@ -106,7 +101,6 @@ export const gitPanel = (
     },
     complete,
     passes,
-    // These folders have no GitHub behind them to ask who wrote a commit.
     avatars: createAvatars({
       rows: createMemoryAvatarRows(),
       secret: createMemorySecretRows()('git-avatars'),

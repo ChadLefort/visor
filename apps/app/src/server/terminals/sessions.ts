@@ -23,7 +23,6 @@ const programFromRow = ({ comm, args }: ProcessRow): string => {
   return script ? basename(script).replace(/^-/, '') : base;
 };
 
-/** Finds the active descendant process of a shell `rootPid`, preferring a supported chat harness. */
 export const parseProcessTable = (
   output: string,
   rootPid: number,
@@ -78,7 +77,6 @@ export const parseProcessTable = (
   return fallback ? { pid: fallback.pid, program: programFromRow(fallback) } : undefined;
 };
 
-/** Parses `lsof -a -d cwd -Fn -p <pid>` output into the process's current working directory. */
 export const parseLsofCwd = (output: string): string | undefined => {
   for (const line of output.split('\n')) {
     if (!line.startsWith('n/')) continue;
@@ -101,7 +99,6 @@ const processCwd = async (pid: number): Promise<string | undefined> => {
 
 type ForegroundProgram = { pid: number; program: string };
 
-/** Finds the foreground descendant of a Visor terminal shell using `ps`. */
 const foregroundProgram = async (pid: number): Promise<ForegroundProgram | undefined> => {
   if (!Number.isSafeInteger(pid) || pid <= 0) return undefined;
 
@@ -246,7 +243,6 @@ const closeSession = (sessions: Sessions, id: string) => {
   for (const listener of session.listeners) listener.exit();
 };
 
-// One login shell per conversation (or home), kept alive while the panel is hidden.
 export const createTerminals = ({
   shell = process.env.SHELL || '/bin/zsh',
   environment = () => process.env,
@@ -267,7 +263,6 @@ export const createTerminals = ({
     open: (id: string, cwd: string, size: TerminalSize) => openSession(context, id, cwd, size),
     subscribe: (id: string, listener: Listener) => subscribe(sessions, id, listener),
     close,
-    /** What runs in front of a shell, if it's open, and the folder it runs in (`lsof`). */
     foreground: async (id: string): Promise<(ForegroundProgram & { cwd?: string }) | undefined> => {
       const pid = sessions.get(id)?.process.pid;
       const found = pid ? await detect(pid) : undefined;
@@ -275,10 +270,6 @@ export const createTerminals = ({
 
       return found && cwd ? { ...found, cwd } : found;
     },
-    /**
-     * Sends the chat harness each open shell runs, as far as it's known, then each change, with
-     * null once a shell runs none or ends.
-     */
     watchHarnesses: (listener: HarnessListener) => {
       for (const [id, session] of sessions) {
         const status = session.harness.current();
@@ -292,9 +283,7 @@ export const createTerminals = ({
         harnessListeners.delete(listener);
       };
     },
-    /** The folder a running shell started in. */
     folder: (id: string) => sessions.get(id)?.cwd,
-    /** Recent terminal output retained in memory for replay and session matching. */
     replay: (id: string) => sessions.get(id)?.replay.join('') ?? '',
     write: (id: string, data: string) => {
       const session = sessions.get(id);

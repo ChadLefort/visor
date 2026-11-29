@@ -21,7 +21,6 @@ import {
   verifiedCaller,
 } from './trade';
 
-// An unlinked state whose calls all get `status` back with a plain error.
 const answering = (status: number): LinkState => ({
   options: {
     fetch: (async () => Response.json({ error: `Status ${status}.` }, { status })) as unknown,
@@ -46,7 +45,6 @@ test("a file refused for itself is final; a sign-in turned away while relinking 
     expect(await refusal(status)).toMatchObject({ code: 'unavailable' });
 });
 
-// A state whose calls get `reply` back, or fail as `reply` throws.
 const replying = (reply: () => Response): LinkState => ({
   ...answering(200),
   options: { fetch: (async () => reply()) as unknown } as LinkOptions,
@@ -72,7 +70,6 @@ test('an older Visor that lacks a request says to update it, as a certificate pr
     older,
   );
 
-  // Its own refusals stay as they are.
   expect(
     await failure(() => Response.json({ error: 'Unknown linked instance.' }, { status: 401 })),
   ).toBe('Unknown linked instance.');
@@ -120,7 +117,6 @@ test('signed calls carry their own signature and never follow a redirect; joinin
   expect(sent[2]?.redirect).toBeUndefined();
 });
 
-// What Remote sends Local, as Local's route receives it.
 const fromRemote = (f: ReturnType<typeof linkedState>, change: Partial<Sent> = {}) => {
   const sent: Sent = { origin: LOCAL, path: '/api/x', body: '{"a":1}', at: Date.now(), ...change };
   const headers = new Headers(signedPost(f.remote, sent.origin, sent.path, sent.body, sent.at));
@@ -135,27 +131,22 @@ test('a call counts only as its member signed it: for this instance, these bytes
   const good = fromRemote(f);
 
   expect(verifiedCaller(f.state, good)?.url).toBe(REMOTE);
-  // The same call again is a replay.
   expect(verifiedCaller(f.state, good)).toBeUndefined();
 
-  // Signed for another instance, another path or other bytes.
   expect(
     verifiedCaller(f.state, fromRemote(f, { origin: 'https://third.example' })),
   ).toBeUndefined();
   expect(verifiedCaller(f.state, fromRemote(f, { path: '/api/y' }))).toBeUndefined();
   expect(verifiedCaller(f.state, fromRemote(f, { body: '{"a":2}' }))).toBeUndefined();
 
-  // Signed too long ago, or too far ahead.
   expect(verifiedCaller(f.state, fromRemote(f, { at: Date.now() - 61_000 }))).toBeUndefined();
   expect(verifiedCaller(f.state, fromRemote(f, { at: Date.now() + 61_000 }))).toBeUndefined();
 
-  // A header changed after signing.
   const moved = fromRemote(f);
 
   moved.headers.set(LINK_TIMESTAMP_HEADER, String(Date.now() + 1));
   expect(verifiedCaller(f.state, moved)).toBeUndefined();
 
-  // Signed with a key the group doesn't have for that member.
   const stranger = linkedState();
 
   expect(verifiedCaller(f.state, { ...fromRemote(stranger), path: '/api/x' })).toBeUndefined();
@@ -180,7 +171,6 @@ test('pinned authorities count only for .local names', () => {
     tls: { ca: expect.arrayContaining([ca]) },
   });
   expect(pinnedTls(state, 'https://visor.example.com')).toEqual({});
-  // A proxy's name may hold `.local` without being one.
   expect(pinnedTls(state, 'https://visor-studio.local.home.example')).toEqual({});
 
   const oneOff = createAuthority('Visor on Annex').certificate;

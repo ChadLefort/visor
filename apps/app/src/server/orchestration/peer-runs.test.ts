@@ -49,7 +49,6 @@ test('a part runs on another instance with its workflow, reports back, and its b
 
   const key = run?.instance?.key ?? '';
 
-  // Mac follows its own workflow for the project, with its own plan, though its switch is off.
   expect((await itemOf(mac, key)).item).toMatchObject({
     workflow: MAC_FLOW.id,
     stagePlan: runStages(
@@ -65,7 +64,6 @@ test('a part runs on another instance with its workflow, reports back, and its b
     Object.keys((await mac.harness.snapshot(BoardDoc, mac.root.id, context))?.tickets ?? {}),
   ).toEqual([key]);
 
-  // Its question reaches Tower, which needs the owner for it; on Mac it isn't in Needs you.
   await eventually(
     async () => (await tower.conversations.snapshot('PROJ-1')).ticket.runsWaiting?.length,
   );
@@ -75,7 +73,6 @@ test('a part runs on another instance with its workflow, reports back, and its b
   expect(waiting.ticket.runsWaiting?.[0]).toMatchObject({ instance: { url: MAC, key } });
   expect(waiting.ticket.runs?.[0]).toMatchObject({ state: 'waiting', instance: { url: MAC } });
 
-  // Its row on Tower shows the provider it runs on at Mac, as Mac said.
   const provider = (await mac.conversations.snapshot(key)).ticket.provider;
 
   expect(provider).toBeTruthy();
@@ -83,7 +80,6 @@ test('a part runs on another instance with its workflow, reports back, and its b
   expect(needsOwner(waiting.ticket)).toBe(true);
   expect(needsOwner((await mac.conversations.snapshot(key)).ticket)).toBe(false);
 
-  // The run commits on its branch, then hears the owner's answer and hands back.
   git(there, 'checkout', '-q', '-b', 'PROJ-1-api');
   await Bun.write(join(there, 'a.txt'), 'two\n');
   git(there, 'commit', '-q', '-am', 'The API part');
@@ -125,7 +121,6 @@ test("a split named by its title, as a chat's is, names the run's branch, its la
 
   if (!towerId) throw new Error('Tower has no PROJ-1.');
 
-  // As a chat's split would have stored it at its first Start.
   await tower.harness.commit(async (tx) => {
     (await tx.doc(SplitDoc, towerId)).stem = stem;
   }, context);
@@ -133,7 +128,6 @@ test("a split named by its title, as a chat's is, names the run's branch, its la
   const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
   const key = run?.instance?.key ?? '';
 
-  // Mac is told the name, and tells its run to use it.
   expect((await itemOf(mac, key)).item?.runOf?.stem).toBe(stem);
   await eventually(async () =>
     (await mac.conversations.snapshot(key)).messages.some((message) =>
@@ -160,7 +154,6 @@ test("a split named by its title, as a chat's is, names the run's branch, its la
     async () => (await tower.conversations.snapshot('PROJ-1')).ticket.stage === 'combine',
   );
 
-  // It lands under the split's name, and Combine is told to build on a branch named the same way.
   expect((await tower.split.readSplit('PROJ-1'))?.runs[0]?.branch).toBe(`${stem}-${stem}-api`);
   expect(
     (await tower.conversations.snapshot('PROJ-1')).messages.some((message) =>
@@ -178,7 +171,6 @@ test('Start still starts a part on an instance too old to say whether it has the
 
   if (!serve) throw new Error('Mac is not open.');
 
-  // Mac knows runs but not the repository question, which it refuses as a path it doesn't know.
   peers.set(MAC, (request) =>
     new URL(request.url).pathname === LINK_REPOSITORY_PATH
       ? Response.json({ error: 'Not found.' }, { status: 404 })
@@ -199,7 +191,6 @@ test('a part whose instance is away stays startable, and one too old to know run
   const { tower: home, mac: there } = await checkouts();
   const tower = await openTower(home);
 
-  // Mac is offline: nothing starts, and Start can try again.
   const away = (await tower.split.startSplit('PROJ-1'))?.runs[0];
 
   expect(away).toMatchObject({
@@ -216,7 +207,6 @@ test('a part whose instance is away stays startable, and one too old to know run
 
   expect(old).toMatchObject({ state: 'failed', note: expect.stringContaining('need updating') });
 
-  // Once failed it stays failed: a later Start doesn't try it again.
   await openMac(there);
   expect((await tower.split.startSplit('PROJ-1'))?.runs[0]?.state).toBe('failed');
 }, 30_000);
@@ -234,29 +224,24 @@ test("the owner's Start refuses, starting nothing, while a part's instance can't
     expect((await tower.conversations.snapshot('PROJ-1')).ticket.stage).toBe('split');
   };
 
-  // Mac is offline.
   await expect(tower.split.startSplit('PROJ-1', lines)).rejects.toThrow(
     "Mac didn't answer. Wait until it does, or pick another instance.",
   );
   await untouched();
 
-  // What the card reads is kept a while, and still says Mac is away.
   expect((await tower.split.runInstances(home)).instances[0]).toMatchObject({ online: false });
 
-  // Mac answers, but has no checkout and no clone folder.
   await openMac(undefined);
   await expect(tower.split.startSplit('PROJ-1', lines)).rejects.toThrow(
     "hasn't got github.com/acme/site and can't clone it. Add it as a project on",
   );
   await untouched();
 
-  // The refused Start asked Mac afresh, so the card reads the same at once, not the kept answer.
   expect((await tower.split.runInstances(home)).instances[0]).toMatchObject({
     online: true,
     repository: 'missing',
   });
 
-  // Once it has the repository, the same Start starts it.
   await openMac(there);
   expect((await tower.split.startSplit('PROJ-1', lines))?.runs[0]?.instance?.key).toBeTruthy();
 }, 30_000);
@@ -293,13 +278,11 @@ test('removing the orchestrator with its runs removes them here and there, and o
 
   expect(removable).toEqual([here?.key, away?.key]);
 
-  // Runs other than the ones the owner was shown are refused, and nothing goes.
   await expect(
     tower.chats.remove('PROJ-1', { runs: true, seen: [here?.key ?? ''] }),
   ).rejects.toThrow('Its runs changed since you looked.');
   expect((await itemOf(tower, 'PROJ-1')).id).toBeDefined();
 
-  // Ticked, through the route the dialog uses.
   const removed = await mountRoutes('/api', createChatRemovalRoutes(tower.chats)).request(
     '/api/tickets/PROJ-1/remove',
     {
@@ -330,7 +313,6 @@ test('removing the orchestrator with its runs takes a moved run and the one carr
 
   if (!old || !next || !id) throw new Error('The split never started.');
 
-  // The old run moved, and the run carrying it on is still getting ready, as a move leaves them.
   await tower.harness.commit(async (tx) => {
     const split = await tx.doc(SplitDoc, id);
     const moved = split.runs.find((run) => run.key === old.key);
@@ -366,7 +348,6 @@ test('removing the orchestrator alone leaves its runs as conversations of their 
   const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
   const routes = mountRoutes('/api', createChatRemovalRoutes(tower.chats));
 
-  // Through the routes the dialog uses: it reads the runs, then removes with the box left off.
   const listed = (await (await routes.request('/api/tickets/PROJ-1/remove')).json()) as {
     runs: { key: string }[];
   };
@@ -420,7 +401,6 @@ test('an instance on an older version only releases its run, and the removal say
     const { remove: _, ...older } = body;
     const text = JSON.stringify(older);
 
-    // Signed again as Tower would have signed the shorter request.
     return serve(
       new Request(request, {
         headers: { 'content-type': 'application/json', ...towerSigned(pathOf(request), text) },
@@ -449,7 +429,6 @@ test('a released run never starts again as a run, nor goes with a later remove',
 
   if (!serve) throw new Error('Mac is not open.');
 
-  // What Tower asked Mac to start, to ask it again once Mac has let the run go.
   let first: { url: string; body: Record<string, unknown> } | undefined;
 
   peers.set(MAC, async (request) => {
@@ -533,7 +512,6 @@ test('a part whose branch can never come home fails, saying why', async () => {
   const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
   const key = run?.instance?.key ?? '';
 
-  // The run's work is in a checkout of another repository, which its branch can't come from.
   const elsewhere = join(folder, 'elsewhere');
 
   git(folder, 'clone', '-q', there, elsewhere);

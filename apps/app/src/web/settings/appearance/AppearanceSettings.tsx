@@ -80,11 +80,9 @@ export const ThemeGrid: FC<ThemeGridProps> = ({ themes, value, isDisabled, onCha
 );
 
 type AppearanceSettingsProps = Pick<SettingsGroupProps, 'value' | 'disabled'> & {
-  /** Whether a theme is being edited, so leaving Settings asks first. */
   onEditingChange: (editing: boolean) => void;
 };
 
-/** The model's thinking in Visor's chats; the server leaves it out of every chat while it's off. */
 const ThinkingSwitch: FC<Pick<AppearanceSettingsProps, 'value' | 'disabled'>> = ({
   value,
   disabled,
@@ -112,7 +110,6 @@ const ThinkingSwitch: FC<Pick<AppearanceSettingsProps, 'value' | 'disabled'>> = 
   );
 };
 
-/** Working conversations' animated pets, which only this device turns off. */
 const PetsSwitch: FC = () => {
   const on = useStore(preferences, (state) => state.pets);
 
@@ -136,7 +133,6 @@ const PetsSwitch: FC = () => {
   );
 };
 
-/** The owner's messages on the right and replies on the left, on every device and linked instance. */
 const SidesSwitch: FC = () => {
   const appearance = useAppearance();
   const save = useSaveAppearance();
@@ -207,7 +203,6 @@ const CardSize: FC = () => {
   );
 };
 
-// Leaving mid-edit drops the draft, so its preview goes back to the saved theme.
 const useEditEndsWithPage = (
   onEditingChange: (editing: boolean) => void,
   saved: Theme | undefined,

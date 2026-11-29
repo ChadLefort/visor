@@ -21,12 +21,10 @@ const KeySchema = z.string().check(z.minLength(1), z.maxLength(1500));
 const TextSchema = z.string().check(z.maxLength(500));
 
 export const NeedDismissalInputSchema = z.strictObject({
-  /** What hides a row, from `dismissKey` or `muteKey`. */
   key: KeySchema,
   mode: z.enum(NEED_DISMISSAL_MODES),
   /** The item across its states, like `jira:PROJ-5334`, so a mute goes once the item is gone. */
   subject: KeySchema,
-  /** When an event's or todo's dismissal lapses on its own. */
   until: z.optional(InstantSchema),
   /** The linked instance whose row it hid, by its address: only that one can tell the row is gone. */
   instance: z.optional(z.string().check(z.maxLength(500))),
@@ -40,13 +38,11 @@ export const NeedDismissalInputSchema = z.strictObject({
 export type NeedDismissalInput = z.infer<typeof NeedDismissalInputSchema>;
 
 export const NeedDismissalSchema = z.extend(NeedDismissalInputSchema, {
-  /** When the backend stored it. */
   at: InstantSchema,
 });
 
 export type NeedDismissal = z.infer<typeof NeedDismissalSchema>;
 
-/** Dismissals to add, and keys to restore or prune, in one write. */
 export const NeedDismissalsRequestSchema = z.strictObject({
   add: z.optional(z.array(NeedDismissalInputSchema).check(z.maxLength(50))),
   remove: z.optional(z.array(KeySchema).check(z.maxLength(1000))),
@@ -66,7 +62,6 @@ const eventSeries = (source: string, id: string) => {
   return id;
 };
 
-/** What a row is about whatever it says: an event's series, a todo, a ticket or a PR group. */
 export const needSubject = ({ kind, id, key, target }: Row) => {
   if (target.kind === 'event')
     return `event:${target.source}:${eventSeries(target.source, target.id)}`;
@@ -80,7 +75,6 @@ export const needSubject = ({ kind, id, key, target }: Row) => {
   return `${kind}:${id}`;
 };
 
-/** An event's occurrence, a todo at its due time, or any other row as it stands now. */
 export const dismissKey = (row: Row) => {
   const { target } = row;
 
@@ -91,7 +85,6 @@ export const dismissKey = (row: Row) => {
   return `dismiss:${row.id}:${signature(row.version ?? `${row.action}\n${row.reason}`)}`;
 };
 
-/** A whole event series or todo, or an item's one action, whatever its reason says. */
 export const muteKey = (row: Row) =>
   isTimely(row) ? `mute:${needSubject(row)}` : `mute:${needSubject(row)}:${row.action}`;
 
@@ -103,7 +96,6 @@ const dismissUntil = ({ target }: Row, now: number, timeZone: string) => {
 
 type Clock = { now: number; timeZone: string };
 
-/** What to store to dismiss or mute a row. */
 export const needDismissal = (
   item: NeedsYouItem,
   mode: NeedDismissalMode,
@@ -124,11 +116,9 @@ export const needDismissal = (
   };
 };
 
-/** The dismissals still in force at `now`. */
 export const activeDismissals = (dismissals: readonly NeedDismissal[] = [], now: number) =>
   dismissals.filter((dismissal) => !dismissal.until || Date.parse(dismissal.until) > now);
 
-/** The rows no dismissal hides. */
 export const undismissedNeeds = (
   items: NeedsYouItem[],
   dismissals: readonly NeedDismissal[] | undefined,
@@ -139,7 +129,6 @@ export const undismissedNeeds = (
   return items.filter((item) => !keys.has(dismissKey(item)) && !keys.has(muteKey(item)));
 };
 
-/** What the rows come from, each missing while it isn't read. */
 export type NeedSources = {
   /**
    * What Needs you's rows are read from, without the agents' rows, so a row one of them covers for
@@ -149,7 +138,6 @@ export type NeedSources = {
   pulls?: GithubPulls;
   issues?: JiraIssue[];
   todos?: Pick<Todo, 'id'>[];
-  /** This instance's address while it's linked. */
   self?: string;
 };
 
@@ -179,10 +167,6 @@ const subjectExists = (subject: string, { needs, pulls, issues, todos }: NeedSou
 // Another device may dismiss a row this one hasn't read yet, so a new dismissal is never pruned.
 const SETTLE_MS = 60 * 60_000;
 
-/**
- * Dismissals that no longer hide anything: lapsed ones, a dismissed row that changed or left, and a
- * mute whose item is gone. A mute of an event series or a new kind of row stays until restored.
- */
 export const staleDismissals = (
   dismissals: readonly NeedDismissal[] = [],
   sources: NeedSources,

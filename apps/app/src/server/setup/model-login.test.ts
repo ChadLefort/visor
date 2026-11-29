@@ -59,8 +59,6 @@ const PROVIDERS = [
   provider('LM_Studio', 'LM Studio', { apiKey: true, models: ['local'] }),
 ];
 
-// A runtime whose sign-ins show a page and ask for the code from it, and whose API keys are asked
-// for like any other prompt.
 const fakeRuntime = () => {
   const configured = new Set<string>();
   const keys: string[] = [];
@@ -119,7 +117,6 @@ test('providers come from Pi with their own names and sign-ins', async () => {
     configured: false,
   });
   expect(providers.find((item) => item.id === 'fireworks')?.signIn).toBeUndefined();
-  // Pi's older ChatGPT sign-in goes by what it signs in with, beside the newer one.
   expect(providers.find((item) => item.id === 'openai-codex')?.name).toBe('Codex');
 });
 
@@ -184,12 +181,10 @@ test('a sign-in shows its page, waits for the pasted code, then picks the defaul
   const done = await login.status();
 
   expect(done.login?.status).toBe('done');
-  // Claude starts on Opus, even though Pi lists Sonnet first.
   expect(done.providers.find((item) => item.id === 'anthropic')).toMatchObject({
     configured: true,
     defaultModel: 'claude-opus-5-5',
   });
-  // Only signed-in providers' models, for the picker.
   expect(done.models.map((model) => `${model.provider}/${model.id}`)).toEqual([
     'anthropic/claude-sonnet-5-5',
     'anthropic/claude-opus-5-5',
@@ -300,7 +295,6 @@ test("Pi's own default model is offered only while its provider is signed in and
       defaults: () => ({ defaultProvider: 'openai', defaultModel, defaultThinkingLevel: 'low' }),
     });
 
-  // Not signed in to OpenAI yet.
   expect((await login('gpt-6.1-sol').status()).piDefault).toBeUndefined();
 
   await runtime.login('openai', 'api_key', {
@@ -314,7 +308,6 @@ test("Pi's own default model is offered only while its provider is signed in and
     thinkingLevel: 'low',
   });
 
-  // A model OpenAI no longer lists.
   expect((await login('gpt-5').status()).piDefault).toBeUndefined();
 });
 
@@ -354,8 +347,6 @@ test("a provider Visor can't read usage for shows only while signed in, so it ca
   await expect(login.signOut('groq')).rejects.toThrow("isn't signed in");
 });
 
-// Antigravity signs in through Google's page, which its notice links to, and takes the page the
-// browser ends on back, unless the sign-in finishes first. Its own login outlives Pi's marker.
 const antigravityRuntime = () => {
   const { runtime } = fakeRuntime();
   const stored = new Set<string>();

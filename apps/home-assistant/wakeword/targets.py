@@ -95,7 +95,6 @@ VISOR_NEAR_MISS_TRAIN = (
     "liza", "eliza", "lisa", "wizard", "lizard", "blizzard", "scissor", "scissors", "freezer",
     "geezer", "teaser", "pleaser", "either", "neither", "rather", "whether", "weather",
     "father", "bother",
-    # Other wake words.
     "hey jarvis", "jarvis", "hey siri", "siri", "alexa", "okay nabu", "nabu", "hey google",
     "glados", "mycroft",
 )

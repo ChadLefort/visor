@@ -5,18 +5,14 @@ const text = z.string().check(z.maxLength(500));
 const MemberCheckSchema = z.object({
   name: text,
   url: text,
-  /** This instance, the leader, the authority's holder, as they apply. */
   roles: z.array(text),
   reachable: z.boolean(),
-  /** What its certificate checked out against, or why it didn't. */
   trust: text,
-  /** Whether it took a call this instance signed, or why not. */
   link: text,
   build: z.optional(text),
   sharing: z.optional(text),
 });
 
-/** What `backend-cli instances` prints: this instance, each linked one, and the Visors nearby. */
 export const InstancesReportSchema = z.object({
   self: z.object({
     name: text,
@@ -57,7 +53,6 @@ const nearbyLines = (report: InstancesReport) => {
   ];
 };
 
-/** The report as the owner reads it in a terminal. */
 export const formatInstancesReport = (report: InstancesReport) =>
   [
     `This instance: ${report.self.name}${report.self.url ? `  ${report.self.url}` : ''}`,

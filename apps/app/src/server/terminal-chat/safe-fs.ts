@@ -11,10 +11,6 @@ export type SafeTranscriptFile = {
   birthtimeMs: number;
 };
 
-/**
- * Verifies a transcript path is an owner-owned regular file confined inside `root`, rejecting
- * symlinks, FIFOs, and path traversal.
- */
 export const assertSafeTranscriptFile = async (
   root: string,
   filePath: string,
@@ -39,7 +35,6 @@ export const assertSafeTranscriptFile = async (
   };
 };
 
-/** Reads up to the last `maxBytes` of a JSONL file, aligning to a line boundary when truncated. */
 export const readBoundedTail = async (filePath: string, maxBytes = DEFAULT_MAX_BYTES) => {
   const handle = await open(filePath, 'r');
 
@@ -66,7 +61,6 @@ export const readBoundedTail = async (filePath: string, maxBytes = DEFAULT_MAX_B
   }
 };
 
-/** Reads newly appended bytes starting at `offset`, signaling `reset` when the file shrank. */
 export const readRange = async (filePath: string, offset: number, maxBytes = DEFAULT_MAX_BYTES) => {
   const handle = await open(filePath, 'r');
 

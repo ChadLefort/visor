@@ -13,15 +13,10 @@ import { LOCAL_HOSTNAME } from './rules';
 
 const logger = getLogger(['visor', 'sharing', 'group']);
 
-/**
- * How long a member waits to ask the holder again after it couldn't, as when the holder hasn't
- * heard of it yet or is being updated.
- */
 const RETRY_MS = 2 * 60_000;
 
 type Certificates = ReturnType<typeof createCertificates>;
 
-/** What a linked instance sends for its certificate: its key and the name it shares under. */
 const RequestSchema = z.object({
   publicKey: z
     .string()
@@ -40,17 +35,11 @@ export type GroupAuthority = { holder: string; certificate: string };
 type GroupOptions = {
   certificates: Certificates;
   listener: ReturnType<typeof createListener>;
-  /** Calls the instance holding the group's authority, in a call this one signs. */
   ask?: (holder: string, body: unknown) => Promise<unknown>;
-  /** The linked group's authority and the instance holding it, while this one is linked. */
   authority: () => GroupAuthority | undefined;
-  /** The address the group knows this instance by. */
   self: () => string | undefined;
-  /** The one `.local` name a member the group knows by another address registered with it. */
   memberHost: (url: string) => string | undefined;
-  /** The SHA-256 of the changed group authority the owner confirmed, if they did. */
   confirmed: () => Promise<string | undefined>;
-  /** Tells the group the `.local` name this instance is about to share under, so its holder signs it. */
   announce?: (hostname: string) => Promise<void>;
   now: () => number;
 };
@@ -59,11 +48,6 @@ const hostnameOf = (listener: GroupOptions['listener']) => listener.current()?.h
 
 const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).hostname : undefined);
 
-/**
- * The one name a member may have a certificate for: the one in its own address when that's a
- * `.local` one, or else the `.local` name it registered with the group, as a member the group
- * reaches through a reverse proxy shares under a name of its own.
- */
 const nameFor = (options: GroupOptions, member: string, hostname: string) => {
   const own = hostOf(member);
 
@@ -102,11 +86,6 @@ const takenFrom = async (options: GroupOptions) => {
   return group;
 };
 
-/**
- * Asks the holder for this instance's certificate when it shares with Visor's own, as a member of a
- * group with an authority, and has none from that authority yet, one from another, or one nearing
- * its end. Undefined when there's nothing to ask, or whom to ask otherwise.
- */
 const wanted = async (options: GroupOptions) => {
   const { certificates, listener } = options;
   const group = await takenFrom(options);
@@ -155,7 +134,6 @@ const signedBy = async (
   };
 };
 
-/** Asks the holder for this instance's certificate, keeps it and serves it. */
 const adoptFrom = async (options: GroupOptions, holder: string) => {
   const { certificates, listener, ask } = options;
   const hostname = hostnameOf(listener);
@@ -168,7 +146,6 @@ const adoptFrom = async (options: GroupOptions, holder: string) => {
 
 // The holder only signs a name the group has heard, and signing first keeps the authority the same.
 const renameIn = async (options: GroupOptions, hostname: string) => {
-  // The certificate it holds is for the old name, and the new one would come from its own authority.
   if (await awaitingOwner(options))
     throw new WorkflowControlError(
       'invalid-request',
@@ -192,18 +169,12 @@ const renameIn = async (options: GroupOptions, hostname: string) => {
   }
 };
 
-/**
- * One certificate authority for a linked group: the instance holding it signs the others'
- * certificates, so a phone that trusts it once trusts every instance in the group. The holder
- * signs even while it serves the owner's own certificate files itself.
- */
 export const createGroupCertificates = (options: GroupOptions) => {
   const { certificates, listener } = options;
   let failedAt: number | undefined;
   const adopt = (holder: string) => adoptFrom(options, holder);
 
   return {
-    /** The authority behind this server's certificate, when it's Visor's, for others to pin. */
     issuing: async () => {
       const hostname = hostnameOf(listener);
 
@@ -211,10 +182,7 @@ export const createGroupCertificates = (options: GroupOptions) => {
 
       return certificates.issuing(hostname);
     },
-    /**
-     * Signs a linked member's certificate, for a name `nameFor` allows it. Only the instance
-     * holding the group's authority signs.
-     */
+    // The holder signs for other members even while serving the owner's own certificate files itself.
     sign: async (member: string, input: unknown) => {
       const request = RequestSchema.safeParse(input);
 
@@ -236,12 +204,7 @@ export const createGroupCertificates = (options: GroupOptions) => {
     },
     adopt,
     rename: (hostname: string) => renameIn(options, hostname),
-    /** A changed group authority the owner has yet to confirm, with both SHA-256s to compare. */
     awaitingOwner: () => awaitingOwner(options),
-    /**
-     * Takes or renews this instance's certificate from the group's authority when it should. One
-     * the holder couldn't give is asked for again two minutes later.
-     */
     keep: async () => {
       const holder = await wanted(options);
 

@@ -11,7 +11,6 @@ export const hasAntigravityLogin = async (store: Pick<CredentialStore, 'list'>) 
       ({ providerId, type }) => providerId === PROVIDER_ID && type === 'oauth',
     );
   } catch {
-    // Credentials that can't be read leave Antigravity unread, as if not signed in.
     return false;
   }
 };

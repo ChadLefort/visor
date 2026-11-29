@@ -27,8 +27,6 @@ if (options.help) {
   process.exit(0);
 }
 
-// A throwaway Visor with a scripted model, seeded tickets and a fixture site. It never
-// reads the owner's profile or credentials and never calls a real model, Jira or GitHub.
 const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-demo-')));
 let stopChrome: (() => Promise<void>) | undefined;
 let stopSite: (() => Promise<unknown>) | undefined;
@@ -46,7 +44,6 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const)
 
 try {
   const home = join(root, 'home');
-  // With --desktop, the desktop app's inline browser replaces the demo Chrome.
   const { open, fresh, desktop, linked, jira, longChat, sealed } = options;
 
   // `--port 0` takes a free port from the system, held until the server binds it, so nothing else
@@ -61,7 +58,6 @@ try {
   // Before the runtime loads, so the server, its stamps and the seeds all read the moved clock.
   if (options.clock !== undefined) moveClock(options.clock - Date.now());
 
-  // The calendar, todos and reminders are seeded around it, so end-to-end runs pass a fixed one.
   const startedAt = options.now ?? Date.now();
 
   // The demo keeps only what a test run would of the owner's environment, and its own switches: the
@@ -89,7 +85,6 @@ try {
     GIT_AUTHOR_EMAIL: 'chell.johnson@aperture.example',
     GIT_COMMITTER_NAME: 'Chell Johnson',
     GIT_COMMITTER_EMAIL: 'chell.johnson@aperture.example',
-    // The skills a release build carries, for setup's Skills step.
     ...bundleEnvironment({ skills: join(root, 'bundled-skills') }),
   });
 
@@ -170,8 +165,6 @@ try {
     import('@visor/testing/chrome'),
   ]);
 
-  // A separate Chrome profile with remote debugging, so the browser tools have something to drive.
-  // With --no-open it runs headless, so a demo started from a script opens no windows at all.
   const startChrome = async () => {
     if (!existsSync(CHROME)) return;
 
@@ -286,7 +279,6 @@ try {
       jiraBoard: DEMO_JIRA_BOARD,
       workflowDefaultMode: 'auto',
       workflow: demoWorkflow,
-      // A fresh demo has no projects yet, so Jira tickets have nowhere to start.
       ...(fresh
         ? {}
         : {
@@ -347,7 +339,6 @@ try {
         return sites.servers;
       },
       trash: async (paths) => {
-        // Git's discarded files go to the demo's own folder, never the owner's Trash.
         await mkdir(join(root, 'trash'), { recursive: true });
 
         for (const path of paths)
@@ -388,8 +379,6 @@ try {
     while (!(await app.dashboard()).capabilities.chrome) await Bun.sleep(500);
   }
 
-  // A weekday briefing that has run once, an hourly error triage that crowds the calendar, an
-  // afternoon cake check, and a weekend review in the project that's switched off.
   const seedCrons = async () => {
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -443,8 +432,6 @@ try {
     });
   };
 
-  // A chat about TEST-428 in the project links the ticket and a pull request while working in
-  // the checkout, and a chat stays busy for a minute. A general chat sits in Chat.
   const seedChats = async () => {
     await app.chats.createChat(
       parseNewChat({ content: 'Draft a short changelog entry for this week.', mode: 'folder' }),
@@ -467,7 +454,6 @@ try {
     );
   };
 
-  // Once TEST-436's research is done, the owner shares the design mockup in the conversation.
   const shareMockupLater = () =>
     (async () => {
       for (let attempt = 0; attempt < 120; attempt += 1) {
@@ -479,13 +465,11 @@ try {
       await shareChamberMockup(app.conversations);
     })();
 
-  // The last of the seeded work to start, which the demo is idle only after.
   let mockupShared = Promise.resolve();
 
   // Needs you lists the longest waiting first, so each ticket finishes its scripted work before the
   // next starts, and every run stamps them in the same order.
   const seedDemo = async () => {
-    // The demo repository is a project, which Jira tickets start in.
     await app.projects.addProject({ path: repository });
 
     for (const mode of ['manual', 'auto'] as const) {
@@ -497,7 +481,6 @@ try {
       }
     }
 
-    // TEST-429 is the demo's completed ticket, so approve its Publish gate to finish the pipeline.
     await app.conversations.approve('TEST-429');
     await demoIdle(app);
 
@@ -527,7 +510,6 @@ try {
     mockupShared = shareMockupLater();
   };
 
-  // A fresh demo starts empty, like a new install, so setup is all there is.
   if (!fresh) await seedDemo();
 
   console.log(demoBanner(origin));

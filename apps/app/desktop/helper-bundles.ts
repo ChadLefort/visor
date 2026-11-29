@@ -45,8 +45,6 @@ const identifier = (value: unknown): value is string =>
 const version = (value: unknown): value is string =>
   typeof value === 'string' && RELEASE_VERSION.test(value);
 
-// The bundle version is the commit the build came from, which the About window shows beside the
-// version, or a release version as Electrobun writes it.
 const bundleVersion = (value: unknown): value is string =>
   version(value) || (typeof value === 'string' && BUILD_COMMIT.test(value));
 
@@ -177,7 +175,6 @@ const signHelperBundle = async (helper: PreparedHelper, icon: string) => {
 export const finishMacHelperBundles = async (app: string, mainInfo: InfoPlist) => {
   const { frameworks, icon } = await validateMainBundle(app, mainInfo);
 
-  // Validate every helper before changing any of them.
   const helpers = await Promise.all(
     MAC_HELPERS.map(([variant, suffix]) =>
       prepareHelperBundle(frameworks, mainInfo, variant, suffix),

@@ -11,7 +11,6 @@ const identity: McpIdentity = { kind: 'chat', conversationId: CHAT, tier: 'autom
 
 type Call = { name: string; key: string; settle: (text: string) => void };
 
-// An Antigravity turn whose nested calls the test settles, and a harness that records what it stopped.
 const open = (timeoutMs?: number) => {
   const calls: Call[] = [];
   const stopped: unknown[] = [];
@@ -77,7 +76,6 @@ it("runs a chat's sequential tools one at a time, and its others at once", async
   const settle = (name: string, text: string) =>
     calls.find((call) => call.name === name)?.settle(text);
 
-  // The second click waits its turn; the search does not.
   expect(started()).toEqual(['screen_click', 'web_search']);
 
   settle('screen_click', 'clicked');

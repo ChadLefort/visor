@@ -14,7 +14,6 @@ export const AuthenticationMetadataSchema = z.strictObject({
   passkeyCount: z.optional(z.number()),
   passkeysAvailable: z.optional(z.boolean()),
   passkeyOrigins: z.optional(z.array(z.string())),
-  /** Where this instance is reached from other devices, and where identity providers send owners back. */
   publicOrigin: z.optional(z.string()),
   oidc: z.optional(OidcStatusSchema),
 });
@@ -84,7 +83,6 @@ const PKCE_VERIFIER_MAX_LENGTH = 128;
 export const SESSION_COOKIE_SUFFIX = 'session_token';
 export const TRUST_DEVICE_COOKIE_SUFFIX = 'trust_device';
 export const TWO_FACTOR_COOKIE_SUFFIX = 'two_factor';
-/** The iPhone app's own links, like `visor://chat/<key>`. */
 export const APP_URL_SCHEME = 'visor';
 
 export const MOBILE_OIDC_ERROR_CODES = {
@@ -125,7 +123,6 @@ export const isPasskeyOriginSupported = (origin: string): boolean => {
   }
 };
 
-/** How every password message states the rule. */
 export const PASSWORD_LENGTH = `${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_LENGTH} characters`;
 
 export const PasswordSchema = z

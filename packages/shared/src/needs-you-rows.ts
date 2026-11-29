@@ -1,4 +1,3 @@
-// Needs you as the server lists it, for the web app and simple clients like the iPhone app alike.
 import * as z from 'zod/mini';
 
 import type { Dashboard } from './dashboard';
@@ -34,27 +33,22 @@ export const NEED_ACTIONS = {
   dismiss: 'dismiss',
 } as const;
 
-/** The event `GET /api/needs/events` sends the whole of Needs you in, each time it changes. */
 export const NEEDS_EVENT = 'needs';
 
 export const NEED_SNOOZE_SECONDS = 60 * 60;
 
 export const NeedActionSchema = z.object({
-  /** One of `NEED_ACTIONS`. */
   id: z.string(),
   label: z.string(),
   primary: z.optional(z.boolean()),
-  /** A reply's whole answer, to send as the owner's message. */
   answer: z.optional(z.string()),
   /** The stage an approve starts, which the approval names back so a later one isn't started. */
   stage: z.optional(z.string()),
-  /** What a dismiss stores, in the client's time zone. */
   dismissal: z.optional(NeedDismissalInputSchema),
 });
 
 export type NeedAction = z.infer<typeof NeedActionSchema>;
 
-/** What a row is about: a Needs you item, or a conversation here or on a linked instance. */
 export const NeedSourceSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('need'), need: NeedsYouItemSchema }),
   z.object({ kind: z.literal('item'), item: TicketSchema }),
@@ -62,21 +56,14 @@ export const NeedSourceSchema = z.discriminatedUnion('kind', [
 ]);
 
 export const NeedRowSchema = z.object({
-  /** The row's key, as the web lists it. */
   id: z.string(),
   kind: z.enum(NEED_ROW_KINDS),
   title: z.string(),
-  /** The ticket or label it leads with, when it has one. */
   ref: z.optional(z.string()),
-  /** What it needs, in plain words. */
   detail: z.string(),
-  /** When a conversation last moved. */
   at: z.optional(z.string()),
-  /** The conversation on this instance a tap opens. */
   conversation: z.optional(z.string()),
-  /** The page a tap opens for anything else, like `/github/<owner>/<repo>/pull/<number>`. */
   page: z.optional(z.string()),
-  /** The linked instance it waits on, or that listed it. */
   instance: z.optional(LinkMemberSchema),
   linkedKey: z.optional(z.string()),
   overdue: z.optional(z.literal(true)),
@@ -89,13 +76,10 @@ export type NeedRow = z.infer<typeof NeedRowSchema>;
 export const NeedsSchema = z.object({
   /** What's starting or due, this instance's agents, linked instances' agents, then the rest. */
   rows: z.array(NeedRowSchema),
-  /** The dismissals still hiding something, for Show dismissed. */
   dismissed: z.array(NeedDismissalSchema),
-  /** Keys of dismissals that no longer hide anything, for the web to prune. */
   stale: z.array(z.string()),
   /** Whether a source the rows come from hasn't answered yet, so no rows isn't yet all clear. */
   loading: z.boolean(),
-  /** `needsRevision` of what the rows were made from. */
   revision: z.string(),
 });
 

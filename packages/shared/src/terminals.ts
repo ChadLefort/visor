@@ -6,7 +6,6 @@ export const TERMINAL_LIMITS = { cols: { min: 2, max: 1000 }, rows: { min: 2, ma
 const within = ({ min, max }: { min: number; max: number }) =>
   z.int().check(z.gte(min), z.lte(max));
 
-/** A shell's size in cells, as a terminal opens or resizes at. */
 export const TerminalSizeSchema = z.object({
   cols: within(TERMINAL_LIMITS.cols),
   rows: within(TERMINAL_LIMITS.rows),
@@ -14,12 +13,11 @@ export const TerminalSizeSchema = z.object({
 
 export type TerminalSize = z.infer<typeof TerminalSizeSchema>;
 
-/** What's typed or pasted, as the shell reads it. */
 export const TerminalInputSchema = z.object({ data: z.string() });
 
 /**
  * The agent CLIs a terminal can start, the owner's favourite first. `mark` names the provider mark
- * the apps draw for it, when there is one.
+ * the apps draw for it.
  */
 export const AGENT_CLIS = [
   { id: 'pi', name: 'Pi', command: 'pi', mark: 'pi' },
@@ -39,7 +37,6 @@ export const AgentIdSchema = z.enum(
   AGENT_CLIS.map(({ id }) => id) as [AgentCli['id'], ...AgentCli['id'][]],
 );
 
-/** Where a new terminal starts: home, one of the owner's projects, or where a terminal is working. */
 export const AgentPlaceSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('home') }),
   z.object({
@@ -62,7 +59,6 @@ export type StartAgent = z.infer<typeof StartAgentSchema>;
 
 export const AGENT_TERMINAL = /^agent-[0-9a-f]{16}$/;
 
-/** Agent CLIs whose transcripts Visor can stream as a native chat view. */
 export const CHAT_HARNESS_IDS = ['claude', 'pi', 'codex', 'antigravity', 'opencode'] as const;
 
 export const ChatHarnessSchema = z.enum(CHAT_HARNESS_IDS);

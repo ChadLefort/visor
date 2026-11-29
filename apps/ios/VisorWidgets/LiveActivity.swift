@@ -3,12 +3,6 @@ import SwiftUI
 import VisorKit
 import WidgetKit
 
-/// Every run in one Live Activity, a ticket's or a chat's turn. In the Dynamic Island, compact,
-/// The mascot looks toward a ring that fills stage by stage, a chat's with a bubble, or toward the
-/// count and one ring when several run, or the word for what a run needs; expanded, the run with
-/// its stages, its time and Stop, each run with its own ring, or what the run waiting on the owner
-/// needs with Approve, Reply and Open. The island is black on every theme; the Lock Screen follows
-/// the theme, and StandBy shows it on black, big.
 struct VisorLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: VisorActivityAttributes.self) { context in

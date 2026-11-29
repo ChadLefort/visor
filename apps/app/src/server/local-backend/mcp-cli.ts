@@ -23,7 +23,6 @@ const answers = async (endpoint: string) => {
   }
 };
 
-/** `backend-cli mcp`: the owner's MCP clients, over the control socket only the owner can reach. */
 export const runMcpCommand = async (
   client: Pick<BackendClient, 'origin' | 'mcpClients' | 'createMcpClient' | 'revokeMcpClient'>,
   command: McpCommand,

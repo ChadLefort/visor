@@ -1,6 +1,5 @@
 import Foundation
 
-/// A conversation a code comment went to or came from, or one to send a new comment to.
 public struct CodeConversation: Codable, Sendable, Hashable, Identifiable {
   public let key: String
   public let summary: String
@@ -18,7 +17,6 @@ public struct CodeConversation: Codable, Sendable, Hashable, Identifiable {
 public struct CodeThread: Decodable, Sendable, Hashable, Identifiable {
   public struct Reply: Decodable, Sendable, Hashable, Identifiable {
     public let id: String
-    /// `agent` or `owner`.
     public let by: String
     public let text: String
     public let at: String
@@ -50,7 +48,6 @@ public struct CodeThread: Decodable, Sendable, Hashable, Identifiable {
 
   public var fromAgent: Bool { by == "agent" }
   public var isResolved: Bool { resolved != nil }
-  /// The comment and its replies.
   public var count: Int { 1 + replies.count }
 
   /// The agent's can be resolved; the owner's are the agent's to resolve.
@@ -58,16 +55,13 @@ public struct CodeThread: Decodable, Sendable, Hashable, Identifiable {
 }
 
 extension [CodeThread] {
-  /// File by file, then down each: by the line each starts on, then the oldest first.
   public func ordered() -> [CodeThread] {
     sorted { ($0.path, $0.first, $0.at ?? "") < ($1.path, $1.first, $1.at ?? "") }
   }
 
-  /// How many are still open.
   public var open: Int { count(where: { !$0.isResolved }) }
 }
 
-/// What the editor's page says about comments on the open file, or a diff's about those on its lines.
 public struct CodeCommentReport: Decodable, Sendable {
   public let folder: String
   public let path: String?
@@ -84,7 +78,6 @@ public struct CodeCommentRequest: Decodable, Sendable, Hashable, Identifiable {
   public var id: String { draft.id }
 }
 
-/// Lines to write a comment on, which the page hands the app in place of its own box.
 public struct CodeCommentDraft: Codable, Sendable, Hashable, Identifiable {
   public let folder: String
   public let path: String

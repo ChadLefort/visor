@@ -18,8 +18,7 @@ public struct MarkdownListItem: Hashable, Sendable {
 }
 
 public enum MarkdownBlocks {
-  /// Fenced code stands apart; the rest groups into paragraphs, lists and pictures. Fences open and
-  /// close as `TypingUnits` reads them, so typing and drawing split a reply the same way.
+  /// Uses `TypingUnits` for code fences so typing and drawing split a reply the same way.
   public static func read(_ text: String) -> [MarkdownBlock] {
     var reader = BlockReader()
 
@@ -33,7 +32,6 @@ private struct BlockReader {
   private(set) var blocks: [MarkdownBlock] = []
   private var paragraph: [String] = []
   private var code: (fence: TypingUnits.Fence, language: String?, lines: [String])?
-  // A line right after a list item, unless a blank line came between, carries on that item.
   private var inItem = false
 
   mutating func read(_ line: String) {

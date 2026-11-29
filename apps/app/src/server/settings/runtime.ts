@@ -12,7 +12,6 @@ export const openSettings = async ({
   settings,
 }: Pick<ApplicationOptions, 'config' | 'modelOptions' | 'modelsAfter' | 'settings'>) => {
   const readSettings = async () => (await settings.read()).settings;
-  // Pi's models load behind it, after the backend listens.
   const modelState = createApplicationModelState(config, modelOptions, readSettings, modelsAfter);
 
   return { settings, readSettings, modelState };
@@ -35,7 +34,6 @@ export const createSettingsFeature = (
     sharing: boolean;
   },
   changed: () => void,
-  /** Checks the values a save changes, and gives what to save. */
   check: (next: SettingsValues, current: SettingsValues) => Promise<SettingsValues>,
 ) => {
   settings.watch((saved) => {
@@ -55,7 +53,6 @@ export const createSettingsFeature = (
       sharing,
     }),
     appearance: settings.appearance,
-    /** The instances the switchers list, which linking saves as they join and leave. */
     instances: createInstanceList(settings),
     file: settings.file,
   };

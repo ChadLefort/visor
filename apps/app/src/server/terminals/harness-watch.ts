@@ -28,10 +28,6 @@ const statusOf = (program: string | undefined): TerminalChatStatus => {
   return { harness, mark, name, interrupt };
 };
 
-/**
- * Which chat harness one shell runs. It reads the foreground program again only when typing or
- * output can have changed it, never on a timer, and `publish` hears each change.
- */
 export const createHarnessWatch = (
   detect: () => Promise<string | undefined>,
   publish: (status: TerminalChatStatus) => void,
@@ -68,7 +64,6 @@ export const createHarnessWatch = (
   };
 
   return {
-    /** The harness last found, or undefined before the first look answers. */
     current: () => current,
     input: (data: string) => {
       if (ENDS_COMMAND.some((key) => data.includes(key))) follow();
@@ -77,12 +72,10 @@ export const createHarnessWatch = (
       const now = Date.now();
 
       if (now - outputAt >= QUIET_MS) follow();
-      // Pushes the pending look back while output keeps coming, until the window closes.
       else if (now < followUntil) schedule();
 
       outputAt = now;
     },
-    /** The shell exited or was closed, so it runs nothing now. */
     ended: () => {
       clearTimeout(timer);
       started++;

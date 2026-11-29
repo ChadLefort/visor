@@ -178,9 +178,7 @@ type AuthRouteContext = {
   auth: ProfileAuthentication;
   authenticated: (request: Request) => Promise<boolean>;
   closeStreams: () => void;
-  /** After a session signed out, for what Visor keeps beside the profile. */
   signedOut?: () => void;
-  /** Trusted public origins (custom reverse-proxy address and active LAN sharing URL). */
   publicOrigins?: PublicOrigins;
   attempts: Attempts;
 };
@@ -379,7 +377,6 @@ export const createAuthRoutes = (
   return {
     app,
     crossSiteApp,
-    /** The current password checked again, counted with sign-in's other password guesses. */
     confirmPassword: (password: string, address: string, signal?: AbortSignal) =>
       confirmPassword(auth, context.attempts, address, password, signal),
     clearAttempts: context.attempts.clear,

@@ -53,10 +53,8 @@ type MarkdownEditorProps = {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  /** Pasted and attached images; without these the editor takes text only. */
   images?: ImageAttachment[];
   onImagesChange?: (images: ImageAttachment[]) => void;
-  /** Typing @ suggests people, or what `label` names; choosing one inserts its mention Markdown. */
   mentions?: {
     key: readonly unknown[];
     load: (query: string) => Promise<MentionSuggestion[]>;
@@ -65,14 +63,12 @@ type MarkdownEditorProps = {
   isDisabled?: boolean;
   maxLength: number;
   placeholder?: string;
-  /** Focus the text when the editor appears, once a mounting parent has attached it. */
   autoFocus?: boolean;
-  /** Opens on Preview, for text that's already there, rather than on Write. */
   defaultPreview?: boolean;
   /**
-   * No Write and Preview tabs, for inside a CodeMirror editor. Tabs renders its children into a
-   * hidden template where it's placed, and the template's patched `firstChild` breaks the walk
-   * React makes through a focused contenteditable on every commit, which stops the page updating.
+   * Uses toggle buttons instead of React Aria `Tabs`, for inside a CodeMirror editor. `Tabs` renders
+   * its children into a hidden template whose patched `firstChild` breaks React's walk through a
+   * focused contenteditable on commit, stopping page updates.
    */
   compact?: boolean;
   /**
@@ -80,11 +76,8 @@ type MarkdownEditorProps = {
    * the height, like each file opened in one page. Its label by default.
    */
   resizeKey?: string;
-  /** The host's save, which the save key runs and focus mode shows; without it the key does nothing. */
   save?: EditorSave;
-  /** False leaves out Focus, which fills the window with the editor, where that makes no sense. */
   focusMode?: boolean;
-  /** Which images Preview loads, as `Markdown` takes it. */
   imagePolicy?: ComponentProps<typeof Markdown>['imagePolicy'];
 };
 
@@ -116,7 +109,6 @@ type MarkdownVim = ReturnType<typeof useMarkdownVim>;
 
 type EditorText = {
   view: RefObject<EditorView | null>;
-  /** Edits the text and selection, unless the edit would pass the length limit. */
   apply: (edit: (current: Edit) => Edit) => void;
 };
 
@@ -137,7 +129,6 @@ type Mention = { query: string; start: number; top: number; left: number };
 
 const MENTION_WIDTH = 240;
 
-// An @ at a word start, followed by the caret, opens the people list under it, inside the panel.
 const findMention = (view: EditorView, show: (mention: Mention | undefined) => void) => {
   const edit = editOf(view);
   const match = edit.start === edit.end ? MENTION_QUERY.exec(edit.text.slice(0, edit.start)) : null;
@@ -183,7 +174,6 @@ const useMentions = (mentions: MarkdownEditorProps['mentions'], editor: EditorTe
 
   const choices = mention ? (suggestions.data ?? []) : [];
 
-  // Only while typing, so moving through the text in normal mode leaves the list shut.
   const trackMention = (view: EditorView, typing: boolean) => {
     if (!mentions) return;
 
@@ -230,7 +220,6 @@ const useImageAttach = (
 ) => {
   const [error, setError] = useState<string>();
 
-  // Each image is referenced in the text as [Image #n], like Visor does.
   const attach = async (files: File[]) => {
     if (!onImagesChange) return;
 
@@ -400,13 +389,11 @@ type EditorBarProps = {
   label: string;
   labelId: string;
   mode: VimModeName | undefined;
-  /** Focus mode, unless the host left it out. */
   focus: EditorFocus | undefined;
   save: EditorSave | undefined;
   children?: ReactNode;
 };
 
-// The label, then Write and Preview with Focus beside them; in focus mode the host's Save too.
 const EditorBar: FC<EditorBarProps> = ({ label, labelId, mode, focus, save, children }) => (
   <>
     <div className="markdown-editor-bar">
@@ -487,8 +474,6 @@ const PlainPreview: FC<MarkdownPreviewProps> = ({ value, imagePolicy }) => (
   </div>
 );
 
-// Esc that Vim or the people list uses: out of insert or visual mode, dropping a half-typed command
-// or closing the list or Vim's prompt. Only Esc with none of those leaves focus mode.
 const editorKeepsEscape = (event: ReactKeyboardEvent, vim: MarkdownVim, list: Mentions) =>
   event.key === 'Escape' &&
   (Boolean(vim.pending) ||
@@ -531,17 +516,13 @@ const MentionList: FC<MentionListProps> = ({ list }) => (
 
 type EditorLayoutProps = Omit<EditorBarProps, 'children'> & {
   compact: boolean;
-  /** Vim's waiting for the rest of a command, so Space isn't the leader. */
   pending: boolean;
   value: string;
   imagePolicy: MarkdownEditorProps['imagePolicy'];
   write: ReactNode;
   attachments: ReactNode;
-  /** Back from Preview to the text. */
   onWrite: () => void;
-  /** Enter, or Vim's `i`, on the tabs or the preview, which goes back to Write and types. */
   onStartWriting: () => void;
-  /** How tall the owner dragged the editors here, when they have. */
   height: number | undefined;
   defaultPreview: boolean;
 };
@@ -565,8 +546,6 @@ type PreviewingOptions = Pick<
   vim: boolean;
 };
 
-// Which tab shows, chosen when the editor opens, for this open only; nothing flips it but the
-// owner, by a tab or by a key that starts writing.
 const usePreviewing = ({ defaultPreview, vim, onWrite, onStartWriting }: PreviewingOptions) => {
   const [previewing, setPreviewing] = useState(defaultPreview);
 
@@ -604,7 +583,6 @@ const CompactEditorLayout: FC<
     onPreview: (previewing: boolean) => void;
     keys: (root: HTMLElement | null) => (() => void) | undefined;
     vimAttributes: { [VIM.editor]?: string; [VIM.pending]?: boolean; [VIM.pane]: string };
-    /** The dragged height, where there is one. */
     sized: ReturnType<typeof editorHeightProps>;
   }
 > = ({
@@ -664,7 +642,6 @@ const EditorLayout: FC<EditorLayoutProps> = ({
     [VIM.pane]: 'off',
   };
 
-  // Focus mode fills the window, whatever height the editor was dragged to in its place.
   const sized = editorHeightProps(bar.focus?.open ? undefined : height);
 
   const { previewing, preview, keys } = usePreviewing({
@@ -710,7 +687,6 @@ const EditorLayout: FC<EditorLayoutProps> = ({
 };
 
 type EditorWriteProps = EditorTextFieldProps & {
-  /** Where the editor is, which its dragged height is kept under. */
   place: string;
   canAttach: boolean;
   onAttach: (files: File[]) => void;
@@ -759,8 +735,6 @@ const EditorAttachments: FC<EditorAttachmentsProps> = ({
   </>
 );
 
-// Where the text takes focus on leaving Preview: a box that takes focus when it appears takes it back
-// once the text shows again, and Enter or Vim's i types there.
 const writing = (editor: EditorText, vim: MarkdownVim, autoFocus: boolean) => ({
   onWrite: () => {
     if (autoFocus && editor.view.current) focusWhenMounted(editor.view.current);
@@ -772,7 +746,6 @@ const writing = (editor: EditorText, vim: MarkdownVim, autoFocus: boolean) => ({
   },
 });
 
-// A Markdown box with a formatting toolbar, list continuation, pasted images and a preview.
 export const MarkdownEditor: FC<MarkdownEditorProps> = ({
   label,
   value,
