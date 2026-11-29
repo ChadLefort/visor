@@ -35,7 +35,8 @@ const screenshot = async (page: Page, name: string) => {
 
 const visibleEndpoint = (endpoint: 'first' | 'last') => `(() => {
   const list = document.querySelector('.conversation-list');
-  const row = list.${endpoint === 'first' ? 'firstElementChild' : 'lastElementChild'};
+  const rows = list.querySelectorAll('.conversation-choice');
+  const row = rows[${endpoint === 'first' ? '0' : 'rows.length - 1'}];
   const viewport = list.getBoundingClientRect();
   const bounds = row.getBoundingClientRect();
   return bounds.top >= viewport.top - 1 && bounds.bottom <= viewport.bottom + 1;

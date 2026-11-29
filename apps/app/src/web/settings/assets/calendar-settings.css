@@ -45,6 +45,7 @@
   gap: var(--space-2);
 }
 
+.calendar-settings-row > .switch,
 .calendar-settings-row > .react-aria-SwitchField > .switch {
   flex: 1;
   min-width: 0;
