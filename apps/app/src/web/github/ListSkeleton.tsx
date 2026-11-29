@@ -1,8 +1,8 @@
-import { Bone, lineWidth, skeleton, wave } from '@visor/ui/Skeleton';
+import { Bone, lineWidth, skeleton, TextBone, wave } from '@visor/ui/Skeleton';
 import { ChevronRight } from 'lucide-react';
 import type { FC } from 'react';
 
-import { CountBone, MenuTriggerBone, TextBone } from '~/web/panels/PageSkeletons';
+import { CountBone, MenuTriggerBone } from '~/web/panels/PageSkeletons';
 
 import type { EntryShape, FilterSlot, ListShape, RowShape, StackShape } from './list-shapes';
 import '~/web/panels/assets/panels.css';

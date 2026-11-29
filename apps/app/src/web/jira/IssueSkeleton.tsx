@@ -1,16 +1,14 @@
-import { Bone, skeleton } from '@visor/ui/Skeleton';
+import { Bone, ButtonBone, skeleton, TextBone } from '@visor/ui/Skeleton';
 import { ChevronDown } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
 import {
   AsideSectionBone,
-  ButtonBone,
   ComposerBone,
   CountBone,
   DetailHeaderBone,
   FeedCardBone,
   IconButtonBone,
-  TextBone,
 } from '~/web/panels/PageSkeletons';
 
 import '~/web/panels/assets/panels.css';

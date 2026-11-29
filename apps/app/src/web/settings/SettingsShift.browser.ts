@@ -229,7 +229,6 @@ const SECTIONS: {
       ],
     },
     loaded: 'Or start a group here',
-    widths: [1440],
   },
   {
     section: 'instances',

@@ -1,7 +1,7 @@
-import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
+import { Bone, lineWidth, range, skeleton, TextBone, wave } from '@visor/ui/Skeleton';
 import type { FC, ReactNode } from 'react';
 
-import { CountBone, MenuTriggerBone, TextBone } from '~/web/panels/PageSkeletons';
+import { CountBone, MenuTriggerBone } from '~/web/panels/PageSkeletons';
 
 import type { BoardShape } from './board-shape';
 import '~/web/board/assets/board.css';

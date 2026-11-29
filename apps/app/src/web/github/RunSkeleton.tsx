@@ -1,8 +1,8 @@
-import { Bone, Lines, range, skeleton, wave } from '@visor/ui/Skeleton';
+import { Bone, ButtonBone, Lines, range, skeleton, TextBone, wave } from '@visor/ui/Skeleton';
 import { ChevronRight } from 'lucide-react';
 import type { FC } from 'react';
 
-import { ButtonBone, DetailHeaderBone, IconButtonBone, TextBone } from '~/web/panels/PageSkeletons';
+import { DetailHeaderBone, IconButtonBone } from '~/web/panels/PageSkeletons';
 
 import '~/web/panels/assets/panels.css';
 import './assets/checks.css';

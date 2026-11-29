@@ -1,16 +1,14 @@
 import { useParams } from '@tanstack/react-router';
-import { Bone, Lines, skeleton, wave } from '@visor/ui/Skeleton';
+import { Bone, ButtonBone, Lines, skeleton, TextBone, wave } from '@visor/ui/Skeleton';
 import { ChevronDown } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
 import {
   AsideSectionBone,
-  ButtonBone,
   ComposerBone,
   DetailHeaderBone,
   FeedCardBone,
   IconButtonBone,
-  TextBone,
 } from '~/web/panels/PageSkeletons';
 
 import { type AsideSection, pullKey, useRememberedPull } from './pull-shape';

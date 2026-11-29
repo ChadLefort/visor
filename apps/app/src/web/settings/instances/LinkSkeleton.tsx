@@ -1,4 +1,4 @@
-import { Bone, range, skeleton } from '@visor/ui/Skeleton';
+import { Bone, ButtonBone, range, skeleton } from '@visor/ui/Skeleton';
 import type { FC } from 'react';
 
 import { useRememberedCount } from '~/web/settings/remembered-counts';
@@ -69,7 +69,7 @@ export const LinkBones: FC = () => {
       <FieldBone label={150} className="field-mono" description />
       <div className="settings-link-join">
         <FieldBone label={80} className="field-mono" />
-        <Bone width={64} height="var(--control-height)" className="bone-box" />
+        <ButtonBone label="Join" />
       </div>
       <div className="settings-actions">
         <Bone width={170} height="var(--control-height)" className="bone-box" />

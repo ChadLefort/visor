@@ -1,9 +1,8 @@
-import { Bone, skeleton, wave } from '@visor/ui/Skeleton';
+import { Bone, ButtonBone, skeleton, wave } from '@visor/ui/Skeleton';
 import { ChevronDown, Rocket } from 'lucide-react';
 import type { FC } from 'react';
 
-import { ButtonBone } from '~/web/panels/PageSkeletons';
-
+import '~/web/panels/assets/panels.css';
 import './assets/deploy.css';
 
 // The usual targets: three places to deploy and five apps, each chip about as wide as its name.
