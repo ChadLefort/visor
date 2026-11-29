@@ -89,7 +89,41 @@ it("logs an unexpected failure's kind and where it came from, by its route, neve
   const response = await failing.request('http://127.0.0.1/api/git/status');
 
   expect(response.status).toBe(500);
-  expect(lines[0]).toContain('GET /api/git/:part failed with Error ENOENT posix_spawn');
+  expect(lines[0]).toContain(
+    '[ERR] visor·http: GET /api/git/:part failed with Error ENOENT posix_spawn',
+  );
   expect(lines[0]).toContain('request-log.server.test.ts');
   expect(lines[0]).not.toContain('fixture-secret-token');
+});
+
+it('still logs a real failure as an error when its client has gone away', async () => {
+  const client = new AbortController();
+
+  const broken = new Hono().onError(failure).get('/api/rows', () => {
+    client.abort();
+    throw new Error('Database operation waited 30 seconds without admission.');
+  });
+
+  await broken.request('http://127.0.0.1/api/rows', { signal: client.signal });
+
+  expect(lines).toEqual([
+    expect.stringContaining('[ERR] visor·http: GET /api/rows failed with Error'),
+  ]);
+});
+
+it('logs a request its client abandoned at debug, not as a failure', async () => {
+  const client = new AbortController();
+
+  const abandoned = new Hono().onError(failure).get('/api/rows', () => {
+    client.abort();
+    throw new DOMException('Database operation cancelled before admission.', 'AbortError');
+  });
+
+  await abandoned.request('http://127.0.0.1/api/rows', { signal: client.signal });
+
+  expect(lines).toEqual([
+    expect.stringMatching(
+      /\[DBG\] visor·http: GET \/api\/rows stopped with AbortError after its client went away: /,
+    ),
+  ]);
 });

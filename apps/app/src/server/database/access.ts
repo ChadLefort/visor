@@ -17,7 +17,8 @@ export class DatabaseAccess {
   ): Promise<T> {
     if (this.closing) return Promise.reject(new Error('Database access is closed.'));
 
-    if (signal?.aborted) return Promise.reject(new Error('Database operation cancelled.'));
+    if (signal?.aborted)
+      return Promise.reject(new DOMException('Database operation cancelled.', 'AbortError'));
 
     if (!terminal && this.queue.length >= 1024)
       return Promise.reject(new Error('Database access queue is full.'));
@@ -25,21 +26,24 @@ export class DatabaseAccess {
     return new Promise<T>((resolve, reject) => {
       let timer: ReturnType<typeof setTimeout> | undefined;
 
-      const cancel = () => {
+      const cancel = (error: Error) => {
         const index = this.queue.indexOf(waiting);
 
         if (index < 0) return;
 
         this.queue.splice(index, 1);
         waiting.cleanup();
-        reject(new Error('Database operation cancelled before admission.'));
+        reject(error);
       };
+
+      const abandon = () =>
+        cancel(new DOMException('Database operation cancelled before admission.', 'AbortError'));
 
       const waiting: Waiting = {
         reject,
         cleanup: () => {
           clearTimeout(timer);
-          signal?.removeEventListener('abort', cancel);
+          signal?.removeEventListener('abort', abandon);
         },
         start: () => {
           waiting.cleanup();
@@ -58,9 +62,13 @@ export class DatabaseAccess {
       if (!this.running && !this.queue.length) waiting.start();
       else {
         this.queue.push(waiting);
-        signal?.addEventListener('abort', cancel, { once: true });
+        signal?.addEventListener('abort', abandon, { once: true });
 
-        if (!terminal) timer = setTimeout(cancel, 30_000);
+        if (!terminal)
+          timer = setTimeout(
+            () => cancel(new Error('Database operation waited 30 seconds without admission.')),
+            30_000,
+          );
       }
     });
   }

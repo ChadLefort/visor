@@ -114,7 +114,10 @@ it('cancels queued admission but never releases ownership of a running cancelled
   }, queued.signal);
 
   queued.abort();
-  await expect(refused).rejects.toThrow('before admission');
+  await expect(refused).rejects.toMatchObject({
+    name: 'AbortError',
+    message: 'Database operation cancelled before admission.',
+  });
   let read = false;
 
   const next = facade.get('SELECT 1').then(() => {

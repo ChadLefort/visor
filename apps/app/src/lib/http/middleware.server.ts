@@ -49,6 +49,7 @@ export const failure: ErrorHandler = (error, c) => {
 
   if (status === 500) {
     const { code, syscall } = error as { code?: unknown; syscall?: unknown };
+    const kind = [error.name, code, syscall].filter((part) => typeof part === 'string').join(' ');
 
     const frames = (error.stack ?? '')
       .split('\n')
@@ -56,10 +57,21 @@ export const failure: ErrorHandler = (error, c) => {
       .slice(0, 12)
       .join('\n');
 
+    if (c.req.raw.signal.aborted && error.name === 'AbortError') {
+      logger.debug('{method} {route} stopped with {kind} after its client went away: {frames}', {
+        method: c.req.method,
+        route: c.req.routePath,
+        kind,
+        frames,
+      });
+
+      return json(status, response);
+    }
+
     logger.error('{method} {route} failed with {kind}: {frames}', {
       method: c.req.method,
       route: c.req.routePath,
-      kind: [error.name, code, syscall].filter((part) => typeof part === 'string').join(' '),
+      kind,
       frames,
       // Not in the message, which can hold query parameters; only error reports read it.
       error,
