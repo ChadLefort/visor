@@ -145,6 +145,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       themeColorMeta,
       // The web view starts dark, like the launch image, before the theme's stylesheet arrives.
       { name: 'color-scheme', content: 'dark' },
+      { name: 'mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-title', content: 'Visor' },
       { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
