@@ -163,12 +163,25 @@ const logger = getLogger(['visor', 'beszel', 'client']);
 
 const reportSkipped = reportOnce();
 
-const each = <S extends z.ZodType>(items: unknown[], schema: S, what: string) =>
+const keepFitting = <S extends z.ZodType>(
+  items: unknown[],
+  schema: S,
+  what: string,
+  identity: (index: number) => unknown,
+) =>
   keepValid(items, schema, ({ index, problem }) => {
-    reportSkipped([what, problem], () => {
+    reportSkipped([what, identity(index), problem], () => {
       logger.warning('Beszel {what} {index} was skipped: {problem}', { what, index, problem });
     });
   });
+
+const each = <S extends z.ZodType>(items: unknown[], schema: S, what: string) =>
+  keepFitting(items, schema, what, (index) => index);
+
+// oxlint-disable-next-line visor/comments
+// Readings are new records on every poll, so one problem across them is reported once.
+const eachReading = <S extends z.ZodType>(items: unknown[], schema: S, what: string) =>
+  keepFitting(items, schema, what, () => 'any');
 
 const send = async (
   fetchImpl: typeof fetch,
@@ -282,7 +295,7 @@ export const createBeszelClient = (
   };
 
   const stats = async (filter: string, signal?: AbortSignal) =>
-    each(
+    eachReading(
       await list(
         'system_stats',
         { filter, sort: 'created', fields: 'system,created,stats' },
@@ -325,7 +338,7 @@ export const createBeszelClient = (
       );
     },
     containers: async (since: number, signal?: AbortSignal): Promise<ContainerRecord[]> =>
-      each(
+      eachReading(
         await list(
           'container_stats',
           {
@@ -337,6 +350,9 @@ export const createBeszelClient = (
         ),
         ContainerRecordSchema,
         'container record',
-      ).map((record) => ({ ...record, stats: each(record.stats, ContainerSchema, 'container') })),
+      ).map((record) => ({
+        ...record,
+        stats: eachReading(record.stats, ContainerSchema, 'container'),
+      })),
   };
 };
