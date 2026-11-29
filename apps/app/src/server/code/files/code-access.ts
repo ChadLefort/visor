@@ -47,7 +47,11 @@ export const refuseIgnored = async (root: string, paths: readonly string[]) => {
     stderr: 'ignore',
   });
 
-  const [status, output] = await Promise.all([check.exited, new Response(check.stdout).text()]);
+  const [status, output] = await Promise.all([
+    check.exited,
+    // oxlint-disable-next-line typescript/no-deprecated -- the DOM types hide Bun's ReadableStream.text(), and component tests swap in happy-dom's Response
+    Bun.readableStreamToText(check.stdout),
+  ]);
 
   if (status !== 0 && status !== 1) throw new Error('Git could not check ignored paths.');
 
