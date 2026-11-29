@@ -37,7 +37,6 @@ export const existingKeys = async (harness: Harness, root: Conversation, keys: s
   return keys.filter((key) => ticketId(board, key) !== undefined);
 };
 
-/** The key of every ticket and chat on the board, archived ones included. */
 export const readBoardKeys = async (harness: Harness, root: Conversation) =>
   new Set(Object.keys((await harness.snapshot(BoardDoc, root.id, context))?.tickets ?? {}));
 

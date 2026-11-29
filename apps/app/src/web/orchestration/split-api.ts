@@ -26,7 +26,6 @@ const useShowSplit = (key: string) => {
     );
 };
 
-/** Replaces the lines of a split that hasn't started. */
 export const useSaveSplit = (key: string) =>
   useMutation({
     retry: false,
@@ -70,7 +69,6 @@ export const useMoveRun = (key: string) =>
     onSuccess: useShowSplit(key),
   });
 
-/** Stops one run of the split, by its conversation's key. */
 export const useStopRun = (key: string) =>
   useMutation({
     retry: false,

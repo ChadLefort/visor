@@ -51,7 +51,6 @@ export const createFrameAppUpdates = (
 
       return file.save(body, signal, authorized);
     },
-    /** Offers a paired frame the held APK, on the terms `frameUpdateRefusal` sets. */
     send: async (device: string, reinstall: boolean) => {
       const app = await held();
       const frame = presence.of(device);

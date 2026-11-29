@@ -23,7 +23,6 @@ const fnv = (text: string, seed: number) => {
   return hash.toString(16).padStart(8, '0');
 };
 
-/** The profile every ticket and chat in a project shares, named for the project's folder. */
 export const projectProfile = (path: string) =>
   `${PROJECT_PROFILE}${fnv(path, 0x811c9dc5)}${fnv(path, 0x050c5d1f)}`;
 
@@ -57,7 +56,6 @@ const profiles = persistedStore({
 // that can't clear it.
 const madeAt = new Map<string, number>();
 
-/** Notes that a ticket's views are writing a profile of its own, or its project's. */
 export const keepBrowserProfile = (key: string, profile: string) => {
   const { keys, projects = [] } = latest(profiles);
 
@@ -69,7 +67,6 @@ export const keepBrowserProfile = (key: string, profile: string) => {
     profiles.setState({ projects: [...projects, profile] });
 };
 
-/** The conversations with a browser profile of their own on this device. */
 export const useOwnProfileKeys = () => useStore(profiles, (state) => state.keys);
 
 /**
@@ -78,7 +75,6 @@ export const useOwnProfileKeys = () => useStore(profiles, (state) => state.keys)
  */
 export type GoneConversations = {
   asked: number;
-  /** How many keys were asked about. */
   of: number;
   keys: ReadonlySet<string>;
 };

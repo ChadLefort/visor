@@ -74,8 +74,6 @@ const reportBody = (
 
 type Outcome = { reviews: { number: number; text: string }[]; error?: string; auto: boolean };
 
-// Closes the reviewers' part of a run: done or failed, or for one that makes changes, waiting on
-// the owner's pick, or in Auto going on with the reviewers' plan.
 const closeReview = (stored: StoredCouncilRun, { reviews, error, auto }: Outcome) => {
   stored.reviews = reviews;
 
@@ -95,7 +93,6 @@ const closeReview = (stored: StoredCouncilRun, { reviews, error, auto }: Outcome
   return { status: 'running', checkpoint: { phase: 'land' } } as const;
 };
 
-// Posts the report and closes the reviewers' part of the run.
 const report = async (runtime: Runtime, runId: string, context: Context) => {
   await settleRole(runtime, runId, 'reviewer', context);
 
@@ -142,8 +139,6 @@ const report = async (runtime: Runtime, runId: string, context: Context) => {
   }, context);
 };
 
-// Stopped by the owner or the conversation's Stop: its members went first, and the run says so,
-// and its workers' worktrees go.
 const stopRun = async (
   task: { input: CoordinatorInput },
   runtime: Pick<Runtime, 'commit' | 'conversationId' | 'now' | 'snapshot' | 'snapshotAsOf'>,
@@ -162,11 +157,6 @@ const stopRun = async (
   }, context);
 };
 
-/**
- * A council's run: its workers, then once every one settles its reviewers, then its report. One
- * that makes changes then lands what the owner picks, in a task of its own that starts at `land`.
- * Each phase starts its members and waits on them without running. Stopping it stops every member.
- */
 export const createCouncilTasks = (dependencies: CouncilDependencies) => {
   const coordinator = defineTask<CoordinatorInput, CoordinatorState, null>({
     name: 'durable.council',
@@ -191,7 +181,6 @@ export const createCouncilTasks = (dependencies: CouncilDependencies) => {
 
         const run = await readRun(runtime, task.input.run, context);
 
-        // Reviewers weigh what the workers returned; with nothing returned, the council fails.
         if (!answeredBy(run, 'worker').length) return report(runtime, task.input.run, context);
 
         return startRole(

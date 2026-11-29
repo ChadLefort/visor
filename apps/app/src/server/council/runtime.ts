@@ -73,7 +73,6 @@ export const createCouncils = ({
 
   return {
     tasks,
-    /** Where the owner's global councils are, which Settings edits. */
     folders: dependencies.folders,
     tools: [createProposeCouncilTool(dependencies)],
     /** Puts up the card of the council a stage names as work reaches it; see `StageCouncil`. */
@@ -83,7 +82,6 @@ export const createCouncils = ({
       list: (key: string) => listCouncils(dependencies, key),
       /** For a chat not started yet: the global councils, and the project's when given. */
       listFor: (project?: string) => listProjectCouncils(dependencies, project),
-      /** Every project's councils, for a workflow stage to name. */
       listAll: () => listAllCouncils(dependencies),
       edit: (key: string, input: EditCouncil) => editCouncil(dependencies, key, input),
       start,

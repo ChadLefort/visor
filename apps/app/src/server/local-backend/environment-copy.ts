@@ -259,7 +259,6 @@ const bundledBun = (tools: string) => resolve(tools, '../../../MacOS/bun');
 export const runsAppBun = (bundle = runningBundle(), executable = process.execPath) =>
   Boolean(bundle.tools && resolve(executable) === bundledBun(bundle.tools));
 
-/** Forgets the copy from the backend, as signing out and turning the copy off do. */
 export const forgetFromBackend = async (
   forget: () => Promise<{ forgotten: boolean; code?: string }> = () =>
     forgetEnvironmentCopy(keychain()),
@@ -278,7 +277,6 @@ export const forgetFromBackend = async (
     );
 };
 
-/** Signing out forgets the copy too. */
 export const forgetEnvironmentOnSignOut = () => {
   void forgetFromBackend();
 };

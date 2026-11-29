@@ -2,14 +2,11 @@ import { hasFields, isBoolean, latest, persistedStore } from '@visor/ui/state/pe
 import { useEffect } from 'react';
 import { useStore } from 'zustand';
 
-/** The lines under Home's greeting as last shown on this device, for the skeleton to match. */
 type HomeShape = {
   weather: boolean;
   summary: number;
 };
 
-// A summary of what needs the owner and their next meeting wraps to two lines at most, three on the
-// narrowest phone.
 export const MOST_LINES = 3;
 
 const isLines = (value: unknown) =>
@@ -51,7 +48,6 @@ export const rememberSummaryLines = (summary: HTMLElement | null) => {
     const height = summary.getBoundingClientRect().height;
     const line = Number.parseFloat(getComputedStyle(summary).lineHeight);
 
-    // Hidden, or without layout as in a unit test, it has no lines to count.
     if (!height || !line) return;
 
     remember({ summary: Math.min(MOST_LINES, Math.max(1, Math.round(height / line))) });

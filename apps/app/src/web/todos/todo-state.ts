@@ -118,7 +118,6 @@ export const useStateAnswers = () => {
   } as const;
 };
 
-/** The Jira project keys this instance links tickets from, while Jira is on. */
 export const useTicketProjects = () => {
   const settings = useSettings().data?.settings;
 

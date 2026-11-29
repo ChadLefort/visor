@@ -26,7 +26,6 @@ const SCANNABLE =
 
 type FileStat = Pick<GithubHotSpot, 'path' | 'additions' | 'deletions'>;
 
-/** Each file's added and removed lines in a unified diff. */
 export const patchStats = (patch: string) => {
   const files: FileStat[] = [];
   let current: FileStat | undefined;
@@ -109,7 +108,6 @@ const checkout = async (projects: () => Promise<Project[]>, repository: string) 
   return others.length ? undefined : project?.path;
 };
 
-/** Reads a pull request for a chat about it: its hot spots and the start of its diff. */
 export const createPullReview =
   (
     github: Pick<ReturnType<typeof createGithubPanel>, 'readPullDiff'>,

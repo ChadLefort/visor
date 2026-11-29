@@ -49,7 +49,6 @@ import { type ReadWorkflows, recordStageReport, type StageMove } from './transit
 
 const text = (maxLength: number) => str({ minLength: 1, maxLength });
 
-/** A stage by its id, as long as the workflow lets one be. */
 export const stageId = str({ minLength: 1, maxLength: STAGE_ID_LIMIT, pattern: STAGE_ID.source });
 
 /**

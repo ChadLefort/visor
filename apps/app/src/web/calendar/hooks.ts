@@ -82,7 +82,6 @@ const linkEvent = async (
 export const linkEventChat = (id: string, key: string, set: boolean) =>
   linkEvent(id, 'conversationKeys', key, set);
 
-/** Links a todo to an event, or takes it off, by its series, as the event keeps it. */
 export const linkEventTodo = (id: string, series: string, set: boolean) =>
   linkEvent(id, 'todoIds', series, set);
 

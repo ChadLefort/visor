@@ -16,7 +16,6 @@ import { TodoProjectIcon } from './TodoProject';
 
 export type CaptureLinksProps = {
   links: CapturedLinks;
-  /** The ticket key the title names, if any. */
   typed?: string;
   disabled: boolean;
   onChange: (links: CapturedLinks) => void;

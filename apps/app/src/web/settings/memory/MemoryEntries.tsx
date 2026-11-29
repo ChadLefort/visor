@@ -216,7 +216,6 @@ const AddEntry: FC<AddEntryProps> = ({ memory, adding, disabled, add, send, ...p
     </Button>
   );
 
-/** A memory's entries, flagged ones first, each kept, edited or removed in place. */
 export const MemoryEntries: FC<MemoryEntriesProps> = ({
   memory,
   flaggedOnly,

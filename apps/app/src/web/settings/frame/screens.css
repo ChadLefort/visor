@@ -1,7 +1,3 @@
-/*
- * Edit screens: the whole window. A bar on top, the strip of screens, then the cards to add, the
- * frame itself and the picked thing's panel. Nothing scrolls sideways.
- */
 .se-page {
   display: flex;
   flex-direction: column;
@@ -34,7 +30,6 @@
   padding-left: 4px;
 }
 
-/* The strip: every screen in order. */
 .se-strip {
   display: flex;
   flex: none;
@@ -109,7 +104,6 @@
   position: relative;
 }
 
-/* The grip a tab is moved by, with the pointer or with the keyboard. */
 .se-drag {
   position: absolute;
   top: 4px;
@@ -190,7 +184,6 @@
   outline-offset: 2px;
 }
 
-/* The panels and the frame between them. */
 .se-body {
   display: flex;
   flex: 1 1 auto;
@@ -300,7 +293,6 @@
   cursor: default;
 }
 
-/* The cards and devices to add. */
 .se-kinds,
 .se-devices {
   display: flex;
@@ -369,7 +361,6 @@
   padding: 8px 8px 2px;
 }
 
-/* A room's icon button, and the icon picked beside the picker's search. */
 .se-icon {
   display: grid;
   place-items: center;
@@ -396,7 +387,6 @@
   padding: var(--space-2) var(--space-3);
 }
 
-/* A light's five brightness steps. */
 .se-steps {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -447,7 +437,6 @@
   }
 }
 
-/* A tab's rooms, each with its chip's icon. */
 .se-rooms {
   display: flex;
   flex-direction: column;
@@ -556,7 +545,6 @@
   }
 }
 
-/* A tab's pages under it in the strip: small numbered thumbnails, and a way to add one. */
 .se-pages {
   display: flex;
   gap: 4px;
@@ -610,7 +598,6 @@
   outline: var(--focus-ring);
 }
 
-/* A tab's pages in its panel: grip, thumbnail, name and count, remove. */
 .se-page-list {
   display: flex;
   flex-direction: column;
@@ -670,7 +657,6 @@
   align-self: flex-start;
 }
 
-/* Loading lines, a line each with nothing collapsed between them, as wide as their row leaves. */
 .se-skeleton-text {
   display: flex;
   flex: 1;

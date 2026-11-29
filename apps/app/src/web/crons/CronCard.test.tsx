@@ -177,7 +177,6 @@ it('quick flips end on the last one, past a read that started before them', asyn
   expect(f.on('Morning notes')).toBe(false);
   expect(f.backend.held.map((entry) => entry.label)).toEqual(['off Morning notes']);
 
-  // A read from before any change lands first, with the backend's old answer.
   f.backend.state.holdReads = true;
   void f.queryClient.refetchQueries({ queryKey: ['dashboard'] });
   await f.backend.answer('read');

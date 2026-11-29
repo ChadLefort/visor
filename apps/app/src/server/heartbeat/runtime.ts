@@ -14,7 +14,6 @@ import { type Engine } from '~/server/workflow/engine';
 import { createCollector, homeCalendar } from './collect';
 import { createHeartbeatTask } from './task';
 
-/** The heartbeat's task, from where it reads, how it starts each day's chat and where it sends. */
 export const createHeartbeat = (
   dependencies: {
     late: FeatureContext & { engine: () => Engine; discord: () => Pick<DiscordService, 'notify'> };

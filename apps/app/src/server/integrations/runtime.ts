@@ -26,7 +26,6 @@ export const createIntegrations = (
     'integrationCommands' | 'jiraReader' | 'cliCapabilities' | 'cliInUse' | 'repositoryProvider'
   >,
   readSettings: ReadSettings,
-  /** Whether this machine has a sandbox, found once at startup. */
   sandbox: boolean,
 ) => {
   const cliCapabilities = options.cliCapabilities ?? createCliCapabilities();
@@ -99,7 +98,6 @@ export const createIntegrations = (
 
 export type Integrations = ReturnType<typeof createIntegrations>;
 
-// The GitHub view works through gh, the Jira view through Jira's REST API, both as the owner.
 export const createPanels = (
   { github, jiraView }: Integrations,
   projects: () => Promise<Project[]>,

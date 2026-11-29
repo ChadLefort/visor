@@ -40,12 +40,9 @@ import { WorkflowSaveContext } from './workflow-save';
 type StageFormProps = {
   form: WorkflowForm;
   setStages: SetStages;
-  /** The workflow the stage is in: the default, or the one at this place beside it. */
   at: WorkflowSlot;
-  /** The stage's place in the workflow. */
   index: number;
   disabled: boolean;
-  /** Picks another stage, like the copy Duplicate makes. */
   onPick: (id: string) => void;
   /** Leaves out the heading, for a sheet that has the stage's name as its own. */
   inSheet?: boolean;
@@ -56,7 +53,6 @@ type StagePartProps = Omit<StageFormProps, 'onPick' | 'inSheet'>;
 const useStages = (form: WorkflowForm, at: WorkflowSlot) =>
   useSelector(form.store, ({ values }) => stagesOf(values, at));
 
-// The switches, as the owner reads them, for what Visor enforces in the stage.
 const RULES: { rule: StageRule; label: string; hint: string }[] = [
   {
     rule: 'enabled',
@@ -92,7 +88,6 @@ const RULES: { rule: StageRule; label: string; hint: string }[] = [
 
 type ActionsProps = StagePartProps & { stage: StageDraft; onPick: (id: string) => void };
 
-// Move, Duplicate and Remove, which change the stages as a whole.
 const StageActions: FC<ActionsProps> = (props) => {
   const { form, setStages, at, index, stage, disabled, onPick } = props;
   const stages = useStages(form, at);
@@ -145,7 +140,6 @@ const StageActions: FC<ActionsProps> = (props) => {
   );
 };
 
-// What the stage means for the work, like that every task starts here.
 const StageNotes: FC<{ stages: readonly StageDraft[]; index: number }> = ({ stages, index }) => {
   const stage = stages[index];
   const first = stages.find((each) => each.enabled);
@@ -197,7 +191,6 @@ const SHELL = { id: 'bash', label: 'Shell' };
 // Twice the most the workflow takes, 20 commands of up to 500 characters on a line each.
 const COMMANDS_LENGTH_BOUND = 2 * 20 * 501;
 
-// Each line one command, colored as shell, with its error under it as the other fields show theirs.
 const StageCommands: FC<StagePartProps> = ({ form, at, index, disabled }) => {
   const name = `${stagesBase(at)}[${index}].commands` as const;
   const error = useFieldError(form, name);
@@ -240,7 +233,6 @@ const StageCommands: FC<StagePartProps> = ({ form, at, index, disabled }) => {
 const StageInstructions: FC<StagePartProps> = ({ form, at, index, disabled }) => {
   const name = `${stagesBase(at)}[${index}].instructions` as const;
   const error = useFieldError(form, name);
-  // A stage with instructions opens them on Preview; a new or empty one on Write.
   const [preview] = useState(() => Boolean(form.getFieldValue(name).trim()));
   const save = use(WorkflowSaveContext);
 
@@ -372,11 +364,6 @@ const StageReturns: FC<StagePartProps> = ({ form, at, index, disabled }) => {
   );
 };
 
-/**
- * The picked stage's form: its name, what the agent is told, the commands that check the work,
- * what Visor enforces there, its council and where it can go back to, with Move, Duplicate and
- * Remove.
- */
 export const StageForm: FC<StageFormProps> = ({ onPick, inSheet = false, ...props }) => {
   const { form, at, index } = props;
   const stages = useStages(form, at);

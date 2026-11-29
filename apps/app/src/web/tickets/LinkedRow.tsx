@@ -20,7 +20,6 @@ import { AttentionIcon } from './AttentionIcon';
 
 type LinkedRowProps = {
   item: RemoteItem;
-  /** Opens a run of it that lives here. */
   onSelect: (key: string) => void;
 };
 

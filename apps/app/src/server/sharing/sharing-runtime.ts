@@ -8,10 +8,6 @@ import { createSerial } from '~/server/runtime/serialize';
 import { DEFAULT_HOSTNAME, isLanAddress, LOCAL_HOSTNAME } from './rules';
 import { LanSharingCleanupError, startLanSharing } from './sharing';
 
-/**
- * Where and how to share. Without certificate files, sharing serves the certificate Visor issues
- * itself for the hostname; files the owner supplies win when they're there.
- */
 export type SharingOptions = {
   address: string;
   hostname?: string;
@@ -53,7 +49,6 @@ export const parseSharingOptions = (value: unknown): SharingOptions => {
   return { ...parsed.data, hostname: parsed.data.hostname ?? DEFAULT_HOSTNAME };
 };
 
-/** The options given on the command line; sharing finds the rest when it starts. */
 export const parseSharingOverrides = (value: unknown): Partial<SharingOptions> => {
   const parsed = SharingOptionsSchema.partial().safeParse(value);
 
@@ -102,7 +97,6 @@ type RuntimeInput = {
   privateOrigin: string;
   assertOwner: () => Promise<void>;
   metadata: () => Promise<{ passwordConfigured: boolean }>;
-  /** The certificate Visor issues itself for a hostname, when no files are given. */
   issue?: (hostname: string) => Promise<{ cert: string; key: string }>;
   start?: SharingFactory;
 };

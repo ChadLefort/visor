@@ -3,7 +3,6 @@ export const AWAY_RETRY_MS = 30_000;
 type AwayOptions = {
   /** Asks one again: whether it answered, or undefined once it's no longer one to ask about. */
   ask: (key: string) => Promise<boolean | undefined>;
-  /** It went away, or came back. */
   changed: (key: string, away: boolean) => void;
 };
 
@@ -46,9 +45,7 @@ export const createAwayWatch = ({ ask, changed }: AwayOptions) => {
   };
 
   return {
-    /** Why it's away, while it is. */
     reason: (key: string) => away.get(key)?.reason,
-    /** It didn't answer just now. */
     missed: (key: string, reason: string) => {
       const entry = away.get(key);
 
@@ -61,7 +58,6 @@ export const createAwayWatch = ({ ask, changed }: AwayOptions) => {
       away.set(key, { reason, timer: later(key) });
       changed(key, true);
     },
-    /** It answered just now. */
     answered,
     close: () => {
       for (const { timer } of away.values()) clearTimeout(timer);

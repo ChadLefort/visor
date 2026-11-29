@@ -13,7 +13,6 @@ import { type ConversationSources, conversationSources, type CouncilDependencies
 
 const logger = getLogger(['visor', 'council']);
 
-/** Starts a card as the owner's Start does. */
 type StartCouncil = (key: string, sent: EditCouncil) => Promise<Council>;
 
 const OUTCOMES: Record<Exclude<CouncilOutcome, 'proposed'>, string> = {

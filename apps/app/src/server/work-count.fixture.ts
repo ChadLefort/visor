@@ -211,7 +211,6 @@ export const openCountedApplication = async ({ config, storage, ...options }: Co
   return {
     app,
     request,
-    /** Answers a request that carries no session. */
     signedOut: async (method: string, path: string) => (await fetchApi(method, path)).status,
     work,
     close: async () => {

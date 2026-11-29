@@ -36,7 +36,6 @@ const Unarchive: FC<{ item: Ticket }> = ({ item }) => {
   );
 };
 
-/** Whether a section is folded away, and how to fold or open it. */
 type SectionFold = { collapsed: boolean; listId: string; onToggle: () => void };
 
 type ArchivedListProps = {

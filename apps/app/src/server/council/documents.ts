@@ -38,7 +38,6 @@ export type StoredCouncilRun = Omit<CouncilRun, 'members'> &
     patches?: string;
   };
 
-/** A conversation's councils: the lineup waiting for Start, and the runs it started, newest last. */
 export const CouncilDoc = defineDoc<{ proposal?: StoredProposal; runs: StoredCouncilRun[] }>({
   kind: 'durable.council',
   version: 1,
@@ -49,7 +48,6 @@ export const CouncilDoc = defineDoc<{ proposal?: StoredProposal; runs: StoredCou
 export const findRun = (runs: readonly StoredCouncilRun[], id: string) =>
   runs.find((run) => run.id === id);
 
-/** A plain copy of one of the conversation's runs, as it stands. */
 export const readRun = async (
   read: DocumentReader & { conversationId: ConversationId },
   runId: string,

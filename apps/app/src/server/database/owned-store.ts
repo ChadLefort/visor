@@ -37,7 +37,6 @@ const assertPrivateSidecars = async (database: string) => {
   }
 };
 
-/** The profile file, held and locked: `assertCurrent` fails once it changes or ownership ends. */
 export type PinnedProfile = Readonly<{
   path: string;
   signal: AbortSignal;
@@ -79,7 +78,6 @@ const PROFILE_LOCK = { realpath: false, stale: 10_000 } as const;
 /** How long a lock outlives the backend that held it, once that backend stops refreshing it. */
 export const PROFILE_LOCK_STALE_MS = PROFILE_LOCK.stale;
 
-/** Whether a live backend holds the profile at `database`, as its lock says. */
 export const profileHeld = (database: string) => lockfile.check(database, PROFILE_LOCK);
 
 const lockProfile = (

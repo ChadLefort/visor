@@ -28,7 +28,6 @@ const client = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
 
-// Bot and its five tabs, at the route ids the app gives them, opened at `?route=`.
 const root = createRootRoute();
 const workspace = createRoute({ getParentRoute: () => root, id: '_workspace' });
 const bot = createRoute({ getParentRoute: () => workspace, path: 'bot', component: BotLayout });

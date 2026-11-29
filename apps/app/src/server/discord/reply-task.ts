@@ -13,13 +13,10 @@ import type { DiscordButton, DiscordGateway } from './gateway';
 
 const POLL_MS = 1500;
 
-/** How long a finished reply waits for Discord to reconnect before it's dropped. */
 const RECONNECT_WAIT_MS = 10 * 60_000;
 
-/** How often it looks for Discord meanwhile; each look is a commit, which wakes open streams. */
 const RECONNECT_POLL_MS = 5000;
 
-/** Discord shows "typing" for about ten seconds per call. */
 const TYPING_MS = 8000;
 
 export type DiscordReplyInput = {
@@ -37,7 +34,6 @@ export type DiscordReplyInput = {
   asked?: string;
 };
 
-/** A cron run's reply: the owner's DM, or a thread named for it in the home channel. */
 export type DiscordHome = { title: string; dm: boolean };
 
 /** Buttons name the chat, the question and the option, so a press answers the right question. */
@@ -52,7 +48,6 @@ type ReplyDependencies = {
   gateway: () => DiscordGateway | undefined;
   readTurn: (chat: string) => Promise<ChatTurn>;
   waitForIdle: IdleChatWait;
-  /** Opens a cron reply's channel and links it to the chat. */
   openHome: (chat: string, home: DiscordHome) => Promise<string | undefined>;
   /** Visor's voice reading a reply, or nothing when speech isn't set up. */
   speak: (markdown: string) => Promise<Spoken | undefined>;
@@ -60,7 +55,6 @@ type ReplyDependencies = {
   replied: (chat: string, asked: string, sent: string | undefined) => Promise<unknown>;
 };
 
-/** One Discord message of a reply: a piece of text, or words for Visor to speak. */
 type Part = { text: string; files?: string[]; buttons?: DiscordButton[] } | { voice: string };
 
 // The text, then Visor's voice notes, then the question's buttons. It's worked out once the turn
@@ -72,7 +66,6 @@ const replyParts = ({ chat, after, voice }: DiscordReplyInput, turn: ChatTurn): 
   const text = replyText(messages) || (question || files.length ? '' : 'Done.');
   const pieces = chunks(text);
 
-  // Pictures go with the last piece of text, or on their own when there's none.
   const parts: Part[] = pieces.map((piece, index) =>
     index === pieces.length - 1 && files.length ? { text: piece, files } : { text: piece },
   );
@@ -81,7 +74,6 @@ const replyParts = ({ chat, after, voice }: DiscordReplyInput, turn: ChatTurn): 
 
   parts.push(...voiceNotes(messages).map((words) => ({ voice: words })));
 
-  // A voice note answers a voice note; the text above stays the full reply.
   if (voice && text) parts.push({ voice: text });
 
   if (!question) return parts;
@@ -93,7 +85,6 @@ const replyParts = ({ chat, after, voice }: DiscordReplyInput, turn: ChatTurn): 
     label: buttonLabel(index, option.label),
   }));
 
-  // A long question goes out in pieces, with its buttons under the last one.
   return [
     ...parts,
     ...asked.map((piece, index) =>
@@ -122,7 +113,6 @@ const postPart = async (
     });
 };
 
-// 👀 turns into ✅ once the reply is out, or ⚠️ when it couldn't be posted.
 const settleSource = async (
   discord: DiscordGateway,
   source: DiscordReplyInput['source'],
@@ -155,7 +145,6 @@ const keepTyping = async (
   return now;
 };
 
-/** When typing was last shown. */
 type ReplyWait = { phase: 'wait'; typed?: number };
 
 /** The reply's parts and how many went out, so a restart resumes after the last one. */
@@ -199,7 +188,6 @@ const finish = async (
   );
 };
 
-// Posts the next part, keeping how far the reply got after each one.
 const postNext = async (
   { gateway, openHome, speak, replied }: ReplyDependencies,
   input: DiscordReplyInput,
@@ -242,8 +230,6 @@ const postNext = async (
   );
 };
 
-// Waits for the chat's turn to finish, then posts its reply a part at a time where the message
-// came from. A failed part ends the reply, and a restart resumes after the last part that went out.
 export const createDiscordReplyTask = (dependencies: ReplyDependencies) =>
   defineTask<DiscordReplyInput, ReplyWait | ReplyPost, string>({
     name: 'durable.discord-reply',

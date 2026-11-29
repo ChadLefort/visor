@@ -138,7 +138,6 @@ type ExternalEventDetailsProps = {
   source: Source;
   look: CalendarLook;
   timeZone: string;
-  /** The owner's default reminder. */
   reminder: Reminder;
   onClose: () => void;
 };

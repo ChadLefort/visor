@@ -20,13 +20,9 @@ type ChatItemProps = {
   chat: Ticket;
   selected: boolean;
   onSelect: (key: string) => void;
-  /** Shown above the row's own lines, like a search result's project. */
   lead?: ReactNode;
-  /** A control at the row's end, like Snoozed's Unsnooze. */
   trailing?: ReactNode;
-  /** A line under the row's own, like why what it opens didn't open. */
   notice?: ReactNode;
-  /** The project it works in, for a list that mixes them, like Working: its icon and a tint. */
   project?: Project;
 };
 
@@ -44,8 +40,6 @@ const ChatMarks: FC<{ chat: Ticket }> = ({ chat }) => {
   return <RowMarks item={chat} />;
 };
 
-// Where a chat another instance asked for came from, or who's waiting on a chat or run this one
-// started.
 const linkedDetail = (chat: Ticket): ReactNode => {
   if (chat.linkedFrom) {
     const { instance, chat: from } = chat.linkedFrom;

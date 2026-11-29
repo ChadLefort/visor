@@ -15,10 +15,8 @@ const PHASES: Partial<Record<string, FrameVoice['phase']>> = {
 const HEARD_LIMIT = 1000;
 const REPLY_LIMIT = 2000;
 
-/** What Visor's voice route heard, and once it answers, what it said. */
 export type VoiceExchange = { heard: string; reply?: string };
 
-/** The busy satellite that changed last, or none when every satellite is idle. */
 const activeSatellite = (live: Pick<HomeAssistantLive, 'entities'>) => {
   let active: { id: string; phase: FrameVoice['phase']; name: string; at: number } | undefined;
 
@@ -33,7 +31,6 @@ const activeSatellite = (live: Pick<HomeAssistantLive, 'entities'>) => {
   return active;
 };
 
-/** The first voice satellite, by id, that's idle and so free to listen, for the frame to start. */
 export const idleSatellite = (live: Pick<HomeAssistantLive, 'entities'>) => {
   const [id, entity] =
     [...live.entities()]
@@ -103,12 +100,10 @@ export const createFrameVoice = ({
   return {
     snapshot,
     subscribe: watch.subscribe,
-    /** Every voice satellite's name, for Settings, Frame. */
     satellites: () =>
       [...live.entities()].flatMap(([id, entity]) =>
         id.startsWith(SATELLITE) ? [entityName(id, entity.attributes)] : [],
       ),
-    /** Visor's voice route calls this when a request arrives and again once it's answered. */
     exchange: (next: VoiceExchange) => {
       exchange = next;
       announce();

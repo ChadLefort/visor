@@ -133,7 +133,6 @@ export const focusedOf = (view: View) => {
   );
 };
 
-/** The window holding a block. */
 export const windowOf = (view: View, block: string) =>
   (view.windows ?? []).find((window) =>
     (window.layers ?? []).some((layer) =>

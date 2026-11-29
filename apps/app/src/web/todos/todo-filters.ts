@@ -33,7 +33,6 @@ const matchesWhere = (todo: Filterable, states: States, { show, projects }: Todo
 const matchesState = (todo: Filterable, states: States, state?: WorkState) =>
   !state || states.get(todo.id)?.work?.state === state;
 
-/** The todos the filters leave, in the order given. */
 export const filterTodos = <T extends Filterable>(
   todos: readonly T[],
   states: States,
@@ -77,7 +76,6 @@ export const stateCounts = (todos: readonly Filterable[], states: States) => {
   return counts;
 };
 
-/** Each project the todos count under, by name, with how many count there. */
 export const projectOptions = (
   todos: readonly Filterable[],
   states: States,

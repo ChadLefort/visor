@@ -20,7 +20,6 @@ const candidates = Array.from({ length: 40 }, (_, index) => ({
   suggested: index === 0,
 }));
 
-// GitHub's side: who's been asked, and whether the next request fails.
 const reviewerBackend = () => {
   const requested = new Map<string, GithubReviewer>();
   const state = { failing: false };
@@ -52,7 +51,6 @@ const reviewerBackend = () => {
   return { handleRequest, state };
 };
 
-// The reviewers the pull request has, as the page reads them.
 const PullReviewers = () => {
   const pull = useQuery(pullOptions('owner/repository', 1));
 
@@ -176,7 +174,6 @@ const heldBackend = (initial: string[]) => {
     return Response.json({ ok: true });
   };
 
-  /** Waits for GitHub to be asked `label`, then answers it. */
   const answer = async (label: string, outcome: 'ok' | 'fail' = 'ok') => {
     await waitFor(() => expect(held.map((entry) => entry.label)).toContain(label));
 

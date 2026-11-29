@@ -222,7 +222,6 @@ test("a token Beszel no longer takes says so, though a guest's lists come back e
     connected: false,
     error: 'Beszel didn’t take the API token. Make a new one and save it under Bot, Connectors.',
   });
-  // The last reading stays, as for a hub that's away.
   expect((await beszel.overview('1h')).systems).toHaveLength(5);
 });
 

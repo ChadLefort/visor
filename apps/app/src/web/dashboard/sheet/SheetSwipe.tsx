@@ -332,8 +332,7 @@ const usePageGestures = (
 /**
  * Phone gestures on the page: swipe right for the Tickets sheet and left for Run details, the sheet
  * following the finger, and pull down the top bar for the command palette, which drops in with the
- * finger like Spotlight. The outer edges stay
- * with iOS's own back and forward swipe.
+ * finger like Spotlight. The outer edges stay with iOS's own back and forward swipe.
  */
 export const SheetSwipe = () => {
   const preview = useRef<HTMLDivElement>(null);

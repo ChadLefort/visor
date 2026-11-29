@@ -57,7 +57,6 @@ const useCalendarSelection = (change: ReturnType<typeof useCalendarData>['change
 
 type ExternalDetailsProps = { calendar: ReturnType<typeof useCalendarData> };
 
-// A Home Assistant or Google event the address names, read-only.
 const ExternalDetails: FC<ExternalDetailsProps> = ({ calendar }) => {
   const reminder = calendar.events.data?.reminder ?? DEFAULT_REMINDER;
   const { home, google, timeZone, change } = calendar;

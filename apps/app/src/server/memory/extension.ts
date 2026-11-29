@@ -29,7 +29,6 @@ type MemoryExtensionOptions = {
   root: () => ConversationId;
 };
 
-/** Which memories a conversation has: the bot's without a project, its project's within one. */
 type Place = { personal: true } | { personal: false; project?: string };
 
 const placeOf = async (

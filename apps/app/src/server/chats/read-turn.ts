@@ -56,7 +56,6 @@ export const waitForIdleChat = async (
 
 export type IdleChatWait = (chat: string, ms: number, context: Context) => Promise<boolean>;
 
-/** `waitForIdleChat` on the engine once it's open. */
 export const idleChatWait =
   (engine: () => Engine): IdleChatWait =>
   (...wait) =>

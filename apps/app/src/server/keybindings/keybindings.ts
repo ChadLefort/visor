@@ -31,7 +31,6 @@ export const readKeybindings = async (store: FeatureContext) => {
 export const parseKeybindingsInput = (input: unknown) =>
   parseRequest(KeybindingsInputSchema, input, 'Provide keys every action can take.');
 
-/** Replaces the owner's changes and returns them, defaults left out. */
 export const saveKeybindings = async (options: FeatureContext, { bindings }: KeybindingsInput) => {
   await keybindings.write(options, (doc) => {
     doc.bindings = bindings;

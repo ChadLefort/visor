@@ -17,7 +17,6 @@ type CanvasBarProps = {
   tidyDisabled?: boolean;
 };
 
-/** The hint, Tidy up and Fit to view above the canvas. */
 export const CanvasBar: FC<CanvasBarProps> = ({ hintId, onTidy, onFit, tidyDisabled = false }) => (
   <header className="stage-canvas-bar">
     <p id={hintId} className="stage-canvas-hint">

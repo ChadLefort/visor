@@ -20,7 +20,6 @@ const api = hc<MemoryApp>('/api');
 
 const OVERVIEW_KEY = ['memory', 'overview'] as const;
 
-/** How often a review that's checking entries is looked at again, so its outcome shows. */
 const WHILE_REVIEWING = 3000;
 
 export const useMemoryOverview = () =>
@@ -33,7 +32,6 @@ export const useMemoryOverview = () =>
 const nameOf = (overview: MemoryOverview, id: string | undefined) =>
   id === undefined ? 'memory' : (overview.memories.find((memory) => memory.id === id)?.name ?? id);
 
-/** The switches for memory as a whole and for each memory, which save the moment they change. */
 export const useMemorySwitches = (overview: MemoryOverview) => {
   const { pending, push } = useOptimisticChanges({
     mutationKey: ['memory', 'switch'],
@@ -93,7 +91,6 @@ const useOverviewChange = <Input>(send: (input: Input) => Promise<MemoryOverview
   });
 };
 
-/** Adds, rewrites or removes one entry, named by its text as this page read it. */
 export const useChangeEntry = () =>
   useOverviewChange((change: MemoryEntryChange) => call(api.memory.entry.$post({ json: change })));
 

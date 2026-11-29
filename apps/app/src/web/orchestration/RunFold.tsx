@@ -143,7 +143,6 @@ type RunRowsProps = {
   onSelect: (key: string) => void;
 };
 
-/** The runs under their orchestrator's row while they show, in the order its instance lists them. */
 export const RunRows: FC<RunRowsProps> = ({ orchestrator, fold, onSelect }) =>
   fold.unfolded && (
     <>

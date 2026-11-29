@@ -7,17 +7,14 @@ import { isHeights, sizeOf } from '~/web/shared/element-size';
 /** The first day's events as they last showed, by height in CSS pixels; 0 unmeasured. */
 type AgendaShape = { rows: number[] };
 
-// Before the calendar has shown here: a few events, at the usual one line under each title.
 const agendaShape = persistedStore<AgendaShape>({
   key: 'visor:calendar:agenda',
   defaults: { rows: [0, 0, 0] },
   accept: (value): value is AgendaShape => hasFields<AgendaShape>(value, { rows: isHeights }),
 });
 
-// Past these, the bones already run off the screen.
 const MOST_ROWS = 10;
 
-/** The day list's event bones while the events load, each as tall as last time's, if known. */
 export const useAgendaBones = () =>
   useStore(agendaShape, (state) => state.rows).slice(0, MOST_ROWS);
 
@@ -26,7 +23,6 @@ export const useRememberAgenda = (list: RefObject<HTMLElement | null>, events: s
     const element = list.current;
 
     const keep = () => {
-      // A day with nothing scheduled has no list, and its next bones none.
       const rows = [...(element?.querySelectorAll(':scope > li') ?? [])].map((row) => sizeOf(row));
 
       if (JSON.stringify(rows) !== JSON.stringify(agendaShape.getState().rows))

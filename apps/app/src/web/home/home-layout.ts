@@ -6,13 +6,11 @@ import { showSetting, usePendingSettings } from '~/web/settings/setting-changes'
 import { useSettings } from '~/web/settings/useSettings';
 import { useViewsOff } from '~/web/views/useViews';
 
-/** The views a card steps aside with while they're off in Settings, Sidebar. */
 const HOME_CARD_VIEWS: Partial<Record<HomeCardKind, ViewId>> = {
   today: 'calendar',
   todos: 'todos',
 };
 
-/** The view turned off that hides `card` from Home, if one does. */
 export const hiddenBy = (card: HomeCard, off: readonly ViewId[]) => {
   const view = HOME_CARD_VIEWS[card.kind];
 
@@ -32,10 +30,8 @@ const useSavedHomeCards = () => {
 const useCurrentHomeCards = () =>
   showSetting(useSavedHomeCards(), 'homeCards', usePendingSettings());
 
-/** Home's cards in order, as this build shows them. */
 export const useHomeCards = () => homeCardsOf(useCurrentHomeCards());
 
-/** The cards Home shows, and those it hides while their view is off. */
 export const useShownHomeCards = () => {
   const off = useViewsOff();
   const cards = useHomeCards();

@@ -20,7 +20,6 @@ const MAX_RUNS = 20;
 
 export type StoredCron = Omit<Cron, 'summary'> & {
   owner: OwnerPrincipal;
-  /** The background task that waits for the next run, while enabled. */
   task?: TaskId;
   /** The latest run's chat and the day it started, for a cron whose runs continue an earlier chat. */
   last?: { day: string; chat: string };

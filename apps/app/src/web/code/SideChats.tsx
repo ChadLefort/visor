@@ -18,7 +18,6 @@ import { conversationsIn } from './ask-agent';
 
 const LABEL = 'Side chats';
 
-/** The folder's chats Send now would offer, still about, newest first. */
 const sideChatsIn = (items: Ticket[], folder: string) =>
   conversationsIn(items, folder)
     .filter((item) => isChatKind(item.kind) && !isArchived(item))

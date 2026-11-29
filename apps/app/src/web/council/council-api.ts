@@ -23,7 +23,6 @@ const councilsPath = (key?: string, project?: string) =>
     ? `${ticketPath(key)}/councils`
     : `/api/councils${project ? `?${new URLSearchParams({ project })}` : ''}`;
 
-/** The councils a conversation's project can run, Visor's and Pi's, for the `@` menu. */
 export const councilsOptions = (key?: string, project?: string) =>
   queryOptions({
     queryKey: [...COUNCILS_KEY, key ?? null, project ?? null],
@@ -32,7 +31,6 @@ export const councilsOptions = (key?: string, project?: string) =>
     staleTime: 60_000,
   });
 
-/** Every project's councils, which a workflow stage names one of. */
 export const allCouncilsOptions = () =>
   queryOptions({
     queryKey: [...COUNCILS_KEY, 'all'],
@@ -87,14 +85,12 @@ export const useDismissCouncil = (key: string) =>
 const runPath = (key: string, run: string, action: string) =>
   councilPath(key, `/runs/${encodeURIComponent(run)}/${action}`);
 
-/** Stops every member of a run that still works. */
 export const useStopCouncil = (key: string) =>
   useMutation({
     mutationFn: (run: string) => post(runPath(key, run, 'stop'), CouncilSchema),
     onSuccess: useShowCouncil(key),
   });
 
-/** Lands the owner's pick from a council that made changes. */
 export const useApplyCouncil = (key: string) =>
   useMutation({
     mutationFn: ({ run, pick }: { run: string; pick: ApplyCouncil }) =>

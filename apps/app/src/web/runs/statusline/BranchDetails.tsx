@@ -65,7 +65,6 @@ const ChangeCounts = ({ diff }: { diff: ReturnType<typeof useWorkspaceDiff> }) =
 
 type BranchDetailsProps = { ticketKey: string; path: string; branch?: string | null };
 
-/** The branch, where it's checked out and what changed, read when the popover opens. */
 export const BranchDetails = ({ ticketKey, path, branch }: BranchDetailsProps) => {
   const working = useWorkspaceDiff(ticketKey, 'working');
   const against = useWorkspaceDiff(ticketKey, 'branch');

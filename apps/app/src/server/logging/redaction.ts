@@ -12,7 +12,6 @@ const FIELDS = [
   /^(?:body|contents?|params|payload)$/i,
 ];
 
-/** A console sink that drops secret fields and masks token-like text before anything prints. */
 export const redactedConsoleSink = (formatter: TextFormatter, output?: Console) =>
   redactByField(
     getConsoleSink({ formatter: redactByPattern(formatter, SECRET_PATTERNS), console: output }),

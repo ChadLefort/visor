@@ -11,7 +11,6 @@ final class BoardDrag {
 
   private(set) var lifted: JiraIssue?
   private(set) var landing = false
-  /// The system's drag session is still going, settling a drop included.
   private(set) var carrying = false
   var choice: Choice?
   var moves: [String: JiraTransition] = [:]
@@ -64,7 +63,6 @@ final class BoardDrag {
     return true
   }
 
-  /// The system's drag ended. Not while it's ending: the drop lands after that, where the board still is.
   func letGo(_ issue: JiraIssue) {
     carrying = false
 

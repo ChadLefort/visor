@@ -31,7 +31,6 @@ const uploadedFile = (path: string) => {
 
 const upload = paramOf(z.object({ id: z.string().regex(UPLOAD_ID) }));
 
-/** Files attached in the composer: saved before sending, opened from the chat, or taken off. */
 export const createUploadRoutes = (uploads: Uploads) =>
   new Hono<ApiEnv>()
     .basePath('/uploads')

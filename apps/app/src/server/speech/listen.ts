@@ -4,7 +4,6 @@ import { ListenInputSchema } from '@visor/shared/speech';
 import { ownerDoc } from '~/server/database/owner-doc';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 
-/** Whether replies offer Visor's voice in the app, for every device on this instance. */
 const listen = ownerDoc<{ enabled: boolean }>('durable.listen', () => ({ enabled: false }));
 
 export const readListen = async (store: FeatureContext) =>

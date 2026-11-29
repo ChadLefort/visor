@@ -34,11 +34,9 @@ export const splitWait = async (
     : undefined;
 };
 
-// How each run's work stands for the stage that brings it together.
 const runLine = (run: StoredRun, repository: string | undefined, combines: boolean) => {
   const title = `"${run.title}"`;
 
-  // Its work goes on in the run that took its place, listed with the rest.
   if (run.state === 'moved')
     return `- ${title} moved to ${run.movedTo?.name ?? 'another instance'}: the run that took it over is the one to combine.`;
 
@@ -55,17 +53,12 @@ const runLine = (run: StoredRun, repository: string | undefined, combines: boole
   return `- ${title} ${run.state === 'handed-back' ? 'handed back' : run.state}${branch}, in this repository.`;
 };
 
-/** How to stack the runs' branches on a branch of its own, named after `key`. */
 export const combineGuidance = (key: string) =>
   `Call \`prepare_workspace\` for a branch of your own named \`${key}-\` and a short slug, like \`${key}-combined\`, never a run's branch; a second pass reuses the worktree you already have. A run's branch is checked out in its own worktree and git refuses to check it out in a second one, so build your stack from the runs' commits instead: make each part's stack branch from its run's branch, like \`git branch ${key}-part <run branch>\`, or cherry-pick its commits onto your stack, then stack them with the \`gh-stack\` skill.`;
 
 const REMOTE_CHECKOUT_NOTE =
   "A run on another instance started from that instance's checkout, which may be ahead of or behind this one. Before you say a commit on its branch was never pushed, fetch from the remote and check.";
 
-/**
- * What the stage after the one that started runs needs about them: each run, where its work is,
- * and which can't be brought together here. Work that changes no files gets the runs alone.
- */
 const runsNote = (
   runs: readonly StoredRun[],
   item: StoredItem,
@@ -84,11 +77,6 @@ const runsNote = (
 const RETURNED_NOTE =
   'You came back to this stage to send work back to the runs. Send each part that needs more work to its run with `message_run`, saying exactly what to change: the run goes back to work on its part and hands back again. This stage waits until every run has handed back; then the stage after it runs again, on the branch and worktree you already have.';
 
-/**
- * What Visor adds to the instructions of the stage split work is in: what the runs handed back,
- * as it enters the stage after the one that started them, and how to send parts back, once it
- * returns to that stage.
- */
 export const splitStageNote = (
   runs: readonly StoredRun[],
   item: StoredItem,
@@ -112,7 +100,6 @@ export const splitStageNote = (
   return runsNote(runs, item, findStage(workflow, item.stage)?.readOnly === false, stem);
 };
 
-/** A move's reply with what Visor adds for split work, when the move goes straight on. */
 export const withSplitNote = async <Move extends { reply: string; ends: boolean }>(
   tx: Tx,
   id: ConversationId,

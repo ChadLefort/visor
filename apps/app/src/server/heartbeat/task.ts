@@ -25,15 +25,12 @@ import { nextBeat } from './windows';
 const logger = getLogger(['visor', 'heartbeat', 'task']);
 const POLL_MS = 1000;
 
-/** How long a check waits on the model before giving up on it. */
 const REPLY_WAIT_MS = 10 * 60_000;
 
-/** What each source shows now, and the id prefixes of sources that couldn't be read. */
 export type Collected = { signals: Signal[]; unread: string[] };
 
 export type HeartbeatDependencies = {
   collect: (settings: HeartbeatSettings, now: number) => Promise<Collected>;
-  /** Starts the day's chat under `chat`, on the heartbeat's model, with its first check. */
   startChat: (
     chat: string,
     day: string,
@@ -50,7 +47,6 @@ export type HeartbeatDependencies = {
   readTurn: (chat: string) => Promise<ChatTurn>;
   waitForIdle: IdleChatWait;
   send: (chat: string, text: string) => Promise<void>;
-  /** Why scheduled checks skip now: automatic runs are paused or over the day's spend cap. */
   gate: AutomaticRunGate;
 };
 
@@ -159,7 +155,6 @@ const ask = async (
     settings: HeartbeatSettings;
     news: Signal[];
     at: number;
-    /** Today's chat as it stands, when there is one. */
     turn?: ChatTurn;
   },
 ) => {
@@ -253,7 +248,6 @@ const handOne = async (
     .handOff(key, content, pull.url, `heartbeat-fix:${request}`)
     .then((handed) => (handed ? 'handed' : 'waiting'))
     .catch((error: unknown) => {
-      // The heartbeat records a failed handoff without losing the remaining feedback.
       logger.warn('Heartbeat feedback could not reach {key}: {error}', { key, error });
 
       return 'failed' as const;

@@ -51,7 +51,6 @@ const json = (output: string) => {
   }
 };
 
-/** An event's id in Visor, for its reminder and the page that opens it. */
 export const googleEventId = (calendar: string, event: string) => `google:${calendar}|${event}`;
 
 const googleEvent = (
@@ -88,7 +87,6 @@ const insertBody = ({ title, body, location, time }: GoogleEventInput) => ({
 
 const params = (value: object) => ['--params', JSON.stringify(value)];
 
-/** The agent's Google calendars through gws: which it sees, their events, and adding one. */
 export const createGoogleCalendar = (gws: GwsRunner) => ({
   calendars: async (): Promise<GoogleCalendar[]> =>
     (

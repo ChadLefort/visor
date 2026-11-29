@@ -11,14 +11,12 @@ export const FAVORITE_LIMIT = 2048;
 export type FavoriteRepository = {
   /** Every model the owner starred, as `provider/modelId`. */
   read: () => Promise<string[]>;
-  /** Stars or unstars one model and answers with every favorite now. */
   set: (reference: string, favorite: boolean) => Promise<string[]>;
 };
 
 export const favoritesFull = () =>
   new WorkflowControlError('invalid-request', 'The favorite limit has been reached.');
 
-/** The models the owner starred in a picker, kept in the database. */
 export const createFavoriteRepository = ({
   db,
   access,

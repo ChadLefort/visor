@@ -81,12 +81,10 @@ export const createCodeView = (
 
   return {
     folders,
-    /** The folder a Code terminal opens in, while Code still lists it. */
     terminalFolder: async (terminal: string) =>
       (await folders()).find((folder) => folder.terminal === terminal)?.path,
     /** Reads the folders again on the next check, as after Settings changes. */
     forget: check.forget,
-    /** Whether the Code view may still read a folder, asked of every language server message. */
     allowed: check.allowed,
     tree: async (folder: string) => codeFinders.tree(await requireCodeFolder(folder)),
     search: async (

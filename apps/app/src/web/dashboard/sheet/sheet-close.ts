@@ -9,7 +9,6 @@ type Drag = {
   y: number;
   at: number;
   dx: number;
-  /** Where the touch started, checked for sideways scrollers only once it turns sideways. */
   path: EventTarget[];
   closing?: boolean;
 };
@@ -24,7 +23,6 @@ export const cancelPress = () =>
 
 type TouchHandlers = Record<'start' | 'move' | 'end', (event: TouchEvent) => void>;
 
-/** Follows touches on the target, letting a move stop scrolling. A cancelled touch ends as well. */
 export const listenToTouches = (
   target: GlobalEventHandlers,
   { start, move, end }: TouchHandlers,
@@ -70,10 +68,6 @@ const closingDrag = (drag: Drag, dy: number, outward: SheetSide) => {
   return closing;
 };
 
-/**
- * A ref for an open side sheet that lets a swipe toward its edge push it away. It follows the finger,
- * then closes past 40% of the way or on a flick, or slides back.
- */
 export const swipeToClose = (side: SheetSide, close: () => void) => (sheet: HTMLElement | null) => {
   if (!sheet) return;
 
@@ -81,14 +75,12 @@ export const swipeToClose = (side: SheetSide, close: () => void) => (sheet: HTML
   const outward = side === 'left' ? 'right' : 'left';
   const offset = (dx: number) => (side === 'left' ? Math.min(0, dx) : Math.max(0, dx));
 
-  // Back where it rests, as when a drag ends without closing.
   const settle = () => {
     sheet.style.transition = 'transform 160ms var(--ease-out)';
     sheet.style.transform = '';
   };
 
   const start = (event: TouchEvent) => {
-    // A drag whose touch never ended, like one cut off by a second finger, lets go first.
     if (drag?.closing) settle();
 
     drag = startDrag(event);
@@ -123,7 +115,6 @@ export const swipeToClose = (side: SheetSide, close: () => void) => (sheet: HTML
       return;
     }
 
-    // The closing slide picks up from here.
     sheet.style.setProperty(
       '--sheet-at',
       sheet.style.transform.replace(/^translateX\((.*)\)$/, '$1'),

@@ -27,7 +27,6 @@ export const changedAt = (now: string, previous: string) => {
   return Number.isFinite(after) && after > Date.parse(now) ? new Date(after).toISOString() : now;
 };
 
-/** Records a deletion inside the commit that deletes it. */
 export const bury = async (
   tx: Tx,
   root: ConversationId,

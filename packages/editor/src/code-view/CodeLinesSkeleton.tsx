@@ -4,7 +4,6 @@ import type { FC } from 'react';
 import { rowsToFill } from './rows-to-fill';
 import './assets/diff.css';
 
-// CodeMirror's line, in pixels.
 const CODE_LINE = 23;
 
 const CODE: readonly (readonly [number, number])[] = [

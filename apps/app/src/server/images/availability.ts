@@ -7,7 +7,6 @@ import { IMAGE_LOGINS } from './auth';
 
 type LoginList = Pick<ReturnType<typeof createDiscoveryCredentials>, 'list'>;
 
-/** Whether this machine has a sign-in that can make images. Visor's regular OpenAI login can't. */
 export const hasImageLogin = async (store: LoginList = createDiscoveryCredentials()) => {
   try {
     const logins = await store.list();

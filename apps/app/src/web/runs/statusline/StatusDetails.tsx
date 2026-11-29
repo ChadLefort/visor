@@ -50,7 +50,6 @@ export const BranchDetails = lazy(() =>
   import('./BranchDetails').then((module) => ({ default: module.BranchDetails })),
 );
 
-/** How full the context window is, in the status line's colors. */
 export const ContextDetails = ({ context }: { context: AgentStatus['context'] }) => {
   const percent = contextPercent(context);
   const color = contextColor(percent);

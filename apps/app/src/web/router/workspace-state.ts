@@ -129,7 +129,6 @@ export const useSelectedTicket = () => {
   return [key, select] as const;
 };
 
-/** Follows the open conversation to its new address in place, so its page never leaves it. */
 export const useFollowItem = (key: string | undefined, moved: ItemView | undefined) => {
   const navigate = useNavigate();
 

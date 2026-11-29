@@ -91,7 +91,6 @@ const iconScore = (link: IconLink) => {
   return Math.max(0, ...link.sizes.split(/\s+/).map((size) => Number.parseInt(size) || 0));
 };
 
-/** Where a page's icon is: its sharpest `<link rel="icon">`, or `/favicon.ico` as browsers assume. */
 export const iconAddress = (html: string, page: string) => {
   const links: IconLink[] = [];
 
@@ -285,7 +284,6 @@ const localPort = (url: string | undefined) => {
 const serviceOf = (name: string, service: string, { services }: ProxyData) =>
   services?.[service.includes('@') ? service : `${service}${name.slice(name.lastIndexOf('@'))}`];
 
-/** The names the proxy routes to workspaces, from its `/api/rawdata`, without its own dashboard. */
 export const proxyRoutes = (data: unknown): ProxyRoute[] => {
   const parsed = ProxyDataSchema.safeParse(data);
 

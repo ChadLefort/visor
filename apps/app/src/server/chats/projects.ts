@@ -80,7 +80,6 @@ export const worktreeFolderOf = async (
   );
 };
 
-/** The workflow the project's work follows, by id, when the owner chose one for it. */
 export const projectWorkflowOf = async (
   harness: Harness,
   root: Conversation,
@@ -126,7 +125,6 @@ export const projectCheckouts = async (harness: Harness, root: Conversation, con
     ],
   );
 
-/** Reads the folders of the owner's projects, the only ones tasks may work in. */
 export const readProjectFolders = (feature: FeatureContext) => () =>
   projectFolders(feature.harness(), feature.root(), feature.context);
 
@@ -269,7 +267,6 @@ const requireRepositoryFolder = async (options: ProjectOptions, path: string) =>
   return folder;
 };
 
-/** Adds a repository folder as a project, as the owner's pick or a clone for a run. */
 const addProject = async (options: ProjectOptions, path: string) =>
   include(options, [await requireRepositoryFolder(options, path)]);
 
@@ -297,7 +294,6 @@ const editProject = async (options: ProjectOptions, input: EditProjectDto) => {
   }, options.context);
 };
 
-/** This instance's checkout of a repository, by its origin remote, among the owner's projects. */
 export const checkoutFor = async (feature: FeatureContext, repository: string) =>
   checkoutOf(await projectFolders(feature.harness(), feature.root(), feature.context), repository);
 
@@ -318,7 +314,6 @@ export const createProjectActions = (
    * be. Nothing is removed: that's the owner's choice, since removing a project removes its chats.
    */
   checkStoredProjects: () => checkStored(options, options.folderRules()),
-  /** Any repository folder the owner picked or typed. */
   addProject: async ({ path }: { path: string }) => {
     await addProject(options, path);
 

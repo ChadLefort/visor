@@ -13,7 +13,6 @@ import { type CloneRepository, createCloner, repositoryAddress } from './clone';
 import { carryBranch, plainReason } from './peer-carry';
 import type { PeerRunDependencies } from './peer-runs';
 
-/** The linked instance a request came from, as this one keeps it. */
 export type Peer = { url: string; name: string };
 
 type StartRequest = Extract<LinkedRunRequest, { action: 'start' }>;
@@ -35,7 +34,6 @@ type PendingStart = {
 const calledOff = (pending: PendingStart | undefined, attempt: string | undefined) =>
   !pending || pending.cancelled || pending.attempt !== attempt;
 
-/** The starts runs wait on, on the root conversation. */
 export const PeerStartsDoc = defineDoc<{ clones: Record<string, PendingStart> }>({
   kind: 'durable.peer-clones',
   version: 1,
@@ -67,7 +65,6 @@ const CANCELLED = { state: 'stopped' as const, mark: 'cancelled' };
 
 type StartInput = { key: string; caller: Peer; request: StartRequest };
 
-// The pending starts as the root conversation keeps them.
 const startsStore = (dependencies: CloneDependencies) => {
   const root = () => dependencies.root();
 
@@ -135,7 +132,6 @@ const prepareThenStart = async (preparing: Preparing, { key, caller, request }: 
   return 'refused' in started ? started.refused : undefined;
 };
 
-// Why this instance can't clone the repository, or nothing when it can.
 const cloneRefusal = async (dependencies: CloneDependencies, repository: string) => {
   if (!(await dependencies.readSettings()).cloneFolder)
     return `There's no checkout of ${repository} here, and no clone folder is set in Settings to clone it into. Add it as a project here, or set a clone folder, then start the run again.`;
@@ -258,7 +254,6 @@ export const createPeerStarts = (dependencies: CloneDependencies, starter: Start
         ? pendingReply(key, earlier)
         : undefined;
     },
-    /** How a run waiting to start stands, or nothing when it isn't waiting. */
     lookFor: async (key: string): Promise<LinkedRunReply | undefined> => {
       const pending = await read(key);
 

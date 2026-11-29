@@ -522,7 +522,6 @@ const tracked = <T>(state: ManagedState, starting: Promise<T>) => {
   return starting.finally(() => state.starting.delete(starting));
 };
 
-/** Managed worktrees and their dev servers, through the provider visor picks for each repository. */
 export const createWorkspaces = (options: WorkspaceOptions) => {
   const state: ManagedState = {
     options,

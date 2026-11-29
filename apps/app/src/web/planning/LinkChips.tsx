@@ -95,7 +95,6 @@ const ChipOpen: FC<ChipOpenProps> = ({ link, onKeyDown }) => {
   );
 };
 
-/** What an item links to, as chips to open or remove, with a chip to add another. */
 export const LinkChips: FC<LinkChipsProps> = ({
   label,
   links,

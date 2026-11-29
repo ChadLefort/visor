@@ -16,7 +16,6 @@ import { useTodoForm } from './useTodoForm';
 import './assets/todos.css';
 
 type TodoEditorProps = {
-  /** An existing todo; without one the dialog creates a todo. */
   todo?: Todo;
   onClose: () => void;
   onSelect?: (key: string) => void;

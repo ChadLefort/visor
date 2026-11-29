@@ -62,7 +62,6 @@ export const entriesOf = async (directory: string) => {
   }
 };
 
-/** Two folders that are one on disk, like a profile folder linked to Pi's, list once, as the upper. */
 export const distinctFolders = async <F extends { path: string }>(folders: F[]) => {
   const upper = new Map<string, F>();
 
@@ -74,10 +73,6 @@ export const distinctFolders = async <F extends { path: string }>(folders: F[]) 
 
 type Ranked = { replaced?: true; replaces?: true };
 
-/**
- * Folders come lowest first, each file in the order its folder's walk found it, and the catalog's
- * rule picks the file holding a name that conversations get.
- */
 export const withPrecedence = <F extends { name: string } & Ranked>(rows: F[][]) => {
   const files = rows.flat();
   const winners = new Set(latestByName(files).values());

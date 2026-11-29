@@ -39,7 +39,6 @@ type ItemSectionsOptions = {
   select: (key: string) => void;
   startNew: (project: string) => void;
   recent: boolean;
-  /** Chats in a repository and new ones in a project open under Projects, so they go with it. */
   inProjects: boolean;
 };
 

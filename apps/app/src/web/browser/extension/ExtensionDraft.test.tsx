@@ -34,7 +34,6 @@ const fakeCanvas = () => {
   restoreAfterTest(() => Object.assign(HTMLCanvasElement.prototype, { getContext, toDataURL }));
 };
 
-// A desktop window on the extension's real backend routes, with an extension ready to pair.
 const open = async ({ desktop = true, signedOut = false } = {}) => {
   fakeCanvas();
 
@@ -137,7 +136,6 @@ const seed = async (page: Page) => {
 
 const titles = (key: string) => pendingPicks(key).map((item) => item.pick.title);
 
-// A send whose response was lost, leaving the draft to try again.
 const loseSend = async (page: Page) => {
   await send(page);
   await waitFor(() => expect(page.sends).toHaveLength(1));
@@ -169,7 +167,6 @@ const test = (name: string, body: (page: Page) => Promise<void>, sent = 0) =>
     expect(page.sendMethods).toEqual(Array.from({ length: sent }, () => 'POST'));
   });
 
-// Two frames, for anything the page would do once it has drawn.
 const frames = () =>
   act(async () => {
     for (const _ of [1, 2]) await new Promise(requestAnimationFrame);
@@ -251,7 +248,6 @@ test('retry after a lost response keeps the original body and request ID without
   expect(text()).not.toContain('Keep my unsent draft.');
 }, 2);
 
-// The Composer's own voice callback, as a finished recording calls it.
 const sendVoice = (message: string) => {
   // From inside the form: happy-dom lists a form's fields, not React's key, as its own keys.
   const composer = element('.composer-wrap > .composer');

@@ -6,7 +6,6 @@ import type { GoogleAccount } from './account';
 
 const ERROR_LIMIT = 30_000;
 
-/** Runs one `gws` command as the agent's Google account and resolves with what it printed. */
 export type GwsRunner = (
   args: string[],
   options?: { cwd?: string; signal?: AbortSignal },

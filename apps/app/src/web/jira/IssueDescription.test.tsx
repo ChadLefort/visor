@@ -34,7 +34,6 @@ const detail = (changes: Partial<JiraIssueDetail> = {}): JiraIssueDetail => ({
   ...changes,
 });
 
-// The card as the issue page shows it: whatever the issue's read last said.
 const Card: FC = () => {
   const issue = useQuery(issueOptions(KEY)).data;
 

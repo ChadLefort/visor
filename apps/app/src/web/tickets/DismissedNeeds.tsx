@@ -18,7 +18,6 @@ import { NeedKindIcon } from './NeedIcon';
 const lead = (dismissal: NeedDismissal) =>
   isTimely(dismissal) ? dismissal.label : dismissal.action;
 
-/** `waiting` once focus went to the heading while the restored row was still on its way. */
 type Restoring = { key: string; index: number; waiting?: boolean };
 
 const heading = (grid: string) =>
@@ -30,7 +29,6 @@ const focusFree = (gone: Restoring, grid: string) => {
   return !active || active === document.body || (gone.waiting === true && active === heading(grid));
 };
 
-/** Keeps focus after a restore: on the dismissed row in its place, else the one before, else the restored row. */
 const useKeepFocus = (dismissed: NeedDismissal[], handoffs: NeedsYouItem[], grid: string) => {
   const list = useRef<HTMLDivElement>(null);
   const restoring = useRef<Restoring>(undefined);
@@ -130,11 +128,9 @@ const DismissedNeed: FC<DismissedNeedProps> = ({ dismissal, restoreHint, onResto
 type DismissedNeedsProps = {
   dismissed: NeedDismissal[];
   handoffs: NeedsYouItem[];
-  /** The id of Needs you's list, whose heading controls it. */
   grid: string;
 };
 
-/** Show dismissed, under Needs you: what's hidden and for how long. A row's action restores it. */
 export const DismissedNeeds: FC<DismissedNeedsProps> = ({ dismissed, handoffs, grid }) => {
   const [open, setOpen] = useState(false);
   const write = useWriteDismissals();

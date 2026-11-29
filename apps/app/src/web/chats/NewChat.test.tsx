@@ -49,7 +49,6 @@ const unavailableModel = (path: string) => {
 type Options = {
   desktop?: DesktopBrowserBridge;
   answerModels?: (path: string) => Response | Promise<Response> | undefined;
-  /** Answers the other APIs a test needs, like a project's worktrees or the owner's pull requests. */
   answerApi?: (path: string, url: URL) => Response | Promise<Response> | undefined;
   link?: string;
   project?: Project;

@@ -34,7 +34,6 @@ type ScheduledChatDependencies = {
   };
   scripts: Scripts;
   readSettings: ReadSettings;
-  /** The `agents` folder in Visor's profile. */
   profileAgents: string;
   modelState: ApplicationModelState;
   agent: UnattendedAgent;

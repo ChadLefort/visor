@@ -276,7 +276,6 @@ const Subtitle: FC<{ overview: ServersOverview }> = ({ overview }) => {
   );
 };
 
-/** Every system Beszel reports: a card each with its CPU over the range and its meters now. */
 export const ServersView: FC = () => {
   const range = useSearch({ strict: false, select: (search) => search.range }) ?? '1h';
   const navigate = useNavigate();

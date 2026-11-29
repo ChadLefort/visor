@@ -9,7 +9,6 @@ import { failure } from './home-source';
 export type GoogleRead = Required<Pick<CalendarSources, 'google'>> &
   Pick<CalendarSources, 'googleError'>;
 
-/** The agent's Google calendars, where its connection is set up. */
 export type GoogleSource = {
   configured: () => Promise<boolean>;
   client: Pick<GoogleCalendarClient, 'calendars' | 'events'>;

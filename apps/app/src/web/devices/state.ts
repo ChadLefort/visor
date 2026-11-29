@@ -13,9 +13,7 @@ import {
 const SCREEN_SHAPES: Record<DevicePlatform, number> = { ios: 1206 / 2622, android: 1080 / 2400 };
 
 type DevicePanels = {
-  /** The device the panel last showed, which the next one opens on. */
   device?: string;
-  /** Each device's screen shape, width over height, as it last showed. */
   shapes?: Partial<Record<string, number>>;
   /** Before round 4, the panel's width and open conversations; carried to the side panes once. */
   width?: number;
@@ -47,7 +45,6 @@ if (width !== undefined || open !== undefined) {
 
 export const chooseDevice = (device: string) => devicePanels.setState({ device });
 
-/** Remembers a device's screen shape, so its screen loads in the place its picture will take. */
 export const rememberShape = (device: string, shape: number) => {
   const { shapes } = latest(devicePanels);
 

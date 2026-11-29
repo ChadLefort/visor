@@ -74,7 +74,6 @@ const AssetSchema = z.object({
  */
 export type ImmichPhoto = { id: string; width?: number; height?: number; thumbhash?: string };
 
-/** Immich refused the key a permission it needs. */
 export class ImmichForbiddenError extends RequestError {
   constructor(
     message = 'The Immich API key needs the album.read, asset.read and asset.view permissions.',

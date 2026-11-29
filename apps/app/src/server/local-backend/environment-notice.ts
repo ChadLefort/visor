@@ -16,5 +16,4 @@ export const noteLaunchEnvironment = ({ from, changes, shell }: LaunchEnvironmen
     notice = { ...(changes ? { changes } : {}), ...(unread ? { unread } : {}) };
 };
 
-/** What a launch noticed about the login shell since this backend started. */
 export const environmentNotice = () => notice;

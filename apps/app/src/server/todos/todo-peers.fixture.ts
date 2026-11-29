@@ -63,7 +63,6 @@ export const sync = (tower: Application, mac: Application, change?: (todo: objec
 
 export const syncBack = (mac: Application, tower: Application) => copy([mac, MAC], [tower, TOWER]);
 
-/** Tower and Mac, each with its own checkout of the site, and `now` their shared clock. */
 export const pair = async (now?: () => number) => {
   const { tower: home, mac: there } = await checkouts();
   const mac = await openMac(there, {}, now ? { now } : {});

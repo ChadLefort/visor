@@ -722,7 +722,6 @@ details[open] > .disclosure-summary::before {
   border: 5px solid var(--accent);
 }
 
-/* Toggle choices and filter counts. */
 .filter-chips {
   display: flex;
   flex-wrap: wrap;

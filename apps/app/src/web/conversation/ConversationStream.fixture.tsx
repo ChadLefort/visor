@@ -90,7 +90,6 @@ export const openFixtureStream = (client: QueryClient) => {
   };
 };
 
-/** The conversation as the stream leaves it. */
 export const StreamFixture = () => {
   const { data = initial } = useQuery<typeof initial>({ queryKey: key, queryFn: skipToken });
 

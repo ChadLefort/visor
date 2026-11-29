@@ -9,7 +9,6 @@ import { type LanguageServer } from './sessions';
 
 const typeScript = (): LanguageServer | undefined => {
   try {
-    // The native binary itself: the package's own `tsc` is a Node script, and Node may not be here.
     const manifest = Bun.resolveSync(
       `@typescript/typescript-${process.platform}-${process.arch}/package.json`,
       import.meta.dir,
@@ -21,8 +20,6 @@ const typeScript = (): LanguageServer | undefined => {
       command: [join(dirname(manifest), 'lib/tsc'), '--lsp', '--stdio'],
     };
   } catch {
-    // The bundled TypeScript server may not be installed in this checkout.
-
     return undefined;
   }
 };
@@ -166,7 +163,6 @@ const installed = async (entry: Installed, lookup: Lookup): Promise<LanguageServ
   return undefined;
 };
 
-/** The server for a language, if there is one here. The language is all the page gets to choose. */
 export const languageServer = async (
   language: string,
   lookup?: Lookup,
@@ -185,7 +181,6 @@ export const languageServer = async (
     : undefined;
 };
 
-/** What to tell the owner about a language with no server, if it's one that could have one. */
 export const noServerReason = (language: string) => {
   if (language === 'typescript') return 'Visor’s TypeScript language server is missing.';
 

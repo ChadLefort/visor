@@ -1,6 +1,5 @@
 import { createLspSessions, type LspSessions } from './sessions';
 
-/** Sessions that also count how many of the servers they started are still running. */
 export const createTrackedLspSessions = (limit?: number, idleMs?: number) => {
   const sessions = createLspSessions(limit, idleMs);
   const ids: string[] = [];

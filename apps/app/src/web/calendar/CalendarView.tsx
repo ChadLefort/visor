@@ -243,11 +243,8 @@ type CalendarViewProps = {
   onView: (view: View) => void;
   onOpen: (item: CalendarItem) => void;
   onCreate: () => void;
-  /** Home Assistant's and Google's calendars that Settings shows, for the filter. */
   calendars: CalendarInfo[];
-  /** The crons the filter offers. */
   schedules: Cron[];
-  /** Still waiting on the events. */
   loading?: boolean;
 };
 

@@ -43,7 +43,6 @@ const applyUpdate = (
 const shownView = (view: FrameSettingsView, pending: readonly FrameChange[]) =>
   pending.reduce((shown, change) => applyUpdate(shown, change.update), view);
 
-/** The update that puts back what `update` changes. */
 const undoOf = (view: FrameSettingsView, update: FrameSettingsUpdate) => {
   const undo: FrameSettingsUpdate = {};
 

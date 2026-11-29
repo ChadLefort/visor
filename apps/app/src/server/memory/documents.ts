@@ -22,9 +22,7 @@ export type StoredVerdict = { verdict: MemoryVerdict; reason?: string; at: strin
  * stay in their Markdown files.
  */
 export type MemoryState = {
-  /** Memory as a whole is off. */
   off?: true;
-  /** The memories switched off, by id. */
   disabled: string[];
   /** Project chats from before projects had memory have been given it. */
   projectChats?: true;
@@ -57,7 +55,6 @@ export const MemoryDoc = defineDoc<MemoryState>({
 export const entryHash = (text: string) =>
   createHash('sha256').update(text.trim()).digest('hex').slice(0, 16);
 
-/** Whether conversations read and save this memory. */
 export const memoryOn = (state: Pick<MemoryState, 'off' | 'disabled'> | undefined, id: string) =>
   !state?.off && !state?.disabled.includes(id);
 
@@ -86,7 +83,6 @@ export const possiblyOutdated = (
   return stored?.verdict === 'outdated' && !stored.kept;
 };
 
-/** An entry with what the last review made of it, as the Memory page shows it. */
 export const entryView = (
   state: Pick<MemoryState, 'verdicts'> | undefined,
   id: string,
@@ -105,7 +101,6 @@ export const entryView = (
   };
 };
 
-/** Drops verdicts for entries a memory no longer holds. */
 export const forgetVerdicts = (state: MemoryState, id: string, entries: readonly string[]) => {
   const verdicts = verdictsOf(state, id);
 

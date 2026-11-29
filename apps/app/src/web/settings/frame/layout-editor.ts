@@ -182,7 +182,6 @@ const LOOK_TEXT: Record<CardLook, string | undefined> = {
   'server-details': 'Meters with sizes and network',
 };
 
-/** How many one-line rows a list card holds at its height. */
 export const listRows = (h: number) => Math.max(1, Math.floor((h * 80 - 48) / 56));
 
 /** What a card shows at its size in a few words, for its accessible name and the side panel. */
@@ -192,13 +191,11 @@ export const cardVariant = (card: FrameCard) => {
   return look === 'list' ? `About ${listRows(card.h)} rows` : LOOK_TEXT[look];
 };
 
-/** A screen's cards on one of its pages, or the idle cards, by the editor's screen id. */
 export const screenCards = (layout: FrameLayout, screen: string, page = 0) =>
   screen === IDLE_SCREEN
     ? layout.idle
     : (layout.tabs.find((tab) => tab.id === screen)?.pages[page]?.cards ?? []);
 
-/** The layout with one page of a screen's cards replaced. */
 export const withCards = (
   layout: FrameLayout,
   screen: string,
@@ -216,7 +213,6 @@ export const withCards = (
         ),
       };
 
-/** A tab with an empty page added at its end, up to the most a tab may have. */
 export const addPage = (layout: FrameLayout, screen: string): FrameLayout => ({
   ...layout,
   tabs: layout.tabs.map((tab) =>
@@ -226,7 +222,6 @@ export const addPage = (layout: FrameLayout, screen: string): FrameLayout => ({
   ),
 });
 
-/** A tab without one of its pages; the last page always stays. */
 export const removePage = (layout: FrameLayout, screen: string, page: number): FrameLayout => ({
   ...layout,
   tabs: layout.tabs.map((tab) =>
@@ -349,7 +344,6 @@ export const dragCard = (
   }, card);
 };
 
-/** A card id not yet on the screen, from what it shows. */
 const freshId = (cards: readonly FrameCard[], base: string) => {
   const taken = new Set(cards.map((card) => card.id));
   const stem = base.slice(0, 56);
@@ -427,7 +421,6 @@ export const addCard = (
   return undefined;
 };
 
-/** The next free tab id, `tab-<n>`. */
 const tabId = (tabs: readonly FrameScreen[]) => {
   let number = 1;
 
@@ -453,11 +446,9 @@ export const changeTab = (
   tabs: layout.tabs.map((tab) => (tab.id === id ? { ...tab, ...change } : tab)),
 });
 
-/** The layout without a tab; the last one always stays. */
 export const removeTab = (layout: FrameLayout, id: string): FrameLayout =>
   layout.tabs.length > 1 ? { ...layout, tabs: layout.tabs.filter((tab) => tab.id !== id) } : layout;
 
-/** The tabs with `moved` put before or after `target`, keeping their own order. */
 export const moveTabs = (
   layout: FrameLayout,
   moved: ReadonlySet<string>,
@@ -475,7 +466,6 @@ export const moveTabs = (
   return { ...layout, tabs: [...kept.slice(0, index), ...moving, ...kept.slice(index)] };
 };
 
-/** One card on a screen changed, keeping a title or icon only while it's set. */
 export const changeCard = (
   layout: FrameLayout,
   screen: string,
@@ -502,8 +492,6 @@ export const cardPlace = ({
   height: `${(h / FRAME_GRID.rows) * 100}%`,
 });
 
-/** A card's name before the owner's title: its entity's short name, else its name, or what it shows. */
-/** A Beszel system as the editor names it. */
 export type SystemName = { id: string; name: string };
 
 export const cardName = (
@@ -561,7 +549,6 @@ export const showingText = (layout: FrameLayout, screen: string | undefined) => 
   return layout.tabs.find((tab) => tab.id === screen)?.title ?? 'a tab';
 };
 
-/** What a card dragged from the library carries: its kind. */
 export const CARD_DRAG = 'application/x-visor-frame-card';
 
 /** Whether a card can be in a room, as the frame's `cardArea` reads it: a device's or a camera's. */
@@ -601,7 +588,6 @@ export const idleLabel = (seconds: number) => {
   return seconds < 60 ? `${seconds} s` : `${seconds / 60} min`;
 };
 
-/** What the frame does after its idle timeout, in a sentence's words. */
 export const idleSentence = (seconds: number | undefined) => {
   const after = seconds ?? FRAME_IDLE_AFTER_DEFAULT;
 
@@ -614,7 +600,6 @@ export const idleSentence = (seconds: number | undefined) => {
 export const nextSystem = (systems: readonly SystemName[], placed: readonly FrameCard[]) =>
   (systems.find((system) => !placed.some((card) => card.system === system.id)) ?? systems[0])?.id;
 
-/** How large everything on the frame is drawn. */
 export const SCALES = [
   { id: 'compact', label: 'Compact' },
   { id: 'standard', label: 'Standard' },

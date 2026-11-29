@@ -30,7 +30,6 @@ type FrameHomeAssistant = Pick<
   'home' | 'voice' | 'forecast' | 'history' | 'camera' | 'cameraEvents' | 'listen' | 'unlisten'
 >;
 
-/** The parts of Visor the frame reads and acts through, each the app's own. */
 export type FrameApplication = {
   dashboard: () => Promise<Dashboard>;
   /** The linked instances, whose work Today lists beside this one's and whose chats it opens. */

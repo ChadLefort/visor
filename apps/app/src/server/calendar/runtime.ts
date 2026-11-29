@@ -20,9 +20,9 @@ import { movedRun } from './follow';
 
 const context = BACKGROUND_CONTEXT;
 
-// Every calendar Visor reads, the reminders it keeps for other calendars' events, and adding to Google.
 type Clocked = { owner?: OwnerPrincipal; now?: () => number };
 
+// Every calendar Visor reads, the reminders it keeps for other calendars' events, and adding to Google.
 export const createCalendarServices = ({
   late,
   owner,

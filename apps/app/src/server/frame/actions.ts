@@ -8,7 +8,6 @@ import type { Ticket } from '@visor/shared/types';
 
 import type { Answers, NeedSource, TodayNeed } from './today';
 
-/** The real operations behind a frame's actions, each the same one the app uses. */
 export type FrameOperations = {
   approve: (key: string) => Promise<void>;
   reply: (key: string, content: string, requestId: string) => Promise<void>;
@@ -21,7 +20,6 @@ export type FrameOperations = {
 type ActionContext = {
   operations: FrameOperations;
   dashboard: () => Promise<Dashboard>;
-  /** Needs you as the frame shows it, with these answers for the conversations asking. */
   needs: (dashboard: Dashboard, answers: Answers) => TodayNeed[];
   answers: (ticket: Ticket) => Promise<string[]>;
   now: () => number;

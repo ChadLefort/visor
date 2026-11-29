@@ -46,7 +46,6 @@ import { TodoListDoc } from '~/server/todos/documents';
 
 const context = BACKGROUND_CONTEXT;
 
-/** Everything the dashboard shows comes from these. */
 type DashboardSources = {
   config: Config;
   harness: Harness;
@@ -110,7 +109,6 @@ type SavedModels = {
   crons: readonly Pick<Cron, 'id' | 'model'>[];
   heartbeat?: ModelRef;
   voice?: ModelRef;
-  /** The memory review's. */
   memory?: ModelRef;
   settings: Pick<SettingsValues, 'provider' | 'model'>;
 };

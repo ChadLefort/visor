@@ -70,7 +70,6 @@ const useProjectForm = (project: Project) => {
   const settings = useSettings();
   const choices = settings.data && workflowChoices(settings.data.settings);
 
-  // Untouched, the fields follow the saved project.
   const form = useForm({
     defaultValues: {
       name: project.name,
@@ -104,9 +103,7 @@ const useProjectForm = (project: Project) => {
 type WorkflowFieldProps = {
   value: string;
   onChange: (id: string) => void;
-  /** Every workflow, the default first, once the settings are read. */
   choices: WorkflowChoice[] | undefined;
-  /** Why the workflows couldn't be read. */
   error: unknown;
   disabled: boolean;
 };
@@ -146,7 +143,6 @@ const WorkflowField: FC<WorkflowFieldProps> = ({ value, onChange, choices, error
   </>
 );
 
-// The title, and the project's folder folded under it.
 const EditProjectHeading: FC<EditProjectProps> = ({ project }) => (
   <header className="project-edit-heading">
     <h1 id="edit-project-title">Edit project</h1>

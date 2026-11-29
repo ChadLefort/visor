@@ -38,7 +38,6 @@ type CronActionOptions = FeatureContext & {
   task: CronTask;
   startChat: StartCronChat;
   owner?: OwnerPrincipal;
-  /** The Harness clock, so schedules and the task that waits for them agree. */
   now: () => number;
   chatState: CronTaskDependencies['chatState'];
   /** What holds automatic runs back: the owner's pause switch and the day's spend cap. */
@@ -260,7 +259,6 @@ const reviveCrons = async (options: CronActionOptions) => {
   }, options.context);
 };
 
-// Oldest first, the order they were made in.
 const listCrons = async (options: CronActionOptions) =>
   Object.values(
     (await options.harness().snapshot(CronsDoc, options.root().id, options.context))?.crons ?? {},

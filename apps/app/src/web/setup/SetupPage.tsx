@@ -32,7 +32,6 @@ type Step = {
   hint: string;
   heading: string;
   lead: string;
-  /** The button that leaves an optional step without finishing it. */
   skip?: string;
 };
 
@@ -211,10 +210,8 @@ type StepActionsProps = {
   busy: boolean;
   onBack: () => void;
   onNext: () => void;
-  /** The label for leaving an optional step without finishing it. */
   skip?: string;
   onSkip: () => void;
-  /** Continue waits for a choice. */
   waiting?: boolean;
 };
 
@@ -257,7 +254,6 @@ const StepActions: FC<StepActionsProps> = ({
   );
 };
 
-// Which step shows and how setup moves between them, saving each step as it goes.
 const useSetupFlow = (snapshot: SettingsSnapshot) => {
   const [current, setCurrent] = useState(0);
   const rerun = snapshot.settings.setupRerun === true;

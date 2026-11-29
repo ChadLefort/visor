@@ -193,7 +193,6 @@ type TodoGroupsProps = { page: ReturnType<typeof useTodosPage> };
 
 type GroupHeadingProps = { id: string; name: string; count: number; icon?: ReactNode };
 
-// A group's name with how many rows it holds; the rows' grid says that to a screen reader.
 const GroupHeading: FC<GroupHeadingProps> = ({ id, name, count, icon }) => (
   <h2 id={id} className="todo-group-heading">
     {icon}
@@ -241,7 +240,6 @@ const OpenGroups: FC<TodoGroupsProps> = ({ page: { groups, rows, view } }) => (
   </>
 );
 
-// A section per project. A drag places the todo just before or after its neighbour in the one order every view reads,
 const ProjectGroups: FC<TodoGroupsProps> = ({ page: { projectGroups, projectOf, rows } }) =>
   projectGroups.map(({ project, name, todos }, index) => (
     <section
@@ -262,7 +260,6 @@ const ProjectGroups: FC<TodoGroupsProps> = ({ page: { projectGroups, projectOf, 
 
 const plural = (count: number) => `${count} open ${count === 1 ? 'todo' : 'todos'}`;
 
-// Nothing is hidden without saying so: a line under the rows, or in place of them.
 const HiddenByFilters: FC<TodoGroupsProps> = ({ page: { view, controls } }) => {
   const clear = (
     <Button className="button button-quiet" onPress={controls.clear}>
@@ -348,7 +345,6 @@ const CompletedGroup: FC<TodoGroupsProps> = ({ page: { completed, rows, view } }
 
 const TodosHeading: FC<TodoGroupsProps> = ({ page }) => {
   const ticketProjects = useTicketProjects();
-  // An empty page has nothing to filter; while it loads, the outline says whether it was.
   const wasEmpty = useOutline().includes('empty');
 
   return (

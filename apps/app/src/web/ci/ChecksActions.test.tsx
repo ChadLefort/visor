@@ -70,7 +70,6 @@ const openChecks = async (view: View, options: ChecksApiOptions = {}) => {
   return { ...rendered, ...api };
 };
 
-// Chooses a re-run from the open menu and waits for its confirmation.
 const chooseRerun = async (f: Awaited<ReturnType<typeof openChecks>>, mode: string) => {
   const menu = f.aria.createTester('Menu', { root: rerunButton(), interactionType: 'mouse' });
 

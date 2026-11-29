@@ -13,7 +13,6 @@ import {
 import type { FilterDef } from '~/web/shared/filters/filters';
 
 export const TICKET_FILTERS: FilterDef<Ticket>[] = [
-  // What the bell counts too: waiting means the agent went quiet without reporting.
   {
     id: 'attention',
     label: 'Needs you',
@@ -38,7 +37,6 @@ export const sidebarItems = (
   dashboard: Dashboard,
   view?: ViewId,
   linked: readonly LinkedOrchestratorRow[] = [],
-  /** The conversations Needs you lists, which the other lists leave out. */
   needsYou?: ReadonlySet<string>,
 ) => {
   const all = priorityItems(dashboard);
@@ -60,7 +58,6 @@ export const sidebarItems = (
 
   const listedWaiting = all.waiting.filter((item) => !needsYou || needsYou.has(item.key));
 
-  // An archived conversation the dashboard still has, while it runs, stays out of every list.
   const claimed = new Set([
     ...[...listedWaiting, ...all.working, ...all.snoozed].map((item) => item.key),
     ...conversations.filter(isArchived).map((item) => item.key),

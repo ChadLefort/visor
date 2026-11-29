@@ -15,7 +15,6 @@ export type InstalledTools = {
   visor: { inUse: CliInUse; capabilities: CliCapabilities };
 };
 
-/** Which CLIs and machine features the views need, apart from what any one view serves. */
 export const createInstalledToolsRoutes = (installedTools: () => Promise<InstalledTools>) =>
   new Hono<ApiEnv>().get('/tools', async (c) => c.json(await installedTools()));
 

@@ -16,7 +16,6 @@ export const useSession = () =>
     retry: 1,
   });
 
-/** Signed in as the owner, which sending anything needs. */
 export const useAuthenticated = () => {
   const session = useSession();
 

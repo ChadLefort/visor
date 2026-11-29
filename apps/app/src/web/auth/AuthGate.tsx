@@ -11,7 +11,6 @@ import './assets/login.css';
 
 type AuthGateProps = {
   children: (session: Session) => ReactNode;
-  /** Shown while the session loads, in the shape of the page it opens. */
   pending?: ReactNode;
 };
 

@@ -60,7 +60,6 @@ const owner: Session = {
 
 const chat = { ...generalTicket, kind: 'chat' as const, updatedAt: '2026-11-01T00:00:00.000Z' };
 
-/** The owner's dashboard: a palette key of their own, and a plain and a project chat. */
 export const settingsDashboard: Dashboard = {
   ...dashboard,
   keybindings: { 'app.palette': ['Mod+Shift+k'] },
@@ -144,7 +143,6 @@ export const SettingsRoot = () => {
   );
 };
 
-/** Settings and its sections, and the workspace's views beside them, under the app's root. */
 export const settingsRoutes = (root: AnyRootRoute) => {
   const settings = createRoute({
     getParentRoute: () => root,

@@ -5,7 +5,6 @@ import { type ApiEnv, queryOf } from '~/lib/http/middleware.server';
 
 import { checkOwnerFolder, folderLabel, type FolderRules, suggestFolders } from './owner-folders';
 
-/** The owner's own folder choices for a chat: suggestions as they type, and a check of the pick. */
 export const createFolderRoutes = (rules: () => FolderRules) =>
   new Hono<ApiEnv>()
     .get('/folders', queryOf(FolderQuerySchema), async (c) =>

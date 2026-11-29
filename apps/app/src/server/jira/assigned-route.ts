@@ -16,7 +16,6 @@ type AssignedJira = {
   createTicket: TicketAdmission;
   readAssignedJiraTickets: JiraReader;
   readJiraBoard: () => Promise<JiraBoard>;
-  /** Every conversation on the board, archived ones included. */
   boardKeys: () => Promise<ReadonlySet<string>>;
 };
 

@@ -119,7 +119,6 @@ const PreviewCard: FC<CardProps> = (props) => {
 };
 
 type GridPreviewProps = {
-  /** Every card, boxed, in reading order. */
   cards: PlacedCard[];
   picked: string | undefined;
   name: (card: PlacedCard) => string;

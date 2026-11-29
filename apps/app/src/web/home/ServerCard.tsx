@@ -24,12 +24,10 @@ import './assets/home-server.css';
  */
 const partsOf = ({ w, h }: HomeCardSize) => ({
   line: h <= 2,
-  // Under four columns, each meter's name and reading go over its bar.
   narrow: w < 4,
   ...serverParts({ w, h: h - 1 }),
 });
 
-// Each meter's name, how full it is and, for memory and disk, what that comes to.
 const readings = (system: System) =>
   [
     ['CPU', system.cpu, undefined],
@@ -85,7 +83,6 @@ const Readings: FC<{ system: System; parts: ReturnType<typeof partsOf> }> = ({ s
 
 type Overview = { data?: ServersOverview; error: Error | null };
 
-/** The card's system, or what to say instead: Beszel unread or not set up, or the system gone. */
 const systemOf = ({ data, error }: Overview, id: string | undefined) => {
   if (!data) return { title: "Visor can't read Beszel", detail: errorText(error) };
 
@@ -109,7 +106,6 @@ type ServerCardProps = {
   info: HomeCardInfo;
 };
 
-/** The system's name and readings at its card's size, or why there's none to show. */
 export const ServerCard: FC<ServerCardProps> = ({ system: id, info: { title, icon } }) => {
   const size = useHomeCardSize();
   const overview = useQuery(homeServersOptions);

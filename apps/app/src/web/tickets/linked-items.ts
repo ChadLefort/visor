@@ -5,7 +5,6 @@ import type { Ticket } from '@visor/shared/types';
 import { useLinkedNow } from '~/web/instances/useInstances';
 import { projectSplits } from '~/web/orchestration/fold';
 
-/** Each linked instance's idle orchestrators, whose runs here fold under them. */
 const remoteSplits = (now: LinkedNow) =>
   now.flatMap(({ instance, splits = [] }) =>
     splits.map((item): RemoteItem => ({ ...item, instance })),
@@ -24,7 +23,6 @@ const useAnsweredNow = () => {
 // The read comes first in each hook below: the React Compiler leaves `f(g(useHook()))` unmemoized,
 // so every render would hand out new lists.
 
-/** The linked instances' tickets and chats, sorted into the same lists as this one's. */
 export const useLinkedItems = () => {
   const now = useAnsweredNow();
 

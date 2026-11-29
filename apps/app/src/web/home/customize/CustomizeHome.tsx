@@ -33,8 +33,4 @@ const Loaded: FC = () => {
   );
 };
 
-/**
- * Customize Home: the cards Home can show, Home's grid to place, size and pick them on, and the
- * picked card's settings, or on a phone its cards in order. Each change saves at once.
- */
 export const CustomizeHome: FC = () => <AuthGate>{() => <Loaded />}</AuthGate>;

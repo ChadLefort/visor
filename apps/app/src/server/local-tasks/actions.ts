@@ -57,7 +57,6 @@ const exists = async (options: LocalTaskActionOptions, key: string, context: Con
   return Boolean(conversation && (await harness.snapshot(ItemDoc, conversation, context))?.item);
 };
 
-/** Adds a task inside a commit that may change other documents too. */
 export const addLocalTask = async (
   tx: Tx,
   root: ConversationId,

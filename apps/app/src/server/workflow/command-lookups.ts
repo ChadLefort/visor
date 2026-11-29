@@ -3,7 +3,6 @@ import { captureGit } from '~/server/processes/git';
 
 import { type RerunTarget } from './command-analysis';
 
-// A command's trimmed output, or undefined when it fails, prints nothing or takes too long.
 const output = async (command: string[], cwd?: string) => {
   try {
     const options = {

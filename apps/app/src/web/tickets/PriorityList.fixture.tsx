@@ -28,7 +28,6 @@ const GLADOS = { url: 'https://glados.example.test', name: 'GLaDOS' };
 
 const chat: Ticket = { ...generalTicket, kind: 'chat', status: 'completed' };
 
-/** What needs the owner: a chat waiting on GLaDOS, one GLaDOS asked for, and a Jira ticket. */
 const waiting: Ticket[] = [
   {
     ...chat,

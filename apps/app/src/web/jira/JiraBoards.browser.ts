@@ -68,7 +68,6 @@ test.describe('the board picker', () => {
     await expect(popover).toBeVisible();
     await expect(popover.getByRole('searchbox', { name: 'Find a board' })).toBeFocused();
 
-    // Below the chip, starting at its left edge.
     const [chipBox, popoverBox] = await Promise.all([chip.boundingBox(), popover.boundingBox()]);
 
     expect(Math.abs((popoverBox?.x ?? 0) - (chipBox?.x ?? 0))).toBeLessThan(2);
@@ -81,7 +80,6 @@ test.describe('the board picker', () => {
     await expect(setDefault).toHaveCSS('opacity', '1');
     await shot(page, 'picker-desktop');
 
-    // Arrow keys move through the rows, and the focused row shows its button too.
     await page.keyboard.press('Tab');
     await page.keyboard.press('ArrowDown');
     await expect(page.locator('.jira-board-row[data-focused]')).toHaveCount(1);
@@ -115,7 +113,6 @@ test.describe('the board picker', () => {
 test.describe('the board picker with Vim on', () => {
   test.use({ viewport: { width: 1280, height: 860 } });
 
-  // Find a board takes typing in insert mode; Tab leaves it for the boards, where Vim's keys move.
   test('Tab goes from Find a board to the boards, and j and k move through them', async ({
     page,
     openFixture,
@@ -143,7 +140,6 @@ test.describe('the board picker with Vim on', () => {
     await expect(page.locator('.jira-board-chip')).toHaveText('TEST Bug triage');
   });
 
-  // Find a board is a picker prompt and a pane of its own, as the palette's search is.
   test('Find a board is a Vim prompt, and Ctrl+J and Ctrl+K go between it and the boards', async ({
     page,
     openFixture,
@@ -163,7 +159,6 @@ test.describe('the board picker with Vim on', () => {
     await expect(prompt).toHaveAttribute('data-vim-mode', 'normal');
     await expect(prompt.locator('.vim-mode')).toHaveText('NORMAL');
 
-    // Normal mode's motions edit the prompt.
     await page.keyboard.press('d');
     await page.keyboard.press('d');
     await expect(search).toHaveValue('');
@@ -173,7 +168,6 @@ test.describe('the board picker with Vim on', () => {
     await expect(search).toBeFocused();
     await expect(prompt).toHaveAttribute('data-vim-mode', 'normal');
 
-    // In insert mode Ctrl+J moves to the results, the boards.
     await page.keyboard.press('i');
     await expect(prompt).toHaveAttribute('data-vim-mode', 'insert');
     await page.keyboard.press('Control+j');
@@ -183,8 +177,6 @@ test.describe('the board picker with Vim on', () => {
     await page.keyboard.press('j');
     await expect(focused).toHaveAttribute('aria-label', 'TEST Bug triage');
 
-    // gg, a count and G from the prompt move through the boards as through the palette's results;
-    // the count starts from the board gg left.
     await page.keyboard.press('Control+k');
     await expect(search).toBeFocused();
     await expect(prompt).toHaveAttribute('data-vim-mode', 'normal');
@@ -199,7 +191,6 @@ test.describe('the board picker with Vim on', () => {
     await page.keyboard.press('Shift+G');
     await expect(focused).toHaveAttribute('aria-label', 'Core Ops');
 
-    // Esc in normal mode closes the picker.
     await page.keyboard.press('Control+k');
     await expect(search).toBeFocused();
     await page.keyboard.press('Escape');
@@ -229,7 +220,6 @@ test.describe('the board picker with Vim on', () => {
 
       return {
         inner: `${inner}px`,
-        // At the popover's edge, just inside its border.
         touches:
           field?.getBoundingClientRect().top === popover.getBoundingClientRect().top + border,
         ring: style?.outlineStyle,
@@ -252,7 +242,6 @@ test.describe('the board picker with Vim on', () => {
   });
 });
 
-// Settings, Jira loads the mapping's styles, and they stay loaded when the board opens after it.
 test.describe('the board after the workflow mapping', () => {
   test.use({ viewport: { width: 1600, height: 900 } });
 
@@ -365,7 +354,6 @@ test.describe('the backlog', () => {
     await page.keyboard.press('Control+j');
     await focusedIn('Backlog');
 
-    // Hidden again, Ctrl+J from the toolbar passes over where the backlog was.
     await page.keyboard.press('Control+k');
     await expect(page.locator('.jira-toolbar :focus')).toHaveCount(1);
     await backlogToggle(page).focus();
@@ -394,7 +382,6 @@ test.describe('the backlog on a phone', () => {
     const [toggleBox, tabsBox] = await Promise.all([toggle.boundingBox(), tabs.boundingBox()]);
     const middle = (box: typeof toggleBox) => (box?.y ?? 0) + (box?.height ?? 0) / 2;
 
-    // One row: the toggle is level with the tabs, and nothing scrolls the page sideways.
     expect(Math.abs(middle(toggleBox) - middle(tabsBox))).toBeLessThan(4);
     expect(toggleBox?.height ?? 0).toBeGreaterThanOrEqual(34);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -433,13 +420,11 @@ const movingBackend = () => {
   return { ...jiraBackend({}, rest), moves };
 };
 
-// The demo transition's id that moves an issue to the status.
 const transitionTo = (status: string) =>
   demoTransitions('').find((transition) => transition.status === status)?.id;
 
 const zones = (page: Page, name: string) => column(page, name).locator('.jira-drop-zone');
 
-// Every drop zone the page shows from now on, even one gone again before the test looks.
 const watchZones = (page: Page) =>
   page.evaluate(() => {
     const seen = new Set<string>();
@@ -452,7 +437,6 @@ const watchZones = (page: Page) =>
     Object.assign(window, { zonesSeen: () => [...seen] });
   });
 
-// The card's transitions, read as a hand reaches for it, once they're in.
 const transitionsRead = async (page: Page, key: string, reach: () => Promise<void>) => {
   const read = page.waitForResponse(`**/api/jira/issues/${key}/transitions`);
 
@@ -471,7 +455,6 @@ const pickUp = async (page: Page, key: string) => {
   await page.mouse.move(box.x + 24, box.y + box.height / 2 + 12, { steps: 4 });
 };
 
-// Moves the dragged card over a place in steps, as a hand does.
 const dragOver = async (page: Page, target: ReturnType<Page['locator']>) => {
   const box = await target.boundingBox();
 
@@ -517,8 +500,6 @@ test.describe("the board's columns", () => {
     );
     await pickUp(page, 'TEST-417');
 
-    // QA splits in two; Code Review stays one zone, as no transition reaches Ready for QA; In
-    // Progress, where the card is, has nothing else to offer.
     await expect(zones(page, 'QA')).toHaveText(['In QA', 'QA Passed']);
     await expect(zones(page, 'Code Review')).toHaveText(['Code Review']);
     await expect(zones(page, 'To Do')).toHaveText(['To Do']);
@@ -583,7 +564,6 @@ test.describe("the board's columns", () => {
     ]);
     await page.keyboard.press('Escape');
 
-    // Enter on the drag handle picks the card up; Tab goes through every zone, then back to it.
     await boardCard(page, 'TEST-417').getByRole('button', { name: 'Drag TEST-417' }).focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('.jira-drop-zone[data-drop-target]')).toHaveCount(1);
@@ -648,7 +628,6 @@ test.describe("the board's columns on a phone", () => {
 
     const qa = column(page, 'QA');
 
-    // Every column is as wide as the next, QA too, and a stop of its own.
     const widths = await page
       .locator('.jira-board > .board-column')
       .evaluateAll((columns) => columns.map((item) => item.getBoundingClientRect().width));
@@ -677,8 +656,6 @@ test.describe("the board's columns on a phone", () => {
   });
 });
 
-// TEST-450 waits in Code Review with five sub-tasks: one Done, off the board; one in Ready for QA,
-// which shares its column; and three that moved on to To Do, In Progress and Ready to Release.
 const expectSubtaskCards = async (page: Page) => {
   await expect(column(page, 'Code Review').locator('[data-board-card="TEST-450"]')).toHaveCount(1);
   await expect(column(page, 'To Do').locator('[data-board-card="TEST-454"]')).toHaveCount(1);
@@ -808,8 +785,6 @@ const LONG_TITLE =
 
 const LONG_NAME = 'Maximiliana Bartholomew-Featherstonehaugh Quillfeather';
 
-// The demo's Jira with an empty To Do, a short card in Ready to Release, and in In Progress and
-// Code Review a sub-task and its parent with long titles and a long assignee name.
 const crowdedRest: JiraRest = {
   ...demoJiraRest,
   request: async (path, options) => {
@@ -839,7 +814,6 @@ const crowdedRest: JiraRest = {
   },
 };
 
-// Each lane's width, and the cards wider than their lane.
 const laneSizes = (page: Page) =>
   page.locator('.jira-board > .board-column').evaluateAll((lanes) =>
     lanes.map((lane) => {
@@ -866,7 +840,6 @@ const expectEvenLanes = async (page: Page) => {
   expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
   expect(lanes.flatMap(({ wide }) => wide)).toEqual([]);
 
-  // A long name wraps, leaving the priority beside it whole.
   const priorityLines = await boardCard(page, 'TEST-453')
     .locator('.jira-priority')
     .evaluate((priority) => {
@@ -903,7 +876,6 @@ test.describe('lanes holding cards of every size on a phone', () => {
     await openJira(page, openFixture, false, false, jiraBackend({}, crowdedRest));
     await expectEvenLanes(page);
 
-    // The empty To Do comes first, with In Progress peeking in beside it.
     const progress = await column(page, 'In Progress').boundingBox();
 
     expect(progress?.x ?? 390).toBeLessThan(390);
@@ -982,7 +954,6 @@ const dragCard = async (page: Page, status: string, place: string) => {
   await page.mouse.up();
 };
 
-// The lane whose drop target has keyboard focus while a status is on the move.
 const targetLane = (page: Page) =>
   page.evaluate(() =>
     document.activeElement?.closest('.jira-map-lane')?.getAttribute('data-stage'),
@@ -1025,7 +996,6 @@ test.describe('the workflow mapping', () => {
     ]);
     await expect(lane(page, 'done')).toContainText('Not used');
 
-    // Map it scrolls to the mapping.
     await page.getByRole('link', { name: 'Map it' }).click();
     await expect(page.locator('#jira-workflow')).toBeInViewport();
 
@@ -1046,7 +1016,6 @@ test.describe('the workflow mapping', () => {
     await page.keyboard.press('Enter');
     await expect(page.locator('.jira-status-card[data-dragging]')).toHaveCount(1);
 
-    // Each drop target is read out by its lane's name.
     await tabTo(page, 'merged');
     await expect(page.locator(':focus')).toHaveAccessibleName(/Merged/);
     await page.keyboard.press('Escape');
@@ -1108,7 +1077,6 @@ test.describe('the workflow mapping', () => {
     await openMapping(page, openFixture);
     await expect(card(page, 'Code Review').locator('[slot="drag"]')).toHaveCount(1);
 
-    // The settings page stays put as the width changes, and the lanes swap dragging for the sheet.
     await page.setViewportSize({ width: 700, height: 1400 });
     await expect(page.getByRole('button', { name: 'Move Code Review' })).toBeVisible();
     await expect(card(page, 'Code Review').locator('[slot="drag"]')).toHaveCount(0);
@@ -1136,7 +1104,6 @@ test.describe('the workflow mapping', () => {
         ];
       });
 
-    // A light panel under dark text, as the theme draws every section, with light lanes on it.
     const lightness = (color: string) =>
       (color.match(/\d+/g) ?? []).slice(0, 3).reduce((sum, part) => sum + Number(part), 0) / 3;
 
@@ -1175,7 +1142,6 @@ test.describe('the workflow mapping on a phone', () => {
   });
 });
 
-// Each column's place and card count, the filters' row and every card, to the pixel.
 const boardLayout = (page: Page) =>
   page.evaluate(() => {
     const place = (element?: Element | null) => {
@@ -1193,7 +1159,6 @@ const boardLayout = (page: Page) =>
       // The board fills the window, so a column's height is the fixture page's, not the board's.
       columns: columns.map((column) => place(column)?.slice(0, 3)),
       cards: columns.map((column) => column.querySelectorAll('.board-card-list > *').length),
-      // Every card, each as tall as the card it stood for last time.
       rows: columns.map((column) => [...column.querySelectorAll('.board-card-row')].map(place)),
     };
   });
@@ -1205,8 +1170,6 @@ for (const width of [1280, 390])
   }) => {
     await page.setViewportSize({ width, height: 860 });
 
-    // The first visit loads the board, which this device then remembers, each card as tall as it
-    // settles: in the web font, with its people's photos in.
     await openJira(page, openFixture);
     await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
     await expect
@@ -1236,7 +1199,6 @@ for (const width of [1280, 390])
         },
       });
       await expect(page.getByRole('status', { name: 'Reading Jira' })).toBeAttached();
-      // No backlog count is claimed before the board says what it holds.
       await expect(page.locator('.jira-filters .filter-chip-count .bone')).toHaveCount(1);
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
@@ -1254,7 +1216,6 @@ for (const width of [1280, 390])
     }
   });
 
-// The status menu, the results' card and each row, to the pixel.
 const searchLayout = (page: Page) =>
   page.evaluate(() =>
     ['.jira-page .filter-control', '.jira-page .page-card', '.jira-page .page-rows > li'].map(
@@ -1297,7 +1258,6 @@ for (const width of [1280, 390])
 
       resolve();
       await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
-      // Three issues mention checkout, across two statuses.
       await expect(page.locator('.jira-page .page-rows > li')).toHaveCount(3);
       expect(settledOn(await searchLayout(page), loading)).toEqual(loading);
     } finally {

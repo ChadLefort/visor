@@ -69,7 +69,6 @@ const MODE_TEXT: Record<NeedDismissalMode, { menu: string; done: string; failed:
   mute: { menu: "Don't suggest this", done: 'Not suggesting', failed: 'stop suggesting' },
 };
 
-/** Dismisses or mutes a row and offers Undo. */
 export const useDismissNeed = () => {
   const client = useQueryClient();
   const write = useWriteDismissals();
@@ -135,7 +134,6 @@ export const usePruneDismissals = (stale: readonly string[]) => {
   }, [keys, mutate]);
 };
 
-/** A Needs you row's right-click menu. */
 export const needMenu = (
   item: NeedsYouItem,
   dismiss: (item: NeedsYouItem, mode: NeedDismissalMode) => void,

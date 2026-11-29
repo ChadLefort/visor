@@ -19,7 +19,6 @@ type RepositoryPickerProps = {
   isDisabled?: boolean;
 };
 
-/** The project a task works in, from the owner's projects. */
 export const RepositoryPicker: FC<RepositoryPickerProps> = ({
   value,
   onChange,

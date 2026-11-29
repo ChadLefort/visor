@@ -7,7 +7,6 @@ import { linkOptions } from '~/web/settings/instances/link-hooks';
 
 import { repositoryInstancesOptions } from './instances';
 
-/** What holds a line back from Start, or what its instance does first, in words beside it. */
 export type LineReadiness = { state: 'checking' | 'blocked' | 'clones'; text: string };
 
 /** How the instance `url`, called `name`, stands for a line, from what it answered. */
@@ -37,7 +36,6 @@ const lineReadiness = (
 
 const hostOf = (url: string) => URL.parse(url)?.host ?? url;
 
-/** How each line that names another instance stands there, by the line's id. */
 export const useLineReadiness = (lines: readonly SplitLine[], home: string | undefined) => {
   const members = useQuery({ ...linkOptions, staleTime: 60_000, select: mentionInstances }).data;
   const placed = lines.filter((line) => line.instance);

@@ -44,18 +44,15 @@ type ArchivedFilter = {
 const readArchived = (query: ArchivedFilter & { cursor?: string }, signal: AbortSignal) =>
   call(archiveApi.archived.$get({ query }, { init: { signal } }));
 
-/** The archived list a page at a time. */
 export const archivedListOptions = () =>
   infiniteQueryOptions({
     queryKey: ARCHIVED_KEY,
     queryFn: ({ pageParam, signal }) =>
       readArchived(pageParam ? { cursor: pageParam } : {}, signal),
-    // The first page has no cursor.
     initialPageParam: '',
     getNextPageParam: (page: ArchivedPage) => page.next,
   });
 
-/** Archived conversations matching a filter, the first page of them, while it has something to ask. */
 export const useArchivedMatches = (filter: { q?: string; linked?: string; limit?: number }) => {
   const q = filter.q?.trim();
 
@@ -98,7 +95,6 @@ export const useArchivedLookup = (dashboard: Dashboard | undefined, keys: readon
     combine: (results) => results.flatMap((result) => result.data?.items ?? []),
   });
 
-/** Every answer about which conversations the board still has sits under this. */
 const EXIST_KEY = ['conversations', 'exist'] as const;
 
 const askExist = async (keys: string[], signal: AbortSignal) => {
@@ -141,7 +137,6 @@ export const useGoneConversations = (keys: readonly string[]) => {
   });
 };
 
-/** The dashboard's conversations, with the archived ones among `keys` after them. */
 export const useConversationsWith = (dashboard: Dashboard | undefined, keys: readonly string[]) => [
   ...conversationsOf(dashboard),
   ...useArchivedLookup(dashboard, keys),

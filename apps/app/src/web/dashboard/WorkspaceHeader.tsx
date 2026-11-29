@@ -46,7 +46,6 @@ type TopbarTitleProps = {
   view: WorkspaceState['view'];
   project: Project | undefined;
   projects: Project[];
-  /** The project folder the page is for while the dashboard that names it is still coming. */
   pendingPath: string | undefined;
 };
 

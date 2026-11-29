@@ -15,11 +15,8 @@ import { currentWindow, nextWindowStart } from './windows';
 
 type HeartbeatServiceOptions = FeatureContext & {
   task: HeartbeatTask;
-  /** Checks the model is one Visor can run, with a level it supports. */
   checkModel: (model: AgentSettings) => Promise<AgentSettings>;
-  /** Whose chats each day's checks start. */
   owner?: OwnerPrincipal;
-  /** The Harness clock, so the schedule and the task that waits for it agree. */
   now: () => number;
 };
 

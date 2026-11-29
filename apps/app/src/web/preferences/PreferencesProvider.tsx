@@ -14,7 +14,6 @@ const resizeNavigation = (width: number, commit = true) =>
 
 const commitNavigation = () => commitSidebarWidth('navigation');
 
-/** Supplies shared controls and the editor from the app's saved device choices. */
 export const PreferencesProvider = ({ children }: { children: ReactNode }) => {
   const vim = useStore(preferences, (state) => state.vim);
   const pets = useStore(preferences, (state) => state.pets);

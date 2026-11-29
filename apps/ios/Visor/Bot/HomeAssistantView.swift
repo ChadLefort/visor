@@ -7,7 +7,6 @@ struct HomeAssistantView: View {
   @State private var url = ""
   @State private var token = ""
   @State private var busy = false
-  /// Shown once, after it's made; never read back from Visor.
   @State private var setupCode: String?
 
   var body: some View {

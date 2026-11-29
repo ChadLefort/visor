@@ -54,7 +54,6 @@ type SandboxOptions = {
     api: ShellPreparationApi,
     context: Context,
   ) => void | Promise<void>;
-  /** After a file tool reads or changes a file, with the conversation's folder and the path it gave. */
   onFileUse?: FolderInstructionsNote;
 };
 
@@ -73,7 +72,6 @@ export type ShellPreparationApi = Pick<
 export const sandboxedConversation = async (api: ShellPreparationApi, context: Context) =>
   (await readOwnedItem(api, api.conversationId, context)).item?.sandboxed === true;
 
-// A council's worker writes only in its own worktree, as its run registered it.
 const workerWorktree = async (api: ToolExecutionApi, owner: ConversationId, context: Context) => {
   if (owner === api.conversationId) return undefined;
 
@@ -147,7 +145,6 @@ const FAILURES: Record<string, 'missing' | 'folder' | 'through a file' | 'denied
   EPERM: 'denied',
 };
 
-// The file error, or the system one beneath it, that says why the path failed.
 const failureOf = (error: unknown) => {
   for (let cause = error; cause instanceof Error; cause = cause.cause) {
     const code = 'code' in cause && typeof cause.code === 'string' ? cause.code : '';
@@ -162,7 +159,6 @@ const isFolder = async (env: Environment, path: string, context: Context) => {
 
     return info.ok && info.value.kind === 'directory';
   } catch {
-    // A path the policy turns down keeps the error it failed with.
     return false;
   }
 };
@@ -251,10 +247,6 @@ const photonImages = (): ImageProcessor => {
   };
 };
 
-/**
- * Pi's coding tools, with their reach trimmed in a sandboxed conversation: its commands run in the
- * machine's sandbox, which hides the rules' paths, and its file tools turn those paths down.
- */
 export const createSandboxedCodingTools = ({
   rules,
   sandbox,

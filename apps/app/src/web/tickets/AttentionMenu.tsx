@@ -12,7 +12,6 @@ const itemId = (item: AttentionItem) => `${isRemote(item) ? item.instance.url : 
 
 type AttentionMenuProps = { title: string; items: AttentionItem[]; children: ReactNode };
 
-/** A list of items to jump to, opened by the button in `children`. */
 export const AttentionMenu: FC<AttentionMenuProps> = ({ title, items, children }) => {
   const { open, unanswered } = useOpenAttention();
 

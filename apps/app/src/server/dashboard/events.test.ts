@@ -287,7 +287,6 @@ const openStreams = async (keys: string[] = []) => {
 
       return { reader, next: async () => decoder.decode((await reader.read()).value) };
     },
-    // Runs the streams' timers for `ms`, and waits for the reads they started.
     tick: async (ms: number) => {
       vi.advanceTimersByTime(ms);
       await Promise.all([...reads]);

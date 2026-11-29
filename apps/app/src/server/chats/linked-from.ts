@@ -57,7 +57,6 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
   const { conversationFor, context } = options;
 
   return {
-    /** Marks a chat with the conversation on another instance that asked for it. */
     mark: async (chat: string, from: LinkedFrom) => {
       const conversation = await conversationFor(chat);
 

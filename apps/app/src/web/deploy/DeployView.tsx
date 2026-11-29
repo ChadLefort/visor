@@ -573,7 +573,6 @@ type PlanHeadingProps = {
   /** Whether the plan on screen is current, so Deploy starts what it shows. */
   ready: boolean;
   running: boolean;
-  /** Once a deploy has gone out, its summary takes the button's place. */
   finished: boolean;
   onDeploy: () => void;
 };
@@ -782,7 +781,6 @@ const DeployForm: FC<{ options: DeployOptions }> = ({ options }) => {
   );
 };
 
-/** Deploys to the targets visor offers, planned and started by visor as the owner, then followed run by run. */
 export const DeployView: FC = () => {
   const options = useQuery(deployOptions);
 

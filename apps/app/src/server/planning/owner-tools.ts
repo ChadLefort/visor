@@ -35,14 +35,12 @@ const requireOwnChat = async (api: ToolExecutionApi, context: Context) => {
     throw new Error("A sandboxed chat can't reach the owner's todos or calendar.");
 };
 
-/** The owner's todos and calendar, which the app, the frame and Today all show. */
 export type OwnerPlanning = {
   todos: Pick<TodoActions, 'listTodos' | 'createTodo' | 'completeTodo'>;
   events: Pick<CalendarActions, 'createCalendarEvent'>;
   calendars: Pick<CalendarSourcesReader, 'read'>;
 };
 
-/** The same todos, owner's calendar and calendar sources the app's pages use. */
 export const ownerPlanning = (
   late: FeatureContext,
   { owner, now }: { owner?: OwnerPrincipal; now?: () => number },
@@ -218,7 +216,6 @@ const addEventTool = (planning: OwnerPlanning) =>
     },
   });
 
-/** The owner's todos and calendar for their own chats, the day's voice chat among them. */
 export const createOwnerPlanningExtension = (planning: OwnerPlanning) =>
   defineExtension({
     name: 'durable.owner-planning',

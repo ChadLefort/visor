@@ -62,7 +62,6 @@ const readLines = async (
   if (buffered.trim()) onLine(parseLine(buffered, command));
 };
 
-/** Tests pass a stand-in; Visor always runs its own build. */
 export const deployJson =
   (find: () => string | null = () => cliExecutable()): DeployJson =>
   async (request, onLine, signal) => {
@@ -112,7 +111,6 @@ const answers = <T extends DeployJsonEvent['type']>(
   type: T,
 ): line is Answer<T> => line.type === type;
 
-// A request answered with one line of the type asked for, or visor's reason it couldn't.
 const single = async <T extends 'options' | 'plan' | 'runs'>(
   run: DeployJson,
   request: DeployJsonRequest & { action: T },

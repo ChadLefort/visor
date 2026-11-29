@@ -13,7 +13,6 @@ type MemberCall = {
   responseLimit: number;
   refusalLimit: number;
   unreadable: () => Error;
-  /** The error for a post nothing answered, unless the caller throws its own first. */
   unanswered: () => Error;
 };
 

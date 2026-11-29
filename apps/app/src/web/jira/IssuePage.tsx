@@ -109,7 +109,6 @@ const CommentCard: FC<{ comment: JiraComment; onReply: () => void }> = ({ commen
   </article>
 );
 
-// A Jira issue on its own page: description, subtasks and comments, with its details and linked work.
 export const IssuePage: FC = () => {
   const { key } = useParams({ from: '/_workspace/jira/$key' });
   const client = useQueryClient();

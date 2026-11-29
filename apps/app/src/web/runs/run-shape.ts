@@ -29,7 +29,6 @@ const RunShapeSchema = z.object({
   key: z.string(),
   chat: z.boolean(),
   links: z.optional(z.array(z.number())),
-  /** The stage's banner over the composer, and the checklist and agents under it: 0 for none. */
   stage: z.optional(z.number()),
   progress: z.optional(z.number()),
   details: z.optional(z.array(SectionSchema)),

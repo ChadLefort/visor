@@ -14,7 +14,6 @@ const TABS: readonly { id: ToolTab; label: string }[] = [
 // Only the link to exactly this part is the router's active one; each names its own state.
 const ACTIVE = { exact: true, includeSearch: true, explicitUndefined: true };
 
-/** The parts as tabs under the page's title, each a link, so the address keeps the one shown. */
 export const ToolTabs: FC<{ current: ToolTab }> = ({ current }) => (
   <PageTabs label="Tools, skills and MCP" current={current}>
     {TABS.map(({ id, label }) => (

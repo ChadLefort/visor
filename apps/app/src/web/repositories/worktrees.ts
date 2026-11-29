@@ -6,7 +6,6 @@ import type { RepositoriesApp } from '~/server/repositories/route';
 
 const repositories = hc<RepositoriesApp>('/api').repositories;
 
-/** A repository's worktrees, read when a new chat in it opens. */
 export const worktreesOptions = (path: string) =>
   queryOptions({
     queryKey: ['repositories', 'worktrees', path],

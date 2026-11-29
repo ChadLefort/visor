@@ -31,7 +31,6 @@ import { stateText } from './kinds';
 import { type CardLook, cardLook, clockFace, listRows, rowTime } from './layout-editor';
 import type { FrameLive } from './use-frame-stream';
 
-/** What a card face draws from: the card, its name, and what the frame's stream says now. */
 export type FaceProps = {
   card: FrameCard;
   name: string;
@@ -82,7 +81,6 @@ const Round: FC<{ by: -1 | 1 }> = ({ by }) => (
   <span className="fc-round">{by < 0 ? <Minus size={26} /> : <Plus size={26} />}</span>
 );
 
-// The three-quarter dial with minus and plus beside it or under it, and the modes along the bottom.
 const Dial: FC<{ entity?: FrameEntity; card: FrameCard }> = ({ entity, card }) => {
   const beside = stepsBeside(card);
 
@@ -204,8 +202,6 @@ const IconChip: FC<FaceProps> = (props) => (
   </span>
 );
 
-// A sensor: the header with its value as the status, and from 5 wide the last day's graph across
-// the right of the card, out to its right and bottom edges.
 const SensorCard: FC<FaceProps> = (props) => (
   <span className="fc fc-light fc-sensor" aria-hidden="true">
     <Header chip={<IconChip {...props} />} name={props.name} status={deviceState(props)} chevron />
@@ -215,7 +211,6 @@ const SensorCard: FC<FaceProps> = (props) => (
 
 type Row = { meta: string; text: string; warn?: boolean };
 
-// One-line rows, as many as fit, from the list the card shows.
 const listItems = ({ card, live }: FaceProps, now: number): Row[] => {
   const today = live.today;
 
@@ -281,7 +276,6 @@ const deviceState = (props: FaceProps) => {
   return stateText(entity ?? props.option ?? {}) ?? 'Off';
 };
 
-// The quick steps as marks across a track, or up a tall bar.
 const Marks: FC<{ steps: readonly number[]; axis: 'x' | 'y' }> = ({ steps, axis }) =>
   steps.map((step) => (
     <span
@@ -292,7 +286,6 @@ const Marks: FC<{ steps: readonly number[]; axis: 'x' | 'y' }> = ({ steps, axis 
     />
   ));
 
-// The quick steps as buttons, from 4 wide and 3 high; the one the light is at shows as on.
 const StepButtons: FC<{ steps: readonly number[]; level: number }> = ({ steps, level }) => (
   <span className="fc-step-buttons">
     {steps.map((step) => (
@@ -303,7 +296,6 @@ const StepButtons: FC<{ steps: readonly number[]; level: number }> = ({ steps, l
   </span>
 );
 
-// The light's icon in its chip, lit in the bulb's color while on.
 const BulbChip: FC<FaceProps> = (props) => {
   const color = bulbColor(entityOf(props));
 
@@ -317,8 +309,6 @@ const BulbChip: FC<FaceProps> = (props) => {
   );
 };
 
-// A dimmable light under 4 rows: its name and level, a thick track with the steps marked, and from
-// 3 rows and 4 wide, the steps as buttons.
 const LightSlider: FC<FaceProps> = (props) => {
   const steps = lightSteps(props.card);
   const level = lightOn(props) ? brightnessOf(props) : 0;
@@ -343,7 +333,6 @@ const LightSlider: FC<FaceProps> = (props) => {
   );
 };
 
-// From 4 rows: the header, a tall bar with the steps marked under it, and the steps as buttons.
 const LightBar: FC<FaceProps> = (props) => {
   const steps = lightSteps(props.card);
   const level = lightOn(props) ? brightnessOf(props) : 0;
@@ -374,7 +363,6 @@ const dims = (props: FaceProps) => {
   return entity ? dimmable(entity) : true;
 };
 
-// A vacuum's row: its start, stop, dock and locate buttons, or its first two routines.
 const VacuumControl: FC<FaceProps> = (props) => {
   if (props.card.controls)
     return (
@@ -409,7 +397,6 @@ const VacuumControl: FC<FaceProps> = (props) => {
   );
 };
 
-// A small device's control under its header, as the frame draws it by kind.
 const Control: FC<FaceProps & { domain: string }> = (props) => {
   const state = (entityOf(props)?.state ?? props.option?.state ?? '').toLowerCase();
 
@@ -455,8 +442,6 @@ const Control: FC<FaceProps & { domain: string }> = (props) => {
   return null;
 };
 
-// A small device: the light card's header row (its icon in a box, its name, its state at the right
-// and a chevron to its screen), then its main control.
 const Tile: FC<FaceProps> = (props) => {
   const domain = entityDomain(props.card.entity ?? '');
 
@@ -483,8 +468,6 @@ const artWidth = (card: FrameCard, look: ReturnType<typeof nowLook>, label: stri
   );
 };
 
-// The weather now on its sky: the temperature and condition on the backdrop's band, the shapes at
-// its right, and the feels-like line under it, as the frame draws it.
 const WeatherNow: FC<FaceProps & { details?: boolean }> = ({ card, live, details = false }) => {
   const forecast = live.weather;
   const now = forecast?.now;
@@ -562,7 +545,6 @@ const Camera: FC = () => (
 const systemOf = ({ card, live }: FaceProps) =>
   live.servers?.systems.find((system) => system.id === card.system);
 
-// A server card's meters, from the frame's own reading of Beszel, or a sample before one comes.
 const ServerMeters: FC<FaceProps> = (props) => {
   const system = systemOf(props);
 
@@ -587,7 +569,6 @@ const ServerMeters: FC<FaceProps> = (props) => {
   );
 };
 
-// The busiest containers across the systems, as many as fit.
 const Busiest: FC<FaceProps> = ({ card, live }) => (
   <span className="fc-rows">
     {(live.servers?.containers ?? []).slice(0, listRows(card.h)).map((container) => (
@@ -623,17 +604,10 @@ const BODIES: Partial<Record<CardLook, FC<FaceProps>>> = {
   daily: (props) => <Daily {...props} />,
 };
 
-// Looks drawn as a small tile rather than a titled card.
 const TILES = new Set<CardLook>(['climate-number', 'device']);
 
-// Looks drawn under the small cards' header row: icon box and title.
 const HEADED = new Set<CardLook>(['climate-dial', 'camera-event', 'camera-video']);
 
-/**
- * A card's face as the frame draws it at its size, at the frame's own scale: a small device as a
- * tile, else its title over a thermostat's dial, a graph, a light's bar, a list's rows, the weather
- * on its backdrop or a camera's picture, from the owner's live data where there is some.
- */
 export const CardFace: FC<FaceProps> = (props) => {
   const look = cardLook(props.card);
 

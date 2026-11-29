@@ -89,7 +89,6 @@ export const createSettingsRepository = async (
   };
 };
 
-/** Seeds a new profile: its settings files and the row that tracks their revision. */
 export const initializeSettings = async (
   store: Pick<OwnedStore, 'db' | 'path'>,
   initial?: SettingsValues,

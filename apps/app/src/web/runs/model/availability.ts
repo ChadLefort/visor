@@ -15,7 +15,6 @@ export type Unavailable = Pick<ModelMark, 'kind' | 'reason'>;
 
 export type ChosenModel = { provider: string; modelId: string };
 
-/** The models Visor knows can't run, from the dashboard. */
 export const useModelMarks = () =>
   useDashboardPart((dashboard) => dashboard.modelAvailability?.marks).data;
 
@@ -40,14 +39,12 @@ export const unavailableModel = (
     : undefined;
 };
 
-/** The marks, and whether a chosen model can't run, for a field that shows both. */
 export const useUnavailable = (model: ChosenModel | undefined, runnable?: readonly string[]) => {
   const marks = useModelMarks();
 
   return { marks, unavailable: unavailableModel(model, marks, runnable) };
 };
 
-/** Clears a refusal the owner thinks is over, so the next run tries the model again. */
 export const useRetryModel = () => {
   const client = useQueryClient();
 

@@ -29,7 +29,6 @@ const ACTIONS: Record<PullStatusAction, { label: string; icon: LucideIcon }> = {
   reopen: { label: 'Reopen pull request', icon: GitPullRequest },
 };
 
-// A merged pull request is done for good, so it has nothing to change.
 const actionsFor = (pull: GithubPull): PullStatusAction[] => {
   if (pull.state === 'closed') return ['reopen'];
 

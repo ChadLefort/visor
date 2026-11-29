@@ -35,7 +35,6 @@ type TodayCardProps = {
   loading?: boolean;
 };
 
-/** The rest of today's calendar, then the crons that already ran, each opening where it lives. */
 export const TodayCard: FC<TodayCardProps> = ({ events, crons, loading = false }) => {
   // The crons that ran keep up to two rows and events fill the rest, but what's still to come keeps
   // a row when there's any, however short the card.

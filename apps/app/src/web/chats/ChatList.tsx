@@ -13,7 +13,6 @@ import { useStartNewChat } from './hooks';
 
 type ChatListProps = {
   chats: Ticket[];
-  /** How many chats show in Pinned instead. */
   pinned?: number;
   selected: string;
   onSelect: (key: string) => void;

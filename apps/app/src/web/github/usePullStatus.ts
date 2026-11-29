@@ -21,7 +21,6 @@ const PULL_STATUS_ACTIONS = ['ready', 'draft', 'close', 'reopen'] as const;
 
 export type PullStatusAction = (typeof PULL_STATUS_ACTIONS)[number];
 
-/** Marking a pull request ready for review or turning it back into a draft, closing or reopening it. */
 const StatusChangeSchema = z.object({
   repository: z.string(),
   number: z.number(),
@@ -69,7 +68,6 @@ const applyToLists = (pulls: GithubPulls, change: StatusChange): GithubPulls => 
   reviewing: pulls.reviewing.map((pull) => applyToPull(pull, change)),
 });
 
-/** Lays status changes still on their way to GitHub over pull requests listed anywhere. */
 export const usePendingStatus = () => {
   const pending = usePendingChanges(STATUS_CHANGES, StatusChangeSchema);
 

@@ -33,7 +33,6 @@ type RemoteChatRecord = {
 /** How long a chat that hasn't reported holds back the reports of the others it was started with. */
 const ROUND_MS = 60 * 60_000;
 
-/** The chats a conversation started on other instances, in the order they started. */
 export const RemoteChatsDoc = defineDoc<{ chats: RemoteChatRecord[] }>({
   kind: 'durable.remote-chats',
   version: 1,
@@ -54,14 +53,12 @@ type RemoteChatsOptions = {
 const sameChat = (url: string, key: string) => (chat: RemoteChatRecord) =>
   chat.url === url && chat.key === key;
 
-// Each of an instance's chats by its place among the ones started there, from 1.
 const numbered = (chats: readonly RemoteChatRecord[]) =>
   chats.map((chat, index) => ({
     ...chat,
     number: chats.slice(0, index + 1).filter((item) => item.url === chat.url).length,
   }));
 
-// The instance's answer, or nothing when it couldn't be reached or answered oddly.
 const statesOn = async (
   { ask }: Pick<RemoteChatsOptions, 'ask'>,
   url: string,
@@ -81,7 +78,6 @@ const statesOn = async (
   }
 };
 
-// The latest chat still waiting on the owner, on the conversation for its Needs you row.
 const showLatestWait = (item: StoredItem, chats: readonly RemoteChatRecord[]) => {
   const latest = chats.findLast((record) => record.waiting);
 
@@ -145,10 +141,6 @@ const goneWith =
   ({ url, key }: RemoteChatRecord) =>
     !other(url) || answers.get(url)?.every((state) => state.key !== key) === true;
 
-/**
- * The chats each conversation started on other linked instances: kept as each starts, marked with
- * what its reports say it waits on the owner for there, and listed with how each is getting on.
- */
 export const createRemoteChats = (options: RemoteChatsOptions) => {
   const { conversationFor, context, now = Date.now } = options;
 
@@ -178,7 +170,6 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
     }, context);
   };
 
-  // Asks each instance how the conversation's chats there are, by instance.
   const statesOf = async (key: string, chats: readonly RemoteChatRecord[]): Promise<States> => {
     const urls = [...new Set(chats.map((chat) => chat.url))];
 
@@ -201,10 +192,6 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
   };
 
   return {
-    /**
-     * Keeps a chat the conversation started on another instance, pending until it reports; one
-     * carried on is kept once.
-     */
     record: async (
       key: string,
       chat: Pick<RemoteChatRecord, 'url' | 'name' | 'key' | 'summary'>,
@@ -226,7 +213,6 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
      */
     note: (caller: LinkMember, report: LinkedReport) =>
       changeChats(report.origin, (chats) => noteReport(chats, caller, report, now())),
-    /** A chat the conversation started on another instance, by its key there. */
     find: async (key: string, chat: string) => (await read(key)).find((item) => item.key === chat),
     /**
      * The chats the conversation started, most recently active first, with how each is now; a

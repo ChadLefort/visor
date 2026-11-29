@@ -29,7 +29,6 @@ import * as z from 'zod/mini';
 import { ColorChannels } from '../color/ColorChannels';
 
 type InstanceBadgePickerProps = {
-  /** Whose badge it is; it also picks the default color and letter while none is chosen. */
   name: string;
   color?: InstanceColor;
   icon?: InstanceIcon;
@@ -38,7 +37,6 @@ type InstanceBadgePickerProps = {
   disabled: boolean;
 };
 
-// The radio group needs a value for the letter, which the setting leaves unset.
 const LETTER = 'letter';
 
 type BadgeButtonProps = {
@@ -90,7 +88,6 @@ const IconOptions: FC<IconOptionsProps> = ({ name, color, icon, onChange }) => (
   </RadioGroup>
 );
 
-// These read and write the color through the surrounding ColorPicker.
 const ColorControls: FC = () => (
   <>
     <ColorSwatchPicker className="settings-color-presets" aria-label="Theme colors">

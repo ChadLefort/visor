@@ -70,7 +70,6 @@ const runMenu = (run: Run, { open, carryOn, move, stop }: RunActions): ContextMe
 
 type RunMoreProps = { run: Run; sections: ContextMenuSections };
 
-// The same items as a right-click on the row, for touch and the keyboard.
 const RunMore: FC<RunMoreProps> = ({ run, sections }) => {
   const items = sections.flat().filter((item) => item !== false && item !== undefined);
 
@@ -176,7 +175,6 @@ const PanelActions: FC<PanelActionsProps> = ({ combinable, onCombine, onAddRun }
   </>
 );
 
-/** An orchestrator's runs, first in its details: each one's state, where it is and its menu. */
 export const RunsPanel: FC<RunsPanelProps> = ({ orchestrator, runs, onAddRun }) => {
   const [moving, setMoving] = useState<Run>();
   const [carrying, setCarrying] = useState<Run>();

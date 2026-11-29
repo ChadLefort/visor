@@ -40,14 +40,11 @@ const client = new QueryClient({
 
 // No crons yet, so the Crons view suggests some.
 client.setQueryData(DASHBOARD_KEY, { ...dashboard, crons: [] });
-// The demo's Jira answers come from its own board, which settings name.
 client.setQueryData(SETTINGS_KEY, {
   ...settingsFixture,
   settings: { ...settingsFixture.settings, jiraBoard: DEMO_JIRA_BOARD },
 });
 
-// The app's frame as panes see it: a top bar above the main content, which holds the page, with
-// the leader keys beside Vim navigation as the app has them.
 const Frame = () => {
   useVimNavigation();
 

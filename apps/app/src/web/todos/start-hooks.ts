@@ -17,7 +17,6 @@ import { refreshTodoProgress } from './progress-cache';
 import { holdFor, isHeld, letGo, PRESS_LIMIT_MS } from './start-hold';
 import { instanceRefusal, startLabel, todoInstanceChoices } from './todo-start';
 
-/** Names linked instances by the names they give themselves, or by their hosts. */
 export const useInstanceNames = () => {
   const members = useQuery({ ...linkOptions, staleTime: 60_000, select: mentionInstances }).data;
 

@@ -20,18 +20,14 @@ import { requireItem, type StoredItem } from '~/server/workflow/documents';
 import { noteRuns, RUN_REPORT_ENTRY, runCopy, SplitDoc, type StoredRun } from './documents';
 import type { RunWatchInput } from './split';
 
-/** A run as its watcher reads it: its ticket's state and its latest messages. */
 export type RunRead = { ticket: TicketState; messages: Message[] };
 
 type RunReportDependencies = {
-  /** The run, or null once it's gone. */
   readRun: (key: string) => Promise<RunRead | null>;
   waitForIdle: (key: string, ms: number, context: Context) => Promise<boolean>;
   conversationFor: (key: string) => Promise<Conversation>;
   readWorkflows: () => Promise<WorkflowOf>;
-  /** How a run on another instance stands there, or nothing when it didn't answer. */
   lookRemote: (input: RunWatchInput) => Promise<RunLook | undefined>;
-  /** Brings a run's branch from another instance home before it counts as handed back. */
   landRemote: (input: RunWatchInput, look: RunLook) => Promise<RunLook>;
   /**
    * The orchestrator and its record of the run as last committed, read without a commit, and
@@ -41,16 +37,12 @@ type RunReportDependencies = {
     orchestrator: Conversation,
     key: string,
   ) => Promise<{ item?: StoredItem; run?: StoredRun; chat?: boolean }>;
-  /** Finishes a run's move once it settled after being asked to wrap up. */
   finishMove: (input: RunWatchInput, run: StoredRun, look: RunLook) => Promise<MoveOutcome>;
-  /** Keeps a run here told where it stands as a run. */
   noteRunState: (key: string, state: RunState) => Promise<void>;
-  /** How long to wait between looks, which tests shorten. */
   pollMs?: number;
   idlePollMs?: number;
 };
 
-/** Where a run stands now, as the conversation that started it keeps it. */
 export type RunLook = {
   state: RunState;
   waiting?: LinkedWaiting;
@@ -58,17 +50,12 @@ export type RunLook = {
   branch?: string;
   question?: string;
   answer?: string;
-  /** The commit at its branch's tip, for a run on another instance. */
   head?: string;
-  /** The tip of a run's branch from another instance once it landed here. */
   landed?: string;
-  /** Its worktree has changes not committed, for a run on another instance. */
   dirty?: true;
   /** The moves it was asked to wrap up for and has handled, newest last, by each move's token. */
   heard?: string[];
-  /** What stands in its way, in plain words. */
   note?: string;
-  /** The provider of the model it runs on. */
   provider?: string;
   /** What changes each time it has something new to say. */
   mark: string;
@@ -105,7 +92,6 @@ const stateOf = (
   return messages.length ? { state: 'waiting', waiting: 'question' } : { state: 'working' };
 };
 
-/** The line that names a move, by its token, in the message asking a run to wrap up for it. */
 export const moveLine = (token: string) => `Move: ${token}`;
 
 // The moves a run was asked to wrap up for, newest last. A settled run has handled every message
@@ -121,7 +107,6 @@ const heardOf = (messages: RunRead['messages']) => {
   return tokens.length ? tokens.slice(-5) : undefined;
 };
 
-/** How a run here stands, from its ticket and its latest messages. */
 export const lookOf = (read: RunRead, workflowOf: WorkflowOf): RunLook => {
   const { ticket, messages } = read;
   // Suggested replies end a chat's turn without asking, so only a question holds it.

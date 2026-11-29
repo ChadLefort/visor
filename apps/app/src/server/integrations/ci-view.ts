@@ -32,7 +32,6 @@ export type CiScope = {
   attemptId: string;
   ownerId: string;
   ticketId: string;
-  /** Which of the conversation's pull requests, by URL; left out means the current one. */
   pull?: string;
   binding: PrBinding;
   env: ExecutionEnv;
@@ -41,7 +40,6 @@ export type CiScope = {
 export type CiViewDependencies = {
   resolveScope: (ticketId: string, context: Context, pull?: string) => Promise<CiScope | undefined>;
   run?: CommandRunner;
-  /** One job's log with step prefixes, from the REST API as the owner. */
   readJobLog: (repository: string, job: number, signal: AbortSignal) => Promise<string>;
   cacheMs?: number;
   deadlineMs?: number;

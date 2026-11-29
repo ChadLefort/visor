@@ -31,7 +31,6 @@ type JiraWatch = {
   task?: string;
 };
 
-/** What the Jira watcher last saw, on the profile's root conversation. */
 export const JiraDoc = defineDoc<JiraWatch>({
   kind: 'sdlc.jira-watch',
   version: 1,
@@ -205,7 +204,6 @@ const readIssues = async (jira: string, jql: string, signal: AbortSignal) => {
   });
 };
 
-/** Reads the owner's tickets in the board's building lanes, the ones intake can start. */
 export type JiraReader = (signal: AbortSignal) => Promise<CreateTicket[]>;
 
 export const createInProgressReader =

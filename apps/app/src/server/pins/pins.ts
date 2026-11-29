@@ -7,7 +7,6 @@ import type { FeatureContext } from '~/server/runtime/feature-context';
 /** In the order they were pinned. */
 export const pinsDoc = ownerDoc<{ pins: Pin[] }>('durable.pins', () => ({ pins: [] }));
 
-/** The chats, tickets and projects there are to pin. */
 export type Pinnable = { keys: ReadonlySet<string>; projects: readonly string[] };
 
 type PinOptions = FeatureContext & {
@@ -17,7 +16,6 @@ type PinOptions = FeatureContext & {
 const present = (pin: Pin, { keys, projects }: Pinnable) =>
   pin.kind === 'item' ? keys.has(pin.key) : projects.includes(pin.path);
 
-/** A removed chat, ticket or project leaves its pin behind, unseen. */
 export const livePins = (pins: Pin[], pinnable: Pinnable) =>
   pins.filter((pin) => present(pin, pinnable));
 
@@ -36,7 +34,6 @@ export const parsePinInput = (input: unknown) =>
     'Provide a chat, ticket or project and whether it is pinned.',
   );
 
-/** Pins or unpins one chat, ticket or project and returns the pins the dashboard shows. */
 export const setPin = async (options: PinOptions, { pin, pinned }: PinInput) => {
   const pinnable = await options.pinnable();
 

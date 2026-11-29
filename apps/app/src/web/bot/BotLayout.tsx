@@ -124,7 +124,6 @@ const BotTabs: FC<{ summary: BotSummary }> = ({ summary }) => {
   );
 };
 
-// Visor as a bot: what it runs on a schedule, who it is and where it talks.
 export const BotLayout: FC = () => {
   const summary = useBotSummary();
 

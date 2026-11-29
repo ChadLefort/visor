@@ -10,13 +10,11 @@ import { draftSave } from '~/web/shared/markdown-editor/editor-save';
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
 
 type DescriptionEditorProps = {
-  /** The description as it is, which the editor starts from. */
   body: string;
   placeholder: string;
   maxLength: number;
   mentions: ComponentProps<typeof LazyMarkdownEditor>['mentions'];
   imagePolicy?: ComponentProps<typeof LazyMarkdownEditor>['imagePolicy'];
-  /** Sends the new description. A refusal keeps the draft open for another go. */
   save: (text: string) => Promise<unknown>;
   /** Shows the saved description before the read that follows it. */
   onSaved: (text: string) => void;
@@ -53,7 +51,6 @@ const useDescriptionForm = ({
   return { form, saving: draftSave({ form, pending, canSave }) };
 };
 
-/** A description edited in place as Markdown, with @mentions, saved or cancelled. */
 export const DescriptionEditor: FC<DescriptionEditorProps> = ({
   placeholder,
   maxLength,

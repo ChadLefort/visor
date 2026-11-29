@@ -7,7 +7,6 @@ import { FIXTURE_OWNER } from '~/server/runtime/application.fixture';
 
 import { addLocalTask } from './actions';
 
-/** A local task as Start in a project stores one, before it runs. */
 export const storeLocalTask = (
   app: { root: Conversation },
   input: LocalTaskInput,

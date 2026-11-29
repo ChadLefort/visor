@@ -10,7 +10,6 @@ type VoicePeRingSettingsProps = {
   disabled: boolean;
 };
 
-/** Whether Home Assistant Voice PE light rings follow Visor's theme, and how they rest. */
 export const VoicePeRingSettings: FC<VoicePeRingSettingsProps> = ({
   value,
   onChange,

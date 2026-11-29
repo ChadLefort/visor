@@ -42,7 +42,6 @@ type ToolContext = Parameters<Parameters<typeof defineTool>[0]['execute']>[2];
 
 type ReadSettings = () => Promise<Pick<SettingsValues, 'agentsRoot' | 'workflow' | 'workflows'>>;
 
-/** The owner's settings, and the `agents` folder in Visor's profile. */
 type AgentSources = { settings: ReadSettings; profileAgents: string };
 
 const catalogFor = async (

@@ -76,13 +76,10 @@ const Standing = ({ file, off }: { file: DefinitionFile; off: boolean }) => (
 type CheckNoteProps = {
   error: string | undefined;
   checking: boolean;
-  /** What a mistake stops, after the mistake. */
   broken: string;
-  /** What it says once Visor has read it. */
   readable: string;
 };
 
-// Under the text: its mistake, or that Visor can read it, once the check has caught up.
 const CheckNote = ({ error, checking, broken, readable }: CheckNoteProps) =>
   error ? (
     <ErrorNotice>
@@ -105,7 +102,6 @@ type ActionsProps<F extends Looked<L>, L> = {
   onMoved: (file?: F) => void;
 };
 
-// Delete and Rename act on the file; Discard and Save on its unsaved text.
 const Actions = <F extends Looked<L>, L>({
   kind,
   file,
@@ -189,7 +185,6 @@ const useSave = <F extends Looked<L>, L>(
   });
 };
 
-/** The heading's look: its icon and color, then what the text says, as it reads now. */
 export type DefinitionHeading = { glyph: ReactNode; color?: string; summary: string };
 
 export type DefinitionEditorProps<F extends Looked<L>, L> = {
@@ -210,7 +205,6 @@ export type DefinitionEditorProps<F extends Looked<L>, L> = {
   off?: (look: L | undefined) => boolean;
 };
 
-/** One definition: the whole file, front matter included, with what Visor reads from it above. */
 export const DefinitionEditor = <F extends Looked<L>, L>({
   kind,
   file,

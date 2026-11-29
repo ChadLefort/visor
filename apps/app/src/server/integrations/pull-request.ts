@@ -150,7 +150,6 @@ const viewPr = async (gh: GhReader, repo: string, selector: string) => {
   };
 };
 
-// Each check with the Actions run it came from, when its link names one.
 const readChecks = async (gh: GhReader, selector: string) =>
   parsePullChecks(
     await gh(['pr', 'checks', selector, '--json', 'name,state,bucket,workflow,link'], [0, 1, 8]),
@@ -225,14 +224,12 @@ const isStale = (observation: PrObservation, finalLocalBranch: string, finalLoca
   observation.checkout.head !== finalLocalHead ||
   movedOnGithub(observation);
 
-/** The pull request's branch isn't the one checked out where it's read, or comes from a fork. */
 export class PullRequestBranchError extends Error {
   constructor() {
     super('This PR is not the current ticket branch in the approved repository.');
   }
 }
 
-// A pull request's checks and runs, without the runs a later attempt replaced.
 const readObserved = async (gh: GhReader, repo: string, before: PrView) => {
   const [listed, observed] = await Promise.all([
     readChecks(gh, String(before.pr)),

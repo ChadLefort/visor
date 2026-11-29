@@ -11,7 +11,6 @@ import './assets/github.css';
 type RowBoneProps = {
   shape: RowShape;
   index: number;
-  /** A pull request's row: its stack place in the meta line, and its badge and checks aside. */
   pull: boolean;
 };
 
@@ -32,7 +31,6 @@ const MetaBones: FC<{ meta?: string[]; pull: boolean }> = ({ meta, pull }) =>
     </>
   );
 
-// A pull request's or run's row, line for line: the title, the meta, any labels, then the side.
 const RowBone: FC<RowBoneProps> = ({ shape, index, pull }) => (
   <span className="page-row" style={wave(index)}>
     <Bone width={18} height={18} className="bone-round" />
@@ -66,7 +64,6 @@ const RowBone: FC<RowBoneProps> = ({ shape, index, pull }) => (
   </span>
 );
 
-// A stack's heading, and opened, its parts on the timeline down to the base branch.
 const StackBone: FC<{ shape: StackShape; index: number }> = ({ shape, index }) => (
   <div className="pull-stack-group" data-expanded={shape.open || undefined}>
     <h3 className="pull-stack-heading">
@@ -119,21 +116,14 @@ const EntryBone: FC<{ entry: EntryShape; index: number; pull: boolean }> = ({
 type ListSkeletonProps = {
   label: string;
   shape: ListShape;
-  /** Pull requests, or Actions runs. */
   pull: boolean;
 };
 
-// What an empty list says, so its box holds the place it will take.
 const EMPTY_TEXT = {
   pulls: 'Nothing open here right now.',
   runs: 'No runs you triggered in the repositories of your open pull requests.',
 };
 
-/**
- * A GitHub list as it last loaded here: a card per repository with its count, and each card's
- * rows, labels and stacks, so the list lands where its bones were. A list that was empty holds
- * the empty note's box.
- */
 export const ListSkeleton: FC<ListSkeletonProps> = ({ label, shape, pull }) => (
   <div className="page-skeleton" {...skeleton(label)}>
     {shape.groups.length === 0 && (
@@ -168,7 +158,6 @@ const FILTER_TEXT: Record<FilterSlot, (pull: boolean) => string> = {
   workflow: () => 'All workflows',
 };
 
-/** A filter menu that shows once its list loads, at the size its trigger will have. */
 export const FilterBone: FC<{ slot: FilterSlot; pull: boolean }> = ({ slot, pull }) => (
   <MenuTriggerBone text={FILTER_TEXT[slot](pull)} />
 );

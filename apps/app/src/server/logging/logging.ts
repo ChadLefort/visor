@@ -54,7 +54,6 @@ export const loggingConfig = ({
   };
 };
 
-/** Sets up the server's loggers once per process; later calls keep the first setup. */
 export const configureLogging = memoPromise(
   () => (getConfig() ? Promise.resolve() : configure(loggingConfig())),
   { cacheErrors: true },

@@ -17,7 +17,6 @@ import '~/web/panels/assets/panels.css';
 import './assets/github.css';
 import './assets/skeletons.css';
 
-/** The state pill's outline, quiet, at the size an open pull request's menu has. */
 const StatusPillBone: FC = () => (
   <span className="pull-state-pill pull-state-button pill-bone" aria-hidden="true">
     <Bone width={16} height={16} className="bone-round" />
@@ -112,7 +111,6 @@ const FirstAsideBone: FC = () => (
 /** Section titles that never change, so a remembered one shows for real; others, like a stack's number, are bones. */
 const FIXED_TITLES = new Set(['Reviewers', 'Labels', 'Checks', 'Merge', 'Jira', 'Linked work']);
 
-/** A section's lines, as many as fit under its title. */
 const linesIn = (height: number) => Math.min(6, Math.max(1, Math.floor((height - 40) / 36)));
 
 /**
@@ -167,7 +165,6 @@ const ThreadBone: FC = () => (
   </article>
 );
 
-/** The lines a feed card `height` pixels tall holds under its heading. */
 const feedLines = (height: number) => Math.min(8, Math.max(0, Math.floor((height - 60) / 28)));
 
 // The conversation as this pull request showed it last time on this device, each card as tall as
@@ -216,7 +213,6 @@ const ConversationBone: FC = () => {
 type PullSkeletonProps = {
   /** The page's tabs, which are fixed, so they show for real with bones for their counts. */
   tabs: ReactNode;
-  /** The open tab's own shape, for Files and Checks; the conversation otherwise. */
   children?: ReactNode;
 };
 

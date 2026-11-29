@@ -46,14 +46,12 @@ const withReminders = <T extends { id: string }>(
   });
 
 type CalendarSourcesOptions = {
-  /** Visor's own events in a range, as the Calendar lists them. */
   events: (
     range: CalendarRange,
     owner?: OwnerPrincipal,
     context?: Context,
   ) => Promise<CalendarEvent[]>;
   home: HomeCalendars;
-  /** The agent's Google calendars, where its connection is set up. */
   google?: GoogleSource;
   /** The owner's own reminders for other calendars' events, read fresh each time. */
   reminders?: (owner?: OwnerPrincipal, context?: Context) => Promise<Record<string, Reminder>>;
@@ -63,10 +61,8 @@ type CalendarSourcesOptions = {
   hidden?: () => Promise<readonly string[]>;
   /** Where the owner's new events go, by key, from Settings each time. */
   newEvents?: () => Promise<string | undefined>;
-  /** The owner's own colors and icons for calendars, by key. */
   styles?: () => Promise<Record<string, CalendarStyle> | undefined>;
   now?: () => number;
-  /** How long a glance waits on a first read of the other calendars. */
   firstReadMs?: number;
 };
 

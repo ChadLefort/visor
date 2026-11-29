@@ -79,7 +79,6 @@ const useStatusChanges = (reported: JiraIssueDetail) => {
   };
 };
 
-// The status pill opens the moves the issue's workflow allows from here.
 export const StatusMenu: FC<{ issue: JiraIssueDetail }> = ({ issue: reported }) => {
   const [open, setOpen] = useState(false);
   const board = useJiraBoard();
@@ -169,7 +168,6 @@ const ChoiceIcon: FC<{ id: string }> = ({ id }) =>
     <UserRound size={16} aria-hidden="true" />
   );
 
-// Search the people who can work on the issue, or assign it to yourself or nobody.
 const AssigneeSearch: FC<{
   issue: JiraIssueDetail;
   onPick: (person: JiraPerson | null) => void;

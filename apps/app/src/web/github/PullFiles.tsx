@@ -43,7 +43,6 @@ type ResolveThreadButtonProps = {
   onPress: () => void;
 };
 
-/** Resolves a review thread on GitHub, like its own Resolve conversation button. */
 export const ResolveThreadButton: FC<ResolveThreadButtonProps> = ({ className, onPress }) => (
   <Button className={`button button-quiet thread-resolve ${className ?? ''}`} onPress={onPress}>
     <Check size={15} aria-hidden="true" />
@@ -88,7 +87,6 @@ const PullFilesHint: FC = () => (
   </span>
 );
 
-/** Opens the pull request's guided review in a side chat, starting it the first time. */
 export const GuidedReviewButton: FC<{ chat: PullChat }> = ({ chat }) => (
   <Button className="button button-quiet" isDisabled={chat.pending} onPress={chat.guide}>
     <ListOrdered size={16} aria-hidden="true" />
@@ -102,10 +100,8 @@ type PullFilesProps = {
   threads: GithubThread[];
   onResolve: (thread: string) => void;
   pull: Pick<GithubPull, 'repository' | 'number' | 'url'>;
-  /** The file and line to open at, from a link. */
   arrival?: { file?: string; line?: number };
   expanded: boolean;
-  /** Extra controls, such as the full screen toggle. */
   toolbar?: ReactNode;
   onNavigate: () => void;
 };

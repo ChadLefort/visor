@@ -30,7 +30,6 @@ const mentions = {
   load: async (query: string) => PEOPLE.filter((person) => person.id.startsWith(query)),
 };
 
-// Keys that get past the editor, as a form around it would hear them, and whether it used them.
 const heard = (event: KeyboardEvent) => {
   const list = JSON.parse(document.body.dataset.heard ?? '[]') as string[];
   const key = event.defaultPrevented ? `${event.key} (used)` : event.key;
@@ -38,7 +37,6 @@ const heard = (event: KeyboardEvent) => {
   document.body.dataset.heard = JSON.stringify([...list, key]);
 };
 
-// A host's save: each saved text is kept in the page, and it can be told to fail.
 const useHostSave = (value: string) => {
   const [saved, setSaved] = useState('Some notes');
   const [fails, setFails] = useState(false);
@@ -92,7 +90,6 @@ const Fixture = () => {
   const [inDialog, setInDialog] = useState(false);
   const [focusMode, setFocusMode] = useState(true);
   const save = useHostSave(value);
-  // Opens the editor again on Preview, as a page does for text that's already saved.
   const [opened, setOpened] = useState({ times: 0, preview: false });
 
   useEffect(() => {
@@ -106,7 +103,6 @@ const Fixture = () => {
       setMarkdownInDialog: setInDialog,
       setMarkdownFocusMode: setFocusMode,
       openMarkdownPreviewed: () => setOpened((last) => ({ times: last.times + 1, preview: true })),
-      // The same editor told to preview, as a page's choice changing under it would.
       setMarkdownDefaultPreview: (preview: boolean) =>
         setOpened((last) => ({ times: last.times, preview })),
     });
@@ -137,7 +133,6 @@ const Fixture = () => {
       {inDialog ? (
         <HostDialog>{editor}</HostDialog>
       ) : (
-        // In a form dialog, like the cron and task editors, whose focus rings it mustn't take.
         <div className="form-modal-dialog">{editor}</div>
       )}
     </QueryClientProvider>

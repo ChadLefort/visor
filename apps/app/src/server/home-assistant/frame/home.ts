@@ -37,11 +37,8 @@ import { createWatch } from './watch';
 export type FrameHomeOptions = {
   live: HomeAssistantLive;
   client: Pick<HomeAssistantClient, 'callService' | 'image' | 'mediaArt'>;
-  /** The entity ids pinned for the frame, in order, read again on every snapshot. */
   pinned: () => string[];
-  /** The owner's icons for area chips, by area id, over Home Assistant's own. */
   areaIcons?: () => Readonly<Record<string, FrameIconName>>;
-  /** The cameras the camera cards name, whose areas the chips need too. */
   cameras?: () => string[];
   confirmMs?: number;
   now?: () => number;
@@ -132,8 +129,6 @@ const createHomeWatch = (options: FrameHomeOptions) => {
   const changed = ({ entities, registries }: LiveChange) => {
     const pinned = pinnedIds(options.pinned);
 
-    // A vacuum's card also reads its device's battery, routines and choices, a lock's its door
-    // and battery, and a switch, scene or person the entities in `relatedIds`.
     const watched = [
       ...pinned,
       ...pinned
@@ -166,7 +161,6 @@ const runCall = async (
 
   if (!entity) throw new RequestError('unavailable', "Home Assistant hasn't reported it yet.");
 
-  // A speaker joins only speakers the frame shows too.
   if (call.data?.members?.some((member) => !pinnedIds(options.pinned).includes(member)))
     throw new RequestError('not-found', "Those speakers aren't all pinned to the frame.");
 
@@ -246,7 +240,6 @@ const createVacuumMaps = (options: FrameHomeOptions) => {
 // A sensor's longer range holds this long, so tapping between ranges doesn't ask again.
 const RANGE_MS = 5 * 60_000;
 
-/** Each pinned sensor's 7 or 30 days, kept a few minutes, one read at a time for each. */
 const createSensorRanges = (options: FrameHomeOptions) => {
   const kept = new Map<string, { at: number; range: Promise<FrameSensorHistory> }>();
 
@@ -307,7 +300,6 @@ const readArt = async (
   return options.client.mediaArt(speakerId, signal);
 };
 
-/** The Home Assistant entities pinned to the frame, kept live, and what the frame may do to them. */
 export const createFrameHome = (options: FrameHomeOptions) => {
   const watch = createHomeWatch(options);
   const confirmations = createConfirmations(options.confirmMs, options.now);
@@ -315,25 +307,19 @@ export const createFrameHome = (options: FrameHomeOptions) => {
 
   return {
     snapshot: () => readSnapshot(options),
-    /** Keeps Home Assistant followed while subscribed; listeners hear only pinned changes. */
     subscribe: watch.subscribe,
     call: (call: FrameHomeCall) => runCall(options, confirmations, drawn, call),
-    /** A pinned vacuum's map, drawn again only when Home Assistant's changes. */
     map: async (vacuumId: string, signal?: AbortSignal) => (await drawn(vacuumId, signal)).map,
-    /** A pinned sensor's last 7 or 30 days, for its view. */
     sensorRange: createSensorRanges(options),
-    /** What a pinned speaker plays next, when Home Assistant says. */
     mediaQueue: (speakerId: string) => readQueue(options, speakerId),
     /** A pinned speaker's artwork, while `version` is what it plays. */
     mediaArt: (speakerId: string, version: string, signal?: AbortSignal) =>
       readArt(options, speakerId, version, signal),
-    /** A pinned vacuum's upkeep and its last week's cleans. */
     upkeep: (vacuumId: string) => {
       pinnedOf(options, vacuumId, 'vacuum', 'vacuum');
 
       return readVacuumUpkeep(vacuumId, options.live, (options.now ?? Date.now)());
     },
-    /** Every entity the frame can show, for the owner's picker. */
     catalog: async (signal?: AbortSignal) => {
       signal?.throwIfAborted();
       await options.live.ready();

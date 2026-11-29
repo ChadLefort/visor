@@ -38,7 +38,6 @@ const jiraKeys = (item: Ticket) =>
     ? [item.key]
     : chatTickets(item).map(({ key }) => key);
 
-/** A chat with no ticket and the pull request it's on now, as `pullId` names it. */
 const chatPull = (item: Ticket) => {
   if (!isChat(item) || jiraKeys(item).length || !item.pullRequest) return undefined;
 
@@ -69,7 +68,6 @@ export const pullsToSettle = (items: readonly Ticket[], open: GithubPulls | unde
   });
 };
 
-/** The conversations that could archive now; pinned ones stay put. */
 export const archiveCandidates = (dashboard: Dashboard) => {
   const pinned = pinnedKeys(dashboard.pins);
 

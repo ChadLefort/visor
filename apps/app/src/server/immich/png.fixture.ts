@@ -73,7 +73,6 @@ export const encodePng = ({ width, height, pixels }: Rgba) => {
   );
 };
 
-/** An opaque picture `width` by `height` painted by `paint(x, y)`, which answers each pixel's RGB. */
 export const paint = (
   width: number,
   height: number,

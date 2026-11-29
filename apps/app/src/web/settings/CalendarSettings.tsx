@@ -115,7 +115,6 @@ const CalendarGroup: FC<CalendarGroupProps> = ({
 };
 
 type NewEventsFieldProps = SettingsGroupProps & {
-  /** None while they load, when the choice is a bone. */
   calendars: CalendarInfo[] | undefined;
 };
 

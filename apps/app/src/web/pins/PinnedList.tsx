@@ -58,7 +58,6 @@ const PinnedItem: FC<PinnedItemProps> = ({
   );
 };
 
-/** Pinned chats, tickets and projects, above whichever list the view shows. */
 export const PinnedList: FC<PinnedListProps> = ({ dashboard, selected, onSelect }) => {
   const [removing, setRemoving] = useState<Project>();
   const pins = dashboard.pins ?? [];

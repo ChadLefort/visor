@@ -49,7 +49,6 @@ const open = async (page: Page, openFixture: (entry: URL) => Promise<void>, path
   return server.state;
 };
 
-/** Saves the page to PROJECT_EDITOR_SCREENSHOTS when that's set, to check the look by eye. */
 const captureEditor = async (page: Page, name: string) => {
   const directory = process.env.PROJECT_EDITOR_SCREENSHOTS;
 
@@ -65,7 +64,6 @@ const route = (page: Page) => page.locator('output');
 
 const nameInput = (page: Page) => page.locator('form input').first();
 
-// A radio by its value, through the label it shows.
 const choice = (page: Page, value: string) =>
   page.locator('label').filter({ has: page.locator(`input[value="${value}"]`) });
 

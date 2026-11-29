@@ -52,7 +52,6 @@ const usePicked = () => {
   return { wanted: search.card, pick };
 };
 
-/** Everything the desktop and phone editors share: the cards, what they read and each change. */
 const useEditor = () => {
   const saved = useHomeCards();
   const off = useViewsOff();

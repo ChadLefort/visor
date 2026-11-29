@@ -18,8 +18,6 @@ const introEnd = (now: number) => Math.max(1, Math.ceil(now / SCAN_MS)) * SCAN_M
 const playsIntro = (rerun: boolean) =>
   !rerun && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// The server and the first render both show the mark; once the settings say whether this is a
-// rerun, it plays on or ends at once.
 const useIntro = (rerun: boolean | undefined) => {
   const [playing, setPlaying] = useState(true);
 
@@ -35,7 +33,6 @@ const useIntro = (rerun: boolean | undefined) => {
   return playing;
 };
 
-// The mark stays up while setup's code arrives, as it does while the settings load.
 const Setup = () => (
   <Suspense fallback={<StartupLoading label="Connecting to Visor" />}>
     <SetupPage />
@@ -44,7 +41,6 @@ const Setup = () => (
 
 type SetupGateProps = {
   children: ReactNode;
-  /** Shown while the settings load, in the shape of the page it opens. */
   pending?: ReactNode;
 };
 
@@ -54,7 +50,6 @@ export const SetupGate: FC<SetupGateProps> = ({ children, pending }) => {
   const intro = useIntro(settings.data ? settings.data.settings.setupRerun === true : undefined);
   const unfinished = settings.data?.settings.setupComplete === false;
 
-  // Setup's code loads while the intro plays.
   useEffect(() => {
     if (unfinished) void SetupPage.preload();
   }, [unfinished]);

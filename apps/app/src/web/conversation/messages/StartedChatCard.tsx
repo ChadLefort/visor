@@ -14,10 +14,6 @@ import '../assets/send-notes.css';
 
 type StartedChatCardProps = { chat: NonNullable<ReturnType<typeof startedChat>> };
 
-/**
- * A chat Visor started, here or on another linked instance, or carried on there; pressing it opens
- * it there.
- */
 export const StartedChatCard: FC<StartedChatCardProps> = ({ chat }) => {
   const navigate = useNavigate();
   const { instance } = chat;

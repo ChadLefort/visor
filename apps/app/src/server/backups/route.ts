@@ -13,7 +13,6 @@ import type { BackupService } from './service';
 
 const BackupParam = z.object({ name: z.string().check(z.regex(BACKUP_NAME)) });
 
-/** Settings, Backups: the list, backing up or restoring with a restart, and the owner's choices. */
 export const createBackupRoutes = (backups: BackupService) =>
   new Hono<ApiEnv>()
     .get('/backups', async (c) => c.json(await backups.view()))

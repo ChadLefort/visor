@@ -68,7 +68,6 @@ const useBoardChange = (
 
 const param = (id: number) => ({ param: { id: String(id) } });
 
-/** Reads the board from Jira again, saves it, and follows it on this device. */
 export const useOpenBoard = () =>
   useBoardChange((id) => call(boards[':id'].open.$post(param(id))), pickBoard);
 
@@ -88,11 +87,9 @@ export const useRereadBoard = (id?: number) => {
   }, [id, mutate]);
 };
 
-/** Makes a board the default, which devices without a pick of their own open. */
 export const useDefaultBoard = () =>
   useBoardChange((id) => call(boards[':id'].default.$post(param(id))));
 
-/** Reads the board list and every saved board's columns from Jira again. */
 export const useRefreshBoards = () => {
   const client = useQueryClient();
 

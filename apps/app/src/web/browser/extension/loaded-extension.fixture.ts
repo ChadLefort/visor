@@ -46,13 +46,10 @@ const startSource = () => {
 export type Loaded = {
   /** The extension's real backend routes, which the desktop window and the extension both reach. */
   draft: ExtensionDraft;
-  /** The extension's ID, as Chrome gave it. */
   id: string;
   source: Page;
   sourceUrl: string;
-  /** The popup open on `source`, ready for a connection code. */
   popup: Page;
-  /** Presses the toolbar button on `source` again and returns its popup. */
   openPopup: () => Promise<Page>;
 };
 

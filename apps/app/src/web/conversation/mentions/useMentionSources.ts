@@ -116,5 +116,4 @@ export const useMentionSources = (project?: string): MentionSources => {
   };
 };
 
-/** What a token after `@` mentions, if it names one of them. */
 export const useMention = (token: string) => resolveMention(token, useMentionSources());

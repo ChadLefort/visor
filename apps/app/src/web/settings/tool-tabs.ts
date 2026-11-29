@@ -1,6 +1,5 @@
 import { useSearch } from '@tanstack/react-router';
 
-/** The three parts of Tools, skills and MCP, one shown at a time. */
 export type ToolTab = 'tools' | 'skills' | 'mcp';
 
 // The part each setting a search finds sits in.

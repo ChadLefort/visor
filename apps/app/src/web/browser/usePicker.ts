@@ -18,10 +18,6 @@ const requestPick = async (ticketKey: string, mode: Mode, signal: AbortSignal) =
     )
   ).pick;
 
-/**
- * Picks an element in the pane, or captures the page, into the composer. Pressing the button
- * again, or Escape, cancels a pick that's waiting for a click.
- */
 export const usePicker = (ticketKey: string) => {
   const controller = useRef<AbortController>(undefined);
   const [mode, setMode] = useState<Mode>();

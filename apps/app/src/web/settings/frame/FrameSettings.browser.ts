@@ -31,7 +31,6 @@ const openFrameSettings = async (
   await expect(page.getByRole('heading', { name: 'Where it shows' })).toBeVisible();
 };
 
-// Edit screens from Settings, Frame, on the Home tab.
 const openScreens = async (page: Page, openFixture: OpenFixture, saved: unknown[], size: Size) => {
   await openFrameSettings(page, openFixture, saved, size);
   await page.getByRole('link', { name: 'Edit screens' }).click();
@@ -45,15 +44,12 @@ const openScreens = async (page: Page, openFixture: OpenFixture, saved: unknown[
   return grid;
 };
 
-// A tab in the editor's strip.
 const tab = (page: Page, name: string) =>
   page.getByRole('grid', { name: 'Tabs, left to right' }).getByRole('row', { name });
 
-// The last save as Visor reads it, and its layout.
 const lastSave = (saved: unknown[]) => z.parse(FrameSettingsUpdateSchema, saved.at(-1));
 const lastLayout = (saved: unknown[]) => lastSave(saved).layout;
 
-// A card as the last save left it, on any page of its tab.
 const savedCard = (saved: unknown[], id: string, tabId = 'home') =>
   lastLayout(saved)
     ?.tabs.find((item) => item.id === tabId)
@@ -71,7 +67,6 @@ test('Settings, Frame shows the wall, where it shows, and saves each choice with
 
   await openFrameSettings(page, openFixture, saved, [1290, 900]);
 
-  // The wall now, drawn over a photo from the album.
   await expect(page.locator('.sp-wall .frame-stage')).toHaveAttribute('style', /photos\/photo-1/);
   await expect(page.getByText('On the wall now: photos. A tap shows Today.')).toBeVisible();
 
@@ -84,14 +79,12 @@ test('Settings, Frame shows the wall, where it shows, and saves each choice with
     page.getByText("To crop around faces, give Visor's Immich key face.read."),
   ).toBeVisible();
 
-  // A choice saves at once, and Undo puts it back.
   await page.locator('.segment', { hasText: 'Shuffled' }).click();
   await expect.poll(() => saved).toEqual([{ photoOrder: 'shuffle' }]);
   await expect(page.getByText('Photos show shuffled.')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect.poll(() => saved).toEqual([{ photoOrder: 'shuffle' }, { photoOrder: 'album' }]);
 
-  // Back to photos after 2 min, and the Screens card says so.
   await page.getByRole('button', { name: /Back to photos after/ }).click();
   await page.getByRole('option', { name: '2 min' }).click();
   await expect.poll(() => lastLayout(saved)?.idleAfter).toBe(120);
@@ -99,7 +92,6 @@ test('Settings, Frame shows the wall, where it shows, and saves each choice with
     page.getByText('After 2 min without a touch, the frame goes back to photos.'),
   ).toBeVisible();
 
-  // Night's end moves with the keyboard, saving when the key comes up.
   await page.getByRole('slider', { name: 'Night ends' }).focus();
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => saved.at(-1)).toEqual({ night: { start: '22:00', end: '07:15' } });
@@ -120,7 +112,6 @@ test('Settings, Frame renames a frame in place and keeps Revoke in its menu', as
   await page.keyboard.press('Enter');
   await expect.poll(() => saved).toEqual([{ name: 'Hall' }]);
 
-  // Revoke asks first, then asks Visor to forget that frame, and the frame leaves the list.
   await where.getByRole('button', { name: 'More for Wall frame' }).click();
   await page.getByRole('menuitem', { name: 'Revoke…' }).click();
 
@@ -149,7 +140,6 @@ test('a refused change goes back and says why, and offers no Undo', async ({
   await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0);
   expect(saved).toEqual([]);
 
-  // A revoke the service refuses keeps the dialog open with its reason, and the frame stays.
   const where = page.locator('[data-setting-id="frame.devices"]');
 
   await where.getByRole('button', { name: 'More for Wall frame' }).click();
@@ -175,7 +165,6 @@ test("the Brightness card sets the frame's levels under where it shows, with Und
   const day = card.getByRole('slider', { name: 'By day' });
   const night = card.getByRole('slider', { name: 'At night' });
 
-  // It sits in the column beside the wall, under the frames.
   const [list, box] = await Promise.all([
     page.locator('[data-setting-id="frame.devices"]').boundingBox(),
     card.boundingBox(),
@@ -183,7 +172,6 @@ test("the Brightness card sets the frame's levels under where it shows, with Und
 
   expect(box && list && box.y >= list.y + list.height && Math.abs(box.x - list.x) < 1).toBe(true);
 
-  // The frame keeps its own brightness by day until the owner turns that off.
   await expect(own).toBeChecked();
   await expect(day).toBeDisabled();
   await expect(card.getByText('Auto')).toBeVisible();
@@ -193,7 +181,6 @@ test("the Brightness card sets the frame's levels under where it shows, with Und
   await expect.poll(() => saved).toEqual([{ brightness: { day: 100, night: 5 } }]);
   await expect(day).toBeEnabled();
 
-  // Each level saves once its key comes up.
   await day.focus();
   await page.keyboard.press('ArrowLeft');
   await expect.poll(() => saved.at(-1)).toEqual({ brightness: { day: 99, night: 5 } });
@@ -207,7 +194,6 @@ test("the Brightness card sets the frame's levels under where it shows, with Und
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect.poll(() => saved.at(-1)).toEqual({ brightness: { day: 99, night: 5 } });
 
-  // Back to the frame's own, the day is left out.
   await card.getByText("The frame's own by day").click();
   await expect.poll(() => saved.at(-1)).toEqual({ brightness: { night: 5 } });
   await expect(day).toBeDisabled();
@@ -235,7 +221,6 @@ test('the Photos card offers Recent photos first, then the albums, and saves the
   await expect(card.getByText('Your last 120')).toBeVisible();
   await expect(page.getByText('The frame shows Recent photos.')).toBeVisible();
 
-  // Undo goes back to the album.
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect.poll(() => saved.at(-1)).toEqual({ source: { kind: 'album', id: 'album-1' } });
   await expect(menu).toContainText('Family');
@@ -279,16 +264,13 @@ test('Edit screens picks a tab, edits a card and reorders the tabs', async ({
   const saved: unknown[] = [];
   const grid = await openScreens(page, openFixture, saved, [1290, 700]);
 
-  // The cards draw the owner's own data from the frame's stream.
   await expect(grid.locator('.fc-dial-target')).toHaveText('70');
 
-  // The dial sits under the small cards' header row.
   await expect(grid.locator('.fc[data-look="climate-dial"] .fc-light-head .fc-chip')).toHaveCount(
     1,
   );
   await expect(grid.locator('.fc-light:has(.fc-track)')).toContainText('64%');
 
-  // A small cover has the light's header row, then open, stop and close.
   const desk = grid.locator('.fc-tile[data-domain="cover"]');
 
   await expect(desk.locator('.fc-light-head')).toContainText('Study deskClosed');
@@ -296,7 +278,6 @@ test('Edit screens picks a tab, edits a card and reorders the tabs', async ({
   await expect(grid.locator('.fc-light .fc-mark')).toHaveCount(5);
   await expect(grid.locator('.fc-step-buttons span')).toHaveText(['10', '30', '50', '75', '100']);
 
-  // Home's area chips sit under the header, and its cards below them, as the frame lays them out.
   await expect(page.locator('.se-center .frame-stage-chips')).toHaveText('AllHomeOffice');
 
   const [chips, thermostat] = await Promise.all([
@@ -308,12 +289,10 @@ test('Edit screens picks a tab, edits a card and reorders the tabs', async ({
   ]);
 
   expect(thermostat?.y ?? 0).toBeGreaterThan((chips?.y ?? 0) + (chips?.height ?? 0));
-  // Entity cards have no room line under their names now; the chips name the rooms.
   await expect(grid.getByRole('button', { name: /^Thermostat/ }).locator('.fc')).not.toContainText(
     'Home',
   );
 
-  // A room's chip icon: Home Assistant's until the owner picks one, and back again.
   const chipsRow = page.locator('.se-center .frame-stage-chips');
 
   await expect(
@@ -338,21 +317,17 @@ test('Edit screens picks a tab, edits a card and reorders the tabs', async ({
   await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
   await expect(page.getByText(/^Tab 2 of 3, with 3 cards/)).toBeVisible();
 
-  // A card moves a cell with the keyboard, and saves.
   await grid.getByRole('button', { name: /^Study desk, 4 by 2 cells at column 7, row 6/ }).focus();
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => saved.length).toBe(3);
 
-  // Picking the lights shows their panel, with quick brightness.
   await grid.getByRole('button', { name: /^Office lights/ }).click();
   await expect(page.getByText('Quick brightness')).toBeVisible();
   await page.getByRole('textbox', { name: 'second step, percent' }).fill('25');
   await page.keyboard.press('Tab');
   await expect.poll(() => savedCard(saved, 'lights')?.steps).toEqual([10, 25, 50, 75, 100]);
 
-  // A camera from Devices becomes a card and is picked.
   await page.locator('.segment', { hasText: 'Devices' }).click();
-  // The picker shows a short name when Home Assistant's names give one.
   await expect(page.getByRole('option', { name: /^Temperature/ }).first()).toBeVisible();
   await page.getByRole('option', { name: /Front door/ }).click();
   await expect(grid.getByRole('button')).toHaveCount(4);
@@ -360,7 +335,6 @@ test('Edit screens picks a tab, edits a card and reorders the tabs', async ({
     page.getByRole('checkbox', { name: 'Fill the frame when the doorbell rings' }),
   ).toBeChecked();
 
-  // The strip's pill shows the idle timeout and changes it.
   const pill = page.locator('.se-strip').getByRole('button', { name: /Back to photos after/ });
 
   await expect(pill).toHaveText('1 min without a touch: back to photos');
@@ -369,7 +343,6 @@ test('Edit screens picks a tab, edits a card and reorders the tabs', async ({
   await expect(pill).toHaveText('Stays on the dashboard');
   await expect.poll(() => lastLayout(saved)?.idleAfter).toBe(0);
 
-  // Weather moves before Today by dragging it there.
   await tab(page, 'Weather').dragTo(tab(page, 'Today'), { targetPosition: { x: 4, y: 30 } });
   await expect
     .poll(() => lastLayout(saved)?.tabs.map((item) => item.id))
@@ -388,7 +361,6 @@ for (const size of [
     await openFrameSettings(page, openFixture, [], size);
     expect(await noSidewaysScroll(page)).toBe(true);
 
-    // Where it shows sits beside the wall, as on the board.
     const [wall, where] = await Promise.all([
       page.locator('.sp-wall').boundingBox(),
       page.locator('.sp-where-list').boundingBox(),
@@ -399,12 +371,10 @@ for (const size of [
     expect(wall?.width ?? 0).toBeGreaterThan(where?.width ?? 0);
     expect(where?.width ?? 0).toBeGreaterThanOrEqual(380);
 
-    // The wall stays 16:10.
     const screen = await page.locator('.sp-wall .frame-stage').boundingBox();
 
     expect(Math.round(((screen?.width ?? 0) / (screen?.height ?? 1)) * 10)).toBe(16);
 
-    // The cards span the same width as the row above them.
     const [row, night] = await Promise.all([
       page.locator('.sp-now-row').boundingBox(),
       page.locator('.sp-night').boundingBox(),
@@ -413,7 +383,6 @@ for (const size of [
     const edge = (box: { x: number; width: number } | null) => (box?.x ?? 0) + (box?.width ?? 0);
 
     expect(Math.abs(edge(night) - edge(row))).toBeLessThan(2);
-    // Two cards across fill the row unless the page is narrow enough to stack them.
     expect(
       Math.abs(edge(await page.locator('.sp-card').nth(1).boundingBox()) - edge(row)),
     ).toBeLessThan(2);
@@ -443,12 +412,10 @@ test("the Photos screen sets the cards' panels, previewed as they move", async (
   const opacity = page.getByRole('slider', { name: 'Card opacity' });
   const blur = page.getByRole('slider', { name: 'Blur behind the cards' });
 
-  // Today's look: 74% and no blur.
   await expect(opacity).toHaveValue('74');
   await expect(blur).toHaveValue('0');
   await expect(stage).not.toHaveAttribute('data-blur');
 
-  // A step with the keys saves at once, and the preview follows.
   await opacity.focus();
   await page.keyboard.press('ArrowLeft');
   await expect.poll(() => lastLayout(saved)?.panelOpacity).toBe(73);
@@ -461,7 +428,6 @@ test("the Photos screen sets the cards' panels, previewed as they move", async (
   await expect(stage).toHaveAttribute('data-blur', '');
   await expect(stage).toHaveAttribute('style', /--fc-panel-blur: 24px/);
 
-  // What it saves is a layout Visor takes.
   for (const update of saved)
     expect(z.safeParse(FrameSettingsUpdateSchema, update).success).toBe(true);
 });
@@ -524,7 +490,6 @@ test('adds a server card for a system the tab lacks, and picks another system', 
   await expect(grid.getByRole('button', { name: /^atlas/ })).toBeVisible();
 });
 
-// Turns on Center the cards for the picked tab, and waits for it to save.
 const centerHome = async (page: Page, saved: unknown[]) => {
   await page.locator('.se-check', { hasText: 'Center the cards' }).click();
   await expect(page.getByRole('checkbox', { name: 'Center the cards' })).toBeChecked();
@@ -551,7 +516,6 @@ test("centers a tab's cards in the preview, and drags still land on their cells"
   await expect.poll(() => top(thermostat)).toBeCloseTo(y + cell.height, 0);
   expect(await left(thermostat)).toBeCloseTo(x, 0);
 
-  // The strip's thumbnail draws Home centered too: the thermostat a row lower, from 20% down.
   const thumb = tab(page, 'Home').locator('.sb-box:not(.sb-header)').first();
 
   expect(await thumb.evaluate((element) => (element as HTMLElement).style.top)).toBe('20%');
@@ -564,7 +528,6 @@ test("centers a tab's cards in the preview, and drags still land on their cells"
   ).toBeVisible();
   await expect.poll(() => left(thermostat)).toBeCloseTo(x + cell.width / 2, 0);
 
-  // A drag a cell right moves Study desk a saved cell right, and the block stays put.
   const desk = grid.getByRole('button', { name: /^Study desk, 4 by 2 cells at column 7, row 6/ });
   const start = { x: (await left(desk)) + 20, y: (await top(desk)) + 20 };
 
@@ -664,7 +627,6 @@ test("a tab's icon is found by any part of its name, and removed again", async (
   const panel = page.locator('.se-picked');
   const search = panel.getByRole('combobox', { name: 'Icon' });
 
-  // The tab's name and the icon search are one height, the app's field height.
   const [name, icon] = await Promise.all([
     panel.getByRole('textbox', { name: 'Name' }).boundingBox(),
     panel.locator('.se-icon-picker .combo-group').boundingBox(),
@@ -673,7 +635,6 @@ test("a tab's icon is found by any part of its name, and removed again", async (
   expect(name?.height).toBeGreaterThanOrEqual(40);
   expect(Math.abs((name?.height ?? 0) - (icon?.height ?? 0))).toBeLessThan(1);
 
-  // "comp" finds the computer, drawn beside its name, and picking it saves.
   await search.fill('comp');
   await expect(page.getByRole('option')).toHaveText(['Computer, monitor']);
   await expect(page.getByRole('option', { name: 'Computer, monitor' }).locator('svg')).toHaveCount(
@@ -686,14 +647,12 @@ test("a tab's icon is found by any part of its name, and removed again", async (
     .toBe('monitor');
   await expect(search).toHaveValue('Computer, monitor');
 
-  // Those starting with the words come first; nonsense finds none.
   await search.fill('lamp');
   await expect(page.getByRole('option')).toHaveText(['Lamp', 'Desk lamp, office']);
   await search.fill('zzz');
   await expect(page.getByText('No icon matches that.')).toBeVisible();
   await page.keyboard.press('Escape');
 
-  // Remove icon puts the tab back to none.
   await panel.getByRole('button', { name: 'Remove icon' }).click();
   await expect
     .poll(() => lastLayout(saved)?.tabs.find((item) => item.id === 'home'))
@@ -746,11 +705,9 @@ test('the screen, page and picked card are in the address, so going back keeps t
     'true',
   );
 
-  // Another screen starts with nothing picked.
   await tab(page, 'Weather').click();
   await expect.poll(search).toEqual({ screen: 'weather' });
 
-  // An address it can't read opens the editor at its first tab and page rather than an error.
   await page.evaluate(
     `router.navigate({ to: '/settings/frame/screens', search: { screen: '${'x'.repeat(41)}', page: -1 } })`,
   );
@@ -809,7 +766,6 @@ test.describe('on a phone', () => {
       await page.locator('.sp-night').scrollIntoViewIfNeeded();
       expect(await outside(page)).toEqual([]);
 
-      // Night's two times sit side by side under its title.
       const times = page.locator('.sp-time');
 
       const [start, end] = await Promise.all([
@@ -835,7 +791,6 @@ test.describe('on a phone', () => {
       await expect(page.locator('.se-center .se-hint-touch')).toBeVisible();
       await expect(page.locator('.se-center .se-hint-keys')).toBeHidden();
 
-      // A finger drags Study desk one cell to the right.
       const desk = grid.getByRole('button', {
         name: /^Study desk, 5 by 2 cells at column 7, row 4/,
       });
@@ -865,7 +820,6 @@ test('adds a page to a full Home, moves a card to it, and saves', async ({ page,
 
   const grid = page.getByRole('group', { name: 'Cards on the screen' });
 
-  // A clock on Home, which has no room.
   await page.getByRole('row', { name: /^Clock/ }).click();
   await expect(grid.getByRole('button', { name: /^Clock/ })).toBeVisible();
 
@@ -889,12 +843,10 @@ test('adds a page to a full Home, moves a card to it, and saves', async ({ page,
   await page.locator('.se-center').getByRole('radio', { name: 'All', exact: true }).click();
   await expect(grid.getByRole('button', { name: /^Clock/ })).toBeVisible();
 
-  // Add a page: it shows, empty, and the strip numbers both pages.
   await page.getByRole('button', { name: 'Add a page to Home' }).click();
   await expect(grid.getByRole('button')).toHaveCount(0);
   await expect(page.getByRole('radio', { name: 'Home, page 2' })).toBeVisible();
 
-  // Back on page 1, Study desk moves to page 2.
   await page.getByRole('radio', { name: 'Home, page 1' }).click();
   await grid.getByRole('button', { name: /^Study desk/ }).click();
   await page.getByRole('button', { name: /Move to page/ }).click();
@@ -913,7 +865,6 @@ test('adds a page to a full Home, moves a card to it, and saves', async ({ page,
     .toEqual([['thermostat', 'lights', 'temperature', 'humidity', 'door', 'clock'], ['desk']]);
 });
 
-// A frame with nothing paired yet and Immich not connected, the way a first look at it is.
 const unpaired: typeof frameView = {
   ...frameView,
   devices: [],

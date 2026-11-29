@@ -117,10 +117,7 @@ export const readProjectIcon = async (folder: string, indexed: readonly { path: 
       } finally {
         await file.close();
       }
-    })().catch(
-      () =>
-        /* Try the next icon candidate when an optional project icon is unreadable. */ undefined,
-    );
+    })().catch(() => undefined);
 
     if (icon) return icon;
   }

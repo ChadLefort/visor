@@ -26,7 +26,6 @@ const STATUS_TYPE = 'application/x-visor-jira-status';
 const isMapping = (key: unknown): key is JiraMapping =>
   JIRA_MAPPINGS.some((place) => place === key);
 
-/** A place's mark: its stage's dot, or a hollow one for Ignored. */
 const PlaceMark: FC<{ place: JiraMapping }> = ({ place }) =>
   place === 'ignore' ? (
     <span className="status-label-dot jira-ignored-dot" aria-hidden="true" />
@@ -40,9 +39,7 @@ type MoveMenuProps = {
   card: MappingCard;
   disabled: boolean;
   onMove: (place: JiraMapping) => void;
-  /** The trigger's look: the "…" button on a wide screen, the whole card on a phone. */
   className: string;
-  /** Names an icon-only trigger on hover. */
   tooltip?: string;
   children: ReactNode;
 };
@@ -230,7 +227,6 @@ const pickUp = (event: KeyboardEvent<HTMLDivElement>) => {
     button.dispatchEvent(new globalThis.KeyboardEvent(type, { key: 'Enter', bubbles: true }));
 };
 
-/** A lane's statuses: each drags to another lane, or moves from its "…" menu. */
 const StatusList: FC<StatusListProps> = (props) => {
   const { label, cards, unsure, phone, disabled, empty, onMove } = props;
   const dragAndDropHooks = useStatusDrop(props);
@@ -272,7 +268,6 @@ const StatusList: FC<StatusListProps> = (props) => {
 
 type LaneProps = Omit<StatusListProps, 'label' | 'empty' | 'place'> & {
   place: JiraMapping;
-  /** Visor needs a status here and has none. */
   warn: boolean;
 };
 
@@ -282,7 +277,6 @@ const emptyText = (place: JiraMapping, warn: boolean) => {
   return STAGE_COPY[place].optional ? 'Not used' : 'No status';
 };
 
-/** One of Visor's stages, with its meaning over the Jira statuses in it. */
 export const MappingLane: FC<LaneProps> = ({ place, warn, ...list }) => {
   const heading = useId();
   const { name, meaning, optional } = STAGE_COPY[place];
@@ -315,7 +309,6 @@ export const MappingLane: FC<LaneProps> = ({ place, warn, ...list }) => {
   );
 };
 
-/** New statuses Visor hasn't placed, shown only while there are some. */
 export const UnmappedTray: FC<Omit<StatusListProps, 'label' | 'empty' | 'place'>> = (list) => {
   const heading = useId();
 

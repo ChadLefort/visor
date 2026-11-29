@@ -8,7 +8,6 @@ import { linkOptions } from '~/web/settings/instances/link-hooks';
 
 type RepositoryInstance = RunInstances['instances'][number];
 
-/** Every link answer about a project's repository, which a Start the server refused reads again. */
 export const REPOSITORY_INSTANCES_KEY = ['link', 'repository'] as const;
 
 export const repositoryInstancesOptions = (project: string | undefined) =>
@@ -29,10 +28,8 @@ export const repositoryInstancesOptions = (project: string | undefined) =>
     retry: false,
   });
 
-/** An instance as a picker offers it: its badge, whether it can take the work and why not. */
 export type InstanceChoice = MentionInstance & { status: string; pickable: boolean };
 
-/** What an instance can do with a project's work, in words, and whether it can take it. */
 export const instanceStatus = (
   instance?: Pick<RepositoryInstance, 'online' | 'repository' | 'canClone'>,
 ) => {
@@ -49,10 +46,6 @@ export const instanceStatus = (
     : { status: "Doesn't have the repository", pickable: false };
 };
 
-/**
- * This instance's address and the owner's other linked instances, each with what it can do with
- * `project`'s work. None while this instance isn't linked.
- */
 export const useInstanceChoices = (project: string | undefined) => {
   const link = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
   const members = link ? mentionInstances(link) : [];

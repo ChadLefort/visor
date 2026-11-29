@@ -13,7 +13,6 @@ const day = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long',
 // The time and the day as this browser writes them; Visor renders only in the browser.
 const clockText = (at: Date) => ({ time: time.format(at), day: day.format(at) });
 
-/** The time and the date, turning over with the minute. */
 export const ClockCard: FC = () => {
   // Read each second so the minute turns when the clock's does; the minute alone redraws it.
   const now = new Date(Math.floor(useNow(1000) / MINUTE) * MINUTE);

@@ -4,10 +4,6 @@ import { useState } from 'react';
 import { switchInstance } from '~/web/instances/useInstances';
 import { useSettings } from '~/web/settings/useSettings';
 
-/**
- * The linked instance a synced todo's local task runs on, by the name the instance list gives it,
- * and a way to open Todos there signed in. Undefined while the task runs here.
- */
 export const useRemoteBoard = (todo: Todo) => {
   const settings = useSettings();
   const [unanswered, setUnanswered] = useState(false);

@@ -145,7 +145,6 @@ const Workspace = ({ focus }: { focus: boolean }) => {
   );
 };
 
-/** The workspace with the sidebar, its pages and Code; `focus` puts it in zen mode. */
 export const sidebarRoutesTree = (root: AnyRootRoute, focus = false) => {
   const workspace = createRoute({
     getParentRoute: () => root,
@@ -182,7 +181,6 @@ export const sidebarRoutesTree = (root: AnyRootRoute, focus = false) => {
   return [workspace.addChildren([...routes, code])];
 };
 
-/** What the page puts around the router beside the query client. */
 export const SidebarRoutesProviders = ({ children }: { children: ReactNode }) => (
   <EditorHostContext value={editorHost}>
     <ContextMenuProvider>

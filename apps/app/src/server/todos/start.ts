@@ -67,7 +67,6 @@ type TodoStartDeps = FeatureContext & {
   startLocalTask: LocalTaskActions['startLocalTask'];
   /** The agent settings for a chosen model, refused when it can't run here. */
   agentFor: (model: ModelChoice) => Promise<AgentSettings>;
-  /** The other linked instances, for work that runs on one of them. */
   peers?: TodoPeers;
 };
 
@@ -116,7 +115,6 @@ const readTodo = async (
   return publicTodo(requireTodo(Object.hasOwn(todos, id) ? todos[id] : undefined, owner, revision));
 };
 
-// The owner's todos here that `keep` picks, as they read now.
 const ownersTodos = async (
   options: TodoStartOptions,
   owner: OwnerPrincipal | undefined,

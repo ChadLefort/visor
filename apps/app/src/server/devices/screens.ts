@@ -152,7 +152,6 @@ const buttonInput = (button: DeviceButton, { platform }: Device): DeviceInput[] 
 
 type DeviceService = Pick<Devices, 'list' | 'boot' | 'input' | 'screenshot'>;
 
-/** What the screen tools do with this machine's simulators and emulators. */
 export const createDeviceScreens = (devices: DeviceService) => {
   const booted = async (screen: string) => {
     const { id } = parseScreen(screen);

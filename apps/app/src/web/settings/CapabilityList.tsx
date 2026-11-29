@@ -103,11 +103,9 @@ const CapabilityRow: FC<RowProps> = ({ item, disabled, inline, onToggle }) => (
 
 type GroupProps = {
   group: CapabilityGroup;
-  /** Its rows that pass the search and the menu's choices. */
   shown: CapabilityItem[];
   noun: readonly [string, string];
   rows: RowSettings;
-  /** Folds or opens it, for a press anywhere on its head. */
   onFold: () => void;
 };
 

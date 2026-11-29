@@ -30,7 +30,6 @@ import {
   requireCalendarEvent,
 } from './documents';
 
-/** Moves schedules in the edit transaction, then retires their old tasks after commit. */
 export type EventMoved = (
   tx: Tx,
   id: string,
@@ -199,7 +198,6 @@ const deleteCalendarEvent = async (
   }, context);
 };
 
-/** Links a chat to an event inside a commit that may change other documents too. */
 export const linkEventConversation = async (
   tx: Tx,
   root: ConversationId,

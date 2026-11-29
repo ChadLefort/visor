@@ -29,7 +29,6 @@ afterEach(async () => {
 const owner = { id: 'owner', username: 'owner', name: 'Owner' };
 const model = { provider: 'fixture', modelId: 'fixture-model', thinkingLevel: 'off' } as const;
 
-// A review with no memories to check, on its own database in a temporary folder.
 const open = async (database: string, options: { signedIn?: boolean; badModel?: boolean } = {}) => {
   const registry = createRegistry();
 
@@ -177,7 +176,6 @@ test('Review now runs before any settings are saved, on this machine’s zone', 
   expect(review.nextAt).toBeUndefined();
 });
 
-// Cut off before this start, or by it: a task left running at the limit ends once resumed.
 for (const [when, cut] of [
   ['before', cutOffTask],
   ['during', crashTask],
@@ -193,7 +191,6 @@ for (const [when, cut] of [
 
     if (!ended) throw new Error('The review has no task.');
 
-    // As if Visor stopped in the middle of a review.
     await first.root.commit(async (tx) => {
       (await tx.doc(MemoryDoc, first.root.id)).review.running = 1;
     }, context);

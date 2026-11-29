@@ -54,7 +54,6 @@ const useDrafts = (onEditingChange: SectionProps['onEditingChange']) => {
   return { drafts, set };
 };
 
-// Only the link to exactly this page is the router's active one; each names its own state.
 const ACTIVE = { exact: true, includeSearch: true, explicitUndefined: true };
 
 // A tab holding an unsaved edit says so, since its files aren't in the list while another shows.
@@ -64,7 +63,6 @@ const Unsaved: FC<{ shown: boolean }> = ({ shown }) =>
 type ScopeTabsProps = {
   projects: readonly Project[];
   project?: Project;
-  /** The projects holding unsaved text, by path, with '' for every project's files. */
   unsaved: ReadonlySet<string>;
 };
 
@@ -98,7 +96,6 @@ const ScopeTabs: FC<ScopeTabsProps> = ({ projects, project, unsaved }) => (
   </PageTabs>
 );
 
-// The scope the page's `project` names, once the projects are known, and its files.
 const useScope = () => {
   const path = useSearch({ strict: false, select: (search) => search.project });
   const projects = useDashboardPart((dashboard) => dashboard.projects);
@@ -119,7 +116,6 @@ type FilesProps = {
   councils: CouncilFiles;
   drafts: Readonly<Record<string, string>>;
   onDraft: (key: string, text: string | undefined) => void;
-  /** Where the subagents every project gets are read from, set under their heading. */
   folder: ReactNode;
 };
 
@@ -130,7 +126,6 @@ type Opened = {
   id: string;
 };
 
-// The file the page's `file` names in this scope, or the first instructions file without one.
 const useOpened = (
   project: Project | undefined,
   {
@@ -153,7 +148,6 @@ const useOpened = (
   return { file, id: file?.name ?? '' };
 };
 
-// Visor's folder for this scope, where a new subagent or council goes.
 const visorFolder = (folders: SubagentFiles['folders'], project: Project | undefined) =>
   folders.find((it) => it.scope === (project ? 'project' : 'global') && it.folder === 'visor')
     ?.path ?? '';
@@ -184,7 +178,6 @@ const NewFile: FC<NewFileProps> = ({ kind, project, subagents, councils, onClose
     />
   );
 
-// The list beside the open file, and the dialog that names a new subagent or council.
 const Files: FC<FilesProps> = ({
   project,
   instructions,
@@ -264,10 +257,6 @@ const Files: FC<FilesProps> = ({
   );
 };
 
-/**
- * The owner's instructions files and subagent definitions, for every project or for one: what's
- * there on the left, and the open file in the Markdown editor on the right.
- */
 export const InstructionsSettings: FC<SectionProps> = ({
   value,
   onChange,
@@ -286,7 +275,6 @@ export const InstructionsSettings: FC<SectionProps> = ({
         [LIST_COUNTS.files]: instructions.data.length,
         [LIST_COUNTS.subagents]: subagents.data.files.length,
         [LIST_COUNTS.councils]: councils.data.files.length,
-        // Whether each file is there, and has text, which opens it on Preview.
         ...Object.fromEntries(
           instructions.data.flatMap((file) => [
             [`instructions:${file.name}:missing`, Number(file.state === 'missing')],

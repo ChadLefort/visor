@@ -6,11 +6,9 @@ export type CaptureOptions = {
    * one Visor started with, missing the owner's login shell PATH and the rest loaded since.
    */
   env?: Record<string, string | undefined>;
-  /** What the command reads on stdin; without it, stdin is closed. */
   input?: string;
   timeout?: number;
   signal?: AbortSignal;
-  /** The most stdout or stderr may print before the command is stopped and `overLimit` is set. */
   maxBuffer?: number;
   stderr?: 'pipe' | 'ignore' | 'inherit';
 };
@@ -22,7 +20,6 @@ const DRAIN_LIMIT = 1000;
 
 type Child = Bun.Subprocess<'ignore' | Blob, 'pipe', 'pipe' | 'ignore' | 'inherit'>;
 
-// Reads a pipe until it closes or is let go, keeping no more than one chunk past `limit`.
 const collect = (stream: unknown, limit: number, overLimit: () => void) => {
   if (!(stream instanceof ReadableStream)) return { bytes: Promise.resolve(new Uint8Array()) };
 
@@ -84,7 +81,6 @@ const controlProcess = (child: Child, timeout?: number, signal?: AbortSignal) =>
 
       signal?.removeEventListener('abort', stop);
 
-      // Anything it started that shrugged off SIGTERM goes now rather than after the grace.
       if (stopped) signalGroup(child, 'SIGKILL');
     },
   };
@@ -138,7 +134,6 @@ export const captureBytes = async (
     const [stdout, stderrBytes] = await Promise.all([out.bytes, err.bytes]);
 
     return {
-      /** The exit code, or 128 plus the signal's number when one stopped it. */
       code,
       signal: child.signalCode,
       overLimit,
@@ -220,7 +215,6 @@ export const captureRecords = async (
   }
 };
 
-/** `captureBytes` with both streams as text. */
 export const capture = async (command: readonly string[], options?: CaptureOptions) => {
   const result = await captureBytes(command, options);
   const decoder = new TextDecoder();

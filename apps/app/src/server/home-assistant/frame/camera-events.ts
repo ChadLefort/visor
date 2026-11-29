@@ -327,7 +327,6 @@ export const createCameraEvents = ({ live, cards, now = Date.now }: CameraEvents
         settle();
       };
     },
-    /** Hears each doorbell press from now on. */
     onRing: (listener: (ring: FrameRing) => void) => {
       ringers.add(listener);
       start();

@@ -13,7 +13,6 @@ import { useSettings } from '~/web/settings/useSettings';
 
 import type { RunStops } from './runs';
 
-/** The workflows a chat's runs follow, by id, with their names, once Settings has loaded. */
 const runWorkflowsOf = (settings: WorkflowSettings, projects: readonly Project[]) => {
   const of = chatRunWorkflows(settings);
   const choices = workflowChoices(settings);
@@ -46,7 +45,6 @@ const runWorkflowsOf = (settings: WorkflowSettings, projects: readonly Project[]
 
 export type RunWorkflows = ReturnType<typeof runWorkflowsOf>;
 
-/** The workflows a chat's runs follow, once Settings and the projects have loaded. */
 export const useRunWorkflows = (): RunWorkflows | undefined => {
   const settings = useSettings().data?.settings;
   const projects = useDashboardPart((dashboard) => dashboard.projects).data ?? [];

@@ -69,7 +69,6 @@ const settle = async (app: Application, key: string) => {
   return { id, item: (await app.harness.snapshot(ItemDoc, id, context))?.item };
 };
 
-// The owner's message as the composer sends it.
 const send = async (routes: ReturnType<typeof mountRoutes>, key: string, content: string) => {
   const response = await routes.request(`/api/tickets/${key}/messages`, {
     method: 'POST',

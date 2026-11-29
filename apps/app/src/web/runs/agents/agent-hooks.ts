@@ -19,7 +19,6 @@ export const useAgentTranscript = (key: string, id: string) =>
     refetchInterval: (query) => (query.state.data?.agent.status === 'running' ? 1500 : false),
   });
 
-/** Sends a message to one of the conversation's subagents, chosen as it's sent. */
 type AgentMessage = {
   id: string;
   content: string;

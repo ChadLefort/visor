@@ -7,7 +7,6 @@ import type * as React from 'react';
 import { useTicketAction } from './ticket-actions';
 import './assets/stage-activity.css';
 
-/** What a ticket's stage is doing, or what it needs from the owner. */
 const activityLabel = (ticket: Ticket) => {
   const stage = stageNameOf(ticket, ticket.stage);
 

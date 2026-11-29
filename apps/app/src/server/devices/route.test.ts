@@ -116,7 +116,6 @@ const mount = async ({
   return { routes, commands, probes, record, session, devices };
 };
 
-// The whole API around the devices, with the owner signed in, as the page reaches it.
 const signedInApi = async (devices: Devices) => {
   const config = loadConfig();
   const owner = await createAuthFixture(config.origin);
@@ -178,7 +177,6 @@ type HubRecord = {
   bitrates?: number[];
 };
 
-// What the stand-in hub was asked, from its own record of every request.
 const hubRecord = async (path: string): Promise<HubRecord> =>
   Bun.file(path)
     .json()

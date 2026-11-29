@@ -19,7 +19,6 @@ export type CalendarBackendOptions = {
   busy?: boolean;
   adjacentEvent?: boolean;
   home?: boolean;
-  /** A second Home Assistant calendar, with the owner's own color for it. */
   birthdays?: boolean;
   google?: boolean;
   /** A reminder of each Visor event's own, which the month marks beside its title. */

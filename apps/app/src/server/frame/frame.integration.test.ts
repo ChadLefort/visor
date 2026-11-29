@@ -51,7 +51,6 @@ afterEach(async () => {
 
 const LAN = { url: 'https://192.0.2.7:3141', fingerprint: 'AB:CD'.padEnd(95, ':EF') };
 
-// Everything the app writes goes under this test's own folder: the database, its profile and Pi's.
 // Longer than any test runs, so only a revoke can end a stream early.
 const NEVER = 2 ** 31 - 1;
 
@@ -175,14 +174,12 @@ const shownTrust = async (f: Started, owner: string, cookie: string, ca?: string
   return FrameSettingsViewSchema.parse(await view.json()).devices[0]?.trust;
 };
 
-// The stream's events until every section has come, as `section -> data`.
 const firstSections = async (response: Response) => {
   const reader = response.body?.getReader();
   const sections = new Map<string, unknown>();
   const decoder = new TextDecoder();
   let text = '';
 
-  // Every named section, and Beszel's servers beside them.
   while (reader && sections.size < FrameEventNames.length + 1) {
     const { done, value } = await reader.read();
 
@@ -302,7 +299,6 @@ describe('the frame API', () => {
 
     expect(await trust()).toBe('certificate');
     expect(await trust(`${'0'.repeat(64)},${authorityFingerprint(authority)}`)).toBe('authority');
-    // A list that isn't fingerprints says nothing.
     expect(await trust('not-a-fingerprint')).toBe('certificate');
   });
 
@@ -340,11 +336,9 @@ describe('the frame API', () => {
 
     expect(sections.get('brightness')).toEqual({ day: 60, night: 3 });
 
-    // Left out, the day goes back to the frame's own brightness.
     expect((await set({ night: 3 })).status).toBe(200);
     expect(await shown()).toEqual({ night: 3 });
 
-    // Only a paired frame, and only a level the backlight has.
     expect((await set({ day: 60, night: 3 }, {})).status).toBe(401);
     expect((await set({ day: 4, night: 3 })).status).toBe(400);
     expect((await set({ day: 101, night: 3 })).status).toBe(400);
@@ -561,7 +555,6 @@ describe('the frame API', () => {
       [`${unknown}/listen`, { method: 'POST' }],
       [`${unknown}/stop`, { method: 'POST' }],
       ['/api/frame/chats/TEST-1', {}],
-      // A linked instance's chat, with no instance linked.
       [`/api/frame/chats/${encodeURIComponent('linked~1a2b~chat-1')}`, {}],
     ] as const) {
       const response = await f.request(path, { ...init, headers: { cookie } });
@@ -601,7 +594,6 @@ describe('the frame API', () => {
     const opened = await f.request(path, { headers: { cookie } });
 
     expect(opened.status).toBe(200);
-    // Under the name and the badge of the instance it's on.
     expect(await opened.json()).toEqual({
       ...chat,
       on: 'Lab Mac',
@@ -613,7 +605,6 @@ describe('the frame API', () => {
       throw new WorkflowControlError('unavailable', 'lab.example.test isn’t answering.');
     };
     expect((await f.request(path, { headers: { cookie } })).status).toBe(503);
-    // Voice answers only this instance's chats.
     expect(
       (await f.request(`${path}/listen`, { method: 'POST', headers: { cookie } })).status,
     ).toBe(404);
@@ -699,11 +690,9 @@ describe('the frame API', () => {
     const { cookie } = await pair(f, owner);
     const photo = (id: string) => f.request(`/api/frame/photos/${id}`, { headers: { cookie } });
 
-    // The album's photo reaches Immich, which can't make it now; another never does.
     expect((await photo(shown)).status).toBe(503);
     expect(asked).toContain(`/api/assets/${shown}/thumbnail`);
 
-    // Once Immich can, the frame gets it as a JPEG.
     previews = true;
 
     const served = await photo(shown);
@@ -729,7 +718,6 @@ describe('the frame API', () => {
     const newest = '00000000-0000-4000-8000-000000000002';
     const searches: unknown[] = [];
 
-    // Immich with one album of one photo, and a newer photo on the timeline.
     const immichFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const { pathname } = new URL(String(input));
 
@@ -770,7 +758,6 @@ describe('the frame API', () => {
         headers: { 'content-type': 'application/json', ...headers },
       });
 
-    // Before Immich is set up there is nothing to choose.
     expect((await choices()).body).toEqual({ connected: false, order: 'album', albums: [] });
 
     await f.request('/api/immich', {
@@ -787,7 +774,6 @@ describe('the frame API', () => {
     expect((await choose({ source: { kind: 'recent' }, order: 'shuffle' })).status).toBe(200);
     expect((await choices()).body).toMatchObject({ source: { kind: 'recent' }, order: 'shuffle' });
 
-    // Settings shows what the frame chose, and the frames' photos follow.
     const view = await f.request('/api/frame-settings', { headers: { cookie: owner } });
 
     expect(await view.json()).toMatchObject({
@@ -812,20 +798,17 @@ describe('the frame API', () => {
       order: 'desc',
     });
 
-    // The recent photo is the frame's to show now, and the album's is not.
     const photo = (id: string) => f.request(`/api/frame/photos/${id}`, { headers: { cookie } });
 
     expect((await photo(newest)).status).toBe(200);
     expect((await photo(inAlbum)).status).toBe(404);
 
-    // What a choice leaves out keeps its value.
     expect((await choose({ source: { kind: 'album', id: album } })).status).toBe(200);
     expect((await choices()).body).toMatchObject({
       source: { kind: 'album', id: album },
       order: 'shuffle',
     });
 
-    // Only a paired frame, and only a source the contract names.
     expect((await choices({})).status).toBe(401);
     expect((await choose({ source: { kind: 'recent' } }, {})).status).toBe(401);
     expect((await choose({ source: { kind: 'favorites' } })).status).toBe(400);
@@ -1016,7 +999,6 @@ describe('updating the frame app', () => {
       devices: { id: string; build?: number; update?: { state: string; reason?: string } }[];
     };
 
-  // A frame's stream as the native app opens it, saying its build and signer.
   const stream = (f: Started, cookie: string, build: number, signer = SIGNER) =>
     f.request('/api/frame/stream', {
       headers: {
@@ -1027,7 +1009,6 @@ describe('updating the frame app', () => {
       },
     });
 
-  // The stream's events until one named `name` comes, as its data.
   const nextEvent = async (response: Response, name: string) => {
     const reader = response.body?.getReader();
     const decoder = new TextDecoder();
@@ -1167,7 +1148,6 @@ describe('updating the frame app', () => {
     // A report of another version isn't this update's.
     await report({ versionCode: 9, state: 'failed', reason: 'Not this one' });
     expect((await view(f, owner)).devices[0]?.update).toMatchObject({ state: 'waiting' });
-    // The owner's browser has nothing to report.
     expect(
       (
         await f.request('/api/frame/update', {

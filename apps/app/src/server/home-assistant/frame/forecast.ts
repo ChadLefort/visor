@@ -26,7 +26,6 @@ const HOURS = 24;
 const DAYS = 7;
 const HOUR_MS = 3_600_000;
 const MINUTE_MS = 60_000;
-/** How often a forecast Visor has to ask for is asked for again, beside each entity change. */
 const ASK_MS = 30 * MINUTE_MS;
 const SUN = 'sun.sun';
 const WEATHER = 'weather.';
@@ -35,7 +34,6 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 type FrameForecastOptions = {
   live: HomeAssistantLive;
   now?: () => number;
-  /** The owner's zone, which decides where each forecast day falls. */
   timeZone?: () => string;
 };
 
@@ -51,7 +49,6 @@ const instantOf = (value: unknown) => {
   return time === undefined ? undefined : new Date(time).toISOString();
 };
 
-/** The first weather entity, as the weather line reads it. */
 const weatherEntity = (live: Pick<HomeAssistantLive, 'entities'>) => {
   for (const id of live.entities().keys()) if (id.startsWith(WEATHER)) return id;
 
@@ -67,7 +64,6 @@ export const forecastDate = (datetime: unknown, timeZone: string) => {
   return time === undefined ? undefined : localDay(time, timeZone);
 };
 
-/** From the hour now falls in, in order, at most a day of them. */
 export const mapHours = (raw: Record<string, unknown>[] = [], now: number): FrameForecastHour[] => {
   const hours = new Map<number, FrameForecastHour>();
 
@@ -95,7 +91,6 @@ export const mapHours = (raw: Record<string, unknown>[] = [], now: number): Fram
     .map(([, hour]) => hour);
 };
 
-/** From the owner's today, in order, a week of them. */
 export const mapDays = (
   raw: Record<string, unknown>[] = [],
   now: number,
@@ -185,7 +180,6 @@ type Followed = {
   id: string;
   type: ForecastType;
   set: (list: Record<string, unknown>[]) => void;
-  /** Home Assistant had no forecast of this type to give. */
   missed: () => void;
 };
 
@@ -246,15 +240,11 @@ const followForecast = async (live: HomeAssistantLive, socket: HomeSocket, forec
   }
 };
 
-// The first weather entity's forecasts as Home Assistant last gave them, followed on each
-// connection while `follow` holds them and started over when another entity becomes first.
 const createForecastFeed = (live: HomeAssistantLive, heard: () => void) => {
-  // The forecasts last heard, and whose they are, kept while no one follows them.
   let raw: RawForecasts = {};
   let rawFor: string | undefined;
   let followed: string | undefined;
   let detach = () => {};
-  // The types Home Assistant has answered for, with a forecast or without one, and who waits on both.
   const answered = new Set<ForecastType>();
   const waiting = new Set<() => void>();
 
@@ -299,7 +289,6 @@ const createForecastFeed = (live: HomeAssistantLive, heard: () => void) => {
 
   return {
     raw: () => raw,
-    /** Once Home Assistant has answered for the hours and the days, whether it had them or not. */
     answered: () =>
       answered.size === TYPES.length
         ? Promise.resolve()
@@ -331,11 +320,6 @@ const createForecastFeed = (live: HomeAssistantLive, heard: () => void) => {
   };
 };
 
-/**
- * The home's weather for the frame's Weather tab: the first weather entity's conditions, its hourly
- * and daily forecasts and the next sunrise and sunset. Home Assistant is followed only while
- * something subscribes, and listeners hear only a change to what the frame would be sent.
- */
 export const createFrameForecast = ({
   live,
   now = Date.now,
@@ -356,7 +340,6 @@ export const createFrameForecast = ({
     changed,
     read: snapshot,
     also: () => {
-      // Hours and days pass without Home Assistant saying anything.
       const timer = setInterval(watch.announce, MINUTE_MS);
 
       feed.follow();
@@ -373,7 +356,6 @@ export const createFrameForecast = ({
   return {
     snapshot,
     answered: feed.answered,
-    /** Keeps Home Assistant followed while subscribed; listeners hear only a changed forecast. */
     subscribe: watch.subscribe,
     close: watch.close,
   };

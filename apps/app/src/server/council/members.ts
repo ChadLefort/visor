@@ -66,7 +66,6 @@ export type Role = CouncilMember['role'];
 
 type MemberInput = { owner: ConversationId; run: string; member: number; assignment: string };
 
-// Its turns, tool calls and output tokens, read once it settles.
 const memberStats = async (tx: Tx, child: ConversationId) => {
   let turns = 0;
   let tools = 0;
@@ -88,10 +87,6 @@ const memberStats = async (tx: Tx, child: ConversationId) => {
   return { turns, tools, tokens };
 };
 
-/**
- * One worker or reviewer: it works on its assignment in a conversation of its own, then records
- * its answer, or what ended it without one, on its run and its subagent record.
- */
 export const MemberTask = defineTask<MemberInput, { phase: 'work' }, null>({
   name: 'durable.council-member',
   version: 1,
@@ -135,11 +130,9 @@ type PlanInput = {
   sources: ConversationSources;
   task: string;
   digest: string;
-  /** Every member, each worker with its saved changes. */
   members: readonly WorkerOutput[];
 };
 
-// Apply runs as a general helper when the lineup names no agent for it.
 const slotOf = ({ lineup }: StoredCouncilRun, member: StoredMember): CouncilSlot | undefined =>
   member.role === 'apply'
     ? (lineup.apply ?? { id: APPLY_SLOT, count: 1 })
@@ -168,8 +161,6 @@ const CHILD_ROLES: Record<Role, ChildSpec['args']['role']> = {
   apply: 'implementer',
 };
 
-// Where a member works: a worker its own worktree, Apply the primary's, and the rest, which only
-// read, the conversation's.
 const accessOf = (member: StoredMember, { run, sources }: PlanInput) => {
   const rule = memberRule(run.mode, member);
   const withheld = withheldTools(rule);
@@ -304,7 +295,6 @@ export const startRole = async (
     members: await withPatches(run.members),
   };
 
-  // A member that failed before it could start, like a worker without a worktree, stays failed.
   const planned = await Promise.all(
     run.members.flatMap((member, index) =>
       member.role === role && member.state === 'waiting' ? [planMember(runtime, input, index)] : [],
@@ -330,7 +320,6 @@ export const startRole = async (
   }, context);
 };
 
-// A member whose task ended without recording an answer, like one that faulted, failed.
 export const settleRole = (runtime: Runtime, runId: string, role: Role, context: Context) =>
   runtime.commit(async (tx) => {
     const run = findRun((await tx.doc(CouncilDoc, runtime.conversationId)).runs, runId);

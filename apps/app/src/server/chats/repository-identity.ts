@@ -9,7 +9,6 @@ const remoteIdentity = (url: string) => {
   return match?.[1] && match[2] ? `${match[1]}/${match[2]}`.toLowerCase() : undefined;
 };
 
-/** Which repository a checkout is, by its origin remote, if it has one. */
 export const repositoryIdentity = async (path: string) => {
   const { stdout, code } = await captureGit(['-C', path, 'remote', 'get-url', 'origin'], {
     stderr: 'ignore',
@@ -18,7 +17,6 @@ export const repositoryIdentity = async (path: string) => {
   return code === 0 ? remoteIdentity(stdout) : undefined;
 };
 
-/** The first of these checkouts that is the given repository, wherever it sits on this machine. */
 export const checkoutOf = async (paths: string[], identity: string) => {
   const identities = await Promise.all(paths.map(repositoryIdentity));
 

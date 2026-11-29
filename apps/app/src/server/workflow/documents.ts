@@ -54,7 +54,6 @@ export const WORKFLOW_ENTRY = 'durable.workflow';
 export const isOwnerMessage = (item: InboxItem): item is Exclude<InboxItem, { mode: 'write' }> =>
   item.mode !== 'write' && (item.entry === undefined || item.entry.kind === SEND_ENTRY);
 
-/** The text of a message's content, one line per text block; images are counted elsewhere. */
 export const userText = (content: UserInput) =>
   typeof content === 'string'
     ? content

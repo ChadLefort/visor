@@ -176,7 +176,6 @@ export const createHubSupervisor = ({
         scheduleStop();
       };
     },
-    /** The hub if it's already running, for actions that don't need to start it. */
     current: async () => (starting ? (await starting.catch(() => undefined))?.hub : undefined),
     running: () => Boolean(starting),
     stop,

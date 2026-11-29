@@ -20,7 +20,6 @@ import { BoardDoc, ticketId } from '~/server/workflow/documents';
 /** When it was archived, and what it needed the owner for then. */
 type ArchiveMark = { at: string; state: string };
 
-/** Archived conversations by key, like pins. Pi Durable's own conversation data stays as it is. */
 const ArchivedDoc = defineDoc<{
   archived: Record<string, ArchiveMark>;
   /** The reason each conversation last archived itself for, so each reason does it once. */
@@ -137,7 +136,6 @@ export const readArchivedTickets = async <Item extends TicketState>(
   });
 };
 
-/** Whether the owner archived the conversation, from its mark alone. */
 export const isArchived = (
   harness: Harness,
   root: ConversationId,
@@ -145,7 +143,6 @@ export const isArchived = (
   context: Parameters<Harness['commit']>[1],
 ) => harness.commit(async (tx) => Boolean((await readArchiveMarks(tx, root))[key]), context);
 
-/** When each archived conversation was archived, by key, from the marks alone. */
 export const readArchiveMarks = async (tx: Tx, root: ConversationId) =>
   (await readDoc(tx, root)).archived;
 

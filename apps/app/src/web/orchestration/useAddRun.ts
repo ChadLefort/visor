@@ -2,7 +2,6 @@ import { useMessageQuote } from '~/web/conversation/QuoteContext';
 
 const ADD_RUN = 'Add a run: ';
 
-/** The composer's text with the ask for one more run in front, kept once. */
 const withAddRun = (content: string) =>
   content.startsWith(ADD_RUN) ? content : `${ADD_RUN}${content}`;
 

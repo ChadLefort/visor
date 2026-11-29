@@ -566,7 +566,6 @@ const openDelegationApp = async () => {
       fauxToolCall('delegate', { role: 'investigator', assignment: 'Look around.' }),
       { stopReason: 'toolUse' },
     ),
-    // The subagent works until Stop aborts it.
     (_context, streamOptions) =>
       new Promise((resolve) => {
         streamOptions?.signal?.addEventListener('abort', () =>

@@ -406,7 +406,6 @@
     inset: -11px calc(-1 * var(--space-2));
   }
 }
-/* Screen reader only; the card's row count leaves it out. */
 .home-card .todo-completion-status {
   position: absolute;
   width: 1px;

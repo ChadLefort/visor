@@ -25,7 +25,6 @@ const useControlledTabs = (key: string) =>
 
 type ConnectedTabProps = { conversationKey: string };
 
-/** Says when an agent in this conversation can act in a Chrome tab through the extension. */
 export const ConnectedTab: FC<ConnectedTabProps> = ({ conversationKey }) => {
   const tabs = useControlledTabs(conversationKey).data?.tabs ?? [];
   const [first] = tabs;

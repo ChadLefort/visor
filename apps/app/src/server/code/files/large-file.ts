@@ -67,7 +67,6 @@ const firstBytes = async (handle: Handle) => {
   return buffer.subarray(0, bytesRead);
 };
 
-/** All anything but the editor sees of a big file: its first bytes are enough to say what it is. */
 export const largeFileHeader = async (handle: Handle, path: string) => {
   const info = await handle.stat();
   const { size } = info;

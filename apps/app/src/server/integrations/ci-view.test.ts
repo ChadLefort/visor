@@ -100,7 +100,6 @@ it('observes runs, then lazily jobs/steps and logs; repeated SSE reads use cache
     f.commands.some((item) => item.argv.includes('--paginate') || item.argv.includes('--web')),
   ).toBe(false);
 
-  // Every gh read, the view's own included, runs without a prompt or a pager.
   const gh = f.commands.filter((item) => item.argv[0] === 'gh');
 
   expect(gh.map((item) => item.argv.slice(1, 3).join(' '))).toEqual(
@@ -162,7 +161,6 @@ it('leaves out a cancelled copy of a workflow that a newer run on the same head 
   f.state.runList = [
     { ...run, databaseId: 6, url: url(6), conclusion: 'cancelled' },
     run,
-    // Another workflow file with the same name, which its namesake's concurrency cancelled.
     { ...run, databaseId: 5, url: url(5), workflowDatabaseId: 200, conclusion: 'cancelled' },
     {
       ...run,
@@ -500,7 +498,6 @@ it('bounds logs in bytes keeping their end, strips controls and fails honestly o
 
   if (result.state === 'available') {
     expect(result.truncated).toBe(true);
-    // The partial first line left by the cut is dropped.
     expect(result.text).toBe('linkred\n');
   }
 
@@ -811,7 +808,6 @@ it('reads a pull request the worktree doesn’t hold from GitHub alone, never it
   await f.service.close();
 });
 
-// One row is enough to show all three go through the shared mapping, whose own test has the rest.
 it.each([['in_progress', 'failure', 'running']] as const)(
   'ticket run, job and step agree for %s/%s',
   async (status, conclusion, expected) => {

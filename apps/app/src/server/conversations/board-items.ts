@@ -6,7 +6,6 @@ import { BoardDoc, ItemDoc, type StoredItem } from '~/server/workflow/documents'
 
 const context = BACKGROUND_CONTEXT;
 
-/** What a conversation on the board is, when it started and the folders it works in. */
 type BoardItem = Pick<Ticket, 'key' | 'kind' | 'createdAt' | 'workspace' | 'repository' | 'branch'>;
 
 // A chat started in a repository goes by that repository, as its ticket does.

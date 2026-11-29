@@ -17,7 +17,6 @@ import '~/web/shared/markdown-editor/assets/markdown-editor.css';
 import '~/web/shared/markdown/assets/markdown.css';
 import './assets/page-skeletons.css';
 
-/** A filter menu's trigger on its way, as wide as the words it will show. */
 export const MenuTriggerBone: FC<{ text: string }> = ({ text }) => (
   <span className="filter-control">
     <span className="button button-quiet filter-menu-trigger" aria-hidden="true">
@@ -108,7 +107,6 @@ export const DetailHeaderBone: FC<DetailHeaderBoneProps> = ({ meta, actions }) =
   </header>
 );
 
-/** A quiet icon button, like refresh in an item page's header, in the wrapper it sits in if any. */
 export const IconButtonBone: FC<{ className?: string }> = ({ className }) => {
   const button = (
     <span className="icon-button" aria-hidden="true">
@@ -133,7 +131,6 @@ type FeedCardBoneProps = {
   index: number;
 };
 
-/** A card of the feed: its heading, then its body's lines. */
 export const FeedCardBone: FC<FeedCardBoneProps> = ({
   heading,
   lines,

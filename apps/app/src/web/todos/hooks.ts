@@ -152,7 +152,6 @@ export const useStartTodoWorkflow = (id: string) => {
   return mutation;
 };
 
-/** Moves a todo in the owner's order, showing the new order straight away. */
 export const useMoveTodo = () => {
   const client = useQueryClient();
   const settled = useSettled();

@@ -33,10 +33,8 @@ import {
 
 afterEach(closeTodos);
 
-// This instance's address, as a sync round names it.
 const SELF = 'https://visor.example.test';
 
-// Every conversation the app has made, finished or not.
 const keysOf = async (app: Awaited<ReturnType<typeof fixture>>['app']) =>
   Object.keys(
     (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets ?? {},
@@ -90,7 +88,6 @@ it('Start chat sends the title and notes once, as the first message of a chat li
   expect(((await again.json()) as Started).key).toBe(key);
   expect((await app.dashboard()).chats).toHaveLength(1);
 
-  // How every open todo's work stands, at once, and one by one.
   const other = await create({ title: 'Call Sam', notes: '' });
   const going = { state: 'in-progress', key };
 
@@ -158,7 +155,6 @@ it("Start runs the todo's ticket by Jira's rule, on the model and effort chosen"
   expect(agent).toMatchObject({ thinkingLevel: 'high' });
   await settleChat(app, key);
 
-  // The run starts from Jira's text; the todo's notes are in its planning context to read.
   const run = seen.filter((request) => request.includes('From Jira.'));
 
   expect(run).toHaveLength(1);
@@ -210,7 +206,6 @@ it('Start in a project makes its local task once and runs it there', async () =>
   expect(((await (await press(started, after)).json()) as Started).key).toBe(key);
   expect((await app.dashboard()).localTasks).toHaveLength(1);
   await settleChat(app, key);
-  // The notes are the task's description, which its run starts from once.
   expect(seen).toHaveLength(1);
   expect(seen[0]?.split(draft.notes)).toHaveLength(2);
 });
@@ -317,7 +312,6 @@ it('making, editing, linking, moving, dating and completing a todo start nothing
   expect([dashboard.tickets, dashboard.chats, dashboard.localTasks]).toEqual([[], [], []]);
   expect(models.faux.state.callCount).toBe(0);
 
-  // A start with nothing chosen is none.
   const cleared = await request(`${path}/edit`, cookie, { ...draft, start: {}, revision: 4 });
 
   expect(await cleared.json()).not.toHaveProperty('start');
@@ -580,7 +574,6 @@ it("an agent's todo stays its own through edits that leave its words alone", asy
     owner,
   );
 
-  // Stored as the app would store it.
   expect(agents).toMatchObject({
     title: 'Fix the login',
     notes: 'Check the form.  \nThen the API.\n',
@@ -606,7 +599,6 @@ it("an agent's todo stays its own through edits that leave its words alone", asy
   await request(`${path}/reopen`, cookie, { revision: 4 });
   expect((await app.todos.findTodos([agents.id], owner)).items[0]).not.toHaveProperty('ownerWrote');
 
-  // An older copy stored padded, and with other line endings, reads the same.
   await changeStored(app, agents.id, (todo) => {
     todo.title = ' Fix the login\t';
     todo.notes = 'Check the form.\r\nThen the API.  ';
@@ -772,12 +764,10 @@ it('a ticket start under way answers as going before its run lands', async () =>
 
   while (!reads) await Bun.sleep(5);
 
-  // Jira is still being read, and the press already counts as the todo's work going.
   expect(
     await (await started.request(`/api/todos/${todo.id}/progress`, started.cookie)).json(),
   ).toEqual({ state: 'in-progress', key: 'PROJ-7' });
 
-  // A second press meanwhile answers that run and reads Jira no more.
   const second: Started = await (await press(started, todo)).json();
 
   expect(second.key).toBe('PROJ-7');
@@ -875,7 +865,6 @@ it('a finished run reads as finished only while the board still has it', async (
     expect(await progressOf(started, todo.id)).toEqual({ state: 'finished', key: run.key });
   }
 
-  // The ticket taken off the board, and the local task deleted with its run: nothing to open.
   await app.chats.remove('PROJ-7');
 
   const [task] = (await app.dashboard()).localTasks ?? [];
@@ -982,7 +971,6 @@ it("a ticket's run counts as its todo's work whoever started it, the Jira board 
   expect((await progressOf(started, todo.id)).state).not.toBe('finished');
   expect((await progressOf(started, todo.id)).state).not.toBe('not-started');
 
-  // A press answers that run, and makes no other.
   expect(((await (await press(started, todo)).json()) as Started).key).toBe('PROJ-7');
   expect(await keysOf(app)).toEqual(['PROJ-7']);
 

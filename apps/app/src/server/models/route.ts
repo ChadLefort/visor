@@ -10,7 +10,6 @@ import { parseFavoriteInput, parseProviderModelsInput } from './settings/model-p
 
 const ok = { ok: true } as const;
 
-/** The models Settings lists, favorites and chooses for the pickers, the chat agent's, what's been used, and what runs. */
 export const createModelRoutes = (models: ReturnType<typeof createModelReads>) =>
   new Hono<ApiEnv>()
     .get('/models', async (c) => c.json(await models.modelsForSettings()))

@@ -79,7 +79,6 @@ export const useSaveAppearance = () => {
   });
 };
 
-/** Picks a theme, and says so in a toast if it isn't saved. */
 export const pickTheme = (save: ReturnType<typeof useSaveAppearance>, id: string) =>
   mutateWithRetry(
     save.mutate,

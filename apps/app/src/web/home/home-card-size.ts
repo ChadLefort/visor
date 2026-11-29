@@ -35,7 +35,6 @@ export type HomeRowKind = keyof typeof ROWS;
 
 export const rowHeight = (kind: HomeRowKind) => Math.max(ROWS[kind], TOUCH);
 
-/** How many whole rows, 4 px apart, fit in `room` px. */
 const rowsIn = (room: number, kind: HomeRowKind) =>
   Math.max(0, Math.floor((room + 4) / (rowHeight(kind) + 4)));
 

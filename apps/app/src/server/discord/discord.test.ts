@@ -36,7 +36,6 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-// Records what the connector posts.
 const fakeRecords = () => ({
   sent: [] as { channel: string; text: string; buttons?: DiscordButton[]; files?: string[] }[],
   tokens: [] as string[],
@@ -90,7 +89,6 @@ const fakeGateway = (
   },
 });
 
-// Records what the connector posts and lets a test speak as a Discord user.
 const fakeDiscord = () => {
   const records = fakeRecords();
 
@@ -138,7 +136,6 @@ const fakeDiscord = () => {
 
 const CLIP = 'c'.repeat(32);
 
-// Hears every voice message as the same question and answers in a two-second voice note.
 const fakeStatus = {
   folder: '',
   hearing: true,
@@ -215,7 +212,6 @@ const runChat = async (app: DiscordApp, key: string | undefined) =>
   (await app.dashboard()).chats?.find((chat) => chat.key === key) ??
   (await app.archived({ keys: [key ?? ''], limit: ARCHIVED_PAGE })).items[0];
 
-// A reply that's ready and waiting for Discord to come back.
 const replyWaiting = (app: Awaited<ReturnType<typeof openDiscordApp>>['app']) =>
   eventually(async () =>
     (await app.harness.inspect(BACKGROUND_CONTEXT)).tasks.some(({ record, state }) => {
@@ -243,7 +239,6 @@ const textOf = (message: TranscriptContext['messages'][number]) =>
     ? message.content
     : message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
 
-// Asks what kind of dinner until the owner picks the vegetarian option.
 const dinnerQuestion = (transcript: TranscriptContext) => {
   const last = transcript.messages.at(-1);
 
@@ -512,13 +507,11 @@ describe('discord replies', () => {
 
     const [chat] = (await app.dashboard()).chats ?? [];
 
-    // Posted: the chat is Discord's to notify about.
     expect(await app.discord.chats()).toEqual(new Set([chat?.key]));
 
     discord.life.failSends = true;
     discord.say({ channelId: 'dm-1', content: 'Are you there?' });
 
-    // Recorded just after the ⚠️ goes on.
     await eventually(async () => (await app.discord.chats()).size === 0);
 
     expect(discord.reactions.slice(3)).toEqual(['+👀 dm-1/2', '-👀 dm-1/2', '+⚠️ dm-1/2']);
@@ -566,7 +559,6 @@ describe('discord settings', () => {
     expect(JSON.stringify(await app.discord.settings())).not.toContain(TOKEN);
     expect(discord.tokens).toEqual([TOKEN]);
 
-    // Leaving the token out keeps it while other fields change.
     await app.discord.save({ allowedUsers: [OWNER], homeChannel: '200000000000000002' });
 
     expect(discord.tokens).toEqual([TOKEN, TOKEN]);
@@ -617,7 +609,6 @@ describe('discord questions', () => {
 
     const first = discord.sent[0]?.buttons?.map((option) => option.id) ?? [];
 
-    // Typing an answer gets the same question again, with buttons of its own.
     discord.say({ channelId: 'dm-1', content: 'Anything quick.' });
     await waitForPosts(discord.sent, 2);
 
@@ -625,7 +616,6 @@ describe('discord questions', () => {
 
     expect(second[0]).not.toBe(first[0]);
 
-    // Someone else's press and the earlier question's buttons change nothing.
     discord.press({ channelId: 'dm-1', buttonId: String(second[0]), authorId: '2002' });
     discord.press({ channelId: 'dm-1', buttonId: String(first[0]) });
     await eventually(() => discord.settled.length === 2);
@@ -639,7 +629,6 @@ describe('discord questions', () => {
     expect(discord.sent[2]).toEqual({ channel: 'dm-1', text: 'Lentil curry it is.' });
     expect(discord.settled).toEqual(['ignored', false, true]);
 
-    // The question is answered, so a late press only turns the buttons off.
     discord.press({ channelId: 'dm-1', buttonId: String(second[1]) });
     await eventually(() => discord.settled.length === 4);
 

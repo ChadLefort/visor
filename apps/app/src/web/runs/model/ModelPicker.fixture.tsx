@@ -72,7 +72,6 @@ const opusRefused: ModelMark = {
   since: '2026-11-09T08:00:00.000Z',
 };
 
-/** The pickers beside what they chose, with buttons that switch the context and catalog. */
 export const ModelPickerFixture = () => {
   const [selected, setSelected] = useState<ModelOption | undefined>(models[0]);
   const [defaults, setDefaults] = useState(false);

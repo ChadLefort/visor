@@ -9,7 +9,6 @@ import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { JiraStack } from './JiraStack';
 
-// One list, as the board's query keeps it while a move runs or a chat links.
 const issues: JiraIssue[] = [
   {
     key: 'PROJ-1',

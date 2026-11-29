@@ -22,7 +22,6 @@ export type StoredRun = Run & {
   reported?: string;
   /** Set once the agent heard its run started, so a retried Start leaves it be. */
   started?: true;
-  /** When its current wait on the owner began. */
   waitingSince?: string;
   /** The commit at the tip of a branch from another instance that landed here, to land it once. */
   landed?: string;
@@ -98,7 +97,6 @@ export const runCopy = (run: StoredRun): StoredRun => ({
     : {}),
 });
 
-/** A plain copy of a split, for what the owner sees. */
 export const publicSplit = (split: {
   proposal?: { lines: SplitLine[] };
   runs: StoredRun[];
@@ -163,7 +161,6 @@ export const noteRuns = (item: StoredItem, runs: readonly StoredRun[]) => {
   else delete item.runs;
 };
 
-/** The split's runs that keep the stage that started them going, by title. */
 export const unsettledRuns = async (tx: Tx, id: ConversationId) =>
   (await tx.doc(SplitDoc, id)).runs.filter((run) => UNSETTLED_STATES.includes(run.state));
 

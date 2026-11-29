@@ -14,7 +14,6 @@ type PageSearchProps = {
   onClear?: () => void;
 };
 
-/** A page's own search in its header rather than the sidebar, which ⌘F brings up. */
 export const PageSearch: FC<PageSearchProps> = (props) => (
   <div className="page-search">
     <SidebarSearchSlot value={null}>

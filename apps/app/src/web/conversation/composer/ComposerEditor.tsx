@@ -22,7 +22,6 @@ import { useTextEditor } from '~/web/shared/useTextEditor';
 import { mentionChips } from '../mentions/mention-chips';
 import { composerMarkdown } from './markdown';
 
-/** The parts of a textarea the composer's menus and quotes use. */
 export type ComposerField = {
   readonly value: string;
   readonly selectionStart: number;
@@ -31,7 +30,6 @@ export type ComposerField = {
   focus: () => void;
 };
 
-// Reads the editor when asked, so the handle works whenever the editor is there.
 const fieldFor = (view: () => EditorView | null): ComposerField => ({
   get value() {
     return view()?.state.doc.toString() ?? '';
@@ -83,13 +81,10 @@ type ComposerEditorProps = {
   placeholder?: string;
   isDisabled: boolean;
   maxLength: number;
-  /** The slash menu's list while it's open, and its highlighted option. */
   menu?: { id: string; active?: string };
   ref: Ref<ComposerField>;
-  /** Keys come here before the editor's own; returning true keeps them from it. */
   onKeyDown: (event: KeyboardEvent) => boolean;
   onPaste: (event: ClipboardEvent) => void;
-  /** Vim, with its own undo, once it's on and loaded. */
   vim?: Extension;
   mentions?: MentionSources;
 };
@@ -183,10 +178,6 @@ const useComposerLanguage = (
   }, [view, settings, languageKey]);
 };
 
-/**
- * The message box: plain Markdown underneath, drawn the way it'll read once sent. Enter belongs to
- * the composer; Shift+Enter starts a new line and carries on a list or quote.
- */
 export const ComposerEditor: FC<ComposerEditorProps> = (props) => {
   const { value, label, placeholder, isDisabled, menu, vim, mentions, ref, bash } = props;
   const view = useRef<EditorView>(null);

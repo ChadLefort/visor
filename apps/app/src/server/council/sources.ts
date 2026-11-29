@@ -25,9 +25,7 @@ export type CouncilDependencies = FeatureContext & {
   /** Where each run of a council that makes changes saves its workers' changes. */
   patches: string;
   pushPasses: string;
-  /** The `agents` folder in Visor's profile. */
   profileAgents: string;
-  /** This instance's models, ready to read. */
   models: () => Promise<Models>;
   /** Installs a worker's dependencies; without it, `installDependencies`. */
   install?: ((worktree: string, signal?: AbortSignal) => Promise<boolean>) | undefined;

@@ -22,7 +22,6 @@ import { createTodoStart } from './start';
 
 export const cleanups: (() => Promise<void>)[] = [];
 
-/** Closes what a test opened; each todo test calls it after each test. */
 export const closeTodos = async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
 };

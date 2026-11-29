@@ -23,7 +23,6 @@ type MarkdownFieldProps = {
   onKeyDown: (event: KeyboardEvent, view: EditorView) => boolean;
   /** Pasted or dropped files; returning true keeps them out of the text. */
   onFiles: (files: DataTransfer | null, event: ClipboardEvent | DragEvent) => boolean;
-  /** After the text or the cursor moves, or focus leaves. */
   onUpdate: (view: EditorView) => void;
   /** Vim, with its own undo, once it's on and loaded. */
   vim?: Extension;

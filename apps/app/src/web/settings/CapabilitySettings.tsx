@@ -405,7 +405,6 @@ const PARTS: Record<ToolTab, FC<CapabilitySectionProps>> = {
 };
 
 type CapabilitySettingsProps = SettingsGroupProps & {
-  /** Which of the tools, skills and MCP servers shows. */
   tab: ToolTab;
 };
 

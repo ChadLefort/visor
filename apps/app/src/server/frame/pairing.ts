@@ -34,7 +34,6 @@ const SEEN_EVERY = 60 * 60_000;
 /** The kiosk app's adb-only setup entry, which takes the setup code as `--es setup`. */
 const FRAME_KIOSK_ACTIVITY = 'com.visor.frame/.Setup';
 
-/** A frame's cookie value: 32 random bytes, base64url. */
 export const FRAME_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
 const StateSchema = z.strictObject({
@@ -120,7 +119,6 @@ const createStore = (secretRow: SecretRow) => {
 
 type Store = ReturnType<typeof createStore>;
 
-/** What a frame says about itself when it pairs: the owner's name for it, and its maker and model. */
 type PairAs = { name?: string | undefined; device?: string | undefined };
 
 // A new setup code, kept as its hash; the oldest unused code makes way so the owner can always
@@ -260,23 +258,16 @@ export const createFramePairings = (row: SecretRow, now = Date.now) => {
   };
 
   return {
-    /**
-     * A new one-time setup code for a frame to reach Visor at `lan`, trusting the certificate
-     * authority whose SHA-256 is `ca` once it has fetched it.
-     */
     create: (lan: FrameLan, ca?: string) => serial(() => createSetup(store, lan, ca, now())),
-    /** Exchanges a setup code for a device and its token, which only the frame's cookie keeps. */
     redeem: (code: string, as: PairAs = {}) =>
       serial(() => redeemCode(store, attempts, code, as, now())),
     list: () => serial(async () => (await read()).devices.map(deviceView)),
     rename: (id: string, name: string) => serial(() => renameDevice(store, id, name)),
     revoke: (id: string) => serial(() => revoke(id)),
-    /** The paired device a token belongs to, if any. */
     authorize: (token: string | undefined) => serial(() => deviceFor(store, token)),
     active: (id: string) =>
       serial(async () => (await read()).devices.some((device) => device.id === id)),
     seen: (id: string) => serial(() => markSeen(store, id, now)),
-    /** Calls `listener` with each revoked device's id, so its streams end at once. */
     onRevoke: (listener: (id: string) => void) => {
       revoked.add(listener);
 

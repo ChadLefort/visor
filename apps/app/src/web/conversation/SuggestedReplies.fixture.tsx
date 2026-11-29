@@ -96,7 +96,6 @@ export const suggestedRepliesBackend = (hold = false) => {
   return { sent, handleRequest, release: () => held.shift()?.() };
 };
 
-/** Two turns of a conversation that each ended on suggested replies. */
 export const SuggestedRepliesFixture = ({ legacy = false }: { legacy?: boolean }) => {
   const [snapshot, setSnapshot] = useState(() => initial(legacy));
 

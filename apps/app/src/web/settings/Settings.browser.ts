@@ -594,7 +594,6 @@ const expectPortRange = async (page: Page) => {
   await expect(group.locator('.range-field-to')).toHaveText('to');
   await expect(group.locator('.range-field-summary')).toHaveText('1,000 ports');
 
-  // Nothing scrolls sideways.
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     page.viewportSize()?.width ?? 0,
   );

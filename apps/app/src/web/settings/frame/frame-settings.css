@@ -160,7 +160,6 @@
   color: var(--danger);
 }
 
-/* The wall now, and where the frame shows. */
 /* The wall beside where it shows, down to a content width of about 860 px; below that, stacked. */
 .sp-now-row {
   display: grid;

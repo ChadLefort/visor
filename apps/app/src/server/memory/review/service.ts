@@ -19,17 +19,13 @@ import type { MemoryReviewTask } from './task';
 
 type MemoryReviewServiceOptions = FeatureContext & {
   task: MemoryReviewTask;
-  /** Checks the model is one Visor can run, with a level it supports. */
   checkModel: (model: AgentSettings) => Promise<AgentSettings>;
-  /** Whose chats each review starts. */
   owner?: OwnerPrincipal;
-  /** The Harness clock, so the schedule and the task that waits for it agree. */
   now: () => number;
 };
 
 const OWNER_REQUIRED = 'Sign in to set up the memory review.';
 
-/** Every day left out, and `model: null` back to the default model. */
 const reviewSettings = ({ model, days, ...input }: MemoryReviewInput): MemoryReviewSettings => ({
   ...input,
   ...(model ? { model } : {}),

@@ -11,7 +11,6 @@ import { USAGE_KEY } from '~/web/usage/usage-query';
 const MODELS_KEY = ['setup', 'models'] as const;
 const setup = hc<SetupApp>('/api').setup;
 
-/** Which providers are signed in, and the sign-in in progress; checked often while one runs. */
 export const modelLoginsOptions = queryOptions({
   queryKey: MODELS_KEY,
   queryFn: async ({ client, signal }) => {

@@ -15,19 +15,12 @@ import type { TodoState } from './todo-state';
 
 type StartButtonProps = {
   label: string;
-  /** Why Start would be refused, shown beside it, which disables it. */
   refusal?: string;
-  /** A press is going, so another does nothing. */
   pending: boolean;
   onPress: () => void;
-  /** Start leads as the filled primary button, unless it's refused, when it reads as disabled. */
   prominent?: boolean;
 };
 
-/**
- * Start, saying what it starts, and why it can't when it can't. Disabled, it stays in the tab order
- * and among a row's arrow keys, so the reason it's described by is read, and a press does nothing.
- */
 export const StartButton: FC<StartButtonProps> = ({
   label,
   refusal,
@@ -76,7 +69,6 @@ type ProgressChipProps = {
   onSelect: (key: string) => void;
 };
 
-/** Where the work Start made stands, opening its conversation, here or on its instance. */
 const ProgressChip: FC<ProgressChipProps> = ({ progress, conversations, onSelect }) => {
   const { on } = progress;
   const name = useInstanceNames();
@@ -105,7 +97,6 @@ const ProgressChip: FC<ProgressChipProps> = ({ progress, conversations, onSelect
   );
 };
 
-/** Work on a linked instance that didn't answer: where it stands is unknown, not "not started". */
 const UnknownChip: FC<{ on: string }> = ({ on }) => {
   const name = useInstanceNames();
 
@@ -128,19 +119,13 @@ const StartWaiting: FC<{ label: string; prominent?: boolean }> = ({ label, promi
 
 type StartOrWorkProps = {
   work: TodoWork | undefined;
-  /** What Start would say, for the size of its place while the answer is awaited. */
   label: string;
   conversations: Ticket[];
   onSelect: (key: string) => void;
   prominent?: boolean;
-  /** Start itself, shown only once the answer says the work hasn't started. */
   children: ReactNode;
 };
 
-/**
- * Start while a todo's work hasn't started, or else where that work stands: on a row and in the
- * details alike. A quiet placeholder while the instance it's on hasn't said yet.
- */
 export const StartOrWork: FC<StartOrWorkProps> = ({
   work,
   label,
@@ -196,6 +181,5 @@ const OpenRowStart: FC<RowStartProps> = ({ todo, state, conversations, onSelect 
   );
 };
 
-/** A row's Start, or where its work stands; nothing once the todo is done. */
 export const RowStart: FC<RowStartProps> = (props) =>
   props.todo.completedAt ? null : <OpenRowStart {...props} />;

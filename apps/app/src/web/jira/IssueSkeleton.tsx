@@ -14,7 +14,6 @@ import {
 import '~/web/panels/assets/panels.css';
 import './assets/jira.css';
 
-// A person's photo and name.
 const PersonBone: FC<{ name: string }> = ({ name }) => (
   <span className="aside-person">
     <Bone width={24} height={24} className="bone-round" />
@@ -29,7 +28,6 @@ const FactBone: FC<{ label: string; children: ReactNode }> = ({ label, children 
   </div>
 );
 
-// The column beside the feed: the issue's details, its pull requests and the work linked to it.
 const IssueAsideBone: FC = () => (
   <aside className="page-aside">
     <AsideSectionBone title="Details" index={0}>
@@ -83,7 +81,6 @@ const IssueAsideBone: FC = () => (
   </aside>
 );
 
-// A comment's heading: who, "commented", when, and Reply.
 const CommentHeadingBone: FC = () => (
   <>
     <Bone width={24} height={24} className="bone-round" />
@@ -96,11 +93,6 @@ const CommentHeadingBone: FC = () => (
   </>
 );
 
-/**
- * A Jira issue as it opens: its key, which the address already gives, in the header beside bones
- * for the rest; then the description, the comments' heading, a comment and the reply box, beside
- * the issue's details, pull requests and linked work.
- */
 export const IssueSkeleton: FC<{ issueKey: string }> = ({ issueKey }) => (
   <div className="page-skeleton" {...skeleton('Reading the issue')}>
     <DetailHeaderBone

@@ -35,11 +35,9 @@ const QUICK_EXIT_MS = 1500;
 
 type TerminalEvents = {
   ended: () => void;
-  /** The shell couldn't be followed: it ended right away, or the connection went for good. */
   lost: () => void;
   failed: (error: unknown) => void;
   opened: (folder: string) => void;
-  /** Beside a file a run opens it without taking the keys from there. */
   takeFocus: () => boolean;
 };
 
@@ -71,7 +69,6 @@ const createTerminal = (ghostty: Ghostty, element: HTMLElement) => {
   return { terminal, fit };
 };
 
-// Sends keystrokes and resizes to the shell; the returned function releases the emulator.
 const wireInput = (
   terminal: Terminal,
   fit: FitAddon,
@@ -81,7 +78,6 @@ const wireInput = (
   let pending = '';
   let sending = false;
 
-  // Keystrokes go out in order, batched while a request is in flight.
   const send = async () => {
     sending = true;
 
@@ -139,7 +135,6 @@ const streamOutput = (
   return source;
 };
 
-// Connects an emulator in `element` to the conversation's shell; the returned function tears it down.
 const startTerminal = (
   element: HTMLElement,
   id: string,
@@ -204,7 +199,6 @@ type TerminalViewProps = {
   onExit: () => void;
 };
 
-// Ghostty's emulator in the page, wired to a login shell the backend keeps per conversation.
 export const TerminalView: FC<TerminalViewProps> = ({ id, takeFocus = true, onFolder, onExit }) => {
   const host = useRef<HTMLDivElement>(null);
   const [generation, setGeneration] = useState(0);

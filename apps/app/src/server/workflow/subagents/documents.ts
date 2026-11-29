@@ -32,7 +32,6 @@ export const AGENT_REPORT_ENTRY = 'durable.agent-report';
 
 const LIVE_TASK = ['pending', 'running', 'waiting', 'sleeping'];
 
-/** Whether a subagent is still working: its record says so and the task behind it is alive. */
 export const agentWorking = async (tx: Tx, agent: Pick<StageAgentProgress, 'id' | 'status'>) => {
   if (agent.status !== 'running') return false;
 
@@ -154,7 +153,6 @@ export const readSubagentUsage = async (tx: Tx, owner: ConversationId) => {
   return usage;
 };
 
-/** Every subagent conversation the owner has had, retired ones included. */
 export const subagentConversations = async (tx: Tx, owner: ConversationId) => {
   const { agents, retired = [] } = await tx.doc(AgentsDoc, owner);
 

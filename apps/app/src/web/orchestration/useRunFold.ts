@@ -15,10 +15,8 @@ const NO_REMOTE: NonNullable<Ticket['runs']> = [];
 
 type RunRow = NonNullable<Ticket['runs']>[number];
 
-/** A run under its orchestrator's row: a conversation here, or one on another instance. */
 type FoldRow = { here: Ticket } | { remote: RunRow };
 
-// Its runs here and elsewhere, and whether they show under its row, kept by `fold`.
 const useFold = (fold: string, runs: Ticket[], rows: readonly FoldRow[], waiting: boolean) => {
   const open = use(OpenRowContext);
   const chosen = useStore(layout, (state) => state.openRuns[fold]);
@@ -34,10 +32,6 @@ const useFold = (fold: string, runs: Ticket[], rows: readonly FoldRow[], waiting
   };
 };
 
-/**
- * An orchestrator's runs here, then those on other instances, as every linked instance lists them,
- * and whether they show under its row. An archived one folds nothing.
- */
 export const useRunFold = (orchestrator: Ticket) => {
   const archived = isArchived(orchestrator);
   const found = useDashboardPart((dashboard) => runsOf(dashboard, orchestrator.key)).data;
@@ -54,10 +48,6 @@ export const useRunFold = (orchestrator: Ticket) => {
 
 type LinkedOrchestrator = { key: string; instance: { url: string }; runs?: readonly RunRow[] };
 
-/**
- * The runs of an orchestrator on another instance, as its row there lists them: those that live
- * here as their conversations here, the rest on their instances. `fold` keys the owner's choice.
- */
 export const useLinkedRunFold = (fold: string, orchestrator: LinkedOrchestrator) => {
   const all = orchestrator.runs ?? NO_REMOTE;
 

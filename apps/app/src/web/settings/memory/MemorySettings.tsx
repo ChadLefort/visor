@@ -105,7 +105,6 @@ const MemoryView: FC<MemoryViewProps> = ({ saved, open, showFlagged, hold }) => 
   );
 };
 
-/** Settings, Memory: the switch, the scheduled review, and every memory with its entries. */
 export const MemorySettings: FC<SectionProps> = ({ onEditingChange }) => {
   const overview = useMemoryOverview();
   const open = useSearch({ strict: false, select: (search) => search.memory });

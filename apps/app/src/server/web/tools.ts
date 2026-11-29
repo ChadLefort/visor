@@ -78,7 +78,6 @@ const findTitle = (node: Nodes): Element | undefined => {
 
 const plainText = (html: string) => toText(fromHtml(html, { fragment: true })).trim();
 
-/** A page as Markdown, for when Firecrawl is not available. */
 export const htmlText = (html: string) => {
   // Parsed with scripting on, as a browser reads it, so a `<noscript>` stays out whole.
   const tree = fromParse5(parse(html));
@@ -166,7 +165,6 @@ const httpUrl = (value: string) => {
   return url.href;
 };
 
-/** One page of a long text, with a note on how to read the next one. */
 export const page = (text: string, offset = 0) => {
   const slice = text.slice(offset, offset + PAGE_CHARACTERS);
   const rest = text.length - offset - slice.length;

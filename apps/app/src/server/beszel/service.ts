@@ -63,7 +63,6 @@ export type BeszelOptions = {
   intervalMs?: number;
 };
 
-/** What the last read of Beszel found. */
 type Snapshot = {
   url: string;
   readAt: number;

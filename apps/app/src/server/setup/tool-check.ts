@@ -11,7 +11,6 @@ import { homeDirectory } from '~/server/runtime/home';
 
 import { userBinFolder } from './search-path';
 
-/** Runs a command and says whether it worked, with its first line of output. */
 export type ToolRunner = (
   command: string,
   args: string[],
@@ -142,13 +141,11 @@ const check = async (tool: SetupTool, setup: ToolSetup): Promise<ToolCheck> => {
   };
 };
 
-/** Each tool Visor works through, whether it is installed and, where it has one, signed in. */
 export const checkTools = ({ ownCli = namedCli(), ...setup }: ToolSetup = {}) =>
   Promise.all((Object.keys(TOOLS) as SetupTool[]).map((tool) => check(tool, { ...setup, ownCli })));
 
 const MARK = '__VISOR_PATH__';
 
-/** The PATH a new Terminal window gets, read from the owner's login shell. */
 export const shellPath = async (run: ToolRunner = runTool, shell = process.env.SHELL) => {
   const { output } = await run(shell || '/bin/zsh', ['-ilc', `printf '${MARK}%s${MARK}' "$PATH"`]);
 

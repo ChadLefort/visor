@@ -22,7 +22,6 @@ const useTrackOutsideCode = () => {
   }, [pathname, href]);
 };
 
-/** What the Code view needs from every other view too. */
 export const useCodeEverywhere = () => {
   useTrackOutsideCode();
   useLeaveGuard();
@@ -66,7 +65,6 @@ export const useCodeFolder = (enabled = true) => {
   return { folder, folders };
 };
 
-/** Code's terminal: a shell in the folder it browses, or the item's own for a worktree. */
 export const useCodeTerminal = (active: boolean) => {
   const { folder, folders } = useCodeFolder(active);
   const match = active ? folders.data?.find((item) => item.path === folder) : undefined;
@@ -74,7 +72,6 @@ export const useCodeTerminal = (active: boolean) => {
   return match && { id: match.terminal, folder: match.path };
 };
 
-/** Opens the Code view at a folder, and optionally a file and line, keeping the layout. */
 export const useOpenCode = () => {
   const navigate = useNavigate();
 

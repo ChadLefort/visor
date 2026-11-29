@@ -140,7 +140,6 @@ const reminderMark = (
   fallback: Reminder,
 ) => (reminder && (time.kind === 'all-day' || reminder !== fallback) ? reminder : undefined);
 
-/** Each calendar's look by its source and id; one the list doesn't know yet goes by its name. */
 export const lookFinder = (calendars: CalendarInfo[], readable: Readable) => {
   const byKey = new Map(calendars.map((calendar) => [calendar.key, calendar]));
 
@@ -201,11 +200,9 @@ const eventItems = (
 
 export type EventItem = Extract<CalendarItem, { kind: 'event' | 'home' | 'google' }>;
 
-/** The look of a Home Assistant or Google event's calendar; Visor's own items go by their kind. */
 export const externalLook = (item: CalendarItem) =>
   item.kind === 'home' || item.kind === 'google' ? item.look : undefined;
 
-/** An event from any calendar, rather than a todo, a wake time or an agent run. */
 export const isEventItem = (item: CalendarItem): item is EventItem =>
   item.kind === 'event' || item.kind === 'home' || item.kind === 'google';
 
@@ -289,7 +286,6 @@ export const calendarItems = (
   start: CalendarDate,
   end: CalendarDate,
   zone: string,
-  /** Every calendar Visor can see, for each one's color and icon. */
   calendars: CalendarInfo[] = [],
   readable: Readable = (color) => color,
 ): CalendarItem[] => {
@@ -328,7 +324,6 @@ export const itemTime = (item: CalendarItem, timeZone: string) => {
   return clockTime(item.at, timeZone);
 };
 
-/** A day's collapsed runs, like Every hour, 24 runs. */
 export const runsLabel = (cron: Cron, times: string[]) =>
   `${cron.schedule.kind === 'interval' ? `${describeSchedule(cron.schedule)}, ` : ''}${times.length} runs`;
 
@@ -354,7 +349,6 @@ const FULL_DAY = new DateFormatter('en-US', {
   timeZone: 'UTC',
 });
 
-/** The toolbar's title: the month, or the days a week or agenda covers, like Nov 2 to 8, 2026. */
 export const periodLabel = (date: CalendarDate, view: CalendarView) => {
   if (view === 'month')
     return new DateFormatter('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(

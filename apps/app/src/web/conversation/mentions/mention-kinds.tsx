@@ -34,7 +34,6 @@ export const MENU_GROUPS = [
 export type MenuGroup = (typeof MENU_GROUPS)[number]['group'];
 
 type MentionKind<M extends Mention> = {
-  /** What it names in full, for its hover text and accessible name. */
   title: (mention: M) => string;
   /** Its icon; in the @ menu a chat sits under its instance, so it shows as a chat instead. */
   mark: (mention: M, inMenu: boolean) => ReactNode;
@@ -45,7 +44,6 @@ type MentionKind<M extends Mention> = {
   color?: (mention: M) => string | undefined;
   agent?: true;
   group: MenuGroup;
-  /** What the @ menu says beside it. */
   detail: (mention: M) => string | undefined;
 };
 
@@ -70,7 +68,6 @@ const conversationDetail = (conversation: MentionConversation) => {
 
 const icon = (Icon: LucideIcon) => () => <Icon size={14} aria-hidden="true" />;
 
-/** Every kind of mention, as a chip and as a row of the @ menu. */
 const KINDS: { [Kind in Mention['kind']]: MentionKind<Of<Kind>> } = {
   instance: {
     title: ({ instance }) => `${instance.name}, a linked instance`,

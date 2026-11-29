@@ -39,7 +39,6 @@ const skillChecksOptions = queryOptions({
   staleTime: 0,
 });
 
-/** The skills the app carries, and which of them the owner's folder already has. */
 export const useSkillChecks = () => useQuery(skillChecksOptions);
 
 /** The skills setup installs on leaving its Skills step: the missing ones the owner left checked. */
@@ -52,7 +51,6 @@ export const chosenSkills = async (client: QueryClient, declined: readonly strin
     .map((skill) => skill.name);
 };
 
-/** Copies skills from the app into the owner's skills folder. */
 export const useInstallSkills = () => {
   const client = useQueryClient();
 

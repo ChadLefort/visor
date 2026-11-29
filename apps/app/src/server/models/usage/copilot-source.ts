@@ -29,11 +29,9 @@ export const usageAccountsPath = () =>
 const readAccounts = async (path: string) =>
   parseUsageAccounts(await readFile(path, 'utf8').catch(() => ''));
 
-/** The organization Copilot's usage comes from, or null for the owner's own seat. */
 export const readCopilotOrganization = async (path: string) =>
   (await readAccounts(path))['github-copilot']?.organization ?? null;
 
-/** Saves whose pool Copilot's usage comes from, keeping what else the file says. */
 export const saveCopilotOrganization = async (path: string, organization: string | null) => {
   const { 'github-copilot': _previous, ...rest } = await readAccounts(path);
   const next = organization ? { ...rest, 'github-copilot': { organization } } : rest;
@@ -46,7 +44,6 @@ const CopilotUserSchema = z.object({
   organization_list: z.optional(z.array(z.object({ login: z.string() }))),
 });
 
-// The organizations that give the owner's Copilot seat, as Copilot itself lists them.
 const seatOrganizations = async (github: GithubFetch, signal?: AbortSignal) => {
   const response = await github('copilot_internal/user', signal);
 
@@ -81,7 +78,6 @@ const listOrganizations = async (github: GithubFetch, signal?: AbortSignal) => {
 const githubState = (error: unknown) =>
   error instanceof GithubFailure && error.kind === 'signed-out' ? 'signed-out' : 'unavailable';
 
-/** Where Copilot's usage can come from, read live with the owner's GitHub CLI login. */
 export const copilotUsageSources = async (
   path: string,
   github: GithubFetch,

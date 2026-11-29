@@ -172,7 +172,6 @@ const handOffs: HandOff[] = [
   },
 ];
 
-// The chats this conversation started on Tower, as Tower says they're getting on.
 const remoteChats: RemoteChat[] = [
   {
     instance: { url: TOWER, name: 'Tower' },
@@ -207,7 +206,6 @@ const agents: StageAgentProgress[] = [
   },
 ];
 
-// Messages as the backend stores them: with a file's contents after the text, and what Visor did.
 const sent: Message[] = [
   {
     id: 'switched',

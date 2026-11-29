@@ -7,7 +7,6 @@ import { markSwitched, QUIET_START } from '~/web/pwa/launch-protocol';
 
 import { useGreetingPlays } from './greeting';
 
-// First, while nothing has played yet on this page.
 it('shows the greeting typed on a page a switch opened or another instance frames', () => {
   markSwitched();
 

@@ -41,15 +41,12 @@ type GlobalModelSettings = Pick<
 type ApplicationModelRuntime = Models & Pick<ModelRuntime, 'registerNativeProvider'>;
 
 export type ApplicationModelsOptions = {
-  /** A stand-in for Visor's own CLI, which reads usage. */
   cliExecutable?: string;
   readSettingsCatalog?: () => Promise<SettingsModelCatalog>;
   createRuntime?: (options: CreateModelRuntimeOptions) => Promise<ApplicationModelRuntime>;
   readGlobalSettings?: () => GlobalModelSettings;
-  /** Pi's packages as its settings list them; a change loads the models again. */
   readPiPackages?: () => string | undefined;
   providerUsage?: Omit<ProviderUsageOptions, 'enabled' | 'executable'>;
-  /** Where Copilot's chosen pool is saved, and the GitHub login that lists the choices. */
   usageAccounts?: { file: string; github?: GithubFetch };
 };
 
@@ -104,7 +101,6 @@ export const readGlobalSettings = (): GlobalModelSettings => {
 
 type ModelConfig = Pick<Config, 'provider' | 'model' | 'thinkingLevel'>;
 
-/** How long each part of loading Pi's models took, for the startup log. */
 export type ModelLoadPhase =
   'Pi runtime' | 'Pi packages' | 'Pi catalog' | 'Pi settings' | 'model check';
 
@@ -144,7 +140,6 @@ const readDefaults = (
   try {
     return (options.readGlobalSettings ?? readGlobalSettings)();
   } catch (error) {
-    // An explicit configured model can start without optional global defaults.
     logger.warn("Pi's global model settings couldn't be read: {error}", { error });
 
     if (!config.provider || !config.model) return undefined;

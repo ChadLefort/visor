@@ -372,7 +372,6 @@ type DevicesOptions = {
   hubIdleStop?: number;
 };
 
-/** Lists, boots and shows this machine's iOS simulators and Android emulators. */
 export const createDevices = ({
   toolchain = findToolchain,
   run,
@@ -437,7 +436,6 @@ export const createDevices = ({
           await hubJson(running, '/vendor/serve-sim/grid/api/shutdown', { udid: id });
         else await hubJson(running, '/api/devices/shutdown', { platform: 'android', id });
       }),
-    /** The device's screen. The hub stays up while it streams. */
     video: async (id: string, format: 'h264' | 'mjpeg', signal: AbortSignal) => {
       // Not the last listing: a simulator shut down since then must read as off.
       const device = await catalog.refreshed(id);

@@ -18,7 +18,6 @@ export const createDiscordReplies = ({
   engine: () => Engine;
   speech: Pick<Speech, 'status' | 'speak'>;
   readTurn: ChatTurnReader;
-  /** Where whether a reply reached the owner is kept. */
   store: Pick<FeatureContext, 'root' | 'context'>;
 }) =>
   createDiscordReplyTask({

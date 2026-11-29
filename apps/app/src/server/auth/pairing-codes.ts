@@ -3,7 +3,6 @@ import * as z from 'zod';
 import { hashKey } from '~/server/auth/key-hash';
 import type { SecretRow } from '~/server/database/secret-rows';
 
-/** How many unused codes a pairing record keeps at once. */
 export const MAX_PAIRING_CODES = 4;
 
 const ATTEMPT_WINDOW = 60_000;
@@ -20,7 +19,6 @@ export const PairingCodesSchema = z
 
 type PairingCodes = z.infer<typeof PairingCodesSchema>;
 
-/** The codes still unexpired at `time`. */
 export const liveCodes = (codes: PairingCodes, time: number) =>
   codes.filter((entry) => entry.expiresAt > time);
 

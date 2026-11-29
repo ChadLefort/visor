@@ -20,7 +20,6 @@ public struct SnoozePreset: Decodable, Sendable, Identifiable {
     return calendar.date(bySettingHour: Contract.shared.snooze.morningHour, minute: 0, second: 0, of: day) ?? day
   }
 
-  // Weekdays as Calendar numbers them, Sunday 1 to Saturday 7.
   private func wakes(on weekday: Int) -> Bool { next == "monday" ? weekday == 2 : !(weekday == 1 || weekday == 7) }
 }
 

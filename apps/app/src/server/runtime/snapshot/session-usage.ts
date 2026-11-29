@@ -36,7 +36,6 @@ const modelUsage = (states: UsageState[]) => {
   return [...models.values()].sort((a, b) => b.cost - a.cost);
 };
 
-/** A session's spend, across its own responses and tools and those of its subagents. */
 export const sessionUsage = (states: UsageState[]): SessionUsage => {
   const totals = states.flatMap((state) => [
     ...Object.values(state.models),
@@ -56,7 +55,6 @@ export const sessionUsage = (states: UsageState[]): SessionUsage => {
   };
 };
 
-/** A conversation's spend so far, with its current and finished subagents. */
 export const readSessionUsage = async (tx: Tx, id: ConversationId) =>
   sessionUsage([await tx.doc(UsageDoc, id), ...(await readSubagentUsage(tx, id))]);
 
@@ -65,7 +63,6 @@ const CACHEABLE_TOKENS = 1024;
 
 type ResponseUsage = Pick<Counters, 'input' | 'cacheRead' | 'cacheWrite' | 'cost'>;
 
-/** A count of cache misses so far, with the prompt the next response reads back from. */
 type Tally = CacheMisses & { previous: number };
 
 const countResponse = (tally: Tally, usage: ResponseUsage) => {
@@ -94,7 +91,6 @@ export const countCacheMisses = (responses: ResponseUsage[]): CacheMisses => {
   return { count: tally.count, cost: tally.cost };
 };
 
-/** A conversation's tally through one of its entries, the newest it had when it was counted. */
 type Kept = Tally & { through?: EntryId };
 
 const UNCOUNTED: Kept = { count: 0, cost: 0, previous: 0 };

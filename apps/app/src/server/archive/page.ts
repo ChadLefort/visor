@@ -38,10 +38,6 @@ const after = (cursor: string) => {
   return (row: Pick<Row, 'at' | 'key'>) => newestFirst(row, last) > 0;
 };
 
-/**
- * One page of rows, newest archived first, after the cursor a previous page gave, and the cursor
- * for the page after it while there is one.
- */
 export const pageOf = <R extends Pick<Row, 'at' | 'key'>>(
   rows: readonly R[],
   { cursor, limit }: Pick<ArchivedQuery, 'cursor' | 'limit'>,

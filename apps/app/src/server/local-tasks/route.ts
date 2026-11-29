@@ -29,7 +29,6 @@ const ready = createMiddleware<ApiEnv>(async (c, next) => {
 // Checked before the action, not after: a change that already happened isn't reported as refused.
 const signedIn = stillSignedIn('Sign in to manage tasks.');
 
-/** Deleting a local task and its conversation, from the conversation's own menu. */
 export const createLocalTaskRoutes = (app: LocalTasks) =>
   new Hono<ApiEnv>()
     .basePath('/local-tasks')

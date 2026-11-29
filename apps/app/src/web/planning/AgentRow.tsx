@@ -47,10 +47,6 @@ const MoreWays: FC<{ onSchedule: () => void }> = ({ onSchedule }) => (
   </MenuTrigger>
 );
 
-/**
- * What an agent can do for a todo or event, in one row: a chat linked to it, the schedules that
- * run with it as context, and more behind a menu. Each uses the chats and crons Visor already has.
- */
 export const AgentRow: FC<AgentRowProps> = ({
   sourceId,
   scheduleId = sourceId,

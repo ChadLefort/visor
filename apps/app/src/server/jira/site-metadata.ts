@@ -32,7 +32,6 @@ const configScalar = (raw: string, key: string): unknown => {
 export const parseJiraServer = (raw: string): string | undefined =>
   jiraSiteOrigin(configScalar(raw, 'server'));
 
-/** The account the CLI signs in as, which the REST API pairs with the API token. */
 export const parseJiraLogin = (raw: string): string | undefined => {
   const value = configScalar(raw, 'login');
 

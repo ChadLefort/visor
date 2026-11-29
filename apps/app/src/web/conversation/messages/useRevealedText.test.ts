@@ -19,7 +19,6 @@ const FRAME = 1000 / 60;
 
 type Frame = { at: number; shown: number; pace: number };
 
-/** Steps a reveal once a frame while `stream(now)` gives the text so far, until all shows or `limit` ms pass. */
 const play = (
   reveal: Reveal,
   stream: (now: number) => string,
@@ -48,7 +47,6 @@ const play = (
 const whole = (text: string) => () => text;
 const always = () => true;
 
-// The text a stream of `words` a second has sent by `now`, a burst every 150 ms as the server sends it.
 const streaming = (text: string, wordsPerSecond: number, burstMs = 150) => {
   const words = text.match(/\S+\s*/g) ?? [];
 
@@ -76,7 +74,6 @@ it('types a burst the base pace can keep within a second at the base pace', () =
   const text = WORDS;
   const { ms } = play(startReveal(text, 0), whole(text), { ended: always });
 
-  // 13 words at 16 a second.
   expect(ms).toBeGreaterThanOrEqual(780);
   expect(ms).toBeLessThanOrEqual(880);
 });

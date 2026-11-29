@@ -13,7 +13,6 @@ import { DevicePane } from './DevicePane';
 
 const TICKET = 'chat-fixture';
 
-/** The panel beside a conversation's column, laid out as the run's workspace lays it out. */
 export const DeviceWorkspace = () => {
   const { observe, workspace, width } = useRunSpace();
   const panes = useSidePanes({ ticketKey: TICKET, isMobile: false, workspace, width });
@@ -33,7 +32,6 @@ export const DeviceWorkspace = () => {
   );
 };
 
-/** Opens the device panel, as the conversation's toolbar does. */
 export const openDevicePanel = () => setSidePaneOpen('device', TICKET, true);
 
 const element = document.getElementById('root');

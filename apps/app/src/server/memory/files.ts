@@ -104,7 +104,6 @@ export const createMemoryFiles = (folder: string) => {
 
   const readText = (file: string) => readMemoryText(folder, file);
 
-  // Unreadable memory is omitted from the agent's context.
   const read = (file: string) => readText(file).catch(() => '');
 
   const write = (file: string, text: string) => writeMemoryFile(place(file), text);

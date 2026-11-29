@@ -17,10 +17,6 @@ const pairingsOptions = queryOptions({
 
 export const useExtensionPairings = () => useQuery({ ...pairingsOptions, refetchInterval: 10_000 });
 
-/**
- * Whether an extension is paired, for desktop windows to listen for it. The dashboard's stream says
- * when one's paired or let go.
- */
 export const useExtensionPaired = (enabled: boolean) =>
   useQuery({
     ...pairingsOptions,

@@ -13,7 +13,6 @@ import './assets/new-chat-links.css';
 
 type FolderPathFieldProps = {
   label?: string;
-  /** Takes the typed or suggested path. */
   onChoose: (path: string) => void;
   error?: string;
 };

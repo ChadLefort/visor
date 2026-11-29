@@ -214,7 +214,6 @@ export const ProjectRow: FC<ProjectRowProps> = ({
 
 type ProjectGroupProps = Omit<ProjectRowProps, 'fold'> & {
   chats: Ticket[];
-  /** Orchestrators on other instances with runs here in this project, each with its runs under it. */
   splits: RemoteItem[];
   selected: string;
   active: boolean;

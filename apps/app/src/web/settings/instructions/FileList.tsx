@@ -113,7 +113,6 @@ type DefinitionGroupProps = {
   settingId: string;
   rows: DefinitionRowData[];
   current: string;
-  /** Files with unsaved text, by draft key. */
   unsaved: ReadonlySet<string>;
   onNew: () => void;
   /** Under the heading, before the files. */
@@ -195,14 +194,12 @@ type FileListProps = {
   councils: CouncilFiles;
   /** The open file, by its search param. */
   current: string;
-  /** Files with unsaved text, by draft key. */
   unsaved: ReadonlySet<string>;
   onNew: (kind: 'subagent' | 'council') => void;
   /** Where the subagents every project gets are read from, under their heading. */
   folder?: ReactNode;
 };
 
-/** What this scope holds: its instructions files, then its subagents and councils. */
 export const FileList: FC<FileListProps> = ({
   project,
   instructions,

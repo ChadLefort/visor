@@ -26,7 +26,6 @@ import { CalendarPage } from './CalendarPage';
 import { fixtureCronDashboard, fixtureDashboard } from './event.fixture';
 import { CALENDAR_KEY } from './hooks';
 
-/** The app shell around the page, naming where the router is. */
 export const CalendarShell = () => {
   const location = useLocation();
 

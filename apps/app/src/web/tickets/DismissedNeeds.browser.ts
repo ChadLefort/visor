@@ -7,7 +7,6 @@ import { sidebarRoutesBackend } from '~/web/shell/sidebar-routes-backend.fixture
 
 const QUERY = '?handoffs';
 
-// A Needs you or dismissed row by its Jira key.
 const row = (page: Page, list: string, key: string) =>
   page
     .getByRole('grid', { name: list })

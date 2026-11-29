@@ -36,11 +36,9 @@ const dict = (entries: Record<string, Value | string>, inner = '') =>
     .join('\n')}${inner}\n</dict>`;
 
 export type ProfileInput = {
-  /** The authority's certificate, DER. */
   der: Uint8Array;
   fingerprint: string;
   label: string;
-  /** Where the home screen's Visor opens, the instance's HTTPS address. */
   url: string;
 };
 

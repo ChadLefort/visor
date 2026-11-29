@@ -40,7 +40,6 @@ export const NEW_CHAT_ERROR =
 
 export const parseNewChat = (input: unknown) => parseRequest(NewChatSchema, input, NEW_CHAT_ERROR);
 
-// A chat's title is its first line, like a conversation title in Visor.
 const chatTitle = (content: string) => firstLine(content, 80, 'Chat');
 
 type ChatActionOptions = {
@@ -50,24 +49,19 @@ type ChatActionOptions = {
   >;
   /** The `agents` folder in Visor's profile, read beside the Agents directory setting's. */
   profileAgents: string;
-  /** The owner's project folders, which any chat may start in. */
   projects: () => Promise<string[]>;
   owner?: OwnerPrincipal;
   readFile?: ContextFileReader;
-  /** The owner's first message goes to the linked instances it mentions as the chat starts. */
   handOffs?: Pick<HandOffs, 'handOff'>;
   mentionInstances?: () => readonly MentionInstance[];
   linkAdmittedChat?: PlanningActions['linkAdmittedChat'];
-  /** The council a first message names: its note before the chat exists, its card after. */
   councilMention?: (
     text: string,
     scope: { workspace?: string; sourceProject?: string },
   ) => Promise<
     { note: Pick<SendNote, 'council'>; propose: (key: string) => Promise<void> } | undefined
   >;
-  /** The worktrees on the board and of the owner's projects, which a folder chat may start in too. */
   worktrees?: () => Promise<string[]>;
-  /** Links the ticket a chat's pull request is named after, once GitHub says which. */
   linkPullTicket?: (chat: string, url: string) => Promise<void>;
   /**
    * The real path of a folder the owner chose that isn't a repository, or why it can't be a chat's.
@@ -106,7 +100,6 @@ type Place = { sourceRepo?: string; workspace?: string; branch?: string; plainFo
 
 const refuseFolder = () => new WorkflowControlError('invalid-request', PROJECT_ERROR);
 
-// One of the project's worktrees, which the chat works in while it stays the project's chat.
 const existingWorktree = async (folder: string, path: string) => {
   const worktree = (await listWorktrees(folder)).find((item) => item.path === path);
 
@@ -148,10 +141,8 @@ const placeOf = async (
   };
 };
 
-/** A chat to start, with what Visor tells the model after its first message and the page hides. */
 type StartingChat = NewChatInput & { asides?: string[] };
 
-// The note takes the hand-offs, which start once the chat exists.
 const firstMessage = async (
   options: ChatActionOptions,
   content: string,
@@ -192,8 +183,6 @@ const firstMessage = async (
   };
 };
 
-// Text the owner didn't write, word for word: nothing in it is read as a skill, a subagent, a
-// workflow, a model, a file or another instance. Only what Visor adds itself goes beside it.
 const literalMessage = (
   content: string,
   input: Pick<StartingChat, 'context' | 'asides' | 'links'>,
@@ -210,8 +199,6 @@ const literalMessage = (
   };
 };
 
-// A workflow the owner's first message names gives the chat its stages once it exists; a chat
-// with no repository takes only one that changes no files.
 const namedWorkflow = async (
   options: ChatActionOptions,
   content: string,
@@ -228,8 +215,6 @@ const namedWorkflow = async (
   return named && { ...named, settings };
 };
 
-// What a new chat starts linked to, each once, as the item keeps it: the single fields first, as
-// they name the primary ticket and the pull request the work is on, then the lists.
 const startingLinks = (links: ItemLinks) => {
   const pulls = [...(links.pullRequest ? [links.pullRequest] : []), ...(links.pullRequests ?? [])];
 
@@ -308,7 +293,6 @@ const followUp = async (
   return staged;
 };
 
-/** Starts a chat for the owner, an agent, Discord or a cron. */
 export const createChatStarter =
   (options: ChatActionOptions) =>
   async (
@@ -333,7 +317,6 @@ export const createChatStarter =
         source: 'local',
         kind: 'chat',
         summary: chatTitle(content),
-        // `/skill:name request` opens the chat with the skill's text, as it does in a reply.
         description: message.text,
         sendNote: {
           ...message.note(),
@@ -351,7 +334,6 @@ export const createChatStarter =
       },
       owner,
       planning,
-      // Other instances start their chats only once this one exists to link back to.
       handOff && handOffs
         ? async () => message.note(await handOffs.handOff(key, key, handOff))
         : undefined,

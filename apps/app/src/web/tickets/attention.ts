@@ -18,7 +18,6 @@ export const isRemote = (item: AttentionItem): item is RemoteItem => 'instance' 
 
 const newest = (a: AttentionItem, b: AttentionItem) => b.updatedAt.localeCompare(a.updatedAt);
 
-/** What's working, on this instance and every linked one, newest first. */
 export const useWorking = (dashboard?: Dashboard) => {
   const local = priorityItems(dashboard ?? { tickets: [] });
   const remote = useLinkedItems();
@@ -77,6 +76,5 @@ export const attentionState = (item: AttentionItem) => {
 /** An item's ticket key, when it has one. The linked instance it's on is its row's mark. */
 export const attentionPlace = (item: AttentionItem) => rowKey(item.key);
 
-/** Where an item is and what it's doing, in words short enough for a row. */
 export const attentionDetail = (item: AttentionItem) =>
   [attentionPlace(item), attentionState(item)].filter(Boolean).join(' · ');

@@ -68,7 +68,6 @@ const streamThenRemove = (folder: string, path: string) => {
   });
 };
 
-// Whether the branch has commits past `base`, the point it left its default branch.
 const hasCommitsPast = async (repository: string, branch: string, base: string) => {
   const counted = await git([
     '-C',

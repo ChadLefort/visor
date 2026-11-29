@@ -12,7 +12,6 @@ import { HOME_CARD_DRAG } from './home-edit';
 type CardLibraryProps = {
   /** What a kind's card reads that isn't set up, if anything. */
   missing: (kind: HomeCardKind) => MissingSource | undefined;
-  /** Adds a card of a kind in the first free spot. */
   onAdd: (kind: HomeCardKind) => void;
   /** On a phone, which adds with a tap and drags nothing. */
   phone?: boolean;

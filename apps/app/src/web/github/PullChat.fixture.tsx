@@ -73,7 +73,6 @@ const snapshot: ConversationSnapshot = {
   ],
 };
 
-/** A request the page made, with its JSON body. */
 type PullChatRequest = { method: string; path: string; body?: Record<string, unknown> };
 
 /** The pull request's backend: Guided review starts a chat once, which then shows the answer. */
@@ -136,7 +135,6 @@ export class QuietEventSource extends EventTarget {
   close() {}
 }
 
-/** The page's context menus, around the routes. */
 export const PullChatRoot = () => (
   <ContextMenuProvider>
     <Outlet />
@@ -151,7 +149,6 @@ const Workspace = () => (
   </>
 );
 
-/** The pull request's page, under the app's workspace route. */
 export const pullChatRoutes = (root: AnyRootRoute) => {
   const workspace = createRoute({
     getParentRoute: () => root,
@@ -171,5 +168,4 @@ export const pullChatRoutes = (root: AnyRootRoute) => {
   ];
 };
 
-/** Where the test starts: the pull request's files. */
 export const pullChatEntry = `/github/${pull.repository}/pull/${pull.number}?tab=files`;

@@ -60,7 +60,6 @@ type Scan = {
   start: number;
   /** Where the next unit's first word starts, once it has one. */
   word?: number;
-  /** The code fence the scan is inside. */
   fence?: Fence;
   /** Where a table's possible header line ends, while it waits for the line under it. */
   header?: number;

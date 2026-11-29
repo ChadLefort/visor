@@ -32,7 +32,6 @@ import { BrowserExtensionSettings } from './settings/BrowserExtensionSettings';
 // Fixture pages leave out tokens.css, so the touch target their rules read is set here.
 document.documentElement.style.setProperty('--touch-target', '44px');
 
-/** The desktop window's bridge, naming this instance as the extension's popup lists it. */
 export const extensionDraftDesktop = () =>
   fakeDesktopBridge({
     instances: [{ name: 'Fixture Visor', url: location.origin, color: '#4ec9b0', icon: 'laptop' }],
@@ -78,7 +77,6 @@ export const extensionDraftClient = (signedOut: boolean) => {
   return client;
 };
 
-/** What the dashboard's stream does when an extension's paired or let go. */
 export const pairingsChanged = (client: QueryClient) =>
   client
     .cancelQueries({ queryKey: EXTENSION_PAIRINGS_KEY })

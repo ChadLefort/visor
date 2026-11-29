@@ -85,9 +85,7 @@ const jiraHandoff = 'jira:PROJ-11:ready-to-merge';
 type Backend = {
   /** Never answers again. */
   hold: boolean;
-  /** Answers with a server error. */
   fail: boolean;
-  /** What the linked instances have on now and the Needs you rows they share; pending reads as still loading. */
   linked: LinkedNeedsNow | Promise<LinkedNeedsNow>;
   /** Holds every answer, and the stream's, until this settles. */
   gate?: Promise<void>;
@@ -95,8 +93,6 @@ type Backend = {
   slowRead?: Promise<void>;
 };
 
-// Answers from the dashboard as it stands when read, and keeps the dismissals a write sends.
-// `reads` are the page's own GET requests; `dashboard: null` withholds the page's dashboard.
 const renderNeeds = async ({
   dashboard: page = dashboard,
   ...start

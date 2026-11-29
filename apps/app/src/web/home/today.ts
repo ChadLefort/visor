@@ -20,7 +20,6 @@ export type FinishedCron = {
   view: keyof typeof ITEM_PATHS;
 };
 
-// Each cron's latest run today.
 const todayRuns = (dashboard: Dashboard | undefined, now: number) =>
   (dashboard?.crons ?? []).flatMap((cron) => {
     const run = cron.runs.find(

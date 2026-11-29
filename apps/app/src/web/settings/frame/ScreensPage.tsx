@@ -195,7 +195,6 @@ const useAddCard = (options: AddOptions) => {
 
     const label = cardName(card, catalog, CARD_LABELS, systems);
 
-    // Where it was dropped when it fits there, else the first free spot.
     const there = cell && dropCard(cards, card, cell, { idle, center: Boolean(tab?.center) });
 
     onLayout(

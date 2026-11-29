@@ -34,7 +34,6 @@ export const createProposeCouncilTool = (dependencies: CouncilDependencies) =>
       const sources = await conversationSources(dependencies, api.conversationId);
       const runnable = sources.councils.filter((council) => council.lineup);
 
-      // Offered to every conversation, it says plainly when this one has no council to run.
       if (!runnable.length)
         throw new Error('The owner has no councils this conversation can run. Say so.');
 

@@ -12,14 +12,12 @@ import type { useReplyBox } from './useReplyBox';
 type FeedComposerProps = {
   reply: ReturnType<typeof useReplyBox>;
   post: (body: string) => Promise<unknown>;
-  /** What to read again once the comment is posted. */
   queryKey: QueryKey;
   maxLength: number;
   placeholder: string;
   mentions: ComponentProps<typeof LazyMarkdownEditor>['mentions'];
 };
 
-/** The comment box at the end of a pull request's or issue's conversation. */
 export const FeedComposer: FC<FeedComposerProps> = ({
   reply: { body, setBody, form },
   post,

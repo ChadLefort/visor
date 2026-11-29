@@ -40,7 +40,6 @@ const Fixture = () => {
     jumpToLatest,
   } = useConversationScroll();
 
-  // A tool's output scrolls on its own, and shows its latest lines.
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, []);

@@ -94,7 +94,6 @@ const chromeMetrics = async (session: CDPSession) => {
 
 const APP_SELECTOR = '.app-shell, .settings-page';
 
-/** Waits until the app has rendered and the DOM has been quiet for `quiet` ms. */
 const settled = async (page: Page, url: string, timeout: number, quiet = 1000) => {
   const deadline = performance.now() + timeout;
   let rendered = false;
@@ -124,7 +123,6 @@ const settled = async (page: Page, url: string, timeout: number, quiet = 1000) =
 let launched: Promise<Browser> | undefined;
 let release: (() => void) | undefined;
 
-/** Closes the bench's Chrome, if it launched one. */
 export const closeBrowser = async () => {
   const browser = launched;
 
@@ -140,7 +138,6 @@ const benchBrowser = () => {
   return chromium.launch({ executablePath: chromeExecutable() });
 };
 
-/** The bench's one headless Chrome, launched on first use and closed by `closeBrowser`. */
 export const benchChrome = () => (launched ??= benchBrowser());
 
 // How far the bench's pages move their clock, which is the bench demo's once one has started.

@@ -124,8 +124,6 @@ export const lintCodeText = async (
 
     return messages.some(({ fatal }) => fatal) ? null : messages.flatMap(toProblem);
   } catch {
-    // An unavailable linter contributes no diagnostics.
-
     return [];
   }
 };

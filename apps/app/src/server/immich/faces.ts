@@ -159,7 +159,6 @@ const ask = async (client: Pick<ImmichClient, 'faces' | 'orientation'>, photo: I
 const facesDue = (entry: Entry | undefined, now: number) => {
   if (!entry) return true;
 
-  // Failing again and again, asked less and less often.
   if (entry.failed)
     return now - entry.at >= Math.min(RETRY_MS * 2 ** (entry.failed - 1), RECHECK_MS);
 

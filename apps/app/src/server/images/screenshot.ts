@@ -8,7 +8,6 @@ import { sniffImageType } from './sniff';
 // Models refuse bigger images once a conversation holds many of them.
 const CHAT_IMAGE_SIZE = 2000;
 
-/** An image shrunk to what a chat transcript carries, or undefined when photon can't read it. */
 export const chatSizedImage = async (
   bytes: Uint8Array,
   mimeType: string,
@@ -37,7 +36,6 @@ const failure = (message: string): ToolExecutionResult => ({
   ...textOutput(message),
 });
 
-/** The size of the image a screenshot's result shows, which is what a model points into. */
 export type ShownSize = { width: number; height: number };
 
 export const decodable = ({ width, height }: ShownSize) =>
@@ -62,10 +60,6 @@ export const jpegSize = (bytes: Buffer): ShownSize | undefined => {
   return undefined;
 };
 
-/**
- * A base64 PNG screenshot as an image result, shrunk to what the transcript carries, with the size
- * it's shown at.
- */
 export const sizedScreenshot = async (
   data: string,
   source: string,
@@ -99,6 +93,5 @@ export const sizedScreenshot = async (
   };
 };
 
-/** A browser's base64 PNG screenshot as an image result, shrunk to what the transcript carries. */
 export const screenshotResult = async (data: string, source: string) =>
   (await sizedScreenshot(data, source)).result;

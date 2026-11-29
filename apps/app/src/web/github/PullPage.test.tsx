@@ -9,7 +9,6 @@ import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { PULL_READY_PATH, pullReadyClient, pullReadyRoutes } from './PullReady.fixture';
 
-// GitHub through the server's own panel, with a title the test can change.
 const githubPanel = () => {
   let reads = 0;
   let writes = 0;
@@ -30,7 +29,6 @@ const githubPanel = () => {
       return '{}';
     }
 
-    // The thread's lookup before it's resolved.
     if (args.includes('id=PRRT_outdated'))
       return JSON.stringify({
         data: {

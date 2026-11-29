@@ -13,7 +13,6 @@ const backgroundOptions = queryOptions({
   queryFn: ({ signal }) => call(api.background.$get(undefined, { init: { signal } })),
 });
 
-/** Whether this Mac's backend starts at login; Settings and setup both offer it. */
 export const useBackground = () => useQuery(backgroundOptions);
 
 export const useSetBackground = () => {
@@ -26,7 +25,6 @@ export const useSetBackground = () => {
   });
 };
 
-/** Whether the Mac app starts its backend from the last launch's environment. */
 export const useSetKeepEnvironment = () => {
   const client = useQueryClient();
 

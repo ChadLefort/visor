@@ -170,7 +170,6 @@ export const EventNotes: FC<EventDraftProps> = ({ draft: { form, pending } }) =>
 
 type EventLinksProps = EventDraftProps & { todos: TodoChoice[]; conversations: Ticket[] };
 
-/** The todos, chats and web links an event keeps, as chips with one picker to add more. */
 export const EventLinks: FC<EventLinksProps> = ({ draft, todos: carried, conversations }) => {
   const { form, pending } = draft;
   const navigate = useNavigate();

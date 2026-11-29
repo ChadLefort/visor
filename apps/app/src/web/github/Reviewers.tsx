@@ -221,7 +221,6 @@ const ReviewerPicker: FC<ReviewerPickerProps> = ({ isOpen, onOpenChange, ...sear
   );
 };
 
-/** The people and teams asked to review a pull request, who has, and asking again or someone new. */
 export const Reviewers: FC<ReviewersProps> = ({
   reviewers: reported,
   review,

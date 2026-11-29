@@ -10,7 +10,6 @@ import * as z from 'zod/mini';
 import { ownerDoc } from '~/server/database/owner-doc';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 
-/** The voice Visor speaks in, for every device on this instance. */
 const voiceChoice = ownerDoc<{ voice: VoiceId }>('durable.voice-choice', () => ({
   voice: DEFAULT_VOICE,
 }));

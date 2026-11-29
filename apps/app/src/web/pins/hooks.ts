@@ -13,7 +13,6 @@ const api = hc<PinsApp>('/api');
 
 const writePin = (input: { pin: Pin; pinned: boolean }) => call(api.pins.$post({ json: input }));
 
-/** Pins or unpins one chat, ticket or project; the sidebar shows the change at once. */
 export const useSetPin = () => {
   const client = useQueryClient();
 

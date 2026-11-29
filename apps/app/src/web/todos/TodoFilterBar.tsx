@@ -19,7 +19,6 @@ const STATES: readonly { id: WorkState; label: string }[] = [
   { id: 'finished', label: 'Finished' },
 ];
 
-/** What the bar counts, once the list is read. */
 type TodoFilterCounts = {
   open: number;
   states: Record<WorkState, number>;
@@ -122,7 +121,6 @@ const applyChoice = (controls: TodoFilterControls, before: readonly string[], ne
   }
 };
 
-/** When or Project, beside the page's title. */
 export const GroupBy: FC<{ controls: TodoFilterControls }> = ({ controls }) => (
   <RadioGroup
     className="todo-group-by"

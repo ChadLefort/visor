@@ -78,7 +78,6 @@ const STATUS: Record<string, CodeStatus> = {
 };
 
 type Indexed = {
-  /** The folder's real path, which is what the index is of. */
   root: string;
   /** What `root` was when it was indexed, so a folder replaced since isn't answered for. */
   identity: string | undefined;
@@ -89,7 +88,6 @@ type Indexed = {
   statusAt?: number;
   /** The empty folders last found, and when, since the watcher only reports files. */
   empties?: { at: number; folders: string[] };
-  /** Looking for them now, if something is. */
   walking?: Promise<string[]>;
   changes: ReturnType<typeof createChangeHub>;
   /** Settles once its watcher listens, or fails once it has given up on one. */
@@ -478,7 +476,6 @@ const replaceListed = async (
 
   // FFF reads a file up to the size it last knew, and the search that follows would miss what's now
   // past that if it asked before the watcher had said.
-  // What was written stays written, so a refresh that fails can't lose saying so.
   const sized = Object.fromEntries(
     results.flatMap((item) => (item.ok ? [[item.path, item.size]] : [])),
   );
@@ -498,12 +495,10 @@ const sameFolder = async (entry: Indexed, folder: string) =>
   )) === entry.root && (await folderIdentity(entry.root)) === entry.identity;
 
 export type CodeFinderOptions = {
-  /** How many indexes stay open. */
   limit?: number;
   timing?: WatchTiming;
   /** FFF's own index unless a test stands one in. */
   open?: OpenCodeIndex;
-  /** The clock a tree's Git status refresh goes by. */
   now?: () => number;
   /** The project's own linter and formatter unless stood in for. */
   tools?: ProjectTools;

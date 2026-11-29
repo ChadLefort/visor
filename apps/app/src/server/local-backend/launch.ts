@@ -31,11 +31,9 @@ export type BackendLaunchOptions = {
 
 type LaunchDependencies = {
   connect?: typeof connectBackend;
-  /** The account the backend runs as, from the OS directory unless given. */
   account?: () => Promise<OwnerAccount>;
   spawn?: (options: BackendLaunchOptions & { log: number }) => void | Promise<void>;
   timeoutMs?: number;
-  /** When the backend process has started, for the launcher's times. */
   onSpawned?: () => void;
   /** The owner's environment, read while the window opened; the backend then skips its login shell. */
   environment?: Promise<NodeJS.ProcessEnv | undefined>;
@@ -127,7 +125,6 @@ export const readBackendEnvironment = async (
   });
 };
 
-// The owner's environment as a launch of this backend would read it now.
 const rereadBackendEnvironment = async () => {
   const owner = await resolveOwnerAccount();
 
@@ -304,7 +301,6 @@ const outdated = async (backend: BackendClient, options: BackendLaunchOptions) =
   );
 };
 
-/** Stops an outdated backend and waits for its process to end. */
 const retire = async (backend: BackendClient, timeoutMs: number) => {
   try {
     await backend.shutdown();

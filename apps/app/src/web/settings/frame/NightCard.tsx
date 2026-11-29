@@ -182,7 +182,6 @@ type CardProps = {
   change: ReturnType<typeof useFrameChange>;
 };
 
-/** Night: a band of the day with its dark part, ends to drag, the time now, and the two times. */
 export const NightCard: FC<CardProps> = ({ view, change }) => {
   const title = useId();
   const [moving, setMoving] = useState<FrameNight>();

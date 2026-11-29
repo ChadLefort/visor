@@ -116,7 +116,6 @@ const useMove = (
 
 type EditorFocusFrameProps = {
   focus: EditorFocus;
-  /** Names the layer, as the field's label does. */
   label: string;
   children: ReactNode;
 };
@@ -162,7 +161,6 @@ const EditorFocusFrame: FC<EditorFocusFrameProps> = ({ focus, label, children })
 type EditorShellProps = {
   label: string;
   save: EditorSave | undefined;
-  /** False leaves focus mode out. */
   focusMode: boolean;
   /** Whether the editor itself uses this Esc, asked before Vim or the people list takes it. */
   keepsEscape: (event: KeyboardEvent) => boolean;
@@ -203,7 +201,6 @@ export const EditorShell: FC<EditorShellProps> = ({
   );
 };
 
-/** Focus mode's switch, beside Write and Preview. */
 export const FocusToggle: FC<{ focus: EditorFocus }> = ({ focus }) => (
   <ToggleIconButton
     className="markdown-editor-focus"

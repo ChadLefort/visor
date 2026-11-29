@@ -10,7 +10,6 @@ import { cleanEntry, entryProblem } from './entries';
 const UNCHANGED = 'Change the entry first.';
 
 type EntryEditorProps = {
-  /** What the field starts from: the entry's text, or nothing for a new one. */
   initial: string;
   label: string;
   limit: number;
@@ -18,12 +17,10 @@ type EntryEditorProps = {
   entriesWith: (text: string) => string[];
   /** Saves the cleaned text. A refusal keeps the editor open for another go. */
   onSave: (text: string) => Promise<unknown>;
-  /** Closes the editor, with the text it saved, or nothing for Cancel. */
   onDone: (saved?: string) => void;
   onEditingChange: (on: boolean) => void;
 };
 
-/** One entry as a text area in place, with Save and Cancel. */
 export const EntryEditor: FC<EntryEditorProps> = ({
   initial,
   label,

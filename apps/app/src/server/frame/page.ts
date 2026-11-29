@@ -60,7 +60,6 @@ export const framePageResponse = async (request: Request, root: string) => {
     return text(400, 'Bad frame path.');
   }
 
-  // A camera's view is the same page, which reads the camera from its path.
   if (relative.startsWith(FRAME_CAMERA_PAGE)) relative = 'index.html';
 
   const target = resolve(root, relative);

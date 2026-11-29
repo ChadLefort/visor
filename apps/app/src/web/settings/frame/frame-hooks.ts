@@ -10,16 +10,13 @@ export const frameApi = hc<FrameOwnerApp>('/api', { init: { credentials: 'same-o
 
 export const FRAME_KEY = ['frame-settings'] as const;
 
-/** Settings, Frame: paired frames, the owner's choices and whether LAN sharing is on. */
 export const useFrameSettings = () =>
   useQuery({
     queryKey: FRAME_KEY,
     queryFn: ({ signal }) => call(frameApi.$get(undefined, { init: { signal } })),
-    // A frame pairing, or LAN sharing turned on, shows without a reload.
     refetchInterval: 10_000,
   });
 
-// A frame that pairs with the new code shows under Where it shows as soon as it does.
 export const useCreateFrameSetup = () => {
   const client = useQueryClient();
 

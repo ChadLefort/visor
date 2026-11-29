@@ -24,11 +24,9 @@ export type HeartbeatSources = FeedbackSources & {
   /** Named as the workflow names their stages, since the heartbeat's report says them. */
   tickets: () => Promise<Ticket[]>;
   pulls: () => Promise<GithubPulls>;
-  /** Every calendar's events that start between two times. */
   calendar: (start: Date, end: Date) => Promise<CalendarEvent[]>;
 };
 
-/** The ids each source's news starts with, so a source that failed keeps its news as it was. */
 const PREFIXES: Record<HeartbeatSource, string[]> = {
   tickets: ['ticket:'],
   pulls: ['pull:', 'review:'],

@@ -3,7 +3,6 @@ package com.visor.frame.data
 import com.visor.frame.generated.FrameLayoutContract
 import org.json.JSONObject
 
-/** Where the photos come from: one Immich album by its id, or the library's newest photos (`album` null). */
 data class PhotoSource(val album: String?) {
   fun json(): JSONObject = if (album == null) JSONObject().put("kind", "recent") else JSONObject().put("kind", "album").put("id", album)
 
@@ -21,10 +20,7 @@ data class PhotoSource(val album: String?) {
 
 data class Album(val id: String, val name: String, val count: Int)
 
-/**
- * What the quick controls offer for photos, `GET /api/frame/photo-source`: whether Immich is
- * connected, the source and order showing now, and the albums to choose from.
- */
+/** `GET /api/frame/photo-source`. */
 data class PhotoChoices(val connected: Boolean, val source: PhotoSource?, val order: String, val albums: List<Album>) {
   companion object {
     /** `FramePhotoChoicesSchema`'s answer, or null when it doesn't match. */

@@ -44,8 +44,6 @@ a {
   white-space: nowrap;
 }
 
-/* Bands: each scene sits on its own flat One Dark surface. */
-
 .band {
   position: relative;
   padding: 128px max(var(--space-6), calc((100vw - 1240px) / 2));
@@ -63,8 +61,6 @@ a {
   background: var(--band-black);
 }
 
-/* A faint pixel grid, drawn as a repeating dot like the mascot's own pixels, in the theme's faint
-   border colour. */
 .band-grid {
   position: relative;
   isolation: isolate;
@@ -131,8 +127,6 @@ a.button-quiet:hover {
   color: var(--text);
 }
 
-/* Wires: thin lines that draw themselves between things. */
-
 .wires {
   position: absolute;
   inset: 0;
@@ -192,8 +186,6 @@ a.button-quiet:hover {
   display: flex;
 }
 
-/* The mascot, glowing as it does everywhere, with a pupil that moves a whole pixel at a time. */
-
 .mascot {
   display: inline-block;
   image-rendering: pixelated;
@@ -202,8 +194,6 @@ a.button-quiet:hover {
 .mascot .mascot-pupil {
   transition: transform 90ms steps(1);
 }
-
-/* Hero: the whole first screen, centred on the mascot. */
 
 .hero {
   display: flex;
@@ -236,8 +226,6 @@ a.button-quiet:hover {
   line-height: 1.6;
   color: var(--muted);
 }
-
-/* Thesis: a constellation of views wired to the mascot. */
 
 .thesis {
   text-align: center;
@@ -318,13 +306,10 @@ a.button-quiet:hover {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--accent);
-  /* On the theme's background, where its accent reads at 4.5:1 in every theme. */
   background: var(--bg-solid);
   border: 1px solid var(--accent);
   border-radius: var(--radius-xs);
 }
-
-/* Factory: a left-aligned pipeline with the mascot riding the rail. */
 
 .factory-head {
   display: flex;
@@ -394,11 +379,9 @@ a.button-quiet:hover {
   position: relative;
   margin-top: 192px;
   --slot: calc(100% / 8);
-  /* About two-thirds of a stage dot between the mascot and its stage, as in the tour video. */
   --rider-gap: 32px;
 }
 
-/* The track behind the stage dots, filling teal as stages finish. */
 .pipeline::before,
 .pipeline::after {
   content: '';
@@ -550,8 +533,6 @@ a.button-quiet:hover {
 .factory-result.shown {
   opacity: 1;
 }
-
-/* Needs you: the sources on the left, the panel on the right. */
 
 .needs {
   display: grid;
@@ -708,8 +689,6 @@ a.button-quiet:hover {
   border-color: var(--accent-border);
 }
 
-/* Machines: a network on the pixel grid. */
-
 .machines {
   text-align: center;
 }
@@ -833,8 +812,6 @@ a.button-quiet:hover {
 .machine-done .machine-status {
   color: var(--accent);
 }
-
-/* Split: the MacBook's conversation above, the machines its lines run on in a row below. */
 
 .split {
   text-align: center;
@@ -1055,8 +1032,6 @@ a.button-quiet:hover {
   color: var(--accent);
 }
 
-/* The council in the MacBook's conversation: its lineup as chips, then the report's line. */
-
 .council-card {
   display: flex;
   flex-direction: column;
@@ -1087,7 +1062,6 @@ a.button-quiet:hover {
   border-color: var(--accent-border);
 }
 
-/* One row per member, full width like the runs, the state at the right edge. */
 .council-lineup {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1155,8 +1129,6 @@ a.button-quiet:hover {
   color: var(--text);
 }
 
-/* Features: a bento grid of mixed sizes. */
-
 .bento {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -1207,7 +1179,6 @@ a.button-quiet:hover {
   border-bottom: 1px solid var(--border-subtle);
 }
 
-/* The phone stands two rows tall, its screen filling the card. */
 .tall {
   grid-row: span 2;
 }
@@ -1240,8 +1211,6 @@ a.button-quiet:hover {
   line-height: 1.6;
   color: var(--muted);
 }
-
-/* Themes: copy and chips beside the switching screen. */
 
 .themes {
   display: grid;
@@ -1299,8 +1268,6 @@ a.button-quiet:hover {
   opacity: 1;
 }
 
-/* Tour: a cinematic band, the tour beside the owner's own video. */
-
 .tour {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1335,8 +1302,6 @@ a.button-quiet:hover {
 .tour-link:hover .tour-play {
   scale: 1.05;
 }
-
-/* Install: copy beside the download cards. */
 
 .install {
   display: grid;
@@ -1397,7 +1362,6 @@ a.button-quiet:hover {
   gap: var(--space-3);
 }
 
-/* The Apple and Tux logos at the size of the text beside them. */
 .platform-name svg {
   width: 0.9em;
   height: 0.9em;
@@ -1414,7 +1378,6 @@ a.button-quiet:hover {
   color: var(--accent);
 }
 
-/* A system's logo leading a download button, at the size of the button's other icons. */
 .os-glyph {
   display: inline-flex;
 }
@@ -1434,8 +1397,6 @@ a.button-quiet:hover {
   margin: var(--space-3) 0 var(--space-5);
   color: var(--muted);
 }
-
-/* Give this to your agent: the prompt to paste, with its copy button. */
 
 .agents {
   display: grid;
@@ -1483,8 +1444,6 @@ a.button-quiet:hover {
   align-items: center;
   gap: var(--space-2);
 }
-
-/* Standalone reading pages such as /privacy/: flat ground, narrow measure, underlined links. */
 
 .policy-page {
   padding: 72px var(--space-6) 96px;
@@ -1541,7 +1500,6 @@ a.button-quiet:hover {
   border-radius: var(--radius-xs);
 }
 
-/* A link inside prose or footer meta is underlined, not told apart by color alone. */
 .footer-meta a,
 .policy a {
   text-decoration: underline;
@@ -1553,8 +1511,6 @@ a.button-quiet:hover {
 .policy a:hover {
   color: var(--accent-hover);
 }
-
-/* Narrower screens: the diagrams fold into plain stacks. */
 
 @media (max-width: 960px) {
   .band {
@@ -1730,7 +1686,6 @@ a.button-quiet:hover {
   }
 }
 
-/* On the narrowest phones the mark stands for the name, which the hero spells out just below. */
 @media (max-width: 360px) {
   .nav .nav-brand span {
     display: none;

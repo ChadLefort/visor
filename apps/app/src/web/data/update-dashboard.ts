@@ -8,7 +8,6 @@ import { DASHBOARD_KEY, snapshotKey } from '~/web/data/query-keys';
 export const updateDashboard = (client: QueryClient, update: (dashboard: Dashboard) => Dashboard) =>
   client.setQueryData<Dashboard>(DASHBOARD_KEY, (dashboard) => dashboard && update(dashboard));
 
-/** Writes what the backend answered about one conversation into its row, in whichever list. */
 export const updateConversation = (
   client: QueryClient,
   key: string,
@@ -35,7 +34,6 @@ type Refresh = {
   streamed?: boolean;
 };
 
-/** How every write reads again what it changed. */
 export const refreshDashboard = async (
   client: QueryClient,
   { conversation, streamed = false }: Refresh = {},

@@ -60,7 +60,6 @@ const readProjectFile = async (project: string) => {
     : file;
 };
 
-/** A project's own AGENTS.md, at its root, for one of the owner's projects. */
 export const createProjectInstructionsRoutes = (projects: () => Promise<string[]>) => {
   const of = async (project: string) =>
     createInstructions(requireProject(await projects(), project));
@@ -80,7 +79,6 @@ export type ProjectInstructionsApp = ReturnType<typeof createProjectInstructions
 
 const ProjectScopeQuery = z.object({ project: z.string().min(1).max(4096).optional() });
 
-/** The subagent definitions Settings lists and edits, for every project or one of the owner's. */
 export const createSubagentFileRoutes = (subagents: SubagentFileActions) =>
   new Hono<ApiEnv>()
     .get('/subagent-files', queryOf(ProjectScopeQuery), async (c) =>
@@ -108,7 +106,6 @@ export const createSubagentFileRoutes = (subagents: SubagentFileActions) =>
 
 export type SubagentFilesApp = ReturnType<typeof createSubagentFileRoutes>;
 
-/** The council files Settings lists and edits, for every project or one of the owner's. */
 export const createCouncilFileRoutes = (councils: CouncilFileActions) =>
   new Hono<ApiEnv>()
     .get('/council-files', queryOf(ProjectScopeQuery), async (c) =>

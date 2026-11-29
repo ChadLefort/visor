@@ -26,7 +26,6 @@ const pair = z.tuple([z.number(), z.number()]).optional().catch(undefined);
 // A PocketBase token's claims: the user it acts as and, in seconds, when it stops working.
 const ClaimsSchema = z.object({ id: z.string().regex(BESZEL_ID), exp: z.number().optional() });
 
-/** The user a token acts as and when it expires, read from it without checking it. */
 const tokenClaims = (token: string) => {
   try {
     const payload = token.split('.')[1] ?? '';
@@ -146,7 +145,6 @@ export type RecordType = '1m' | '10m' | '20m' | '120m' | '480m';
 /** PocketBase's own date format, which its filters compare as text. */
 const pocketTime = (at: number) => new Date(at).toISOString().replace('T', ' ');
 
-/** A PocketBase date as epoch milliseconds. */
 export const pocketInstant = (value: string) => Date.parse(value.replace(' ', 'T'));
 
 const refused = (status: number) => {
@@ -218,7 +216,6 @@ const createBeszelTransport = (config: () => Promise<BeszelConfig>, fetchImpl: t
     return { url, token };
   };
 
-  /** One GET as the token's user. */
   const get = async (path: string, signal?: AbortSignal) => {
     const { url, token } = await configured();
 
@@ -308,10 +305,8 @@ export const createBeszelClient = (
     },
     details: async (signal?: AbortSignal) =>
       each(await list('system_details', {}, signal), DetailsRecordSchema),
-    /** Every system's records of a type since `since`, oldest first. */
     stats: (type: RecordType, since: number, signal?: AbortSignal) =>
       stats(`type='${type}' && created>='${pocketTime(since)}'`, signal),
-    /** One system's records of a type since `since`, oldest first. */
     systemStats: (system: string, type: RecordType, since: number, signal?: AbortSignal) => {
       if (!BESZEL_ID.test(system))
         throw new RequestError('not-found', 'Beszel has no such system.');

@@ -41,7 +41,6 @@ class CommandError extends Error {
   }
 }
 
-/** Runs `gh` as the owner, with optional stdin, and returns stdout. */
 export type GhCommand = (
   args: string[],
   options?: { signal?: AbortSignal; input?: string },
@@ -145,7 +144,6 @@ export const runBounded = async (
   return { stdout, truncated, exitCode: result.ok ? result.value.exitCode : null };
 };
 
-/** Git in a checkout, through `runBounded`: trimmed stdout, or a `CommandError`. */
 const checkoutGit =
   (env: ExecutionEnv, cwd: string, context: Context, run?: CommandRunner) =>
   async (args: string[]) => {

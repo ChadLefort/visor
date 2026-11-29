@@ -10,7 +10,6 @@ import type { TodoActions } from '~/server/todos/actions';
 
 import { createNeeds } from './service';
 
-/** The parts of Visor Needs you reads, each the app's own. */
 export type NeedsApplication = {
   dashboard: () => Promise<Dashboard>;
   link: { linkedNow: () => Promise<LinkedNeedsNow>; view: () => LinkView };

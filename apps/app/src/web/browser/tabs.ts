@@ -20,7 +20,6 @@ type TabChange = { action: 'add' | 'select' | 'close'; tab: string };
 export const changeDesktopTab = (key: string, change: TabChange) =>
   call(conversation['browser-tab'].$post({ ...keyed(key), json: change }));
 
-/** Has the backend deliver a popup's message inside a frame of its opener, with the frame's reply. */
 export const sendFrameMessage = async (
   key: string,
   message: BrowserFrameInput,

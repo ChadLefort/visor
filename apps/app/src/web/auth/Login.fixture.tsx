@@ -10,7 +10,6 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
-// The sign-in page on its own, as a phone or a desktop opens it.
 const element = document.getElementById('root');
 
 if (element) {

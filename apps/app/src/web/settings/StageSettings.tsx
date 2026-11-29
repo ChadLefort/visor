@@ -57,7 +57,6 @@ const StageCanvas = lazy(() =>
 // A canvas that fails shows nothing itself; the list takes its place.
 const NoCanvas = () => null;
 
-// Saves the form as a file Import reads back, named for what it is.
 const download = (text: string) => {
   const link = document.createElement('a');
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -101,9 +100,6 @@ const ResetWorkflow: FC<ResetProps> = ({ fill, at, id, disabled, onReset }) => {
 
 type FileActionsProps = Omit<ResetProps, 'onReset'> & { form: WorkflowForm };
 
-// Importing or resetting fills the shown workflow, which Save then keeps; Export saves it as a
-// file. A file brings only its stages to a workflow beside the default, which follows the
-// default's rules.
 const FileActions: FC<FileActionsProps> = ({ form, ...reset }) => {
   const { fill, at, disabled } = reset;
   const [problem, setProblem] = useState<string>();
@@ -193,11 +189,6 @@ const StageFrame: FC<StageFrameProps> = ({ setStages, onFail, ...view }) => {
   );
 };
 
-/**
- * The shown workflow's stages and the picked one's form. Where there's room for six stages to a
- * row, they're drawn on a canvas with the form below; narrower, and while the canvas loads, they're
- * a rail beside or above the form. On a phone the form opens in a sheet over the rail.
- */
 const Pipeline: FC<PipelineProps> = ({ form, at, setStages, picked, onPick, disabled }) => {
   const stages = useSelector(form.store, ({ values }) => stagesOf(values, at));
   const listError = useFieldError(form, stagesBase(at));
@@ -205,7 +196,6 @@ const Pipeline: FC<PipelineProps> = ({ form, at, setStages, picked, onPick, disa
   const [sheet, setSheet] = useState(false);
   const [canvasFailed, setCanvasFailed] = useState(false);
   const wanted = picked ?? firstPicked(stages);
-  // A stage that's gone, like after Import or Discard, gives way to the first.
   const found = stages.findIndex((stage) => stage.id === wanted);
   const index = Math.max(found, 0);
   const current = stages[index];
@@ -309,7 +299,6 @@ type WorkflowSaveOptions = {
   pageDraft: boolean;
 };
 
-// Changes elsewhere on the page hold the workflow until they're saved or discarded.
 const useWorkflowSave = ({ form, save, changed, pageDraft }: WorkflowSaveOptions) => {
   const pending = useSelector(form.store, (state) => state.isSubmitting);
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
@@ -337,7 +326,6 @@ type SaveBarProps = {
   onDiscard: () => void;
 };
 
-// The workflow saves on its own, so it has a bar of its own, kept in view like the page's one.
 const WorkflowSaveBar: FC<SaveBarProps> = ({ save, shown, changed, onDiscard }) => {
   if (!shown) return null;
 
@@ -366,14 +354,11 @@ const WorkflowSaveBar: FC<SaveBarProps> = ({ save, shown, changed, onDiscard }) 
 type WorkflowsProps = Omit<ReturnType<typeof useWorkflowForm>, 'save' | 'changed' | 'pageDraft'> &
   Pick<SectionProps, 'snapshot'> & { disabled: boolean };
 
-// The workflows as tabs over the shown one's file actions and stages.
 const Workflows: FC<WorkflowsProps> = (props) => {
   const { form, fill, setStages, setWorkflows, snapshot, disabled } = props;
   const workflows = useSelector(form.store, ({ values }) => values.workflows);
   const [picked, setPicked] = useState(DEFAULT_WORKFLOW_ID);
-  // The stage picked in each workflow, by the workflow's id.
   const [stagePicks, setStagePicks] = useState<Record<string, string>>({});
-  // A workflow that's gone, like one Discard takes back, gives way to the default.
   const found = workflows.findIndex((workflow) => workflow.id === picked);
   const at = found === -1 ? undefined : found;
   const shown = at === undefined ? DEFAULT_WORKFLOW_ID : picked;
@@ -416,10 +401,6 @@ const Workflows: FC<WorkflowsProps> = (props) => {
   );
 };
 
-/**
- * The workflows' stages, what each tells the agent and enforces, and the pull request and Jira
- * rules they all follow.
- */
 export const StageSettings: FC<SectionProps> = (props) => {
   const { save, changed, pageDraft, ...workflow } = useWorkflowForm(props);
   const { form, fill } = workflow;

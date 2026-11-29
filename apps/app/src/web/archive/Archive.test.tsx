@@ -67,7 +67,6 @@ const heading = (label: string) =>
     button.textContent?.includes(label),
   );
 
-// How many a section lists, from its heading's count, none when it's gone.
 const counted = (label: string) =>
   Number(heading(label)?.querySelector('.subtle-count')?.textContent ?? 0);
 

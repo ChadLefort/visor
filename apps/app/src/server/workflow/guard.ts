@@ -316,7 +316,6 @@ export const forbiddenCommand = (
     : jiraMoveRestriction(workflow);
 };
 
-// Where a call's commands run: a council worker's own worktree, else the conversation's.
 const workingFolder = (council: MemberRule, workspace: string | undefined) =>
   ownWorktree(council) ?? workspace;
 
@@ -361,7 +360,6 @@ const toolEffect = (call: ToolHookCall) => {
   return { command, connectedTab, mutating, refused };
 };
 
-// A refusal that a command made, with the sentence naming that command.
 const explained = (block: string, refused: string | undefined) =>
   refused ? `${block} ${refused}` : block;
 

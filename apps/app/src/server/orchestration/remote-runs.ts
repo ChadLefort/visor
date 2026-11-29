@@ -159,7 +159,6 @@ export const lookRemote = async (
   return answer.look;
 };
 
-// The other linked instances, as a split reaches them.
 export const peersOf = (link: () => LinkService): Peers => ({
   other: (name) => {
     const found = link().other(name);

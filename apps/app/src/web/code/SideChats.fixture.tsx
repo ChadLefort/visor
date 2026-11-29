@@ -102,14 +102,12 @@ export const sideChatsBackend = () => {
   return {
     client,
     handleRequest,
-    /** A question sent from the code, which starts a chat here. */
     startFromCode: () => startChatWith(client, FOLDER, 'why so slow?'),
     addOlderChat: () =>
       setChats([...chats(), chat('chat-older', 'an older question', '2026-11-07T10:00:00.000Z')]),
   };
 };
 
-/** The Code view's toolbar and its side chat, with the app's leader keys. */
 export const SideChatsFixture = () => (
   <>
     <div className="code-toolbar">

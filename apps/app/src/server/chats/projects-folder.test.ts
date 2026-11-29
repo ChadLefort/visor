@@ -16,9 +16,9 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 
-// A profile from before projects: a Projects folder with two repositories, one of them one visor
-// has a provider of its own for,
-// a worktree checkout of one, which the released list counted as a repository, and a plain folder.
+// A profile from before projects: a Projects folder with two repositories (one with a provider of
+// its own), a worktree checkout of one, which the released list counted as a repository, and a
+// plain folder.
 const oldProfile = async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-projects-folder-')));
   const folder = join(root, 'development');

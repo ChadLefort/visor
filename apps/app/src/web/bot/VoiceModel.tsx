@@ -85,18 +85,15 @@ const VoiceFast: FC<VoiceFastProps> = ({ isSelected, onChange, without, disabled
   </Switch>
 );
 
-/** What the model is for, and what the field says with a model chosen and without one. */
 type ModelPurpose = {
   purpose: string;
   chosen: string;
   fallback: string;
-  /** The picker's words with no model chosen. */
   placeholder?: string;
 };
 
 type VoiceModelPickerProps = ModelPurpose & {
   value: AgentSettings | null;
-  /** The catalog's entry for the chosen model, when it still has one. */
   registered?: ModelOption;
   models: ModelOption[];
   hidden?: ModelOption[];
@@ -163,14 +160,12 @@ const VoiceModelPicker: FC<VoiceModelPickerProps> = ({
 
 type VoiceModelProps = ModelPurpose & {
   value: AgentSettings | null;
-  /** Fast mode's switch, left out where there's nowhere to keep it. */
   fast?: boolean;
   onChange: (model: AgentSettings | null) => void;
   onFastChange?: (fast: boolean) => void;
   disabled: boolean;
 };
 
-/** A chat model, its thinking level and fast mode, for chats that start on their own. */
 export const VoiceModel: FC<VoiceModelProps> = ({
   value,
   fast,

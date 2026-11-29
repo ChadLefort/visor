@@ -28,7 +28,6 @@ export type Vault = {
   check: () => Promise<VaultStatus>;
   logins: () => Promise<VaultLogin[]>;
   secret: (id: string, field: LoginField) => Promise<string>;
-  /** Saves a login with a newly generated password and returns both. */
   saveLogin: (login: NewLogin) => Promise<{ id: string; password: string }>;
   /** Signs out, so the next use signs in again with the saved settings. */
   reset: () => Promise<void>;

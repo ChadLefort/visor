@@ -26,8 +26,6 @@ final class LinkedInstanceTests: DemoTestCase {
     shot("linked-opened")
     app.navigationBars.buttons.firstMatch.tap()
 
-    // A conversation's row opens it on the instance shown, found in the whole list: by afternoon the
-    // demo's meetings fill Home's card.
     let all = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'All '")).firstMatch
 
     XCTAssertTrue(all.waitForExistence(timeout: 10))

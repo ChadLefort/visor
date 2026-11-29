@@ -24,19 +24,15 @@ export const openDiscord = (
   dependencies: FeatureContext & {
     engine: () => Engine;
     readSettings: ReadSettings;
-    /** The `agents` folder in Visor's profile. */
     profileAgents: string;
     owner?: OwnerPrincipal;
-    /** What the bot's downloads stay out of. */
     rules: readonly SandboxRule[];
-    /** Connects a bot token to Discord; tests pass a fake. */
     gateway?: (token: string) => DiscordGateway;
     secrets: SecretRows;
     replyTask: DiscordReplyTask;
     readTurn: ChatTurnReader;
     speech: Pick<Speech, 'hear'>;
     linkAdmittedChat: PlanningActions['linkAdmittedChat'];
-    /** Checks the default model can run before a message starts a chat on it. */
     agent: UnattendedAgent;
   },
 ) => {

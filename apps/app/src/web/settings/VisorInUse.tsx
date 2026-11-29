@@ -33,7 +33,6 @@ const cliName = (answer: CliCapabilities) => {
   return id === 'default' ? 'Visor' : `${id[0]?.toUpperCase() ?? ''}${id.slice(1)}`;
 };
 
-// A home folder reads as ~, as a shell shows it.
 const homeShortened = (path: string) => path.replace(/^\/(?:Users|home)\/[^/]+(?=\/|$)/, '~');
 
 /** A path whose middle gives way first, so its file's name always shows. */
@@ -94,7 +93,6 @@ const problemOf = (inUse: CliInUse, answer: CliCapabilities) => {
   return undefined;
 };
 
-/** Which Visor CLI Visor runs, what it offers, and why Visor can't use it when it can't. */
 export const VisorInUse: FC = () => {
   const tools = useQuery(installedToolsOptions);
   const visor = tools.data?.visor;

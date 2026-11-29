@@ -26,7 +26,6 @@ type SubagentEditorProps = Pick<
   'file' | 'project' | 'draft' | 'onDraft' | 'onMoved' | 'isNew' | 'onSaved'
 >;
 
-/** One subagent definition, with its model and thinking above. */
 export const SubagentEditor: FC<SubagentEditorProps> = (props) => (
   <DefinitionEditor {...props} kind={SUBAGENT_KIND} heading={heading} off={subagentOff} />
 );

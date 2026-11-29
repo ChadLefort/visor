@@ -51,7 +51,6 @@ const STARTING_TOOLS = ['delegate', 'start_chat', 'cron_save', 'cron_run'];
 export const withheldTools = (rule: MemberRule) =>
   rule && 'block' in rule ? [...WRITING_TOOLS, ...STARTING_TOOLS] : STARTING_TOOLS;
 
-/** What a council's member may change, or nothing for a conversation that isn't one. */
 export const councilMemberRule = async (
   read: DocumentReader,
   owner: ConversationId,

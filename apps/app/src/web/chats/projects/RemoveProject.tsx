@@ -9,7 +9,6 @@ import { useProjectActions } from '../hooks';
 const ARCHIVED_LIMIT = 200;
 
 type RemoveProjectProps = {
-  /** The project being removed, while its confirmation is open. */
   project?: Project;
   /** Every chat; the ones in the project go with it. */
   chats: Ticket[];

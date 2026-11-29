@@ -23,7 +23,6 @@ import { useTodoTip } from './todo-tip';
 import { TodoProjectIcon } from './TodoProject';
 import { TodoTip } from './TodoTip';
 
-/** When a todo is due, opening that day in the calendar. */
 export const DueChip: FC<{ todo: Todo }> = ({ todo }) => {
   const due = dueLabel(todo);
   const { attach, node, props, shown } = useTodoTip();

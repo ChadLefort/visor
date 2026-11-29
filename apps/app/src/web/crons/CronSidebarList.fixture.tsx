@@ -27,7 +27,6 @@ import { seedAgentNeeds } from '~/web/tickets/needs-seed.fixture';
 
 import { cronFixture, cronSidebarDashboard } from './sidebar-conversations.fixture';
 
-/** The cron sidebar's conversations, with three that need you, shown at `density`. */
 export const cronSidebarData = (density: 'comfortable' | 'compact'): Dashboard => ({
   ...cronSidebarDashboard,
   crons: [
@@ -51,7 +50,6 @@ export const cronSidebarData = (density: 'comfortable' | 'compact'): Dashboard =
   appearance: { theme: 'one-dark', custom: [], sidebarDensity: density },
 });
 
-/** The sidebar beside the path it navigated to. */
 export const CronSidebarFixture = ({ data }: { data: Dashboard }) => {
   const [selected, select] = useSelectedTicket();
   const path = useRouterState({ select: (state) => state.location.pathname });
@@ -68,7 +66,6 @@ export const CronSidebarFixture = ({ data }: { data: Dashboard }) => {
   );
 };
 
-/** The pages a sidebar row opens. */
 export const cronSidebarRoutes = (root: AnyRootRoute) =>
   ['/bot', '/chat/$key', '/projects/$key', '/development/$key'].map((path) =>
     createRoute({ getParentRoute: () => root, path, component: () => null }),

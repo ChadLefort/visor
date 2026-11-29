@@ -31,7 +31,6 @@ type Feedback = {
   snippets?: CodeComment[];
 };
 
-/** One message however it was gathered; a diff's own note only goes with its comments. */
 export const feedbackMessage = ({ typed, note = '', comments = [], snippets = [] }: Feedback) => {
   const items = [
     ...comments.map(commentItem),
@@ -50,7 +49,6 @@ export const feedbackMessage = ({ typed, note = '', comments = [], snippets = []
     .join('\n\n');
 };
 
-/** Says so before sending, since the server would refuse it and the chips would stay in the way. */
 export const assertFitsMessage = (content: string) => {
   if (content.length > MAX_MESSAGE_LENGTH)
     throw new Error('That’s too much for one message. Remove a chip, or send less at once.');

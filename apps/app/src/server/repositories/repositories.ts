@@ -20,10 +20,6 @@ export const ownsRepository = (path: string) =>
     () => false,
   );
 
-/**
- * The git repositories directly inside a folder, leaving out hidden folders, and worktrees unless
- * `worktrees` keeps them.
- */
 export const folderRepositories = async (
   folder: string,
   { worktrees = false } = {},
@@ -51,7 +47,6 @@ export const folderRepositories = async (
 
 type Provider = { id: string; generic: boolean };
 
-/** Which provider visor picks for a repository, or undefined when it can't say. */
 export type RepositoryProvider = (path: string) => Promise<Provider | undefined>;
 
 // The provider command only reads the repository, so a CLI that takes longer isn't going to answer.
@@ -97,13 +92,11 @@ export const createRepositoryProvider = ({
   };
 };
 
-/** Each repository with the provider visor picks for it, which visor decides. */
 export const repositoryProviders = (paths: readonly string[], providerOf: RepositoryProvider) =>
   Promise.all(paths.map(async (path) => ({ path, provider: await providerOf(path) })));
 
 export const PROJECT_ERROR = 'Choose one of your projects.';
 
-/** A folder tasks may work in, which has to be one of the owner's projects. */
 export const requireProject = (projects: readonly string[], path: string) => {
   if (!projects.includes(path)) throw new WorkflowControlError('invalid-request', PROJECT_ERROR);
 

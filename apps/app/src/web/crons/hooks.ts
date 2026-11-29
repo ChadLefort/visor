@@ -32,7 +32,6 @@ const runCommand = async (command: CronCommand): Promise<Cron | { deleted: boole
 
 export const useCronAction = () => useDashboardWrite({ mutationFn: runCommand });
 
-/** A cron turned on or off, with its name to say which if that fails. */
 const EnabledChangeSchema = z.object({ id: z.string(), name: z.string(), enabled: z.boolean() });
 
 type EnabledChange = z.infer<typeof EnabledChangeSchema>;
@@ -49,7 +48,6 @@ const showEnabled = (cron: Cron, { enabled }: EnabledChange): Cron => {
   return next;
 };
 
-/** Turns a cron on or off at once, and back if the backend refuses. */
 export const useCronEnabled = (reported: Cron) => {
   const { id, name } = reported;
 

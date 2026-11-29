@@ -22,7 +22,6 @@ const unavailable = (error: unknown): never => {
   );
 };
 
-/** Whether the app can record and play voice, and in which voice, for the composer and replies. */
 export const speechReadiness = async (speech: Speech, store: FeatureContext) => {
   const { hearing, speaking } = speech.recentStatus();
 
@@ -33,7 +32,6 @@ export const speechReadiness = async (speech: Speech, store: FeatureContext) => 
 
 export const createSpeechActions = (speech: Speech) => ({
   status: speech.status,
-  /** A recording from the app, as base64: what was said, and the clip it's kept as. */
   transcribe: async ({ data }: { data: string }) => {
     const audio = Buffer.from(data, 'base64');
 
@@ -42,7 +40,6 @@ export const createSpeechActions = (speech: Speech) => ({
 
     return speech.hear(audio).catch((error: unknown) => unavailable(error));
   },
-  /** Visor's voice reading a reply aloud in the app, as a clip to play. */
   speak: async ({ text, voice }: { text: string; voice?: VoiceId }) => {
     const spoken = speakable(text, LISTEN_LIMIT);
 

@@ -94,7 +94,6 @@ type KeyProjectsProps = {
   onChange: (paths: string[]) => void;
 };
 
-// A key's projects as chips, first one first, and a chip that links another of the owner's.
 const KeyProjects: FC<KeyProjectsProps> = ({
   projectKey,
   linked,

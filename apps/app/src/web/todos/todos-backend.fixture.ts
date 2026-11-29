@@ -18,7 +18,6 @@ import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 import { todo } from './todo.fixture';
 
-/** `instances` are the linked ones, each answering and signing the owner in unless `unanswered`. */
 export type TodosSeed = {
   todos?: Todo[];
   /** Completed more than a week ago, so the dashboard counts them and pages hold them. */
@@ -52,7 +51,6 @@ export type TodosSeed = {
   startHeld?: Promise<void>;
   /** Start's answer for the conversation it made; a chat here unless it says. */
   started?: { key: string; on?: string };
-  /** Start is refused with this reason. */
   refuse?: string;
 };
 
@@ -328,7 +326,6 @@ export const todosBackend = (seed: TodosSeed = {}) => {
     return change(found, path, body);
   };
 
-  /** Changes or adds a todo behind the page's back, as an agent, sync or another tab would. */
   const changeBehind = (next: Todo) => {
     todos = todos.some((item) => item.id === next.id)
       ? todos.map((item) => (item.id === next.id ? next : item))

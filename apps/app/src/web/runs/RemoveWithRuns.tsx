@@ -42,7 +42,6 @@ type RemoveWithRunsProps = {
   onRemoved?: (key: string) => void;
 };
 
-/** Remove for a conversation that split, which asks whether its runs go too. */
 export const RemoveWithRuns: FC<RemoveWithRunsProps> = ({
   ticket,
   isOpen,

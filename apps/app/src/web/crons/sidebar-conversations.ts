@@ -30,7 +30,6 @@ const conversationTime = ({ chat, run }: CronConversation) => {
   return Number.isFinite(time) ? time : 0;
 };
 
-/** The chats behind each cron's runs, the archived ones read by their keys, which the Bot lists. */
 export const cronRunChats = (dashboard: Dashboard | undefined) =>
   (dashboard?.crons ?? []).flatMap((cron) => cron.runs.flatMap((run) => run.chat ?? []));
 

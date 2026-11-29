@@ -16,7 +16,6 @@ type GoogleEventsOptions = {
   reminders: Pick<ExternalReminders, 'set'>;
 };
 
-/** Adds an event to one of the agent's writable Google calendars; Visor keeps its reminder. */
 export const createGoogleEvents = ({ sources, client, reminders }: GoogleEventsOptions) => ({
   createGoogleEvent: async (input: GoogleEventInput, owner?: OwnerPrincipal, context?: Context) => {
     const fields = parseRequest(GoogleEventInputSchema, input);

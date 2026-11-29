@@ -21,7 +21,6 @@ import { memoriesOf } from './memories';
 
 type MemoryActionOptions = FeatureContext & {
   files: MemoryStore;
-  /** The owner's projects, each with a memory of its own. */
   projects: () => Promise<Pick<Project, 'path' | 'name'>[]>;
   review: {
     save: (input: MemoryReviewInput) => Promise<unknown>;

@@ -7,7 +7,6 @@ import { type Progress, type TypingUnit, typingUnits } from './typing-units';
 
 export const BASE_PACE = 16;
 
-/** The fastest a reply types to catch up with a stream ahead of it, while it still reads as typing. */
 export const MAX_PACE = 40;
 
 /** How far behind the stream typing aims to stay, so a burst types out over about this long. */
@@ -17,7 +16,6 @@ export const DEADLINE_MS = 1500;
 
 const EASE_MS = 300;
 
-/** How long a last word that may still be arriving waits for the rest before it types anyway. */
 export const REST_MS = 300;
 
 // About a frame: the least time left to keep a deadline, and how long ago a letter can be due
@@ -32,10 +30,8 @@ export type Reveal = {
   pace: number;
   due: number;
   at?: number;
-  /** How many units there were when more arrived, and when, while any of them waits to type. */
   arrivals: readonly { count: number; at: number }[];
   counted: number;
-  /** The text's length when it last changed, and when. */
   changed?: { length: number; at: number };
 };
 

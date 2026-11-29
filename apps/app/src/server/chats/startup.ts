@@ -18,7 +18,6 @@ import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 const context = BACKGROUND_CONTEXT;
 
-/** The chats folder general chats were last moved into, so a boot in the same one skips the look. */
 const ChatFolderDoc = defineDoc<{ folder?: string }>({
   kind: 'durable.chat-folder',
   version: 1,

@@ -22,10 +22,8 @@ const logger = getLogger(['visor', 'council']);
 /** The owner's global folders: Pi's prompts and `councils` in Visor's profile. */
 export type CouncilFolders = { piPrompts: string; profileCouncils: string };
 
-/** A council as the server keeps it: its definition and the shared task its file's body gives. */
 export type CouncilEntry = CouncilDefinition & { body: string };
 
-/** A folder councils come from: Visor's `councils` or Pi's `prompts`, global or a project's. */
 export type CouncilFolder = Pick<CouncilDefinition, 'source' | 'scope'> & { path: string };
 
 /** The folders councils come from, lowest first: a later one's council replaces an earlier one's. */
@@ -174,7 +172,6 @@ const readPrompt = (path: string) =>
     },
   );
 
-/** A council file in a folder, as the walk found it. */
 export type FoundCouncil = Found & { parsed: Exclude<ParsedPrompt, { kind: 'other' }> };
 
 /**
@@ -235,6 +232,5 @@ export const loadCouncilCatalog = async (
   );
 };
 
-/** A council as the `@` menu and the list route give it, without its body. */
 export const publicDefinition = ({ body: _body, ...definition }: CouncilEntry): CouncilDefinition =>
   definition;

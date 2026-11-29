@@ -6,7 +6,6 @@ import { capture } from '~/server/processes/capture';
 
 import { fetchFailure, GithubFailure, httpFailure, startFailure } from './failures';
 
-/** A GET against GitHub's REST API as the owner, returning the response. */
 export type GithubFetch = (path: string, signal?: AbortSignal) => Promise<Response>;
 
 const readToken = async () => {
@@ -71,7 +70,6 @@ const second = (time: string) => time.slice(0, 19);
  * line starts with a byte-order mark, which keeps adjacent steps with the same name apart.
  */
 export const prefixJobLog = (job: string, steps: Step[], log: string) => {
-  // Skipped steps print nothing.
   const timed = steps.filter((step) => step.started_at && step.conclusion !== 'skipped');
   let index = 0;
   let marked = -1;
@@ -105,7 +103,6 @@ export const prefixJobLog = (job: string, steps: Step[], log: string) => {
     .join('\n');
 };
 
-/** One Actions job's log with step prefixes, without downloading the whole run's archive. */
 export const readJobLog = async (
   github: GithubFetch,
   repository: string,
@@ -132,7 +129,6 @@ export const readJobLog = async (
   );
 };
 
-/** A job log's end when it's too long for the browser, where its failures are. */
 export const boundJobLog = (text: string) => {
   const bytes = Buffer.from(text);
 

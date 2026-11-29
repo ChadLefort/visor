@@ -74,7 +74,6 @@ type EditorBackend =
 type CodeOptions = {
   /** The page's search, like `?read-only`. */
   search?: string;
-  /** The file as Git's HEAD has it. */
   head?: string;
 };
 
@@ -112,7 +111,6 @@ export { expect };
 export const keys = (page: Page, typed: string) =>
   /^[a-z0-9 ]+$/i.test(typed) ? typeSequence(page, typed) : page.keyboard.type(typed);
 
-/** An ex command, run. */
 export const ex = async (page: Page, command: string) => {
   await page.keyboard.type(`:${command}`);
   await page.keyboard.press('Enter');
@@ -126,7 +124,6 @@ export const commentBox = (page: Page) => page.locator('.cm-content .review-comm
 
 export const boxLabel = (page: Page) => commentBox(page).locator('label').first();
 
-/** The line just above the box being written. */
 export const lineBeforeBox = (page: Page) =>
   page
     .locator('.file-editor-comment')
@@ -144,7 +141,6 @@ export const typeInBox = async (page: Page, text: string) => {
 export const pressBoxButton = (page: Page, name: string) =>
   page.locator('.file-editor-comment button', { hasText: name }).click();
 
-/** What's written in the box, its placeholder left out. */
 export const boxText = (page: Page) =>
   page
     .locator('.review-comment-editor .cm-line')

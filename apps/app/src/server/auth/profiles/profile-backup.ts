@@ -59,7 +59,6 @@ const vacuumInWorker = (source: string, destination: string, signal: AbortSignal
     else worker.postMessage({ source, destination, holdMs } satisfies BackupRequest);
   });
 
-// The copy goes into a new file in a private folder, and is checked before anything uses it.
 const snapshot = async (profile: PinnedProfile, path: string, holdMs: number) => {
   await profile.assertCurrent();
   await vacuumInWorker(profile.path, path, profile.signal, holdMs);

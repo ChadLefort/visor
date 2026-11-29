@@ -127,7 +127,6 @@ export type ReportEvent = {
   modules?: unknown;
 };
 
-/** The only event contexts a report keeps, on every platform; the device, the app and the locale stay home. */
 export const KEPT_CONTEXTS = ['os', 'runtime', 'browser', 'trace'];
 
 export const scrubReport = <Event extends ReportEvent>(event: Event): Event => {

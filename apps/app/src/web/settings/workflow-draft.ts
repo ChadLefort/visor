@@ -21,10 +21,8 @@ import * as z from 'zod/mini';
 
 import { withHiddenLane } from './stage-lanes';
 
-/** A stage as the Settings form edits it, with its commands as lines of text. */
 export type StageDraft = Omit<WorkflowStage, 'commands'> & { commands: string };
 
-/** A workflow beside the default as the Settings form edits it. */
 export type NamedWorkflowDraft = { id: string; name: string; stages: StageDraft[] };
 
 /**
@@ -412,7 +410,6 @@ const blankStage = (id: string, name: string): StageDraft => ({
   returnsTo: [],
 });
 
-/** Adds a stage at the end, with a free name and an id of its own. */
 export const addStage = (stages: readonly StageDraft[]) => {
   const name = freeName('New stage', stageNames(stages));
 
@@ -421,7 +418,6 @@ export const addStage = (stages: readonly StageDraft[]) => {
   return { stages: [...stages, stage], id: stage.id };
 };
 
-/** Puts a copy of the stage after it, under a name and id of its own. */
 export const duplicateStage = (stages: readonly StageDraft[], id: string) => {
   const at = stages.findIndex((stage) => stage.id === id);
   const original = stages[at];

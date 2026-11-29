@@ -9,7 +9,6 @@ import { changesTo, SETTING_CHANGES } from '~/web/settings/setting-changes';
 // Settings' other switches save through the same changes, so the bar counts only Home's.
 const homeCardsChange = changesTo('homeCards');
 
-/** Back to Home, what was saved, Reset while Home isn't its default, and Done. */
 export const TopBar: FC<{ onReset?: () => void }> = ({ onReset }) => (
   <header className="se-bar">
     <Link to="/chat" className="button button-quiet se-back">

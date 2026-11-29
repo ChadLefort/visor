@@ -69,7 +69,7 @@ const sameFallback = (a: ModelFallback | undefined, b: ModelFallback) =>
     a.ranOn?.modelId === b.ranOn?.modelId,
   );
 
-/** Every mark, and every fallback that's been recorded. */
+/** The refused marks, and every fallback that's been recorded. */
 export const readModelAvailability = async (store: FeatureContext): Promise<ModelAvailability> => {
   const state = await readState(store);
 
@@ -109,7 +109,6 @@ export const createModelAvailability = (store: FeatureContext) => ({
         marks[modelReference(mark.provider, mark.modelId)] = { ...mark };
       },
     ),
-  /** The model works again: its mark goes, and so does every fallback from it. */
   clear: (model: ModelRef) =>
     change(
       store,
@@ -192,7 +191,6 @@ export const noteResponse = async (store: ModelAvailabilityStore, message: Assis
   });
 };
 
-/** Watches every response: a refusal marks its model, and an answer clears the mark. */
 export const createAvailabilityWatch = (store: ModelAvailabilityStore) =>
   defineExtension({
     name: 'durable.model-availability',

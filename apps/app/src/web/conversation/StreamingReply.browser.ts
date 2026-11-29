@@ -96,7 +96,6 @@ test('a reply that lands whole as the stored message, with nothing streamed, sti
   await expectRevealed(page, 1);
 });
 
-/** Lands the stored message once more than `at` characters show, however slow the run. */
 const landsPartway = (page: Page, at: number, text: string) =>
   page.evaluate(
     ([shownBefore, whole]) =>

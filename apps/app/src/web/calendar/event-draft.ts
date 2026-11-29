@@ -29,7 +29,6 @@ export type EventDraft = {
   todoIds: string[];
   conversationKeys: string[];
   urls: string;
-  /** Unset takes the default. */
   reminder?: Reminder;
   /** Where a new event goes: `pi`, or a writable Google calendar's key. */
   calendar: string;
@@ -173,7 +172,6 @@ export const eventProblems = (draft: EventDraft) => ({
 const DAY = new DateFormatter('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const TIME = new DateFormatter('en-US', { timeStyle: 'short', timeZone: 'UTC' });
 
-/** "Nov 7 · 2:00 to 3:00 PM", or "Nov 9 · All day". */
 export const whenLabel = (draft: Pick<EventDraft, 'allDay' | 'start' | 'end'>) =>
   tryParse(() => {
     if (draft.allDay) {

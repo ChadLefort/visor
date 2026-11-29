@@ -91,10 +91,8 @@ const NO_HOOKS = ['-c', 'core.hooksPath=/dev/null'];
 export type WorkerWorktree = {
   primary: string;
   path: string;
-  /** The project's checkout, which holds the setup files. */
   setupFrom: string;
   setupFiles: readonly string[];
-  /** A folder for the files made along the way. */
   scratch: string;
   passes: string;
 };
@@ -107,7 +105,6 @@ export type WorkerWorktree = {
 export const createWorkerWorktree = async (worktree: WorkerWorktree) => {
   const { primary, path } = worktree;
 
-  // A worktree left by an earlier try, like one a restart cut short, starts again.
   await removeWorktree(primary, path);
   await mkdir(dirname(path), { recursive: true });
   await mkdir(worktree.scratch, { recursive: true });
@@ -142,10 +139,6 @@ const INSTALLERS = [
   ['package-lock.json', 'npm', ['ci']],
 ] as const;
 
-/**
- * Installs a worktree's dependencies from its lockfile, and says whether that worked. An installer
- * that's missing, or a council stopped meanwhile, fails it.
- */
 export const installDependencies = async (path: string, signal?: AbortSignal) => {
   for (const [lockfile, command, args] of INSTALLERS) {
     if (!(await exists(join(path, lockfile)))) continue;
@@ -164,10 +157,6 @@ export const installDependencies = async (path: string, signal?: AbortSignal) =>
 
 const count = (text: string, word: RegExp) => Number(word.exec(text)?.[1] ?? 0);
 
-/**
- * A worker's changes since its base: saved to `patch` whole, with the lines added and removed
- * and the files touched.
- */
 export const measureWorker = async (
   path: string,
   base: string,
@@ -210,7 +199,6 @@ type RunFiles = {
   members: readonly { worktree?: string }[];
 };
 
-/** Removes a run's worker worktrees and saved changes; never the primary's own worktree. */
 export const removeRunWorktrees = async ({ primary, patches, members }: RunFiles) => {
   if (!primary) return;
 

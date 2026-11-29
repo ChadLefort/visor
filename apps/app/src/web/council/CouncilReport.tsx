@@ -41,7 +41,6 @@ const FindingRow: FC<FindingRowProps> = ({ finding, ticked, onTick }) => (
 
 type ReviewProps = { council: string; text: string };
 
-// One reviewer's answer: its findings to tick, each ticked to start with, and Markdown around them.
 const Review: FC<ReviewProps> = ({ council, text }) => {
   const quote = useMessageQuote();
   const [unticked, setUnticked] = useState<ReadonlySet<number>>(new Set());

@@ -30,7 +30,6 @@ const SHOWS = [
   { id: 'daily', label: 'Days' },
 ] as const satisfies readonly { id: HomeWeatherShows; label: string }[];
 
-/** What the card settings change, each saved at once. */
 export type CardChanges = {
   size: (preset: HomeCardPreset) => void;
   shows: (shows: HomeWeatherShows) => void;
@@ -110,7 +109,6 @@ type CardSettingsProps = {
   changes: CardChanges;
 };
 
-/** A card's size, what a weather card shows, a server card's system, and removing it. */
 export const CardSettings: FC<CardSettingsProps> = ({ card, hidden, systems, changes }) => (
   <>
     <SizeField card={card} onChange={changes.size} />

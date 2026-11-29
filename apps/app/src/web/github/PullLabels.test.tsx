@@ -61,7 +61,6 @@ const heldBackend = (initial: string[]) => {
     return Response.json({ ok: true });
   };
 
-  /** Waits for GitHub to be asked `label`, then answers it. */
   const answer = async (label: string, outcome: 'ok' | 'fail' = 'ok') => {
     await waitFor(() => expect(held.map((entry) => entry.label)).toContain(label));
 

@@ -38,7 +38,6 @@ export const pullHistoryClient = (cli: CliCapability[] = []) => {
   return client;
 };
 
-/** The page beside its search, as JSON. */
 export const PullHistoryFixture = () => {
   const search = useRouterState({ select: (state) => state.location.search });
 
@@ -50,7 +49,6 @@ export const PullHistoryFixture = () => {
   );
 };
 
-/** The GitHub page, under the app's workspace route. */
 export const pullHistoryRoutes = (root: AnyRootRoute) => {
   const workspace = createRoute({
     getParentRoute: () => root,

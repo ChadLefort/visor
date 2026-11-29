@@ -13,7 +13,6 @@ const resolveIn = (threads: GithubThread[], ids: Set<string>) =>
     ids.has(thread.id) ? { ...thread, resolved: true, resolvable: false } : thread,
   );
 
-/** Review threads with the ones being resolved shown resolved already, before GitHub answers. */
 export const useResolveThreads = (
   { repository, number }: Pick<GithubPull, 'repository' | 'number'>,
   threads: GithubThread[],

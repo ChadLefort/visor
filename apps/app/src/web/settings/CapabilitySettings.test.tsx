@@ -14,7 +14,6 @@ import { renderSettings } from './settings-page.fixture';
 import { fakeSettings } from './settings-server.fixture';
 import type { ToolTab } from './tool-tabs';
 
-// All three parts, as the page shows them one tab at a time.
 const render = () => (['tools', 'skills', 'mcp'] as const).map(renderPart).join('');
 
 const renderPart = (tab: ToolTab) => {
@@ -69,7 +68,6 @@ it('groups tools by when they load and skills by where they come from, with thei
   expect(html.match(/aria-label="On slash command only"/g)).toHaveLength(1);
 });
 
-// Settings' Tools page, with bash and screen_open off.
 const openTools = async () => {
   const settings = fakeSettings({
     ...settingsFixture,

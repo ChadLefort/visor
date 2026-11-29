@@ -60,7 +60,6 @@ type OrchestrationOptions = {
   moveWaitMs?: number;
   /** What a folder the owner chooses is checked against, a clone folder included. */
   folderRules: () => FolderRules;
-  /** Clones a repository a run here waits on. */
   clone: CloneRepository;
   /** Where a run's branch is written while it travels between instances. */
   temp: string;

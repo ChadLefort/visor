@@ -96,7 +96,6 @@ const checkSave = async (file: Handle, save: CodeFileSave) => {
   return { info, current };
 };
 
-/** Saves a file, formatted first with `format` when the save asks, unless it changed on disk since. */
 export const writeCodeFile = async (
   folder: string,
   save: CodeFileSave,

@@ -41,7 +41,6 @@ const PhoneThreadSchema = z.object({
 
 export type PhoneThread = z.infer<typeof PhoneThreadSchema>;
 
-/** Lines in a diff are on its old side in this comparison, or its new side when this is left out. */
 const DiffSideFields = {
   oldSide: z.optional(DiffScopeSchema),
   scope: z.optional(DiffScopeSchema),
@@ -117,7 +116,6 @@ export const PhoneMessageSchema = z.discriminatedUnion('type', [
   }),
   /** How many comments the diff's review holds, so the app's Send review button can wait for one. */
   z.object({ type: z.literal('review'), drafts: z.int() }),
-  /** The page's errors, which the app's debug builds post for tours to read. */
   z.object({ type: z.literal('log'), text: z.string() }),
 ]);
 

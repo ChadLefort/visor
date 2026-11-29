@@ -41,8 +41,6 @@ const SideChatControls: FC<{ chatKey: string }> = ({ chatKey }) => {
   );
 };
 
-// A link to a page in Visor, like a spot in a pull request's diff, opens it behind the drawer, which
-// stays open for the next question. Other links, and modified clicks, go where they always do.
 const followInside = (event: MouseEvent, navigate: ReturnType<typeof useNavigate>) => {
   const { target } = event;
   const href = target instanceof Element ? target.closest('a')?.getAttribute('href') : undefined;
@@ -58,7 +56,6 @@ const followInside = (event: MouseEvent, navigate: ReturnType<typeof useNavigate
 
 type SideChatDrawerProps = { chatKey: string };
 
-// A chat in the subagent drawer's place: the whole conversation, beside what it's about.
 export const SideChatDrawer: FC<SideChatDrawerProps> = ({ chatKey }) => {
   const navigate = useNavigate();
   const snapshot = useLiveSnapshot(chatKey);

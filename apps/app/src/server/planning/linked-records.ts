@@ -23,7 +23,6 @@ type LinkedRecordsOptions = FeatureContext & { owner?: OwnerPrincipal; onMoved?:
 
 type Graves = Record<string, string>;
 
-// The value the group sees leaves out what each instance keeps for itself: its owner and revision.
 const shared = ({
   owner: _owner,
   revision: _revision,
@@ -48,8 +47,6 @@ const todoRecord = (stored: StoredTodo, self: string): SyncRecord => ({
   },
 });
 
-// What this instance keeps of its own through a synced copy: what Start did here, and the owner's
-// marker while the words are still the ones the owner wrote.
 const ownHere = (existing: Todo | undefined, incoming: Pick<Todo, 'title' | 'notes'>) => ({
   ...(existing?.ownerWrote && sameWords(existing, incoming) ? { ownerWrote: true as const } : {}),
   ...(existing?.started ? { started: existing.started } : {}),
@@ -72,7 +69,6 @@ const readable = (record: SyncRecord) => Number.isFinite(record.at);
 const fields = (value: unknown) =>
   value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 
-// A record is taken whole and only when it reads, names itself and was edited when it says.
 const parsed = <T extends { id: string; updatedAt: string }>(
   schema: z.ZodMiniType<T>,
   record: SyncRecord,
@@ -87,7 +83,6 @@ const parsed = <T extends { id: string; updatedAt: string }>(
     : undefined;
 };
 
-/** Work that waits for the write's commit, like retiring a moved schedule's old task. */
 type AfterCommit = (() => Promise<void>)[];
 
 type Kind<T> = {
@@ -216,7 +211,6 @@ const eventKind = (options: LinkedRecordsOptions): Kind<StoredCalendarEvent> => 
 
       (await doc(tx)).events[event.id] = { ...event, owner: { ...owner } };
 
-      // Moved elsewhere, it moves its schedules here the way an edit made here does.
       if (before && options.onMoved && !Bun.deepEquals(before, event.time))
         after.push(await options.onMoved(tx, event.id, before, event.time));
 

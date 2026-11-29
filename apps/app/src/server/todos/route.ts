@@ -34,7 +34,6 @@ const todo = paramOf(z.object({ id: z.string().check(z.regex(TODO_ID)) }), notFo
 const signedIn = stillSignedIn('Sign in to manage todos.');
 const revision = parsedBody<TodoRevision>(parseTodoRevision);
 
-/** Start, the one action that starts agent work, and how the work it made stands. */
 const createTodoStartRoutes = (app: TodoStartActions) =>
   new Hono<ApiEnv>()
     // Answers the todo and the conversation its work is in, new or already going, and the linked
@@ -44,7 +43,6 @@ const createTodoStartRoutes = (app: TodoStartActions) =>
         await app.startTodo(c.req.valid('param').id, c.req.valid('json'), c.var, requestContext(c)),
       ),
     )
-    // Every open todo's here, by its id, at once.
     .get('/progress', signedIn, async (c) =>
       c.json(await app.todosProgress(c.var.session.owner, requestContext(c))),
     )
@@ -58,10 +56,6 @@ const createTodoStartRoutes = (app: TodoStartActions) =>
       ),
     );
 
-/**
- * The owner's todos: the open ones listed, completed ones a page at a time, any by id, and each
- * made, edited, completed, reordered and started. Only Start starts agent work.
- */
 export const createTodoRoutes = (app: TodoActions & TodoStartActions) =>
   new Hono<ApiEnv>()
     .basePath('/todos')

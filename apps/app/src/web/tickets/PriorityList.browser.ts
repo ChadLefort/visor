@@ -79,7 +79,6 @@ test("a chat's line about another instance quotes names and titles as they are",
       .locator('.ticket-item-stage')
       .evaluate((element) => (element instanceof HTMLElement ? element.innerText : ''));
 
-  // GLaDOS is named by its badge, its full name its tooltip.
   const from = row(page, 'Draft release notes').locator('.ticket-item-stage');
 
   await expect(from.getByRole('img', { name: 'GLaDOS' })).toHaveAttribute('title', 'GLaDOS');
@@ -149,7 +148,6 @@ for (const width of [320, 220])
       };
     });
 
-    // A normal sidebar shows the whole key; at its narrowest the title keeps room to read.
     if (width === 320) expect(sizes.wholeKey).toBe(true);
 
     expect(sizes.title).toBeGreaterThan(40);

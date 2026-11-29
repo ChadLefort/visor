@@ -152,7 +152,6 @@ type NeedRowProps = { need: Need; dashboard: Dashboard; onDismiss: Dismiss };
 type AttentionRowProps = { item: AttentionItem; dashboard: Dashboard };
 
 export const AttentionRow: FC<AttentionRowProps> = ({ item, dashboard }) =>
-  // A chat whose chat on another instance waits on the owner opens that one, like a linked row.
   isRemote(item) || item.remoteWaiting ? (
     <RemoteRow item={item} />
   ) : (

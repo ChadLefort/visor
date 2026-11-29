@@ -21,10 +21,6 @@ type PasswordInputProps = Omit<InputProps, 'type'> & {
   showLabel?: string;
 };
 
-/**
- * React Aria Group wrapping a password input and a ToggleIconButton visibility switch so both share
- * a single focus ring and inherit disabled/invalid state from an enclosing TextField.
- */
 export const PasswordInput: FC<PasswordInputProps> = ({
   ref,
   isDisabled,

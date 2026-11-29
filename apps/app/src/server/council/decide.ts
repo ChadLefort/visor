@@ -131,7 +131,6 @@ const startApply = async (
   return startRole(dependencies, runtime, { run: runId }, 'apply', { phase: 'finish' }, context);
 };
 
-/** Lands what the run's decision names, then goes on to `finish`. */
 export const land = async (
   dependencies: CouncilDependencies,
   runtime: Runtime,

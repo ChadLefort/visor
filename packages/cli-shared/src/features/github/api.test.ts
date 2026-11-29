@@ -247,7 +247,6 @@ describe('fetchMyPRs', () => {
     expect(await rollup(makeCheckRun('a'), makeCheckRun('b', '', { status: 'QUEUED' }))).toBe(
       'running',
     );
-    // A status context reports its state as a finished check's conclusion.
     expect(await rollup(makeStatusContext('deploy', 'PENDING'))).toBe('running');
     expect(await rollup(makeStatusContext('deploy', 'ERROR'))).toBe('failed');
   });

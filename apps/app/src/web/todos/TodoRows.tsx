@@ -21,10 +21,8 @@ import { RowStart } from './TodoStart';
 import { TodoTip } from './TodoTip';
 
 export type TodoRowsContext = {
-  /** Every todo in the owner's order, which a move places this group's rows within. */
   order: string[];
   conversations: Ticket[];
-  /** Each todo's state, read once for the page. */
   states: ReadonlyMap<string, TodoState>;
   crons: Cron[];
   moving: boolean;
@@ -33,7 +31,6 @@ export type TodoRowsContext = {
   onSelect: (key: string) => void;
   /** Says what a row's checkbox did, on the page, since the row may move away. */
   onStatus: (message: string) => void;
-  /** The todo whose details are open, whose row shows it. */
   open?: string;
 };
 
@@ -78,7 +75,6 @@ const RowTitle: FC<{ title: string; focused: boolean }> = ({ title, focused }) =
   );
 };
 
-/** One group's rows: open a todo with Enter or a click, and drag it within the group. */
 export const TodoRows: FC<TodoRowsProps> = ({ label, todos, sortable = false, ...context }) => {
   const dragAndDropHooks = useRowDrag(context, sortable);
 

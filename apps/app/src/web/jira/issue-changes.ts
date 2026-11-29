@@ -90,7 +90,6 @@ export const confirmIssueChange = async <Change extends { key: string }>(
   ]);
 };
 
-/** The issue, the boards and Needs you, once the last change of a kind has landed. */
 export const rereadIssue = (client: QueryClient, key: string) =>
   Promise.all([
     client.invalidateQueries({ queryKey: BOARD_ISSUES_KEY }),

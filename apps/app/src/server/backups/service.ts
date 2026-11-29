@@ -17,12 +17,9 @@ import {
 } from './state';
 
 type BackupServiceOptions = {
-  /** The home the daemon backs up from, as it resolved it. */
   home: string;
-  /** The profile this backend opened; only the one every Visor here shares is backed up. */
   profile: string;
   restart?: BackendRestart;
-  /** Which build is running, once the daemon noted it. */
   build: () => string | undefined;
   now?: () => Date;
 };

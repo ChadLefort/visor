@@ -11,9 +11,6 @@ import {
 
 import { fixtureEvent } from '~/web/calendar/event.fixture';
 
-// Stays in a browser: phone safe areas, sheets, touch, geometry, animations and typing in
-// CodeMirror.
-
 /** Saves the page to NEW_CHAT_SCREENSHOT_DIR when that's set, to check the look by eye. */
 const screenshot = async (page: Page, name: string) => {
   const directory = process.env.NEW_CHAT_SCREENSHOT_DIR;
@@ -40,7 +37,6 @@ const assertFits = async (page: Page) => {
 
           if (!element) return { selector, missing: true };
 
-          // Home's cards can outgrow a small phone; the splash scrolls them itself.
           const overflowY =
             selector === '.new-chat-splash'
               ? 0
@@ -206,7 +202,6 @@ const navigate = async (
   }, width <= 760);
 };
 
-// The live events and the APIs nothing here answers, which fail as a backend that's down.
 const fakeNewChatBackend = (
   page: Page,
   onRequest?: (request: Request) => Promise<Response | undefined>,
@@ -295,7 +290,6 @@ const composerBox = (page: Page) =>
 test.describe('on a phone, while the model and limits load', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  // `?usage` has the account at its weekly limit, which shows under +, not over the field.
   for (const near of [true, false])
     test(`the composer holds its size from the first paint${near ? ' with the account near its limit' : ''}`, async ({
       page,
@@ -307,7 +301,6 @@ test.describe('on a phone, while the model and limits load', () => {
 
       const loading = await composerBox(page);
 
-      // One row of chips over one row of field.
       expect(loading[3]).toBeLessThan(110);
 
       await page.evaluate('window.releaseAgent()');
@@ -324,7 +317,6 @@ const PLAN = 'todo-12345678-1234-4234-8234-123456789abc';
 
 const linkRow = (page: Page) => page.getByRole('group', { name: 'Where and links' });
 
-// The chip for a link, by its remove button's name, which is the one place a pending link shows.
 const linkChip = (page: Page, title: string) =>
   page.getByRole('button', { name: `Remove link to ${title}` });
 
@@ -398,9 +390,7 @@ test('shows the todo or event a chat starts from in the Link row, sends it, and 
   expect(posted[1]).not.toHaveProperty('planningSource');
 });
 
-// Types a key into + Link's search and picks it, as a key pasted whole links as typed.
 const linkTicket = async (page: Page, key: string, phone: boolean) => {
-  // A phone links from its composer's + menu.
   if (phone) {
     await page.getByRole('button', { name: 'Message options' }).tap();
     await sheetSettled(page);
@@ -418,7 +408,6 @@ const linkTicket = async (page: Page, key: string, phone: boolean) => {
   await (phone ? item.tap() : item.click());
   await expect(linkChip(page, `Jira ticket ${key}`)).toBeVisible();
 
-  // The picker stays open to link more; with its search empty, Esc closes it.
   if (phone)
     await page
       .getByRole('button', { name: 'Close link a todo, event, ticket or pull request' })
@@ -437,7 +426,6 @@ const rowFits = (page: Page) =>
   );
 
 test.describe('the Link row', () => {
-  // The greeting types itself out, which a screenshot would catch halfway.
   test.use({ reducedMotion: 'reduce' });
 
   test('a todo and a ticket share the Link row as one kind of chip', async ({
@@ -479,7 +467,6 @@ test.describe('the Link row', () => {
       expect(await chipsFit(page)).not.toContain(false);
       await screenshot(page, 'link-row-todo-and-ticket-390');
 
-      // Taking both off leaves the model's chips.
       await linkChip(page, 'Plan the release').tap();
       await linkChip(page, 'Jira ticket PROJ-5340').tap();
       await page.locator('.cm-content').blur();
@@ -620,10 +607,8 @@ test("has the greeting's mascot read its greeting, then look down at the caret w
 
   await page.locator('.cm-content').focus();
   await page.keyboard.insertText('Look');
-  // Down three, and to the left, where the caret is near the start of the line.
   await expect.poll(() => looks(page, typing)).toContain('translate(-3 3)');
 
-  // Further along the line, it follows the caret to the right, still looking down.
   const further = await looked(page);
 
   await page.keyboard.insertText(' at this, further along'.repeat(3));
@@ -643,7 +628,6 @@ test("Home has Customize Home in its corner under the top bar, and a project's n
   openFixture,
 }) => {
   await fakeNewChatBackend(page);
-  // Wide enough that Home's cards stop short of the page's edge.
   await navigate(page, openFixture, '', 2000, 900);
 
   const customize = page.getByRole('link', { name: 'Customize Home' });
@@ -850,7 +834,6 @@ test('opens the Where menu upward, and a worktree links its ticket and then its 
 test.describe('the folder on a phone', () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  // A phone keeps the folder under the composer's +.
   const openFolder = async (page: Page) => {
     await page.getByRole('button', { name: 'Message options' }).tap();
     await sheetSettled(page);
@@ -948,11 +931,9 @@ test.describe('choosing a folder outside projects', () => {
       await page.keyboard.type('ho');
       await expect(page.getByRole('menuitem')).toHaveText(['~/homelab']);
       await screenshot(page, `links-choose-folder-${width}`);
-      // Enter takes a suggestion only once the arrow keys have moved to it.
       await page.keyboard.press('ArrowDown');
       await page.keyboard.press('Enter');
 
-      // A phone's chip is hidden, as + names the folder.
       await expect(page.locator('[aria-label="Where Visor works: homelab"]')).toBeAttached();
       await assertSheetCleanup(page);
       await sendDraft(page);
@@ -998,7 +979,6 @@ test.describe('choosing a folder outside projects', () => {
 
     await page.keyboard.type('development/');
     await expect(page.getByRole('menuitem')).toHaveText(['~/development/visor']);
-    // Typed faster than the suggestions follow, then Enter at once.
     await page.keyboard.type('zzz');
     await page.keyboard.press('Enter');
 

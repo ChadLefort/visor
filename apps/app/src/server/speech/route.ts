@@ -17,7 +17,6 @@ const RECORDING_BODY_BYTES = 12 * 1024 * 1024;
 
 const clip = paramOf(z.object({ id: z.string().regex(UPLOAD_ID) }));
 
-/** Listen, the chosen voice, dictation and reading aloud, and the voice clips a reply plays. */
 export const createSpeechRoutes = (
   app: ReturnType<typeof createSpeechActions>,
   store: FeatureContext,

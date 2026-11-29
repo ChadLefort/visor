@@ -44,7 +44,6 @@ export type StartupBackups = {
   agent?: () => Promise<string>;
   /** Whether a live backend holds the profile, so nothing here may touch it. */
   profileHeld?: () => Promise<boolean>;
-  /** Free bytes on the volume that holds `folder`. */
   freeBytes?: (folder: string) => Promise<number>;
   sleep?: (ms: number) => Promise<void>;
 };

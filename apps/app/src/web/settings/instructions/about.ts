@@ -9,7 +9,6 @@ const GLOBAL: Record<InstructionsFile['name'], About> = {
   },
 };
 
-/** What a file is for, which doesn't wait on reading it. */
 export const aboutInstructions = (name: InstructionsFile['name'], inProject: boolean) =>
   inProject ? PROJECT : GLOBAL[name];
 

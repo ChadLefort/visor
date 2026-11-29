@@ -81,7 +81,6 @@ export const extensionDraftBackend = (
     .use(apiHeaders)
     .route(EXTENSION_CLIENT_PATH, createExtensionClientRoutes(service));
 
-  /** Answers a request to the extension's routes, from the window or the extension. */
   const handle = async (request: Request) =>
     /\/browser-extension\/(?:pairings(?:\/|$)|receiver\/)/.test(new URL(request.url).pathname)
       ? owner.fetch(request, { address: '127.0.0.1' })

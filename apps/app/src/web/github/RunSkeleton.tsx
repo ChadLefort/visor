@@ -21,9 +21,7 @@ export const LogBone: FC<{ label?: string }> = ({ label }) => (
 
 type JobShape = {
   steps: number;
-  /** The job failed, so its failed step opens on its log. */
   failed: boolean;
-  /** GitHub's link to the job, at the end of its heading. */
   link: boolean;
 };
 

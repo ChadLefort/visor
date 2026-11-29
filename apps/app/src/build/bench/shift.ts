@@ -164,7 +164,6 @@ const still = async (page: Page, ready: string, quiet: number, timeout: number) 
 const present = (selector: string) =>
   `Boolean(document.querySelector(${JSON.stringify(selector)}))`;
 
-/** Holds the page's data reads until `release` lets them all through at once. */
 const holdData = async (page: Page, hold: RegExp | undefined) => {
   const waiting: (() => void)[] = [];
   let holding = true;
@@ -190,7 +189,6 @@ const holdData = async (page: Page, hold: RegExp | undefined) => {
 
 type MeasureOptions = { screenshots?: string };
 
-/** Waits until the page shows and nothing on it is busy. */
 const settledPage = (page: Page, shiftPage: ShiftPage) =>
   still(
     page,
@@ -354,7 +352,6 @@ type RunOptions = MeasureOptions & {
   progress?: (message: string) => void;
 };
 
-/** Every page at every size, first and return visits, one page at a time. */
 export const measurePages = async (
   origin: string,
   {
@@ -397,7 +394,6 @@ export const measurePages = async (
   return { results, missing };
 };
 
-/** The bench's shift group: each page's layout shift at each size and visit, and how many parts moved. */
 export const measureShift = async (origin: string): Promise<Metric[]> => {
   const { results, missing } = await measurePages(origin);
 

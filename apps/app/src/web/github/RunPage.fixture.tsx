@@ -17,7 +17,6 @@ import '@visor/ui/assets/styles/components.css';
 
 import { RunPage } from './RunPage';
 
-/** The demo's failed run, which the page opens. */
 const RUN_PATH = '/github/aperture/test-chambers/actions/runs/9001';
 
 const container = document.getElementById('root');

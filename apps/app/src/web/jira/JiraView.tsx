@@ -129,8 +129,6 @@ const useMoveIssue = () => {
         ),
       );
     },
-    // The card goes back to its lane when the board reloads below; the toast says why. No Try
-    // again: the move reads its transition from the status the card had, which may have changed.
     onError: (error, { issue, status }) =>
       toast.error(`Couldn't move ${issue.key} to ${status}`, { error }),
     onSettled: (_result, _error, { issue }) => {
@@ -208,7 +206,6 @@ const useBoard = (search: JiraSearch, change: (next: Partial<JiraSearch>) => voi
   const move = useMoveIssue();
   const pending = usePendingIssueChanges();
   const issues = pending(board.data ?? []);
-  // Sub-tasks after the board's issues, as cards only where they've left their parent's column.
   const all = [...issues, ...subtaskCards(lanes, issues, pending(subtasks.data ?? []))];
   const shown = filterBoard(all, { assignees, types: new Set(chosenTypes), filter });
   const backlog = useBacklog(lanes, shown);
@@ -289,7 +286,6 @@ const useJiraView = () => {
     ...board,
     tab,
     search,
-    // A new search starts with all its results' statuses.
     setSearch: (next: string) => change({ search: next || undefined, status: undefined }),
     status: listOf(params.status),
     setStatus: (next: string[]) => change({ status: listValue(next) }),
@@ -410,7 +406,6 @@ const JiraSearchField: FC<JiraSearchFieldProps> = ({ search, onSearch }) => {
   const board = useJiraBoard();
   const [draft, setDraft] = useState<{ search: string; value: string }>();
 
-  // Query navigation discards the draft without remounting the focused input.
   if (draft && draft.search !== search) {
     setDraft(undefined);
   }
@@ -633,7 +628,6 @@ const JiraBoard: FC<JiraBoardProps> = ({ issues, shown, hidden, linked, move }) 
   const columns = columnsOf(board, hidden);
   const drawn = useRef<HTMLDivElement>(null);
 
-  // Kept for the next visit's skeleton, whose bones are then as tall as the cards.
   useCardHeights(drawn, (heights) =>
     rememberCardHeights(
       boardKey(board),

@@ -17,7 +17,6 @@ type PersonaEditorProps = {
   saved: MemorySettings;
   save: ReturnType<typeof useSaveMemory>;
   defaultPreview: boolean;
-  /** After its own save, with the text saved. */
   onSaved: (soul: string) => void;
 };
 

@@ -280,7 +280,6 @@ const ServerSkeleton: FC = () => (
   </>
 );
 
-/** One server: its readings now, its charts over the range and its containers. */
 export const ServerPage: FC = () => {
   const id = useParams({ strict: false, select: (params) => params.id }) ?? '';
   const range = useSearch({ strict: false, select: (search) => search.range }) ?? '1h';

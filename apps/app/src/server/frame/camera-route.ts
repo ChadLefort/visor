@@ -25,18 +25,12 @@ const notFound = () => json(404, { error: 'Camera not found.' });
 const entityParam = paramOf(z.object({ entity: FrameCameraEntitySchema }), notFound);
 const sessionParam = paramOf(z.object({ session: FrameCameraSessionIdSchema }), notFound);
 
-/** A camera's view beside its video: today's rings and motion, and its doorbell's settings. */
 export type FrameCameraView = {
   today: (entity: string) => Promise<FrameCameraToday>;
   change: (entity: string, change: FrameCameraChange) => Promise<void>;
 };
 
-/**
- * A frame's live camera view, under `/api/frame/camera`: ICE servers, a session started from the
- * frame's offer, the session's events, the frame's candidates, and closing it, with today's rings
- * and motion and the doorbell's settings. Each session belongs to the frame that started it.
- * `hooks` ties an event stream to that frame's pairing.
- */
+/** Each session belongs to the frame that started it. `hooks` ties an event stream to that frame's pairing. */
 export const createFrameCameraRoutes = (
   cameras: FrameCameras,
   view: FrameCameraView,

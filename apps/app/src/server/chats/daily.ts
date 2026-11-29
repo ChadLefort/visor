@@ -17,11 +17,9 @@ type DailyChat = {
   origin: ChatOrigin;
 };
 
-/** A day's chat title, like Heartbeat, Oct 24. */
 export const dailyTitle = (name: string, day: string) =>
   `${name}, ${new Date(`${day}T12:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
 
-/** A chat without a project that something starts once a day, titled for that day. */
 export const startDailyChat = async (
   engine: Engine,
   { key, name, day, description, sendNote, agent, origin }: DailyChat,

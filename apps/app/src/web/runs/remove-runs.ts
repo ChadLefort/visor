@@ -9,7 +9,6 @@ const LIST = new Intl.ListFormat('en', { type: 'conjunction' });
 
 export type RunName = { title: string; live: boolean };
 
-/** The runs Remove would take with the conversation, as the server decides them, named. */
 export const useRemovableRuns = (key: string) =>
   useQuery({
     queryKey: ['remove-runs', key],

@@ -23,7 +23,6 @@ export type SurfaceReplies = Record<string, SurfaceReply>;
 /** Plenty for a few days of conversations; the oldest go first. */
 const KEPT = 200;
 
-/** Each chat's latest reply to the owner on Discord or a Home Assistant speaker. */
 const SurfaceRepliesDoc = defineDoc<{ chats: SurfaceReplies }>({
   kind: 'durable.surface-replies',
   version: 1,
@@ -33,7 +32,6 @@ const SurfaceRepliesDoc = defineDoc<{ chats: SurfaceReplies }>({
 
 type Store = Pick<FeatureContext, 'root' | 'context'>;
 
-/** The owner said `asked` to `chat` on its surface, so the reply to come goes back there. */
 const recordAsked = ({ root, context }: Store, chat: string, asked: string) =>
   root().commit(async (tx) => {
     const { chats } = await tx.doc(SurfaceRepliesDoc, root().id);

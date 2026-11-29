@@ -24,7 +24,6 @@ const notFound = () => json(404, { error: 'Cron endpoint not found.' });
 const cron = paramOf(z.object({ id: z.string().regex(CRON_ID) }), notFound);
 const signedIn = stillSignedIn('Sign in to manage crons.');
 
-/** The owner's crons: made, edited, switched on or off, run now or deleted, all by POST. */
 export const createCronRoutes = (app: Crons) =>
   new Hono<ApiEnv>()
     .basePath('/crons')
